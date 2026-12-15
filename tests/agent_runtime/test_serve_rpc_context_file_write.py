@@ -110,8 +110,13 @@ def loaded(tmp_path):
         digests.MEMO.clear()
 
 
-def _save(handle: str, text: str, caller=None) -> dict:
-    return _call(WRITE, {"handle": handle, "text": text}, caller=caller or _device(TIER_CONSOLE))
+def _resource(handle):
+    rows = _call(INDEX)["result"]["artifacts"]
+    return next((row["resource_id"] for row in rows if row["handle"] == handle), "0" * 64)
+
+
+def _save(handle: str, text: str, caller=STDIO_OWNER, resource_id=None) -> dict:
+    return _call(WRITE, {"handle": handle, "text": text, "resource_id": resource_id or _resource(handle)}, caller=caller)
 
 
 def _reason(reply: dict) -> str:
@@ -119,7 +124,7 @@ def _reason(reply: dict) -> str:
     return reply["error"]["data"]["reason"]
 
 
-def test_a_console_device_saves_soul_by_handle_and_gets_the_new_handle(loaded):
+def test_the_operator_saves_soul_by_resource_and_revision_and_gets_the_new_handle(loaded):
     files, _, _ = loaded
     path, data = files["soul"]
     reply = _save(_handle(data), "# Soul\nbe kinder\n")
@@ -130,6 +135,7 @@ def test_a_console_device_saves_soul_by_handle_and_gets_the_new_handle(loaded):
     # The handle the save answered is the one a fresh index serves, so the next save is not stale.
     rows = {row["reference"]: row for row in _call(INDEX)["result"]["artifacts"]}
     assert rows[str(path)]["handle"] == reply["result"]["handle"]
+    assert rows[str(path)]["resource_id"] == reply["result"]["resource_id"]
     again = _save(reply["result"]["handle"], "# Soul\nbe kindest\n")
     assert "result" in again, again
     assert path.read_bytes() == b"# Soul\nbe kindest\n"
@@ -139,8 +145,9 @@ def test_a_stale_handle_is_refused_and_the_newer_file_is_kept(loaded):
     files, _, _ = loaded
     path, data = files["agents"]
     stale = _handle(data)
+    resource = _resource(stale)
     assert "result" in _save(stale, "# Rules\nfirst edit\n")
-    assert _reason(_save(stale, "# Rules\nsecond device, old copy\n")) == grammar.REASON_UNKNOWN_HANDLE
+    assert _reason(_save(stale, "# Rules\nsecond device, old copy\n", resource_id=resource)) == grammar.REASON_UNKNOWN_HANDLE
     assert path.read_bytes() == b"# Rules\nfirst edit\n"
 
 
@@ -163,7 +170,7 @@ def test_a_symlinked_context_file_is_refused_and_its_target_unchanged(loaded):
     _, linked, elsewhere = loaded
     target = elsewhere.read_bytes()
     reply = _save(_handle(target), "# written through the link\n")
-    assert _reason(reply) == agent_file_handles.REASON_CONTEXT_FILE_IS_SYMLINK
+    assert _reason(reply) == grammar.REASON_UNKNOWN_HANDLE
     assert elsewhere.read_bytes() == target and linked.is_symlink()
 
 
@@ -176,12 +183,20 @@ def test_a_computer_stamped_with_a_retired_level_is_refused(loaded, grant):
     assert path.read_bytes() == data
 
 
-def test_a_computer_on_the_phones_own_account_saves_as_a_console_device(loaded):
+def test_an_account_grant_cannot_save_unattributed_context(loaded):
     files, _, _ = loaded
     path, data = files["soul"]
     reply = _save(_handle(data), "# from my own computer\n", caller=_computer("account"))
-    assert "result" in reply, reply
-    assert path.read_bytes() == b"# from my own computer\n"
+    assert _reason(reply) == grammar.REASON_UNKNOWN_HANDLE
+    assert path.read_bytes() == data
+
+
+def test_the_console_tier_cannot_save_a_file_without_provenance(loaded):
+    files, _, _ = loaded
+    path, data = files["soul"]
+    reply = _save(_handle(data), "no", caller=_device(TIER_CONSOLE))
+    assert _reason(reply) == grammar.REASON_UNKNOWN_HANDLE
+    assert path.read_bytes() == data
 
 
 def test_a_path_is_never_a_handle(loaded):

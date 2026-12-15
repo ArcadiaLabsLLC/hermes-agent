@@ -66,6 +66,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_live_log_path": "agent_runtime.chats.live_log.chat_live_log.files",
     "chat_live_log_stats": "agent_runtime.chats.live_log.chat_live_log.backfill",
     "CHAT_MOVED_EVENT": "agent_runtime.chats.sessions.persona_chat_move",
+    "ArtifactReader": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "chat_owner_refusal": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "chat_root_is_busy": "agent_runtime.chats.sessions.persona_chat_continuity.lease",
     "chat_root_lease_holder": "agent_runtime.chats.sessions.persona_chat_continuity.lease",

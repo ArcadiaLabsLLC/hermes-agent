@@ -35,13 +35,9 @@ prefixed by its root's name. A refusal carries the spec's code as ``data.reason`
 (``invalid_path``, ``outside_root``, ``not_found``, ``ignored``, ``not_a_file``, ``too_large``,
 ``binary``, ``not_text``, ``bad_argument``, ``file_changed``, ``search_timeout``) or ``instance_not_found``.
 
-**Security.** All three are ``console`` tier (row ``RT-FU-A-VIEW-ONLY-DEVICE-CANNOT-READ-AN-AGENTS-PROJECT-FILES``,
-review w1118a.84, correcting w1118a.78's ``read``): the project is read at the tier the agent's
-chats are, as ``runtime.media.get``'s file egress is. Nothing here writes, each read is capped at 5 MiB (``MAX_FETCH_BYTES``, the media lane's
-number; the spec's ``MAX_READ_BYTES``), a reply page is 20,000 code points, and the tree lists only
-the agent's roots, never the machine's disk. A computer driving a phone reaches them only at the
-account level, answered as a console-tier paired device; a peer install gets nothing new (``PEER_METHOD_ALLOWLIST`` is not widened,
-plan ``PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21`` §11).
+The console tier admits the method. Workspaces checks the current membership
+of the authenticated account before it enumerates a root. The virtual link
+carries no trusted workspace binding and is local-operator-only.
 """
 
 from __future__ import annotations
@@ -49,8 +45,9 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
-    ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, err, ok,
+    ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND, RpcContext, defer_or_inline, err, ok,
 )
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
@@ -79,11 +76,11 @@ VIRTUAL_WRITE_VERBS = ("patch", "write", "move")
 
 #: The honoured keys of each verb (the manifest's ``params``).
 AGENT_FILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    TREE_METHOD: ("persona_instance_id", "path", "depth", "glob", "offset"),
-    READ_METHOD: ("persona_instance_id", "path", "offset", "expected_revision"),
-    GREP_METHOD: ("persona_instance_id", "pattern", "path", "glob", "wildcard", "offset"),
-    VIRTUAL_METHOD: ("verb", "args"),
-    VIRTUAL_WRITE_METHOD: ("verb", "args"),
+    TREE_METHOD: ("client_scope", "persona_instance_id", "path", "depth", "glob", "offset"),
+    READ_METHOD: ("client_scope", "persona_instance_id", "path", "offset", "expected_revision"),
+    GREP_METHOD: ("client_scope", "persona_instance_id", "pattern", "path", "glob", "wildcard", "offset"),
+    VIRTUAL_METHOD: ("client_scope", "verb", "args"),
+    VIRTUAL_WRITE_METHOD: ("client_scope", "verb", "args"),
 }
 
 _CODES = {"not_found": ERR_NOT_FOUND, "invalid_path": ERR_INVALID_PARAMS, "bad_argument": ERR_INVALID_PARAMS}
@@ -154,23 +151,37 @@ def _runtime_agent_files_tree(rid: Any, params: dict, context: RpcContext | None
     from agent_runtime.workspaces import agent_tree
     from agent_runtime.workspaces import DEFAULT_DEPTH
 
-    return _file_rpc_answer(rid, params, lambda p: agent_tree.tree(
-        _instance_id_param(p), _path(p), depth=_whole_number_param(p, "depth", DEFAULT_DEPTH), glob=_glob(p),
-        offset=_whole_number_param(p, "offset", 0)))
+    reader = artifact_reader(params, context)
+
+    def run(p: dict) -> dict:
+        return agent_tree.tree(
+            _instance_id_param(p), _path(p), depth=_whole_number_param(p, "depth", DEFAULT_DEPTH),
+            glob=_glob(p), reader=reader, offset=_whole_number_param(p, "offset", 0),
+        )
+
+    return defer_or_inline(rid, TREE_METHOD, context, lambda: _file_rpc_answer(rid, params, run))
 
 
 @method(READ_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_read(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     from agent_runtime.workspaces import agent_tree
 
-    return _file_rpc_answer(rid, params, lambda p: agent_tree.read(
-        _instance_id_param(p), _path(p, required=True), offset=_whole_number_param(p, "offset", 0),
-        expected_revision=p.get("expected_revision")))
+    reader = artifact_reader(params, context)
+
+    def run(p: dict) -> dict:
+        return agent_tree.read(
+            _instance_id_param(p), _path(p, required=True), offset=_whole_number_param(p, "offset", 0),
+            reader=reader, expected_revision=p.get("expected_revision"),
+        )
+
+    return defer_or_inline(rid, READ_METHOD, context, lambda: _file_rpc_answer(rid, params, run))
 
 
 @method(GREP_METHOD, tier=TIER_CONSOLE)
 def _runtime_agent_files_grep(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     from agent_runtime.workspaces import agent_tree
+
+    reader = artifact_reader(params, context)
 
     def run(p: dict) -> dict:
         pattern = p.get("pattern")
@@ -181,10 +192,10 @@ def _runtime_agent_files_grep(rid: Any, params: dict, context: RpcContext | None
             wildcard = False
         if not isinstance(wildcard, bool):
             raise _Refused(ERR_INVALID_PARAMS, "bad_argument", "wildcard must be true or false")
-        return agent_tree.grep(_instance_id_param(p), pattern, _path(p), glob=_glob(p), wildcard=wildcard,
+        return agent_tree.grep(_instance_id_param(p), pattern, _path(p), glob=_glob(p), wildcard=wildcard, reader=reader,
                                offset=_whole_number_param(p, "offset", 0))
 
-    return _file_rpc_answer(rid, params, run)
+    return defer_or_inline(rid, GREP_METHOD, context, lambda: _file_rpc_answer(rid, params, run))
 
 
 def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, verbs: tuple[str, ...]) -> dict:
@@ -192,18 +203,12 @@ def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, v
 
     Row ``RT-PHONE-FILES-THE-ENGINE-ASKS-THIS-DEVICES-ETERNIA-FOR-A-VIRTUAL-TREE-WITH-NO-TURN``. ``args``
     is that verb's own arguments, which Eternia validates (``document_id``, ``path``, ``read_version``…).
-    No turn is bound here, so the request goes to the device-local Eternia link
-    (``launcher_app_functions.device_local_launcher_link``: the machine owner's own declaring connection,
-    never a peer's or a paired device's Eternia), origin ``local`` for the owner and ``paired_device`` for
-    anyone else. With no such connection it refuses ``virtual_tree_unavailable`` ("Eternia is not open on
-    this device"). Who may call *name* at all was settled before this runs (the dispatcher's tier and,
-    for a computer driving this phone, its grant's allowlist); nothing here checks it a second time.
+    The device-local link belongs to the operator. There is no verified
+    remote project mapping for a generated document.
     """
 
-    from agent_runtime.chat_tools import is_machine_owner
-    from agent_runtime.console import ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE, device_local_launcher_link
+    from agent_runtime.console import ORIGIN_LOCAL, device_local_launcher_link
     from agent_runtime.vocabulary import ClientRequestFailed
-    from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_inline
 
     params = params if isinstance(params, dict) else {}
     verb, args = params.get("verb"), params.get("args", {})
@@ -212,8 +217,10 @@ def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, v
                    {"reason": "bad_argument", "detail": "verb"})
     if not isinstance(args, dict):
         return err(rid, ERR_INVALID_PARAMS, "args must be an object", {"reason": "bad_argument", "detail": "args"})
-    caller = context.caller if context is not None else None
-    link = device_local_launcher_link(ORIGIN_LOCAL if is_machine_owner(caller) else ORIGIN_PAIRED_DEVICE)
+    # No trusted document-to-workspace binding exists on the device-local link.
+    if not artifact_reader(params, context).operator:
+        return err(rid, ERR_NOT_FOUND, "Document unavailable.", {"reason": "not_found"})
+    link = device_local_launcher_link(ORIGIN_LOCAL)
     if link is None:
         return err(rid, ERR_HANDLER_FAILED, "Eternia is not open on this device.",
                    {"reason": "virtual_tree_unavailable"})

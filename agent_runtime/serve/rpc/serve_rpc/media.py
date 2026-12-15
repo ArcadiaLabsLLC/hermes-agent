@@ -10,12 +10,14 @@ from typing import Any
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 
+from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     DEFERRED,
     ERR_CONFLICT,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     RpcContext,
+    defer_or_inline,
     deferred_reply,
     err,
     ok,
@@ -31,6 +33,7 @@ __layer__ = "lanes"
 __all__ = [
     "CONTEXT_FILE_WRITE_METHOD",
     "MEDIA_CONTRACT",
+    "MEDIA_METHOD_PARAMS",
     "_media_get_frame",
     "_runtime_media_context_file_write",
     "_runtime_media_get",
@@ -59,13 +62,13 @@ __all__ = [
 # process constructs a ``Path``. See ``agent_runtime/devices/media_handles/``.
 
 
-def _context_frames() -> list[Any]:
+def _context_frames(reader) -> list[Any]:
     """The prompt-context frames, newest first, for the agent files a device may open; none when unreadable."""
 
     from agent_runtime.prompt_observability import load_latest_prompt_observability_contexts
 
     try:
-        return list(load_latest_prompt_observability_contexts())
+        return list(load_latest_prompt_observability_contexts(admits=reader.admits))
     except Exception:
         return []
 
@@ -108,12 +111,10 @@ def _caller_may_write_context_files(context: RpcContext | None) -> bool:
 def _index_row(artifact: Any, may_write: bool) -> dict[str, Any]:
     """One index row with ``writable`` STATED (false on images, diffs, the skills snapshot, remote rows)."""
 
-    from agent_runtime.agents import agent_file_handles
     from agent_runtime.devices import MediaArtifact
 
     row = artifact.describe()
-    row["writable"] = (may_write and isinstance(artifact, MediaArtifact)
-                       and agent_file_handles.context_file_writable(artifact.kind, artifact.reference))
+    row["writable"] = may_write and isinstance(artifact, MediaArtifact) and artifact.fetchable and artifact.writable
     return row
 
 
@@ -140,7 +141,7 @@ def _runtime_media_index(
     Result::
 
         {contract: 1, cap_bytes, truncated, artifacts: [
-            {handle, reference, kind, media_type, size_bytes, fetchable, remote, writable}, …],
+            {handle, resource_id?, reference, kind, media_type, size_bytes, fetchable, remote, writable}, …],
          scanned: {logs, declarations}, correlation_id?}
 
     ``kind`` is ``image`` (a chat's declared picture), ``diff`` (a patch call's diff artifact) or
@@ -165,16 +166,14 @@ def _runtime_media_index(
     a client that could not tell those apart would retry forever on one and never
     on the other.
 
-    On the inline-dispatch budget, which this verb is the first to actually
-    spend. The lane is answered on the reader loop; the derivation reads the
-    live-log tails and hashes the images they declare, which on the measured
-    corpus is 138,622 bytes of JSONL and 2.5 MB of PNG, and the per-file digest
-    is memoized on ``(path, size, mtime_ns)`` so a second call in the same
-    process re-hashes nothing. The bounds that keep the worst case bounded —
-    logs scanned, artifacts minted, bytes read per mirror — are constants in
-    ``media_handles`` with the rotation size they are derived from.
+    A project context file requires current workspace membership. The transport
+    worker handles the backend check and file hashing off the reader loop.
     """
 
+    return defer_or_inline(rid, "runtime.media.index", context, lambda: _index_answer(rid, params, context))
+
+
+def _index_answer(rid, params, context):
     from agent_runtime.devices import MAX_FETCH_BYTES, build_media_scope
 
     try:
@@ -185,7 +184,9 @@ def _runtime_media_index(
     chat_admits, refused = _chat_admits(rid, params)
     if refused is not None:
         return refused
-    scope = build_media_scope(agent_files=True, context_frames=_context_frames(), chat_admits=chat_admits)
+    reader = artifact_reader(params, context)
+    scope = build_media_scope(agent_files=True, reader=reader, context_frames=_context_frames(reader),
+                              chat_admits=chat_admits)
     may_write = _caller_may_write_context_files(context)
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
@@ -320,6 +321,15 @@ def _runtime_media_get(
     clients (``media_proxy._ask``) already do.
     """
 
+    reader = artifact_reader(params, context)
+    # A scoped context file may need a backend membership decision. Resolve
+    # and fetch on the same worker, including any subsequent peer dial.
+    if reader.scope:
+        return defer_or_inline(rid, "runtime.media.get", context, lambda: _get_answer(rid, params, reader, None))
+    return _get_answer(rid, params, reader, context)
+
+
+def _get_answer(rid, params, reader, context):
     from agent_runtime.devices import MediaRefusal, REASON_HANDLE_INVALID, RemoteMediaArtifact, read_artifact_bytes, resolve_media_handle
 
     try:
@@ -338,7 +348,8 @@ def _runtime_media_get(
     chat_admits, refused = _chat_admits(rid, params)
     if refused is not None:
         return refused
-    resolved = resolve_media_handle(raw, context_frames=_context_frames(), chat_admits=chat_admits)
+    resolved = resolve_media_handle(raw, reader=reader, context_frames=_context_frames(reader),
+                                    resource_id=params.get("resource_id"), chat_admits=chat_admits)
     if isinstance(resolved, MediaRefusal):
         return media_refused(rid, "runtime.media.get", resolved)
     if isinstance(resolved, RemoteMediaArtifact):
@@ -347,6 +358,11 @@ def _runtime_media_get(
 
 
 CONTEXT_FILE_WRITE_METHOD = "runtime.media.context_file.write"
+MEDIA_METHOD_PARAMS = {
+    "runtime.media.index": ("client_scope", "correlation_id"),
+    "runtime.media.get": ("client_scope", "correlation_id", "handle", "resource_id"),
+    CONTEXT_FILE_WRITE_METHOD: ("client_scope", "correlation_id", "handle", "resource_id", "text"),
+}
 
 
 @method(CONTEXT_FILE_WRITE_METHOD, tier=TIER_CONSOLE)
@@ -358,7 +374,7 @@ def _runtime_media_context_file_write(
     Row RT-FU-A-CONTEXT-FILE-OPENED-FROM-ANOTHER-DEVICE-IS-SAVED-BACK-THROUGH-THIS-ENGINE-BY-HANDLE
     (Eternia MC-FU-A-CONTEXT-FILE-OPENED-FROM-ANOTHER-DEVICES-ENGINE-CAN-BE-EDITED-AND-SAVED-BACK-THROUGH-IT).
 
-    Params: ``handle`` (required, ``sha256:<64 hex>``, the handle the file was READ at);
+    Params: ``resource_id`` (required, opaque index identity), ``handle`` (required SHA-256 revision);
     ``text`` (required, the whole new file); ``correlation_id`` (optional, echoed).
 
     Result: ``{contract, handle, previous_handle, size_bytes, correlation_id?}`` — ``handle`` is the
@@ -366,12 +382,16 @@ def _runtime_media_context_file_write(
 
     The stale check, what may be written and how are ``devices.save_context_file``'s.
 
-    **Security.** ``console`` tier (owner 2026-11-22: editable from a same-account device or a
-    console-tier device only; every paired device is console tier): a computer on the
-    phone's own account is answered as a console device. Not in the peer allowlist. ``protected_instruction_files`` guards an AGENT's tool
-    writes, not a person's save at console tier.
+    Console tier is necessary. Profile changes require the local operator.
+    Scoped project saves require the originating chat and live read and
+    publish permissions. No caller supplies a path.
     """
 
+    return defer_or_inline(rid, CONTEXT_FILE_WRITE_METHOD, context,
+                           lambda: _context_file_write_answer(rid, params, context))
+
+
+def _context_file_write_answer(rid, params, context):
     from agent_runtime.agents import agent_file_handles
     from agent_runtime.devices import HANDLE_RE, REASON_HANDLE_INVALID, ContextFileRefusal, save_context_file
 
@@ -391,13 +411,16 @@ def _runtime_media_context_file_write(
         return err(rid, ERR_INVALID_PARAMS, "invalid params: text is required and is the whole file",
                    {"reason": agent_file_handles.REASON_CONTEXT_FILE_TEXT_INVALID})
 
-    saved = save_context_file(raw, text, context_frames=_context_frames())
+    reader = artifact_reader(params, context)
+    saved = save_context_file(raw, text, resource_id=params.get("resource_id"), reader=reader,
+                              context_frames=lambda: _context_frames(reader))
     if isinstance(saved, ContextFileRefusal):
         return err(rid, ERR_HANDLER_FAILED, f"{CONTEXT_FILE_WRITE_METHOD} refused: {saved.message}",
                    {"reason": saved.reason, **(saved.detail or {})})
     result: dict[str, Any] = {
         "contract": MEDIA_CONTRACT,
         "handle": saved.handle,
+        "resource_id": params["resource_id"],
         "previous_handle": saved.previous_handle,
         "size_bytes": saved.size_bytes,
     }

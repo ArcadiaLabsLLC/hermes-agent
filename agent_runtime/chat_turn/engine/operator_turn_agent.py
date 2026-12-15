@@ -56,7 +56,11 @@ def build_turn_state(turn: OperatorTurn) -> None:
         # reads to that gate as "the runner stopped naming the label".
         "tool_progress_callback": _progress_adapter(request.progress_callback, "run.progress", guard=budget_guard, join=tool_finish_join, echo=echo),
         "tool_start_callback": _progress_adapter(request.progress_callback, "run.tool.started", guard=budget_guard, observe=partial(observe_tool_started, turn), echo=echo),
-        "tool_complete_callback": _progress_adapter(request.progress_callback, "run.tool.finished", guard=budget_guard, observe=partial(observe_tool_finished, turn), join=tool_finish_join),
+        "tool_complete_callback": _progress_adapter(
+            request.progress_callback, "run.tool.finished", guard=budget_guard,
+            observe=partial(observe_tool_finished, turn), join=tool_finish_join,
+            root_session_id=request.root_chat_session_id,
+        ),
         "clarify_callback": request.clarify_callback,
         # Header-only codex cache-scope hint; the default factory applies
         # it to the constructed agent (never to session/transcript load).

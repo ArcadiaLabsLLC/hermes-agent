@@ -300,6 +300,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OUTCOME_SKIPPED_TURN_ACTIVE": "agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm",
     "OUTCOME_WARMED": "agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm",
     "overlapping_constructions": "agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm",
+    "live_patch_diffs": "agent_runtime.chat_turn.record.patch_diff_artifacts",
     "patch_diff_artifacts": "agent_runtime.chat_turn.record.patch_diff_artifacts",
     "PATCH_DIFF_MAX_BYTES": "agent_runtime.chat_turn.record.patch_diff_artifacts",
     "PATCH_DIFF_RETAIN": "agent_runtime.chat_turn.record.patch_diff_artifacts",

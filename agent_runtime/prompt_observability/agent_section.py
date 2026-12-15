@@ -75,7 +75,7 @@ def _offered_roster(event_log=None) -> list:
     return offered(PersonaInstanceStore(event_log=event_log or CachedEventLog()).list_all())
 
 
-def prompt_observability_for_instance(instance_id: str, *, event_log=None) -> dict | None:
+def prompt_observability_for_instance(instance_id: str, *, reader, event_log=None) -> dict | None:
     """The section, built for ONE live instance. ``None`` when no offered instance has that id (an
     honest ``not_found``, never an empty section)."""
 
@@ -87,6 +87,19 @@ def prompt_observability_for_instance(instance_id: str, *, event_log=None) -> di
     # reddens (an unknown id answers ``found: true`` with an empty section).
     if not any(str(getattr(instance, "id", "") or "") == token for instance in roster):
         return None
+    if not reader.operator:
+        # The operator section merges global catalogs, profile settings and eviction
+        # counts. A device gets only the selected chat's persisted projection.
+        from .context_store import load_chat_latest_context_row
+
+        instance = next(item for item in roster if item.id == token)
+        session = instance.default_chat_session_id
+        if not reader.admits(session):
+            return None
+        row = load_chat_latest_context_row(token, session)
+        if not row or row.get("session_id") != session:
+            return None
+        return {"found": True, "instance_id": token, "chat_contexts": [row]}
     return {"found": True, "instance_id": token, **_section(roster=roster, only_instance_id=token)}
 
 

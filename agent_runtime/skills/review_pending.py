@@ -49,6 +49,7 @@ _PENDING_ID_RE = re.compile(r"^[0-9a-f]{8}$")
 
 
 class SkillPendingRefusal(StrEnum):
+    ADMIN_REQUIRED = "profile_admin_required"
     UNKNOWN_PROFILE = "unknown_profile"
     INVALID_ID = "invalid_id"
     NOT_FOUND = "not_found"
@@ -98,8 +99,7 @@ def _checked_id(pending_id: Any) -> str:
     return text
 
 
-def _pending_skill_row(profile: str, record: dict[str, Any]) -> dict[str, Any]:
-    from agent_runtime.skills.review_changes import turn_of_pending
+def _pending_skill_row(profile: str, record: dict[str, Any], turn) -> dict[str, Any]:
     from approval import write_approval as wa
 
     payload = record.get("payload") if isinstance(record.get("payload"), dict) else {}
@@ -117,31 +117,54 @@ def _pending_skill_row(profile: str, record: dict[str, Any]) -> dict[str, Any]:
         "created_at": record.get("created_at"),
         "diff": diff[:DIFF_LIMIT],
         "diff_truncated": len(diff) > DIFF_LIMIT,
-        "turn": turn_of_pending(str(record.get("id") or "")),
+        "turn": turn,
     }
 
 
-def list_staged(*, profile: str | None = None) -> dict[str, Any]:
+def list_staged(*, profile: str | None = None, reader) -> dict[str, Any]:
     """Every staged skill write in the namespace (or one profile's), oldest first per profile."""
 
     from agent_runtime.install_roots import process_home_scope
     from approval import write_approval as wa
 
-    homes = profile_homes(profile)
+    from agent_runtime.skills.review_changes import review_visible, turn_of_pending
+
+    homes = review_homes(profile, reader)
     rows: list[dict[str, Any]] = []
+    scanned = []
     for name, home in homes:
         with process_home_scope(home):
-            rows.extend(_pending_skill_row(name, record) for record in wa.list_pending(wa.SKILLS))
-    return {"pending": rows, "count": len(rows), "profiles_scanned": [name for name, _home in homes]}
+            visible = []
+            for record in wa.list_pending(wa.SKILLS):
+                turn = turn_of_pending(str(record.get("id") or ""))
+                if review_visible(turn, reader):
+                    visible.append(_pending_skill_row(name, record, turn))
+        if visible or reader.operator:
+            scanned.append(name)
+        rows.extend(visible)
+    return {"pending": rows, "count": len(rows), "profiles_scanned": scanned}
 
 
-def approve_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
+def review_homes(profile, reader):
+    """An empty selection and an inaccessible profile have the same scoped answer."""
+    if reader.operator:
+        return profile_homes(profile)
+    return [(name, home) for name, home in _profile_homes() if not profile or name == profile]
+
+
+def require_profile_admin(admin: bool) -> None:
+    if admin is not True:
+        raise SkillPendingError(SkillPendingRefusal.ADMIN_REQUIRED, "Profile administration is required.")
+
+
+def approve_staged(*, admin: bool, profile: str, pending_id: str) -> dict[str, Any]:
     """Replay one staged write under its profile's home; drop the record only when it applied."""
 
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.skills.review_changes import record_staged_outcome
     from approval import write_approval as wa
 
+    require_profile_admin(admin)
     name, home = _home_of(profile)
     record_id = _checked_id(pending_id)
     with process_home_scope(home):
@@ -162,13 +185,14 @@ def approve_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
     return {"profile": name, "id": record_id, "applied": True, "result": result}
 
 
-def reject_staged(*, profile: str, pending_id: str) -> dict[str, Any]:
+def reject_staged(*, admin: bool, profile: str, pending_id: str) -> dict[str, Any]:
     """Drop one staged write unapplied."""
 
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.skills.review_changes import record_staged_outcome
     from approval import write_approval as wa
 
+    require_profile_admin(admin)
     name, home = _home_of(profile)
     record_id = _checked_id(pending_id)
     with process_home_scope(home):

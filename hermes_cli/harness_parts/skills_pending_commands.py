@@ -46,20 +46,23 @@ def _print_listing(payload: dict[str, Any]) -> None:
 
 
 def _cmd_skills_pending_list(args) -> int:
+    from agent_runtime.chats import ArtifactReader
     from agent_runtime.skills import list_staged
 
-    return _emit_pending_command(args, lambda: list_staged(profile=getattr(args, "profile", None)), _print_listing)
+    reader = ArtifactReader(None, operator=True)
+    return _emit_pending_command(args, lambda: list_staged(reader=reader, profile=getattr(args, "profile", None)),
+                                 _print_listing)
 
 
 def _cmd_skills_pending_approve(args) -> int:
     from agent_runtime.skills import approve_staged
 
-    return _emit_pending_command(args, lambda: approve_staged(profile=args.profile, pending_id=args.id),
+    return _emit_pending_command(args, lambda: approve_staged(admin=True, profile=args.profile, pending_id=args.id),
                                  lambda payload: print(f"Applied staged skill write {payload['id']} ({payload['profile']})."))
 
 
 def _cmd_skills_pending_reject(args) -> int:
     from agent_runtime.skills import reject_staged
 
-    return _emit_pending_command(args, lambda: reject_staged(profile=args.profile, pending_id=args.id),
+    return _emit_pending_command(args, lambda: reject_staged(admin=True, profile=args.profile, pending_id=args.id),
                                  lambda payload: print(f"Rejected staged skill write {payload['id']} ({payload['profile']})."))

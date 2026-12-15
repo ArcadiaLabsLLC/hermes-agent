@@ -2793,8 +2793,8 @@
       "path": "agent_runtime/devices/media_handles/artifacts.py",
       "symbol": "MediaScope.get",
       "operator": "invert-resolution-order",
-      "find": "        local = self.artifacts.get(handle)\n        if local is not None:\n            return local\n        return self.remote.get(handle)\n",
-      "replace": "        remote = self.remote.get(handle)\n        if remote is not None:\n            return remote\n        return self.artifacts.get(handle)\n",
+      "find": "        local = self.artifacts.get(handle)\n        if local is not None:\n            return local\n        resource = next((item for item in self.resources.values() if item.handle == handle), None)\n        return resource or self.remote.get(handle)\n",
+      "replace": "        remote = self.remote.get(handle)\n        if remote is not None:\n            return remote\n        resource = next((item for item in self.resources.values() if item.handle == handle), None)\n        return resource or self.artifacts.get(handle)\n",
       "test": [
         "{python}",
         "-m",
@@ -2896,7 +2896,7 @@
     {
       "id": "p4-media-get-never-reaches-the-proxy-arm",
       "path": "agent_runtime/serve/rpc/serve_rpc/media.py",
-      "symbol": "_runtime_media_get",
+      "symbol": "_get_answer",
       "operator": "drop-branch",
       "find": "    if isinstance(resolved, RemoteMediaArtifact):\n",
       "replace": "    if False:\n",

@@ -1,6 +1,8 @@
 """Native twins of the Agent Console's local operations, behind existing owners."""
 from functools import partial
 
+from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
+
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.serve.rpc.serve_rpc.protocol import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
 from agent_runtime.serve.rpc.serve_rpc.registry import method
@@ -130,7 +132,8 @@ def prompt_context(rid, params, context=None):
         from agent_runtime.prompt_observability import load_persisted_context_row
         _console_text(p, "context_id", required=True)
         result = load_persisted_context_row(p["context_id"])
-        if result is None:
+        if (result is None or result.get("context_id") != p["context_id"]
+                or not artifact_reader(p, context).admits(result.get("session_id"))):
             return {"found": False, "context_id": p["context_id"]}
         return result
     return _operation(rid, params, context, "runtime.prompt_context.show", read)
@@ -157,7 +160,7 @@ def prompt_observability_agent(rid, params, context=None):
     def read(p):
         from agent_runtime.prompt_observability import prompt_observability_for_instance
         _console_text(p, "instance_id", required=True)
-        result = prompt_observability_for_instance(p["instance_id"])
+        result = prompt_observability_for_instance(p["instance_id"], reader=artifact_reader(p, context))
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
         return result
@@ -169,7 +172,11 @@ def skills_catalog(rid, params, context=None):
     def read(p):
         from agent_runtime.prompt_observability import materialize_prompt_skills_catalogs, skills_catalog_by_hash
         _console_text(p, "content_hash", required=True)
-        result = skills_catalog_by_hash(p["content_hash"], materialize=materialize_prompt_skills_catalogs)
+        reader = artifact_reader(p, context)
+        if reader.operator:
+            result = skills_catalog_by_hash(p["content_hash"], materialize=materialize_prompt_skills_catalogs)
+        else:
+            result = skills_catalog_by_hash(p["content_hash"], admits=reader.admits)
         return {"hash": p["content_hash"], "found": result is not None, "skills": result or []}
     return _operation(rid, params, context, "runtime.skills.catalog", read)
 

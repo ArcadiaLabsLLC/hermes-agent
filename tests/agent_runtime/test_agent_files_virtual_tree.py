@@ -7,27 +7,8 @@ Row ``RT-PHONE-FILES-THE-ENGINE-ASKS-THIS-DEVICES-ETERNIA-FOR-A-VIRTUAL-TREE-WIT
 that answers the server→client request on the real lane (``CLIENT_REQUESTS``) and records what it
 was asked, so a test can say what never left hermes.
 
-Killing mutations (each red seen 2026-11-22):
-
-* ``serve_rpc.client._runtime_client_capabilities``: hand every declaring caller's sink in as an
-  owner sink, and a paired device's own Eternia is asked for this device's tree;
-* ``launcher_app_functions.forget_launcher_connection``: keep a closed owner connection's sink, and
-  the closed-Eternia test is answered instead of refused ``virtual_tree_unavailable``;
-* ``serve_rpc.agent_files._runtime_agent_files_virtual``: declare the verb ``read`` tier, and a
-  view-only device's write reaches Eternia;
-* the same handler: ask with origin ``local`` for every caller, and Eternia is told a paired
-  device's read is this device's owner's.
-
-A computer driving this phone (row ``RT-FU-A-COMPUTER-DRIVING-A-PHONE-READS-THE-PHONES-GENERATED-DOCUMENTS``,
-review w1122b.4): the reads are ``runtime.agent.files.virtual`` and the writes the separate
-``runtime.agent.files.virtual.write``. Since the account-only row
-(``RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN``) a computer is answered only at
-the account level, which reads and writes like a console device. Red seen 2026-11-22:
-
-* ``serve_rpc.agent_files.VIRTUAL_READ_VERBS``: name the write verbs too (the one-method shape this
-  row split), and a computer's patch through the read method reaches the phone's Eternia;
-* ``serve_rpc.agent_files._runtime_agent_files_virtual_write``: ask it with the read verbs, and the
-  owner's own patch is refused ``bad_argument``.
+A transport grant supplies no document-to-workspace mapping. A request with
+no verified document authority must never reach the device-local link.
 """
 
 from __future__ import annotations
@@ -107,20 +88,20 @@ def test_with_no_turn_the_owners_eternia_answers_and_learns_who_asked():
     args = {"document_id": "doc-1", "path": "/doc/", "depth": 2}
 
     remote = _call(VIRTUAL, {"verb": "tree", "args": args}, caller=_device(TIER_CONSOLE))
-    assert remote["result"] == TREE, remote
+    assert remote["error"]["data"]["reason"] == "not_found"
     local = _call(VIRTUAL, {"verb": "read", "args": {"path": "/doc/document.json"}}, caller=STDIO_OWNER)
     assert local["result"] == TREE, local
 
     assert [(f["method"], f["params"]["_meta"]["origin"]) for f in owner.asked] == [
-        ("launcher.generated.tree", "paired_device"), ("launcher.generated.read", "local")]
-    assert {k: v for k, v in owner.asked[0]["params"].items() if k != "_meta"} == args
+        ("launcher.generated.read", "local")]
+    assert {k: v for k, v in owner.asked[0]["params"].items() if k != "_meta"} == {"path": "/doc/document.json"}
 
 
 def test_a_paired_devices_own_eternia_is_never_asked_for_this_devices_tree():
     phone = _Eternia()
     _declare(_device(TIER_CONSOLE), phone, "dev-1", ["launcher."])
 
-    reply = _call(VIRTUAL, {"verb": "tree", "args": {}}, caller=_device(TIER_CONSOLE))
+    reply = _call(VIRTUAL, {"verb": "tree", "args": {}}, caller=STDIO_OWNER)
     assert reply["error"]["data"] == {"reason": "virtual_tree_unavailable"}, reply
     assert reply["error"]["message"] == "Eternia is not open on this device."
     assert phone.asked == []
@@ -131,12 +112,12 @@ def test_with_eternia_closed_the_read_refuses_virtual_tree_unavailable():
     _declare(STDIO_OWNER, owner, None, ["launcher."])
     app.forget_launcher_connection(owner)
     assert _call(VIRTUAL, {"verb": "grep", "args": {"pattern": "x"}},
-                 caller=_device(TIER_CONSOLE))["error"]["data"] == {"reason": "virtual_tree_unavailable"}
+                 caller=STDIO_OWNER)["error"]["data"] == {"reason": "virtual_tree_unavailable"}
     # A withdrawn declaration is the same: nothing on this device answers.
     _declare(STDIO_OWNER, owner, None, ["launcher."])
     _declare(STDIO_OWNER, owner, None, [])
     assert _call(VIRTUAL, {"verb": "tree", "args": {}},
-                 caller=_device(TIER_CONSOLE))["error"]["data"] == {"reason": "virtual_tree_unavailable"}
+                 caller=STDIO_OWNER)["error"]["data"] == {"reason": "virtual_tree_unavailable"}
     assert owner.asked == []
     assert "virtual_tree_unavailable" in REFUSAL_CODES
 
@@ -154,17 +135,15 @@ def test_a_verb_outside_the_virtual_trees_is_refused_and_nothing_is_asked():
 # ── a computer driving this phone (RT-FU-A-COMPUTER-DRIVING-A-PHONE-READS-THE-PHONES-GENERATED-DOCUMENTS)
 
 
-def test_a_same_account_computer_reads_the_phones_generated_documents():
+def test_a_computer_grant_does_not_authorize_generated_documents():
     owner = _Eternia()
     _declare(STDIO_OWNER, owner, None, ["launcher."])
     account = _computer(grants.GRANT_ACCOUNT)
 
     for verb in ("tree", "read", "grep"):
         reply = _call(VIRTUAL, {"verb": verb, "args": {"document_id": "doc-1"}}, caller=account)
-        assert reply.get("result") == TREE, (verb, reply)
-    assert [(f["method"], f["params"]["_meta"]["origin"]) for f in owner.asked] == [
-        ("launcher.generated.tree", "paired_device"), ("launcher.generated.read", "paired_device"),
-        ("launcher.generated.grep", "paired_device")]
+        assert reply["error"]["data"]["reason"] == "not_found", (verb, reply)
+    assert owner.asked == []
 
 
 @pytest.mark.parametrize("retired", ["look", "chat"])
@@ -193,13 +172,17 @@ def test_the_read_method_carries_no_write_for_a_computer(verb):
 
 
 @pytest.mark.parametrize("caller", ["owner", "account"])
-def test_the_owner_and_a_same_account_computer_still_write(caller):
+def test_only_the_owner_can_write_virtual_documents(caller):
     owner = _Eternia()
     _declare(STDIO_OWNER, owner, None, ["launcher."])
     who = STDIO_OWNER if caller == "owner" else _computer(grants.GRANT_ACCOUNT)
 
     reply = _call(VIRTUAL_WRITE, {"verb": "patch", "args": _WRITE_ARGS}, caller=who)
+    if caller != "owner":
+        assert reply["error"]["data"]["reason"] == "not_found"
+        assert owner.asked == []
+        return
     assert reply.get("result") == TREE, reply
     assert [(f["method"], f["params"]["_meta"]["origin"]) for f in owner.asked] == [
-        ("launcher.generated.patch", "local" if caller == "owner" else "paired_device")]
+        ("launcher.generated.patch", "local")]
     assert {k: v for k, v in owner.asked[0]["params"].items() if k != "_meta"} == _WRITE_ARGS

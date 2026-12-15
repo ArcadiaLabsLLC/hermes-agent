@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 from .grammar import MAX_FETCH_BYTES, REASON_ARTIFACT_TOO_LARGE, REASON_UNKNOWN_HANDLE, handle_for_bytes
-from .scope import build_media_scope
+from .scope import _fold_agent_files
 
 __layer__ = "stores"
 
@@ -32,50 +32,44 @@ class ContextFileRefusal:
     detail: dict[str, Any] | None = None
 
 
-def save_context_file(
-    handle: str, text: str, *, context_frames: Sequence[Any]
-) -> ContextFileSaved | ContextFileRefusal:
-    """Write ``text`` as the whole of the SOUL.md or AGENTS.md this engine serves at ``handle``.
+def save_context_file(handle: str, text: str, *, resource_id: Any, reader,
+                      context_frames: Callable[[], Sequence[Any]]) -> ContextFileSaved | ContextFileRefusal:
+    """Resolve under the resource lock. A digest is a revision, never a write address."""
+    from agent_runtime.agents import agent_file_handles as files
+    from agent_runtime.store import agent_record_write_lock
+    from utils import atomic_write_bytes
+    from .scope import MAX_SCOPE_ARTIFACTS
 
-    **The stale check is the resolve.** A handle is the digest of the bytes the device read, and a
-    FRESH ``build_media_scope(agent_files=True)`` no longer resolves it once the file changed, so a
-    stale copy is refused ``unknown_handle``. (A write landing between this resolve and the rename
-    is not caught; edge case, documented.)
-
-    **What is written.** Only a ``context_file`` row whose name ``agent_file_handles`` calls
-    writable: the skills snapshot, a diff and a picture are refused, and ``config.yaml`` never has a
-    handle. The path is the one the fresh scope resolved, never one from the wire; a symlink is
-    refused; the write is upstream's ``utils.atomic_write_text`` with ``preserve_mode``, as its own
-    SOUL editor writes.
-    """
-
-    from agent_runtime.agents import agent_file_handles
-
-    size = len(text.encode("utf-8", "surrogatepass"))
-    if size > MAX_FETCH_BYTES:
-        return ContextFileRefusal(REASON_ARTIFACT_TOO_LARGE, "the text is over the cap",
-                                  {"cap_bytes": MAX_FETCH_BYTES, "size_bytes": size})
-    # MUTATION: resolve against a scope built once and cached, and the stale-handle test saves.
-    artifact = build_media_scope(agent_files=True, context_frames=context_frames).artifacts.get(handle.strip())
-    if artifact is None:
-        return ContextFileRefusal(REASON_UNKNOWN_HANDLE,
-                                  "no file this engine serves is at that handle (it changed since it was read)")
-    # The one predicate the index's ``writable`` reads too.
-    # MUTATION: drop this check and the skills-snapshot test saves the snapshot.
-    if not agent_file_handles.context_file_writable(artifact.kind, artifact.reference):
-        return ContextFileRefusal(agent_file_handles.REASON_CONTEXT_FILE_NOT_WRITABLE,
-                                  "only SOUL.md and AGENTS.md are saved from another device")
-    # MUTATION: drop the symlink check and the symlink test writes through the link.
-    if Path(artifact.reference).is_symlink() or artifact.path.is_symlink():
-        return ContextFileRefusal(agent_file_handles.REASON_CONTEXT_FILE_IS_SYMLINK, "the context file is a symlink")
-
-    from utils import atomic_write_text
-
+    unknown = ContextFileRefusal(REASON_UNKNOWN_HANDLE, "The resource or revision is unavailable.")
+    if not isinstance(resource_id, str) or len(resource_id) != 64 or not all(
+        ch in "0123456789abcdef" for ch in resource_id
+    ):
+        return unknown
     try:
-        atomic_write_text(artifact.path, text, preserve_mode=True)
-        # Read back, not re-hashed from ``text``: a text-mode write may translate newlines.
-        saved = artifact.path.read_bytes()
-    except (OSError, ValueError) as exc:
-        return ContextFileRefusal(agent_file_handles.REASON_CONTEXT_FILE_WRITE_FAILED,
-                                  f"the save failed ({type(exc).__name__})")
-    return ContextFileSaved(handle_for_bytes(saved), artifact.handle, len(saved))
+        body = text.encode("utf-8")
+    except UnicodeError:
+        return ContextFileRefusal(files.REASON_CONTEXT_FILE_TEXT_INVALID, "Invalid text.")
+    if len(body) > MAX_FETCH_BYTES:
+        return ContextFileRefusal(REASON_ARTIFACT_TOO_LARGE, "The text exceeds the cap.",
+                                  {"cap_bytes": MAX_FETCH_BYTES, "size_bytes": len(body)})
+    # Bound the lock-file namespace even for invented ids. Equal resources
+    # always serialize, while unrelated files can normally proceed in parallel.
+    with agent_record_write_lock("context_files", resource_id[:2]):
+        resources, _ = _fold_agent_files(MAX_SCOPE_ARTIFACTS, context_frames(), reader)
+        artifact = resources.get(resource_id)
+        if artifact is None or artifact.handle != handle.strip() or not artifact.fetchable:
+            return unknown
+        if not artifact.writable:
+            return ContextFileRefusal(files.REASON_CONTEXT_FILE_NOT_WRITABLE, "This file is read only.")
+        path = Path(artifact.reference)
+        try:
+            if path.is_symlink() or path.resolve(strict=True) != artifact.path:
+                return ContextFileRefusal(files.REASON_CONTEXT_FILE_IS_SYMLINK, "The context file is a symlink.")
+            with path.open("rb") as stream:
+                current = stream.read(MAX_FETCH_BYTES + 1)
+            if len(current) > MAX_FETCH_BYTES or handle_for_bytes(current) != artifact.handle:
+                return unknown
+            atomic_write_bytes(path, body)
+        except (OSError, ValueError, RuntimeError) as exc:
+            return ContextFileRefusal(files.REASON_CONTEXT_FILE_WRITE_FAILED, f"The save failed ({type(exc).__name__}).")
+    return ContextFileSaved(handle_for_bytes(body), artifact.handle, len(body))
