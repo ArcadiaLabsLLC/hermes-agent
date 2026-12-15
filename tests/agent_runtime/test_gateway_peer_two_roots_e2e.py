@@ -443,62 +443,79 @@ def _json_line(output: str) -> dict:
 # ══ S2 / S2b / S2c acceptance, across the same two real installs ═════════════
 
 
-#: Seeded into B's sandbox config so B has ONE addressable agent for the roster
-#: and the thread read to be about. Confirmed against ``agent_runtime/config.py``:
-#: ``load_agent_runtime_config`` reads ``top["agent_runtime"]["personas"]``
-#: (`:169`), ``persona_records_from_config`` builds an ``AgentPersona`` per KEY
-#: (`:532-541`), ``ensure_persisted_personas`` merges that catalog under the
-#: store (`:631-640`), and ``PersonaInstanceStore.ensure_for_personas`` turns
-#: each into a canonical instance — which is what ``addressable_roster``
-#: projects. No store write and no CLI call is needed: the config catalog IS a
-#: persona for every reader in that chain.
+#: The catalog makes dev known. The explicit placement below makes it addressable.
 _PERSONA_CONFIG = b"""agent_runtime:
   personas:
     dev:
       display_name: Dev
       role: dev
+      provider: custom:held
+      model: test-model
+      api_mode: chat_completions
 """
 
 
-def _seed_persona(install: _Install) -> None:
-    """Give one install an addressable agent, the way its own config would."""
+@pytest.fixture
+def peer_model():
+    from contextlib import closing
+    from tests.agent_runtime.held_model_turn import HeldModel
 
-    config = install.base / "home" / "config.yaml"
-    config.write_bytes(config.read_bytes() + b"\n" + _PERSONA_CONFIG)
+    with closing(HeldModel()) as model:
+        model.hold = False
+        model.reply = lambda body: ("green on both lanes", "stop")
+        yield model
 
 
-#: Mint a real persona chat thread on THIS install, with two messages in it, so
-#: a far ``peer.thread.read`` has something to read. Runs in the install's own
-#: environment, through the same durability door the chat lane uses — the point
-#: is a REAL SessionDB row under the head this serve published, because §0.10's
-#: fact 1 is that a transcript read INSIDE the serve process has no precedent.
-_SEED_THREAD_SOURCE = """
-import json, secrets
-from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-from agent_runtime.chats.sessions.persona_chat_durability import (
-    default_persona_session_db, ensure_persona_chat_session,
-)
+def _seed_persona(install: _Install, model) -> None:
+    """Keep the install's loopback gateway and send its model requests to the test server."""
+    home = install.base / "home"
+    config = home / "config.yaml"
+    gateway = config.read_bytes()
+    model.configure(home)
+    config.write_bytes(gateway + b"\n" + config.read_bytes() + b"\n" + _PERSONA_CONFIG)
 
-store = PersonaInstanceStore()
-handle = next(i.id for i in store.list_all() if i.persona_id == "dev")  # placed by _PLACE_SOURCE
-session_id = "persona_chat_" + handle + "_" + secrets.token_hex(6)
 
-db = default_persona_session_db()
-assert ensure_persona_chat_session(
-    session_db=db, session_id=session_id, persona_id="dev", title="the far thread"
-)
+#: Only the real peer connection can establish the owner. Wait for the worker's
+#: exit, since an accepted request alone says nothing about the saved thread.
+_PEER_TURN_SOURCE = """
+import json, sys
+from contextlib import closing
+from agent_runtime.peer_calls import dial_peer
+from agent_runtime.running_work import agent_chat_dispatch
+
+turn = agent_chat_dispatch.RemoteDispatch.for_spec("dispatch-thread-read", {
+    "remote_install_id": sys.argv[1], "remote_target": sys.argv[2],
+    "message": "how did the build go?", "new_session": True, "max_seconds": 60,
+})
+connection, _ = dial_peer(turn.root, turn.install_id, timeout_seconds=30.0)
+with closing(connection):
+    ack = turn._send_and_ack(connection)
+    assert ack and "result" in ack, ack
+    connection.set_timeout(120.0)
+    result = agent_chat_dispatch._remote_reply_payload(connection, ack["result"]["request_id"])
+    assert result and result["code"] == 0 and result["payload"] and result["payload"]["ok"], result
+    print(json.dumps({"peer": ack["result"]["peer"], "session_id": result["payload"]["session_id"]}))
+"""
+
+#: A real thread in the same lane with no peer owner must remain local.
+_LOCAL_THREAD_SOURCE = """
+import json, secrets, sys
+from contextlib import closing
+from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
 from persistence.conversation.messages import NewMessage
-db.messages.append(session_id, NewMessage(role="user", content="how did the build go?"))
-db.messages.append(session_id, NewMessage(role="assistant", content="green on both lanes"))
-db.close()
-print(json.dumps({"handle": handle, "session_id": session_id}))
+
+session_id = "persona_chat_" + sys.argv[1] + "_" + secrets.token_hex(6)
+with closing(default_persona_session_db()) as db:
+    assert ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id="dev")
+    db.messages.append(session_id, NewMessage(role="user", content="private local message"))
+print(json.dumps({"session_id": session_id}))
 """
 
 #: Place the agent on THIS install: nothing mints a hidden copy of every agent any more
 #: (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT), so the roster lists what is placed:
 #: a runtime-global placement, in reach from every scope.
 _PLACE_SOURCE = """
-from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore
 
 PersonaInstanceStore().add_instance(persona_id="dev", placement_id="dev_agent_1")
 """
@@ -509,8 +526,8 @@ PersonaInstanceStore().add_instance(persona_id="dev", placement_id="dev_agent_1"
 _PEER_CALL_SOURCE = """
 import json, sys
 from agent_runtime.install_roots import paths
-from agent_runtime.devices.gateway_peers import list_peers
-from agent_runtime.running_work.dispatch.agent_chat_remote import call_peer_method
+from agent_runtime.devices import list_peers
+from agent_runtime.running_work import call_peer_method
 
 root = paths.store_root()
 target = [p.peer_install_id for p in list_peers(root)][0]
@@ -652,12 +669,11 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
     assert code == 0, output
     answer = _json_line(output)
     assert answer["reply"]["result"]["pong"] is True
-    assert answer["hello"]["gateway"]["capabilities"] == [
-        "announce",
-        "introduce",
-        "roster",
-        "thread_read",
-    ]
+    from agent_runtime.devices import GATEWAY_CAPABILITIES
+
+    # The vocabulary test pins the sorted words. Both live surfaces must publish them verbatim.
+    assert b.ready["gateway"]["capabilities"] == list(GATEWAY_CAPABILITIES)
+    assert answer["hello"]["gateway"]["capabilities"] == b.ready["gateway"]["capabilities"]
 
 
 @_REAL_CHILD_SPAWN
@@ -701,33 +717,22 @@ def test_a_peer_code_scoped_to_one_install_is_refused_to_any_other_on_the_wire(t
 
 @_REAL_CHILD_SPAWN
 @pytest.mark.timeout(E2E_TEST_TIMEOUT_SECONDS)
-def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path):
-    """S2b's acceptance, and the proof §0.10 fact 1 asks for.
-
-    **A transcript read inside the serve process had no precedent.** Every
-    transcript read before S2b ran in a CLI or child process;
-    ``persona_chat_session_messages`` resolves its store through
-    ``resolve_chat_session_scope``, whose ambient rung is env-gated and whose
-    head mismatch refuses. This test seeds a REAL thread on B, then reads it
-    from A through ``peer.thread.read`` — so the read happens inside B's live
-    serve, against the head B's own boot published, with the env var unset.
-
-    The roster crosses first, because that is the order an operator works in:
-    who is over there, then what did they say.
-    """
-
-    a = _Install("A", tmp_path / "a")
-    b = _Install("B", tmp_path / "b")
-    _seed_persona(b)
-    boot_together([a, b])
+def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path, peer_model):
+    """A creates a thread on B and reads it back. C is paired too, but cannot read A's thread."""
+    a, b, c = (_Install(name, tmp_path / name.lower()) for name in "ABC")
+    _seed_persona(b, peer_model)
+    boot_together([a, b, c])
     try:
         code, output = b.python(_PLACE_SOURCE)
         assert code == 0, output
-        _c, minted, output = b.cli("gateway", "peers", "pair")
-        code, _joined, output = a.cli(
-            "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
-        )
-        assert code == 0, output
+        for caller in (a, c):
+            code, minted, output = b.cli("gateway", "peers", "pair")
+            assert code == 0, output
+            code, joined, output = caller.cli(
+                "gateway", "peers", "join", _payload_of(minted), "--timeout", "60"
+            )
+            assert code == 0, output
+            assert joined["peer_install_id"] == b.ready["install"]["install_id"]
 
         # ── who is on B ─────────────────────────────────────────────────────
         code, output = a.python(_PEER_CALL_SOURCE, "peer.roster.list", "{}")
@@ -755,40 +760,45 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path):
         assert far.get(address.Kind.MACHINE).startswith("mach_")
         assert roster["result"]["peer"] == a.ready["install"]["install_id"]
 
-        # ── a real thread on B, then read from A ────────────────────────────
-        code, output = b.python(_SEED_THREAD_SOURCE)
+        code, output = a.python(_PEER_TURN_SOURCE, b.ready["install"]["install_id"], row["handle"])
         assert code == 0, output
-        seeded = _json_line(output)
+        created = _json_line(output)
+        assert created["peer"] == a.ready["install"]["install_id"]
 
-        code, output = a.python(
-            _PEER_CALL_SOURCE,
-            "peer.thread.read",
-            json.dumps({"target": "dev", "session_id": seeded["session_id"]}),
-        )
-        assert code == 0, output
-        thread = _json_line(output)
+        def read_thread(caller, session_id):
+            code, output = caller.python(
+                _PEER_CALL_SOURCE, "peer.thread.read", json.dumps({"target": "dev", "session_id": session_id})
+            )
+            assert code == 0, output
+            return _json_line(output)
+
+        thread = read_thread(a, created["session_id"])
         assert "refusal" not in thread, thread
         result = thread["result"]
         assert result["ok"] is True
         assert result["has_thread"] is True
-        assert result["session_id"] == seeded["session_id"]
+        assert result["session_id"] == created["session_id"]
         assert [message["text"] for message in result["messages"]] == [
             "how did the build go?",
             "green on both lanes",
         ]
         assert result["peer"] == a.ready["install"]["install_id"]
 
-        # ── and a session that is NOT that lane is refused, over the wire ───
-        code, output = a.python(
-            _PEER_CALL_SOURCE,
-            "peer.thread.read",
-            json.dumps(
-                {"target": "dev", "session_id": "persona_chat_somebody_else_0123456789ab"}
-            ),
-        )
+        code, output = b.python(_LOCAL_THREAD_SOURCE, row["handle"])
         assert code == 0, output
-        refused = _json_line(output)
-        assert refused["refusal"]["reason"] == "foreign_session", refused
+        local_id = _json_line(output)["session_id"]
+        for caller, session_id in (
+            (c, created["session_id"]),
+            (a, local_id),
+            (a, "persona_chat_somebody_else_0123456789ab"),
+        ):
+            refused = read_thread(caller, session_id)
+            assert "refusal" in refused, (caller.name, session_id, refused)
+            assert refused["refusal"]["reason"] == "foreign_session", (caller.name, session_id, refused)
+            assert "result" not in refused
+            assert "private local message" not in str(refused)
+            assert "how did the build go?" not in str(refused)
+            assert "green on both lanes" not in str(refused)
 
         # ── A's directory tool sees B, and caches its roster ────────────────
         code, output = a.python(_INSTALLS_SOURCE)
@@ -809,7 +819,7 @@ def test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves(tmp_path):
             "unreachable",
         }
     finally:
-        stop_together([a, b])
+        stop_together([a, b, c])
 
 
 @_REAL_CHILD_SPAWN
@@ -867,7 +877,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.install_roots import here
 from agent_runtime.vocabulary import Kind
 from agent_runtime.running_work.dispatch.agent_request_route import route
-from agent_runtime.devices.gateway_peers import list_peers
+from agent_runtime.devices import list_peers
 machine = [p.machine_id for p in list_peers(paths.store_root())][0]
 outcome = route(f"machine:{machine}/namespace:{here().get(Kind.NAMESPACE)}/persona-instance:dev")
 print(json.dumps({"reason": getattr(outcome, "reason", None)}))

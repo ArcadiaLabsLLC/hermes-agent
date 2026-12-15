@@ -21,6 +21,7 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -88,6 +89,7 @@ class _Install:
         self.env = _sandbox_env(base)
         self.process: subprocess.Popen | None = None
         self.ready: dict = {}
+        self._reader: threading.Thread | None = None
 
     @property
     def root(self) -> Path:
@@ -119,6 +121,15 @@ class _Install:
 
     def await_ready(self) -> None:
         self.ready = self._wait_for("ready")
+        # The serve keeps emitting notifications during turns. A full stdout
+        # pipe can block the next gateway handshake even on a healthy listener.
+        self._reader = threading.Thread(target=self._drain_updates, name=f"serve-{self.name}-updates", daemon=True)
+        self._reader.start()
+
+    def _drain_updates(self) -> None:
+        # No test consumes stdio events after ready. Read through EOF without retaining them.
+        for _ in self.process.stdout:
+            pass
 
     def _wait_for(self, event: str, timeout: float = BOOT_TIMEOUT_SECONDS) -> dict:
         assert self.process is not None
@@ -213,6 +224,11 @@ class _Install:
             self.process.wait(timeout=30)
         except subprocess.TimeoutExpired:
             self.process.kill()
+            self.process.wait(timeout=10)
+        if self._reader is not None:
+            self._reader.join(timeout=10)
+            assert not self._reader.is_alive(), f"{self.name}: serve stdout remained open after exit"
+        self.process.stdout.close()
 
 
 def stop_together(installs: list[_Install]) -> None:
