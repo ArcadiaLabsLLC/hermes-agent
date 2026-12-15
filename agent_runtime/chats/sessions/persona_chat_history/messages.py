@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_scope_model
@@ -34,6 +34,7 @@ __layer__ = "lanes"
 __all__ = [
     "ChatSessionReadRefused",
     "ExistingChatSession",
+    "ArtifactReader",
     "chat_owner_refusal",
     "existing_chat_session",
     "existing_persona_chat_messages",
@@ -78,6 +79,33 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
         except ConversationOwnerError as exc:
             raise ChatSessionReadRefused({"ok": False, "error_kind": exc.reason}) from exc
         yield ExistingChatSession(db, scope, row, owner)
+
+
+@dataclass(frozen=True, slots=True)
+class ArtifactReader:
+    """One authenticated reader. Only an unscoped machine owner may read orphan evidence."""
+
+    scope: str | None
+    operator: bool
+    # Only this one dispatcher call. Each GET and save gets a new reader.
+    _sessions: dict[str, bool] = field(default_factory=dict, init=False, compare=False, repr=False)
+
+    def admits(self, session_id: Any) -> bool:
+        if self.operator:
+            return True
+        if not self.scope or not isinstance(session_id, str) or not session_id.strip():
+            return False
+        if session_id not in self._sessions:
+            self._sessions[session_id] = self._owns(session_id)
+        return self._sessions[session_id]
+
+    def _owns(self, session_id: str) -> bool:
+        try:
+            with existing_chat_session(session_id=session_id, client_scope=self.scope) as chat:
+                return chat.owner is not None
+        except Exception:
+            # No row, ambiguous head, corrupt metadata or unavailable store.
+            return False
 
 
 def chat_owner_refusal(session_id: str, client_scope: str | None, *, session_db: Any | None = None,

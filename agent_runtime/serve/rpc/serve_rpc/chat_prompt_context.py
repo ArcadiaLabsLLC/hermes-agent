@@ -34,11 +34,28 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
-__all__ = ["CHAT_PROMPT_CONTEXT_METHOD", "chat_owner_refusal_frame", "chat_prompt_context"]
+__all__ = ["CHAT_PROMPT_CONTEXT_METHOD", "artifact_reader", "chat_owner_refusal_frame", "chat_prompt_context"]
 
 CHAT_PROMPT_CONTEXT_METHOD = "runtime.prompt_context.chat"
 _KEYS = ("persona_instance_id", "session_id")
 _REPLY_CAP_BYTES = 900 * 1024
+
+
+def artifact_reader(params: dict, context: RpcContext | None):
+    """Bind sensitive reads to dispatcher identity. Absence of an account is never a grant."""
+    from agent_runtime.chat_tools import is_machine_owner
+    from agent_runtime.chats import ArtifactReader, ConversationOwnerError, request_client_scope
+    from agent_runtime.vocabulary import CALLER_DEVICE
+
+    caller = context.caller if context else None
+    local = is_machine_owner(caller)
+    try:
+        scope = request_client_scope(params)
+    except ConversationOwnerError:
+        return ArtifactReader(None, False)
+    if not local and getattr(caller, "kind", None) != CALLER_DEVICE:
+        return ArtifactReader(None, False)
+    return ArtifactReader(scope, local and scope is None)
 
 
 def _refuse(key: str, sentence: str) -> ValueError:
@@ -69,7 +86,7 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
             return err(rid, ERR_HANDLER_FAILED, f"{CHAT_PROMPT_CONTEXT_METHOD} failed",
                        {"reason": "handler_failed", "method": CHAT_PROMPT_CONTEXT_METHOD,
                         "error_class": type(exc).__name__})
-        if row is None:
+        if row is None or not artifact_reader(params, context).admits(row.get("session_id")):
             return ok(rid, {"found": False, "persona_instance_id": persona_instance_id, "session_id": session_id})
         if len(json.dumps(row, ensure_ascii=True)) > _REPLY_CAP_BYTES:  # ``.show``'s cap and refusal
             return err(rid, 4130, "This information is too large to display.", {"reason": "response_too_large"})

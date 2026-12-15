@@ -32,6 +32,8 @@ class MediaArtifact:
     #: ``image`` (a ``MEDIA:``/``FILE:`` declaration), or a file an agent wrote
     #: (``agent_file_handles``: a diff or a context file), set by the enumerator, never a caller.
     kind: str = "image"
+    resource_id: str | None = None
+    writable: bool = False
 
     @property
     def fetchable(self) -> bool:
@@ -52,6 +54,7 @@ class MediaArtifact:
             # out of a key's ABSENCE. ``false`` here is what every row said
             # implicitly before Stage P4, said out loud.
             "remote": False,
+            **({"resource_id": self.resource_id} if self.resource_id else {}),
         }
 
 
@@ -138,6 +141,9 @@ class MediaScope:
     #: ``build_media_scope``'s ``chat_admits``): never listed, refused by name rather than unknown.
     withheld: frozenset[str] = frozenset()
 
+    # Resource identity and content revision are independent. Two paths can hold identical bytes.
+    resources: dict[str, MediaArtifact] = field(default_factory=dict)
+
     def get(self, handle: str) -> MediaArtifact | RemoteMediaArtifact | None:
         """The artifact a handle names, LOCAL first.
 
@@ -149,7 +155,8 @@ class MediaScope:
         local = self.artifacts.get(handle)
         if local is not None:
             return local
-        return self.remote.get(handle)
+        resource = next((item for item in self.resources.values() if item.handle == handle), None)
+        return resource or self.remote.get(handle)
 
     def rows(self) -> list[MediaArtifact | RemoteMediaArtifact]:
         """Every artifact in scope, local and remote, ordered by reference.
@@ -161,4 +168,4 @@ class MediaScope:
 
         merged: dict[str, MediaArtifact | RemoteMediaArtifact] = dict(self.remote)
         merged.update(self.artifacts)
-        return sorted(merged.values(), key=lambda item: (item.reference, item.handle))
+        return sorted([*merged.values(), *self.resources.values()], key=lambda item: (item.reference, item.handle))

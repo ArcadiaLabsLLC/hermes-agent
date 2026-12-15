@@ -1,5 +1,6 @@
 """Paired-device twins use the same stores/guards without global stdout capture."""
 from tests.agent_runtime.test_operator_session_models import placed_agent, qa_persona
+from agent_runtime.serve import RpcContext
 from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
 from agent_runtime.serve import method_tier
 from agent_runtime.serve import ERR_INVALID_PARAMS
@@ -46,9 +47,9 @@ def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
     monkeypatch.setattr(prompt_observability, "load_persisted_context_row", lambda key: None)
     monkeypatch.setattr(details, "persona_instance_detail_for_id", lambda key: None)
     monkeypatch.setattr(prompt_observability, "skills_catalog_by_hash", lambda key, materialize: [{"name":"safe"}])
-    assert rpc.prompt_context("p", {"context_id":"gone"})["result"] == {"found":False,"context_id":"gone"}
+    assert rpc.prompt_context("p", {"context_id":"gone"}, context=RpcContext())["result"] == {"found":False,"context_id":"gone"}
     assert rpc.instance_detail("i", {"instance_id":"gone"})["result"]["found"] is False
-    assert rpc.skills_catalog("s", {"content_hash":"catalog"})["result"] == {
+    assert rpc.skills_catalog("s", {"content_hash":"catalog"}, context=RpcContext())["result"] == {
         "hash":"catalog", "found":True, "skills":[{"name":"safe"}]}
     assert method_tier("runtime.prompt_context.show") == "console"
     assert method_tier("runtime.persona.instance.detail") == "read"

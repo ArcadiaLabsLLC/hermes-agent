@@ -9,8 +9,8 @@ the 4KB event cap could not hold one anyway.
 
 So the body stays HERE, on the machine that produced it, and the trace carries
 its PATH plus two integers. The console renders ``+N``/``−N`` inline and opens
-the file locally when the operator asks for it; a console on another machine
-resolves nothing and says so. Nothing about a diff is ever shipped.
+the file locally when the operator asks for it; another device resolves the trace reference
+through the owning chat's media scope.
 
 Written at the agent_runtime trace boundary only (never in ``tools/``, which is
 upstream-shared surface and runs in contexts that have no store root at all), so
@@ -31,6 +31,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any
@@ -54,11 +55,10 @@ PATCH_DIFF_RETAIN = 400
 #: does.
 PATCH_DIFF_TRUNCATION_MARKER = "…(diff truncated)…"
 
-#: Filename shape: a UTC timestamp (so a lexical filename sort IS a recency
-#: sort, which is what retention walks) plus a content hash (so a re-emitted
-#: identical diff targets the same file instead of accumulating duplicates).
+# The digest binds the exact stored bytes to the trusted root. A repeat in one
+# second within one chat is idempotent, including after LF normalization.
 _FILENAME_TIMESTAMP_FORMAT = "%Y%m%dT%H%M%SZ"
-_CONTENT_HASH_CHARS = 12
+_DIFF_NAME = re.compile(r"\d{8}T\d{6}Z_([a-f0-9]{64}|[a-f0-9]{12})\.diff")
 
 
 def _utc_now() -> datetime:
@@ -130,10 +130,36 @@ def _bounded_diff(diff: str) -> str:
     return "".join(f"{line}\n" for line in kept) + marker
 
 
-def _artifact_name(diff: str) -> str:
-    digest = hashlib.sha256(diff.encode("utf-8", "replace")).hexdigest()
-    stamp = _utc_now().strftime(_FILENAME_TIMESTAMP_FORMAT)
-    return f"{stamp}_{digest[:_CONTENT_HASH_CHARS]}.diff"
+def _artifact_key(session_id: str, body: bytes) -> str:
+    return hashlib.sha256(session_id.encode() + b"\0" + body).hexdigest()
+
+
+def live_patch_diffs():
+    """Live references and verified provenance. No metadata means local only."""
+    root = patch_diffs_dir()
+    try:
+        files = sorted(root.glob("*.diff"), reverse=True)
+    except OSError:
+        return
+    for path in files:
+        match = _DIFF_NAME.fullmatch(path.name)
+        if match and not path.is_symlink() and path.is_file():
+            yield path, _verified_origin(path, match[1])
+
+
+def _verified_origin(path: Path, key: str) -> str | None:
+    sidecar = path.with_suffix(".json")
+    try:
+        if sidecar.is_symlink() or sidecar.stat().st_size > 4096:
+            return None
+        data = json.loads(sidecar.read_bytes())
+        session = data.get("root_session_id") if isinstance(data, dict) else None
+        if isinstance(session, str) and session and path.stat().st_size <= PATCH_DIFF_MAX_BYTES:
+            if _artifact_key(session, path.read_bytes()) == key:
+                return session
+    except (OSError, ValueError, RecursionError):
+        pass
+    return None
 
 
 def _retain_after_write(root: Path) -> None:
@@ -160,11 +186,14 @@ def _retain_after_write(root: Path) -> None:
             if source.exists():
                 archive_dir.mkdir(parents=True, exist_ok=True)
                 os.replace(source, archive_dir / stale)
+                sidecar = source.with_suffix(".json")
+                if sidecar.is_file():
+                    os.replace(sidecar, archive_dir / sidecar.name)
         except OSError:
             continue
 
 
-def record_patch_diff(result: Any) -> dict[str, Any] | None:
+def record_patch_diff(result: Any, *, root_session_id: str | None = None) -> dict[str, Any] | None:
     """Persist the patch's diff locally; return the trace fields that name it.
 
     Returns ``{"patch_artifact": <abs path>, "patch_adds": N, "patch_dels": N}``
@@ -183,12 +212,18 @@ def record_patch_diff(result: Any) -> dict[str, Any] | None:
         adds, dels = diff_counts(diff)
         root = patch_diffs_dir()
         root.mkdir(parents=True, exist_ok=True)
-        target = root / _artifact_name(diff)
+        body = _bounded_diff(diff).encode("utf-8")
+        session = root_session_id or ""
+        stamp = _utc_now().strftime(_FILENAME_TIMESTAMP_FORMAT)
+        target = root / f"{stamp}_{_artifact_key(session, body)}.diff"
         from utils import atomic_write_bytes
 
         # Bytes keep the artifact LF on every platform: the line ending is part of
         # a unified diff's grammar, not the host's convention.
-        atomic_write_bytes(target, _bounded_diff(diff).encode("utf-8"))
+        if session:
+            metadata = json.dumps({"root_session_id": session}).encode()
+            atomic_write_bytes(target.with_suffix(".json"), metadata)
+        atomic_write_bytes(target, body)
         _retain_after_write(root)
         return {
             "patch_artifact": str(target),

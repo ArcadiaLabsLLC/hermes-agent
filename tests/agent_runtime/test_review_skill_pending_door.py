@@ -18,6 +18,8 @@ import pytest
 
 from agent_runtime.install_roots import process_home_scope
 from agent_runtime.skills import SkillPendingError, SkillPendingRefusal, approve_staged, list_staged, reject_staged
+from agent_runtime.chats import ArtifactReader
+from agent_runtime.serve import RpcContext
 from agent_runtime.serve.rpc.serve_rpc import skills_pending as rpc
 
 SKILL_MD = "---\nname: door-demo\ndescription: A staged demo skill.\n---\n\n# Door demo\n\nBody.\n"
@@ -48,21 +50,21 @@ def test_the_listing_reaches_a_write_staged_in_an_agent_profile(namespace):
     _root, neko = namespace
     record = _stage(neko, {"action": "create", "name": "door-demo", "content": SKILL_MD})
 
-    listing = list_staged()
+    listing = list_staged(reader=ArtifactReader(None, True))
     assert "neko" in listing["profiles_scanned"]
     assert [(row["profile"], row["id"], row["origin"], row["skill"]) for row in listing["pending"]] == [
         ("neko", record["id"], "background_review", "door-demo")]
-    assert list_staged(profile="default")["pending"] == []
+    assert list_staged(reader=ArtifactReader(None, True), profile="default")["pending"] == []
 
 
 def test_approve_replays_under_the_profile_home_and_drops_the_record(namespace):
     _root, neko = namespace
     record = _stage(neko, {"action": "create", "name": "door-demo", "content": SKILL_MD})
 
-    answer = rpc._runtime_skills_pending_approve(1, {"profile": "neko", "id": record["id"]})
+    answer = rpc._runtime_skills_pending_approve(1, {"profile": "neko", "id": record["id"]}, context=RpcContext())
     assert answer["result"]["applied"] is True, answer
     assert list(neko.joinpath("skills").rglob("SKILL.md")), "the replay wrote under neko's home"
-    assert list_staged()["pending"] == []
+    assert list_staged(reader=ArtifactReader(None, True))["pending"] == []
 
 
 def test_a_failed_replay_keeps_the_record(namespace):
@@ -73,22 +75,22 @@ def test_a_failed_replay_keeps_the_record(namespace):
     record = _stage(neko, {"action": "patch", "name": "no-such-skill", "old_string": "a", "new_string": "b"})
 
     with pytest.raises(SkillPendingError) as refused:
-        approve_staged(profile="neko", pending_id=record["id"])
+        approve_staged(admin=True, profile="neko", pending_id=record["id"])
     assert refused.value.code is SkillPendingRefusal.APPLY_FAILED
-    assert [row["id"] for row in list_staged()["pending"]] == [record["id"]]
+    assert [row["id"] for row in list_staged(reader=ArtifactReader(None, True))["pending"]] == [record["id"]]
 
 
 def test_reject_drops_unapplied_and_unknowns_are_typed(namespace):
     _root, neko = namespace
     record = _stage(neko, {"action": "create", "name": "door-demo", "content": SKILL_MD})
 
-    assert reject_staged(profile="neko", pending_id=record["id"])["rejected"] is True
+    assert reject_staged(admin=True, profile="neko", pending_id=record["id"])["rejected"] is True
     assert not neko.joinpath("skills").exists() or not list(neko.joinpath("skills").rglob("SKILL.md"))
-    gone = rpc._runtime_skills_pending_reject(2, {"profile": "neko", "id": record["id"]})
+    gone = rpc._runtime_skills_pending_reject(2, {"profile": "neko", "id": record["id"]}, context=RpcContext())
     assert gone["error"]["data"]["reason"] == "not_found"
-    nobody = rpc._runtime_skills_pending_list(3, {"profile": "ghost"})
+    nobody = rpc._runtime_skills_pending_list(3, {"profile": "ghost"}, context=RpcContext())
     assert nobody["error"]["data"]["reason"] == "unknown_profile"
-    bad = rpc._runtime_skills_pending_approve(4, {"profile": "neko", "id": "../x"})
+    bad = rpc._runtime_skills_pending_approve(4, {"profile": "neko", "id": "../x"}, context=RpcContext())
     assert bad["error"]["data"]["reason"] == "invalid_id"
 
 

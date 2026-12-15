@@ -71,13 +71,57 @@ def _admissible(actual: str) -> bool:
         return False
     if actual == os.path.realpath(os.path.expanduser("~")):
         return False
+    actual = os.path.normcase(actual)
     inside = actual.rstrip(os.sep) + os.sep
     # MUTATION: drop this check and a slot bound over the engine's home is served
     # (test_agent_files: test_a_root_over_the_engines_home_is_never_served).
-    return not any(guarded == actual or guarded.startswith(inside) for guarded in _guarded_folders())
+    return not any(guarded == actual or guarded.startswith(inside) or actual.startswith(guarded + os.sep)
+                   for guarded in map(os.path.normcase, _guarded_folders()))
 
 
-def agent_roots(instance_id: str) -> dict[str, AgentRoot]:
+def project_permitted(workspace_id: str, reader, *, write: bool) -> bool:
+    """Check current membership once per operation on an instance's workspace.
+
+    Only an operator-provisioned realm sync credential with a matching
+    client_scope can stand for the authenticated account. Without one, or
+    for a local realm with an allow-all sync stub, only the operator qualifies.
+    Pull grants read access. A context write additionally requires publish.
+    """
+    from agent_runtime.realms import load_realm_sync_credential, read_realm_revocation, select_membership_provider
+    from agent_runtime.store import RealmStore, WorkspaceStore
+
+    if reader.operator:
+        return True
+    if not reader.scope or not workspace_id:
+        return False
+    try:
+        workspace = WorkspaceStore().get(workspace_id)
+        if workspace.archived or not workspace.realm_id:
+            return False
+        realm = RealmStore().get(workspace.realm_id)
+        if (realm.archived or not realm.server_id or workspace.id not in realm.workspace_ids
+                or workspace.id in realm.deleted_workspace_ids or read_realm_revocation(realm.id) is not None):
+            return False
+        credential = load_realm_sync_credential(expected_scope=reader.scope)
+        provider = select_membership_provider(realm, credential)
+        return provider.authorize(realm, "publish" if write else "pull").allowed
+    except Exception:
+        # Missing, expired, revoked, malformed or unreachable authority.
+        return False
+
+
+def context_project_roots(instance_id: str, reader, *, write: bool) -> tuple[str, ...]:
+    """A historical prompt is never a grant to a project that has since moved."""
+    if not isinstance(instance_id, str) or not instance_id:
+        return ()
+    try:
+        roots = agent_roots(instance_id, reader=reader, write=write)
+        return tuple(root.folder for root in roots.values())
+    except (AgentNotFound, OSError, ValueError):
+        return ()
+
+
+def agent_roots(instance_id: str, *, reader, write: bool = False) -> dict[str, AgentRoot]:
     """The agent's roots by name: its assigned slots bound to a folder here, admissible ones only."""
 
     from agent_runtime.workspaces.slots.persona_slots import SlotAssignmentRefused, show_instance_slots
@@ -86,6 +130,8 @@ def agent_roots(instance_id: str) -> dict[str, AgentRoot]:
         shown = show_instance_slots(instance_id)
     except SlotAssignmentRefused as refused:
         raise AgentNotFound(instance_id) from refused
+    if not project_permitted(shown.get("workspace_id"), reader, write=write):
+        return {}
     roots: dict[str, AgentRoot] = {}
     for row in shown.get("slots") or []:
         name, folder = row.get("name"), row.get("path")
@@ -121,7 +167,7 @@ def _joined(root: AgentRoot, relative: str) -> str:
     return f"{root.name}/{relative}" if relative else root.name
 
 
-def tree(instance_id: str, path: str | None = None, *, depth: int = DEFAULT_DEPTH,
+def tree(instance_id: str, path: str | None = None, *, reader, depth: int = DEFAULT_DEPTH,
          glob: str | None = None, offset: int = 0) -> dict:
     """The agent's tree under ``path`` to ``depth``; at the top, its roots as folders.
 
@@ -134,7 +180,7 @@ def tree(instance_id: str, path: str | None = None, *, depth: int = DEFAULT_DEPT
     if glob is not None:
         NameGlob.parse(glob)
     deadline = Deadline()
-    roots = agent_roots(instance_id)
+    roots = agent_roots(instance_id, reader=reader)
     if path is not None:
         root, rest = _root_and_rest(roots, path)
         relative, entries = tree_entries(root.folder, rest, depth=depth, glob=glob, deadline=deadline)
@@ -152,20 +198,20 @@ def tree(instance_id: str, path: str | None = None, *, depth: int = DEFAULT_DEPT
     return page(search_header({"path": ""}, glob), "entries", entries, offset, MAX_ENTRIES)
 
 
-def read(instance_id: str, path: str, *, offset: int = 0,
+def read(instance_id: str, path: str, *, reader, offset: int = 0,
          expected_revision: str | None = None) -> dict:
     """The text of the file at ``path`` (``<root>/<relative>``), one page from ``offset``."""
 
     if not isinstance(path, str):
         raise ProjectFileRefusal("invalid_path", "the path is required")
-    root, rest = _root_and_rest(agent_roots(instance_id), path)
+    root, rest = _root_and_rest(agent_roots(instance_id, reader=reader), path)
     if rest is None:
         raise ProjectFileRefusal("not_a_file", f"not a file: {root.name}")
     reply = _read_root(root.folder, rest, offset=offset, expected_revision=expected_revision, pinned_root=True)
     return {**reply, "path": _joined(root, reply["path"])}
 
 
-def grep(instance_id: str, pattern: str, path: str | None = None, *, glob: str | None = None,
+def grep(instance_id: str, pattern: str, path: str | None = None, *, reader, glob: str | None = None,
          wildcard: bool = False, offset: int = 0) -> dict:
     """Every line ``pattern`` matches under ``path``; across every root when absent.
 
@@ -177,7 +223,7 @@ def grep(instance_id: str, pattern: str, path: str | None = None, *, glob: str |
     if glob is not None:
         NameGlob.parse(glob)
     deadline = Deadline()
-    roots = agent_roots(instance_id)
+    roots = agent_roots(instance_id, reader=reader)
     header = search_header({"pattern": pattern}, glob, wildcard)
     if path is not None:
         root, rest = _root_and_rest(roots, path)

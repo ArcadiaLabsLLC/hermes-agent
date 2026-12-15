@@ -112,9 +112,10 @@ def _fetched(handle: str, caller=STDIO_OWNER) -> bytes:
     return base64.b64decode(reply["result"]["data"])
 
 
-def test_a_driving_device_opens_the_diff_and_the_context_files_by_handle(written):
+def test_only_the_operator_opens_unattributed_files_by_handle(written):
     diff_path, files = written
-    console = _device(TIER_CONSOLE)
+    assert _rows(_device(TIER_CONSOLE)) == {}
+    console = STDIO_OWNER
     rows = _rows(console)
     diff = rows[diff_path]
     assert (diff["kind"], diff["media_type"]) == ("diff", "text/x-diff")

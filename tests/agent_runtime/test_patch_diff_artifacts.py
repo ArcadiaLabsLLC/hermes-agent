@@ -197,3 +197,15 @@ def test_a_store_that_refuses_the_write_costs_the_affordance_not_the_turn(
     monkeypatch.setattr(patch_diff_artifacts, "patch_diffs_dir", _boom)
 
     assert record_patch_diff({"success": True, "diff": _DIFF}) is None
+
+
+def test_retention_moves_chat_evidence_with_its_diff(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.setattr(patch_diff_artifacts, "PATCH_DIFF_RETAIN", 0)
+    result = record_patch_diff({"diff": _DIFF}, root_session_id="root-chat")
+    live = Path(result["patch_artifact"])
+    assert not live.exists() and not live.with_suffix(".json").exists()
+    moved = patch_diffs_archive_dir() / live.name
+    assert moved.read_bytes() == _DIFF.encode()
+    assert json.loads(moved.with_suffix(".json").read_bytes()) == {"root_session_id": "root-chat"}

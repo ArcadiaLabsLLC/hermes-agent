@@ -340,6 +340,8 @@ def test_the_family_joined_the_set_without_moving_the_integer():
     manifest = serve_rpc.manifest()
 
     assert {INDEX, GET} <= set(manifest["methods"])
+    for method in (GET, "runtime.media.context_file.write"):
+        assert {"resource_id", "handle", "client_scope"} <= set(manifest["params"][method])
     assert manifest["tiers"][INDEX] == TIER_CONSOLE
     assert manifest["tiers"][GET] == TIER_CONSOLE
     assert manifest["contract"] == 1
@@ -671,22 +673,24 @@ def _computer(grant: str) -> RpcCaller:
     )
 
 
+def _unattributed_files(tmp_path, *names):
+    from agent_runtime.chat_turn import record_patch_diff
+    from agent_runtime.prompt_observability import prompt_observability_dir
+
+    record_patch_diff({"diff": "--- a\n+++ b\n"})
+    rows = []
+    for name in names:
+        path = tmp_path / name
+        path.write_bytes(name.encode())
+        rows.append({"path": str(path), "included": True})
+    frames = prompt_observability_dir()
+    frames.mkdir(parents=True, exist_ok=True)
+    (frames / "ctx_media.json").write_text(json.dumps({"context_id": "ctx_media", "context_files": rows}))
+
+
 @pytest.fixture
 def every_kind(seeded, tmp_path, monkeypatch):
-    """The seeded chat picture, a diff and a context file on disk, and one remote row."""
-
-    diff = tmp_path / "diffs" / "patch.diff"
-    diff.parent.mkdir(parents=True)
-    diff.write_text("--- a\n+++ b\n", encoding="utf-8")
-    soul = tmp_path / "SOUL.md"
-    soul.write_text("the agent's soul\n", encoding="utf-8")
-    monkeypatch.setattr(
-        "agent_runtime.agents.profiles.agent_file_handles.agent_written_files",
-        lambda *, limit, context_frames=(): [
-            ("diff", str(diff), "text/x-diff"),
-            ("context_file", str(soul), "text/markdown"),
-        ][:limit],
-    )
+    _unattributed_files(tmp_path, "SOUL.md")
     far = "sha256:" + "d" * 64
     _far_completions(monkeypatch, far, 64)
     _shot, payload = seeded
@@ -707,13 +711,13 @@ def test_a_retired_level_computer_is_refused_the_index_and_every_fetch(every_kin
         assert refused["error"]["data"]["reason"] == REASON_SCOPE_DENIED, (kind, refused)
 
 
-def test_an_account_computer_keeps_the_whole_index(every_kind):
+def test_an_account_computer_cannot_read_unattributed_agent_files(every_kind):
     by_kind, _payload = every_kind
 
     rows = _call(INDEX, caller=_computer("account"))["result"]["artifacts"]
-    assert {row["handle"] for row in rows} == set(by_kind.values())
+    assert {row["handle"] for row in rows} == {by_kind["image"], by_kind["remote"]}
     diff = _call(GET, {"handle": by_kind["diff"]}, caller=_computer("account"))
-    assert diff["result"]["data"], diff
+    assert diff["error"]["data"]["reason"] == "unknown_handle", diff
 
 
 # ── writable: which rows THIS caller may save back ─────────────────────────────
@@ -730,18 +734,7 @@ def test_an_account_computer_keeps_the_whole_index(every_kind):
 def context_files(seeded, tmp_path, monkeypatch):
     """The chat picture, a diff, SOUL.md, AGENTS.md, the skills snapshot and one remote row."""
 
-    rows = []
-    for name, kind, media_type in (
-        ("patch.diff", "diff", "text/x-diff"),
-        ("SOUL.md", "context_file", "text/markdown"),
-        ("AGENTS.md", "context_file", "text/markdown"),
-        (".skills_prompt_snapshot.json", "context_file", "application/json"),
-    ):
-        path = tmp_path / "agent" / name
-        path.parent.mkdir(exist_ok=True)
-        path.write_text(f"{name} body\n", encoding="utf-8")
-        rows.append((kind, str(path), media_type))
-    monkeypatch.setattr("agent_runtime.agents.profiles.agent_file_handles.agent_written_files", lambda *, limit, context_frames=(): rows[:limit])
+    _unattributed_files(tmp_path, "SOUL.md", "AGENTS.md", ".skills_prompt_snapshot.json")
     _far_completions(monkeypatch, "sha256:" + "e" * 64, 64)
     return seeded
 
@@ -750,14 +743,16 @@ def _writable_by_name(artifacts: list[dict]) -> dict[str, bool]:
     return {("remote" if row["remote"] else Path(row["reference"]).name): row["writable"] for row in artifacts}
 
 
-def test_a_console_callers_index_marks_soul_and_agents_writable_and_nothing_else(context_files):
-    rows = _call(INDEX, caller=_device(TIER_CONSOLE))["result"]["artifacts"]
+def test_the_operators_index_marks_soul_and_agents_writable_and_nothing_else(context_files):
+    rows = _call(INDEX, caller=STDIO_OWNER)["result"]["artifacts"]
 
-    assert _writable_by_name(rows) == {
+    by_name = _writable_by_name(rows)
+    [diff] = [key for key in by_name if key.endswith(".diff")]
+    assert by_name == {
         "SOUL.md": True,
         "AGENTS.md": True,
         ".skills_prompt_snapshot.json": False,
-        "patch.diff": False,
+        diff: False,
         "stagec_proof.png": False,
         "remote": False,
     }
@@ -770,7 +765,7 @@ def test_a_caller_the_write_refuses_is_told_writable_false_on_every_row(context_
     # the guard against the index ever reaching a caller the write refuses.
     reply = media._runtime_media_index("r1", {}, serve_rpc.RpcContext(caller=UNKNOWN_CALLER))
     by_name = _writable_by_name(reply["result"]["artifacts"])
-    assert {"SOUL.md", "AGENTS.md"} <= set(by_name), by_name
+    assert not {"SOUL.md", "AGENTS.md"}.intersection(by_name), by_name
     assert not any(by_name.values()), by_name
 
 

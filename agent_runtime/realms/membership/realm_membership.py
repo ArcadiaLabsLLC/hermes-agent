@@ -123,7 +123,7 @@ class RealmSyncCredential:
         return credential
 
     @classmethod
-    def load(cls, path: Path | str) -> RealmSyncCredential:
+    def load(cls, path: Path | str, *, expected_scope: str | None = None) -> RealmSyncCredential:
         try:
             text = Path(path).read_text(encoding="utf-8")
         except OSError as exc:
@@ -132,6 +132,10 @@ class RealmSyncCredential:
             raw = json.loads(text)
         except ValueError as exc:
             raise RealmSyncError("sync_auth_failed", "Realm sync credential file is not valid JSON.") from exc
+        # Only the operator-configured credential file can attest its account.
+        # A device's inline credential, URL or claimed member id grants no file access.
+        if expected_scope is not None and (not isinstance(raw, dict) or raw.get("client_scope") != expected_scope):
+            raise RealmSyncError("sync_auth_failed", "No credential bound to this account.")
         return cls.parse(raw)
 
     def is_expired(self) -> bool:
@@ -182,7 +186,7 @@ def _member_public_id(raw: Any) -> str:
         return ""
 
 
-def load_realm_sync_credential(credential_file: str | None = None) -> RealmSyncCredential | None:
+def load_realm_sync_credential(credential_file: str | None = None, *, expected_scope: str | None = None) -> RealmSyncCredential | None:
     """Resolve a credential from an explicit path or the env fallback.
 
     Explicit ``--credential-file`` wins over ``HERMES_REALM_SYNC_CREDENTIAL``.
@@ -192,7 +196,7 @@ def load_realm_sync_credential(credential_file: str | None = None) -> RealmSyncC
     path = str(credential_file or "").strip() or os.environ.get(CREDENTIAL_ENV_VAR, "").strip()
     if not path:
         return None
-    return RealmSyncCredential.load(path)
+    return RealmSyncCredential.load(path, expected_scope=expected_scope)
 
 
 def require_credential_admits(realm: Realm, credential: RealmSyncCredential | None) -> None:
@@ -518,7 +522,7 @@ def _decision_from_response(status: int, payload: Any, *, action: str) -> Member
         elif not message:
             message = detail
     if status == 200 and "allowed" in body:
-        if bool(body.get("allowed")):
+        if body.get("allowed") is True:
             return MembershipDecision(True, code or None, message)
         return MembershipDecision(False, code if code in _DENY_CODES else "membership_denied", message or f"Realm membership does not allow {action}.")
     if status in {401, 403}:

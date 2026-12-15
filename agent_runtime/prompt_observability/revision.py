@@ -39,7 +39,7 @@ def _stored_system_prompt(session_id: str) -> str | None:
     return prompt if isinstance(prompt, str) and prompt else None
 
 
-def read_prompt_revision(instance_id: str) -> dict[str, Any] | None:
+def read_prompt_revision(instance_id: str, *, reader) -> dict[str, Any] | None:
     """``{persona_instance_id, session_id, context_id, system_prompt_hash, revision}`` for one offered agent
     (its canonical id; *instance_id* may be an alias); ``None`` when no offered agent has that id. An agent
     with no chat yet answers ``session_id`` and both facts null."""
@@ -52,6 +52,8 @@ def read_prompt_revision(instance_id: str) -> dict[str, Any] | None:
         return None
     agent_id, instance = found
     session_id = str(getattr(instance, "default_chat_session_id", "") or "") or None
+    if not reader.admits(session_id):
+        return None
     context_id = system_prompt_hash = None
     if session_id is not None:
         row = load_chat_latest_context_row(instance.id, session_id)

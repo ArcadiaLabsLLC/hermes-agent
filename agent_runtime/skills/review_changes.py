@@ -256,6 +256,12 @@ def _entry_diff(entry: dict[str, Any]) -> str:
     return "".join(chunks)
 
 
+def review_visible(turn, reader) -> bool:
+    if reader.operator:
+        return True
+    return isinstance(turn, dict) and reader.admits(turn.get("chat_session_id"))
+
+
 def _matches(turn: Any, chat_session_id: str | None, turn_id: str | None) -> bool:
     if not chat_session_id and not turn_id:
         return True
@@ -280,53 +286,59 @@ def _change_row(profile: str, entry: dict[str, Any], turn: Any) -> dict[str, Any
 
 
 def _profile_changes(profile: str, *, skill: str | None, chat_session_id: str | None, turn_id: str | None,
-                     limit: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+                     limit: int, reader) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     from tools import skill_ledger
 
     from approval import write_approval as wa
     records = _records()
     review_turn = {entry_id: row.get("turn") for row in records if row.get("kind") == "applied"
                      for entry_id in row.get("ledger_entries") or []}
-    if skill:
-        entries = skill_ledger.list_entries(skill=skill, limit=limit)
-    else:
-        entries = [entry for entry in skill_ledger.list_entries() if entry.get("id") in review_turn][:limit]
-    changes = [_change_row(profile, entry, review_turn.get(entry.get("id"), False)) for entry in entries
-               if _matches(review_turn.get(entry.get("id")), chat_session_id, turn_id)
-               and (not (chat_session_id or turn_id) or entry.get("id") in review_turn)]
+    entries = skill_ledger.list_entries(skill=skill or None)
+    changes = []
+    for entry in entries:
+        turn = review_turn.get(entry.get("id"), False)
+        if turn is False and (not skill or chat_session_id or turn_id):
+            continue
+        if review_visible(turn, reader) and _matches(turn, chat_session_id, turn_id):
+            changes.append(_change_row(profile, entry, turn))
+            if len(changes) > limit:
+                break
     outcomes = {row.get("pending_id"): row.get("kind") for row in records if row.get("kind") in ("approved", "rejected")}
     pending = {str(record.get("id")) for record in wa.list_pending(wa.SKILLS)}
     staged = [{
         "profile": profile, "pending_id": row.get("pending_id"), "skills": row.get("skills") or [],
         "action": (row.get("actions") or [""])[0], "at": row.get("recorded_at"), "turn": row.get("turn"),
         "status": "pending" if row.get("pending_id") in pending else outcomes.get(row.get("pending_id"), "gone"),
-    } for row in reversed(records) if row.get("kind") == "staged"
+    } for row in reversed(records) if row.get("kind") == "staged" and review_visible(row.get("turn"), reader)
         and (not skill or skill in (row.get("skills") or [])) and _matches(row.get("turn"), chat_session_id, turn_id)]
-    return changes, staged[:limit]
+    return changes, staged[:limit + 1]
 
 
 def list_changes(*, profile: str | None = None, skill: str | None = None, chat_session_id: str | None = None,
-                 turn_id: str | None = None, limit: int | None = None) -> dict[str, Any]:
+                 turn_id: str | None = None, limit: int | None = None, reader) -> dict[str, Any]:
     """Applied skill changes (newest first, with diffs and the review's chat and turn) and staged writes.
 
     ``skill`` lists that skill's whole ledger history (any actor; ``review`` says which the review made);
     ``chat_session_id`` / ``turn_id`` list only the review changes that chat or turn made.
     """
     from agent_runtime.install_roots import process_home_scope
-    from agent_runtime.skills.review_pending import profile_homes
+    from agent_runtime.skills.review_pending import review_homes
 
     count = LIMIT_MAX if limit is None else limit
     if type(count) is not int or not 1 <= count <= LIMIT_MAX:
         raise ValueError(f"limit is 1..{LIMIT_MAX}")
-    homes = profile_homes(profile)
+    homes = review_homes(profile, reader)
+    scanned = []
     changes: list[dict[str, Any]] = []
     staged: list[dict[str, Any]] = []
     for name, home in homes:
         with process_home_scope(home):
             rows, waiting = _profile_changes(name, skill=skill or None, chat_session_id=chat_session_id or None,
-                                             turn_id=turn_id or None, limit=count)
+                                             turn_id=turn_id or None, limit=count, reader=reader)
+        if rows or waiting or reader.operator:
+            scanned.append(name)
         changes.extend(rows)
         staged.extend(waiting)
     changes.sort(key=lambda row: str(row.get("at") or ""), reverse=True)
-    return {"changes": changes[:count], "staged": staged[:count], "truncated": len(changes) > count,
-            "profiles_scanned": [name for name, _home in homes]}
+    return {"changes": changes[:count], "staged": staged[:count], "truncated": max(len(changes), len(staged)) > count,
+            "profiles_scanned": scanned}
