@@ -71,7 +71,7 @@ read by heading; this file does not restate them:
 ## Adding a feature
 
 Owner 2026-12-11: "yes add it" (a runbook for new fork code, like Eternia's). The order is Eternia's
-runbook, "Part 3 — Procedure B: add a new feature", read by heading. What differs in Hermes:
+runbook, "Part 3 — Procedure B: add a new feature", read by heading. **Every addition takes it, however small** (owner 2026-12-15: "make sure we employ the feature adding runbook, it has standards on how it should be in a new or existing module behind a door", then "all our code should be like that"): a new RPC method or a new field on an existing answer goes into its owning feature's module, behind that feature's facade, with the RPC method kept thin; never a loose function in `serve_rpc/`. What differs in Hermes:
 
 1. **Upstream first.** Read the map's [Upstream areas](fork-feature-map.md#upstream-areas) and
    [Same job twice](fork-feature-map.md#same-job-twice). If upstream already does the job, build on it
