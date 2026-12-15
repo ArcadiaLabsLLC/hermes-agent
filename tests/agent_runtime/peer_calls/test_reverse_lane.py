@@ -285,14 +285,24 @@ def test_the_computer_reaches_the_phones_engine_as_one_of_your_own_computers(pho
         assert status["dialing"][0]["computer_id"] == credential.computer_id
 
 
-def test_the_computer_reads_the_phone_agents_files_as_one_tree(phone, computer, tmp_path):
+def test_the_computer_reads_the_phone_agents_files_as_one_tree(phone, computer, tmp_path, monkeypatch):
     """Row ``MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TREE``: the account level
     browses, reads and searches the phone agent's roots over the lane, and nothing outside them."""
 
     from tests.agent_runtime.test_agent_files import INSTANCE, _agent, _folder
 
     project = _folder(tmp_path, "notes", {"todo.md": "buy milk\n", "sub/plan.md": "phone plan\n"})
-    _agent(tmp_path, {"notes": project})
+    workspace = _agent(tmp_path, {"notes": project})
+    from agent_runtime.workspaces import agent_tree
+
+    # Stand in only for the external membership decision. The real transport,
+    # dispatcher and file handlers must supply this grant's account on every read.
+    members = {"d" * 64}
+
+    def permitted(workspace_id, reader, *, write):
+        return workspace_id == workspace and reader.scope in members and not reader.operator and not write
+
+    monkeypatch.setattr(agent_tree, "project_permitted", permitted)
     with _driven(phone, computer) as (client, *_):
         tree = _rpc(client, "runtime.agent.files.tree", {"persona_instance_id": INSTANCE, "depth": 3})
         assert [e["path"] for e in tree["result"]["entries"]] == [
@@ -303,6 +313,9 @@ def test_the_computer_reads_the_phone_agents_files_as_one_tree(phone, computer, 
         assert [m["path"] for m in grep["result"]["matches"]] == ["notes/sub/plan.md"], grep
         outside = _rpc(client, "runtime.agent.files.read", {"persona_instance_id": INSTANCE, "path": "/etc/hostname"})
         assert outside["error"]["data"]["reason"] == "invalid_path", outside
+        members.clear()
+        denied = _rpc(client, "runtime.agent.files.read", {"persona_instance_id": INSTANCE, "path": "notes/todo.md"})
+        assert denied["error"]["data"]["reason"] == "not_found" and "buy milk" not in str(denied)
 
 
 def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone, computer, tmp_path):

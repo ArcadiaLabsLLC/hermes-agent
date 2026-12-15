@@ -45,9 +45,15 @@ def artifact_reader(params: dict, context: RpcContext | None):
     """Bind sensitive reads to dispatcher identity. Absence of an account is never a grant."""
     from agent_runtime.chat_tools import is_machine_owner
     from agent_runtime.chats import ArtifactReader, ConversationOwnerError, request_client_scope
-    from agent_runtime.vocabulary import CALLER_DEVICE
+    from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE
 
     caller = context.caller if context else None
+    if getattr(caller, "kind", None) == CALLER_COMPUTER:
+        principal = context.principal
+        if principal is None or principal.computer_grant_current is None:
+            return ArtifactReader(None, False)
+        principal.require_live()
+        return ArtifactReader(principal.client_scope, False)
     local = is_machine_owner(caller)
     try:
         scope = request_client_scope(params)
