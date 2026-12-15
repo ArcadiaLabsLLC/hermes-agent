@@ -42,6 +42,9 @@ private spellings, so its four pre-existing call sites are unchanged.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
+
 import logging
 from contextlib import contextmanager
 from typing import Any, Iterator
@@ -241,10 +244,10 @@ def ensure_persona_chat_session(
         )
     ownership = persona_chat_ownership(session_id, persona_id, client_scope=client_scope, independent=independent)
     try:
-        existing = session_db.get_session(session_id)
+        existing = session_record_row(session_db, session_id)
         if client_scope is not None and existing is not None:
             require_session_owner(existing, client_scope)
-        session_db.create_session(
+        session_db.sessions.create(NewSession(
             session_id=session_id,
             source=PERSONA_CHAT_SESSION_SOURCE,
             model=None,
@@ -252,9 +255,9 @@ def ensure_persona_chat_session(
             # No prompt: the turn's build owns it. A stored stub was replayed verbatim by a chat whose
             # first turns failed (RT-FU-A-CHAT-WHOSE-FIRST-TURNS-FAILED-…); ownership is model_config.
             system_prompt=None,
-        )
+        ))
         if client_scope is not None:
-            require_session_owner(session_db.get_session(session_id), client_scope)
+            require_session_owner(session_record_row(session_db, session_id), client_scope)
     except Exception as exc:
         return persona_chat_persistence_failed(
             "session_create", exc, required=required
@@ -275,7 +278,7 @@ def ensure_persona_chat_session(
     if existing_title:
         return True
     try:
-        session_db.set_session_title(session_id, safe_title)
+        session_db.sessions.set_title(session_id, safe_title)
     except Exception:
         pass
     return True
@@ -283,7 +286,7 @@ def ensure_persona_chat_session(
 
 @contextmanager
 def _acquired_persona_session_db(session_id: str, *, persona_id: str | None = None) -> Iterator[Any]:
-    """Acquire the operator chat ``SessionDB`` and CLOSE it on the way out.
+    """Acquire the operator chat ``SessionDB`` and release standalone writers on the way out.
 
     The argv handlers pass a handle they already hold, so this scope exists for
     the STORE-side callers, which hold none. It closes because they are reached
@@ -299,15 +302,11 @@ def _acquired_persona_session_db(session_id: str, *, persona_id: str | None = No
     session_db = persona_session_db_for(
         resolve_conversation_chat_scope(session_id=session_id, persona_id=persona_id)
     )
-    try:
+    from agent_runtime.chats.sessions.chat_session_writer import acquired_writer
+
+    # A release failure cannot undo a successful mint.
+    with acquired_writer(session_db, suppress_close_error=True):
         yield session_db
-    finally:
-        close = getattr(session_db, "close", None)
-        if callable(close):
-            try:
-                close()
-            except Exception:  # a create must not fail on release
-                pass
 
 
 def ensure_durable_persona_chat_root(

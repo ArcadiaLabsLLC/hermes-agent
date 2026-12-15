@@ -3,6 +3,8 @@
 Kill mutation: omit client_scope at the existing add_instance call. The
 SessionDB read and suggestion subject validation then fail, despite a good ack.
 """
+
+from agent_runtime.upstream_doors import session_record_row
 from contextlib import closing
 import os
 
@@ -32,7 +34,7 @@ def test_created_default_chat_uses_the_native_owner_for_sends_and_suggestions(qa
     result = outcome.result
     session = result["default_chat_session_id"]
     with closing(default_persona_session_db()) as db:
-        assert session_client_scope(db.get_session(session)) == owner
+        assert session_client_scope(session_record_row(db, session)) == owner
     target = dict(install_id=ensure_install_identity(paths.store_root()).install_id,
                   workspace_id=params["workspace_id"], persona_id="qa", persona_instance_id=result["persona_instance_id"],
                   session_id=session, client_scope=owner)
@@ -60,4 +62,4 @@ def test_scoped_replay_cannot_adopt_legacy_default_chat(qa_persona):
     original = perform_agent_place(params).result
     assert perform_agent_place({**params, "client_scope": "a" * 64}).refusal is not None
     with closing(default_persona_session_db()) as db:
-        assert session_client_scope(db.get_session(original["default_chat_session_id"])) is None
+        assert session_client_scope(session_record_row(db, original["default_chat_session_id"])) is None

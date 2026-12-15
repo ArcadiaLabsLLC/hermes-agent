@@ -11,6 +11,9 @@ from pathlib import Path
 __layer__ = "models"
 __all__ = [
     "agent_session_store",
+    "session_record_row",
+    "transcript_rows",
+    "conversation_messages",
     "is_session_store",
     "non_continuation_child_filter",
     "session_active_transcript_counts",
@@ -35,25 +38,32 @@ __all__ = [
 
 
 def session_store(store: object):
-    """The storage interface handle behind *store*: ``persistence_assembly.open_persistence``'s
-    ``Persistence`` or its bound ``SQLiteStore`` as given, or the handle a ``hermes_state.SessionDB``
-    stand-in keeps as ``_store``. Its repositories (``sessions``, ``messages``, ``lineage``,
-    ``maintenance``, ``usage``, ...) carry the verbs the stand-in's retired methods did; the fork calls
-    them here instead of on the stand-in, which keeps only the plugin guide's methods."""
-    from persistence.sqlite._backend import SQLiteStore
-    from persistence_assembly import Persistence
-
-    if not isinstance(store, (SQLiteStore, Persistence)):
-        store = getattr(store, "_store", None)
-        if not isinstance(store, (SQLiteStore, Persistence)):
-            raise RuntimeError("this needs an open session store handle")
+    """Return the upstream handle or bound store. Reject foreign objects without probing private fields."""
+    if not is_session_store(store):
+        raise RuntimeError("this needs a session store handle")
     return store
 
 
+def session_record_row(store, session_id: str) -> dict | None:
+    """Project a stored session for chat ownership, history and wire consumers."""
+    record = store.sessions.get(session_id)
+    return None if record is None else record.as_session_row()
+
+
+def transcript_rows(store, session_id: str, request=None) -> list[dict]:
+    """Display rows retain stored bodies and metadata, including tool calls."""
+    from persistence.conversation.messages import TranscriptRead
+
+    return [row.as_wire_row() for row in store.messages.read_transcript(session_id, request or TranscriptRead())]
+
+
+def conversation_messages(store, session_id: str, request) -> list[dict]:
+    """Project the model's replay, with the caller's lineage and repair policy."""
+    return [row.as_openai_message() for row in store.messages.read_conversation(session_id, request)]
+
+
 def agent_session_store(agent: object):
-    """The store handle an upstream ``AIAgent`` writes through: its ``persistence`` (upstream's storage
-    interface handle), else the one behind its ``_session_db`` (a caller-supplied ``Persistence``, or a
-    ``hermes_state.SessionDB`` stand-in); ``None`` when it has neither."""
+    """An agent's explicit persistence handle or a native handle lent as its session database."""
     for candidate in (getattr(agent, "persistence", None), getattr(agent, "_session_db", None)):
         if is_session_store(candidate):
             return session_store(candidate)
@@ -86,12 +96,10 @@ def session_store_holder(store: object):
 
 
 def is_session_store(store: object) -> bool:
-    """Whether :func:`session_store_holder` reaches a holder behind *store* (a fake or absent store does not)."""
+    """Recognize upstream handles and bound stores, independently of chat ownership."""
     from persistence.sqlite._backend import SQLiteStore
     from persistence_assembly import Persistence
 
-    if not isinstance(store, (SQLiteStore, Persistence)):
-        store = getattr(store, "_store", None)
     return isinstance(store, (SQLiteStore, Persistence))
 
 
@@ -192,9 +200,7 @@ def session_turn_lease_key(session_db: object, conn: object, session_id: str) ->
 
 
 def session_db_list_row(row: object) -> dict:
-    """``hermes_state.SessionDB._list_row`` (a classmethod on ``SessionSessionsMixin``
-    that reads the composed class's row shaper) — the shaping ``list_sessions_rich``
-    applies; read by ``history_rows.py::_session_rows_by_id``."""
+    """Apply the SQLite list projection to a row selected by the history query."""
     from persistence.sqlite.conversation._store.sessions import _list_row
 
     return _list_row(row)

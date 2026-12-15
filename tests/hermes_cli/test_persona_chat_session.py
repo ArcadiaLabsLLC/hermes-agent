@@ -6,6 +6,12 @@ redaction-on-write boundary. The previous gap was that this orchestration was
 exception-wrapped and never directly asserted, so a regression would fail silently.
 """
 
+from tests._downstream.state_db_scope import stored_config
+
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import pytest
 
 from hermes_cli.harness_parts.persona.chat_text import _redact_persona_chat_text
@@ -24,77 +30,34 @@ from agent_runtime.upstream_doors import session_store
 def real_store(tmp_path):
     """A real session store: since v0.23.6 the title read and the usage write go through
     upstream's storage interface (``session_store``), which a duck-typed double cannot reach."""
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    db = SessionDB(db_path=tmp_path / "state.db")
+    db = open_test_store(db_path=tmp_path / "state.db")
     try:
         yield db
     finally:
         db.close()
 
 
-class FakeSessionDB:
-    def __init__(self):
-        self.messages: dict[str, list[dict]] = {}
-        self.sessions: dict[str, dict] = {}
-        self.titles: dict[str, str] = {}
-        self.token_updates: list[dict] = []
+def _test_chat():
+    from tests._downstream.state_db_scope import open_test_store
 
-    def create_session(self, session_id, source, **kwargs):
-        self.sessions[session_id] = {"source": source, **kwargs}
-        self.messages.setdefault(session_id, [])
-        return session_id
-
-    def append_message(self, session_id, role, content=None, **kwargs):
-        self.messages.setdefault(session_id, []).append({"role": role, "content": content})
-
-    def get_messages(self, session_id, include_inactive=False):
-        return list(self.messages.get(session_id, []))
-
-    def get_session(self, session_id):
-        session = self.sessions.get(session_id)
-        return {"id": session_id, **session} if session is not None else None
-
-    def get_session_title(self, session_id):
-        return self.titles.get(session_id)
-
-    def set_session_title(self, session_id, title):
-        self.titles[session_id] = title
-
-    def update_token_counts(
-        self,
-        session_id,
-        input_tokens=0,
-        output_tokens=0,
-        cache_read_tokens=0,
-        cache_write_tokens=0,
-        reasoning_tokens=0,
-        api_call_count=0,
-        model=None,
-    ):
-        self.token_updates.append(
-            {
-                "session_id": session_id,
-                "input_tokens": input_tokens,
-                "output_tokens": output_tokens,
-                "cache_read_tokens": cache_read_tokens,
-                "cache_write_tokens": cache_write_tokens,
-                "reasoning_tokens": reasoning_tokens,
-                "api_call_count": api_call_count,
-                "model": model,
-            }
-        )
+    db = open_test_store(canonical=False)
+    db.sessions.create(NewSession(session_id="s1", source="agent_runtime_persona_chat"))
+    return db
 
 
 def test_operator_turn_is_persisted():
-    db = FakeSessionDB()
+    db = _test_chat()
     _append_persona_operator_turn(session_db=db, session_id="s1", message="hi neko")
-    assert db.get_messages("s1") == [{"role": "user", "content": "hi neko"}]
+    assert [{k: row[k] for k in ("role", "content")} for row in transcript_rows(db, "s1")] == [
+        {"role": "user", "content": "hi neko"}
+    ]
 
 
 def test_ensure_session_returns_true_when_title_already_exists(real_store):
-    real_store.create_session("s1", "agent_runtime_persona_chat")
-    real_store.set_session_title("s1", "Existing title")
+    real_store.sessions.create(NewSession(session_id="s1", source="agent_runtime_persona_chat"))
+    real_store.sessions.set_title("s1", "Existing title")
 
     assert _ensure_persona_chat_session(
         session_db=real_store,
@@ -107,7 +70,7 @@ def test_ensure_session_returns_true_when_title_already_exists(real_store):
 
 
 def test_ensure_session_persists_exact_owner_metadata_for_future_roots():
-    db = FakeSessionDB()
+    db = _test_chat()
     session_id = "persona_chat_personainst_neko_supervisor_agent_f6f7a51b_012345abcdef"
 
     assert _ensure_persona_chat_session(
@@ -117,7 +80,7 @@ def test_ensure_session_persists_exact_owner_metadata_for_future_roots():
         required=True,
     ) is True
 
-    assert db.sessions[session_id]["model_config"] == {
+    assert stored_config(db, session_id) == {
         "source": "agent_runtime_persona_chat",
         "persona_id": "neko_supervisor",
         "persona_instance_id": "personainst_neko_supervisor_agent_f6f7a51b",
@@ -128,9 +91,9 @@ def test_ensure_session_persists_exact_owner_metadata_for_future_roots():
 
 
 def test_legacy_persona_chat_without_duplicate_metadata_keeps_exact_owner():
-    db = FakeSessionDB()
+    db = _test_chat()
     session_id = "persona_chat_personainst_neko_supervisor_agent_f6f7a51b_012345abcdef"
-    db.create_session(session_id, "agent_runtime_persona_chat")
+    db.sessions.create(NewSession(session_id=session_id, source="agent_runtime_persona_chat"))
 
     assert persona_chat_session_owner(db, session_id) == (
         "personainst_neko_supervisor_agent_f6f7a51b"
@@ -139,26 +102,27 @@ def test_legacy_persona_chat_without_duplicate_metadata_keeps_exact_owner():
 
 def test_persona_chat_owner_rejects_non_chat_source_and_conflicting_metadata():
     session_id = "persona_chat_personainst_dev_012345abcdef"
-    wrong_source = FakeSessionDB()
-    wrong_source.create_session(session_id, "cli")
+    wrong_source = _test_chat()
+    wrong_source.sessions.create(NewSession(session_id=session_id, source="cli"))
     assert persona_chat_session_owner(wrong_source, session_id) is None
 
-    conflicting = FakeSessionDB()
-    conflicting.create_session(
-        session_id,
-        "agent_runtime_persona_chat",
-        model_config={
-            "source": "agent_runtime_persona_chat",
-            "persona_instance_id": "personainst_qa",
-        },
+    conflicting = _test_chat()
+    conflicting.sessions.create(
+        NewSession(
+            session_id=session_id,
+            source="agent_runtime_persona_chat",
+            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": "personainst_qa"},
+        )
     )
     assert persona_chat_session_owner(conflicting, session_id) is None
 
 
 def test_assistant_turn_is_persisted():
-    db = FakeSessionDB()
+    db = _test_chat()
     _append_persona_assistant_text(session_db=db, session_id="s1", text="hey, doing great")
-    assert db.get_messages("s1") == [{"role": "assistant", "content": "hey, doing great"}]
+    assert [{k: row[k] for k in ("role", "content")} for row in transcript_rows(db, "s1")] == [
+        {"role": "assistant", "content": "hey, doing great"}
+    ]
 
 
 def _usage_row(store, session_id):
@@ -183,7 +147,7 @@ def test_persona_chat_token_counts_are_persisted(real_store):
         api_calls = 2
         model = "gpt-test"
 
-    real_store.create_session("s1", "agent_runtime_persona_chat")
+    real_store.sessions.create(NewSession(session_id="s1", source="agent_runtime_persona_chat"))
     _update_persona_chat_token_counts(session_db=real_store, session_id="s1", result=Result())
 
     assert _usage_row(real_store, "s1") == {
@@ -209,26 +173,26 @@ def test_persona_chat_records_a_cache_only_turn(real_store):
         api_calls = 0
         model = "gpt-test"
 
-    real_store.create_session("s1", "agent_runtime_persona_chat")
+    real_store.sessions.create(NewSession(session_id="s1", source="agent_runtime_persona_chat"))
     _update_persona_chat_token_counts(session_db=real_store, session_id="s1", result=Result())
 
     assert _usage_row(real_store, "s1")["cache_read_tokens"] == 20000
 
 
 def test_continuity_preserves_prior_turns_as_native_structure():
-    db = FakeSessionDB()
+    db = _test_chat()
     _append_persona_operator_turn(session_db=db, session_id="s1", message="first")
     _append_persona_assistant_text(session_db=db, session_id="s1", text="ack")
-    history = safe_native_history(db.get_messages("s1"))
-    assert history == [
+    history = safe_native_history(transcript_rows(db, "s1"))
+    assert [{key: row[key] for key in ("role", "content")} for row in history] == [
         {"role": "user", "content": "first"},
         {"role": "assistant", "content": "ack"},
     ]
 
 
 def test_no_history_returns_empty_native_structure():
-    db = FakeSessionDB()
-    assert safe_native_history(db.get_messages("s1")) == []
+    db = _test_chat()
+    assert safe_native_history(transcript_rows(db, "s1")) == []
 
 
 def test_none_session_db_is_safe_for_optional_callers():
@@ -241,33 +205,33 @@ def test_none_session_db_is_safe_for_optional_callers():
 
 
 def test_redaction_on_write_operator_turn():
-    db = FakeSessionDB()
+    db = _test_chat()
     _append_persona_operator_turn(
         session_db=db, session_id="s1", message="my api_key=sk-supersecret123 ok"
     )
-    written = db.get_messages("s1")[0]["content"]
+    written = transcript_rows(db, "s1")[0]["content"]
     assert "sk-supersecret123" not in written
     assert "[redacted]" in written
 
 
 def test_redaction_on_write_assistant_turn():
-    db = FakeSessionDB()
+    db = _test_chat()
     _append_persona_assistant_text(
         session_db=db,
         session_id="s1",
         text="here is the token: ghp_leakedtoken00000",
     )
-    written = db.get_messages("s1")[0]["content"]
+    written = transcript_rows(db, "s1")[0]["content"]
     assert "ghp_leakedtoken00000" not in written
     assert "[redacted]" in written
 
 
 def test_redaction_on_native_continuity_history():
-    db = FakeSessionDB()
+    db = _test_chat()
     # A prior turn containing a secret must not be echoed verbatim into the
     # enriched context handed to the model.
-    db.append_message("s1", "user", "password: hunter2secret")
-    history = safe_native_history(db.get_messages("s1"))
+    db.messages.append("s1", NewMessage(role="user", content="password: hunter2secret"))
+    history = safe_native_history(transcript_rows(db, "s1"))
     assert "hunter2secret" not in str(history)
     assert "***" in str(history)
 
@@ -327,7 +291,7 @@ def _clean_live_log_state():
 
 
 def test_persisted_rows_are_mirrored_into_the_live_log():
-    db = FakeSessionDB()
+    db = _test_chat()
     _append_persona_operator_turn(
         session_db=db, session_id="s1", message="hi neko", client_message_id="cm-1"
     )
@@ -345,7 +309,7 @@ def test_persisted_rows_are_mirrored_into_the_live_log():
 def test_mirror_never_carries_a_secret_seeded_through_the_chokepoint():
     # The redactor runs BEFORE the mirror sees the text (the mirror re-applies
     # the shared rule as well), so a secret can never reach the greppable file.
-    db = FakeSessionDB()
+    db = _test_chat()
     _append_persona_operator_turn(
         session_db=db, session_id="s1", message="deploy with api_key=sk-supersecret123 please"
     )
@@ -360,11 +324,13 @@ def test_mirror_never_carries_a_secret_seeded_through_the_chokepoint():
 def test_a_failed_sessiondb_append_is_not_mirrored():
     # The mirror follows the durable write; it must never claim a message the
     # transcript of record never accepted.
-    class ExplodingDB(FakeSessionDB):
-        def append_message(self, *args, **kwargs):
-            raise RuntimeError("db down")
+    db = _test_chat()
 
+    def fail_append(*args, **kwargs):
+        raise RuntimeError("db down")
+
+    db.messages.append = fail_append
     assert not _append_persona_operator_turn(
-        session_db=ExplodingDB(), session_id="s1", message="hi"
+        session_db=db, session_id="s1", message="hi"
     )
     assert _mirror_messages("s1") == []

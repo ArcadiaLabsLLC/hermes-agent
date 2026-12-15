@@ -6,6 +6,9 @@ Separate because it is the package's one SessionDB reader for session rows
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from persistence.conversation.messages import ConversationRequest
+
 import json
 from typing import Any
 
@@ -49,35 +52,18 @@ def list_chat_sessions(
     offset: int = 0,
 ) -> list[dict[str, Any]]:
     """One page of SessionDB rows; ``order_by_last_active`` picks WHICH rows, never their emitted order."""
+    from persistence.conversation.sessions import SessionOrder, SessionQuery, SessionWindow
+
+    query = SessionQuery(
+        sources=(source,) if source else None,
+        exclude_sources=tuple(exclude_sources or ()),
+        include_children=include_children,
+        order=SessionOrder.LAST_ACTIVE if order_by_last_active else SessionOrder.STARTED_AT,
+        include_archived=True,
+    )
     try:
-        return list(
-            db.list_sessions_rich(
-                source=source,
-                exclude_sources=exclude_sources,
-                limit=limit,
-                include_children=include_children,
-                min_message_count=0,
-                # The page is chosen by activity when the caller bounds by
-                # activity (``HistorySummary``); the rows it emits are still
-                # creation-ordered there, so activity never reshuffles the directory.
-                order_by_last_active=order_by_last_active,
-                include_archived=True,
-                **({"offset": offset} if offset else {}),
-            )
-            or []
-        )
-    except TypeError:
-        # Some tests/fakes may implement an older subset of the signature.
-        try:
-            rows = list(db.list_sessions_rich(limit=limit + offset) or [])
-        except Exception:
-            return []
-        if source:
-            rows = [row for row in rows if isinstance(row, dict) and row.get("source") == source]
-        if exclude_sources:
-            blocked = set(exclude_sources)
-            rows = [row for row in rows if isinstance(row, dict) and row.get("source") not in blocked]
-        return rows[offset:offset + limit]
+        entries = db.sessions.list_sessions(query, SessionWindow(limit=limit, offset=offset))
+        return [entry.as_list_row() for entry in entries]
     except Exception:
         return []
 
@@ -125,7 +111,7 @@ def _session_rows_by_id(db: Any, session_ids: list[str], *, project_tips: bool) 
 
 def _get_session_row(db: Any, session_id: str) -> dict[str, Any] | None:
     try:
-        raw = db.get_session(session_id)
+        raw = session_record_row(db, session_id)
     except Exception:
         return None
     return raw if isinstance(raw, dict) else None
@@ -297,7 +283,7 @@ def _lineage_aggregate(
     while current and current not in seen:
         seen.add(current)
         try:
-            row = session_db.get_session(current)
+            row = session_record_row(session_db, current)
         except Exception:
             return {}
         if not isinstance(row, dict):
@@ -329,12 +315,8 @@ def _lineage_aggregate(
     # timestamps; an explicit session activity value remains authoritative.
     if not any(row.get("last_active") or row.get("ended_at") for row in rows):
         try:
-            lineage_loader = getattr(session_db, "get_messages_as_conversation", None)
-            native_messages = (
-                lineage_loader(active_session_id, include_ancestors=True)
-                if callable(lineage_loader)
-                else session_db.get_messages(root_session_id)
-            )
+            native_messages = conversation_messages(
+                session_db, active_session_id, ConversationRequest(include_lineage=True))
         except Exception:
             native_messages = []
         activity.extend(
@@ -417,7 +399,7 @@ def _dispatched_from(raw: dict[str, Any], session_db: Any | None) -> dict[str, A
     if not source or session_db is None:
         return {}
     try:
-        source_row = session_db.get_session(source)
+        source_row = session_record_row(session_db, source)
     except Exception:
         return {}
     if not isinstance(source_row, dict):

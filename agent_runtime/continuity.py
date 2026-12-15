@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from persistence.conversation.messages import NewMessage
+
 import hashlib
 from typing import Any
 
@@ -52,30 +54,29 @@ def return_summary_to_parent_session(
     message = _format_parent_message(safe_instance, safe_summary, proof_ids=proofs, artifact_refs=artifacts)
     client_message_id = _client_message_id(safe_instance, safe_session, safe_summary)
 
-    session_db = _session_db(safe_session)
-    from persistence.conversation.sessions import NewSession
+    with _session_db(safe_session) as session_db:
+        from persistence.conversation.sessions import NewSession
 
-    from agent_runtime.upstream_doors import session_store
+        from agent_runtime.upstream_doors import session_store
 
-    session_store(session_db).sessions.create(NewSession(session_id=safe_session, source="agent_runtime_persona_chat"))
-    # Wrapped in the live-log seam like every other explicit persona-chat
-    # append: "the child finished, here is the distilled result" is exactly the
-    # row a head agent grepping the parent thread's log is looking for, and this
-    # lane writing straight to SessionDB is how it went missing from the mirror
-    # in the first place.
-    with mirrored_persona_chat_append(
-        session_db=session_db,
-        session_id=safe_session,
-        role="assistant",
-        text=message,
-        client_message_id=client_message_id,
-    ):
-        message_id = session_db.append_message(
+        session_store(session_db).sessions.create(
+            NewSession(session_id=safe_session, source="agent_runtime_persona_chat")
+        )
+        # Wrapped in the live-log seam like every other explicit persona-chat
+        # append: "the child finished, here is the distilled result" is exactly the
+        # row a head agent grepping the parent thread's log is looking for, and this
+        # lane writing straight to SessionDB is how it went missing from the mirror
+        # in the first place.
+        with mirrored_persona_chat_append(
+            session_db=session_db,
             session_id=safe_session,
             role="assistant",
-            content=message,
-            platform_message_id=client_message_id,
-        )
+            text=message,
+            client_message_id=client_message_id,
+        ):
+            message_id = session_db.messages.append(
+                safe_session, NewMessage(role="assistant", content=message, platform_message_id=client_message_id)
+            )
 
     store = PersonaInstanceStore(event_log=event_log)
     instance = store.get(safe_instance)

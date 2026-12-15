@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import math
-from contextlib import closing
 from typing import Any
 
 from agent_runtime.chats.sessions import chat_heads
@@ -121,12 +120,11 @@ def _account_page(install_id, *, asker, limit, persona_id=None, **page):
     list's row by construction.
     """
 
-    db = chat_session_db.open_chat_session_db(access=chat_session_db.SessionDbAccess.READ)
-    if db is None:
-        if chat_session_db.chat_session_store_exists():
-            raise InstanceHistoryRefused("session_db_unavailable")
-        return [], []
-    with closing(db):
+    with chat_session_db.chat_session_db_read_scope() as db:
+        if db is None:
+            if chat_session_db.chat_session_store_exists():
+                raise InstanceHistoryRefused("session_db_unavailable")
+            return [], []
         scan = PersonaInstanceStore().scan_all()
         if scan.unreadable:
             raise InstanceHistoryRefused("instance_roster_unreadable")

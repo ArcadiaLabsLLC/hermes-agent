@@ -37,6 +37,9 @@ argue with a behaviour, which is the right conversation to have.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+
 import ast
 import inspect
 import pathlib
@@ -88,19 +91,19 @@ def test_the_seam_still_exists(name: str):
 @pytest.mark.parametrize("role", ["user", "assistant"])
 def test_every_writer_redacts_without_shortening_admitted_text(tmp_path, role):
     from contextlib import closing
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     from hermes_cli.harness_parts.persona.chat_history_writes import (
         _append_persona_operator_turn, _append_persona_assistant_text,
     )
 
     body = "  row\n" * 6000 + "token=fixture-private\nTAIL\n"
-    with closing(SessionDB(tmp_path / "state.db")) as db:
-        db.create_session("chat", "test")
+    with closing(open_test_store(tmp_path / "state.db")) as db:
+        db.sessions.create(NewSession(session_id="chat", source="test"))
         if role == "user":
             _append_persona_operator_turn(session_db=db, session_id="chat", message=body, required=True)
         else:
             _append_persona_assistant_text(session_db=db, session_id="chat", text=body, required=True)
-        stored = db.get_messages("chat")[0]["content"]
+        stored = transcript_rows(db, "chat")[0]["content"]
     assert stored.startswith("  row\n" * 6000)
     assert stored.endswith("TAIL\n")
     assert "fixture-private" not in stored
@@ -148,8 +151,8 @@ def test_the_write_is_wrapped_by_the_mirror_context_manager():
         for call in ast.walk(block)
         if isinstance(call, ast.Call)
     }
-    assert "append_message" in inner, (
-        "`session_db.append_message` moved OUT of the mirror context manager. "
+    assert "append" in inner, (
+        "`session_db.messages.append` moved OUT of the mirror context manager. "
         "The SessionDB row and its live-log line can now drift apart — the "
         "exact defect this seam's shape exists to make un-writable."
     )

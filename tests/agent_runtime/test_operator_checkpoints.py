@@ -4,7 +4,7 @@ from contextlib import closing
 from types import SimpleNamespace
 import sys
 
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 
@@ -20,7 +20,7 @@ def test_rpc_checkpoint_round_trip_is_workspace_pinned(tmp_path, monkeypatch):
     (work / "package.json").write_text("{}")
     path = work / "change.txt"
     path.write_text("before")
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
         session_store(db).sessions.update_cwd(target["session_id"], str(work))
     manager = CheckpointManager(enabled=True)
     assert manager.ensure_checkpoint(str(work))

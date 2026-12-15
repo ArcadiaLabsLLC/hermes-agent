@@ -12,6 +12,9 @@ Chat history frame reads, over the live roster.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row, transcript_rows
+from persistence.conversation.messages import NewMessage
+
 import pytest
 
 from agent_runtime.agents import persona_instances_dir
@@ -41,7 +44,7 @@ def _history(chat: str) -> dict | None:
 def _retired_chat(key: str) -> tuple[dict, str]:
     placed = _place("qa", key)
     chat = placed["default_chat_session_id"]
-    _db(chat).append_message(chat, "user", "written before the retire")
+    _db(chat).messages.append(chat, NewMessage(role="user", content="written before the retire"))
     PersonaInstanceStore().retire(placed["persona_instance_id"], reason="desk removed")
     return placed, chat
 
@@ -80,7 +83,7 @@ def test_it_opens_onto_a_placement_with_its_turns(qa_workspace):
     row = _history(chat)
     assert row["persona_instance_id"] == target["persona_instance_id"]
     assert "holder_retired" not in row
-    assert [m["content"] for m in _db(chat).get_messages(chat)] == ["written before the retire"]
+    assert [m["content"] for m in transcript_rows(_db(chat), chat)] == ["written before the retire"]
 
 
 def test_an_operator_channel_does_not_warn_about_a_retired_holders_chat(qa_workspace):
@@ -138,7 +141,7 @@ def test_a_holder_gone_without_a_retire_is_not_flagged(qa_workspace):
 
     placed = _place("qa", "dir-c")
     chat = placed["default_chat_session_id"]
-    _db(chat).append_message(chat, "user", "written before the row vanished")
+    _db(chat).messages.append(chat, NewMessage(role="user", content="written before the row vanished"))
     (persona_instances_dir() / (placed["persona_instance_id"] + ".json")).unlink()
     row = _directory_row(chat)
     assert row is not None and (row["available"], row["holder_retired"]) == (False, False)
@@ -170,14 +173,14 @@ def profile_heads(tmp_path, monkeypatch):
 def _write_chat(home, persona_id: str, session_id: str, text: str, *, client_scope: str | None = None) -> None:
     from contextlib import closing
 
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.chats import ensure_persona_chat_session
 
-    with closing(SessionDB(db_path=home / "state.db")) as db:
+    with closing(open_test_store(db_path=home / "state.db")) as db:
         ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id=persona_id,
                                     title=f"{persona_id} saved chat", required=True, client_scope=client_scope)
-        db.append_message(session_id=session_id, role="user", content=text)
+        db.messages.append(session_id, NewMessage(role="user", content=text))
 
 
 def _retired_profile_holder(profile_heads, *, client_scope: str | None = None) -> str:
@@ -197,10 +200,10 @@ def _retired_profile_holder(profile_heads, *, client_scope: str | None = None) -
     assert resolve_instance_chat_scope(store.get(holder.id)).db_path == profile_heads["alice"] / "state.db"
     from contextlib import closing
 
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    with closing(SessionDB(db_path=profile_heads["base"] / "state.db")) as base_db:
-        assert base_db.get_session(PROFILE_CHAT) is None
+    with closing(open_test_store(db_path=profile_heads["base"] / "state.db")) as base_db:
+        assert session_record_row(base_db, PROFILE_CHAT) is None
     store.retire(holder.id, reason="desk removed")
     assert [i.persona_id for i in store.list_all()] == ["dev"]  # no live instance of qa is left
     return holder.id
@@ -288,9 +291,9 @@ def _live_profile_instance(profile_heads, persona_id: str, instance_id: str, ses
 
 
 def _alice_db(profile_heads):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    return SessionDB(db_path=profile_heads["alice"] / "state.db")
+    return open_test_store(db_path=profile_heads["alice"] / "state.db")
 
 
 def _moved_events() -> list[dict]:
@@ -322,7 +325,7 @@ def test_a_retired_holders_chat_in_its_own_profile_moves_onto_a_live_instance_of
         target, holder)
     assert PersonaInstanceStore().get(target).default_chat_session_id == PROFILE_CHAT
     with closing(_alice_db(profile_heads)) as db:
-        assert [m["content"] for m in db.get_messages(PROFILE_CHAT)] == ["saved in its own profile"]
+        assert [m["content"] for m in transcript_rows(db, PROFILE_CHAT)] == ["saved in its own profile"]
         assert persona_chat_session_owner(db, PROFILE_CHAT) == target
     moved = _moved_events()
     assert [(e["payload"]["session_id"], e["payload"]["from_persona_instance_id"],
@@ -393,11 +396,11 @@ def test_a_retired_holders_chat_in_its_own_profile_is_deleted_only_by_its_accoun
 
     assert refused["error"]["data"]["reason"] == "conversation_owner_changed", refused
     with closing(_alice_db(profile_heads)) as db:
-        assert [m["content"] for m in db.get_messages(PROFILE_CHAT)] == ["saved in its own profile"]
+        assert [m["content"] for m in transcript_rows(db, PROFILE_CHAT)] == ["saved in its own profile"]
     owned = _rpc(DELETE_METHOD, {"persona_id": "qa", "session_id": PROFILE_CHAT, "client_scope": OWNER_SCOPE})
     assert "result" in owned and owned["result"]["deleted_session"] is True, owned
     with closing(_alice_db(profile_heads)) as db:
-        assert db.get_session(PROFILE_CHAT) is None
+        assert session_record_row(db, PROFILE_CHAT) is None
 
 
 def test_the_chat_list_call_says_which_chats_holder_was_retired(qa_workspace):

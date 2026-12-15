@@ -19,6 +19,8 @@ and (mirrored in Dart) the launcher fold. These tests pin:
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository
+
 import random
 
 from agent_runtime.chat_turn import mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
@@ -195,7 +197,11 @@ class _FakeSessionDB:
     def __init__(self, messages):
         self._messages = messages
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         return list(self._messages)
 
 

@@ -65,14 +65,14 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_values import MonitorState
     from agent_runtime.chats import ensure_persona_chat_session
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     assert connections["a"].call("runtime.lens.create", {"manifest": _manifest()}).get("result")
     assert connections["a"].call("runtime.lens.seal", {"monitor_id": "status"}).get("result")
     _subscribe_all(connections, "runtime.lists.subscribe")
     _subscribe_all(connections, "runtime.lens.subscribe")
 
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     owned = persona_chat_session_id_for("personainst_dev_1")
     untagged = persona_chat_session_id_for("personainst_dev_2")
     assert ensure_persona_chat_session(session_db=db, session_id=owned, persona_id="dev", required=True,

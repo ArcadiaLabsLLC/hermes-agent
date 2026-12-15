@@ -1,9 +1,11 @@
 """Redo restores native rows and snapshots; no model execution or copied history."""
+
+from persistence.conversation.messages import NewMessage
 from contextlib import closing
 import pytest
 
 from agent_runtime.chats import history_controls
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_turn_undo import setup_turn, messages
 from tests.agent_runtime.test_operator_conversation_attachment import call
@@ -42,9 +44,9 @@ def test_intervening_changes_refuse_before_writing(tmp_path, monkeypatch, change
         if change == "agent_file":
             manager.record_agent_write(str(work / "one.txt"))
     else:
-        with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
+        with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
             if change == "new_turn":
-                db.append_message(target["session_id"], "user", "another question")
+                db.messages.append(target["session_id"], NewMessage(role="user", content="another question"))
             else:
                 history_controls.store_holder(db)._execute_write(lambda conn: conn.execute(
                     "UPDATE messages SET content = 'modified archive' WHERE session_id = ? AND active = 0",

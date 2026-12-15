@@ -5,6 +5,10 @@ SessionDB, spill functions and native history projection with hermetic homes.
 """
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import conversation_messages
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import ConversationRequest
+
 import json
 import logging
 from dataclasses import replace
@@ -12,14 +16,13 @@ from pathlib import Path
 
 import pytest
 
-from agent.agent_init_session import stand_in_interface
 from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime.chats import native_persistence
 from agent_runtime.chats import (
     BOUND_ACTION_TRUNCATED, BOUND_PART_SKILL_PRELOAD, ContentBoundNote,
     native_wire_row, safe_native_history,
 )
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tools.results import (
     BudgetConfig, enforce_turn_budget, extract_persisted_path, maybe_persist_tool_result,
 )
@@ -33,15 +36,15 @@ class _NativeAgent(SessionPersistenceMixin):
         self._persona_chat_turn_id = "turn-one"
         self._session_db = db
         # AIAgent init's own derivation: an agent handed a SessionDB writes through the handle it holds.
-        self.persistence = stand_in_interface(db)
+        self.persistence = db
         self._session_db_created = True
         self._last_flushed_db_idx = 0
-        db.create_session(self.session_id, "test")
+        db.sessions.create(NewSession(session_id=self.session_id, source="test"))
 
 
 @pytest.fixture
 def native_agent(tmp_path):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     try:
         yield _NativeAgent(db)
     finally:
@@ -69,7 +72,7 @@ def _flush_and_replay(agent, messages):
     assert agent._flush_messages_to_session_db(messages) is True
     # Repeat persistence too: removal of clipping must not disturb dedup.
     assert agent._flush_messages_to_session_db(messages) is True
-    history = agent._session_db.get_messages_as_conversation(agent.session_id)
+    history = conversation_messages(agent._session_db, agent.session_id, ConversationRequest())
     replay = safe_native_history(history)
     assert len(replay) == len(messages)
     return replay

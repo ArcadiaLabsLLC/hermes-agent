@@ -245,7 +245,7 @@ def test_a_run_that_is_no_chat_is_refused_and_leaves_no_session_row():
     # (the second turn path the fold deleted: the agent then converses, here or on the engine), or mints
     # a session for it (a phantom row in the store).
     from hermes_constants import get_hermes_home
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.chat_turn import ProfileRunnerError
 
@@ -256,7 +256,7 @@ def test_a_run_that_is_no_chat_is_refused_and_leaves_no_session_row():
     assert _StackAgent.stacks == []
     db_path = get_hermes_home() / "state.db"
     if db_path.exists():
-        db = SessionDB(db_path=db_path)
+        db = open_test_store(db_path=db_path)
         try:
             assert db.session_count_ge(1) is False
         finally:
@@ -436,7 +436,7 @@ def test_a_second_profiles_helper_turn_and_a_queued_follow_up_run_under_their_ow
     from agent.secret_scope import is_multiplex_active, set_multiplex_active
     from hermes_cli.profiles import get_profile_dir
     from hermes_constants import get_hermes_home
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     from tui_gateway import launch_profile_policy, server
 
     (get_hermes_home() / ".env").write_text("SW75_PROBE_SECRET=launch-value\n", encoding="utf-8")
@@ -445,7 +445,7 @@ def test_a_second_profiles_helper_turn_and_a_queued_follow_up_run_under_their_ow
     (helper_home / "config.yaml").write_text("model:\n  default: m\n", encoding="utf-8")
     (helper_home / ".env").write_text("SW75_PROBE_SECRET=helper-value\n", encoding="utf-8")
     reads = _secret_probe(monkeypatch)
-    helper_db = SessionDB(db_path=helper_home / "state.db")
+    helper_db = open_test_store(db_path=helper_home / "state.db")
     assert not is_multiplex_active()
     try:
         FakeAgent.response = None

@@ -25,6 +25,10 @@ that a send refused on its own arguments mints nothing at all.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from agent_runtime.upstream_doors import session_store_path
 from pathlib import Path
 
@@ -160,22 +164,24 @@ def test_relay_exchange_is_visible_in_the_snapshot_projection(
     # (resolve → open_chat → ensure SessionDB row → append the relayed message +
     # reply), the exchange renders as ONE persona-chat history row, and a second
     # relay threads into the SAME row rather than orphaning a new session.
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     store = PersonaInstanceStore()
-    db = SessionDB()
+    db = open_test_store()
 
     def _relay(message: str, reply: str) -> str:
         session_id = _session_for_test(store, persona_id="qa")
         store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
-        db.create_session(
-            session_id=session_id,
-            source=PERSONA_CHAT_SESSION_SOURCE,
-            model=None,
-            system_prompt="Mission Control persona chat for qa",
+        db.sessions.create(
+            NewSession(
+                session_id=session_id,
+                source=PERSONA_CHAT_SESSION_SOURCE,
+                model=None,
+                system_prompt="Mission Control persona chat for qa",
+            )
         )
-        db.append_message(session_id=session_id, role="user", content=message)
-        db.append_message(session_id=session_id, role="assistant", content=reply)
+        db.messages.append(session_id, NewMessage(role="user", content=message))
+        db.messages.append(session_id, NewMessage(role="assistant", content=reply))
         return session_id
 
     first_session = _relay("From Neko: hi", "QA here — hi Neko.")
@@ -231,22 +237,24 @@ def test_new_session_mint_is_canonical_and_visible_in_the_projection(
     # End-to-end: minting a fresh session (new_session lane) and running the
     # handler-equivalent steps repoints the canonical instance and renders as a
     # visible chat row under the canonical instance id — no orphaned session.
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     store = PersonaInstanceStore()
-    db = SessionDB()
+    db = open_test_store()
 
     def _relay(message: str, reply: str, *, mint: bool) -> str:
         session_id = _session_for_test(store, persona_id="qa", mint=mint)
         store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, display_name="QA")
-        db.create_session(
-            session_id=session_id,
-            source=PERSONA_CHAT_SESSION_SOURCE,
-            model=None,
-            system_prompt="Mission Control persona chat for qa",
+        db.sessions.create(
+            NewSession(
+                session_id=session_id,
+                source=PERSONA_CHAT_SESSION_SOURCE,
+                model=None,
+                system_prompt="Mission Control persona chat for qa",
+            )
         )
-        db.append_message(session_id=session_id, role="user", content=message)
-        db.append_message(session_id=session_id, role="assistant", content=reply)
+        db.messages.append(session_id, NewMessage(role="user", content=message))
+        db.messages.append(session_id, NewMessage(role="assistant", content=reply))
         return session_id
 
     first = _relay("thread one", "ack one", mint=False)
@@ -325,7 +333,7 @@ def test_open_chat_refuses_binding_a_siblings_session_onto_the_canonical(
 #                                                                             #
 # An in-process ``agent_chat_send`` relay runs inside the caller/target        #
 # persona's profile-home override (``persona_profile_context`` diverts          #
-# ``get_hermes_home()``). A bare ``SessionDB()`` there wrote the chat session   #
+# ``get_hermes_home()``). A bare ``open_test_store()`` there wrote the chat session   #
 # row + messages into the PROFILE's ``state.db`` — invisible to Mission         #
 # Control, whose projection reads the OPERATOR/head home. The runtime-root-     #
 # scoped turn store + trace survived (they are not diverted by the override),   #
@@ -373,7 +381,7 @@ def test_persona_session_db_binds_to_head_home_under_profile_override(
 def test_explicit_head_home_is_stable_across_launcher_profile_selection(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
-    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats import chat_session_db_read_scope
     from agent_runtime.agents import persona_profile_context
     from hermes_constants import get_hermes_home
     from agent_runtime.install_roots import get_hermes_head_home
@@ -389,13 +397,15 @@ def test_explicit_head_home_is_stable_across_launcher_profile_selection(
     assert get_hermes_home() == selected_home
     assert get_hermes_head_home() == shared_head
     assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
-    assert session_store_path(open_chat_session_db(access=SessionDbAccess.READ)) == shared_head / "state.db"
+    with chat_session_db_read_scope() as reader:
+        assert session_store_path(reader) == shared_head / "state.db"
 
     with persona_profile_context(_qa_profile_binding(persona_home)):
         assert get_hermes_home() == persona_home
         assert get_hermes_head_home() == shared_head
         assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
-        assert session_store_path(open_chat_session_db(access=SessionDbAccess.READ)) == shared_head / "state.db"
+        with chat_session_db_read_scope() as reader:
+            assert session_store_path(reader) == shared_head / "state.db"
 
 
 def test_head_bound_persona_override_equal_to_head_home_is_the_same_db(
@@ -454,7 +464,7 @@ def test_relay_under_profile_override_persists_transcript_to_the_projection_home
     # override, then read the projection from the head home. The relayed message
     # + reply must render as conversation, and the profile home must hold NO
     # chat state.db at all.
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from hermes_constants import get_hermes_home
 
@@ -475,14 +485,14 @@ def test_relay_under_profile_override_persists_transcript_to_the_projection_home
             persona_id="qa",
             title="QA Agent chat",
         )
-        db.append_message(session_id=session_id, role="user", content="From Neko: status?")
-        db.append_message(session_id=session_id, role="assistant", content="QA here — all green.")
+        db.messages.append(session_id, NewMessage(role="user", content="From Neko: status?"))
+        db.messages.append(session_id, NewMessage(role="assistant", content="QA here — all green."))
 
     # The profile home never received a chat DB — the whole point.
     assert not (profile_home / "state.db").exists()
 
     # The projection (head home) sees the relayed exchange as one visible row.
-    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=SessionDB())
+    rows = persona_chat_history_summary(persona_instances=store.list_all(), session_db=open_test_store())
     qa_rows = [row for row in rows if row["persona_id"] == "qa"]
     assert len(qa_rows) == 1, "the relay exchange must project as one visible chat row"
     row = qa_rows[0]
@@ -601,7 +611,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
     # (a) the relay-persisted row carries the sender marker with the caller's
     # instance identity; (c) the conversation projection exposes
     # kind=relayed_message + actor_persona_id/actor_instance_id/actor_display_name.
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.chats import operator_channel_summary
     from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
@@ -618,7 +628,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
         f"agent:{sender_session}", instance_store=store, relay_chain_in=("neko",)
     )
 
-    db = SessionDB()
+    db = open_test_store()
     chat_open._ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
@@ -663,7 +673,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
 def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_runtime_root):
     # (b) an operator-persisted row carries NO marker and projects exactly as
     # today: actor_persona_id="operator", kind="operator_message", no name.
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.chats import operator_channel_summary
 
@@ -676,7 +686,7 @@ def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_r
     )
     assert marker is None
 
-    db = SessionDB()
+    db = open_test_store()
     chat_open._ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
@@ -688,7 +698,7 @@ def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_r
         relay_marker=marker,
     )
 
-    stored = db.get_messages(target_session)
+    stored = transcript_rows(db, target_session)
     user_rows = [row for row in stored if row.get("role") == "user"]
     assert user_rows and all(row.get("finish_reason") in (None, "") for row in user_rows)
 
@@ -712,7 +722,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
     # (d) an unresolvable sender (bogus token + empty chain) yields the bare
     # marker and projects actor_persona_id="agent" with no actor_display_name —
     # the honest unknown, never the operator.
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.chats import operator_channel_summary
     from agent_runtime.chats import PERSONA_RELAYED_MESSAGE_KIND
@@ -727,7 +737,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
     )
     assert marker == build_relay_sender_marker(None, None)  # relay_from::
 
-    db = SessionDB()
+    db = open_test_store()
     chat_open._ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
@@ -961,7 +971,7 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
     # Hops 4-6: the staged dict goes through the SAME native-message projection
     # the session flush applies, is persisted as the turn's user row, and the
     # read side attributes it to the SENDING agent.
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.chats import operator_channel_summary
     from agent_runtime.chats import safe_native_message
@@ -1007,16 +1017,18 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
     )
     assert native["finish_reason"] == marker
 
-    db = SessionDB()
+    db = open_test_store()
     chat_open._ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
-    db.append_message(
-        session_id=target_session,
-        role=native["role"],
-        content=native["content"],
-        finish_reason=native["finish_reason"],
-        platform_message_id=request.client_message_id,
+    db.messages.append(
+        target_session,
+        NewMessage(
+            role=native["role"],
+            content=native["content"],
+            finish_reason=native["finish_reason"],
+            platform_message_id=request.client_message_id,
+        ),
     )
 
     rows = persona_chat_history_summary(

@@ -1,6 +1,9 @@
 """Preview/apply history controls on one explicitly addressed operator chat."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from persistence.conversation.messages import ConversationRequest, TranscriptView
+
 from contextlib import ExitStack, closing, contextmanager
 from enum import StrEnum
 import hashlib
@@ -85,7 +88,9 @@ def displayed_reply_boundary(db, tip, row_id=None, client_message_id=None):
     from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
     from agent_runtime.chat_turn import persisted_row_is_reply
 
-    rows = db.get_messages_as_conversation(tip, include_ancestors=True, include_compacted=True, include_row_ids=True)
+    rows = conversation_messages(
+        db, tip, ConversationRequest(include_row_ids=True, view=TranscriptView.DISPLAY, include_lineage=True)
+    )
     starts = [i for i, row in enumerate(rows) if user_originated_turn_view(row) is not None]
     matches = []
     for ordinal, (start, end) in enumerate(zip(starts, [*starts[1:], len(rows)])):
@@ -123,7 +128,7 @@ def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=
     # A branch copies the whole visible history across native compressed ancestry
     # (branch-across-compressed-ancestry plan): it addresses and pins the lineage's
     # DISPLAY rows. Rewind stays on the tip's live rows, as it always has.
-    lineage = dict(include_ancestors=True, include_compacted=True) if branch else {}
+    lineage = dict(include_lineage=True, view=TranscriptView.DISPLAY) if branch else {}
 
     def revision_of():
         if branch:
@@ -133,7 +138,7 @@ def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=
     revision = revision_of()
     if after_reply:
         return dict(tip=tip, revision=revision, **displayed_reply_boundary(db, tip, row_id, client_message_id))
-    stored = db.get_messages_as_conversation(tip, include_row_ids=True, **lineage)
+    stored = conversation_messages(db, tip, ConversationRequest(include_row_ids=True, **lineage))
     users = [row for row in stored if user_originated_turn_view(row) is not None]
     matched = [row for row in users if (
         row.get("_row_id") == row_id if row_id is not None else
@@ -143,8 +148,13 @@ def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=
     target = matched[0]
     # A repaired user/user pair or a compaction carrier is not the prompt the
     # Console selected. Refuse rather than silently combine/remove another ask.
-    repaired = [row for row in db.get_messages_as_conversation(
-        tip, include_row_ids=True, repair_alternation=True, **lineage) if user_originated_turn_view(row) is not None]
+    repaired = [
+        row
+        for row in conversation_messages(
+            db, tip, ConversationRequest(include_row_ids=True, repair_alternation=True, **lineage)
+        )
+        if user_originated_turn_view(row) is not None
+    ]
     view = next((row for row in repaired if row.get("_row_id") == target["_row_id"]), None)
     if view is None or view.get("content") != target.get("content"):
         raise OperatorConversationRefused("target_requires_compaction_review")
@@ -203,7 +213,7 @@ def _receipt_key(params):
 
 
 def _replay(db, key, request_digest):
-    raw = db.get_meta(key)
+    raw = db.state_meta.get(key)
     if raw is None:
         return None
     record = json.loads(raw)
@@ -215,7 +225,7 @@ def _replay(db, key, request_digest):
 def operator_history_status(params):
     key = _receipt_key(params)
     with operator_session_read(params) as (_, session):
-        raw = session.db.get_meta(key)
+        raw = session.db.state_meta.get(key)
         return {**inspection_identity(params, session.owner), "operation_id": params["operation_id"],
                 "state": "applied" if raw else "not_recorded",
                 "result": _with_branch_entry(session.db, json.loads(raw)["result"]) if raw else None}
@@ -226,7 +236,7 @@ def _with_branch_entry(db, result):
         return result
     from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
     child = result["result_session_id"]
-    row = db.get_session(child)
+    row = session_record_row(db, child)
     if row is None:
         raise OperatorConversationRefused("branch_unavailable")
     entry = _history_row(row, persona_id=result["persona_id"], instance_id=result["persona_instance_id"],
@@ -239,7 +249,7 @@ def operator_history_origin(params):
     with operator_session_read(params) as (_, session):
         config = json.loads(session.row.get("model_config") or "{}")
         source = config.get("_branched_from")
-        row = session.db.get_session(source) if source else None
+        row = session_record_row(session.db, source) if source else None
         origin = None
         if row is not None:
             require_session_owner(row, params.get("client_scope"))
@@ -275,7 +285,7 @@ def apply_operator_history(params):
             if db is None:
                 raise OperatorConversationRefused("session_db_unavailable")
             with closing(db):
-                require_session_owner(db.get_session(params["session_id"]), params.get("client_scope"))
+                require_session_owner(session_record_row(db, params["session_id"]), params.get("client_scope"))
                 return _with_branch_entry(db, _apply_native(db, params, plan, config, title, key, request_digest))
     except history_controls.HistoryControlError as exc:
         raise OperatorConversationRefused(exc.reason) from exc

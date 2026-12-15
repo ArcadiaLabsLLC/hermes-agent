@@ -12,6 +12,8 @@ real read-only ``inspect_history``.
 Killing mutation (recorded red in the commit body): ``read_result_history`` passes ``entry.get("goal")``
 alone (the code as it was) → the three goal tests red (``None``).
 """
+
+from persistence.conversation.messages import NewMessage
 import json
 
 from tests.agent_runtime.test_subagent_history import history_call, native_result, stored  # stored: fixture
@@ -20,10 +22,12 @@ from tests.agent_runtime.test_subagent_history import history_call, native_resul
 def _delegated(db, session_id, call_id, arguments, results):
     """One ``delegate_task`` call and its result, as a turn stores them."""
 
-    db.append_message(session_id, "assistant", "", tool_calls=[
-        {"id": call_id, "type": "function", "function": {"name": "delegate_task", "arguments": json.dumps(arguments)}}])
+    db.messages.append(session_id, NewMessage.from_live(dict(tool_calls=[{'id': call_id, 'type': 'function', 'function': {'name': 'delegate_task', 'arguments': json.dumps(arguments)}}], role='assistant', content='')))
     payload = results[0] if len(results) == 1 else {"results": results}
-    db.append_message(session_id, "tool", json.dumps(payload), tool_name="delegate_task", tool_call_id=call_id)
+    db.messages.append(
+        session_id,
+        NewMessage(tool_name="delegate_task", tool_call_id=call_id, role="tool", content=json.dumps(payload)),
+    )
 
 
 def _goals(home, db):
@@ -68,8 +72,15 @@ def test_a_result_with_no_call_to_read_stays_without_a_goal_and_a_stated_goal_is
 
     home, db = stored
     _delegated(db, "foreign", "call-1", {"goal": "ANOTHER CONVERSATION"}, [native_result("Foreign")])
-    db.append_message("parent", "tool", json.dumps(native_result("Orphan")), tool_name="delegate_task",
-                      tool_call_id="call-1")
+    db.messages.append(
+        "parent",
+        NewMessage(
+            tool_name="delegate_task",
+            tool_call_id="call-1",
+            role="tool",
+            content=json.dumps(native_result("Orphan")),
+        ),
+    )
     assert _goals(home, db) == [None], "the same call id in another session is not this result's call"
 
     _delegated(db, "nested", "call-2", {"goal": "from the call"}, [{**native_result("Stated"), "goal": "stated by the entry"}])

@@ -20,7 +20,7 @@ def operator_history_pending(params):
             from agent_runtime.chats.history.operator_undo import _undo_store_writer, _key, _reconcile
             import json
             with _undo_store_writer(scoped) as db:
-                raw = db.get_meta(_key(scoped))
+                raw = db.state_meta.get(_key(scoped))
                 result = _reconcile(db, scoped, json.loads(raw)) if raw else None
         else:
             from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
@@ -50,12 +50,12 @@ def cancel_unapplied_history(params):
     if action not in {*HistoryAction, *UndoDirection, "restore"}:
         raise OperatorConversationRefused("invalid_history_action")
     with _undo_store_writer(params) as db, history_write_scope(params):
-        applied = db.get_meta(_receipt_key(params)) or db.get_meta(_key(params))
+        applied = db.state_meta.get(_receipt_key(params)) or db.state_meta.get(_key(params))
         if action == "restore":
             with _checkpoint_session(params, receipt_only=True) as (identity, manager, workdir, _):
                 applied = applied or manager.restore_receipt(_operation_key(identity, workdir, params["operation_id"]))
         if not applied:
-            db.set_meta(cancellation_key(_receipt_key(params)), "cancelled")
+            db.state_meta.set(cancellation_key(_receipt_key(params)), "cancelled")
             clear_history_operation(params["session_id"], params["operation_id"])
         return {**inspection_identity(params, params.get("client_scope")),
                 "operation_id": params["operation_id"], "cancelled": not bool(applied)}

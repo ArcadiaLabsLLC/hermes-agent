@@ -7,6 +7,8 @@ two) and Mission Control rendered duplicate agent cards.
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import session_record, list_entries
+
 import json
 from datetime import datetime, timezone, UTC
 
@@ -468,16 +470,20 @@ class _FakeSessionDB:
         self.get_raises = get_raises
         self.list_raises = list_raises
 
-    def list_sessions_rich(self, **kwargs):
+    def list_sessions(self, query, window):
         if self.list_raises:
             raise RuntimeError("session db unreadable")
-        limit = int(kwargs.get("limit") or 20)
-        return [{"id": session_id} for session_id in self.session_ids][:limit]
+        limit = window.limit
+        return list_entries([{"id": sid} for sid in self.session_ids][:limit])
 
-    def get_session(self, session_id):
+    @property
+    def sessions(self):
+        return self
+
+    def get(self, session_id):
         if self.get_raises:
             raise RuntimeError("session db unreadable")
-        return {"id": session_id} if session_id in self.session_ids else None
+        return session_record({"id": session_id}) if session_id in self.session_ids else None
 
 
 def _binding_cleared_events() -> list:
@@ -640,7 +646,7 @@ def test_repair_skips_when_head_home_is_not_authoritative(monkeypatch):
     monkeypatch.setattr(
         chat_session_db,
         "open_chat_session_db",
-        lambda **_access: (_ for _ in ()).throw(AssertionError("guard must refuse before resolving the DB")),
+        lambda *_args, **_access: (_ for _ in ()).throw(AssertionError("guard must refuse before resolving the DB")),
     )
 
     report = PersonaInstanceStore().repair_missing_chat_session_bindings()
@@ -663,7 +669,7 @@ def test_reconcile_repairs_stale_chat_bindings_and_dry_run_is_inert(monkeypatch)
     monkeypatch.setattr(
         chat_session_db,
         "open_chat_session_db",
-        lambda **_access: _FakeSessionDB(["persona_chat_live"]),
+        lambda *_args, **_access: _FakeSessionDB(["persona_chat_live"]),
     )
 
     dry = reconcile_persona_instances(apply=False, event_log=EventLog())

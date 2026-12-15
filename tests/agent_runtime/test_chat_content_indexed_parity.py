@@ -1,13 +1,16 @@
 """The indexed tool-content read answers exactly what the full display read answers (lineage-stamp plan S2)."""
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 
 import pytest
 
 from agent_runtime.upstream_doors import session_db_execute_write, session_store_holder
 from agent_runtime.chats.sessions.persona_chat_history import content
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from persistence.sqlite.conversation._store.messages import _clone_message_rows
 
 IDS = ("call-a", "call-h", "call-b", "call-dup", "call-r", "missing", "call with space")
@@ -20,15 +23,23 @@ def _calls(call_id, secret="fixture-private"):
 
 def _lineage(db):
     """root (compaction-archived generation + hidden + rewound rows) --compression--> tip."""
-    db.create_session("root", source="tui")
-    db.append_message("root", "user", "q1")
-    first = db.append_message("root", "assistant", None, tool_calls=_calls("call-a"))
-    second = db.append_message("root", "tool", "result a " * 50, tool_call_id="call-a", tool_name="inspect")
-    db.append_message("root", "assistant", None, tool_calls=_calls("call-h"), display_kind="hidden")
-    db.append_message("root", "tool", "hidden result", tool_call_id="call-h", tool_name="inspect",
-                      display_kind="hidden")
-    db.append_message("root", "assistant", None, tool_calls=_calls("call-r"))
-    rewound = db.append_message("root", "tool", "rewound result", tool_call_id="call-r", tool_name="inspect")
+    db.sessions.create(NewSession(session_id="root", source="tui"))
+    db.messages.append("root", NewMessage(role="user", content="q1"))
+    first = db.messages.append('root', NewMessage.from_live(dict(tool_calls=_calls('call-a'), role='assistant', content=None)))
+    second = db.messages.append(
+        "root", NewMessage(tool_call_id="call-a", tool_name="inspect", role="tool", content="result a " * 50)
+    )
+    db.messages.append('root', NewMessage.from_live(dict(tool_calls=_calls('call-h'), display_kind='hidden', role='assistant', content=None)))
+    db.messages.append(
+        "root",
+        NewMessage(
+            tool_call_id="call-h", tool_name="inspect", display_kind="hidden", role="tool", content="hidden result"
+        ),
+    )
+    db.messages.append('root', NewMessage.from_live(dict(tool_calls=_calls('call-r'), role='assistant', content=None)))
+    rewound = db.messages.append(
+        "root", NewMessage(tool_call_id="call-r", tool_name="inspect", role="tool", content="rewound result")
+    )
 
     holder = session_store_holder(db)
 
@@ -39,12 +50,18 @@ def _lineage(db):
         conn.execute("UPDATE messages SET active = 0, compacted = 0 WHERE id = ?", (rewound,))
 
     session_db_execute_write(db, archive)
-    db.end_session("root", "compression")
-    db.create_session("tip", source="tui", parent_session_id="root")
-    db.append_message("tip", "assistant", None, tool_calls=_calls("call-b") + _calls("call-dup"))
-    db.append_message("tip", "tool", "result b", tool_call_id="call-b", tool_name="inspect")
-    db.append_message("tip", "tool", "dup one", tool_call_id="call-dup", tool_name="inspect")
-    db.append_message("tip", "tool", "dup two", tool_call_id="call-dup", tool_name="inspect")
+    db.sessions.end("root", "compression")
+    db.sessions.create(NewSession(session_id="tip", source="tui", parent_session_id="root"))
+    db.messages.append('tip', NewMessage.from_live(dict(tool_calls=_calls('call-b') + _calls('call-dup'), role='assistant', content=None)))
+    db.messages.append(
+        "tip", NewMessage(tool_call_id="call-b", tool_name="inspect", role="tool", content="result b")
+    )
+    db.messages.append(
+        "tip", NewMessage(tool_call_id="call-dup", tool_name="inspect", role="tool", content="dup one")
+    )
+    db.messages.append(
+        "tip", NewMessage(tool_call_id="call-dup", tool_name="inspect", role="tool", content="dup two")
+    )
 
 
 def _outcome(db, session_id, content_id, field):
@@ -56,7 +73,7 @@ def _outcome(db, session_id, content_id, field):
 
 @pytest.mark.parametrize("field", ["tool_input", "tool_result"])
 def test_indexed_and_full_reads_agree_for_every_tool_id(tmp_path, monkeypatch, field):
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _lineage(db)
     indexed = {(sid, cid): _outcome(db, sid, cid, field) for sid in ("root", "tip") for cid in IDS}
     monkeypatch.setattr("agent_runtime.chats.sessions.session_lineage_stamp.lineage_tool_rows", lambda *a, **k: None)
@@ -73,7 +90,7 @@ def test_indexed_and_full_reads_agree_for_every_tool_id(tmp_path, monkeypatch, f
 
 def test_the_indexed_read_is_actually_taken(tmp_path, monkeypatch):
     """Without this, parity could hold because both sides took the full read."""
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     _lineage(db)
     monkeypatch.setattr("agent_runtime.chats.sessions.persona_chat_history.curation._read_raw_messages",
                         lambda *a, **k: pytest.fail("full read taken for a plain tool id"))

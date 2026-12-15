@@ -5,6 +5,11 @@ persona-turn ``HERMES_HOME`` flip, redaction on write, one-shot backfill,
 per-line bounds, rotation, and the best-effort/counted failure posture.
 """
 
+from tests._downstream.state_db_scope import message_repository
+
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.messages import NewMessage
+
 import json
 
 import pytest
@@ -45,21 +50,25 @@ class _FakeDb:
 
     def __init__(self, db_path=None):
         self.db_path = db_path
-        self.messages = {}
+        self._messages = {}
 
-    def append_message(self, session_id, role, content=None, **kwargs):
-        self.messages.setdefault(session_id, []).append(
+    @property
+    def messages(self):
+        repo = message_repository(lambda sid: self._messages.get(sid, []))
+        repo.append = self.append
+        return repo
+
+    def append(self, session_id, message):
+        self._messages.setdefault(session_id, []).append(
             {
-                "id": f"{session_id}:{len(self.messages.get(session_id, []))}",
-                "role": role,
-                "content": content,
-                "platform_message_id": kwargs.get("platform_message_id"),
+                "id": f"{session_id}:{len(self._messages.get(session_id, []))}",
+                "role": message.role,
+                "content": message.content,
+                "platform_message_id": message.platform_message_id,
                 "created_at": "2026-08-03T00:00:00+00:00",
             }
         )
 
-    def get_messages(self, session_id, include_inactive=False, include_compacted=False, include_ancestors=False):
-        return list(self.messages.get(session_id, []))
 
 
 def test_root_is_captured_at_init_and_survives_a_flipped_hermes_home(tmp_path, monkeypatch):
@@ -205,8 +214,8 @@ def test_tool_lines_land_in_the_same_stream(tmp_path, monkeypatch):
 def test_backfill_materializes_pre_feature_history_exactly_once(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     db = _FakeDb(db_path=tmp_path / "state.db")
-    db.append_message("persona_chat_s1", "user", "older question")
-    db.append_message("persona_chat_s1", "assistant", "older answer")
+    db.messages.append("persona_chat_s1", NewMessage(role="user", content="older question"))
+    db.messages.append("persona_chat_s1", NewMessage(role="assistant", content="older answer"))
     monkeypatch.setattr(chat_live_log.backfill, "_backfill_rows", _backfill_from(db))
 
     path = ensure_chat_live_log("persona_chat_s1", materialize=True)
@@ -229,8 +238,10 @@ def test_backfill_uses_the_real_projection_and_redacts(tmp_path, monkeypatch):
     # read path is what has to produce the rows (and redact them).
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     db = _FakeDb(db_path=tmp_path / "state.db")
-    db.append_message("persona_chat_s1", "user", "what is the token")
-    db.append_message("persona_chat_s1", "assistant", 'here: {"api_key": "sk-live-abcdef1234567890"}')
+    db.messages.append("persona_chat_s1", NewMessage(role="user", content="what is the token"))
+    db.messages.append(
+        "persona_chat_s1", NewMessage(role="assistant", content='here: {"api_key": "sk-live-abcdef1234567890"}')
+    )
 
     path = ensure_chat_live_log("persona_chat_s1", session_db=db, materialize=True)
     blob = path.read_text(encoding="utf-8")
@@ -266,7 +277,7 @@ def _backfill_from(db):
                 "text": message["content"],
                 "backfilled": True,
             }
-            for message in db.get_messages(session_id)
+            for message in transcript_rows(db, session_id)
         ], False)
 
     return _rows

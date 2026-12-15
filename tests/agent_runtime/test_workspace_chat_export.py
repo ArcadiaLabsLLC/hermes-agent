@@ -3,6 +3,10 @@ project-slots-and-shared-chats §5, row RT-PROJECT-CHAT-TURN-LOGS; the workspace
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 import subprocess
 from contextlib import closing
@@ -44,11 +48,11 @@ def team(tmp_path):
 
 @pytest.fixture
 def chat(tmp_path):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    db = SessionDB(db_path=tmp_path / "state.db")
-    db.create_session("chat_1", "harness")
-    db.append_message("chat_1", "user", "hello there")
+    db = open_test_store(db_path=tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="chat_1", source="harness"))
+    db.messages.append("chat_1", NewMessage(role="user", content="hello there"))
     yield db
     db.close()
 
@@ -68,10 +72,10 @@ def _lines(folder):
 def test_a_shared_chat_exports_one_line_per_message_and_a_second_turn_appends_one(team, chat):
     first = export.share_workspace_chat(team["ws"], "chat_1", True, session_db=chat)
     assert first["exported"] == 1 and first["pushed"] is True
-    chat.append_message("chat_1", "assistant", f"set {SECRET} in your shell")
+    chat.messages.append("chat_1", NewMessage(role="assistant", content=f"set {SECRET} in your shell"))
     assert export.export_session(team["ws"], "chat_1", chat)["exported"] == 1
     lines = _lines(_published(team["remote"], team["tmp"], "peer"))
-    uids = [m["message_uid"] for m in chat.get_messages("chat_1")]
+    uids = [m["message_uid"] for m in transcript_rows(chat, "chat_1")]
     assert [line["turn_uid"] for line in lines] == uids and [line["seq"] for line in lines] == [1, 2]
     assert lines[1]["parent_turn_uid"] == uids[0] and lines[0]["role"] == "user"
     assert "sk-abcdefghijklmnopqrstuvwxyz0123" not in lines[1]["content"]
@@ -111,18 +115,23 @@ def test_an_attachment_leaves_as_its_handle_never_its_path(tmp_path):
 
     Positive control: prose that only mentions the protocol (not an absolute image path) is unchanged.
     """
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.devices.media_handles.grammar import handle_for_bytes
 
     image = tmp_path / "shots" / "screen.png"
     image.parent.mkdir()
     image.write_bytes(b"\x89PNG fake bytes")
-    db = SessionDB(db_path=tmp_path / "state.db")
+    db = open_test_store(db_path=tmp_path / "state.db")
     try:
-        db.create_session("chat_a", "harness")
-        db.append_message("chat_a", "user", f"look at this\nMEDIA:{image}\nMEDIA:{tmp_path / 'gone.png'}\n"
-                                            "the MEDIA:<absolute path> line is how you attach")
+        db.sessions.create(NewSession(session_id="chat_a", source="harness"))
+        db.messages.append(
+            "chat_a",
+            NewMessage(
+                role="user",
+                content=f"look at this\nMEDIA:{image}\nMEDIA:{tmp_path / 'gone.png'}\nthe MEDIA:<absolute path> line is how you attach",
+            ),
+        )
         lines, _ = export.pending_lines(db, "chat_a", {})
     finally:
         db.close()

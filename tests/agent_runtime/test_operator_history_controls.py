@@ -1,10 +1,14 @@
 """History edits against actual scoped SQLite stores and the serve dispatcher."""
+
+from agent_runtime.upstream_doors import conversation_messages, session_record_row, transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import ConversationRequest, NewMessage, TranscriptRead, TranscriptView
 from contextlib import closing
 import json
 
 import pytest
 
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chats import history_controls
 from agent_runtime.chats import HistoryControlError
 from agent_runtime.agents import PersonaInstanceStore
@@ -14,8 +18,8 @@ from tests.agent_runtime.test_operator_conversation_attachment import call, fixt
 
 def setup(tmp_path, monkeypatch, action="branch", index=10):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        rows = db.get_messages(target["session_id"])
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        rows = transcript_rows(db, target["session_id"])
     preview = call("history.preview", {**target, "action": action, "row_id": rows[index]["id"]})
     assert "result" in preview, preview
     plan = preview["result"]
@@ -33,12 +37,12 @@ def test_branch_copies_exact_prefix_leaves_source_and_default_binding_and_replay
     assert child != target["session_id"]
     assert result["draft"] == before[10]["content"]
     assert plan["earlier_turns"] == 5
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert db.get_messages(target["session_id"]) == before
-        assert db.get_session(target["session_id"])["ended_at"] is None
-        copied = db.get_messages(child)
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert transcript_rows(db, target["session_id"]) == before
+        assert session_record_row(db, target["session_id"])["ended_at"] is None
+        copied = transcript_rows(db, child)
         assert [(row["role"], row["content"]) for row in copied] == [(row["role"], row["content"]) for row in before[:10]]
-        config = json.loads(db.get_session(child)["model_config"])
+        config = json.loads(session_record_row(db, child)["model_config"])
         assert config["_branched_from"] == target["session_id"]
         assert config["mission_chat_root_id"] == child
     assert PersonaInstanceStore().get(target["persona_instance_id"]).default_chat_session_id == target["session_id"]
@@ -51,9 +55,9 @@ def test_branch_copies_exact_prefix_leaves_source_and_default_binding_and_replay
 @pytest.mark.parametrize("boundary", ["before_user_message", "after_reply"])
 def test_repeated_sibling_branches_allocate_native_titles_and_replay(tmp_path, monkeypatch, boundary):
     target, before, _, _ = setup(tmp_path, monkeypatch)
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        db.set_session_title(target["session_id"], "Review_100%")
-        source = db.get_session(target["session_id"])
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        db.sessions.set_title(target["session_id"], "Review_100%")
+        source = session_record_row(db, target["session_id"])
     children = []
     for index in range(3):
         preview = call("history.preview", {
@@ -71,30 +75,32 @@ def test_repeated_sibling_branches_allocate_native_titles_and_replay(tmp_path, m
         assert status["state"] == "applied"
         assert status["result"]["branch"]["session_id"] == child
     assert len(set(children)) == 3
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert [db.get_session(child)["title"] for child in children] == [
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert [session_record_row(db, child)["title"] for child in children] == [
             "Review_100% · branch", "Review_100% · branch #2", "Review_100% · branch #3",
         ]
-        assert db.get_session(target["session_id"]) == source
-        assert db.get_messages(target["session_id"]) == before
+        assert session_record_row(db, target["session_id"]) == source
+        assert transcript_rows(db, target["session_id"]) == before
         prefix = before[:12 if boundary == "after_reply" else 10]
         for child in children:
-            assert [(r["role"], r["content"]) for r in db.get_messages(child)] == [
+            assert [(r["role"], r["content"]) for r in transcript_rows(db, child)] == [
                 (r["role"], r["content"]) for r in prefix]
 
 
 def test_rewind_archives_instead_of_deleting_and_receipt_survives_restart(tmp_path, monkeypatch):
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
     from agent_runtime.chats import persona_chat_native_revision
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
         old_revision = persona_chat_native_revision(db, target["session_id"])
     result = call("history.apply", request)
     assert "result" in result, result
     assert result["result"]["draft"] == before[10]["content"]
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert len(db.get_messages(target["session_id"])) == 10
-        assert len(db.get_messages(target["session_id"], include_inactive=True)) == len(before)
-        assert db.get_session(target["session_id"])["rewind_count"] == 1
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert len(transcript_rows(db, target["session_id"])) == 10
+        assert len(transcript_rows(db, target["session_id"], TranscriptRead(view=TranscriptView.ALL))) == len(
+            before
+        )
+        assert session_record_row(db, target["session_id"])["rewind_count"] == 1
         assert persona_chat_native_revision(db, target["session_id"]) != old_revision
     assert call("history.apply", request)["result"]["replayed"]
     altered = call("history.apply", {**request, "row_id": before[8]["id"]})
@@ -107,12 +113,12 @@ def test_stale_preview_and_busy_root_never_mutate(tmp_path, monkeypatch, action)
     with persona_chat_root_lease(target["session_id"]):
         refused = call("history.apply", request)
         assert refused["error"]["data"]["reason"] == "conversation_busy"
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        db.append_message(target["session_id"], "user", "new work")
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        db.messages.append(target["session_id"], NewMessage(role="user", content="new work"))
     stale = call("history.apply", request)
     assert stale["error"]["data"]["reason"] == "history_changed"
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert len(db.get_messages(target["session_id"])) == len(before) + 1
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert len(transcript_rows(db, target["session_id"])) == len(before) + 1
 
 
 def test_accepted_send_blocks_history_before_worker_has_started(tmp_path, monkeypatch):
@@ -123,18 +129,18 @@ def test_accepted_send_blocks_history_before_worker_has_started(tmp_path, monkey
 
 
 def test_native_branch_revision_pin_is_checked_inside_writer(tmp_path):
-    with closing(SessionDB(db_path=tmp_path / "state.db")) as db:
-        db.create_session("source", source="mission_chat")
-        db.append_message("source", "user", "original")
-        row = db.get_messages("source")[0]
+    with closing(open_test_store(db_path=tmp_path / "state.db")) as db:
+        db.sessions.create(NewSession(session_id="source", source="mission_chat"))
+        db.messages.append("source", NewMessage(role="user", content="original"))
+        row = transcript_rows(db, "source")[0]
         revision = history_controls.branch_history_revision(db, "source")
-        db.append_message("source", "assistant", "late reply")
+        db.messages.append("source", NewMessage(role="assistant", content="late reply"))
         with pytest.raises(HistoryControlError, match="history_changed"):
             history_controls.branch_before_message(db, "source", row["id"], child_session_id="child",
                 expected_history_digest=revision,
                 operation_receipt=("receipt", "{}"), model_config={}, title="Branch")
-        assert db.get_session("child") is None
-        assert db.get_meta("receipt") is None
+        assert session_record_row(db, "child") is None
+        assert db.state_meta.get("receipt") is None
 
 
 def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path, monkeypatch):
@@ -145,11 +151,11 @@ def test_rewind_rehydrates_the_warm_actor_from_retained_native_history(tmp_path,
     target, before, _, request = setup(tmp_path, monkeypatch, "rewind")
     registry = PersonaChatRuntimeRegistry()
     session = target["session_id"]
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
         def acquire():
             return registry.acquire(root_session_id=session, active_session_id=session,
                 signature="unchanged-settings", revision=persona_chat_native_revision(db, session),
-                factory=lambda: SimpleNamespace(history=db.get_messages_as_conversation(session)))
+                factory=lambda: SimpleNamespace(history=conversation_messages(db, session, ConversationRequest())))
 
         warm, _, _, _ = acquire()
         assert len(warm.agent.history) == len(before)
@@ -167,15 +173,17 @@ def test_rewind_writer_race_is_a_definite_refusal_with_no_archival(tmp_path, mon
     original = rewind_store.plan_user_turn_rewind
     def competing_write(holder, session_id, *args, **kwargs):
         plan = original(holder, session_id, *args, **kwargs)
-        with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as other:
-            other.append_message(session_id, "user", "A concurrent writer")  # between the plan and its write
+        with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as other:
+            other.messages.append(
+                session_id, NewMessage(role="user", content="A concurrent writer")
+            )  # between the plan and its write
         return plan
     monkeypatch.setattr(rewind_store, "plan_user_turn_rewind", competing_write)
     result = call("history.apply", request)
     assert result["error"]["data"]["reason"] == "history_changed"
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        assert len(db.get_messages(target["session_id"])) == len(before) + 1
-        assert db.get_session(target["session_id"])["rewind_count"] == 0
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        assert len(transcript_rows(db, target["session_id"])) == len(before) + 1
+        assert session_record_row(db, target["session_id"])["rewind_count"] == 0
 
 
 def test_profile_switch_rejects_old_install_and_can_return_to_original(tmp_path, monkeypatch):
@@ -192,11 +200,11 @@ def test_archived_marker_is_hidden_and_branch_keeps_inherited_trace(tmp_path, mo
     from agent_runtime.chat_turn import persist_mission_chat_turn
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     root = target["session_id"]
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        db.clear_messages(root)
-        db.append_message(root, "user", "first", platform_message_id="first")
-        db.append_message(root, "assistant", "done", platform_message_id="first")
-        db.append_message(root, "user", "second", platform_message_id="second")
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        db.messages.clear_transcript(root)
+        db.messages.append(root, NewMessage(platform_message_id="first", role="user", content="first"))
+        db.messages.append(root, NewMessage(platform_message_id="first", role="assistant", content="done"))
+        db.messages.append(root, NewMessage(platform_message_id="second", role="user", content="second"))
     persist_mission_chat_turn(session_id=root, client_message_id="first", turn_id="first", state="completed",
         elements=[{"kind": "segment", "id": "first-thought", "turn_id": "first", "seq": 1,
                    "state": "done", "seg_type": "plan", "text": "Saved reasoning"}])
@@ -225,13 +233,15 @@ def test_archived_marker_is_hidden_and_branch_keeps_inherited_trace(tmp_path, mo
 
 def test_compacted_or_attached_targets_are_explicit_refusals(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        db.clear_messages(target["session_id"])
-        row = db.append_message(target["session_id"], "user", "Question\n[Operator attached image: image.png]")
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        db.messages.clear_transcript(target["session_id"])
+        row = db.messages.append(
+            target["session_id"], NewMessage(role="user", content="Question\n[Operator attached image: image.png]")
+        )
     refused = call("history.preview", {**target, "action": "rewind", "row_id": row})
     assert refused["error"]["data"]["reason"] == "prompt_attachments_not_restorable"
     # The native alternating-turn repair must never silently merge two prompts.
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        second = db.append_message(target["session_id"], "user", "Second question")
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        second = db.messages.append(target["session_id"], NewMessage(role="user", content="Second question"))
     refused = call("history.preview", {**target, "action": "rewind", "row_id": second})
     assert refused["error"]["data"]["reason"] == "target_requires_compaction_review"

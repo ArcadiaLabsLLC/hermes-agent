@@ -55,9 +55,9 @@ def test_a_child_s_returned_bare_key_is_masked_in_the_live_chat_log():
 def test_a_child_s_returned_bare_key_is_masked_in_the_chat_history():
     reset_chat_live_log_state()
     _child_returns(PROSE, "bare_key_history")
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    page = persona_chat_session_messages(session_id="bare_key_history", session_db=SessionDB())
+    page = persona_chat_session_messages(session_id="bare_key_history", session_db=open_test_store())
     assert page.get("messages"), page
     assert _leaks(page) == []
     reset_chat_live_log_state()

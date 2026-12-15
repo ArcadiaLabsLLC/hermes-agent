@@ -1,13 +1,16 @@
 """Recovery is a native observation, not prompt replay or another state owner."""
+
+from agent_runtime.upstream_doors import conversation_messages
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import ConversationRequest, NewMessage
 from contextlib import nullcontext
 import json
 import threading
 
 import pytest
 
-from agent.agent_init_session import stand_in_interface
 from agent_runtime.upstream_doors import session_store_holder
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tui_gateway import event_replay, server, server_requests
 from agent_runtime.chat_turn import recovery_history
 from agent_runtime.chat_turn import session_execution
@@ -17,13 +20,13 @@ from agent_runtime.chat_turn import RecoveryHistoryPage, RecoverySnapshot
 
 @pytest.fixture
 def owner(tmp_path, monkeypatch):
-    db = SessionDB(tmp_path / "state.db")
-    db.create_session("stored", source="eternia_intelligence")
+    db = open_test_store(tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="stored", source="eternia_intelligence"))
     session = server._deferred_session_record(
         "stored", cols=80, cwd=str(tmp_path), history=[], lease=None, lazy=True)
     monkeypatch.setitem(server._sessions, "live", session)
     # Production's ``_session_db`` yields the store handle (``_get_db``'s open_persistence), not a SessionDB.
-    monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(stand_in_interface(db)))
+    monkeypatch.setattr(server, "_session_db", lambda _: nullcontext(db))
     event_replay.reset_replay_state()
     yield session, db
     server_requests.reset_for_tests()
@@ -46,7 +49,7 @@ def test_checkpoint_returns_detached_json_events_from_frozen_replay(owner):
 def test_snapshot_restores_the_exact_live_question_and_execution(owner):
     session, db = owner
     session_execution.admit(session, "execution")
-    row = db.append_message("stored", "user", "hello")
+    row = db.messages.append("stored", NewMessage(role="user", content="hello"))
     session["_submit_user_row"] = {"_row_id": row}
     session_execution.submitted(session)
     server._start_inflight_turn(session, "hello")
@@ -127,11 +130,11 @@ def test_checkpoint_cannot_split_partial_text_from_its_event_position(owner):
 
 def test_history_pages_reconstruct_large_rows_and_exclude_future_output(owner):
     session, db = owner
-    db.append_message("stored", "user", "question")
+    db.messages.append("stored", NewMessage(role="user", content="question"))
     text = "🌍中文" * 100000
-    db.append_message("stored", "assistant", text)
+    db.messages.append("stored", NewMessage(role="assistant", content=text))
     position = session_recovery.recover(server, "live", session)["history"]
-    db.append_message("stored", "user", "future")
+    db.messages.append("stored", NewMessage(role="user", content="future"))
     rows = read_history(session, position)
     assert [row["text"] for row in rows] == ["question", text]
     session["history_version"] += 1
@@ -164,15 +167,15 @@ def archive_and_compact(db, session_id, messages):
 
 def test_recovery_uses_native_compacted_lineage_and_display_visibility(owner):
     session, db = owner
-    db.append_message("stored", "user", "original question")
-    db.append_message("stored", "assistant", "original answer")
+    db.messages.append("stored", NewMessage(role="user", content="original question"))
+    db.messages.append("stored", NewMessage(role="assistant", content="original answer"))
     archive_and_compact(db, "stored", [{"role": "user", "content": "model scaffold", "display_kind": "hidden"}])
     # A rotation ends the parent ``compression``: since the 2026-09-29 upstream merge the display read
     # walks only that VERIFIED lineage (``SessionDB._resume_lineage_ids``), never a bare parent pointer.
-    db.end_session("stored", "compression")
-    db.create_session("tip", source="eternia_intelligence", parent_session_id="stored")
-    db.append_message("tip", "user", "follow-up")
-    db.append_message("tip", "assistant", "new answer")
+    db.sessions.end("stored", "compression")
+    db.sessions.create(NewSession(session_id="tip", source="eternia_intelligence", parent_session_id="stored"))
+    db.messages.append("tip", NewMessage(role="user", content="follow-up"))
+    db.messages.append("tip", NewMessage(role="assistant", content="new answer"))
     session["session_key"] = "tip"
     position = session_recovery.recover(server, "live", session)["history"]
     assert [row["text"] for row in read_history(session, position)] == [
@@ -213,7 +216,7 @@ def test_native_execution_link_survives_compaction_copy(owner):
     server._persist_submit_user_row(session, "question", None)
     session_execution.submitted(session)
     original = session_execution.snapshot(session, "execution")["user_row_id"]
-    history = db.get_messages_as_conversation("stored", include_row_ids=True)
+    history = conversation_messages(db, "stored", ConversationRequest(include_row_ids=True))
     archive_and_compact(db, "stored", history)
     position = session_recovery.recover(server, "live", session)["history"]
     rows = read_history(session, position)
@@ -228,17 +231,23 @@ def test_queued_prompt_does_not_inherit_the_active_execution(owner):
     server._persist_submit_user_row(session, "active input", None)
     queued = server._write_submit_user_row(session, "queued input", None)
     assert queued and "display_metadata" not in queued
-    rows = db.get_messages_as_conversation("stored")
+    rows = conversation_messages(db, "stored", ConversationRequest())
     assert rows[0]["display_metadata"]["execution_id"] == "active"
     assert "display_metadata" not in rows[1]
 
 
 def test_explicit_branch_recovery_never_reads_its_parent(owner):
     session, db = owner
-    db.append_message("stored", "user", "not in this branch")
-    db.create_session("branch", source="eternia_intelligence", parent_session_id="stored",
-        model_config={"_branched_from": "stored"})
-    db.append_message("branch", "user", "branch input")
+    db.messages.append("stored", NewMessage(role="user", content="not in this branch"))
+    db.sessions.create(
+        NewSession(
+            session_id="branch",
+            source="eternia_intelligence",
+            parent_session_id="stored",
+            model_config={"_branched_from": "stored"},
+        )
+    )
+    db.messages.append("branch", NewMessage(role="user", content="branch input"))
     session["session_key"] = "branch"
     position = session_recovery.recover(server, "live", session)["history"]
     assert [row["text"] for row in read_history(session, position)] == ["branch input"]

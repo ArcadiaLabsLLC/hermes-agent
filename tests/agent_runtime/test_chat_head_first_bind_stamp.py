@@ -6,6 +6,8 @@ Plan: ``docs/agent-runtime-harness/planned/chat-head-per-profile-2026-10-26.md``
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+
 import sqlite3
 from types import SimpleNamespace
 
@@ -44,24 +46,25 @@ def heads(tmp_path, monkeypatch):
 
 
 def _base_session(heads, session_id: str, model_config: dict) -> None:
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    db = SessionDB(db_path=heads.base / "state.db")
+    db = open_test_store(db_path=heads.base / "state.db")
     try:
-        db.create_session(session_id=session_id, source="mission_control", model=None,
-                          model_config=model_config)
+        db.sessions.create(
+            NewSession(session_id=session_id, source="mission_control", model=None, model_config=model_config)
+        )
     finally:
         db.close()
 
 
 def _session_ids(home) -> set[str]:
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     if not (home / "state.db").is_file():
         return set()
     from agent_runtime.upstream_doors import session_db_read_all
 
-    db = SessionDB(db_path=home / "state.db", read_only=True)
+    db = open_test_store(db_path=home / "state.db", read_only=True)
     try:
         return {row["id"] for row in session_db_read_all(db, "SELECT id FROM sessions", [])}
     finally:

@@ -40,15 +40,17 @@ def test_the_access_is_declared_or_the_call_is_refused(scope):
 def test_a_read_of_an_absent_store_creates_nothing_and_a_write_creates_it(scope):
     """*Killing mutation:* drop the ``read and not _store_exists`` early return."""
 
-    assert open_chat_session_db(scope, access=SessionDbAccess.READ) is None
+    with chat_session_db.chat_session_db_read_scope(scope) as reader:
+        assert reader is None
     assert not scope.db_path.exists(), "a READ created the store"
     # Positive control: the same door, WRITE, does create it — and a READ now attaches.
     writer = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
     assert writer is not None and scope.db_path.is_file()
     writer.close()
-    reader = open_chat_session_db(scope, access=SessionDbAccess.READ)
-    assert reader is not None
-    reader.close()
+    with chat_session_db.chat_session_db_read_scope(scope) as reader:
+        assert reader is not None and reader.read_only
+    with pytest.raises(RuntimeError, match="after close"):
+        reader.ready()
 
 
 def test_a_bound_session_in_an_absent_store_is_a_typed_drop(scope, isolate_agent_runtime_root):
@@ -95,7 +97,8 @@ def test_a_store_file_with_no_sessions_table_reads_as_absent(scope, isolate_agen
     from agent_runtime.agents import PersonaInstanceStore
 
     scope.db_path.touch()  # what a writer leaves before its schema
-    assert open_chat_session_db(scope, access=SessionDbAccess.READ) is None
+    with chat_session_db.chat_session_db_read_scope(scope) as reader:
+        assert reader is None
     assert not chat_session_db.chat_session_store_exists(scope)
     bound = PersonaInstanceStore().open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="chat_bound")
     accountant = ProjectionAccountant("persona_chat_history")
@@ -105,3 +108,58 @@ def test_a_store_file_with_no_sessions_table_reads_as_absent(scope, isolate_agen
     # Positive control: once a writer gives it the schema, it is a store again.
     open_chat_session_db(scope, access=SessionDbAccess.WRITE).close()
     assert chat_session_db.chat_session_store_exists(scope)
+
+
+def test_a_failed_attach_and_a_failed_consumer_release_their_readers(scope, monkeypatch):
+    import persistence_assembly
+    from persistence_assembly import Persistence
+
+    # Keep the generators alive. Refcount-driven finalization would hide a missed close.
+    attached = []
+    open_reader = persistence_assembly.open_persistence_reader
+
+    def retained_reader(path):
+        attached.append(open_reader(path))
+        return attached[-1]
+
+    monkeypatch.setattr(persistence_assembly, "open_persistence_reader", retained_reader)
+
+    open_chat_session_db(scope, access=SessionDbAccess.WRITE).close()
+    with pytest.raises(ValueError, match="consumer"):
+        with chat_session_db.chat_session_db_read_scope(scope) as reader:
+            reader.ready()
+            raise ValueError("consumer")
+    with pytest.raises(RuntimeError, match="after close"):
+        reader.ready()
+
+    attempted = []
+
+    def fail_after_attach(db):
+        attempted.append(db)
+        db.sessions.get("probe")
+        raise OSError("attach")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Persistence, "ready", fail_after_attach, raising=False)
+        with chat_session_db.chat_session_db_read_scope(scope) as reader:
+            assert reader is None
+    failed, = attempted
+    with pytest.raises(RuntimeError, match="after close"):
+        failed.ready()
+
+
+def test_the_operator_agent_borrows_the_exact_writer(scope, monkeypatch):
+    from types import SimpleNamespace
+
+    import run_agent
+    from agent_runtime.chat_turn.engine.operator_agent_build import build_agent
+
+    monkeypatch.setattr(run_agent, "AIAgent", SimpleNamespace)
+    with open_chat_session_db(scope, access=SessionDbAccess.WRITE) as writer:
+        agent = build_agent(session_db=writer)
+        assert agent.persistence is writer
+        assert not hasattr(agent, "session_db")
+        writer.ready()
+        with chat_session_db.chat_session_db_read_scope(scope) as reader:
+            with pytest.raises(ValueError, match="writable"):
+                build_agent(session_db=reader)

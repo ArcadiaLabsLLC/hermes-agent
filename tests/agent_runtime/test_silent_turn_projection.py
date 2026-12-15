@@ -15,6 +15,8 @@ put a blank bubble under every tool call. The defect was that nothing on the row
 separated the two, so the 5 real silences went out with the scaffolding.
 """
 
+from tests._downstream.state_db_scope import message_repository
+
 from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
 from agent_runtime.chats import (
     PERSONA_TURN_SILENT_KIND,
@@ -30,7 +32,11 @@ class FakeSessionDB:
     def __init__(self, messages):
         self._messages = messages
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         return list(self._messages)
 
     def resolve_resume_session_id(self, session_id):

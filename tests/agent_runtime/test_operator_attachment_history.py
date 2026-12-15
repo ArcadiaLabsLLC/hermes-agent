@@ -1,4 +1,6 @@
 """Restored rich-input rows keep the operator text and media, not injected turn context."""
+
+from agent_runtime.upstream_doors import transcript_rows
 import pytest
 
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
@@ -22,7 +24,7 @@ def test_native_attachment_suffix_does_not_expose_envelopes(media):
     assert rows[0]["text"] == f"Read my attachment{media}"
     assert rows[0]["runtime_context"]["context_id"] == "ctx_qa"
     assert rows[0]["skill_preload"]["skills"] == ["qa-check"]
-    assert db.get_messages("s1")[0]["content"] == content
+    assert transcript_rows(db, "s1")[0]["content"] == content
 
 
 def test_operator_prose_after_a_literal_envelope_stays_visible():

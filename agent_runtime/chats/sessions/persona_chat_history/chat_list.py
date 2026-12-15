@@ -64,17 +64,10 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
     if session_db is not None:
         yield session_db
         return
-    from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
 
-    opened = open_chat_session_db(access=SessionDbAccess.READ)
-    try:
+    with chat_session_db_read_scope() as opened:
         yield opened
-    finally:
-        if opened is not None:
-            try:
-                opened.close()
-            except Exception:  # a read must not fail on release
-                pass
 
 
 #: The fields a chat list row shows; the rest of the frame's row is the chat's own reads

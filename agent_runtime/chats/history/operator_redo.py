@@ -5,6 +5,8 @@ message rows and checkpoint receipts remain the sole owners of saved content.
 """
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import json
 import time
 
@@ -35,13 +37,13 @@ def prepare_redo_source(db, params, record):
 
 def replace_redo_source(db, params):
     from agent_runtime.chats.history.operator_undo import _key, _release_backup
-    previous = db.get_meta(_latest_key(params))
+    previous = db.state_meta.get(_latest_key(params))
     if previous and previous != params["operation_id"]:
         scoped = {**params, "operation_id": previous}
-        raw = db.get_meta(_key(scoped))
+        raw = db.state_meta.get(_key(scoped))
         if raw:
             _release_backup(scoped, json.loads(raw))
-    db.set_meta(_latest_key(params), params["operation_id"])
+    db.state_meta.set(_latest_key(params), params["operation_id"])
 
 
 def settle_redo_retention(db, params, record):
@@ -51,11 +53,11 @@ def settle_redo_retention(db, params, record):
     if record.get("direction", UndoDirection.UNDO) == UndoDirection.REDO:
         if completed:
             source = {**params, "operation_id": record["plan"]["undo_operation_id"]}
-            raw = db.get_meta(_key(source))
+            raw = db.state_meta.get(_key(source))
             if raw:
                 _release_backup(source, json.loads(raw))
-            if db.get_meta(_latest_key(params)) == source["operation_id"]:
-                db.set_meta(_latest_key(params), "")
+            if db.state_meta.get(_latest_key(params)) == source["operation_id"]:
+                db.state_meta.set(_latest_key(params), "")
         _release_backup(params, record)
         return
     source = record.get("redo_source")
@@ -63,7 +65,7 @@ def settle_redo_retention(db, params, record):
         replace_redo_source(db, params)
         source["published"] = True
     if (not completed or source is None
-            or db.get_meta(_latest_key(params)) != params["operation_id"]
+            or db.state_meta.get(_latest_key(params)) != params["operation_id"]
             or source["expires_at"] <= time.time()):
         _release_backup(params, record)
         return
@@ -75,10 +77,10 @@ def settle_redo_retention(db, params, record):
 
 def _completed_redo_source(db, params):
     from agent_runtime.chats.history.operator_undo import _key, UndoState
-    operation = db.get_meta(_latest_key(params))
+    operation = db.state_meta.get(_latest_key(params))
     if not operation:
         raise OperatorConversationRefused("redo_unavailable")
-    raw = db.get_meta(_key({**params, "operation_id": operation}))
+    raw = db.state_meta.get(_key({**params, "operation_id": operation}))
     record = json.loads(raw) if raw else {}
     if record.get("state") != UndoState.COMPLETED or not record.get("redo_source"):
         raise OperatorConversationRefused("redo_unavailable")
@@ -100,7 +102,7 @@ def _eligible_redo_history_revision(db, params, record):
             revision = history_controls.preview_rewind_redo(db, history["tip"], snapshot, history["row_id"])
     except HistoryControlError as exc:
         raise OperatorConversationRefused(exc.reason) from exc
-    current = db.get_session(params["session_id"])
+    current = session_record_row(db, params["session_id"])
     if _digest([current.get("model_config"), current.get("cwd")]) != history["settings_revision"]:
         raise OperatorConversationRefused("history_changed")
     return revision

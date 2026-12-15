@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 from collections.abc import Iterable
 from typing import Any
 
@@ -25,21 +27,16 @@ def readable_chat_ids(session_ids: Iterable[str | None], *, client_scope: str | 
         return wanted
     if session_db is not None:
         return _readable(session_db, wanted, client_scope)
-    from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
 
-    opened = open_chat_session_db(access=SessionDbAccess.READ)
-    if opened is None:
-        return frozenset()
-    try:
-        return _readable(opened, wanted, client_scope)
-    finally:
-        opened.close()
+    with chat_session_db_read_scope() as opened:
+        return _readable(opened, wanted, client_scope) if opened is not None else frozenset()
 
 
 def _readable(session_db: Any, wanted: frozenset[str], client_scope: str) -> frozenset[str]:
     readable = set()
     for session_id in wanted:
-        row = session_db.get_session(session_id)
+        row = session_record_row(session_db, session_id)
         try:
             owner = session_client_scope(row) if row else None
         except ConversationOwnerError:

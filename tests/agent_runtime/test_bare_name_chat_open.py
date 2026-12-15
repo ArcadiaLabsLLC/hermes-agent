@@ -19,6 +19,8 @@ running group chat, with no live run binding and no turn holding (or queued on) 
 
 from __future__ import annotations
 
+from persistence.conversation.messages import NewMessage
+
 import pytest
 
 from agent_runtime.serve import serve_rpc
@@ -53,7 +55,7 @@ def _saved_chat_on_the_bare_name() -> str:
     chat = f"persona_chat_{BARE}_0123456789ab"
     db = persona_session_db_for(resolve_conversation_chat_scope(session_id=chat), process=default_persona_session_db)
     assert ensure_persona_chat_session(session_db=db, session_id=chat, persona_id="dev", title="old", required=True)
-    db.append_message(chat, "user", "hello from before")
+    db.messages.append(chat, NewMessage(role="user", content="hello from before"))
     return chat
 
 

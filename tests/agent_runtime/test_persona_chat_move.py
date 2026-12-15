@@ -20,6 +20,10 @@ not driven separately here.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import SessionQuery, SessionWindow
+from persistence.conversation.messages import NewMessage
+
 import pytest
 
 from agent_runtime.serve import serve_rpc
@@ -101,8 +105,8 @@ def test_a_saved_chat_moves_to_another_instance_of_its_agent_with_its_history(tw
     first, second = two_qa_instances
     chat = first["default_chat_session_id"]
     db = _db(chat)
-    db.append_message(chat, "user", "hello from the first instance")
-    sessions_before = len(db.list_sessions_rich(limit=100)) if hasattr(db, "list_sessions_rich") else None
+    db.messages.append(chat, NewMessage(role="user", content="hello from the first instance"))
+    sessions_before = len(db.sessions.list_sessions(SessionQuery(), SessionWindow(limit=100)))
 
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
                                     "session_id": chat, "move": True})
@@ -116,11 +120,10 @@ def test_a_saved_chat_moves_to_another_instance_of_its_agent_with_its_history(tw
     assert store.get(second["persona_instance_id"]).default_chat_session_id == chat
     assert store.get(first["persona_instance_id"]).default_chat_session_id is None
     db = _db(chat)
-    assert [m["content"] for m in db.get_messages(chat)] == ["hello from the first instance"]
+    assert [m["content"] for m in transcript_rows(db, chat)] == ["hello from the first instance"]
     assert chat_session_model_config(db, chat)["persona_instance_id"] == second["persona_instance_id"]
     assert persona_chat_session_owner(db, chat) == second["persona_instance_id"]
-    if sessions_before is not None:
-        assert len(db.list_sessions_rich(limit=100)) == sessions_before
+    assert len(db.sessions.list_sessions(SessionQuery(), SessionWindow(limit=100))) == sessions_before
 
 
 def test_after_the_move_the_new_instance_opens_the_chat_as_its_own(two_qa_instances):
@@ -202,7 +205,7 @@ def test_an_old_chat_of_a_retired_instance_opens_on_another_instance_of_its_agen
 
     first, second = two_qa_instances
     chat = first["default_chat_session_id"]
-    _db(chat).append_message(chat, "user", "written before the retire")
+    _db(chat).messages.append(chat, NewMessage(role="user", content="written before the retire"))
     store = PersonaInstanceStore()
     store.retire(first["persona_instance_id"], reason="chat panel x")
     assert store.retired_instance_row(first["persona_instance_id"]).persona_id == "qa"
@@ -215,7 +218,7 @@ def test_an_old_chat_of_a_retired_instance_opens_on_another_instance_of_its_agen
     assert reply["result"]["moved_from_persona_instance_id"] == first["persona_instance_id"]
     assert PersonaInstanceStore().get(second["persona_instance_id"]).default_chat_session_id == chat
     db = _db(chat)
-    assert [m["content"] for m in db.get_messages(chat)] == ["written before the retire"]
+    assert [m["content"] for m in transcript_rows(db, chat)] == ["written before the retire"]
     assert persona_chat_session_owner(db, chat) == second["persona_instance_id"]
     again = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
                                     "session_id": chat})

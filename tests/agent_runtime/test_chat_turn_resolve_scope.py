@@ -11,12 +11,15 @@ check, and the resolve naming another scope is answered past it.
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from contextlib import closing
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
 
 OWNER = "a" * 64
@@ -33,9 +36,13 @@ def test_a_scoped_resolve_in_a_chat_another_scope_owns_is_refused(tmp_path, monk
     target = fixture(tmp_path / "phone", monkeypatch, "Owner")
     instance = target["persona_instance_id"]
     session = f"persona_chat_{instance}_0a0a0a000001"
-    with closing(SessionDB(db_path=tmp_path / "phone" / "state.db")) as db:
-        db.create_session(session, source=PERSONA_CHAT_SESSION_SOURCE, model_config={"client_scope": OWNER})
-        db.append_message(session, "user", "hello")
+    with closing(open_test_store(db_path=tmp_path / "phone" / "state.db")) as db:
+        db.sessions.create(
+            NewSession(
+                session_id=session, source=PERSONA_CHAT_SESSION_SOURCE, model_config={"client_scope": OWNER}
+            )
+        )
+        db.messages.append(session, NewMessage(role="user", content="hello"))
     resolve = {"session_id": session, "persona_instance_id": instance, "client_message_id": "x", "turn_id": "t",
                "action": "abandon"}
     assert "chat root is not owned by this client scope" in str(_ask({**resolve, "client_scope": OTHER}))

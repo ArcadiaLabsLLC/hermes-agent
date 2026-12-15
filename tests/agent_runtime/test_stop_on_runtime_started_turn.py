@@ -21,6 +21,8 @@ Killing mutations (reds recorded in the commit body):
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
@@ -69,9 +71,9 @@ class _Chat:
                                                      persona=PERSONA, workspace=WORKSPACE))
 
     def rows(self) -> list[dict]:
-        from hermes_state import SessionDB
+        from tests._downstream.state_db_scope import open_test_store
 
-        return SessionDB().get_messages(self.root)
+        return transcript_rows(open_test_store(), self.root)
 
 
 @pytest.fixture

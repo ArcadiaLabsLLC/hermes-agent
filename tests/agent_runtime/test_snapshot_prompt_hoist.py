@@ -15,6 +15,8 @@ by the test's own ``_hoist_skills_catalogs`` primitive, not a legacy runtime fla
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+
 import copy
 import hashlib
 import json
@@ -633,19 +635,19 @@ def test_prompt_observability_budget_ratchet():
 @pytest.mark.parametrize("kind", ["per_profile", "process"])
 def test_a_per_profile_instances_lineage_is_read_from_its_own_head(isolate_agent_runtime_root, tmp_path, kind):
     """RT-CHAT-HEAD-PROMPT-OBS-READ. Positive control: stamped ``process``, the process handle answers."""
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     alice, base = tmp_path / "profiles" / "alice", tmp_path / "profiles" / "base"
     for home, title in ((alice, "Alice in her own head"), (base, None)):
         home.mkdir(parents=True)
-        db = SessionDB(db_path=home / "state.db")
+        db = open_test_store(db_path=home / "state.db")
         if title:
-            db.create_session("persona_chat_alice", "agent_runtime_persona_chat")
-            db.set_session_title("persona_chat_alice", title)
+            db.sessions.create(NewSession(session_id="persona_chat_alice", source="agent_runtime_persona_chat"))
+            db.sessions.set_title("persona_chat_alice", title)
         db.close()
     instance = _profile_instance("persona_chat_alice")
     instance.chat_head_home, instance.chat_head_kind = str(alice), kind
-    process = SessionDB(db_path=base / "state.db")
+    process = open_test_store(db_path=base / "state.db")
     try:
         section = prompt_observability_section(personas=[], persona_instances=[instance], session_db=process)
     finally:

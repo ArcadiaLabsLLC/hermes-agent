@@ -10,6 +10,8 @@ else. Only the turn's reply row may stand in for the marker.
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository
+
 import pytest
 
 from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, transition_mission_chat_turn
@@ -40,7 +42,11 @@ class _DB:
     def __init__(self, messages):
         self._messages = list(messages)
 
-    def get_messages(self, session_id, include_inactive=False):
+    @property
+    def messages(self):
+        return message_repository(self._rows_for)
+
+    def _rows_for(self, session_id):
         return list(self._messages)
 
 

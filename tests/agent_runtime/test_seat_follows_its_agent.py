@@ -13,6 +13,8 @@ list the app reads (``runtime.operator.conversation.list``).
 
 from __future__ import annotations
 
+from persistence.conversation.messages import NewMessage
+
 import argparse
 import json
 from contextlib import closing
@@ -44,12 +46,12 @@ def _profile(name: str, soul: str) -> None:
 
 
 def _chat(session_id: str, persona_id: str) -> None:
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    with closing(SessionDB(db_path=resolve_process_chat_scope().db_path)) as db:
+    with closing(open_test_store(db_path=resolve_process_chat_scope().db_path)) as db:
         ensure_persona_chat_session(session_db=db, session_id=session_id, persona_id=persona_id,
                                     title="Neko Mission Lead chat", required=True)
-        db.append_message(session_id=session_id, role="user", content="hello")
+        db.messages.append(session_id, NewMessage(role="user", content="hello"))
 
 
 def _desk(workspace_id: str, seat) -> None:

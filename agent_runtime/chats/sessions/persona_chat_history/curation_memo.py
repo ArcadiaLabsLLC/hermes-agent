@@ -102,7 +102,7 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     feed("llama", runs_here("agent_runtime.providers.local_llama"))
     sources: list[str] = []
     from agent_runtime.chats.history import history_controls
-    if history_controls.is_store(session_db) and callable(getattr(session_db, "get_session", None)):
+    if history_controls.is_store(session_db):
         tip = history_controls.resume_tip(session_db, session_id)
         feed("tip", tip)
         feed("archived", sorted(str(value) for value in history_controls.archived_history_message_ids(session_db, tip)))

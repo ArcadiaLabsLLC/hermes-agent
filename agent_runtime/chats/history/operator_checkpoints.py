@@ -1,6 +1,8 @@
 """Profile-scoped workspace checkpoint inspection and reviewed restoration."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 from contextlib import contextmanager
 import hashlib
 import json
@@ -36,7 +38,7 @@ def _checkpoint_session(params, *, receipt_only=False):
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
         tip = history_controls.resume_tip(session.db, params["session_id"])
-        current = session.db.get_session(tip) or session.row
+        current = session_record_row(session.db, tip) or session.row
         identity = inspection_identity(params, session.owner)
         with persona_profile_context(binding, runtime_root=paths.store_root()), chat_root_session_key_scope(params["session_id"]):
             options = apply_chat_lane_tool_scope(persona, permission_options_for_chat(

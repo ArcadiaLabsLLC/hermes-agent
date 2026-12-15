@@ -4,6 +4,9 @@ The resident actor is built on its own pinned writer (a lease of the same store 
 never on the turn's writer, which closes when the turn ends; the physical writer both share is the storage
 layer's holder generation (``persistence.sqlite._registry``).
 """
+
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
 from types import SimpleNamespace
 from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 from unittest.mock import Mock
@@ -49,7 +52,7 @@ def test_resident_serial_reuse_one_physical_writer(canonical_scope, monkeypatch)
         with chat_session_writer_owner():
             first = default_persona_session_db()
             a = owned_execution(actors, first)
-            first.create_session("persist", "test")
+            first.sessions.create(NewSession(session_id="persist", source="test"))
         assert_closed(first)  # the turn's writer; the resident keeps its own
         resident = a.agent.db
         assert resident is not first
@@ -59,7 +62,7 @@ def test_resident_serial_reuse_one_physical_writer(canonical_scope, monkeypatch)
             b = owned_execution(actors, second)
             assert b.agent is a.agent and b.agent.db is resident
             assert session_store_holder(resident) is session_store_holder(second)
-            assert b.agent.db.get_session("persist") is not None
+            assert session_record_row(b.agent.db, "persist") is not None
         assert len(opens) == 1
         print("resident serial census: 2 turns, 1 physical writer, 1 resident owner")
     finally: actors.close()
@@ -116,7 +119,7 @@ def test_generation_replacement_rebuilds_without_stealing_tail(canonical_scope, 
         with chat_session_writer_owner() as owner:
             old = default_persona_session_db()
             first = owned_execution(actors, old)
-            tail.defer(lambda: old.create_session("tail", "test"))
+            tail.defer(lambda: old.sessions.create(NewSession(session_id="tail", source="test")))
             assert owner.transfer_to(tail, old)
         changed[0] = True
         with chat_session_writer_owner():
@@ -218,13 +221,13 @@ def test_two_roots_with_different_canonical_heads_are_isolated(tmp_path):
         with chat_session_writer_owner() as first:
             one = first.acquire(scope_at(tmp_path / "operator-one"))
             a = owned_execution(actors, one, root="one")
-            one.create_session("only-one", "test")
+            one.sessions.create(NewSession(session_id="only-one", source="test"))
         with chat_session_writer_owner() as second:
             two = second.acquire(scope_at(tmp_path / "operator-two"))
             b = owned_execution(actors, two, root="two")
             assert two is not one and b.agent is not a.agent
             assert session_store_holder(b.agent.db) is not session_store_holder(a.agent.db)
-            assert two.get_session("only-one") is None
+            assert session_record_row(two, "only-one") is None
         assert_closed(one)  # the turns' writers
         assert_closed(two)
         actors.evict("one")
@@ -242,8 +245,8 @@ def test_registry_reset_does_not_release_inflight_turn_or_transferred_tail(canon
         owned_execution(actors, db)
         residents.initialize_persona_chat_runtime_registry(enabled=False)
         assert_open(db)  # current turn still owns its reference
-        db.create_session("turn-after-reset", "test")
-        tail.defer(lambda: db.create_session("tail-after-reset", "test"))
+        db.sessions.create(NewSession(session_id="turn-after-reset", source="test"))
+        tail.defer(lambda: db.sessions.create(NewSession(session_id="tail-after-reset", source="test")))
         assert turn.transfer_to(tail, db)
     assert_open(db)
     assert tail.run_once()
@@ -251,9 +254,9 @@ def test_registry_reset_does_not_release_inflight_turn_or_transferred_tail(canon
 
 
 def test_resident_refuses_unowned_writer_before_constructor(canonical_scope):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     actors = residents.PersonaChatRuntimeRegistry()
-    db = SessionDB(db_path=canonical_scope.db_path)
+    db = open_test_store(db_path=canonical_scope.db_path)
     factory = Mock()
     try:
         with pytest.raises(RuntimeError, match="no request owner"):
@@ -323,7 +326,7 @@ def test_concurrent_turn_tail_and_retirement_keep_independent_references(canonic
             concurrent.append(current)
             ready.set()
             assert retire.wait(10)
-            current.create_session("concurrent", "test")
+            current.sessions.create(NewSession(session_id="concurrent", source="test"))
         exited.set()
     try:
         with ThreadPoolExecutor(max_workers=1) as pool:
@@ -332,7 +335,7 @@ def test_concurrent_turn_tail_and_retirement_keep_independent_references(canonic
                 pin = owned_execution(actors, db).agent.db
                 future = pool.submit(concurrent_turn, db)
                 assert ready.wait(10)
-                tail.defer(lambda: db.create_session("tail", "test"))
+                tail.defer(lambda: db.sessions.create(NewSession(session_id="tail", source="test")))
                 assert first.transfer_to(tail, db)
             actors.close()  # release only resident; concurrent turn and tail remain
             assert releases == [pin] and is_open_all(db, concurrent[0])

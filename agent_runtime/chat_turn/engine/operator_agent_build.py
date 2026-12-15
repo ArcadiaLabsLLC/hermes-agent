@@ -37,6 +37,16 @@ def build_agent(factory: Any = None, **kwargs: Any) -> Any:
     # the eager list is re-assembled with the persona's names deferred, BEFORE the block is
     # pruned, since the re-assembly starts from the lane's unpruned definitions.
     chat_lane_defer_tools = kwargs.pop("chat_lane_defer_tools", None)
+    # The native writer is the agent's persistence interface. The agent supplies
+    # its own session_db binding from this handle, without opening a second one.
+    from persistence_assembly import Persistence
+
+    writer = kwargs.get("session_db")
+    if isinstance(writer, Persistence):
+        if writer.read_only:
+            raise ValueError("an operator turn requires a writable chat store")
+        kwargs.pop("session_db")
+        kwargs["persistence"] = writer
     agent = AIAgent(**{**checkpoint_constructor_kwargs(), **kwargs})
     if cache_scope_id:
         agent.cache_scope_id = cache_scope_id

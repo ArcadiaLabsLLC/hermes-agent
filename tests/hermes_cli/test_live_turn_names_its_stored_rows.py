@@ -15,6 +15,9 @@ or drop ``row_ids`` from ``turn.end``, or drop ``reply_row_id`` from ``record_se
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 from types import SimpleNamespace
 
@@ -45,9 +48,14 @@ def _provider(db, *, reply: bool):
             if ready is not None:
                 ready(SimpleNamespace(id="fake-agent"))
             # The rows the runtime's native flush writes for this turn.
-            db.append_message(_SESSION_ID, "user", "please answer", platform_message_id=TURN)
+            db.messages.append(
+                _SESSION_ID, NewMessage(platform_message_id=TURN, role="user", content="please answer")
+            )
             if reply:
-                db.append_message(_SESSION_ID, "assistant", "hello world", platform_message_id=f"{TURN}:assistant:1")
+                db.messages.append(
+                    _SESSION_ID,
+                    NewMessage(platform_message_id=f"{TURN}:assistant:1", role="assistant", content="hello world"),
+                )
             return SimpleNamespace(final_response="hello world" if reply else "", input_tokens=1, output_tokens=2,
                                    total_tokens=3, latency_ms=4, profile_timing={}, raw={})
 
@@ -56,7 +64,7 @@ def _provider(db, *, reply: bool):
 
 def _drive(monkeypatch, capsys, *, reply: bool = True):
     db = _TranscriptDB()
-    db.create_session(_SESSION_ID, "agent_runtime_persona_chat")
+    db.sessions.create(NewSession(session_id=_SESSION_ID, source="agent_runtime_persona_chat"))
     _seed(monkeypatch, _provider(db, reply=reply))
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
     assert chat_turn_message._cmd_mission_chat_message(_args(TURN, stream=True)) == 0
@@ -100,17 +108,22 @@ def _stepping_provider(db):
 
         def mission_chat_reply(self, *args, **kwargs):
             say, trace = kwargs["stream_callback"], kwargs["trace_callback"]
-            db.append_message(_SESSION_ID, "user", "look first", platform_message_id=STEP_TURN)
+            db.messages.append(
+                _SESSION_ID, NewMessage(platform_message_id=STEP_TURN, role="user", content="look first")
+            )
             say("let me look")
-            db.append_message(_SESSION_ID, "assistant", "let me look", platform_message_id=f"{STEP_TURN}:assistant:1",
-                              tool_calls=[{"id": "call_1", "type": "function",
-                                           "function": {"name": "terminal", "arguments": "{}"}}])
+            db.messages.append(_SESSION_ID, NewMessage.from_live(dict(platform_message_id=f'{STEP_TURN}:assistant:1', tool_calls=[{'id': 'call_1', 'type': 'function', 'function': {'name': 'terminal', 'arguments': '{}'}}], role='assistant', content='let me look')))
             trace({"type": "run.tool.started", "tool_name": "terminal", "tool_call_id": "call_1",
                    "summary": "Started tool terminal"})
-            db.append_message(_SESSION_ID, "tool", "ok", tool_call_id="call_1", tool_name="terminal")
+            db.messages.append(
+                _SESSION_ID, NewMessage(tool_call_id="call_1", tool_name="terminal", role="tool", content="ok")
+            )
             trace({"type": "run.tool.finished", "tool_name": "terminal", "tool_call_id": "call_1", "status": "passed"})
             say("found it")
-            db.append_message(_SESSION_ID, "assistant", "found it", platform_message_id=f"{STEP_TURN}:assistant:2")
+            db.messages.append(
+                _SESSION_ID,
+                NewMessage(platform_message_id=f"{STEP_TURN}:assistant:2", role="assistant", content="found it"),
+            )
             return SimpleNamespace(final_response="found it", input_tokens=1, output_tokens=2,
                                    total_tokens=3, latency_ms=4, profile_timing={}, raw={})
 
@@ -124,7 +137,7 @@ def test_a_said_thing_before_a_tool_names_its_stored_row(monkeypatch, capsys, is
     ``finish``'s ``end_segment`` (reply segment red)."""
 
     db = _TranscriptDB()
-    db.create_session(_SESSION_ID, "agent_runtime_persona_chat")
+    db.sessions.create(NewSession(session_id=_SESSION_ID, source="agent_runtime_persona_chat"))
     _seed(monkeypatch, _stepping_provider(db))
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
     assert chat_turn_message._cmd_mission_chat_message(_args(STEP_TURN, stream=True)) == 0

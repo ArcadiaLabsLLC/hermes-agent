@@ -18,6 +18,8 @@ reddens.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import pytest
 
 from agent_runtime.serve import serve_rpc
@@ -36,7 +38,7 @@ def _call(method: str, params: dict) -> dict:
 
 def _session(session_id: str):
     with home_next_chat._chat_db(session_id) as db:
-        return db.get_session(session_id)
+        return session_record_row(db, session_id)
 
 
 def _listed_ids() -> set[str]:

@@ -7,6 +7,9 @@ Split from one 5,169-line file so the per-file runner parallelises it
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
+
 import json
 from pathlib import Path
 from types import SimpleNamespace
@@ -531,10 +534,10 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
 ):
     """A real SessionDB goes through ``session_extensions.delete_compression_lineage``:
     the root's compression continuation leaves with it, an explicit branch stays."""
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     cfg = _assignment_config()
-    db = SessionDB(tmp_path / "state.db")
+    db = open_test_store(tmp_path / "state.db")
     monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
@@ -546,11 +549,17 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
         display_name="Reviewer",
     )
     root = instance.default_chat_session_id
-    db.create_session(root, "agent_runtime_persona_chat")
-    db.end_session(root, "compression")
-    db.create_session("tip", "agent_runtime_persona_chat", parent_session_id=root)
-    db.create_session("branch", "agent_runtime_persona_chat", parent_session_id=root,
-                      model_config={"_branched_from": root})
+    db.sessions.create(NewSession(session_id=root, source="agent_runtime_persona_chat"))
+    db.sessions.end(root, "compression")
+    db.sessions.create(NewSession(session_id="tip", source="agent_runtime_persona_chat", parent_session_id=root))
+    db.sessions.create(
+        NewSession(
+            session_id="branch",
+            source="agent_runtime_persona_chat",
+            parent_session_id=root,
+            model_config={"_branched_from": root},
+        )
+    )
 
     code = chat_delete._cmd_persona_chat_delete(
         SimpleNamespace(
@@ -563,6 +572,6 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
     )
 
     assert code == 0, capsys.readouterr()
-    assert db.get_session(root) is None
-    assert db.get_session("tip") is None
-    assert db.get_session("branch")["parent_session_id"] is None
+    assert session_record_row(db, root) is None
+    assert session_record_row(db, "tip") is None
+    assert session_record_row(db, "branch")["parent_session_id"] is None

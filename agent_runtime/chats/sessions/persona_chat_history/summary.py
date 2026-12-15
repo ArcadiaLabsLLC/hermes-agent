@@ -6,6 +6,8 @@ directory, the agent-chat tool) and composes the row stores below it.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import time
 from dataclasses import dataclass, field
 from typing import Any, Iterable
@@ -148,7 +150,7 @@ def persona_chat_history_summary(
     projects sessions already bound to a persona instance; it includes a
     bounded redaction-safe message tail and never starts/ticks a model turn. The
     optional ``session_db`` parameter keeps tests hermetic and lets production
-    use the normal ``hermes_state.SessionDB`` lazily.
+    attach a scoped chat reader lazily.
 
     Built by :class:`HistorySummary`: index the instances, then the candidates
     from the session pools and the bound sessions, then the activity bound.
@@ -200,26 +202,26 @@ def persona_chat_history_summary(
     summary.index_instances()
     # A summary is a read: the fallback attaches an existing store read-only
     # (``open_chat_session_db``'s read door), never a second writer open.
-    db = session_db or chat_session_db.open_chat_session_db(
-        access=chat_session_db.SessionDbAccess.READ)
-    if db is None:
-        if session_db is None and not chat_session_db.chat_session_store_exists():
-            summary.account_absent_store()
-        return []
-    # Cross-agent fan-out (chat-head plan §2.4): every ``per_profile`` head of a
-    # live instance OR a retired holder opened once, read-only; its holders read
-    # from it, everyone else from ``db``. Heads first, so a head's copy outranks a
-    # leftover in ``db``.
-    with chat_heads.holder_read_heads(
-        summary.instances_by_id.values(), retired=summary.retired, process_db=db
-    ) as head_reads:
-        summary.head_reads = head_reads
-        for head in {id(read): read for read in head_reads.values()}.values():
-            if head.db is not None:
-                summary.session_candidates(head.db, head=head)
-        summary.session_candidates(db)
-        summary.bound_candidates(db)
-        return summary.rows(db)
+    source = nullcontext(session_db) if session_db is not None else chat_session_db.chat_session_db_read_scope()
+    with source as db:
+        if db is None:
+            if session_db is None and not chat_session_db.chat_session_store_exists():
+                summary.account_absent_store()
+            return []
+        # Cross-agent fan-out (chat-head plan §2.4): every ``per_profile`` head of a
+        # live instance OR a retired holder opened once, read-only; its holders read
+        # from it, everyone else from ``db``. Heads first, so a head's copy outranks a
+        # leftover in ``db``.
+        with chat_heads.holder_read_heads(
+            summary.instances_by_id.values(), retired=summary.retired, process_db=db
+        ) as head_reads:
+            summary.head_reads = head_reads
+            for head in {id(read): read for read in head_reads.values()}.values():
+                if head.db is not None:
+                    summary.session_candidates(head.db, head=head)
+            summary.session_candidates(db)
+            summary.bound_candidates(db)
+            return summary.rows(db)
 
 
 #: One candidate row: ``(raw session row, instance, session id)``.
@@ -670,8 +672,9 @@ def _persona_chat_root_count(db: Any) -> int:
     """How many persona-chat roots the store holds: one ``COUNT(*)``, 0 when it cannot say."""
 
     try:
-        return int(db.session_count(
-            source=PERSONA_CHAT_SESSION_SOURCE, include_archived=True, exclude_children=True,
-        ) or 0)
+        from persistence.conversation.sessions import SessionCountQuery
+
+        return db.sessions.count_sessions(SessionCountQuery(
+            sources=(PERSONA_CHAT_SESSION_SOURCE,), include_archived=True, exclude_children=True))
     except Exception:
         return 0

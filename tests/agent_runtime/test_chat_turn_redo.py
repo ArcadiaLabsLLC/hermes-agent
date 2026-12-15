@@ -8,6 +8,8 @@ Plan: Eternia ``docs/mission_control/planned/REGENERATE_WITH_ANOTHER_MODEL_2026-
 
 from __future__ import annotations
 
+from persistence.conversation.messages import NewMessage
+
 from types import SimpleNamespace
 
 import pytest
@@ -40,9 +42,15 @@ def lane(monkeypatch):
             calls.append({"message": message, **kwargs})
             # What the real runtime persists: the turn's rows, keyed by its client_message_id.
             cmid = kwargs["client_message_id"]
-            db.append_message(kwargs["session_id"], "user", message, platform_message_id=cmid)
-            db.append_message(kwargs["session_id"], "assistant", f"reply {len(calls)}",
-                              platform_message_id=f"{cmid}:assistant")
+            db.messages.append(
+                kwargs["session_id"], NewMessage(platform_message_id=cmid, role="user", content=message)
+            )
+            db.messages.append(
+                kwargs["session_id"],
+                NewMessage(
+                    platform_message_id=f"{cmid}:assistant", role="assistant", content=f"reply {len(calls)}"
+                ),
+            )
             return SimpleNamespace(final_response=f"reply {len(calls)}", input_tokens=1, output_tokens=2,
                                    total_tokens=3, raw={})
 

@@ -6,6 +6,8 @@ Separate because it resolves and admits a turn and hands the run to
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import time
 import uuid
 from agent_runtime.chats import (
@@ -285,7 +287,7 @@ def _cmd_mission_chat_message(args) -> int:
     if (
         session_id
         and is_canonical_session_persistence(session_db)
-        and session_db.get_session(session_id) is None
+        and session_record_row(session_db, session_id) is None
     ):
         data = {
             "ok": False,
@@ -634,22 +636,15 @@ def _dispatching_chat_owner(session_db, requested_by_session) -> str | None:
     if not requested_by_session:
         return None
     try:
-        row = session_db.get_session(requested_by_session)
+        row = session_record_row(session_db, requested_by_session)
         if row is None:
-            from agent_runtime.chats import SessionDbAccess, open_chat_session_db
+            from agent_runtime.chats import chat_session_db_read_scope
 
-            sender_db = open_chat_session_db(
-                resolve_conversation_chat_scope(session_id=requested_by_session),
-                access=SessionDbAccess.READ,
-            )
-            if sender_db is None:
-                return None
-            try:
-                row = sender_db.get_session(requested_by_session)
-            finally:
-                close = getattr(sender_db, "close", None)
-                if callable(close):
-                    close()
+            scope = resolve_conversation_chat_scope(session_id=requested_by_session)
+            with chat_session_db_read_scope(scope) as sender_db:
+                if sender_db is None:
+                    return None
+                row = session_record_row(sender_db, requested_by_session)
         return session_client_scope(row) if row is not None else None
     except Exception:
         return None

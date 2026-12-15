@@ -6,6 +6,8 @@ session-presence probe the chat-binding repair reads.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 from typing import Any, NamedTuple
 
 from agent_runtime.vocabulary import PersonaInstance
@@ -71,7 +73,7 @@ class PersonaScanRefusal(NamedTuple):
         return {"scope": self.scope, "reason": self.reason, "unreadable": self.unreadable}
 
 
-def _session_presence_probe(session_db: Any | None = None) -> tuple[Any | None, str | None]:
+def _session_presence_probe(readers, session_db: Any | None = None) -> tuple[Any | None, str | None]:
     """Return ``(probe, skip_reason)`` for chat-session existence checks.
 
     The probe answers ``"present" | "absent" | "unknown"`` — tri-state on
@@ -105,9 +107,8 @@ def _session_presence_probe(session_db: Any | None = None) -> tuple[Any | None, 
     if db is None:
         try:
             from agent_runtime.chats import (
-                SessionDbAccess,
+                chat_session_db_read_scope,
                 chat_session_store_exists,
-                open_chat_session_db,
                 resolve_process_chat_scope,
             )
 
@@ -122,7 +123,7 @@ def _session_presence_probe(session_db: Any | None = None) -> tuple[Any | None, 
             # per-conversation one, so it resolves on the process ladder.
             if not resolve_process_chat_scope().explicitly_named:
                 return None, "head_home_not_authoritative"
-            db = open_chat_session_db(access=SessionDbAccess.READ)
+            db = readers.enter_context(chat_session_db_read_scope())
             # A READ never creates the store; an ABSENT one holds no session,
             # so it takes the empty-store refusal below, not "unavailable".
             if db is None and not chat_session_store_exists():
@@ -132,7 +133,9 @@ def _session_presence_probe(session_db: Any | None = None) -> tuple[Any | None, 
     if db is None:
         return None, "session_db_unavailable"
     try:
-        sample = db.list_sessions_rich(limit=1, include_archived=True)
+        from persistence.conversation.sessions import SessionQuery, SessionWindow
+
+        sample = db.sessions.list_sessions(SessionQuery(include_archived=True), SessionWindow(limit=1))
     except Exception:
         return None, "session_db_unavailable"
     if not sample:
@@ -140,7 +143,7 @@ def _session_presence_probe(session_db: Any | None = None) -> tuple[Any | None, 
 
     def probe(session_id: str) -> str:
         try:
-            row = db.get_session(session_id)
+            row = session_record_row(db, session_id)
         except Exception:
             return "unknown"
         return "present" if row else "absent"

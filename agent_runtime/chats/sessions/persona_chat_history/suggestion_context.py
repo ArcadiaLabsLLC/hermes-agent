@@ -5,6 +5,9 @@ membership fences that evidence after rewinds; no shadow transcript is written.
 """
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row, transcript_rows
+from persistence.conversation.messages import TranscriptRead, TranscriptView
+
 from datetime import datetime, UTC
 import hashlib
 import json
@@ -36,8 +39,13 @@ def _native_tail(db, tip):
     rows, seen = [], set()
     while tip and tip not in seen and len(seen) < 8 and len(rows) < 256:
         seen.add(tip)
-        rows = db.get_messages(tip, limit=256 - len(rows), latest=True, include_compacted=True) + rows
-        tip = (db.get_session(tip) or {}).get("parent_session_id")
+        rows = (
+            transcript_rows(
+                db, tip, TranscriptRead(limit=256 - len(rows), latest=True, view=TranscriptView.DISPLAY)
+            )
+            + rows
+        )
+        tip = (session_record_row(db, tip) or {}).get("parent_session_id")
     return [row for row in rows if row.get("display_kind") != "hidden"]
 
 
@@ -65,7 +73,7 @@ def suggestion_context(params: dict, window: int, *, now: float | None = None) -
         identity = inspection_identity(params, session.owner)
         db = session.db
         tip = session_store(db).lineage.resolve_resume_target(params["session_id"])
-        current = db.get_session(tip)
+        current = session_record_row(db, tip)
         if current is None or _session_turn_is_active(db, params["session_id"]):
             return {"identity": identity, "reason": "turn_active"}
         if waiting_clarify_ticket(params["session_id"]):

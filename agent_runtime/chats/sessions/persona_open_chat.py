@@ -399,7 +399,7 @@ def open_channel_chat(*, caller: Any, instance_id: str, channel_key: str, idempo
 def _stamp_channel_source(instance: Any, session_id: Any, source: str, channel_key: str) -> None:
     """``channel_source`` / ``channel_key`` into the root's meta. Best effort: the turn still runs."""
 
-    from contextlib import closing
+    from agent_runtime.chats.sessions.chat_session_writer import acquired_writer
 
     from agent_runtime.upstream_doors import session_store
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
@@ -410,7 +410,7 @@ def _stamp_channel_source(instance: Any, session_id: Any, source: str, channel_k
     try:
         db = persona_session_db_for(resolve_conversation_chat_scope(session_id=session_id, instance=instance),
                                     process=default_persona_session_db)
-        with closing(db) as session_db:
+        with acquired_writer(db) as session_db:
             session_store(session_db).sessions.patch_model_config(
                 session_id, {"channel_source": source, "channel_key": channel_key})
     except Exception:

@@ -6,6 +6,9 @@ boundary, and nothing here reads a store.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.messages import TranscriptRead
+
 from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -432,8 +435,8 @@ def _chat_history_context(*, session_db: Any | None, session_id: str | None) -> 
     if session_db is None or not session_id:
         return []
     try:
-        messages = session_db.get_messages(
-            session_id, limit=DEFAULT_CHAT_HISTORY_LIMIT, latest=True,
+        messages = transcript_rows(
+            session_db, session_id, TranscriptRead(limit=DEFAULT_CHAT_HISTORY_LIMIT, latest=True)
         )
     except Exception:
         return []

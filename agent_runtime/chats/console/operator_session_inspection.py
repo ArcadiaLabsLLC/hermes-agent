@@ -1,6 +1,8 @@
 """Session inspection through the native model, history and skill authorities."""
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 from contextlib import contextmanager
 from collections.abc import Iterator
 from typing import Any
@@ -97,7 +99,7 @@ def inspect_operator_skills(params: dict[str, Any]) -> dict[str, Any]:
             persona = inspection_persona(instance, load_agent_runtime_config())
             persona = apply_instance_model_overrides(persona, instance)
             tip = persona_chat_native_tip(session.db, params["session_id"])
-            current = session.db.get_session(tip) or session.row
+            current = session_record_row(session.db, tip) or session.row
             data = _operator_skill_document(persona, params, cwd=current.get("cwd"))
         return {**inspection_identity(params, session.owner), **data}
 

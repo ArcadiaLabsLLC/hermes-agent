@@ -9,6 +9,8 @@ disk stores.
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository
+
 import argparse
 import contextlib
 import io
@@ -108,7 +110,11 @@ def test_persona_chat_history_fetch_returns_tail():
     from agent_runtime.chats import persona_chat_session_messages
 
     class FakeSessionDB:
-        def get_messages(self, session_id, include_inactive=False):
+        @property
+        def messages(self):
+            return message_repository(self._rows_for)
+
+        def _rows_for(self, session_id):
             return [
                 {"id": "m1", "role": "operator", "content": "hi neko"},
                 {"id": "m2", "role": "assistant", "content": "Hello — how can I help?"},
@@ -129,7 +135,11 @@ def test_persona_chat_history_fetch_pages_complete_transcript_without_overlap():
     from agent_runtime.chats import persona_chat_session_messages
 
     class FakeSessionDB:
-        def get_messages(self, session_id, include_inactive=False):
+        @property
+        def messages(self):
+            return message_repository(self._rows_for)
+
+        def _rows_for(self, session_id):
             return [
                 {
                     "id": f"m{index:03d}",
@@ -174,7 +184,11 @@ def test_persona_chat_history_fetch_rejects_foreign_or_malformed_cursor():
     from agent_runtime.chats import persona_chat_session_messages
 
     class FakeSessionDB:
-        def get_messages(self, session_id, include_inactive=False):
+        @property
+        def messages(self):
+            return message_repository(self._rows_for)
+
+        def _rows_for(self, session_id):
             return [
                 {"id": "m1", "role": "operator", "content": "hello"},
                 {"id": "m2", "role": "assistant", "content": "hi"},
@@ -235,7 +249,11 @@ def test_persona_chat_history_hides_runtime_envelope_but_keeps_turn_reference():
     )
 
     class FakeSessionDB:
-        def get_messages(self, session_id, include_inactive=False):
+        @property
+        def messages(self):
+            return message_repository(self._rows_for)
+
+        def _rows_for(self, session_id):
             return [{"id": "m1", "role": "user", "content": f"hi\n\n{envelope}"}]
 
     data = persona_chat_session_messages(

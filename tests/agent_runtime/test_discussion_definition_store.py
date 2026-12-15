@@ -192,9 +192,9 @@ def test_owned_database_does_not_follow_ambient_profile_changes(tmp_path, monkey
 
 
 def test_shared_session_database_and_future_schema_are_preserved(store):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
-    db = SessionDB(db_path=store.db_path)
+    db = open_test_store(db_path=store.db_path)
     try:
         with closing(sqlite3.connect(store.db_path)) as conn:
             before = conn.execute("PRAGMA user_version").fetchone()[0]

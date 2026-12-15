@@ -1,4 +1,6 @@
 """Account isolation through real RPC dispatch, run admission and SessionDB."""
+
+from agent_runtime.upstream_doors import session_record_row
 from contextlib import closing
 
 import pytest
@@ -7,7 +9,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.chats import session_client_scope
 from agent_runtime.discussions import service as service_module
 from agent_runtime.vocabulary import LOCAL_CONSOLE
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_discussion_runtime import engine, wait_until
 from tests.agent_runtime.test_native_discussion_room import spec
 
@@ -42,10 +44,10 @@ def test_empty_rooms_are_retry_stable_account_owned_and_do_not_start_turns(room_
     assert create(call, OWNER, name="Changed")["error"]["data"]["reason"] == "idempotency_conflict"
     wait_until(lambda: all(service.runs.get(r["run_id"])["phase"] == "open" for r in (first, second)))
     assert context.calls == []
-    with closing(SessionDB(db_path=context.home / "state.db", read_only=True)) as db:
+    with closing(open_test_store(db_path=context.home / "state.db", read_only=True)) as db:
         for run, owner in ((first, OWNER), (second, OTHER)):
             for member in service.runs.members(run["run_id"]):
-                assert session_client_scope(db.get_session(member["session_id"])) == owner
+                assert session_client_scope(session_record_row(db, member["session_id"])) == owner
     assert call("get", run_id=first["run_id"], client_scope=OWNER)["result"]["run"]["run_id"] == first["run_id"]
     assert call("get", run_id=first["run_id"], client_scope=OTHER)["error"]["data"]["reason"] == "conversation_owner_changed"
 

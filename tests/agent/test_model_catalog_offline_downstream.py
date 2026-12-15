@@ -41,7 +41,7 @@ def test_an_openrouter_agent_prewarms_without_the_transport(_transport_attempts,
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     import run_agent as run_agent_module
     from agent import model_metadata
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     from run_agent import AIAgent
 
     monkeypatch.setattr(model_metadata, "_model_metadata_cache", {})
@@ -49,7 +49,7 @@ def test_an_openrouter_agent_prewarms_without_the_transport(_transport_attempts,
     with patch.dict("os.environ", {"OPENROUTER_API_KEY": "test-key"}):
         agent = AIAgent(
             api_key="test-key", base_url="https://openrouter.ai/api/v1", model="test/model",
-            quiet_mode=True, session_db=SessionDB(db_path=tmp_path / "state.db"),
+            quiet_mode=True, session_db=open_test_store(db_path=tmp_path / "state.db"),
             session_id="offline-catalog", platform="telegram",
             skip_context_files=True, skip_memory=True,
         )

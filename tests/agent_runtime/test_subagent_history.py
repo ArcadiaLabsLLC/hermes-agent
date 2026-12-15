@@ -1,4 +1,7 @@
 """Real native result producers/stores, both harness owners, and read-only history."""
+
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
 import json
 import sqlite3
 from contextlib import closing
@@ -7,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.upstream_doors import session_store_path
 from agent.subagents import background as ad
 from agent.subagents.child_run import _build_result_entry, _SchemaOutcome
@@ -28,8 +31,15 @@ def native_result(summary="Native result", *, schema=False):
 
 
 def store_result(db, session_id, summary="Native result"):
-    return db.append_message(session_id, "tool", json.dumps(native_result(summary, schema=True)),
-                             tool_name="delegate_task", tool_call_id="result-call")
+    return db.messages.append(
+        session_id,
+        NewMessage(
+            tool_name="delegate_task",
+            tool_call_id="result-call",
+            role="tool",
+            content=json.dumps(native_result(summary, schema=True)),
+        ),
+    )
 
 
 def capture_history(path, call):
@@ -47,11 +57,25 @@ def stored(tmp_path, monkeypatch):
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    db = SessionDB(db_path=home / "state.db")
-    db.create_session("parent", "test")
-    db.create_session("foreign", "test")
-    db.create_session("nested", "test", parent_session_id="parent", model_config={"_delegate_from": "parent"})
-    db.create_session("branch", "test", parent_session_id="parent", model_config={"_branched_from": "parent"})
+    db = open_test_store(db_path=home / "state.db")
+    db.sessions.create(NewSession(session_id="parent", source="test"))
+    db.sessions.create(NewSession(session_id="foreign", source="test"))
+    db.sessions.create(
+        NewSession(
+            session_id="nested",
+            source="test",
+            parent_session_id="parent",
+            model_config={"_delegate_from": "parent"},
+        )
+    )
+    db.sessions.create(
+        NewSession(
+            session_id="branch",
+            source="test",
+            parent_session_id="parent",
+            model_config={"_branched_from": "parent"},
+        )
+    )
     yield home, db
     db.close()
 
@@ -218,7 +242,7 @@ def test_native_completion_process_facts_and_bounded_content(stored):
         handed_off_processes=[{"session_id": "process", "command": "api_key=secret123", "note": "Review"}],
         orphaned_processes=[{"runtime_seconds": 3}], unread_completions=[{"exit_code": -1, "output_tail": "output"}],
         tool_trace=[{"tool": "terminal", "args_bytes": 12, "result_bytes": 21}])
-    db.append_message("parent", "tool", json.dumps(entry), tool_name="delegate_task")
+    db.messages.append("parent", NewMessage(tool_name="delegate_task", role="tool", content=json.dumps(entry)))
     roster = history_call(home, db)
     result = history_call(home, db, "result", {"expected_generation": roster["generation"],
         "history_ref": roster["results"][0]["history_ref"]})["result"]

@@ -24,6 +24,8 @@ refuse an agent its own freshly minted chat pointer.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import json
 from types import SimpleNamespace
 
@@ -228,7 +230,7 @@ def test_the_created_root_is_the_one_the_turn_actually_threads_onto(
 
     session_db = default_persona_session_db()
     try:
-        row = session_db.get_session(root)
+        row = session_record_row(session_db, root)
     finally:
         session_db.close()
     assert row is not None

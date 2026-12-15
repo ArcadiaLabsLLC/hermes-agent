@@ -1,6 +1,8 @@
 """Auxiliary room turns enter the real handler without replacing operator state."""
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+
 from types import SimpleNamespace
 
 import pytest
@@ -26,9 +28,13 @@ def test_native_room_turn_preserves_operator_pointer_and_concurrent_row_fields(
     monkeypatch, capsys, isolate_agent_runtime_root, outcome, operator_changes_thread,
 ):
     db = _TranscriptDB()
-    db.create_session(ROOM, "persona_chat", model_config=({
-        "persona_id": "dev", "persona_instance_id": "personainst_dev",
-    }))
+    db.sessions.create(
+        NewSession(
+            session_id=ROOM,
+            source="persona_chat",
+            model_config={"persona_id": "dev", "persona_instance_id": "personainst_dev"},
+        )
+    )
     store = PersonaInstanceStore()
     instance = mint_hidden_copy(store=store, persona=_persona("dev"))
     instance.default_chat_session_id = "persona_chat_personainst_dev_b01234567890"

@@ -1,4 +1,7 @@
 """Native instance inspection preserves account, profile and transcript ownership."""
+
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.messages import NewMessage
 from agent_runtime.upstream_doors import session_store
 from contextlib import closing
 from dataclasses import replace
@@ -53,7 +56,7 @@ def test_settings_read_the_existing_override_without_mutation_or_cross_owner_acc
     with closing(default_persona_session_db()) as db:
         _persist_chat_model_override(session_db=db, session_id=params["session_id"],
             override={"provider": "anthropic", "model": "chat-model", "source": "session"})
-        before = db.get_session(params["session_id"])
+        before = session_record_row(db, params["session_id"])
     result = inspect("settings", params)["result"]
     assert result["client_scope"] == OWNER
     assert result["model"]["effective_model"] == "chat-model"
@@ -69,7 +72,7 @@ def test_settings_read_the_existing_override_without_mutation_or_cross_owner_acc
         assert refused["error"]["data"]["reason"] == "installation_changed"
         assert "error" in inspect(operation, {**params, **extra}, UNKNOWN_CALLER)
     with closing(default_persona_session_db()) as db:
-        assert db.get_session(params["session_id"]) == before
+        assert session_record_row(db, params["session_id"]) == before
     assert instances.get(instance.id) == expected_instance
 
 
@@ -119,14 +122,25 @@ def test_skills_use_the_named_profile_and_durable_session_evidence(placed_agent,
     # A created agent's chat lives in its own profile's head (chat-head plan §7.2 decision 8 (a)).
     with closing(persona_session_db_for(resolve_conversation_chat_scope(session_id=params["session_id"]))) as db:
         session_store(db).sessions.update_cwd(params["session_id"], str(workspace))
-        db.append_message(params["session_id"], "assistant", "", tool_calls=[{
-            "id": "load-one", "type": "function", "function": {"name": "skill_view",
-                "arguments": json.dumps({"name": "alpha"})}}])
-        db.append_message(params["session_id"], "tool", json.dumps({"success": True}), tool_call_id="load-one")
-        db.append_message(params["session_id"], "user", "Use this skill\n\n" + render_skill_preload_envelope(
-            skill_names=["composer-review"], skill_preload_content="Active for this session"))
-        db.append_message(params["session_id"], "assistant", "Done")
-        db.append_message(params["session_id"], "user", "Follow up without another skill selection")
+        db.messages.append(params['session_id'], NewMessage.from_live(dict(tool_calls=[{'id': 'load-one', 'type': 'function', 'function': {'name': 'skill_view', 'arguments': json.dumps({'name': 'alpha'})}}], role='assistant', content='')))
+        db.messages.append(
+            params["session_id"],
+            NewMessage(tool_call_id="load-one", role="tool", content=json.dumps({"success": True})),
+        )
+        db.messages.append(
+            params["session_id"],
+            NewMessage(
+                role="user",
+                content="Use this skill\n\n"
+                + render_skill_preload_envelope(
+                    skill_names=["composer-review"], skill_preload_content="Active for this session"
+                ),
+            ),
+        )
+        db.messages.append(params["session_id"], NewMessage(role="assistant", content="Done"))
+        db.messages.append(
+            params["session_id"], NewMessage(role="user", content="Follow up without another skill selection")
+        )
     assert inspect("skills", {**params, "operation": "detail", "skill_id": "workspace-review"})["result"]["skill"]["content"].endswith("Read and review code.")
     assert "error" in inspect("skills", {**targets[1], "operation": "detail", "skill_id": "workspace-review"})
     history = inspect("skills", {**params, "operation": "history"})["result"]

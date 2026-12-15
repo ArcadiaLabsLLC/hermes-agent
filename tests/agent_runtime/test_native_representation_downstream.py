@@ -1,17 +1,20 @@
 """Native projection retains upstream representation through real flush/replay."""
+
+from agent_runtime.upstream_doors import conversation_messages, transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import ConversationRequest
 from copy import deepcopy
 import json
 
 import pytest
 
 from agent.context_compressor import _DB_PERSISTED_MARKER
-from agent.agent_init_session import stand_in_interface
 from agent.session_persistence import SessionPersistenceMixin
 from agent_runtime.chat_turn import OperatorImage, native_user_message, resolve_image_refs as resolve_refs, store_images, with_media_lines
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.chats import native_wire_row, safe_native_history
 from agent_runtime.chats import persona_chat_native_history
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 
 
 class _Agent(SessionPersistenceMixin):
@@ -20,19 +23,19 @@ class _Agent(SessionPersistenceMixin):
         self._session_db = db
         # As AIAgent's init does (agent/agent_init.py): since v0.23.6 the flush writes through the
         # storage interface handle the SessionDB stand-in holds.
-        self.persistence = stand_in_interface(db)
+        self.persistence = db
         self._session_db_created = True
         self._last_flushed_db_idx = 0
         if native:
             self._persona_chat_root_session_id = self.session_id
             self._persona_chat_client_message_id = "operator-one"
             self._persona_chat_turn_id = "turn-one"
-        db.create_session(self.session_id, "test")
+        db.sessions.create(NewSession(session_id=self.session_id, source="test"))
 
 
 @pytest.fixture
 def db(tmp_path):
-    store = SessionDB(tmp_path / "state.db")
+    store = open_test_store(tmp_path / "state.db")
     try:
         yield store
     finally:
@@ -69,13 +72,13 @@ def test_saved_operator_images_use_the_live_mirror_media_format(db, tmp_path, im
     agent._persist_user_message_idx = 0
     messages = [{"role": "user", "content": parts}]
     assert agent._flush_messages_to_session_db(messages)
-    raw = db.get_messages(agent.session_id)[0]["content"]
+    raw = transcript_rows(db, agent.session_id)[0]["content"]
     assert raw.count("[screenshot]") == image_count
 
     rows, status, unread = _safe_recent_messages(db, session_id=agent.session_id)
     assert status == "safe" and unread is None
     assert rows[0]["text"] == with_media_lines(caption, paths)
-    assert db.get_messages(agent.session_id)[0]["content"] == raw
+    assert transcript_rows(db, agent.session_id)[0]["content"] == raw
 
 
 def test_every_valid_call_and_result_survives_live_flush_and_cold_replay(db):
@@ -92,7 +95,7 @@ def test_every_valid_call_and_result_survives_live_flush_and_cold_replay(db):
         assert [row["tool_call_id"] for row in rows[2:]] == expected_ids
         assert [row["content"] for row in rows[2:]] == [f"result-{i}" for i in range(65)]
         assert rows[1]["content"] is None
-    assert len(db.get_messages_as_conversation(agent.session_id)) == 67
+    assert len(conversation_messages(db, agent.session_id, ConversationRequest())) == 67
 
 
 @pytest.mark.parametrize("kind", ["user_parts", "tool_envelope", "json_data"])
@@ -153,11 +156,11 @@ def test_rewriting_a_native_row_keeps_upstream_durable_identity(db):
     agent = _Agent(db)
     messages = [{"role": "assistant", "content": "draft", "message_uid": "stable-answer"}]
     assert agent._flush_messages_to_session_db(messages)
-    original = db.get_messages(agent.session_id)[0]
+    original = transcript_rows(db, agent.session_id)[0]
     messages[0].pop(_DB_PERSISTED_MARKER)
     messages[0]["content"] = "final answer"
     assert agent._flush_messages_to_session_db(messages)
-    stored = db.get_messages(agent.session_id)
+    stored = transcript_rows(db, agent.session_id)
     assert len(stored) == 1
     assert stored[0]["id"] == original["id"]
     assert stored[0]["message_uid"] == "stable-answer"
@@ -209,7 +212,7 @@ def test_api_text_sidecar_keeps_its_shape_and_redacts_on_live_and_cold_projectio
     sidecar = "context " * 4000 + "api_key=sidecar-secret"
     messages = [{"role": role, "content": "display text", "api_content": sidecar}]
     assert agent._flush_messages_to_session_db(messages)
-    for rows in (messages, db.get_messages(agent.session_id), _replay(agent)):
+    for rows in (messages, transcript_rows(db, agent.session_id), _replay(agent)):
         assert rows[0]["api_content"].startswith("context " * 4000)
         assert "sidecar-secret" not in rows[0]["api_content"]
         assert rows[0]["content"] == "display text"
@@ -253,7 +256,7 @@ def test_readable_reasoning_redacts_through_sqlite_and_replay_without_changing_s
                  "codex_reasoning_items": deepcopy(encrypted)}]
     agent = _Agent(db)
     assert agent._flush_messages_to_session_db(messages)
-    for rows in (messages, db.get_messages(agent.session_id), _replay(agent)):
+    for rows in (messages, transcript_rows(db, agent.session_id), _replay(agent)):
         row = rows[0]
         for key in ("reasoning", "reasoning_content"):
             assert "fixture-reasoning-secret" not in row[key]
@@ -271,7 +274,7 @@ def test_api_sidecar_deduplicates_after_redaction_only_for_native_writes(db, nat
     agent = _Agent(db, native=native)
     messages = [{"role": "assistant", "content": source, "api_content": sidecar}]
     assert agent._flush_messages_to_session_db(messages)
-    stored = db.get_messages(agent.session_id)[0]
+    stored = transcript_rows(db, agent.session_id)[0]
     if native:
         assert stored["api_content"] is None
         assert stored["content"] == _replay(agent)[0]["content"]

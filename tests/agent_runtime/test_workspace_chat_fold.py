@@ -3,6 +3,9 @@ RT-PROJECT-CHAT-SHARED-FOLD; the workspace absorbed Projects, RT-WS-ABSORB-RETIR
 
 from __future__ import annotations
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 
 from agent_runtime.chats import workspace_chat_store_path, workspace_chat_fold_path
@@ -73,11 +76,11 @@ def test_a_refold_inserts_nothing_even_when_the_offsets_are_lost(tmp_path):
 
 
 def test_the_shared_store_is_never_canonical_chat_persistence(tmp_path):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     ws = _team()
     fold_shared_chat_folder(ws, tmp_path)  # creates the store
-    own = SessionDB(db_path=tmp_path / "state.db")
+    own = open_test_store(db_path=tmp_path / "state.db")
     try:
         with shared_store_reader(ws) as shared:
             assert shared is not None and is_canonical_session_persistence(shared) is False
@@ -87,13 +90,13 @@ def test_the_shared_store_is_never_canonical_chat_persistence(tmp_path):
 
 
 def test_unsharing_the_chats_drops_the_store_and_nothing_else(tmp_path):
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     own_path = tmp_path / "own" / "state.db"
     own_path.parent.mkdir()
-    own = SessionDB(db_path=own_path)
-    own.create_session("mine", "harness")
-    own.append_message("mine", "user", "my own chat")
+    own = open_test_store(db_path=own_path)
+    own.sessions.create(NewSession(session_id="mine", source="harness"))
+    own.messages.append("mine", NewMessage(role="user", content="my own chat"))
     own.close()
     before = own_path.read_bytes()
     ws, other = _team(), _team("Other")

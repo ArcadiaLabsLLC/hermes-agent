@@ -1,4 +1,8 @@
 """Retirement uses native lifecycle eligibility, independent of replay-cache pressure."""
+
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
 from contextlib import nullcontext
 import threading
 from unittest.mock import Mock
@@ -6,7 +10,7 @@ from unittest.mock import Mock
 import pytest
 
 from agent_runtime.upstream_doors import session_store
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tui_gateway import event_replay, server, server_requests
 from agent_runtime.chat_turn import session_execution
 from agent_runtime.chat_turn import session_retirement
@@ -14,9 +18,9 @@ from agent_runtime.chat_turn import session_retirement
 
 @pytest.fixture
 def owner(tmp_path, monkeypatch):
-    db = SessionDB(tmp_path / "state.db")
-    db.create_session("stored", source="eternia_intelligence")
-    db.append_message("stored", "user", "preserve me")
+    db = open_test_store(tmp_path / "state.db")
+    db.sessions.create(NewSession(session_id="stored", source="eternia_intelligence"))
+    db.messages.append("stored", NewMessage(role="user", content="preserve me"))
     session = server._deferred_session_record(
         "stored", cols=80, cwd=str(tmp_path), history=[], lease=None, lazy=True)
     monkeypatch.setitem(server._sessions, "live", session)
@@ -102,7 +106,7 @@ def test_retirement_releases_replay_not_transcript_or_execution_evidence(owner):
     assert "live" not in server._sessions
     assert "live" in event_replay._replay_forgotten
     assert not event_replay.events_since("live", 0)
-    assert db.get_messages("stored")[0]["content"] == "preserve me"
+    assert transcript_rows(db, "stored")[0]["content"] == "preserve me"
     restored = {"session_key": "stored", "history_lock": threading.RLock()}
     assert session_execution.snapshot(restored, "execution")["status"] == "complete"
     with server._session_turn_admission(session) as allowed:

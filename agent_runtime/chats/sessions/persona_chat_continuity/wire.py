@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from persistence.conversation.messages import ConversationRequest
+
 import hashlib
 import json
 import logging
@@ -329,7 +332,7 @@ def native_lineage_summary(session_db: Any, root_session_id: str) -> dict[str, A
         if current in seen:
             raise ValueError(f"cyclic persona chat lineage for {root}")
         seen.add(current)
-        row = session_db.get_session(current)
+        row = session_record_row(session_db, current)
         if not isinstance(row, dict):
             raise ValueError(f"missing persona chat lineage node {current}")
         parent = safe_assignment_text(row.get("parent_session_id"), limit=240)
@@ -344,7 +347,9 @@ def native_history_revision(session_db: Any, root_session_id: str) -> str:
     from agent_runtime.upstream_doors import session_store
 
     tip = session_store(session_db).lineage.resolve_resume_target(root_session_id)
-    history = session_db.get_messages_as_conversation(tip, include_ancestors=True, repair_alternation=True)
+    history = conversation_messages(
+        session_db, tip, ConversationRequest(repair_alternation=True, include_lineage=True)
+    )
     return native_history_revision_of(tip, history)
 
 

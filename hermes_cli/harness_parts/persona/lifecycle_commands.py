@@ -9,6 +9,8 @@ and no operator or script uses the argv form).
 
 from __future__ import annotations
 
+from agent_runtime.chats import with_chat_session_writer_owner
+
 import uuid
 from dataclasses import asdict
 from agent_runtime.vocabulary import CLI_CONSOLE
@@ -183,6 +185,7 @@ def _owner_refusal_reason(exc: BaseException) -> str | None:
     return cause.reason if isinstance(cause, ConversationOwnerError) else None
 
 
+@with_chat_session_writer_owner
 def _cmd_persona_instance_create(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by

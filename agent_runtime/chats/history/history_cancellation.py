@@ -10,5 +10,5 @@ def cancellation_key(receipt_key: str) -> str:
 
 
 def require_not_cancelled(db, receipt_key: str) -> None:
-    if db.get_meta(cancellation_key(receipt_key)):
+    if db.state_meta.get(cancellation_key(receipt_key)):
         raise OperatorConversationRefused("operation_cancelled")

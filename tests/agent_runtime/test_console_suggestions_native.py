@@ -1,4 +1,7 @@
 """Real native persistence and dispatcher controls; no provider or persona run."""
+
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
 from contextlib import closing
 import time
 
@@ -14,7 +17,7 @@ from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.chats import suggestion_context
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.vocabulary import WorkerSessionState
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id
 
 
@@ -32,10 +35,19 @@ def native(tmp_path, monkeypatch):
         display_name="Persona", profile_id=None, runtime_root=str(paths.store_root()),
         state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
     scope = "a" * 64
-    with closing(SessionDB(db_path=home / "state.db")) as db:
-        db.create_session(session, source="mission_chat", model_config={"client_scope": scope})
-        db.append_message(session, "user", "Explain [foo].", platform_message_id="message")
-        db.append_message(session, "assistant", "Here is the explanation.", platform_message_id="message:assistant:0")
+    with closing(open_test_store(db_path=home / "state.db")) as db:
+        db.sessions.create(
+            NewSession(session_id=session, source="mission_chat", model_config={"client_scope": scope})
+        )
+        db.messages.append(
+            session, NewMessage(platform_message_id="message", role="user", content="Explain [foo].")
+        )
+        db.messages.append(
+            session,
+            NewMessage(
+                platform_message_id="message:assistant:0", role="assistant", content="Here is the explanation."
+            ),
+        )
     persist_mission_chat_turn(session_id=session, client_message_id="message", turn_id="turn", state="pending",
         write_ahead=True, elements=[], metadata={"pending_user_message": "Explain [foo].\n[Image attached: /private/image.png]"})
     for state, metadata in [("executing", {}), ("native_committed", {"stored_reply": "Here is the explanation.", "native_committed": True}),
@@ -55,8 +67,11 @@ def test_native_context_is_curated_and_owner_checked(native):
     assert "image.png" not in str(result)
     with pytest.raises(Exception, match="conversation_owner_changed"):
         suggestion_context({**target, "client_scope": "b" * 64}, 4)
-    with closing(SessionDB(db_path=home / "state.db")) as db:
-        db.append_message(target["session_id"], "user", "New uncommitted input", platform_message_id="new")
+    with closing(open_test_store(db_path=home / "state.db")) as db:
+        db.messages.append(
+            target["session_id"],
+            NewMessage(platform_message_id="new", role="user", content="New uncommitted input"),
+        )
     assert suggestion_context(target, 4)["reason"] == "source_ineligible"
 
 

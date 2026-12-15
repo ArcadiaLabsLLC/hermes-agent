@@ -38,32 +38,11 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
     return root
 
 
-class _SessionDB:
-    def __init__(self):
-        self.titles: dict[str, str] = {}
-
-    def create_session(self, session_id, source, **kwargs):
-        return session_id
-
-    def get_session(self, session_id):
-        return None
-
-    def get_session_title(self, session_id):
-        return self.titles.get(session_id)
-
-    def set_session_title(self, session_id, title):
-        self.titles[session_id] = title
-
-    def append_message(self, session_id, role, content=None, **kwargs):
-        pass
-
-    def get_messages(self, session_id, include_inactive=False):
-        return []
-
-
 @pytest.fixture(autouse=True)
 def session_db(monkeypatch):
-    db = _SessionDB()
+    from tests._downstream.state_db_scope import open_test_store
+
+    db = open_test_store(canonical=False)
     monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
     return db

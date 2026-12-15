@@ -12,6 +12,9 @@ unwrapped (no ``with_surface_prompt_note``) -> turn 2's model input still names 
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+from persistence.conversation.sessions import NewSession
+
 from unittest.mock import MagicMock
 
 import pytest
@@ -19,8 +22,7 @@ import pytest
 from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.chat_turn import AgentRunResult
 from agent_runtime.chat_turn import NOTE_OPEN
-from agent.agent_init_session import stand_in_interface
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.persona_samples import sample_personas
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -39,8 +41,8 @@ def _bundled_profiles_exist(bundled_persona_profiles):
 def db(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "hermes-home"))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    session_db = SessionDB(db_path=tmp_path / "state.db")
-    session_db.create_session(SESSION, source="tool", model="gpt-5.5")
+    session_db = open_test_store(db_path=tmp_path / "state.db")
+    session_db.sessions.create(NewSession(session_id=SESSION, source="tool", model="gpt-5.5"))
     yield session_db
     session_db.close()
 
@@ -59,7 +61,7 @@ def _turn_agent(db) -> MagicMock:
     agent._use_prompt_caching = False
     agent._session_db = db
     # AIAgent init's own derivation: an agent handed a SessionDB writes through the handle it holds.
-    agent.persistence = stand_in_interface(db)
+    agent.persistence = db
     agent._platform_hint_overrides = None
     agent._surface_switch_note = ""
     agent._gateway_turn_context_notes = ""
@@ -126,7 +128,7 @@ def test_the_stored_system_prompt_is_unchanged(db):
     first, second = runner.turns
 
     assert second["system_prompt"] == first["system_prompt"]
-    assert db.get_session(SESSION)["system_prompt"] == first["system_prompt"]
+    assert session_record_row(db, SESSION)["system_prompt"] == first["system_prompt"]
 
 
 def test_an_unchanged_surface_prompt_adds_nothing(db):

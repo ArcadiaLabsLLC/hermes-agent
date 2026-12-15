@@ -10,6 +10,8 @@ same tiers over the stored override and writes nothing.
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import session_record
+
 import json
 from types import SimpleNamespace
 
@@ -29,12 +31,16 @@ class Sessions:
         self.rows = {sid: {"model_config": json.dumps(meta)} for sid, meta in rows.items()}
         self.writes: list[str] = []
 
-    def get_session(self, session_id):
-        return self.rows.get(session_id)
+    @property
+    def sessions(self):
+        return self
 
-    def update_session_meta(self, session_id, model_config, model=None):
+    def get(self, session_id):
+        return session_record(self.rows.get(session_id))
+
+    def replace_session_config(self, session_id, spec):
         self.writes.append(session_id)
-        self.rows.setdefault(session_id, {})["model_config"] = model_config
+        self.rows.setdefault(session_id, {})["model_config"] = json.dumps(spec.model_config)
 
 
 def chose(provider: str, model: str) -> dict:

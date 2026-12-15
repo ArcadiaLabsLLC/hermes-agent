@@ -7,6 +7,12 @@ Split from one 5,169-line file so the per-file runner parallelises it
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
+from tests._downstream.state_db_scope import stored_config
+
 import json
 from types import SimpleNamespace
 
@@ -129,8 +135,8 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     assert stored_persona.provider == "openai-codex"
     assert stored_persona.model == "gpt-default"
 
-    stored_config = db.model_config("persona_chat_personainst_dev_agent_1")
-    override = stored_config["mission_control_chat_model_override"]
+    config_row = stored_config(db, "persona_chat_personainst_dev_agent_1")
+    override = config_row["mission_control_chat_model_override"]
     assert override["provider"] == "openrouter"
     assert override["model"] == "anthropic/claude-sonnet-4"
     assert override["scope"] == "mission_control_chat_session"
@@ -170,8 +176,8 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     assert payload["model_selection"]["effective_provider"] == "openai-codex"
     assert payload["model_selection"]["effective_model"] == "gpt-default"
     assert payload["model_selection"]["model_is_default"] is True
-    stored_config = db.model_config("persona_chat_personainst_dev_agent_1")
-    assert "mission_control_chat_model_override" not in stored_config
+    config_row = stored_config(db, "persona_chat_personainst_dev_agent_1")
+    assert "mission_control_chat_model_override" not in config_row
 
 
 def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
@@ -233,9 +239,9 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
     second = json.loads(capsys.readouterr().out)
     assert second["model_selection"]["effective_model"] == "anthropic/claude-sonnet-4"
     assert seen == ["anthropic/claude-sonnet-4", "anthropic/claude-sonnet-4"]
-    pinned = db.model_config(draft_session)
+    pinned = stored_config(db, draft_session)
     assert pinned["mission_control_chat_model_override"]["model"] == "anthropic/claude-sonnet-4"
-    assert "mission_control_chat_model_override" not in db.model_config(first_thread)
+    assert "mission_control_chat_model_override" not in stored_config(db, first_thread)
     assert AgentStore().get("dev").model != "anthropic/claude-sonnet-4"
 
 
@@ -275,7 +281,7 @@ def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
     assert payload["ok"] is False
     assert payload["error_kind"] == "invalid_chat_model_override"
     assert "Hermes profile defaults were not changed" in payload["next_expected"]
-    assert db.transcript("persona_chat_personainst_dev_agent_1") == []
+    assert transcript_rows(db, "persona_chat_personainst_dev_agent_1") == []
 
 
 def test_mission_chat_queues_skill_for_next_turn_once(
@@ -644,18 +650,20 @@ def test_mission_chat_retry_recovers_native_reply_before_outcome_unknown(
     instance = PersonaInstanceStore().open_chat(
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_personainst_dev_agent_1"
     )
-    db.create_session(instance.default_chat_session_id, "agent_runtime_persona_chat")
-    db.append_message(
-        instance.default_chat_session_id,
-        "user",
-        "recover me",
-        platform_message_id="client_recover_native",
+    db.sessions.create(
+        NewSession(session_id=instance.default_chat_session_id, source="agent_runtime_persona_chat")
     )
-    db.append_message(
+    db.messages.append(
         instance.default_chat_session_id,
-        "assistant",
-        "Native reply already committed.",
-        platform_message_id="client_recover_native",
+        NewMessage(platform_message_id="client_recover_native", role="user", content="recover me"),
+    )
+    db.messages.append(
+        instance.default_chat_session_id,
+        NewMessage(
+            platform_message_id="client_recover_native",
+            role="assistant",
+            content="Native reply already committed.",
+        ),
     )
     transition_mission_chat_turn(
         session_id=instance.default_chat_session_id,
@@ -726,15 +734,12 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
     foreign = PersonaInstanceStore().add_instance(
         persona_id="qa", placement_id="foreign-placement_agent_2"
     )
-    db.create_session(
-        owner.default_chat_session_id,
-        "agent_runtime_persona_chat",
-        model_config=(
-            {
-                "source": "agent_runtime_persona_chat",
-                "persona_instance_id": owner.id,
-            }
-        ),
+    db.sessions.create(
+        NewSession(
+            session_id=owner.default_chat_session_id,
+            source="agent_runtime_persona_chat",
+            model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": owner.id},
+        )
     )
     for state in ("pending", "executing", "outcome_unknown"):
         transition_mission_chat_turn(
@@ -1004,7 +1009,7 @@ def test_mission_chat_message_replays_duplicate_client_message_id(
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
 
     def _title(**kwargs):
-        kwargs["session_db"].set_session_title(
+        kwargs['session_db'].sessions.set_title(
             kwargs["session_id"], "Mission Chat"
         )
 
@@ -1053,7 +1058,7 @@ def test_mission_chat_message_replays_duplicate_client_message_id(
     replay = json.loads(capsys.readouterr().out)
 
     assert calls["count"] == 1
-    assert db.transcript("persona_chat_personainst_dev_agent_1") == []
+    assert transcript_rows(db, "persona_chat_personainst_dev_agent_1") == []
     assert replay["idempotent_replay"] is True
     assert replay["client_message_id"] == "client_dup_1"
     assert replay["reply"] == "Recovered canonical reply."
@@ -1334,7 +1339,7 @@ def test_mission_chat_pre_trace_ack_is_presentation_only(
     )
     # Native persistence is owned by the runtime actor. This fake runtime writes
     # no SessionDB rows, proving the CLI did not restore the retired append lane.
-    messages = db.transcript("persona_chat_personainst_dev_agent_1")
+    messages = transcript_rows(db, "persona_chat_personainst_dev_agent_1")
     assert messages == []
     # …and the turn store's elements hold only real content (replay shows no ack).
     persisted = mission_chat_turn_elements(
@@ -1350,7 +1355,7 @@ def test_persona_chat_auto_title_waits_for_session_title_write(monkeypatch, isol
 
     db = _TranscriptDB()
     session_id = "persona_chat_personainst_dev_agent_1"
-    db.create_session(session_id, "agent_runtime_persona_chat")
+    db.sessions.create(NewSession(session_id=session_id, source="agent_runtime_persona_chat"))
     called = []
     # One title attempt per session per process: start from a process that has
     # not tried this chat yet, whatever ran before this test.
@@ -1358,7 +1363,7 @@ def test_persona_chat_auto_title_waits_for_session_title_write(monkeypatch, isol
 
     def fake_auto_title_session(*, session_db, session_id, user_message, **kwargs):
         called.append((session_id, user_message))
-        session_db.set_session_title(session_id, "Shipping Strategy Discussion")
+        session_db.sessions.set_title(session_id, "Shipping Strategy Discussion")
 
     monkeypatch.setattr("agent.title_generator.auto_title_session", fake_auto_title_session)
 
@@ -1377,9 +1382,9 @@ def test_persona_chat_context_uses_native_structured_prior_turns(isolate_agent_r
 
     db = _TranscriptDB()
     session_id = "persona_chat_personainst_dev_agent_1"
-    db.create_session(session_id, "agent_runtime_persona_chat")
-    db.append_message(session_id, "user", "remember the blue button")
-    db.append_message(session_id, "assistant", "I will remember the blue button.")
+    db.sessions.create(NewSession(session_id=session_id, source="agent_runtime_persona_chat"))
+    db.messages.append(session_id, NewMessage(role="user", content="remember the blue button"))
+    db.messages.append(session_id, NewMessage(role="assistant", content="I will remember the blue button."))
 
     history = commit_run.safe_native_history(
         chat_session.persona_chat_native_history(db, session_id)
@@ -1484,8 +1489,8 @@ def test_profile_prompt_observability_uses_profile_skills_and_chat_title(
     monkeypatch.setattr(prompt_observability.context_budget, "get_profile_dir", lambda profile: profile_dir)
     monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
     db = _TranscriptDB()
-    db.create_session("persona_chat_alice", "agent_runtime_persona_chat")
-    db.set_session_title("persona_chat_alice", "Alice Agent chat")
+    db.sessions.create(NewSession(session_id="persona_chat_alice", source="agent_runtime_persona_chat"))
+    db.sessions.set_title("persona_chat_alice", "Alice Agent chat")
 
     context = prompt_observability.mission_chat_prompt_observability(
         persona=AgentPersona(
@@ -1594,8 +1599,8 @@ def test_prompt_observability_refreshes_stale_derived_fields(
     monkeypatch.setattr(prompt_observability.context_budget, "get_profile_dir", lambda profile: profile_dir)
     monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
     db = _TranscriptDB()
-    db.create_session("persona_chat_alice", "agent_runtime_persona_chat")
-    db.set_session_title("persona_chat_alice", "Alice Agent chat")
+    db.sessions.create(NewSession(session_id="persona_chat_alice", source="agent_runtime_persona_chat"))
+    db.sessions.set_title("persona_chat_alice", "Alice Agent chat")
     stale = {
         "context_id": "ctx_stale",
         "persona_id": "profile_alice",
@@ -1682,8 +1687,10 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
     monkeypatch.setattr(prompt_observability.context_budget, "get_profile_dir", lambda profile: profile_dir)
     monkeypatch.setattr(prompt_observability.context_files, "get_profile_dir", lambda profile: profile_dir)
     db = _TranscriptDB()
-    db.create_session("persona_chat_personainst_profile_alice", "agent_runtime_persona_chat")
-    db.set_session_title("persona_chat_personainst_profile_alice", "Alice Agent chat")
+    db.sessions.create(
+        NewSession(session_id="persona_chat_personainst_profile_alice", source="agent_runtime_persona_chat")
+    )
+    db.sessions.set_title("persona_chat_personainst_profile_alice", "Alice Agent chat")
     stale = {
         "context_id": "ctx_stale_profile_alice",
         "persona_id": "profile_alice",

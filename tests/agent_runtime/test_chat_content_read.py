@@ -1,4 +1,6 @@
 """Full content uses the real RPC and the same scoped SQLite transcript as history."""
+
+from agent_runtime.upstream_doors import transcript_rows
 from contextlib import closing
 import json
 import pytest
@@ -7,7 +9,7 @@ from agent_runtime.upstream_doors import session_store
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.chats import CONTENT_WINDOW_CHARS
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from persistence.conversation.messages import NewMessage
 from tests.agent_runtime.test_operator_conversation_attachment import fixture, call
 
@@ -20,8 +22,8 @@ def _read(params):
 def test_history_preview_and_all_windows_preserve_full_multiline_unicode(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Test")
     text = "  local value = 1  \n\treturn value\n🌍\n\n\n\n\n" * 1800 + "TAIL  \n"
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        db.append_message(target["session_id"], "assistant", text)
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.messages.append(target["session_id"], NewMessage(role="assistant", content=text))
     row = call("read", target)["result"]["messages"][-1]
     assert row["text_truncated"] is True
     assert row["text_total_chars"] == len(text)
@@ -52,12 +54,12 @@ def test_history_preview_and_all_windows_preserve_full_multiline_unicode(tmp_pat
 
 def test_native_tool_read_redacts_and_is_scoped_to_the_requested_session(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Test")
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        db.append_message(target["session_id"], "assistant", None, tool_calls=[{
-            "id": "real-call", "type": "function", "function": {
-                "name": "inspect", "arguments": json.dumps({"api_key": "fixture-private", "source": "x" * 30000})}}])
-        db.append_message(target["session_id"], "tool", "full result " * 3000,
-                          tool_call_id="real-call", tool_name="inspect")
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.messages.append(target['session_id'], NewMessage.from_live(dict(tool_calls=[{'id': 'real-call', 'type': 'function', 'function': {'name': 'inspect', 'arguments': json.dumps({'api_key': 'fixture-private', 'source': 'x' * 30000})}}], role='assistant', content=None)))
+        db.messages.append(
+            target["session_id"],
+            NewMessage(tool_call_id="real-call", tool_name="inspect", role="tool", content="full result " * 3000),
+        )
         session_store(db).sessions.patch_model_config(target["session_id"], {"client_scope": "a" * 64})
     for kind in ("tool_input", "tool_result"):
         params = {**target, "client_scope": "a" * 64, "content_ref": {"kind": kind, "id": "real-call"}}
@@ -78,12 +80,14 @@ def test_invalid_windows_and_unreadable_references_are_typed_refusals(tmp_path, 
 def test_archived_display_history_is_readable_but_hidden_rows_are_not(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Test")
     body = "Original reply\n" * 2000
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        db.append_message(target["session_id"], "assistant", body)
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.messages.append(target["session_id"], NewMessage(role="assistant", content=body))
         session_store(db).messages.compact(target["session_id"], [NewMessage.from_live(
             {"role": "user", "content": "internal handoff", "display_kind": "hidden"})])
-        db.append_message(target["session_id"], "tool", "hidden result",
-                          tool_call_id="hidden", display_kind="hidden")
+        db.messages.append(
+            target["session_id"],
+            NewMessage(tool_call_id="hidden", display_kind="hidden", role="tool", content="hidden result"),
+        )
     rows = call("read", target)["result"]["messages"]
     row = next(row for row in rows if row.get("text_truncated"))
     result = _read({**target, "content_ref": row["content_ref"]})["result"]
@@ -96,12 +100,12 @@ def test_archived_display_history_is_readable_but_hidden_rows_are_not(tmp_path, 
 def test_a_carried_message_keeps_its_reference_across_compaction(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Test")
     body = "Original reply\n" * 2000
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        db.append_message(target["session_id"], "assistant", body)
-        original = db.get_messages(target["session_id"])[-1]
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.messages.append(target["session_id"], NewMessage(role="assistant", content=body))
+        original = transcript_rows(db, target["session_id"])[-1]
     reference = call("read", target)["result"]["messages"][-1]["content_ref"]
     assert reference["id"] == original["message_uid"]
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
         session_store(db).messages.compact(target["session_id"], [NewMessage.from_live(original)],
                                            carried_tail_count=1)
     result = _read({**target, "content_ref": {**reference, "unused": "x" * 30000}})["result"]
@@ -113,7 +117,8 @@ def test_database_read_failure_is_unavailable_not_an_empty_result(tmp_path, monk
     target = fixture(tmp_path / "home", monkeypatch, "Test")
     def fail(*args, **kwargs):
         raise OSError("fixture-secret must not appear in the refusal")
-    monkeypatch.setattr(SessionDB, "get_messages", fail)
+    from persistence.sqlite.conversation.messages import SQLiteMessageRepository
+    monkeypatch.setattr(SQLiteMessageRepository, "read_transcript", fail)
     answer = _read({**target, "content_ref": {"kind": "tool_result", "id": "call"}})
     assert answer["error"]["data"]["reason"] == "content_unavailable"
     assert "fixture-secret" not in json.dumps(answer)
@@ -137,8 +142,11 @@ def test_history_and_full_read_share_the_same_redacted_display(tmp_path, monkeyp
     from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
     monkeypatch.setattr(text_policy, "redaction_observe_enabled", lambda: observe)
     target = fixture(tmp_path / "home", monkeypatch, "Test")
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        db.append_message(target["session_id"], "assistant", "  Example  \napi_key=fixture-secret\n\n\n\nSafe tail  ")
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.messages.append(
+            target["session_id"],
+            NewMessage(role="assistant", content="  Example  \napi_key=fixture-secret\n\n\n\nSafe tail  "),
+        )
     row = call("read", target)["result"]["messages"][-1]
     displayed = _conversation_history_message(row, channel_id="test", index=0,
         persona_id="builder", persona_instance_id=target["persona_instance_id"])
@@ -157,10 +165,12 @@ def test_tool_io_argv_door_returns_the_full_redacted_halves_by_tool_call_id(tmp_
     target = fixture(tmp_path / "home", monkeypatch, "Test")
     arguments = json.dumps({"api_key": "fixture-private", "source": "x" * 3000})
     result_body = "full result " * 300
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        db.append_message(target["session_id"], "assistant", None, tool_calls=[{
-            "id": "real-call", "type": "function", "function": {"name": "inspect", "arguments": arguments}}])
-        db.append_message(target["session_id"], "tool", result_body, tool_call_id="real-call", tool_name="inspect")
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        db.messages.append(target['session_id'], NewMessage.from_live(dict(tool_calls=[{'id': 'real-call', 'type': 'function', 'function': {'name': 'inspect', 'arguments': arguments}}], role='assistant', content=None)))
+        db.messages.append(
+            target["session_id"],
+            NewMessage(tool_call_id="real-call", tool_name="inspect", role="tool", content=result_body),
+        )
     parser = argparse.ArgumentParser(prog="persona")
     _add_persona_chat_and_model_verbs(parser.add_subparsers(dest="persona_command"))
     args = parser.parse_args(["chat", "tool-io", "--session-id", target["session_id"],

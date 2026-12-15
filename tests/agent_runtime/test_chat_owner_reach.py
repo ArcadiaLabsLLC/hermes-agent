@@ -22,7 +22,7 @@ from agent_runtime.serve.rpc.serve_rpc import channel
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
 
 ACCOUNT_A, ACCOUNT_B = "a" * 64, "b" * 64
@@ -53,7 +53,7 @@ def _call(method: str, params: dict, context: RpcContext) -> dict:
 def _chat(tmp_path, monkeypatch, owner: str | None) -> dict:
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     if owner is not None:
-        with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
+        with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
             session_store(db).sessions.patch_model_config(target["session_id"], {"client_scope": owner})
     return target
 
@@ -179,8 +179,8 @@ def test_a_remembered_chats_presence_is_its_own_read(tmp_path, monkeypatch):
     target = _chat(tmp_path, monkeypatch, None)
     params = {k: target[k] for k in ("install_id", "workspace_id", "persona_id", "persona_instance_id", "session_id")}
     assert "result" in _call("runtime.operator.conversation.read", params, _console())
-    with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
-        assert db.delete_session(target["session_id"])
+    with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
+        assert db.sessions.delete(target['session_id'], media_root=str(db.scope.profile_dir / 'media'))
     error = _call("runtime.operator.conversation.read", params, _console())["error"]
     assert error["data"]["reason"] == "session_not_found", error
 

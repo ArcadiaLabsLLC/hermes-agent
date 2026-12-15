@@ -99,7 +99,7 @@ def test_the_file_keeps_growing_after_the_path_is_handed_out(isolate_agent_runti
     from pathlib import Path
 
     from hermes_cli.harness_parts.persona.chat_history_writes import _append_persona_assistant_text
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     from tests.agent_runtime.test_agent_chat_tool import _seed_persona_chat
 
     session_id = _placed_chat("qa", [("hi", "ack")])
@@ -109,7 +109,7 @@ def test_the_file_keeps_growing_after_the_path_is_handed_out(isolate_agent_runti
 
     # A new message crosses the persist chokepoint — no second tool call.
     _append_persona_assistant_text(
-        session_db=SessionDB(),
+        session_db=open_test_store(),
         session_id=session_id,
         text="status update while you were away",
         client_message_id="cm-live-1",

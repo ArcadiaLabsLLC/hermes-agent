@@ -52,43 +52,12 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
     return root
 
 
-class _RecordingSessionDB:
-    """Records whether a chat session was ever ensured.
-
-    This is the SECOND, independent witness. ``_ensure_persona_chat_session``
-    runs strictly AFTER the mint in both handlers, so "no session row" cannot
-    be produced by a create that minted and then failed later — it can only be
-    produced by a create that never reached the mint at all.
-    """
-
-    def __init__(self):
-        self.created: list[str] = []
-        self.titles: dict[str, str] = {}
-
-    def create_session(self, session_id, source, **kwargs):
-        self.created.append(session_id)
-        return session_id
-
-    def get_session(self, session_id):
-        return None
-
-    def get_session_title(self, session_id):
-        return self.titles.get(session_id)
-
-    def set_session_title(self, session_id, title):
-        self.titles[session_id] = title
-
-    def append_message(self, session_id, role, content=None, **kwargs):
-        pass
-
-    def get_messages(self, session_id, include_inactive=False):
-        return []
-
-
 @pytest.fixture
 def session_db(monkeypatch):
 
-    db = _RecordingSessionDB()
+    from tests._downstream.state_db_scope import open_test_store
+
+    db = open_test_store(canonical=False)
     monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
     # turn resolve moved below the CLI (5167db9ce9); its session-db seam moved with it.
@@ -188,7 +157,8 @@ def test_create_add_instance_with_an_unknown_persona_exits_2_and_mints_nothing(
     assert "harness agent list" in data["error"]
 
     assert _instance_ids() == before
-    assert session_db.created == []
+    from tests._downstream.state_db_scope import session_ids
+    assert session_ids(session_db) == []
 
 
 # ── the non-breaking witnesses, one per caller class in the plan's §4 ────────

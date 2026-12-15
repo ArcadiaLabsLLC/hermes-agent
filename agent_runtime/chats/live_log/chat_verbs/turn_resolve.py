@@ -32,12 +32,15 @@ def _refusal(error_kind: str, error: str, **fields: Any) -> dict:
 def _owner_instance_id(session_id: str) -> str | None:
     from agent_runtime.agents import PersonaInstanceStore
 
+    from agent_runtime.chats.sessions.chat_session_writer import chat_session_writer_owner
+
     try:
-        session_db = persona_session_db_for(
-            resolve_conversation_chat_scope(session_id=session_id), process=_default_persona_session_db
-        )
-        owner_id = persona_chat_session_owner(session_db, session_id)
-        return PersonaInstanceStore().get(owner_id).id if owner_id else None
+        with chat_session_writer_owner():
+            session_db = persona_session_db_for(
+                resolve_conversation_chat_scope(session_id=session_id), process=_default_persona_session_db
+            )
+            owner_id = persona_chat_session_owner(session_db, session_id)
+            return PersonaInstanceStore().get(owner_id).id if owner_id else None
     except Exception:
         return None
 

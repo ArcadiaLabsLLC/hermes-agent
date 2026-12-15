@@ -17,6 +17,8 @@ stale binding leaves every row byte-identical and the event log the same length.
 
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import session_record, list_entries
+
 import argparse
 import json
 
@@ -42,12 +44,16 @@ class _FakeSessionDB:
     def __init__(self, session_ids):
         self.session_ids = list(session_ids)
 
-    def list_sessions_rich(self, **kwargs):
-        limit = int(kwargs.get("limit") or 20)
-        return [{"id": session_id} for session_id in self.session_ids][:limit]
+    def list_sessions(self, query, window):
+        limit = window.limit
+        return list_entries([{"id": sid} for sid in self.session_ids][:limit])
 
-    def get_session(self, session_id):
-        return {"id": session_id} if session_id in self.session_ids else None
+    @property
+    def sessions(self):
+        return self
+
+    def get(self, session_id):
+        return session_record({"id": session_id}) if session_id in self.session_ids else None
 
 
 def _parser():

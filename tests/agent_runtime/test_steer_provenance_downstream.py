@@ -1,6 +1,10 @@
 """The harness uses upstream's one steer buffer without promoting machine notices."""
 from __future__ import annotations
 
+from tests._downstream.state_db_scope import message_repository
+
+from persistence.conversation.sessions import NewSession
+
 import threading
 from types import SimpleNamespace
 
@@ -63,7 +67,7 @@ def test_steer_stays_between_tools_and_reply_after_projection(isolate_agent_runt
                                metadata={"turn_id": "prompt", "turn_seq": 3}).rows()[0],
         {"role": "assistant", "content": "Done", "platform_message_id": "prompt:assistant:8"},
     ]
-    db = SimpleNamespace(get_messages=lambda _: rows)
+    db = SimpleNamespace(messages=message_repository(lambda _: rows))
     history, _, error = _safe_curated_messages(db, session_id="chat")
     assert error is None
     projected = [_conversation_history_message(row, channel_id="channel", index=index,
@@ -101,25 +105,24 @@ def test_separate_pre_api_drains_preserve_arrival_order():
 
 
 def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, isolate_agent_runtime_root):
-    from agent.agent_init_session import stand_in_interface
     from agent.session_persistence import SessionPersistenceMixin
     from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer
     from agent_runtime.chats.sessions.persona_chat_history.curation import _safe_curated_messages
     from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
     from agent_runtime.chats.sessions.persona_chat_history.markers import _ordered_message_rows
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
     from hermes_cli.harness_parts.persona.chat_events import _ChatProtocolV2Emitter
 
     class NativeAgent(Agent, SessionPersistenceMixin):
         pass
 
-    with SessionDB(tmp_path / "state.db") as db:
-        db.create_session("chat", "test")
+    with open_test_store(tmp_path / "state.db") as db:
+        db.sessions.create(NewSession(session_id="chat", source="test"))
         agent = NativeAgent()
         agent.session_id = "chat"
         agent._session_db = db
         # AIAgent init's own derivation: an agent handed a SessionDB writes through the handle it holds.
-        agent.persistence = stand_in_interface(db)
+        agent.persistence = db
         agent._session_db_created = True
         agent._last_flushed_db_idx = 0
         agent._persona_chat_root_session_id = "chat"

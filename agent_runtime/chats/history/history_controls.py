@@ -1,8 +1,7 @@
 """Native, revision-pinned history previews, the receipted undo, redo and atomic prefix branches.
 
 Fork-owned, over upstream's storage door: every verb takes the store handle that
-``persistence_assembly.open_persistence(profile_scope())`` returns (or its bound store, or a
-``hermes_state.SessionDB`` stand-in, which keeps that handle) and works on the SQLite backend's
+``persistence_assembly.open_persistence(profile_scope())`` returns or its bound store. It works on the SQLite backend's
 holder with the conversation store's own functions. It is not a second transcript store.
 
 Undo runs upstream's user-turn rewind: ``plan_user_turn_rewind``, then ``rewind_in_transaction``

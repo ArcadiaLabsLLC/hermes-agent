@@ -7,6 +7,8 @@ one as a method).
 
 from __future__ import annotations
 
+from contextlib import ExitStack
+
 from typing import TYPE_CHECKING, Any
 
 from agent_runtime.agents.locations import persona_instances_dir, persona_instances_archive_dir
@@ -185,68 +187,69 @@ def repair_missing_chat_session_bindings(
     * ``apply=False`` is a pure report: no writes, no events.
     """
 
-    probe, skip_reason = _session_presence_probe(session_db)
-    if probe is None:
-        return {
-            "applied": False,
-            "dry_run": not apply,
-            "skipped": skip_reason,
-            "repaired": [],
-            "repaired_count": 0,
-            "held": [],
-            "held_count": 0,
-        }
+    with ExitStack() as readers:
+        probe, skip_reason = _session_presence_probe(readers, session_db)
+        if probe is None:
+            return {
+                "applied": False,
+                "dry_run": not apply,
+                "skipped": skip_reason,
+                "repaired": [],
+                "repaired_count": 0,
+                "held": [],
+                "held_count": 0,
+            }
 
-    repairs: list[dict[str, Any]] = []
-    held: list[dict[str, Any]] = []
-    for instance in store.list_all():
-        # An empty pointer is the absence of a binding, not a session id to probe; dry-run and apply
-        # read the same candidate set.
-        pointers = {pointer for pointer in (safe_assignment_text(instance.default_chat_session_id, limit=200),)
-                    if pointer}
-        if not pointers:
-            continue
-        missing = sorted(session_id for session_id in pointers if probe(session_id) == "absent")
-        if not missing:
-            continue
-        if store._has_live_binding(instance):
-            held.extend(
-                {
-                    "persona_instance_id": instance.id,
-                    "persona_id": instance.persona_id,
-                    "session_id": session_id,
-                    "reason": "active-binding",
-                }
-                for session_id in missing
-            )
-            continue
-        for session_id in missing:
-            if not apply:
-                repairs.append(
+        repairs: list[dict[str, Any]] = []
+        held: list[dict[str, Any]] = []
+        for instance in store.list_all():
+            # An empty pointer is the absence of a binding, not a session id to probe; dry-run and apply
+            # read the same candidate set.
+            pointers = {pointer for pointer in (safe_assignment_text(instance.default_chat_session_id, limit=200),)
+                        if pointer}
+            if not pointers:
+                continue
+            missing = sorted(session_id for session_id in pointers if probe(session_id) == "absent")
+            if not missing:
+                continue
+            if store._has_live_binding(instance):
+                held.extend(
                     {
                         "persona_instance_id": instance.id,
                         "persona_id": instance.persona_id,
                         "session_id": session_id,
-                        "cleared_fields": ["default_chat_session_id"],
-                        "reason": _BINDING_REPAIR_REASON,
+                        "reason": "active-binding",
                     }
+                    for session_id in missing
                 )
                 continue
-            record = store.clear_chat_session_binding(
-                instance,
-                session_id=session_id,
-                reason=_BINDING_REPAIR_REASON,
-            )
-            if record is not None:
-                repairs.append(record)
-    return {
-        "applied": bool(apply),
-        "dry_run": not apply,
-        "repaired": repairs,
-        "repaired_count": len(repairs),
-        "held": held,
-        "held_count": len(held),
-    }
+            for session_id in missing:
+                if not apply:
+                    repairs.append(
+                        {
+                            "persona_instance_id": instance.id,
+                            "persona_id": instance.persona_id,
+                            "session_id": session_id,
+                            "cleared_fields": ["default_chat_session_id"],
+                            "reason": _BINDING_REPAIR_REASON,
+                        }
+                    )
+                    continue
+                record = store.clear_chat_session_binding(
+                    instance,
+                    session_id=session_id,
+                    reason=_BINDING_REPAIR_REASON,
+                )
+                if record is not None:
+                    repairs.append(record)
+        return {
+            "applied": bool(apply),
+            "dry_run": not apply,
+            "repaired": repairs,
+            "repaired_count": len(repairs),
+            "held": held,
+            "held_count": len(held),
+        }
 
 
 def retire_task_bound_rows(store: PersonaInstanceStore, *, apply: bool = True) -> dict[str, list[dict[str, Any]]]:

@@ -10,6 +10,8 @@ turn of such a room was refused.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import pytest
 
 from agent_runtime.install_roots import paths
@@ -19,7 +21,7 @@ from agent_runtime.discussions import NativeContext
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from agent_runtime.agents import PersonaInstanceStore
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 
 FIRST_ROOT = "persona_chat_personainst_qa_agent_1_0123456789ab"
 
@@ -54,9 +56,9 @@ def _ensure(homes, member) -> None:
 def _has(db_path, session_id) -> bool:
     if not db_path.exists():
         return False
-    db = SessionDB(db_path=db_path)
+    db = open_test_store(db_path=db_path)
     try:
-        return db.get_session(session_id) is not None
+        return session_record_row(db, session_id) is not None
     finally:
         db.close()
 
@@ -65,12 +67,10 @@ def _turn_guard_sees(member) -> bool:
     """The read the chat turn's ``unknown_chat_session`` guard makes."""
     scope = resolve_conversation_chat_scope(session_id=member["session_id"],
                                             persona_instance_id=member["instance_id"])
-    db = open_chat_session_db(scope, access=SessionDbAccess.READ)
-    try:
-        return db is not None and db.get_session(member["session_id"]) is not None
-    finally:
-        if db is not None:
-            db.close()
+    from agent_runtime.chats import chat_session_db_read_scope
+
+    with chat_session_db_read_scope(scope) as db:
+        return db is not None and db.sessions.get(member["session_id"]) is not None
 
 
 def test_a_per_profile_members_room_session_lands_in_its_own_profile_store(homes):

@@ -80,9 +80,13 @@ def _chat_scopes(instance: Any) -> list[Any]:
 
 @contextmanager
 def _seat_chat_db(scope: Any, *, write: bool) -> Iterator[Any]:
-    from agent_runtime.chats import SessionDbAccess, open_chat_session_db
+    from agent_runtime.chats import SessionDbAccess, chat_session_db_read_scope, open_chat_session_db
 
-    db = open_chat_session_db(scope, access=SessionDbAccess.WRITE if write else SessionDbAccess.READ)
+    if not write:
+        with chat_session_db_read_scope(scope) as reader:
+            yield reader
+        return
+    db = open_chat_session_db(scope, access=SessionDbAccess.WRITE)
     if db is None:
         yield None
         return

@@ -19,7 +19,7 @@ from agent_runtime.serve.rpc.serve_rpc import channel
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_operator_conversation_attachment import fixture
 
 ACCOUNT_A, ACCOUNT_B = "a" * 64, "b" * 64
@@ -41,7 +41,7 @@ def _call(method: str, params: dict, context: RpcContext) -> dict:
 def _chat(tmp_path, monkeypatch, owner: str | None) -> dict:
     target = fixture(tmp_path / "home", monkeypatch, "Amelia")
     if owner is not None:
-        with closing(SessionDB(tmp_path / "home" / "state.db")) as db:
+        with closing(open_test_store(tmp_path / "home" / "state.db")) as db:
             session_store(db).sessions.patch_model_config(target["session_id"], {"client_scope": owner})
     return target
 
@@ -120,7 +120,7 @@ def _three_chats(tmp_path, monkeypatch) -> dict[str, dict]:
     home = tmp_path / "home"
     chats = {label: fixture(home, monkeypatch, f"Agent {label}", persona_id=f"agent_{label}")
              for label in ("a", "b", "untagged")}
-    with closing(SessionDB(home / "state.db")) as db:
+    with closing(open_test_store(home / "state.db")) as db:
         for label, owner in (("a", ACCOUNT_A), ("b", ACCOUNT_B)):
             session_store(db).sessions.patch_model_config(chats[label]["session_id"], {"client_scope": owner})
     store = PersonaInstanceStore()

@@ -23,6 +23,10 @@ D1/D2 are fixed here too, and pinned below.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row, transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 from agent_runtime.upstream_doors import session_store_path
 import json
 import re
@@ -379,7 +383,7 @@ def _mint_on_the_cli_lane(session_id: str) -> None:
     from hermes_cli.harness_parts.persona.chat_delete import _default_persona_session_db
 
     db = _default_persona_session_db()
-    db.create_session(session_id, source=PERSONA_CHAT_SESSION_SOURCE)
+    db.sessions.create(NewSession(session_id=session_id, source=PERSONA_CHAT_SESSION_SOURCE))
 
 
 def _projected_session_ids(instance) -> tuple[list[str], ProjectionAccountant]:
@@ -452,7 +456,7 @@ def test_without_the_pointer_the_same_turn_reproduces_the_gap(
 def test_the_serve_fingerprint_keys_on_the_chat_scope_not_hermes_home(
     monkeypatch, runtime_root
 ):
-    """D1. The cache key called a bare ``SessionDB()`` (``HERMES_HOME``) while
+    """D1. The cache key called a bare process store (``HERMES_HOME``) while
     every chat write goes to the chat scope; whenever the two diverge a cached
     snapshot could serve a frozen Chat History for the life of the process."""
 
@@ -482,7 +486,7 @@ def test_the_serve_fingerprint_keys_on_the_chat_scope_not_hermes_home(
 def test_continuity_returns_the_summary_to_the_head_database(
     monkeypatch, runtime_root
 ):
-    """D2. ``return_summary_to_parent_session`` used a bare ``SessionDB()``, so a
+    """D2. ``return_summary_to_parent_session`` used a bare process store, so a
     child returning to its parent — which runs precisely under a profile-home
     override — wrote the summary into the CHILD's profile database and minted a
     phantom parent-session row there."""
@@ -512,14 +516,20 @@ def test_continuity_returns_the_summary_to_the_head_database(
 
 
 def test_the_real_store_is_canonical_persistence(tmp_path):
-    from hermes_state import SessionDB
+    from agent_runtime.chats import (
+        ChatSessionScope, ChatHeadSource, SessionDbAccess, chat_session_db_read_scope,
+        is_canonical_session_persistence, open_chat_session_db,
+    )
+    from persistence_assembly import open_persistence, profile_scope
 
-    from agent_runtime.chats import is_canonical_session_persistence
-
-    # The module fallback, and the reason it must stay: `hermes_state` is
-    # UPSTREAM in this fork and cannot be edited to carry the marker. That is
-    # the fork boundary, not legacy tolerance.
-    assert is_canonical_session_persistence(SessionDB(tmp_path / "state.db")) is True
+    scope = ChatSessionScope(tmp_path, ChatHeadSource.ENV_HEAD_HOME)
+    with open_chat_session_db(scope, access=SessionDbAccess.WRITE) as writer:
+        assert is_canonical_session_persistence(writer)
+        with open_persistence(profile_scope(home=tmp_path), eager=True) as unrelated:
+            assert unrelated.serves_same_store(writer)
+            assert not is_canonical_session_persistence(unrelated)
+        with chat_session_db_read_scope(scope) as reader:
+            assert is_canonical_session_persistence(reader)
 
 
 def test_an_unmarked_double_is_not_canonical_persistence():
@@ -532,8 +542,7 @@ def test_an_unmarked_double_is_not_canonical_persistence():
     from agent_runtime.chats import is_canonical_session_persistence
 
     class _Stub:
-        def get_session(self, session_id):
-            return None
+        __module__ = "hermes_state"
 
     assert is_canonical_session_persistence(_Stub()) is False
     assert is_canonical_session_persistence(None) is False
@@ -696,7 +705,7 @@ def test_opening_the_chat_db_deletes_retired_scratch_rows_and_reports_them(
 
     import logging
 
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     from agent_runtime.chats.sessions import chat_session_db as scope_mod
     from agent_runtime.chats import ChatSessionScope, open_chat_session_db
@@ -705,24 +714,22 @@ def test_opening_the_chat_db_deletes_retired_scratch_rows_and_reports_them(
     home = tmp_path / "home"
     home.mkdir()
     scope = ChatSessionScope(head_home=home, source=ChatHeadSource.ENV_HEAD_HOME)
-    seed = SessionDB(db_path=scope.db_path)
-    seed.create_session(session_id="old-scratch", source=RETIRED_SCRATCH_SOURCE)
-    seed.append_message("old-scratch", role="user", content="raw scratch")
-    seed.create_session(
-        session_id="child", source="tool", parent_session_id="old-scratch"
-    )
+    seed = open_test_store(db_path=scope.db_path)
+    seed.sessions.create(NewSession(session_id="old-scratch", source=RETIRED_SCRATCH_SOURCE))
+    seed.messages.append("old-scratch", NewMessage(role="user", content="raw scratch"))
+    seed.sessions.create(NewSession(session_id="child", source="tool", parent_session_id="old-scratch"))
     # Positive control: the same shape on upstream's hidden source survives.
-    seed.create_session(session_id="new-scratch", source="tool")
+    seed.sessions.create(NewSession(session_id="new-scratch", source="tool"))
     seed.close()
 
     scope_mod._SCRATCH_PURGED.discard(str(scope.db_path))
     with caplog.at_level(logging.WARNING, logger=scope_mod.__name__):
         db = open_chat_session_db(scope, access=scope_mod.SessionDbAccess.WRITE)
     try:
-        assert db.get_session("old-scratch") is None
-        assert db.get_messages("old-scratch") == []
-        assert db.get_session("new-scratch") is not None
-        assert db.get_session("child")["parent_session_id"] is None
+        assert session_record_row(db, "old-scratch") is None
+        assert transcript_rows(db, "old-scratch") == []
+        assert session_record_row(db, "new-scratch") is not None
+        assert session_record_row(db, "child")["parent_session_id"] is None
     finally:
         db.close()
     assert "retired_scratch_sessions_purged" in caplog.text

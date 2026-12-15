@@ -13,7 +13,7 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona, AgentRun
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import RunState
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from hermes_time import now
 from utils import atomic_json_write
 
@@ -68,54 +68,27 @@ def _assignment_config() -> AgentRuntimeConfig:
     return AgentRuntimeConfig()
 
 
-class _TranscriptDB(SessionDB):
-    """The chat lane's session store for these rows: a real store on a fresh ``state.db``.
-
-    Each open is a new empty store, as each open of the old in-memory double was. A subclass
-    defined HERE is deliberately NOT canonical persistence (its class module is not
-    ``hermes_state``), so the ``unknown_chat_session`` / ``foreign_chat_session`` guards decline
-    to refuse against it. The fork's reads of retired ``SessionDB`` methods go through the store
-    handle it keeps (``agent_runtime.upstream_doors.session_store``), so they answer from the
-    same rows. ``close()`` keeps the handle, as the old double's did: one test hands the same
-    store to several chat commands, each of which closes what it was given.
-    """
-
-    def __init__(self):
-        home = os.environ.get("HERMES_HOME") or None
-        super().__init__(Path(tempfile.mkdtemp(prefix="persona-chat-", dir=home)) / "state.db")
-
-    def close(self):
-        return None
-
-    def session_ids(self) -> list[str]:
-        """Every session this store holds."""
-        return [row["id"] for row in self.list_sessions_rich(
-            limit=-1, include_children=True, include_archived=True, include_hidden=True,
-            include_subagents=True, project_compression_tips=False)]
-
-    def model_config(self, session_id: str) -> dict:
-        """The session's stored ``model_config``."""
-        raw = (self.get_session(session_id) or {}).get("model_config")
-        return (json.loads(raw) if isinstance(raw, str) else raw) or {}
-
-    def transcript(self, session_id: str) -> list[dict]:
-        """The session's live rows, oldest first."""
-        return self.get_messages(session_id)
+def _TranscriptDB():
+    """An independent, unmarked native handle per fixture."""
+    home = Path(tempfile.mkdtemp(prefix="persona-chat-", dir=os.environ["HERMES_HOME"]))
+    return open_test_store(home / "state.db", canonical=False)
 
 
-class _FailingTranscriptDB(_TranscriptDB):
-    def __init__(self, operation: str):
-        super().__init__()
-        self.operation = operation
+def _FailingTranscriptDB(operation):
+    db = _TranscriptDB()
+    append = db.messages.append
 
-    def create_session(self, session_id, source, **kwargs):
-        if self.operation == "session_create":
-            raise OSError("simulated canonical session create failure")
-        return super().create_session(session_id, source, **kwargs)
+    def refuse_create(spec):
+        raise OSError("simulated canonical session create failure")
 
-    def append_message(self, session_id, role, content=None, **kwargs):
-        if self.operation == "operator_append" and role == "user":
+    def write(session_id, message, **kwargs):
+        if operation == "operator_append" and message.role == "user":
             raise OSError("simulated canonical operator append failure")
-        if self.operation == "assistant_append" and role == "assistant":
+        if operation == "assistant_append" and message.role == "assistant":
             raise OSError("simulated canonical assistant append failure")
-        return super().append_message(session_id, role, content, **kwargs)
+        return append(session_id, message, **kwargs)
+
+    if operation == "session_create":
+        db.sessions.create = refuse_create
+    db.messages.append = write
+    return db

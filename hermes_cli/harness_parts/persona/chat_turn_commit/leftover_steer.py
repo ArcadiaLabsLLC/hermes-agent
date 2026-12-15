@@ -25,6 +25,8 @@ run. Every site that mints a ``steer-next-…`` send goes through :func:`_next_t
 
 from __future__ import annotations
 
+from agent_runtime.chats import with_chat_session_writer_owner
+
 from typing import Any, Mapping
 
 from agent_runtime.chat_turn import ORIGIN_ARG
@@ -280,6 +282,7 @@ def _requeue_from_ledger(
     return queued
 
 
+@with_chat_session_writer_owner
 def requeue_dead_turn_steers() -> list[str]:
     """Serve boot: queue the steers a dead executor accepted, as each root's next turn. Returns their ids.
 

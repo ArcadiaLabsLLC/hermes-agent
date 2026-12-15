@@ -1,7 +1,9 @@
 """Catalog identities survive branch apply, lost replies and saved history."""
+
+from agent_runtime.upstream_doors import transcript_rows
 from contextlib import closing
 
-from hermes_state import SessionDB
+from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chats import canonical_chat_persona_id
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 
@@ -36,8 +38,8 @@ def test_stored_profile_persona_keeps_explicit_binding_and_exact_settings_target
 
 def test_profile_branch_apply_status_replay_and_origin_match_catalog(tmp_path, monkeypatch):
     target = fixture(tmp_path / "home", monkeypatch, "Audit", persona_id="profile_audit")
-    with closing(SessionDB(db_path=tmp_path / "home" / "state.db")) as db:
-        row_id = db.get_messages(target["session_id"])[4]["id"]
+    with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+        row_id = transcript_rows(db, target["session_id"])[4]["id"]
     preview = call("history.preview", {**target, "action": "branch", "row_id": row_id})
     assert "result" in preview, preview
     request = {**target, "action": "branch", "row_id": row_id,

@@ -1,4 +1,7 @@
 """Read children through the exact operator conversation and its recorded DB."""
+
+from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from persistence.conversation.messages import ConversationRequest
 import json
 from pathlib import Path
 from dataclasses import dataclass
@@ -42,7 +45,7 @@ def _belongs(record, db, session_id, home):
     for _hop in range(_MAX_DELEGATE_HOPS + 1):
         # Resolve only ids that actually exist in this owner's database. Unknown
         # identities cannot become authority through a best-effort resolver fallback.
-        row = db.get_session(durable_owner) if durable_owner not in seen else None
+        row = session_record_row(db, durable_owner) if durable_owner not in seen else None
         if row is None:
             return False
         seen.add(durable_owner)
@@ -183,7 +186,11 @@ def inspect_operator_child_skills(operation: str, params: dict) -> dict:
 
                 def history() -> dict:
                     # A live child is running: its history is never complete.
-                    messages = session.db.get_messages_as_conversation(key, include_ancestors=True) if key else []
+                    messages = (
+                        conversation_messages(session.db, key, ConversationRequest(include_lineage=True))
+                        if key
+                        else []
+                    )
                     return {"loaded": skill_load_history(messages), "historyComplete": False}
 
                 try:

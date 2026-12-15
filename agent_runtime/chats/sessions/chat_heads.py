@@ -12,9 +12,11 @@ answer to "which heads hold this account's chats" both chat-list readers ask).
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import session_record_row
+
 import logging
 from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -29,7 +31,7 @@ from agent_runtime.chats.sessions.chat_scope_model import (
     _normalized,
     _same_path,
 )
-from agent_runtime.chats.sessions.chat_session_db import SESSION_DB_ABSENT, SessionDbAccess
+from agent_runtime.chats.sessions.chat_session_db import SESSION_DB_ABSENT
 
 __layer__ = "stores"
 
@@ -195,22 +197,18 @@ def first_bind_chat_head(
         return None
     if not _db.chat_session_store_exists(process):
         return head
-    db = _db.open_chat_session_db(process, access=SessionDbAccess.READ)
-    if db is None:
-        return None
     try:
-        from agent_runtime.chats.sessions.instance_sessions import instance_session_ids
+        with _db.chat_session_db_read_scope(process) as db:
+            if db is None:
+                return None
+            from agent_runtime.chats.sessions.instance_sessions import instance_session_ids
 
-        if session_id and db.get_session(session_id) is not None:
-            return None
-        return None if instance_session_ids(db, instance_id, limit=1) else head
+            if session_id and session_record_row(db, session_id) is not None:
+                return None
+            return None if instance_session_ids(db, instance_id, limit=1) else head
     except Exception:
         logger.debug("first-bind legacy-row query failed", exc_info=True)
         return None
-    finally:
-        close = getattr(db, "close", None)
-        if callable(close):
-            close()
 
 
 def _roster_persona(persona_id: str) -> Any:
@@ -271,7 +269,7 @@ def per_profile_read_heads(
     process_key = _normalized(Path(process_path)) if process_path else None
     by_path: dict[str, HeadRead] = {}
     reads: dict[str, HeadRead] = {}
-    try:
+    with ExitStack() as readers:
         for instance in instances:
             if getattr(instance, "chat_head_kind", None) != CHAT_HEAD_KIND_PER_PROFILE:
                 continue
@@ -283,18 +281,10 @@ def per_profile_read_heads(
             read = by_path.get(key)
             if read is None:
                 read = by_path[key] = HeadRead(
-                    scope, _db.open_chat_session_db(scope, access=SessionDbAccess.READ)
+                    scope, readers.enter_context(_db.chat_session_db_read_scope(scope))
                 )
             reads[instance_id] = read
         yield reads
-    finally:
-        for read in by_path.values():
-            close = getattr(read.db, "close", None)
-            if callable(close):
-                try:
-                    close()
-                except Exception:  # a read must not fail on release
-                    logger.debug("closing a per-profile chat head failed", exc_info=True)
 
 
 class RetiredHolders:

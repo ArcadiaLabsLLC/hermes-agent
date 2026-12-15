@@ -9,6 +9,9 @@ database". ``agent_runtime.store.read_only_snapshot`` rebinds the store reader's
 rebound builder.
 """
 
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 import os
 import stat
@@ -43,13 +46,13 @@ def _export_args(**over):
 
 @pytest.fixture
 def unwritable_home(tmp_path, monkeypatch):
-    import hermes_state
+    from tests._downstream.state_db_scope import open_test_store
 
     home = tmp_path / "home"
     home.mkdir()
-    with hermes_state.SessionDB(db_path=home / "state.db") as seed:
-        seed.create_session("sess-ro-home", source="cli")
-        seed.append_message("sess-ro-home", "user", "hello from a read-only home")
+    with open_test_store(db_path=home / "state.db") as seed:
+        seed.sessions.create(NewSession(session_id="sess-ro-home", source="cli"))
+        seed.messages.append("sess-ro-home", NewMessage(role="user", content="hello from a read-only home"))
     for leftover in home.iterdir():  # only the checkpointed store: no -wal/-shm, no lock files
         if leftover.name != "state.db":
             if leftover.is_dir():

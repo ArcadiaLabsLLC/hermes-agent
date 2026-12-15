@@ -6,6 +6,9 @@ bound to; the actor prewarm reads the same helpers so its signature matches.
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from persistence.conversation.messages import ConversationRequest
+
 import hashlib
 import json
 import logging
@@ -69,7 +72,7 @@ def _session_row(session_db, session_id: str | None) -> dict[str, object]:
     if session_db is None or not session_id:
         return {}
     try:
-        raw = session_db.get_session(session_id)
+        raw = session_record_row(session_db, session_id)
     except Exception:
         return {}
     return dict(raw) if isinstance(raw, dict) else {}
@@ -185,17 +188,9 @@ def _persist_chat_model_override(
         return current
     from persistence.conversation.sessions import ReplaceSessionConfig
 
-    from agent_runtime.upstream_doors import is_session_store, session_store
-
-    if is_session_store(session_db):
-        session_store(session_db).sessions.replace_session_config(session_id, ReplaceSessionConfig(
-            model_config=current, model=((override or {}).get("model") if override else None) or None))
-    else:
-        if hasattr(session_db, "sessions"):
-            session = session_db.sessions.setdefault(session_id, {})
-            session["model_config"] = json.dumps(current, sort_keys=True, separators=(",", ":"))
-            if override and override.get("model"):
-                session["model"] = override.get("model")
+    session_db.sessions.replace_session_config(
+        session_id, ReplaceSessionConfig(model_config=current, model=(override or {}).get("model") or None)
+    )
     return current
 
 
@@ -550,11 +545,8 @@ def persona_chat_native_tip(session_db, root_session_id: str) -> str:
 
 
 def persona_chat_native_history(session_db, active_session_id: str) -> list[dict]:
-    loader = getattr(session_db, "get_messages_as_conversation", None)
-    if callable(loader):
-        return list(loader(active_session_id, include_ancestors=True, repair_alternation=True) or [])
-    legacy = getattr(session_db, "get_messages", None)
-    return list(legacy(active_session_id) or []) if callable(legacy) else []
+    return conversation_messages(session_db, active_session_id, ConversationRequest(
+        include_lineage=True, repair_alternation=True))
 
 
 def persona_chat_native_read(session_db, root_session_id: str):
@@ -606,7 +598,7 @@ def persona_chat_native_revision_of_read(
 
     from agent_runtime.upstream_doors import is_session_store
 
-    if is_session_store(session_db) and callable(getattr(session_db, "get_messages_as_conversation", None)):
+    if is_session_store(session_db):
         try:
             if safe_history is not None:
                 return native_history_revision_of_safe(active_session_id, safe_history)

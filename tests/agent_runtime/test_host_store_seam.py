@@ -14,6 +14,10 @@ app-level seal; the phone host puts the OS's file protection on the history fold
 
 from __future__ import annotations
 
+from agent_runtime.upstream_doors import transcript_rows
+from persistence.conversation.sessions import NewSession
+from persistence.conversation.messages import NewMessage
+
 import json
 import os
 from pathlib import Path
@@ -60,7 +64,8 @@ def _session(home: Path) -> None:
     from agent.anthropic_credentials import _write_hermes_oauth_credentials
     from gateway import pairing
     from hermes_cli import auth, auth_nous, config, webhook
-    from hermes_state import SessionDB, divert_session_transcript_jsonl
+    from tests._downstream.state_db_scope import open_test_store
+    from session_rescue import divert_session_transcript_jsonl
     from tools.mcp import oauth as mcp_oauth
 
     store = auth._load_auth_store()
@@ -73,14 +78,14 @@ def _session(home: Path) -> None:
     pairing._save_json_file(home / "pairing" / "pending.json", {"code": PAIRING})
     webhook._mutate_subscriptions(lambda subs: subs.update({"route": {"secret": HMAC}}))
 
-    db = SessionDB(home / "state.db")
+    db = open_test_store(home / "state.db")
     try:
-        db.create_session("s1", source="cli")
-        db.append_message("s1", role="user", content=f"remember the {CHAT} please")
-        assert db.search_messages(CHAT.split("-")[0])
+        db.sessions.create(NewSession(session_id="s1", source="cli"))
+        db.messages.append("s1", NewMessage(role="user", content=f"remember the {CHAT} please"))
+        assert db.search.search_messages(CHAT.split("-")[0])
     finally:
         db.close()
-    divert_session_transcript_jsonl("s1", [{"role": "assistant", "content": DUMP}])
+    divert_session_transcript_jsonl("s1", [{"role": "assistant", "content": DUMP}], sessions_dir=home / "sessions")
     os.environ.pop("OPENROUTER_API_KEY", None)
 
 
@@ -105,14 +110,14 @@ def test_a_session_leaves_no_secret_and_no_chat_text_on_disk(app):
     # ...and every store still answers through the seam.
     from agent.anthropic_credentials import read_hermes_oauth_credentials
     from hermes_cli import auth, config
-    from hermes_state import SessionDB
+    from tests._downstream.state_db_scope import open_test_store
 
     assert auth._load_auth_store()["providers"]["nous"]["refresh_token"] == REFRESH
     assert config.load_env()["OPENROUTER_API_KEY"] == API_KEY
     assert read_hermes_oauth_credentials()["accessToken"] == PKCE
-    db = SessionDB(home / "state.db")
+    db = open_test_store(home / "state.db")
     try:
-        assert CHAT in db.get_messages("s1")[0]["content"]
+        assert CHAT in transcript_rows(db, "s1")[0]["content"]
     finally:
         db.close()
     assert DUMP in (home / "sessions" / "s1.jsonl").read_text(encoding="utf-8")

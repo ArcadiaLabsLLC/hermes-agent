@@ -5,6 +5,8 @@ transaction. A small durable coordinator record joins those authorities; it
 never claims the filesystem and SQLite form a single atomic transaction.
 """
 from __future__ import annotations
+
+from agent_runtime.upstream_doors import session_record_row
 from contextlib import closing, contextmanager
 from enum import StrEnum
 import json
@@ -68,7 +70,7 @@ def _undo_store_writer(params):
     if db is None:
         raise OperatorConversationRefused("session_db_unavailable")
     with closing(db):
-        require_session_owner(db.get_session(params["session_id"]), params.get("client_scope"))
+        require_session_owner(session_record_row(db, params["session_id"]), params.get("client_scope"))
         yield db
 
 
@@ -77,7 +79,7 @@ def _key(params):
 
 
 def _save(db, params, record):
-    db.set_meta(_key(params), json.dumps(record))
+    db.state_meta.set(_key(params), json.dumps(record))
 
 
 def _result(params, record):
@@ -89,7 +91,7 @@ def _result(params, record):
 
 
 def _rewind(db, params, record):
-    receipt = db.get_meta(_receipt_key(params))
+    receipt = db.state_meta.get(_receipt_key(params))
     if receipt:
         record["history"] = json.loads(receipt)["result"]
         return
@@ -98,7 +100,7 @@ def _rewind(db, params, record):
         restore_redo_history(db, params, record)
         return
     plan = record["plan"]["history"]
-    source = db.get_session(params["session_id"])
+    source = session_record_row(db, params["session_id"])
     record["history"] = _apply_native(db, params, plan, json.loads(source.get("model_config") or "{}"),
         source.get("title") or "Conversation", _receipt_key(params), record["request_digest"])
 
@@ -159,7 +161,7 @@ def _apply_command(params, direction):
     digest = _digest(params)
     with _undo_store_writer(params) as db, _workspace_writer(), history_write_scope(params):
         require_not_cancelled(db, _receipt_key(params))
-        raw = db.get_meta(_key(params))
+        raw = db.state_meta.get(_key(params))
         if raw:
             record = json.loads(raw)
             if record["request_digest"] != digest or record.get("direction", UndoDirection.UNDO) != direction:
@@ -205,7 +207,7 @@ def _reconcile(db, params, record):
         _transition(db, params, record, UndoState(record["state"]), reason=record.get("reason"))
         return _result(params, record)
     # A status check observes only. Finishing the remaining writes is explicit.
-    receipt = db.get_meta(_receipt_key(params))
+    receipt = db.state_meta.get(_receipt_key(params))
     if receipt:
         record["history"] = json.loads(receipt)["result"]
         _transition(db, params, record, UndoState.COMPLETED)
@@ -222,7 +224,7 @@ def _reconcile(db, params, record):
 
 def operator_undo_status(params):
     with _undo_store_writer(params) as db:
-        raw = db.get_meta(_key(params))
+        raw = db.state_meta.get(_key(params))
         if not raw:
             return {**inspection_identity(params, params.get("client_scope")), "operation_id": params["operation_id"], "result": None}
         with history_write_scope(params):
@@ -235,7 +237,7 @@ def recover_operator_undo(params):
     if direction not in {"finish", "rollback"}:
         raise OperatorConversationRefused("invalid_recovery_direction")
     with _undo_store_writer(params) as db, _workspace_writer(), history_write_scope(params):
-        raw = db.get_meta(_key(params))
+        raw = db.state_meta.get(_key(params))
         if not raw:
             raise OperatorConversationRefused("restore_receipt_unavailable")
         record = json.loads(raw)
