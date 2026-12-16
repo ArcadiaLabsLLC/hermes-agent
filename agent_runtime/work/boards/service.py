@@ -1,7 +1,7 @@
 """Resolve the current runtime's work authority on each call.
 
 An owner is a workspace (``WorkScope(install, workspace_id)``); ``capabilities`` lists every
-workspace with an office plus the default one and gives every workspace its own machine-local brain
+workspace with an office plus the default one and reports each workspace’s machine-local brain
 (plan §4, ruling 2026-10-18), kept beside any bound repo brain (owner ruling 2026-11-02,
 RT-WORK-WORKSPACE-BRAIN-KEPT: a workspace having its own brain is still valid).
 
@@ -48,7 +48,20 @@ _READS = {"list": listing.list_work, "inspect": listing.inspect}
 OBSERVE_OPERATIONS = ("capabilities", "list", "inspect")
 
 
+def conversation_targets(params, caller):
+    if not authorize_call(TIER_CONSOLE, caller, method="runtime.operator.conversation.targets").ok:
+        raise WorkRefused(Reason.DENIED)
+    install = read_install_identity(store_root()).install_id
+    if not install:
+        raise WorkRefused(Reason.UNAVAILABLE)
+    _require_git()
+    return _scoped_work_request("targets", params, caller, install)
+
+
 def work_request(operation, params, caller):
+    from agent_runtime.work.boards.model import WORK_METHODS
+    if operation not in WORK_METHODS:
+        raise WorkRefused(Reason.INVALID)
     if not authorize_call(TIER_CONSOLE, caller, method="runtime.work." + operation).ok:
         raise WorkRefused(Reason.DENIED)
     install = read_install_identity(store_root()).install_id
@@ -115,65 +128,17 @@ def _worded(remote, word):
     return remote
 
 
-def _default_brain_state(workspace_id):
-    """``capabilities.default_brain.<ws>``: ``{state, clone_url?, slot?, reason?, retry_after?}``.
-
-    The tree's words (``present``: a live workspace brain; ``created``; ``unavailable``) and promotion's
-    ``remote``, ``remote_pending_declare`` and ``remote_refused`` (``brain_remote.remote_state``, p10-work
-    §2.5). ``absent`` and ``moved`` are retired with the move (RT-WORK-WORKSPACE-BRAIN-KEPT): a bound repo
-    brain no longer takes the workspace brain's place.
-    """
-    from agent_runtime.work.boards.work_store.board import default_board
-    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain
-    from agent_runtime.work.boards.work_store.brain_remote import remote_state
-
-    issued = wire._now().isoformat(timespec="seconds")
-    try:
-        if default_board(workspace_id) is not None:
-            if git_shipped():
-                ensure_default_brain(workspace_id, issued_at=issued)  # settles a staged declaration, adopts or folds; never promotes
-            return _worded(remote_state(workspace_id), "present")
-        _require_git()
-        ensure_default_brain(workspace_id, issued_at=issued)
-        return _worded(remote_state(workspace_id), "created")
-    except WorkRefused as refusal:
-        return {"state": "unavailable", "reason": refusal.reason.value}
-    except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
-        return {"state": "unavailable", "reason": Reason.UNAVAILABLE.value}
-
-
-def _observed_brain_state(workspace_id):
-    """``capabilities{observe: true}.default_brain.<ws>``: the same words, read without acting.
-
-    No creation, promotion or credential lookup. The lifecycle would create a missing workspace brain, so
-    this read reports ``missing``.
-    """
-    from agent_runtime.work.boards.work_store.board import default_board
+def _brain_state(workspace_id, *, observe):
+    """Discovery never creates, adopts, promotes or repairs a brain."""
+    from agent_runtime.work.boards.work_store.board import default_board, declaration_state, read_binding
     from agent_runtime.work.boards.work_store.brain_remote import remote_state
 
     try:
-        live = default_board(workspace_id) is not None
-        return _worded(remote_state(workspace_id, include_offer=False), "present") if live else {"state": "missing"}
-    except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
-        return {"state": "unavailable", "reason": Reason.UNAVAILABLE.value}
-
-
-def _personal_board_state(*, observe):
-    """``capabilities.personal_board``: ``present`` / ``created`` (``missing`` on an observe read) /
-    ``unavailable``, with the same remote words as a workspace brain (RT-PERSONAL-BRAIN-PROMOTE: a remote
-    only when the person asks — ``create_brain {promote: true}`` on the personal owner)."""
-    from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID, default_board
-    from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain
-    from agent_runtime.work.boards.work_store.brain_remote import remote_state
-
-    try:
-        if default_board(PERSONAL_BOARD_ID) is not None:
-            return _worded(remote_state(PERSONAL_BOARD_ID, include_offer=not observe), "present")
-        if observe:
+        if default_board(workspace_id) is None and declaration_state(read_binding(workspace_id)) != "declared":
+            if not observe:
+                _require_git()
             return {"state": "missing"}
-        _require_git()
-        ensure_default_brain(PERSONAL_BOARD_ID, issued_at=wire._now().isoformat(timespec="seconds"))
-        return _worded(remote_state(PERSONAL_BOARD_ID), "created")
+        return _worded(remote_state(workspace_id, include_offer=not observe), "present")
     except WorkRefused as refusal:
         return {"state": "unavailable", "reason": refusal.reason.value}
     except (NotFound, FileNotFoundError, KeyError, ValueError, OSError):
@@ -197,7 +162,7 @@ def _slot_brain_states(workspace_id):
 
 def _work_capabilities(install, *, observe=False):
     ids = workspace_ids()
-    brain_state = _observed_brain_state if observe else _default_brain_state
+    from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
     return {"version": VERSION, "install_id": install, "execution_identity_guard": True, "chat_scopes": True,
             "guarded_row_edits": True,
             "guarded_completion": True,
@@ -208,8 +173,8 @@ def _work_capabilities(install, *, observe=False):
             "until_done_max_passes": MAX_PASSES,
             "observe": list(OBSERVE_OPERATIONS), "board_kinds": list(BOARD_KINDS),
             "owners": [scope.wire(_label(scope)) for scope in scopes(install)],
-            "default_brain": {ws: brain_state(ws) for ws in ids},
-            "personal_board": _personal_board_state(observe=observe),
+            "default_brain": {ws: _brain_state(ws, observe=observe) for ws in ids},
+            "passive_discovery": True, "personal_board": _brain_state(PERSONAL_BOARD_ID, observe=observe),
             "slot_brains": {} if observe else {ws: _slot_brain_states(ws) for ws in ids},
             "limitations": list(LIMITATIONS)}
 
@@ -217,10 +182,12 @@ def _work_capabilities(install, *, observe=False):
 def _actor(caller):
     if caller.kind in (CALLER_STDIO_OWNER, CALLER_LOCAL_CONSOLE):
         return OPERATOR
-    return f"device:{caller.device_id or caller.kind}"
+    return f"device:{caller.device_id or caller.computer_id or caller.kind}"
 
 
 def _scoped_work_request(operation, params, caller, install):
+    if any(key.startswith("_") for key in params):
+        raise WorkRefused(Reason.INVALID)
     if text(params.get("install_id")) != install:
         raise WorkRefused(Reason.OWNER_CHANGED)
     from agent_runtime.work.boards.context import resolve
@@ -230,6 +197,11 @@ def _scoped_work_request(operation, params, caller, install):
         if context is None:
             raise WorkRefused(Reason.INVALID)
         return {"version": VERSION, "install_id": install, **context.wire()}
+    from agent_runtime.work.boards.model import fingerprint
+    from agent_runtime.work.boards.run_targets import current_runs
+
+    principal = fingerprint([install, _actor(caller), params.get("client_scope"), params.get("conversation")])
+    params = {**params, "_principal": principal, "_actor": _actor(caller), "_runs": current_runs}
     kind = params.get("kind")
     view = _KIND_VIEWS.get((kind, operation))
     if view is not None:
@@ -242,13 +214,30 @@ def _scoped_work_request(operation, params, caller, install):
         raise WorkRefused(Reason.OWNER_CHANGED)
     if kind is not None and kind != scope.kind:
         raise WorkRefused(Reason.INVALID, f"owner is a {scope.kind} board")
-    if operation == "start" and context is not None and not context.can_start:
-        raise WorkRefused(Reason.UNAVAILABLE)
-    if operation in _WRITES:
-        result = _WRITES[operation](scope, params, _actor(caller), context=context)
-    else:
-        result = _READS[operation](scope, params, context=context)
+    if operation in _WRITES and "history_month" in params:
+        raise WorkRefused(Reason.ROW_ARCHIVED)
+    result = _owner_result(operation, scope, params, caller, context)
+    if "_affected" in params:
+        result["affected"] = params["_affected"]
     return {"version": VERSION, "install_id": install, "owner": scope.owner, **result}
+
+
+def _owner_result(operation, scope, params, caller, context):
+    from agent_runtime.work.boards.copy_spec import copy_spec
+    from agent_runtime.work.boards.links import links
+    from agent_runtime.work.boards.targets import route, targets
+
+    if operation == "start" and (context or "target_id" in params):
+        params = route(scope, params, caller, context)
+    if operation in _WRITES:
+        return _WRITES[operation](scope, params, _actor(caller), context=context)
+    if operation in _READS:
+        return _READS[operation](scope, params, context=context)
+    actions = {"targets": lambda: targets(scope, params, caller, context),
+               "copy_spec": lambda: copy_spec(scope, params)}
+    if operation in actions:
+        return actions[operation]()
+    return links(operation, scope, params, scopes(scope.install), _label)
 
 
 # ── the agent view (RT-GENERAL-TODO-G2) ─────────────────────────────────────

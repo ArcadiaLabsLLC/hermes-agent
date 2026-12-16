@@ -274,7 +274,13 @@ class BatchDispatcher:
             raise WorkRefused(Reason.BATCH_MISSING, batch_id)
         return batch
 
-    def status(self, workspace_id: str, batch_id: str | None = None) -> dict[str, Any]:
+    def reviewed_action(self, workspace_id, params, *, release):
+        from agent_runtime.work.boards.batch.review import reviewed_action
+
+        return reviewed_action(self, workspace_id, params, release=release)
+
+    def status(self, workspace_id: str, batch_id: str | None = None, *,
+               principal: str = "", install: str = "") -> dict[str, Any]:
         """Every batch of the workspace (or one), each lane's rows with their marks at the tip, and each
         lane's ``usage`` — its run's turn-record tokens priced now (RT-BATCH-LANE-WORKTREES-AND-USAGE)."""
 
@@ -282,7 +288,7 @@ class BatchDispatcher:
         if batch_id is not None and batch_id not in texts:
             raise WorkRefused(Reason.BATCH_MISSING, batch_id)
         batches = [b for key, text in sorted(texts.items()) if batch_id in (None, key) and (b := fold(text))]
-        rows = {row.ref: row for row in self._source_for(workspace_id).rows(workspace_id)}
+        rows = {row.ref: row for row in self._source_for(workspace_id).verified_rows(workspace_id)}
         marks = lambda ref: ("gone" if ref not in rows else
                              rows[ref].taken.who if rows[ref].taken else (rows[ref].status or Status.READY).value)
         runs = any(lane.run_id for b in batches for lane in (*b.lanes, b.landing))
@@ -316,11 +322,15 @@ class BatchDispatcher:
             executions = {ref: row_execution(b, lane, lane_wire["execution"])
                           for lane, lane_wire in zip(b.lanes, wire["lanes"], strict=True)
                           for ref in _held_rows(lane, claimed=lambda r: r in rows and rows[r].taken is not None)}
-            return {**wire, "offers": {offer.value: offer_wire(self._refusal(b, offer)) for offer in BatchOffer},
+            from agent_runtime.work.boards.batch.review import review
+
+            result = {**wire, "offers": {offer.value: offer_wire(self._refusal(b, offer)) for offer in BatchOffer},
                     "marks": {f"{r.slot}/{r.id}": marks(r) for lane in b.lanes
                                       for r in (lane.rows or lane.lane.rows)},
                     # MUTATION: answer every row "running" and test_the_status_names_each_claimed_rows_execution reddens.
                     "row_executions": {f"{r.slot}/{r.id}": fact for r, fact in executions.items()}}
+
+            return review(b, result, rows, self._machine(), texts[b.id], principal, install)
 
         return {"automation": self.automation(workspace_id).value, "machine": self._machine(),
                 "batches": [batch_wire(b) for b in batches]}
@@ -407,7 +417,7 @@ class BatchDispatcher:
             batch = self.load(workspace_id, batch_id)
         elif nothing_to_land(batch.lanes):
             state = move(BATCH_MOVES, batch.state, BatchEvent.NOTHING_TO_LAND)
-            line = self._batch_line(state, {"reason": NOTHING_TO_LAND_REASON})
+            line = self._batch_line(state, {"reason": NOTHING_TO_LAND_REASON, "disposition": "nothing_to_land"})
             self.manifests.append(workspace_id, batch_id, [line], f"{batch_id}:aborted")
             receipts.emit("batch.aborted", workspace_id=workspace_id, batch_id=batch_id, reason=NOTHING_TO_LAND_REASON)
             batch = self.load(workspace_id, batch_id)
@@ -512,6 +522,10 @@ class BatchDispatcher:
             self._stop_lane(workspace_id, batch, record)
             return self.advance(workspace_id, batch_id)  # the last lane's stop settles the batch
         self._offered(batch, BatchOffer.ABORT)
+        if batch.lanes and all(lane.state is LaneState.STOPPED for lane in batch.lanes):
+            snapshot = self.status(workspace_id, batch_id)["batches"][0]
+            if snapshot["offers"]["release"]["offered"]:
+                raise WorkRefused(Reason.STATE_TRANSITION_INVALID)
         state = move(BATCH_MOVES, batch.state, BatchEvent.ABORT)
         for record in (*batch.lanes, batch.landing):
             if record.state not in _SETTLED and not (record.lane.kind is LaneKind.LANDING

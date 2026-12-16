@@ -291,9 +291,11 @@ def manifest() -> dict[str, Any]:
 
     # The Work read params ride beside the Work methods: where the profile switches Work off (the
     # phone's, bundled-phone.yaml) there are neither, as ``_ensure_work_methods`` registers none.
+    installed = method_names()
     WORK_READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
     if runs_here("agent_runtime.work.boards.service"):
-        from agent_runtime.work import READ_METHOD_PARAMS as WORK_READ_METHOD_PARAMS
+        from agent_runtime.work import BATCH_METHOD_PARAMS, READ_METHOD_PARAMS as work_params
+        WORK_READ_METHOD_PARAMS = {k: v for k, v in {**work_params, **BATCH_METHOD_PARAMS}.items() if k in installed}
     LOCAL_LLAMA_METHOD_PARAMS: dict[str, tuple[str, ...]] = {}
     if runs_here("agent_runtime.providers.local_llama"):
         from agent_runtime.providers import LOCAL_LLAMA_METHOD_PARAMS
@@ -304,7 +306,7 @@ def manifest() -> dict[str, Any]:
     return {
         "contract": RPC_CONTRACT_VERSION,
         "revision": RPC_REVISION,
-        "methods": method_names(),
+        "methods": installed,
         "tiers": method_tiers(),
         "params": {
             name: list(keys) for name, keys in sorted({

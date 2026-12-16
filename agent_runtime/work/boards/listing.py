@@ -12,7 +12,9 @@ from agent_runtime.work.boards.model import text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token
 from agent_runtime.work.boards.sync import _view_board, observed, synced
-from agent_runtime.work.boards.wire import _now, board_wire, note_meta, project, status_word
+from agent_runtime.work.boards.wire import _now, board_wire, project, status_word
+from agent_runtime.work.boards.row_facts import RowIndex, archive_summary
+from agent_runtime.work.boards.sync_evidence import evidence
 
 __layer__ = "stores"
 __all__ = ["list_work", "inspect", "archived_ending", "parent_task"]
@@ -50,27 +52,30 @@ def list_work(scope, params, *, context=None, assignees: frozenset[str] | None =
     keep = _row_filter(params, context, assignees)
     slot = params.get("slot")
     listed = [b for b in view.boards if slot is None or b.slot == slot]
-    return {"boards": [_listed_board(b, view.writer_of(b), view.refused.get(b.key), keep, context) for b in listed],
-            "cursor": None, "read_at": _now().isoformat(timespec="seconds"), "stale": view.stale}
+    index = RowIndex(scope, view, params)
+    at = _now().isoformat(timespec="seconds")
+    summary = index.summary(keep, slot)
+    boards = []
+    for board in listed:
+        writer = None if board.key in index.refused else view.writer_of(board)
+        refusal = index.refused.get(board.key) or view.refused.get(board.key)
+        part = _listed_board(board, writer, refusal, keep, context, index)
+        part["sync"] = evidence(board, writer, at, index.authority.principal)
+        boards.append(part)
+    summary["counts"]["on_board"] = sum(1 for board in boards for queue in board["queues"] for row in queue["rows"]
+                                         if row["board"]["kind"] == "task" and row["board"]["column"])
+    return {"boards": boards, "cursor": None, "read_at": at, "stale": view.stale, **summary}
 
 
-def _listed_board(board: Board, writer: Writer | None, refusal, keep, context) -> dict[str, Any]:
-    """Project every queue, including empty domains, with one history read for the board and visible notes."""
-
+def _listed_board(board: Board, writer: Writer | None, refusal, keep, context, index) -> dict[str, Any]:
     if writer is None or board.read_root is None:
         return {**board_wire(board, writer, refusal), "queues": []}
-    queues = []
-    for path in boards_store.notes(board):
-        note = path.relative_to(board.read_root).as_posix()
-        meta = note_meta(path)
-        rows = [row for row in parse_note(path.read_bytes().decode("utf-8"), slot=board.slot, note=note)
-                if keep(row)]
-        queues.append((note, meta, rows))
+    queues = [(note, meta, [r for r in found if keep(r)]) for note, meta, found in index.notes[board.slot]]
     paths = {note for note, _, rows in queues if rows}
     if board.brain_dir:
         paths.add(board.brain_dir)
     times = writer.note_commit_times(paths)
-    listed = [{"note": note, **meta, "rows": [project(row, writer, context=context, program=meta["program"],
+    listed = [{"note": note, **meta, "rows": [index.card(row, writer, context=context, program=meta["program"],
                                                      committed_at=times[note]) for row in rows]}
               for note, meta, rows in queues]
     return {**board_wire(board, writer, refusal, committed_at=times.get(board.brain_dir)), "queues": listed}
@@ -78,14 +83,25 @@ def _listed_board(board: Board, writer: Writer | None, refusal, keep, context) -
 
 def inspect(scope, params, *, context=None):
     task_id = text(params.get("task_id"))
-    view = (observed(scope.workspace_id, slot=params.get("slot")) if params.get("observe") is True
-            else synced(scope.workspace_id, slot=params.get("slot"), stale_ok=params.get("stale_ok") is True))
+    view = (observed(scope.workspace_id) if params.get("observe") is True
+            else synced(scope.workspace_id, stale_ok=params.get("stale_ok") is True))
     board = _view_board(view, params.get("slot"))
     writer = view.writers[board.key]
-    row = find(boards_store.board_rows(board), task_id)
+    index = RowIndex(scope, view, params)
+    if board.key in index.refused:
+        raise index.refused[board.key]
+    rows = index.archive if index.month else index.rows
+    matches = [r for r in rows if r.ref.slot == board.slot and r.ref.id == task_id
+               and (not index.month or r.outcome.date[:7] == index.month)]
+    if len(matches) > 1:
+        raise WorkRefused(Reason.ROW_CHANGED)
+    row = next(iter(matches), None)
+    sync = evidence(board, writer, _now().isoformat(timespec="seconds"), index.authority.principal)
     if row is not None:
-        return {"task": project(row, writer, context=context, detail=True), "ending": None}
-    return {"task": None, "ending": archived_ending(board, writer, task_id)}
+        return {"task": None if row.outcome else project(row, writer, context=context, detail=True),
+                "ending": archive_summary(row) if row.outcome else None, "sync": sync, **index.details(row)}
+    return {"task": None, "ending": None if index.month else archived_ending(board, writer, task_id),
+            "sync": sync, "board": None, "subtasks": [], "drop_targets": []}
 
 
 def archived_ending(board: Board, writer: Writer, task_id: str) -> dict[str, Any] | None:

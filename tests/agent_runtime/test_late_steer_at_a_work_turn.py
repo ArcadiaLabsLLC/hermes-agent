@@ -222,7 +222,12 @@ def test_a_late_steer_at_a_wave_lanes_turn_does_not_run_in_the_lanes_folder_or_w
 
     lane_turn = Running(lambda: chat_root_send_runner._run_entry(entry, policy))
     assert model.entered.wait(60), "the lane's turn never reached the model"
-    lane_prompt = str(model.requests[-1]["messages"])
+    # Compare raw message text. A list's repr escapes each Windows path separator.
+    def prompt_text():
+        return "\n".join(message["content"] for message in model.requests[-1]["messages"]
+                         if isinstance(message.get("content"), str))
+
+    lane_prompt = prompt_text()
     assert _steer(root, STEER_ID, "also water the roses")["execution_state"] == "accepted"
     model.hold = False
     model.release.set()
@@ -240,7 +245,7 @@ def test_a_late_steer_at_a_wave_lanes_turn_does_not_run_in_the_lanes_folder_or_w
     model.hold = True
     late_turn = Running(lambda: chat_root_send_runner._run_entry(late, policy))
     assert model.entered.wait(60), "the late steer's turn never reached the model"
-    late_prompt = str(model.requests[-1]["messages"])
+    late_prompt = prompt_text()
     model.hold = False
     model.release.set()
     late_turn.join(60)

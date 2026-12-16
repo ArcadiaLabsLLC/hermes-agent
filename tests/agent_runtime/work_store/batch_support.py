@@ -56,9 +56,11 @@ class FakeManifests:
         return self.settings_text
 
     def append(self, workspace_id: str, batch_id: str, lines: Sequence[str], request_id: str, *,
-               files: Mapping[str, str] | None = None) -> None:
+               files: Mapping[str, str] | None = None, verify=None) -> None:
         if request_id in self.request_ids:
             return
+        if verify:
+            verify()
         self.request_ids.append(request_id)
         notes = self.notes.setdefault(workspace_id, {})
         for path, text in (files or {}).items():

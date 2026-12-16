@@ -8,16 +8,16 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1603 | 336,827 |
-| ... owned by a feature | 1569 | 331,373 |
-| ... unowned | 34 | 5,454 |
+| Mapped fork files | 1613 | 338,284 |
+| ... owned by a feature | 1579 | 332,745 |
+| ... unowned | 34 | 5,539 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
-| needs rewrite | 37 | 17,414 |
-| good | 1519 | 311,607 |
+| needs rewrite | 37 | 17,442 |
+| good | 1529 | 312,951 |
 | not sorted yet | 13 | 2,352 |
 
-Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 460, 387 claimed by a feature.
+Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 468, 406 claimed by a feature.
 
 ## Features
 
@@ -33,13 +33,13 @@ Counts are files / lines.
 | <a id="chat-turn"></a>[Running a chat turn](fork_feature_map/chat-turn.md) `chat-turn` | L2 | Runs one reply from an agent: builds what the turn must know, sends it to the model on the serve's gateway engine, lets you steer or stop it, and records what it left behind. | `agent_runtime/chat_turn/`, door `agent_runtime/chat_turn/__init__.py` (exists) | hermes | 139 / 30,072 | 0 / 0 | 0 / 0 | 0 / 0 | 139 / 30,072 | 0 / 0 | no | 13 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="chat-tools"></a>[What an agent's turn may use](fork_feature_map/chat-tools.md) `chat-tools` | L2 | Decides which tools and toolsets an agent's turn sees and may call, which commands its terminal may run, and what needs your approval. | `agent_runtime/chat_tools/`, door `agent_runtime/chat_tools/__init__.py` (exists) | upstream | 56 / 12,706 | 0 / 0 | 0 / 0 | 1 / 860 | 55 / 11,846 | 0 / 0 | no | 4 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="skills"></a>[Skills](fork_feature_map/skills.md) `skills` | L2 | Finds, installs, searches and keeps skills fresh for every agent, resolves each agent's skill pointers, gives a workspace its own skills, shares a local skill into a realm, and holds the background review's skill changes until you approve them. | `agent_runtime/skills/`, door `agent_runtime/skills/__init__.py` (exists) | hermes | 28 / 5,078 | 0 / 0 | 0 / 0 | 0 / 0 | 28 / 5,078 | 0 / 0 | no | 15 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="providers"></a>[Model providers](fork_feature_map/providers.md) `providers` | L2 | Connects agents to model providers: sign-in, keys and credentials, usage, health, which model and reasoning a turn runs on, and models that run on this device. | `agent_runtime/providers/`, door `agent_runtime/providers/__init__.py` (exists) | upstream | 66 / 11,879 | 0 / 0 | 0 / 0 | 1 / 387 | 65 / 11,492 | 0 / 0 | no | 20 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="providers"></a>[Model providers](fork_feature_map/providers.md) `providers` | L2 | Connects agents to model providers: sign-in, keys and credentials, usage, health, which model and reasoning a turn runs on, and models that run on this device. | `agent_runtime/providers/`, door `agent_runtime/providers/__init__.py` (exists) | upstream | 66 / 11,998 | 0 / 0 | 0 / 0 | 1 / 387 | 65 / 11,611 | 0 / 0 | no | 22 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="workspaces"></a>[Workspaces](fork_feature_map/workspaces.md) `workspaces` | L2 | Creates and manages workspaces: their realm, categories and guidance, the repositories each one binds (slots) and how this machine fills them, and project folders. | `agent_runtime/workspaces/`, door `agent_runtime/workspaces/__init__.py` (exists) | hermes | 47 / 8,965 | 0 / 0 | 0 / 0 | 0 / 0 | 47 / 8,965 | 0 / 0 | no | 27 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT`, `RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME` |
 | <a id="realms"></a>[Realms and sync](fork_feature_map/realms.md) `realms` | L2 | Keeps a realm's shared copy in step across your machines: membership, pulling and merging each kind of thing, reverting, re-keying a realm that went local, and publishing. | `agent_runtime/realms/`, door `agent_runtime/realms/__init__.py` (exists) | backend | 73 / 22,481 | 0 / 0 | 0 / 0 | 0 / 0 | 73 / 22,481 | 0 / 0 | no | 18 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="board"></a>[The Mission Board and flow charts](fork_feature_map/board.md) `board` | L2 | The Mission Board's cards, their order and the board tool agents use, and the agent flow charts you draw, read back whole. | `agent_runtime/board/`, door `agent_runtime/board/__init__.py` (exists) | hermes | 13 / 2,950 | 0 / 0 | 0 / 0 | 0 / 0 | 13 / 2,950 | 0 / 0 | no | 11 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="office"></a>[The office floor, levels, maps and prefabs](fork_feature_map/office.md) `office` | L2 | Where each agent sits on the office floor and its surfaces, workspace levels and maps, and the prefabs you save. | `agent_runtime/office/`, door `agent_runtime/office/__init__.py` (exists) | hermes | 18 / 4,119 | 0 / 0 | 0 / 0 | 0 / 0 | 17 / 3,991 | 1 / 128 | no | 18 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="running-work"></a>[Dispatch and running work](fork_feature_map/running-work.md) `running-work` | L2 | Work agents hand each other and what runs in the background: dispatched tasks and their delivery, what is running now, builds, and cancelling or restarting it. | `agent_runtime/running_work/`, door `agent_runtime/running_work/__init__.py` (exists) | hermes | 73 / 18,456 | 0 / 0 | 0 / 0 | 0 / 0 | 73 / 18,456 | 0 / 0 | no | 9 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES`, `RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE` |
-| <a id="work"></a>[Todo boards and course authoring](fork_feature_map/work.md) `work` | L2 | Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch dispatcher that runs ready rows, and an agent authoring a git course. | `agent_runtime/work/`, door `agent_runtime/work/__init__.py` (exists) | hermes | 68 / 14,318 | 0 / 0 | 0 / 0 | 1 / 456 | 67 / 13,862 | 0 / 0 | no | 17 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES` |
+| <a id="work"></a>[Todo boards and course authoring](fork_feature_map/work.md) `work` | L2 | Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch dispatcher that runs ready rows, and an agent authoring a git course. | `agent_runtime/work/`, door `agent_runtime/work/__init__.py` (exists) | hermes | 78 / 15,528 | 0 / 0 | 0 / 0 | 1 / 484 | 77 / 15,044 | 0 / 0 | no | 34 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES` |
 | <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 60 / 11,425 | 0 / 0 | 0 / 0 | 0 / 0 | 60 / 11,425 | 0 / 0 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 31 / 4,093 | 0 / 0 | 0 / 0 | 7 / 1,501 | 24 / 2,592 | 0 / 0 | no | 0 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS`, `RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS` |
 | <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Lets your agents talk on chat platforms such as Telegram through the fork's gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 18 / 2,928 | 0 / 0 | 0 / 0 | 0 / 0 | 18 / 2,928 | 0 / 0 | no | 14 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -52,7 +52,7 @@ Counts are files / lines.
 | <a id="snapshot"></a>[The snapshot frame](fork_feature_map/snapshot.md) `snapshot` | L3 | What is left of the snapshot frame once its builder, stream and patch rows are gone: the parity watermark a read is taken at. | `agent_runtime/parity.py`, door `agent_runtime/parity.py` (exists) | hermes | 2 / 581 | 0 / 0 | 0 / 0 | 1 / 416 | 1 / 165 | 0 / 0 | no | 0 | `RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL` |
 | <a id="console"></a>[Console helpers](fork_feature_map/console.md) `console` | L2 | The Mission Control runtime strip, draft suggestions, one-shot text summaries, the diagnostics census (the harness doctor) and Eternia's app functions as agent tools. | `agent_runtime/console/`, door `agent_runtime/console/__init__.py` (exists) | none | 32 / 5,995 | 0 / 0 | 0 / 0 | 0 / 0 | 32 / 5,995 | 0 / 0 | no | 1 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="peer-calls"></a>[Calls between your devices](fork_feature_map/peer-calls.md) `peer-calls` | L4 | Keeps the call between two devices' engines and the reverse lanes a computer drives a phone over, and checks the credential each gateway hello carries. | `agent_runtime/peer_calls/`, door `agent_runtime/peer_calls/__init__.py` (exists) | hermes | 17 / 3,756 | 0 / 0 | 0 / 0 | 0 / 0 | 16 / 3,708 | 1 / 48 | no | 16 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="serve"></a>[The serve](fork_feature_map/serve.md) `serve` | L4 | The long-running Hermes process Eternia talks to: its socket, its named calls and pushes, who may call what and which serves are running. | `agent_runtime/serve/`, door `agent_runtime/serve/__init__.py` (exists) | none | 113 / 22,466 | 0 / 0 | 0 / 0 | 4 / 1,122 | 109 / 21,344 | 0 / 0 | no | 5 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE`, `RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES`, `RT-PKG-HERMES-APPLIES-THE-GATEWAY-LISTENER-SETTING-AND-REPORTS-WHETHER-YOUR-DEVICES-CAN-REACH-IT` |
+| <a id="serve"></a>[The serve](fork_feature_map/serve.md) `serve` | L4 | The long-running Hermes process Eternia talks to: its socket, its named calls and pushes, who may call what and which serves are running. | `agent_runtime/serve/`, door `agent_runtime/serve/__init__.py` (exists) | none | 113 / 22,509 | 0 / 0 | 0 / 0 | 4 / 1,122 | 109 / 21,387 | 0 / 0 | no | 5 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE`, `RT-PKG-HERMES-RECOVERS-ITS-OWN-SERVE-AFTER-ETERNIA-CLOSES`, `RT-PKG-HERMES-APPLIES-THE-GATEWAY-LISTENER-SETTING-AND-REPORTS-WHETHER-YOUR-DEVICES-CAN-REACH-IT` |
 | <a id="upstream-doors"></a>[Doors onto upstream internals](fork_feature_map/upstream-doors.md) `upstream-doors` | L0 | The one place fork code reaches a private name inside upstream Hermes, so a release merge shows what may break. | `agent_runtime/upstream_doors/`, door `agent_runtime/upstream_doors/__init__.py` (exists) | none | 22 / 2,568 | 0 / 0 | 0 / 0 | 0 / 0 | 22 / 2,568 | 0 / 0 | no | 0 | `RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE` |
 | <a id="plugin-doors"></a>[The fork plugins' doors](fork_feature_map/plugin-doors.md) `plugin-doors` | L5 | The fork plugins' published API into the runtime: one door per fork plugin, the only fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json). | `agent_runtime/plugin_doors/`, door `agent_runtime/plugin_doors/__init__.py` (exists) | none | 7 / 236 | 0 / 0 | 0 / 0 | 0 / 0 | 7 / 236 | 0 / 0 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="harness-cli"></a>[The harness commands and serve process](fork_feature_map/harness-cli.md) `harness-cli` | L5 | The `hermes harness` commands and the serve process's boot: each command parses its words and calls the runtime, and the serve starts its parts in order. Eternia uses init and checkout update to set up and maintain the agent service. | `hermes_cli/harness_parts/`, door `hermes_cli/harness_parts/__init__.py` (to make) | none | 139 / 36,040 | 0 / 0 | 0 / 0 | 15 / 9,588 | 121 / 26,335 | 3 / 117 | no | 0 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -61,7 +61,7 @@ Counts are files / lines.
 
 ## Feature dependencies
 
-A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 202 feature edges carry 6,220 links; 8 edges (73 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
+A link is one import between two features' files, function-body imports counted and `TYPE_CHECKING` left out, exactly as W0-G6's domain arm walks them (`scripts/god_file_domain_layers.py`; the gate reads its layers from this map's source). 203 feature edges carry 6,246 links; 8 edges (73 links) reach UP to a higher layer (or break the plan's §4 rule: transport never imports `snapshot`). Each is the importing feature's to remove in its rebuild slices: its page lists the sites.
 
 The drawing puts each layer's features in one box, lowest at the bottom. Black arrows are what a feature waits on once the cycles are cut (an arrow another path implies is left out); red arrows are the upward edges of 5 links or more, labelled with their links (every upward edge is in the table below and on its feature's page).
 
@@ -120,7 +120,6 @@ flowchart BT
   chat_turn --> mcp
   chat_turn --> providers
   chat_turn --> skills
-  chats --> running_work
   chats --> work
   console --> board
   console --> office
@@ -150,7 +149,6 @@ flowchart BT
   providers --> observability
   realms --> board
   realms --> lens
-  realms --> running_work
   realms --> work
   running_work --> chat_turn
   serve --> board
@@ -166,15 +164,14 @@ flowchart BT
   speech --> providers
   store --> install_roots
   vocabulary --> upstream_doors
-  work --> chat_turn
   work --> office
+  work --> running_work
   workspaces --> board
-  workspaces --> running_work
   workspaces --> work
   install_roots -->|42| install_and_update
   providers -->|12| install_and_update
   serve -->|13| harness_cli
-  linkStyle 59,60,61 stroke:#d33,stroke-width:1.5px,color:#d33
+  linkStyle 56,57,58 stroke:#d33,stroke-width:1.5px,color:#d33
 ```
 
 ### Cycles
@@ -322,7 +319,7 @@ flowchart BT
 | providers | L2 | install-roots | L1 | 11 |  |
 | providers | L2 | observability | L1 | 2 |  |
 | providers | L2 | store | L1 | 10 |  |
-| providers | L2 | upstream-doors | L0 | 26 |  |
+| providers | L2 | upstream-doors | L0 | 30 |  |
 | providers | L2 | vocabulary | L0 | 23 |  |
 | realms | L2 | board | L2 | 33 |  |
 | realms | L2 | chat-turn | L2 | 8 |  |
@@ -351,7 +348,7 @@ flowchart BT
 | serve | L4 | peer-calls | L4 | 14 |  |
 | serve | L4 | phone | L2 | 1 |  |
 | serve | L4 | prompt-observability | L3 | 12 |  |
-| serve | L4 | providers | L2 | 26 |  |
+| serve | L4 | providers | L2 | 28 |  |
 | serve | L4 | running-work | L2 | 16 |  |
 | serve | L4 | skills | L2 | 18 |  |
 | serve | L4 | snapshot | L3 | 1 | **up** |
@@ -359,7 +356,7 @@ flowchart BT
 | serve | L4 | store | L1 | 15 |  |
 | serve | L4 | upstream-doors | L0 | 1 |  |
 | serve | L4 | vocabulary | L0 | 596 |  |
-| serve | L4 | work | L2 | 23 |  |
+| serve | L4 | work | L2 | 26 |  |
 | skills | L2 | install-roots | L1 | 16 |  |
 | skills | L2 | store | L1 | 10 |  |
 | skills | L2 | upstream-doors | L0 | 7 |  |
@@ -373,12 +370,13 @@ flowchart BT
 | store | L1 | upstream-doors | L0 | 1 |  |
 | store | L1 | vocabulary | L0 | 65 |  |
 | vocabulary | L0 | upstream-doors | L0 | 1 |  |
-| work | L2 | chat-turn | L2 | 26 |  |
+| work | L2 | chat-turn | L2 | 27 |  |
 | work | L2 | install-roots | L1 | 18 |  |
 | work | L2 | office | L2 | 1 |  |
+| work | L2 | running-work | L2 | 1 |  |
 | work | L2 | skills | L2 | 1 |  |
-| work | L2 | store | L1 | 11 |  |
-| work | L2 | vocabulary | L0 | 102 |  |
+| work | L2 | store | L1 | 12 |  |
+| work | L2 | vocabulary | L0 | 116 |  |
 | workspaces | L2 | board | L2 | 4 |  |
 | workspaces | L2 | chat-turn | L2 | 2 |  |
 | workspaces | L2 | install-roots | L1 | 17 |  |
@@ -405,28 +403,28 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 5 | [office](fork_feature_map/office.md) | L2 | done | install-roots, store, vocabulary | agents, console, harness-cli, realms, serve, work, workspaces | 18 / 4,119 | 0 | 8 | 3 | 0 (0) | 1 |
 | 5 | [skills](fork_feature_map/skills.md) | L2 | done | install-roots, store, upstream-doors, vocabulary | agents, chat-tools, chat-turn, chats, harness-cli, prompt-observability, realms, serve, work | 28 / 5,078 | 0 | 9 | 4 | 0 (0) | 1 |
 | 5 | [snapshot](fork_feature_map/snapshot.md) | L3 | not started | store, vocabulary | serve | 2 / 581 | 0 | 1 | 2 | 0 (0) |  |
-| 6 | [providers](fork_feature_map/providers.md) | L2 | done | install-roots, observability, store, upstream-doors, vocabulary | agents, chat-turn, chats, harness-cli, phone, running-work, serve, speech | 66 / 11,879 | 4 | 8 | 7 | 1 (12) | 1 |
+| 6 | [providers](fork_feature_map/providers.md) | L2 | done | install-roots, observability, store, upstream-doors, vocabulary | agents, chat-turn, chats, harness-cli, phone, running-work, serve, speech | 66 / 11,998 | 4 | 8 | 7 | 1 (12) | 1 |
 | 7 | [chat-turn](fork_feature_map/chat-turn.md) | L2 | done | install-roots, mcp, observability, providers, skills, store, upstream-doors, vocabulary | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, work, workspaces | 139 / 30,072 | 3 | 15 | 10 | 0 (0) | 1 |
 | 7 | [phone](fork_feature_map/phone.md) | L2 | done | install-roots, providers, upstream-doors, vocabulary | harness-cli, serve | 8 / 1,753 | 0 | 2 | 4 | 0 (0) |  |
 | 7 | [speech](fork_feature_map/speech.md) | L2 | done | providers, upstream-doors, vocabulary | harness-cli, serve | 13 / 2,285 | 0 | 2 | 3 | 0 (0) |  |
 | 8 | [lens](fork_feature_map/lens.md) | L2 | done | chat-turn, install-roots, store, upstream-doors, vocabulary | harness-cli, plugin-doors, realms, serve | 60 / 11,425 | 0 | 4 | 5 | 0 (0) |  |
 | 8 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | chat-turn, install-roots, skills, store, upstream-doors, vocabulary | harness-cli, serve | 17 / 5,288 | 0 | 2 | 6 | 0 (0) |  |
-| 8 | [running-work](fork_feature_map/running-work.md) | L2 | done | chat-turn, install-roots, providers, store, upstream-doors, vocabulary | chat-tools, chats, console, devices, discussions, harness-cli, peer-calls, realms, serve, workspaces | 73 / 18,456 | 2 | 11 | 6 | 0 (0) | 1 |
-| 8 | [work](fork_feature_map/work.md) | L2 | done | chat-turn, install-roots, office, skills, store, vocabulary | chats, harness-cli, messaging, realms, serve, workspaces | 68 / 14,318 | 2 | 7 | 6 | 0 (0) | 1 |
+| 8 | [running-work](fork_feature_map/running-work.md) | L2 | done | chat-turn, install-roots, providers, store, upstream-doors, vocabulary | chat-tools, chats, console, devices, discussions, harness-cli, peer-calls, realms, serve, work, workspaces | 73 / 18,456 | 2 | 12 | 6 | 0 (0) | 1 |
 | 9 | [chat-tools](fork_feature_map/chat-tools.md) | L2 | done | chat-turn, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary | install-and-update | 56 / 12,706 | 4 | 1 | 8 | 0 (0) | 1 |
-| 9 | [chats](fork_feature_map/chats.md) | L2 | done | chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work | nothing | 123 / 25,819 | 5 | 0 | 10 | 0 (0) |  |
 | 9 | [console](fork_feature_map/console.md) | L2 | done | board, install-roots, office, running-work, store, upstream-doors, vocabulary | nothing | 32 / 5,995 | 4 | 0 | 7 | 0 (0) |  |
 | 9 | [discussions](fork_feature_map/discussions.md) | L2 | done | chat-turn, install-roots, running-work, store, upstream-doors, vocabulary | agents, harness-cli, serve | 31 / 4,093 | 0 | 3 | 6 | 0 (0) |  |
 | 9 | [peer-calls](fork_feature_map/peer-calls.md) | L4 | done | running-work, store, vocabulary | harness-cli, serve | 17 / 3,756 | 0 | 2 | 3 | 0 (0) |  |
 | 9 | [plugin-doors](fork_feature_map/plugin-doors.md) | L5 | done | install-roots, lens, vocabulary | harness-cli | 7 / 236 | 0 | 1 | 3 | 0 (0) |  |
-| 9 | [realms](fork_feature_map/realms.md) | L2 | done | board, chat-turn, install-roots, lens, office, running-work, skills, store, vocabulary, work | nothing | 73 / 22,481 | 5 | 0 | 10 | 0 (0) |  |
-| 9 | [workspaces](fork_feature_map/workspaces.md) | L2 | done | board, chat-turn, install-roots, office, running-work, store, vocabulary, work | nothing | 47 / 8,965 | 3 | 0 | 8 | 0 (0) |  |
+| 9 | [work](fork_feature_map/work.md) | L2 | done | chat-turn, install-roots, office, running-work, skills, store, vocabulary | chats, harness-cli, messaging, realms, serve, workspaces | 78 / 15,528 | 2 | 7 | 7 | 0 (0) | 1 |
 | 10 | [agents](fork_feature_map/agents.md) | L2 | done | board, chat-turn, discussions, install-roots, mcp, observability, office, providers, skills, store, upstream-doors, vocabulary | nothing | 147 / 30,136 | 5 | 0 | 12 | 0 (0) |  |
+| 10 | [chats](fork_feature_map/chats.md) | L2 | done | chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work | nothing | 123 / 25,819 | 5 | 0 | 10 | 0 (0) |  |
 | 10 | [install-and-update](fork_feature_map/install-and-update.md) | L5 | done | chat-tools, install-roots, store, upstream-doors, vocabulary | devices, harness-cli, messaging, serve | 43 / 5,743 | 0 | 6 | 5 | 0 (0) | 1 |
+| 10 | [realms](fork_feature_map/realms.md) | L2 | done | board, chat-turn, install-roots, lens, office, running-work, skills, store, vocabulary, work | nothing | 73 / 22,481 | 5 | 0 | 10 | 0 (0) |  |
+| 10 | [workspaces](fork_feature_map/workspaces.md) | L2 | done | board, chat-turn, install-roots, office, running-work, store, vocabulary, work | nothing | 47 / 8,965 | 3 | 0 | 8 | 0 (0) |  |
 | 11 | [devices](fork_feature_map/devices.md) | L2 | done | chat-turn, install-and-update, install-roots, running-work, store, upstream-doors, vocabulary | nothing | 43 / 9,478 | 3 | 0 | 7 | 1 (2) |  |
 | 11 | [harness-cli](fork_feature_map/harness-cli.md) | L5 | not started | board, chat-turn, discussions, install-and-update, install-roots, lens, mcp, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, running-work, skills, speech, store, upstream-doors, vocabulary, work | serve | 139 / 36,040 | 0 | 1 | 21 | 0 (0) |  |
 | 11 | [messaging](fork_feature_map/messaging.md) | L2 | done | chat-turn, install-and-update, install-roots, store, upstream-doors, vocabulary, work | nothing | 18 / 2,928 | 2 | 0 | 7 | 1 (1) |  |
-| 12 | [serve](fork_feature_map/serve.md) | L4 | done | board, chat-turn, discussions, harness-cli, install-and-update, install-roots, lens, office, peer-calls, phone, prompt-observability, providers, running-work, skills, snapshot, speech, store, upstream-doors, vocabulary, work | nothing | 113 / 22,466 | 4 | 0 | 20 | 3 (15) |  |
+| 12 | [serve](fork_feature_map/serve.md) | L4 | done | board, chat-turn, discussions, harness-cli, install-and-update, install-roots, lens, office, peer-calls, phone, prompt-observability, providers, running-work, skills, snapshot, speech, store, upstream-doors, vocabulary, work | nothing | 113 / 22,509 | 4 | 0 | 20 | 3 (15) |  |
 
 ## Upstream areas
 
@@ -435,7 +433,7 @@ Upstream's own code, one row per area, from the hand-written [`upstream-areas.ya
 | area | does | door | calls fork features (links) | called by fork features (links) | fork edits (files, +/-) | our copies (files) |
 |---|---|---|---|---|---|---|
 | <a id="up-agent"></a>The agent loop `agent` | Runs one agent conversation: the turn loop, the prompt it builds, context compression, which model and helper model a turn uses, usage and pricing, redaction, monitoring and file checkpoints. | `agent/__init__.py`, `agent/AGENTS.md` | providers (13), (unowned) (10), observability (8), install-roots (6), chat-turn (4), store (3), upstream-doors (3), skills (2) | chat-turn (50), providers (35), chats (22), upstream-doors (19), harness-cli (16), chat-tools (14), agents (12), phone (12), skills (12), running-work (7), (unowned) (6), console (4), install-roots (3), observability (2), serve (2), workspaces (2), discussions (1), lens (1), mcp (1), messaging (1), prompt-observability (1), realms (1), vocabulary (1), work (1) | 50 (+893 / -245) |  |
-| <a id="up-hermes-cli"></a>The command line `hermes-cli` | The `hermes` command: slash commands, config, sign-in for each provider, profiles, MCP config, sessions, backup, doctor, the kanban work queue, the updater and the dashboard's server side. | `hermes_cli/__init__.py`, `hermes_cli/AGENTS.md` | install-and-update (19), providers (12), (unowned) (7), store (7), install-roots (4), harness-cli (1), mcp (1) | providers (45), upstream-doors (30), install-and-update (25), phone (23), harness-cli (22), chat-turn (20), agents (18), chats (14), install-roots (8), chat-tools (7), console (7), discussions (4), messaging (4), skills (4), (unowned) (3), realms (3), workspaces (3), devices (2), prompt-observability (2), serve (2), lens (1), mcp (1), observability (1), plugin-doors (1), running-work (1), speech (1), store (1) | 54 (+554 / -152) |  |
+| <a id="up-hermes-cli"></a>The command line `hermes-cli` | The `hermes` command: slash commands, config, sign-in for each provider, profiles, MCP config, sessions, backup, doctor, the kanban work queue, the updater and the dashboard's server side. | `hermes_cli/__init__.py`, `hermes_cli/AGENTS.md` | install-and-update (19), providers (12), (unowned) (7), store (7), install-roots (4), harness-cli (1), mcp (1) | providers (46), upstream-doors (30), install-and-update (25), phone (23), harness-cli (22), chat-turn (20), agents (18), chats (14), install-roots (8), chat-tools (7), console (7), discussions (4), messaging (4), skills (4), (unowned) (3), realms (3), workspaces (3), devices (2), prompt-observability (2), serve (2), lens (1), mcp (1), observability (1), plugin-doors (1), running-work (1), speech (1), store (1) | 54 (+554 / -152) |  |
 | <a id="up-gateway"></a>Chat platforms `gateway` | Connects agents to chat platforms such as Telegram, Discord and Signal: their adapters, message guards, one session per chat, who may talk to it, pairing codes, streamed replies and approvals in chat. | `gateway/__init__.py`, `gateway/AGENTS.md` | (unowned) (1), discussions (1), install-and-update (1), install-roots (1), store (1) | discussions (20), phone (8), upstream-doors (6), chat-tools (4), chat-turn (4), messaging (4), harness-cli (3), serve (3), running-work (2), store (2), vocabulary (2), chats (1), devices (1), install-and-update (1), install-roots (1) | 12 (+209 / -75) |  |
 | <a id="up-tools"></a>The model's tools `tools` | The tools a model can call and the toolsets that group them: terminal and files, browser, MCP client, skills hub, speech, session search, cron and kanban tools, and their registry. | `tools/__init__.py`, `tools/AGENTS.md` | (unowned) (11), chat-tools (6), install-and-update (1), mcp (1), skills (1), store (1) | chat-tools (37), upstream-doors (12), mcp (10), skills (8), chat-turn (7), chats (5), install-roots (5), phone (5), agents (2), harness-cli (2), lens (2), running-work (2), serve (2), board (1), console (1), plugin-doors (1), work (1), workspaces (1) | 23 (+300 / -129) |  |
 | <a id="up-approval"></a>Approvals `approval` | Asks a person before a dangerous command or a memory or skill write runs, under the manual, smart or off policy, with floors that never ask and the wait a chat platform uses. | `approval/__init__.py` | (unowned) (3), chat-tools (1) | chats (6), skills (3), chat-tools (2), upstream-doors (2), chat-turn (1), discussions (1), messaging (1), running-work (1), serve (1), workspaces (1) | 3 (+67 / -15) |  |
@@ -455,7 +453,7 @@ Upstream's own code, one row per area, from the hand-written [`upstream-areas.ya
 | <a id="up-acp-adapter"></a>Editor protocol `acp-adapter` | Lets code editors drive Hermes over the Agent Communication Protocol. | `acp_adapter/__init__.py` |  |  |  |  |
 | <a id="up-pm"></a>Hermes's own packages `pm` | Installs and repairs Hermes's own environment: pinned dependencies, the lock file, tool binaries and the Python environment. | `pm/__init__.py`, `pm/AGENTS.md` | install-and-update (7) | install-and-update (12), providers (3), phone (2), chat-tools (1), vocabulary (1) | 11 (+216 / -8) |  |
 | <a id="up-utils"></a>Shared helpers `utils` | Small helpers several packages share and that know nothing about Hermes: atomic file writes, URLs, environment values, one git command and path safety. | `utils/__init__.py`, `utils/AGENTS.md` |  | realms (12), agents (11), providers (8), chat-turn (7), chat-tools (5), chats (5), workspaces (5), store (4), board (3), install-roots (3), work (3), install-and-update (2), lens (2), office (2), prompt-observability (2), running-work (2), (unowned) (1), devices (1), harness-cli (1), phone (1), skills (1), vocabulary (1) |  |  |
-| <a id="up-core-modules"></a>Top-level modules `core-modules` | The top-level modules everything starts from: Hermes's home and constants, boot and its watchdog, logging, scope, time, YAML, process identity and the module-rename layer. | `AGENTS.md` | install-and-update (5) | agents (33), harness-cli (17), chat-turn (12), chats (12), providers (11), realms (8), install-roots (7), store (7), install-and-update (6), board (5), console (4), office (4), skills (4), workspaces (4), running-work (3), (unowned) (2), chat-tools (2), mcp (2), observability (2), vocabulary (2), devices (1), discussions (1), messaging (1), prompt-observability (1), serve (1), snapshot (1), upstream-doors (1) | 3 (+30 / -27) |  |
+| <a id="up-core-modules"></a>Top-level modules `core-modules` | The top-level modules everything starts from: Hermes's home and constants, boot and its watchdog, logging, scope, time, YAML, process identity and the module-rename layer. | `AGENTS.md` | install-and-update (5) | agents (33), harness-cli (17), chat-turn (12), chats (12), providers (12), realms (8), install-roots (7), store (7), install-and-update (6), board (5), console (4), office (4), skills (4), workspaces (4), running-work (3), (unowned) (2), chat-tools (2), mcp (2), observability (2), vocabulary (2), devices (1), discussions (1), messaging (1), prompt-observability (1), serve (1), snapshot (1), upstream-doors (1) | 3 (+30 / -27) |  |
 | <a id="up-locales"></a>Translations `locales` | The words every surface shows, in each language. | `AGENTS.md` |  |  |  |  |
 | <a id="up-tests"></a>Upstream's tests `tests` | Upstream's tests and evaluations. | `tests/AGENTS.md` |  |  | 17 (+657 / -98) |  |
 | <a id="up-docs"></a>Documentation site `docs` | The documentation website and the contributors list. | `website/README.md` |  |  |  |  |
@@ -495,7 +493,7 @@ Jobs the fork does twice (fork), does again beside upstream (upstream) or that H
 
 ## Eternia's calls
 
-From [`eternia-callers.json`](eternia-callers.json), the copy of Eternia's calls export (Eternia's capability map, `EterniaLauncher/docs/architecture/capability_map/hermes_calls.json`): Eternia makes 332 calls by name and 7 built at run time from a head (`x.*`); 408 of the 460 served calls are made by Eternia. Each feature's table lists its calls with the Eternia entries that make them. RPC methods are the wiring ([runbook](fork-extraction-runbook.md#what-differs-in-hermes)).
+From [`eternia-callers.json`](eternia-callers.json), the copy of Eternia's calls export (Eternia's capability map, `EterniaLauncher/docs/architecture/capability_map/hermes_calls.json`): Eternia makes 332 calls by name and 7 built at run time from a head (`x.*`); 413 of the 468 served calls are made by Eternia. Each feature's table lists its calls with the Eternia entries that make them. RPC methods are the wiring ([runbook](fork-extraction-runbook.md#what-differs-in-hermes)).
 
 ## Calls Eternia uses that no feature serves
 
@@ -517,7 +515,7 @@ Made by Eternia (or listened for), registered as no serve-RPC method. *Named in 
 - `runtime.speech.recognize.partial` (named in Hermes): speech.client
 - `runtime.speech.synthesize.chunk` (named in Hermes): speech.client
 
-Registered but claimed by no feature's `calls:` (see *Calls no feature claims*): `runtime.batch.approve`, `runtime.batch.land`, `runtime.batch.plan`, `runtime.batch.start`, `runtime.batch.status`, `runtime.batch.stop`, `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.start_room`, `runtime.discussion.workspaces`, `runtime.profile.identity.get`, `runtime.schedule.arm`, `runtime.schedule.disarm`, `runtime.schedule.list`, `runtime.schedule.pause`, `runtime.schedule.resume`, `runtime.text.summarize`.
+Registered but claimed by no feature's `calls:` (see *Calls no feature claims*): `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.start_room`, `runtime.discussion.workspaces`, `runtime.profile.identity.get`, `runtime.text.summarize`.
 
 ## Calls served that Eternia never uses
 
@@ -527,6 +525,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `runtime.admission.reserve` (agents.identity)
 - `runtime.agent.files.virtual` (agents.create)
 - `runtime.agent.files.virtual.write` (agents.create)
+- `runtime.batch.release` (work.boards)
 - `runtime.board.card.add` (board.cards)
 - `runtime.board.card.archive` (board.cards)
 - `runtime.board.card.edit` (board.cards)
@@ -555,6 +554,8 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `runtime.persona.chat.list` (chats.sessions)
 - `runtime.persona.instance.create` (agents.create)
 - `runtime.prompt_observability.revision` (prompt-observability)
+- `runtime.provider.credential.remove` (providers.accounts)
+- `runtime.provider.reset` (providers.accounts)
 - `runtime.realm.agent_rekeys.resolve` (realms.rekey)
 - `runtime.realm.skills.list` (skills)
 - `runtime.realm.skills.share` (skills)
@@ -571,7 +572,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 
 ## Calls no feature claims
 
-`runtime.batch.approve`, `runtime.batch.land`, `runtime.batch.plan`, `runtime.batch.start`, `runtime.batch.status`, `runtime.batch.stop`, `runtime.console_suggestions.settings.get`, `runtime.console_suggestions.settings.set`, `runtime.console_suggestions.settings.subscribe`, `runtime.console_suggestions.settings.unsubscribe`, `runtime.course.checkout`, `runtime.course.commit`, `runtime.course.pull_request`, `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.preset.delete`, `runtime.discussion.preset.get`, `runtime.discussion.preset.list`, `runtime.discussion.preset.save`, `runtime.discussion.roster`, `runtime.discussion.run.abandon`, `runtime.discussion.run.active`, `runtime.discussion.run.answer`, `runtime.discussion.run.end`, `runtime.discussion.run.get`, `runtime.discussion.run.invite`, `runtime.discussion.run.list`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.remove`, `runtime.discussion.run.respond`, `runtime.discussion.run.retry`, `runtime.discussion.run.send`, `runtime.discussion.run.start`, `runtime.discussion.run.start_room`, `runtime.discussion.run.stop`, `runtime.discussion.subscribe`, `runtime.discussion.table.custom`, `runtime.discussion.table.delete`, `runtime.discussion.table.get`, `runtime.discussion.table.list`, `runtime.discussion.table.load_preset`, `runtime.discussion.table.revert`, `runtime.discussion.table.save`, `runtime.discussion.workspaces`, `runtime.local_llama.catalog.scan`, `runtime.local_llama.config.get`, `runtime.local_llama.config.set`, `runtime.local_llama.hardware.get`, `runtime.local_llama.host_paths.validate`, `runtime.local_llama.installation.apply`, `runtime.local_llama.installation.plan`, `runtime.local_llama.installations.activate`, `runtime.local_llama.installations.detect`, `runtime.local_llama.installations.validate`, `runtime.local_llama.load`, `runtime.local_llama.logs.get`, `runtime.local_llama.operations.cancel`, `runtime.local_llama.releases.list`, `runtime.local_llama.setup.capabilities`, `runtime.local_llama.setup.status`, `runtime.local_llama.start`, `runtime.local_llama.status`, `runtime.local_llama.stop`, `runtime.local_llama.unload`, `runtime.profile.identity.get`, `runtime.schedule.arm`, `runtime.schedule.disarm`, `runtime.schedule.list`, `runtime.schedule.pause`, `runtime.schedule.resume`, `runtime.text.summarize`
+`runtime.console_suggestions.settings.get`, `runtime.console_suggestions.settings.set`, `runtime.console_suggestions.settings.subscribe`, `runtime.console_suggestions.settings.unsubscribe`, `runtime.course.checkout`, `runtime.course.commit`, `runtime.course.pull_request`, `runtime.default_model.get`, `runtime.default_model.set`, `runtime.discussion.capabilities`, `runtime.discussion.preset.delete`, `runtime.discussion.preset.get`, `runtime.discussion.preset.list`, `runtime.discussion.preset.save`, `runtime.discussion.roster`, `runtime.discussion.run.abandon`, `runtime.discussion.run.active`, `runtime.discussion.run.answer`, `runtime.discussion.run.end`, `runtime.discussion.run.get`, `runtime.discussion.run.invite`, `runtime.discussion.run.list`, `runtime.discussion.run.member_model`, `runtime.discussion.run.member_models`, `runtime.discussion.run.remove`, `runtime.discussion.run.respond`, `runtime.discussion.run.retry`, `runtime.discussion.run.send`, `runtime.discussion.run.start`, `runtime.discussion.run.start_room`, `runtime.discussion.run.stop`, `runtime.discussion.subscribe`, `runtime.discussion.table.custom`, `runtime.discussion.table.delete`, `runtime.discussion.table.get`, `runtime.discussion.table.list`, `runtime.discussion.table.load_preset`, `runtime.discussion.table.revert`, `runtime.discussion.table.save`, `runtime.discussion.workspaces`, `runtime.local_llama.catalog.scan`, `runtime.local_llama.config.get`, `runtime.local_llama.config.set`, `runtime.local_llama.hardware.get`, `runtime.local_llama.host_paths.validate`, `runtime.local_llama.installation.apply`, `runtime.local_llama.installation.plan`, `runtime.local_llama.installations.activate`, `runtime.local_llama.installations.detect`, `runtime.local_llama.installations.validate`, `runtime.local_llama.load`, `runtime.local_llama.logs.get`, `runtime.local_llama.operations.cancel`, `runtime.local_llama.releases.list`, `runtime.local_llama.setup.capabilities`, `runtime.local_llama.setup.status`, `runtime.local_llama.start`, `runtime.local_llama.status`, `runtime.local_llama.stop`, `runtime.local_llama.unload`, `runtime.profile.identity.get`, `runtime.text.summarize`
 
 ## Unowned files
 
@@ -599,7 +600,7 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `agent_runtime/providers/anthropic_source.py` (167 lines)
 - `agent_runtime/providers/billed_lane.py` (66 lines)
 - `agent_runtime/providers/qa_credential_marks.py` (126 lines)
-- `agent_runtime/providers/visibility.py` (663 lines)
+- `agent_runtime/providers/visibility.py` (748 lines)
 - `agent_runtime/realms/__init__.py` (313 lines)
 - `agent_runtime/realms/locations.py` (317 lines)
 - `agent_runtime/serve/__init__.py` (202 lines)

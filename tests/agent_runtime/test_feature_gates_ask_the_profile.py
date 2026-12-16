@@ -185,9 +185,14 @@ def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeyp
                    registry._ensure_batch_methods, registry._ensure_messaging_methods):
         ensure()
     assert registry._METHODS == {}
+    manifest = registry.manifest()
+    for name in ("runtime.batch.release", "runtime.work.board_links", "runtime.work.link_board",
+                 "runtime.work.unlink_board", "runtime.work.copy_spec", "runtime.operator.conversation.targets"):
+        assert name not in manifest["methods"] and name not in manifest["params"]
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS", frozenset({"android", "ios"}))  # positive control
     registry._ensure_work_methods()
     assert "runtime.work.capabilities" in registry._METHODS
+    assert "runtime.operator.conversation.targets" in registry._METHODS
 
 
 def test_a_phone_asks_no_git_program(phone):

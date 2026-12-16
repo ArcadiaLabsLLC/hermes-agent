@@ -71,6 +71,12 @@ class BoardSource:
         view = self._view(workspace_id)
         return boards_store.rows(workspace_id, status=status, slot=slot, assignee=assignee, read_roots=view.read_roots)
 
+    def verified_rows(self, workspace_id: str) -> list[Row]:
+        """Only synchronized evidence can establish absence of claims during recovery."""
+        view = self._view(workspace_id)
+        return [row for board in view.boards if board.key in view.writers and not view.writers[board.key].stale
+                for row in boards_store.board_rows(board)]
+
     def ready(self, workspace_id: str) -> list[Row]:
         """READY, untaken rows — never a subtask of a parked task (``boards_store.claimable``)."""
         return boards_store.claimable(self.rows(workspace_id))

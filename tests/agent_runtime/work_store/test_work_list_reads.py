@@ -12,6 +12,7 @@ import os
 import subprocess
 from pathlib import Path
 from types import SimpleNamespace
+from agent_runtime.work import WorkScope
 
 from agent_runtime.work import listing as work_listing
 from agent_runtime.work import store as work_store
@@ -63,7 +64,7 @@ def test_a_brain_create_brain_made_lists_at_once(tmp_path, workspace):
     """Mutation: drop the worktree arm (``worktree_brain`` returns ``board``) -> the board lists no queue."""
     repo = _repo(tmp_path, "bare", None)
     _slots(workspace, launcher=repo)
-    scope = SimpleNamespace(workspace_id=workspace)
+    scope = WorkScope("install", workspace)
     made = work_store.create_brain(scope, {"request_id": "brain-1", "slot": "launcher"}, "operator")
     assert made["receipt"]["pushed"] is True
     # The operator's checkout never holds the brain: it lives in hermes's worktree and at the origin's tip.
@@ -79,7 +80,7 @@ def test_a_brain_create_brain_made_lists_at_once(tmp_path, workspace):
 def _two(tmp_path: Path, workspace: str) -> SimpleNamespace:
     alpha, beta = _repo(tmp_path, "alpha", "AL-1"), _repo(tmp_path, "beta", "BE-1")
     _slots(workspace, alpha=alpha, beta=beta)
-    scope = SimpleNamespace(workspace_id=workspace)
+    scope = WorkScope("install", workspace)
     worktree = work_sync.synced(workspace).writers["beta"].worktree
     lock = Path(git("rev-parse", "--path-format=absolute", "--git-path", "index.lock", cwd=worktree).strip())
     lock.write_bytes(b"")  # a git that crashed (or still runs) holding beta's worktree index
@@ -132,7 +133,7 @@ def test_a_start_syncs_only_the_board_it_writes(tmp_path, workspace, monkeypatch
     -> beta is synced too, red."""
     alpha, beta = _repo(tmp_path, "alpha", "AL-1"), _repo(tmp_path, "beta", "BE-1")
     _slots(workspace, alpha=alpha, beta=beta)
-    scope = SimpleNamespace(workspace_id=workspace)
+    scope = WorkScope("install", workspace)
     seen = _synced_slots(monkeypatch)
     made = work_store.start(scope, {"request_id": "s1", "title": "One"}, "operator")
     assert made["task"]["slot"] == "alpha" and set(seen) == {"alpha"}
@@ -148,5 +149,5 @@ def test_a_start_passes_a_refused_board_to_the_next(tmp_path, workspace):
     worktree = work_sync.synced(workspace).writers["alpha"].worktree
     lock = Path(git("rev-parse", "--path-format=absolute", "--git-path", "index.lock", cwd=worktree).strip())
     lock.write_bytes(b"")
-    made = work_store.start(SimpleNamespace(workspace_id=workspace), {"request_id": "s1", "title": "One"}, "operator")
+    made = work_store.start(WorkScope("install", workspace), {"request_id": "s1", "title": "One"}, "operator")
     assert made["task"]["slot"] == "beta"

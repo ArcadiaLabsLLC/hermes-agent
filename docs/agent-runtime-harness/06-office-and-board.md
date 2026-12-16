@@ -1293,13 +1293,12 @@ everything that is not an HTTP status, because a bare status code leaks nothing.
 
 A workspace's todo board is the union of the `type: queue` notes of every repo slot the workspace
 binds — `<bound path>/<brain dir>/*.md`, the brain dir pinned in the slot's `context.brain_dir` or
-discovered as `*_Brain/20 — Active Initiatives` — plus, when no bound slot carries a brain, the
-auto-created local default brain (listed as slot `brain`, `Work_Brain/`, no remote). The default brain is a
-machine-local binding (`<store_root>/work/<ws>/default_brain.json`, which also carries `remote_url` for the
-promotion below), never a declared slot until promoted, so it works the same in
-every realm (owner ruling 2026-10-18). When a repo slot with a brain is bound (the first by slot name — the
-slot document records no declaration order), the default board's rows move into that brain's `work-queue.md` in one commit with their IDs
-kept, the default board drops from the list, and new rows land in the repo brain. A row in the ADR 0011 grammar
+discovered as `*_Brain/20 — Active Initiatives`. A workspace can keep its own local default brain
+(slot `brain`, `Work_Brain/`) beside its repo boards. Discovery reports a missing brain without
+creating one. Use `runtime.work.create_brain` to ensure the default or personal board explicitly.
+The machine-local binding at `<store_root>/work/<ws>/default_brain.json` carries the remote URL
+after promotion. When adopting a declared brain, the writer folds existing local rows into that
+brain in one commit, preserving their IDs. A row in the ADR 0011 grammar
 IS a task; nothing is copied, and tasks are keyed `(slot, ID)` (plan
 [work-on-markdown-2026-10-18.md](archive/work-on-markdown-2026-10-18.md) §2, §4; the wire is doc 03 §
 Native Work methods).

@@ -1,6 +1,6 @@
 """Native completions preserve a result in the real writer's archive commit."""
 from dataclasses import replace
-from types import SimpleNamespace
+from agent_runtime.work import WorkScope
 import pytest
 
 from agent_runtime.work import BoardSource
@@ -66,7 +66,7 @@ def test_guarded_owner_completion_rejects_stale_note_and_claim_then_archives(rep
     writer.sync()
     board = replace(repo.board, read_root=writer.worktree)
     monkeypatch.setattr(store, "synced", lambda *a, **kw: Synced([board], {board.key: writer}, False))
-    scope = SimpleNamespace(workspace_id=repo.ws)
+    scope = WorkScope("install", repo.ws)
     row = board_rows(board)[0]
     params = {"request_id": "owner-done", "slot": board.slot, "task_id": row.ref.id,
               "note": NOTE, "expected_raw": row.raw, "result": "Verified by the owner."}
@@ -121,7 +121,7 @@ def test_brief_edit_versions_content_preserves_identity_and_rejects_stale_or_cla
     writer.sync()
     board = replace(repo.board, read_root=writer.worktree)
     monkeypatch.setattr(store, "synced", lambda *a, **kw: Synced([board], {board.key: writer}, False))
-    scope = SimpleNamespace(workspace_id=repo.ws)
+    scope = WorkScope("install", repo.ws)
     row = board_rows(board)[0]
     params = {"request_id": "edit-1", "slot": board.slot, "task_id": row.ref.id, "note": NOTE,
               "expected_raw": row.raw, "title": "A clear title", "body": "First complete brief"}

@@ -59,6 +59,9 @@ class FakeSource:
                 if (status is None or r.status is status) and (slot is None or r.ref.slot == slot)
                 and (assignee is None or (r.assignee is not None and r.assignee.token == assignee))]
 
+    def verified_rows(self, workspace_id: str) -> list[Row]:
+        return self.rows(workspace_id)
+
     def ready(self, workspace_id: str) -> list[Row]:
         return [r for r in self.rows(workspace_id, status=Status.READY) if r.taken is None]
 

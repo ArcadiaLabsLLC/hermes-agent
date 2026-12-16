@@ -102,7 +102,21 @@ def _ahead(repo: Path) -> int | None:
         return None
 
 
-def pull_checkout(path: Path) -> dict[str, Any]:
+def checkout_evidence(repo: Path) -> dict[str, Any]:
+    def read(*args):
+        result = _remote_git(["--no-optional-locks", *args], repo)
+        return str(result.stdout).strip() if result is not None and result.returncode == 0 else None
+
+    status = read("status", "--porcelain")
+    counts = (read("rev-list", "--left-right", "--count", "HEAD...@{u}") or "").split()
+    return {"checkout_head": read("rev-parse", "--verify", "HEAD"),
+            "upstream_head": read("rev-parse", "--verify", "@{u}"),
+            "dirty": None if status is None else bool(status),
+            "ahead": int(counts[0]) if len(counts) == 2 else None,
+            "behind": int(counts[1]) if len(counts) == 2 else None}
+
+
+def pull_checkout(path: Path, *, reviewed=None) -> dict[str, Any]:
     """Fast-forward one checkout to its upstream when clean; answer ``{pulled, behind, head}``.
 
     Refusals, in the order they are checked: ``not_a_repo`` (no ``.git``), ``remote_missing`` (no upstream:
@@ -127,6 +141,15 @@ def pull_checkout(path: Path) -> dict[str, Any]:
     fetched = _remote_git(["fetch", "-q", "--no-tags"], repo)
     if fetched is None or fetched.returncode != 0:
         raise WorkRefused(Reason.FETCH_FAILED, str(upstream.stdout).strip())
+    if reviewed is not None:
+        from agent_runtime.work.boards.model import fingerprint
+
+        principal, slot, expected = reviewed
+        state = checkout_evidence(repo)
+        if expected != fingerprint([principal, slot, str(path), state]):
+            raise WorkRefused(Reason.SYNC_CHANGED)
+        if state["dirty"] is not False:
+            raise WorkRefused(Reason.WORKTREE_DIRTY)
     behind = _count(repo)
     if behind is None:
         raise WorkRefused(Reason.REMOTE_MISSING, str(upstream.stdout).strip())

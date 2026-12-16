@@ -37,7 +37,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     context = call(work, "context", conversation=reference)
     assert context["scopes"] == ["agent", "all"] and context["agent_profile"] is None
     assert context["assignee"] == f"persona:{alice.id}"
-    assert calls == [{**reference, "install_id": work.scope["install_id"]}]
+    assert calls == [{**reference, **{k: work.scope[k] for k in ("install_id", "client_scope")}}]
     started = start(work, "q1", conversation=reference)["task"]  # started here: assigned, never taken
     assert started["assignee"] == f"persona:{alice.id}" and started["taken"] is None  # RT-WORK-START-NEVER-CLAIMS
     call(work, "claim", request_id="c0", slot="brain", task_id=started["id"], conversation=reference)

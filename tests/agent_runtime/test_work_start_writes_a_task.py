@@ -63,6 +63,8 @@ def desk():
     ensure_install_identity(paths.store_root())
     caps = rpc("runtime.work.capabilities", {})["result"]
     owner = next(row for row in caps["owners"] if row["workspace_id"] == ws)
+    assert "result" in rpc("runtime.work.create_brain", {"install_id": caps["install_id"], "owner": owner["owner"],
+                                                       "request_id": "setup"})
     return SimpleNamespace(ws=ws, scope={"install_id": caps["install_id"], "owner": owner["owner"],
                                          "client_scope": "account"})
 

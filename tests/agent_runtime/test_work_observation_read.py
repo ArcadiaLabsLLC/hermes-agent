@@ -107,8 +107,9 @@ def test_a_multiplexed_passive_work_read_lists_both_boards(tmp_path, monkeypatch
 
 def test_observed_list_and_inspect_read_the_rows_and_write_nothing(monkeypatch):
     ws = _workspace()
-    caps = service.work_request("capabilities", {}, STDIO_OWNER)  # the ruled lifecycle creates the brain
+    caps = service.work_request("capabilities", {}, STDIO_OWNER)
     scope = _scope(caps, ws)
+    service.work_request("create_brain", {**scope, "request_id": "setup"}, STDIO_OWNER)
     task_id = service.work_request("start", {**scope, "request_id": "request-1", "title": "Review"},
                               STDIO_OWNER)["task"]["id"]
     full = service.work_request("list", scope, STDIO_OWNER)
@@ -133,6 +134,7 @@ def test_an_unread_board_is_listed_unreadable_and_stale_not_silently_empty(monke
     ws = _workspace()
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
     scope = _scope(caps, ws)
+    service.work_request("create_brain", {**scope, "request_id": "setup"}, STDIO_OWNER)
     _tripwires(monkeypatch)  # no full read has cut hermes's worktree yet
 
     listing = service.work_request("list", {**scope, "observe": True}, STDIO_OWNER)
@@ -142,18 +144,18 @@ def test_an_unread_board_is_listed_unreadable_and_stale_not_silently_empty(monke
     assert listing["stale"] is True
 
 
-def test_the_ordinary_capabilities_call_still_runs_the_lifecycle():
-    ws = _workspace()  # positive control: the same call without observe creates the default brain
+def test_ordinary_discovery_is_passive():
+    ws = _workspace()
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
-    assert caps["default_brain"][ws]["state"] == "created"
-    assert (default_brain_dir(ws) / ".git").is_dir()
+    assert caps["default_brain"][ws]["state"] == "missing"
+    assert not default_brain_dir(ws).exists()
 
 
 @pytest.mark.parametrize("value", ["true", 1, None])
-def test_only_a_literal_true_observes(value):
+def test_no_observe_value_provisions_a_brain(value):
     ws = _workspace()
     caps = service.work_request("capabilities", {"observe": value}, STDIO_OWNER)
-    assert caps["default_brain"][ws]["state"] == "created"
+    assert caps["default_brain"][ws]["state"] == "missing"
 
 
 class _Recording(dict):
@@ -185,6 +187,7 @@ def test_the_manifest_publishes_observe_and_every_key_the_read_methods_honour():
     ws = _workspace()
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
     scope = _scope(caps, ws)
+    service.work_request("create_brain", {**scope, "request_id": "setup"}, STDIO_OWNER)
     task_id = service.work_request("start", {**scope, "request_id": "request-m", "title": "Review"},
                               STDIO_OWNER)["task"]["id"]
     published = serve_rpc.manifest()["params"]

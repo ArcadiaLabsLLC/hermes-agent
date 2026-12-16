@@ -6,7 +6,7 @@ a separate id space; the messages here say "task" so a refusal is never read as 
 things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
 """
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.work import Reason, WorkRefused, work_request
+from agent_runtime.work import WORK_METHODS, Reason, WorkRefused, conversation_targets, work_request
 from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_refuse, err, ok
 
 __layer__ = "lanes"
@@ -14,6 +14,8 @@ __layer__ = "lanes"
 
 def _work_reply(rid, operation, params, caller):
     try:
+        if operation == "targets":
+            return ok(rid, conversation_targets(params, caller))
         return ok(rid, work_request(operation, params, caller))
     except WorkRefused as refusal:
         return err(rid, 4090, "This task request could not be accepted.",
@@ -24,17 +26,19 @@ def _work_reply(rid, operation, params, caller):
         return err(rid, -32000, "The task outcome could not be verified.", {"reason": Reason.UNKNOWN})
 
 
-def _work_method(operation):
+def _work_method(operation, name):
     def handle(rid, params, context):
-        return defer_or_refuse(rid, "runtime.work." + operation, context,
+        return defer_or_refuse(rid, name, context,
                                lambda: _work_reply(rid, operation, params, context.caller))
     return handle
 
 
-OPERATIONS = ("capabilities", "context", "list", "inspect", "start", "edit", "assign", "claim", "release", "set_status",
-              "move", "answer", "pull", "done", "close", "create_brain", "lend_skills")
+OPERATIONS = WORK_METHODS
 
 
 def register(method):
     for operation in OPERATIONS:
-        method("runtime.work." + operation, tier=TIER_CONSOLE)(_work_method(operation))
+        name = "runtime.work." + operation
+        method(name, tier=TIER_CONSOLE)(_work_method(operation, name))
+    name = "runtime.operator.conversation.targets"
+    method(name, tier=TIER_CONSOLE)(_work_method("targets", name))

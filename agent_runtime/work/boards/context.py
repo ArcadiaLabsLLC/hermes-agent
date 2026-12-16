@@ -43,7 +43,9 @@ def _operator(reference, client, caller, install):
     )
 
     try:
-        validate_operator_conversation({**reference, "install_id": install})
+        if reference.get("client_scope", client) != client or reference.get("install_id", install) != install:
+            raise WorkRefused(Reason.DENIED)
+        validate_operator_conversation({**reference, "install_id": install, "client_scope": client})
     except OperatorConversationRefused as exc:
         raise WorkRefused(Reason.OWNER_CHANGED) from exc
     # The persona instance the operator is talking to IS the assignee its work goes to.

@@ -271,7 +271,7 @@ def test_promotion_in_a_server_bound_realm_stages_the_declaration(workspace, hos
     assert record["declaration"]["slot"]["repo"]["clone_url"] == record["remote_url"]
     listed = board.default_board(workspace)
     assert listed.is_default and not listed.local and listed.clone_url == record["remote_url"]
-    state = service._default_brain_state(workspace)
+    state = service._brain_state(workspace, observe=False)
     assert state["state"] == "remote_pending_declare" and state["slot"]["name"] == "brain"
     # The Launcher's credentialed declare carries the entry: the next ensure binds it here.
     declare_slots(workspace, record["declaration"]["slot"], issued_at=LATER)
@@ -659,7 +659,7 @@ def test_a_connected_machine_makes_no_repository_on_its_own_and_offers_one(works
     made = default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     default_brain.ensure_default_brain(workspace, issued_at=LATER)
     assert host.created == []
-    assert service._default_brain_state(workspace)["state"] == "present" and host.created == []
+    assert service._brain_state(workspace, observe=False)["state"] == "present" and host.created == []
     assert made.is_default and made.local and made.clone_url is None
     assert _git(default_brain_dir(workspace), "remote").strip() == ""
     assert not _record(workspace).get("remote_url") and not _record(workspace).get("promote_refused")
@@ -677,7 +677,7 @@ def test_a_local_brain_on_a_connected_machine_is_offered_a_remote_under_its_logi
     offered = {"state": "present", "reason": "remote_offered", "git_account": "octo",
                "repo_name": brain_naming.brain_repo_name(workspace)}
     assert brain_remote.remote_state(workspace) == offered
-    assert service._default_brain_state(workspace) == offered
+    assert service._brain_state(workspace, observe=False) == offered
     host.connected = False
     assert brain_remote.remote_state(workspace) == {"state": "present", "reason": "needs_git_account"}
     assert host.created == []

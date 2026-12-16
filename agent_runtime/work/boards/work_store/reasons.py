@@ -86,6 +86,32 @@ class Reason(StrEnum):
     # QUEUE_TASKS_AND_SUBTASKS_2026-11-09 D3): the task's status is the owner's lever over every subtask.
     TASK_NOT_READY = "task_not_ready"
 
+    BOARD_STALE = "board_stale"
+    ROW_ARCHIVED = "row_archived"
+    DROP_NOT_ALLOWED = "drop_not_allowed"
+    BATCH_OWNS_ROW = "batch_owns_row"
+    ACTION_NOT_OFFERED = "action_not_offered"
+    RUN_UNVERIFIED = "run_unverified"
+    RESTART_UNSUPPORTED = "restart_unsupported"
+    SYNC_CHANGED = "sync_changed"
+    BATCH_SCOPE_CHANGED = "batch_scope_changed"
+    BATCH_NOT_QUIESCENT = "batch_not_quiescent"
+    BATCH_CLAIMS_UNRESOLVED = "batch_claims_unresolved"
+    BATCH_HAS_WORK = "batch_has_work"
+    WORKSPACE_NOT_FOUND = "workspace_not_found"
+    REALM_PUBLISH_DENIED = "realm_publish_denied"
+    BOARD_UNAVAILABLE = "board_unavailable"
+    BOARD_LINK_LIMIT = "board_link_limit"
+    BOARD_ALREADY_LINKED = "board_already_linked"
+    BOARD_NOT_LINKED = "board_not_linked"
+    LINKS_CHANGED = "links_changed"
+    LINK_AUTHORITY_UNAVAILABLE = "link_authority_unavailable"
+    TARGET_UNAVAILABLE = "target_unavailable"
+    TARGET_CHANGED = "target_changed"
+    CURSOR_INVALID = "cursor_invalid"
+    COPY_NOT_ALLOWED = "copy_not_allowed"
+    COPY_SOURCE_UNAVAILABLE = "copy_source_unavailable"
+
 
 class WorkRefused(ValueError):
     """A Work request refused with a typed ``reason`` (the wire word) and an optional ``detail``."""

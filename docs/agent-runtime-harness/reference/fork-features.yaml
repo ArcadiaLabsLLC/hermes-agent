@@ -792,6 +792,9 @@ features:
         does: Work on the workspace todo boards, and the batch dispatcher that runs ready rows.
         calls:
           - runtime.work.*
+          - runtime.batch.*
+          - runtime.schedule.*
+          - runtime.operator.conversation.targets
         paths:
           - agent_runtime/work/__init__.py
           - agent_runtime/work/boards/

@@ -155,16 +155,32 @@ def ensure_default_brain(workspace_id: str, *, issued_at: str) -> Board:
     """The workspace's own brain, created when it has none — whatever repo brains its slots bind
     (RT-WORK-WORKSPACE-BRAIN-KEPT). Idempotent: a live binding returns its board."""
 
+    return ensure_with_result(workspace_id, issued_at=issued_at)[0]
+
+
+def ensure_with_result(workspace_id: str, *, issued_at: str) -> tuple[Board, bool]:
+    """Serialize the binding check and skeleton commit across sessions and processes."""
+    from agent_runtime.store import board_lock
+    from agent_runtime.vocabulary import HarnessLockUnavailable
+
+    try:
+        with board_lock("work-default-" + workspace_id):
+            return _ensure(workspace_id, issued_at)
+    except HarnessLockUnavailable as exc:
+        raise WorkRefused(Reason.INDEX_LOCKED) from exc
+
+
+def _ensure(workspace_id: str, issued_at: str) -> tuple[Board, bool]:
     root = default_brain_dir(workspace_id)
     record = read_binding(workspace_id)
     if record is not None:
         _settle_pending(workspace_id, record, issued_at)
     adopted = _adopt_declared_brain(workspace_id, root, issued_at) or _fold_local_brain(workspace_id, issued_at)
     if adopted is not None:
-        return adopted
+        return adopted, False
     record = read_binding(workspace_id)
     if record is not None and (root / ".git").exists():
-        return _default(workspace_id)
+        return _default(workspace_id), False
     machine = this_machine()
     root.mkdir(parents=True, exist_ok=True)
     skeleton(root)
@@ -172,7 +188,7 @@ def ensure_default_brain(workspace_id: str, *, issued_at: str) -> Board:
     _write_binding(workspace_id, {"slot": DEFAULT_BRAIN_SLOT, "path": str(root), "brain_dir": QUEUE_DIR,
                                   "default_branch": "main", "created_at": issued_at, "machine": machine,
                                   "remote_url": None})
-    return _default(workspace_id)
+    return _default(workspace_id), True
 
 
 def _default(workspace_id: str) -> Board:

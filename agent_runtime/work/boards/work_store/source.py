@@ -50,6 +50,9 @@ class WorkSource(Protocol):
              assignee: str | None = None) -> list[Row]:
         """Every row at the tip, filtered by status, slot and assignee token."""
 
+    def verified_rows(self, workspace_id: str) -> list[Row]:
+        """Only rows read from a synchronized writer may prove claim absence for batch recovery."""
+
     def ready(self, workspace_id: str) -> list[Row]:
         """``rows(status=READY)`` minus the rows already ``TAKEN``."""
 

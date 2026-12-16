@@ -1,6 +1,6 @@
-"""The Work writer — one row operation per commit, in hermes's own worktree, pushed fast-forward (plan §5).
+"""The Work writer — one reviewed operation set per commit, in hermes's own worktree, pushed fast-forward (plan §5).
 
-Every write is a :class:`RowOp` found by ID and applied as ONE line edit (``grammar.apply``); no
+Every write is a :class:`RowOp` resolved by ID with any reviewed steps prepared after sync (``grammar.apply``); no
 textual merge, ``rebase``, ``pull`` or ``stash`` ever runs. Steps, in the §5 table's numbering:
 
 0. preconditions — the slot is bound here with a ``.git`` and the board has a brain (whether git is
@@ -24,6 +24,7 @@ A local slot (the default brain) has no remote: steps 2 and 8 become a local tip
 from __future__ import annotations
 
 import os
+import json
 import re
 import subprocess
 from collections.abc import Callable, Mapping
@@ -62,6 +63,9 @@ class RowOp:
     who: str
     request_id: str
     payload: Mapping[str, Any] = field(default_factory=dict)
+    review: Callable[[], list[RowOp]] | None = None
+    intent: str = ""
+    affected: tuple[RowRef, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -75,6 +79,7 @@ class Receipt:
     pushed: bool
     replayed: bool
     kind: str
+    affected: tuple[RowRef, ...] = ()
 
     def wire(self) -> dict[str, Any]:
         return {"kind": self.kind, "ref": {"slot": self.ref.slot, "note": self.ref.note, "id": self.ref.id},
@@ -171,11 +176,13 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
 
     # ── step 4: idempotency ──────────────────────────────────────────────
 
-    def _replayed(self, request_id: str) -> tuple[str, str] | None:
+    def _replayed(self, request_id: str, intent: str = "") -> tuple[str, str] | None:
         pattern = "^request_id: " + request_id.replace(".", "\\.") + "$"
-        out = self._git(["log", "-n", "1", "-E", f"--grep={pattern}", "--format=%H%n%s", self.tip],
+        out = self._git(["log", "-n", "1", "-E", f"--grep={pattern}", "--format=%H%n%s%n%b", self.tip],
                         repo=self.worktree)
         lines = str(out.stdout or "").splitlines() if out.returncode == 0 else []
+        if lines and intent and f"work_intent: {intent}" not in lines[2:]:
+            raise WorkRefused(Reason.CONFLICT)
         return (lines[0], lines[1] if len(lines) > 1 else "") if lines else None
 
     # ── steps 5–6: precondition and the one-line edit ────────────────────
@@ -330,6 +337,10 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         note = PurePosixPath(op.ref.note).name
         subject = f"work: {op.op.value} {op.ref.id} {op.who} (ws {self.board.workspace_id}, {op.ref.slot}/{note})"
         body = f"request_id: {op.request_id}"
+        if op.intent:
+            body += f"\nwork_intent: {op.intent}"
+        if op.intent and op.affected:
+            body += "\nwork_rows: " + json.dumps([ref.items() for ref in op.affected], separators=(",", ":"))
         if op.op in (Op.DELETE, Op.CLOSE) and op.payload.get("result"):
             body += "\nresult: " + " ".join(str(op.payload["result"]).split())
         self._must(["commit", "-q", "-m", subject, "-m", body], Reason.COMMIT_FAILED, repo=self.worktree,
@@ -354,7 +365,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
 
     def _receipt(self, op: RowOp, commit: str | None, *, replays: int, pushed: bool, replayed: bool) -> Receipt:
         receipt = Receipt(op.ref, op.op, op.who, op.request_id, commit, replays, pushed, replayed,
-                          f"work.row_{op.op.value}")
+                          f"work.row_{op.op.value}", op.affected)
         receipts.emit(receipt.kind, **{k: v for k, v in receipt.wire().items() if k != "kind"},
                       workspace_id=self.board.workspace_id)
         return receipt
@@ -362,6 +373,13 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
     def _replay_receipt(self, op: RowOp, hit: tuple[str, str], replays: int) -> Receipt:
         words = hit[1].split()
         ref = replace(op.ref, id=words[2]) if len(words) > 2 and words[0] == "work:" else op.ref
+        if op.intent and op.review:
+            message = self._must(["show", "-s", "--format=%b", hit[0]], Reason.COMMIT_FAILED, repo=self.worktree)
+            encoded = next((line[11:] for line in message.splitlines() if line.startswith("work_rows: ")), "[]")
+            refs = [RowRef.of(item) for item in json.loads(encoded)]
+            if any(item is None or item.slot != op.ref.slot for item in refs):
+                raise WorkRefused(Reason.CONFLICT)
+            op = replace(op, affected=tuple(refs))
         return self._receipt(replace(op, ref=ref), hit[0], replays=replays, pushed=not self.board.local,
                              replayed=True)
 
@@ -428,10 +446,20 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         tips: list[str] = []
         for replays in range(self._budget):
             self.sync()
-            hit = self._replayed(op.request_id)
+            hit = self._replayed(op.request_id, op.intent) if op.intent else self._replayed(op.request_id)
             if hit is not None:
                 return self._replay_receipt(op, hit, replays)
-            changed = self._edit(op)
+            if op.review is not None:
+                # Materialize and verify the entire decision on each synchronized tip, before any edit.
+                operations = op.review()
+                op = replace(op, affected=tuple(dict.fromkeys(step.ref for step in operations)))
+                try:
+                    changed = list(dict.fromkeys(path for step in operations for path in self._edit(step)))
+                except Exception:
+                    self._reset()
+                    raise
+            else:
+                changed = self._edit(op)
             if not changed:
                 return self._receipt(op, None, replays=replays, pushed=False, replayed=False)
             self._refuse_task_defects(changed)

@@ -456,7 +456,11 @@ def _status(d, batch_id):
 
 
 def _verb(d, batch_id, offer: str, lane: str | None = None):
-    calls = {"land": lambda: d.land(WS, batch_id), "approve": lambda: d.approve(WS, batch_id),
+    def release():
+        d.reviewed_action(WS, {"batch_id": batch_id, "request_id": "release", "install_id": "",
+                               "_principal": "", "client_scope": "a" * 64, "review_id": _status(d, batch_id)["review_id"]}, release=True)
+
+    calls = {"release": release, "land": lambda: d.land(WS, batch_id), "approve": lambda: d.approve(WS, batch_id),
              "abort": lambda: d.stop(WS, batch_id), "stop": lambda: d.stop(WS, batch_id, lane)}
     try:
         calls[offer]()
@@ -474,7 +478,9 @@ def test_status_names_what_each_batch_and_lane_offers_at_every_state():
         d, batch_id = _scenario(name)
         wire = _status(d, batch_id)
         got = {offer: None if entry["offered"] else entry["reason"] for offer, entry in wire["offers"].items()}
-        assert got == EXPECTED_BATCH[name], name
+        release = {"started": "batch_not_quiescent", "stopping": "batch_not_quiescent",
+                   "other_machine": "not_owner_machine"}.get(name, "state_transition_invalid")
+        assert got == {**EXPECTED_BATCH[name], "release": release}, name
         assert all(entry["offered"] is (entry["reason"] is None) for entry in wire["offers"].values())
         for lane in (*wire["lanes"], wire["landing"]):
             stop = lane["offers"]["stop"]

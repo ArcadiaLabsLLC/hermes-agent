@@ -1,4 +1,4 @@
-"""``runtime.batch.*`` (dispatcher plan §3, B2): six console methods, deferred off the reader lane,
+"""``runtime.batch.*`` (dispatcher plan §3, B2): seven console methods, deferred off the reader lane,
 scoped like Work, refusals typed."""
 
 from __future__ import annotations
@@ -20,10 +20,10 @@ from agent_runtime.work import WorkScope
 from agent_runtime.work import BATCH_OPERATIONS, Reason, WorkRefused, batch_request
 
 
-def test_six_console_methods_deferred(monkeypatch):
+def test_seven_console_methods_deferred(monkeypatch):
     calls, replies = [], []
     monkeypatch.setattr(batch_rpc, "batch_request", lambda operation, params, caller, dispatcher: calls.append(operation) or {"v": 1})
-    assert BATCH_OPERATIONS == ("plan", "start", "status", "stop", "land", "approve")
+    assert BATCH_OPERATIONS == ("plan", "start", "status", "stop", "land", "approve", "release")
     for operation in BATCH_OPERATIONS:
         name = "runtime.batch." + operation
         request = {"jsonrpc": "2.0", "id": operation, "method": name, "params": {}}
@@ -220,8 +220,72 @@ def test_status_over_the_serve_names_what_each_batch_and_lane_offers(scope):
     assert wire["offers"] == {
         "land": {"offered": False, "reason": "state_transition_invalid", "detail": "STARTED --land-->"},
         "approve": {"offered": False, "reason": "state_transition_invalid", "detail": "STARTED --approve-->"},
+        "release": {"offered": False, "reason": "batch_not_quiescent", "detail": None},
         "abort": {"offered": True, "reason": None, "detail": None}}
     assert wire["lanes"][0]["offers"] == {"stop": {"offered": True, "reason": None, "detail": None}}
     assert wire["landing"]["offers"]["stop"]["offered"] is True
     refused = call("land", batch_id=batch.id)["error"]["data"]
     assert refused == {"reason": wire["offers"]["land"]["reason"], "detail": wire["offers"]["land"]["detail"]}
+
+
+@pytest.mark.parametrize("durable", [False, True])
+def test_release_requires_reviewed_inactive_unclaimed_lanes(scope, durable):
+    """Removing either the live attempt or claim veto must enable an unsafe release and fail."""
+    from dataclasses import replace
+    from agent_runtime.work import LaneState, Member, RunStatus
+    from batch_support import dispatcher, qrow
+    from contract_fakes import FakeSource
+
+    from agent_runtime.work import BrainManifestStore
+
+    row = qrow("RT-A", assignee="inst-a")
+    source = FakeSource([row])
+    manifests = BrainManifestStore() if durable else None
+    d = dispatcher(source, roster=[Member("inst-a", "alice", "engineer")], manifests=manifests)
+    batch = d.start(scope.ws, d.plan(scope.ws).id)
+    lane = batch.lanes[0]
+
+    def call(operation="status", **kw):
+        params = {**scope.params, "client_scope": "a" * 64, "batch_id": batch.id, **kw}
+        return batch_request(operation, params, STDIO_OWNER, dispatcher=d)
+
+    def status():
+        return call()["batches"][0]
+
+    old = status()
+    assert old["offers"]["abort"]["offered"]
+    line = d._lane_line(lane.id, LaneState.STOPPED, {})
+    d.manifests.append(scope.ws, batch.id, [line], "stranded")
+    assert status()["offers"]["release"]["reason"] == "batch_not_quiescent"
+    d.executor.statuses[lane.run_id] = RunStatus.STOPPED
+    assert status()["offers"]["release"]["reason"] == "batch_claims_unresolved"
+    source.by_ref[row.ref] = replace(row, taken=None)
+    with pytest.raises(WorkRefused) as stale:
+        call("release", request_id="old", review_id=old["review_id"])
+    assert stale.value.reason == Reason.BATCH_SCOPE_CHANGED
+    ready = status()
+    assert ready["offers"]["release"]["offered"] and not ready["offers"]["abort"]["offered"]
+    for _ in range(2):
+        actual = call("release", request_id="new", review_id=ready["review_id"])["batch"]
+        assert actual["disposition"] == "released" and not actual["offers"]["release"]["offered"]
+    assert source.by_ref[row.ref] == row
+    if durable:
+        assert BrainManifestStore().texts(scope.ws)[batch.id].count('"released"') == 1
+    else:
+        assert sum(":release:" in key for key in d.manifests.request_ids) == 1
+
+
+def test_recovery_never_accepts_a_refused_boards_checkout(scope, tmp_path):
+    """Removing the writer membership check reads a stale unclaimed checkout."""
+    from agent_runtime.work import Board, BoardSource, Synced
+    from batch_support import qrow
+
+    directory = tmp_path / "Brain"
+    directory.mkdir()
+    (directory / "queue.md").write_text("---\ntype: queue\n---\n" + qrow("RT-A").raw + "\n", encoding="utf8")
+    board = Board(scope.ws, "slot", tmp_path, "Brain", "main", None, True, True, False)
+    view = Synced([board], {}, False, {"slot": WorkRefused(Reason.FETCH_FAILED)})
+    source = BoardSource(scope.ws, sync=lambda *a, **kw: view)
+    assert not source.verified_rows(scope.ws)
+    view.writers["slot"] = SimpleNamespace(stale=False)
+    assert [r.ref.id for r in source.verified_rows(scope.ws)] == ["RT-A"]

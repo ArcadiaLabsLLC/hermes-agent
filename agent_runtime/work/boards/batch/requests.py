@@ -1,6 +1,6 @@
 """One console batch request: authorized, scoped to the workspace its ``owner`` names, run on the serve's dispatcher.
 
-The work half of ``runtime.batch.plan | start | status | stop | land | approve`` (``serve_rpc/batch.py`` is the
+The work half of ``runtime.batch.plan | start | status | stop | land | approve | release`` (``serve_rpc/batch.py`` is the
 method: it calls :func:`batch_request` and shapes a refusal). The params each operation reads beyond the scope
 (``install_id`` plus the opaque ``owner``) are read here; a bad one refuses ``Reason.INVALID``.
 """
@@ -12,6 +12,7 @@ from typing import Any
 
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.work.boards.model import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "lanes"
@@ -66,10 +67,12 @@ def _optional(params: Mapping[str, Any], key: str) -> str | None:
 _OPS: dict[str, Callable[[Any, str, Mapping[str, Any]], dict[str, Any]]] = {
     "plan": lambda d, ws, p: {"plan": d.plan(ws, **_rows(p)).wire()},
     "start": lambda d, ws, p: {"batch": d.start(ws, _batch_id(p), personas=_personas(p), **_rows(p)).wire()},
-    "status": lambda d, ws, p: d.status(ws, _optional(p, "batch_id")),
-    "stop": lambda d, ws, p: {"batch": d.stop(ws, _batch_id(p), _optional(p, "lane")).wire()},
+    "status": lambda d, ws, p: d.status(ws, _optional(p, "batch_id"), principal=p["_principal"], install=p["install_id"]),
+    "stop": lambda d, ws, p: d.reviewed_action(ws, p, release=False) if "review_id" in p else
+        {"batch": d.stop(ws, _batch_id(p), _optional(p, "lane")).wire()},
     "land": lambda d, ws, p: {"batch": d.land(ws, _batch_id(p), persona=_optional(p, "persona")).wire()},
     "approve": lambda d, ws, p: {"batch": d.approve(ws, _batch_id(p)).wire()},
+    "release": lambda d, ws, p: d.reviewed_action(ws, p, release=True),
 }
 BATCH_OPERATIONS = tuple(_OPS)
 
@@ -100,5 +103,6 @@ def batch_request(operation: str, params: Mapping[str, Any], caller: Any, *, dis
         raise WorkRefused(Reason.OWNER_CHANGED)
     if dispatcher is None:
         raise WorkRefused(Reason.DOOR_UNBOUND, "no serve session holds a batch dispatcher")
-    body = _OPS[operation](dispatcher, scope.workspace_id, params)
+    principal = fingerprint([owner, caller.kind, caller.device_id, caller.computer_id, params.get("client_scope")])
+    body = _OPS[operation](dispatcher, scope.workspace_id, {**params, "_principal": principal})
     return {"version": BATCH_VERSION, "install_id": install, "owner": scope.owner, **body}

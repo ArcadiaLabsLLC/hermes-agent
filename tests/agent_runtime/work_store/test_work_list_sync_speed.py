@@ -15,6 +15,7 @@ import threading
 import time
 from pathlib import Path
 from types import SimpleNamespace
+from agent_runtime.work import WorkScope
 
 import pytest
 
@@ -64,12 +65,12 @@ def _repo(tmp_path: Path, name: str) -> SimpleNamespace:
     return SimpleNamespace(origin=origin, clone=clone, url=f"https://example.com/{name}.git")
 
 
-def _bound(workspace: str, **repos: SimpleNamespace) -> SimpleNamespace:
+def _bound(workspace: str, **repos: SimpleNamespace) -> WorkScope:
     declare(workspace, [{"name": name, "repo": {"clone_url": repo.url, "default_branch": "main"}}
                         for name, repo in repos.items()], issued_at=T0, machine="m")
     for name, repo in repos.items():
         bind(workspace, name, str(repo.clone), issued_at=T0)
-    return SimpleNamespace(workspace_id=workspace)
+    return WorkScope("install", workspace)
 
 
 def _git_calls(monkeypatch) -> list[list[str]]:
@@ -164,6 +165,10 @@ def test_a_list_at_an_unmoved_tip_asks_git_no_log_and_no_prune(tmp_path, workspa
     first = work_listing.list_work(scope, {})
     calls = _git_calls(monkeypatch)
     again = work_listing.list_work(scope, {})
+    # Read time is the one volatile field even when the checked contents are identical.
+    for read in (first, again):
+        for board in read["boards"]:
+            assert board["sync"].pop("checked_at") == read["read_at"]
     assert again["boards"] == first["boards"]
     assert [args for args in calls if args[0] in ("log", "diff-tree", "rev-list")] == []
     assert [args for args in calls if args[:2] == ["worktree", "prune"]] == []

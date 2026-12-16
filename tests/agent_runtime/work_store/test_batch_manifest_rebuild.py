@@ -122,8 +122,9 @@ def test_the_manifest_lives_in_the_default_brain_through_the_writer():
     surface.write_text("{}", encoding="utf-8")
     ensure_install_identity(paths.store_root())
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
-    assert caps["default_brain"][ws]["state"] == "created"
+    assert caps["default_brain"][ws]["state"] == "missing"
     owner = next(row["owner"] for row in caps["owners"] if row["workspace_id"] == ws)
+    service.work_request("create_brain", {"install_id": caps["install_id"], "owner": owner, "request_id": "setup"}, STDIO_OWNER)
     alice = mint_free_floating("alice")
     for i, title in enumerate(("Review", "Ship")):
         service.work_request("start", {"install_id": caps["install_id"], "owner": owner, "request_id": f"r{i}",

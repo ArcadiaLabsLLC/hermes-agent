@@ -244,6 +244,8 @@ class Batch:
     landing_sha: str = ""
     #: The current landing attempt's code-run gate, one receipt per slot (``gate.GateRunner``).
     gate_receipts: tuple[GateReceipt, ...] = ()
+    disposition: str | None = None
+    release_key: str = ""
 
     def lane(self, lane_id: str) -> LaneRecord:
         found = next((lane for lane in (*self.lanes, self.landing) if lane.id == lane_id), None)

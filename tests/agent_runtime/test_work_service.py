@@ -1,7 +1,7 @@
 """runtime.work.* over a workspace's todo board: owners are workspaces, tasks are brain queue rows,
 every write is one git commit through the Work writer (plan ``work-on-markdown-2026-10-18.md`` §6.2).
 
-The workspace here binds no repo, so ``capabilities`` gives it the local default brain and every
+The workspace here binds no repo, so an explicit ensure gives it the local default brain and every
 write lands there (steps 2 and 8 of §5 are the local tip and the compare-and-swap).
 """
 from types import SimpleNamespace
@@ -32,7 +32,8 @@ def work():
     ensure_install_identity(paths.store_root())
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
     owner = next(row for row in caps["owners"] if row["workspace_id"] == ws)
-    scope = {"install_id": caps["install_id"], "owner": owner["owner"], "client_scope": "account"}
+    scope = {"install_id": caps["install_id"], "owner": owner["owner"], "client_scope": "a" * 64}
+    service.work_request("create_brain", {**scope, "request_id": "setup"}, STDIO_OWNER)
     return SimpleNamespace(ws=ws, caps=caps, scope=scope)
 
 
@@ -49,16 +50,16 @@ def start(work, request_id="request-1", **overrides):
     return call(work, "start", **{"request_id": request_id, "title": "Review", "body": "Review the change.", **overrides})
 
 
-def test_capabilities_lists_one_owner_per_workspace_and_creates_the_default_brain(work):
+def test_capabilities_lists_one_owner_per_workspace_before_explicit_setup(work):
     caps = work.caps
     assert caps["version"] == 2 and caps["chat_scopes"] is True
     owner = next(row for row in caps["owners"] if row["workspace_id"] == work.ws)
     assert owner == {"owner": WorkScope(caps["install_id"], work.ws).owner, "workspace_id": work.ws,
                      "kind": "workspace", "label": "Desk",
                      "operations": ["inspect", "start", "edit", "assign", "claim", "release", "set_status", "move", "answer", "pull",
-                                    "done", "close", "create_brain", "lend_skills"]}
+                                    "done", "close", "create_brain", "lend_skills", "board_links", "link_board", "unlink_board", "copy_spec"]}
     assert len({row["owner"] for row in caps["owners"]}) == len(caps["owners"])
-    assert caps["default_brain"][work.ws] == {"state": "created", "reason": "needs_git_account"}
+    assert caps["default_brain"][work.ws] == {"state": "missing"}
     assert (default_brain_dir(work.ws) / ".git").is_dir()
     again = service.work_request("capabilities", {}, STDIO_OWNER)
     assert again["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
@@ -107,6 +108,10 @@ def test_move_drops_a_card_on_a_status_column(work):
     with pytest.raises(WorkRefused) as stale:
         call(work, "move", request_id="m2", to="READY", revision=task["revision"], **where)
     assert stale.value.reason is Reason.ROW_CHANGED and stale.value.data["task"]["status"] == "BLOCKED"
+    with pytest.raises(WorkRefused) as blocked_claim:
+        call(work, "claim", request_id="blocked", who=f"persona:{alice.id}", **where)
+    assert blocked_claim.value.reason is Reason.TASK_NOT_READY
+    call(work, "move", request_id="ready", to="READY", **where)
     call(work, "claim", request_id="c1", who=f"persona:{alice.id}", **where)
     moved = call(work, "move", request_id="m3", to="DEFERRED", **where)["task"]
     assert moved["status"] == "DEFERRED" and moved["taken"] is None
@@ -233,7 +238,7 @@ def test_start_from_a_conversation_assigns_and_never_claims(work, monkeypatch):
     default -> the row has no assignee, red."""
     from agent_runtime.chats import operator_conversation
 
-    alice, bob = mint_free_floating("alice"), mint_free_floating("bob")
+    alice, bob = mint_placed_instance("alice", placement="agent_1", workspace_id=work.ws), mint_placed_instance("bob", placement="agent_2", workspace_id=work.ws)
     monkeypatch.setattr(operator_conversation, "validate_operator_conversation", lambda reference: reference)
     reference = {"kind": "operator", "workspace_id": work.ws, "persona_id": "alice",
                  "persona_instance_id": alice.id, "session_id": "s1"}
@@ -263,7 +268,7 @@ def test_start_from_a_conversation_for_nobody_writes_no_assignee(work, monkeypat
     or here`` again (null falls back to the chat's agent) -> the null start is assigned to alice, red."""
     from agent_runtime.chats import operator_conversation
 
-    alice = mint_free_floating("alice")
+    alice = mint_placed_instance("alice", placement="agent_1", workspace_id=work.ws)
     monkeypatch.setattr(operator_conversation, "validate_operator_conversation", lambda reference: reference)
     reference = {"kind": "operator", "workspace_id": work.ws, "persona_id": "alice",
                  "persona_instance_id": alice.id, "session_id": "s1"}
@@ -401,7 +406,9 @@ def test_lend_skills_unions_and_revoke_differences_through_the_writer(work, monk
 
 def _personal(work):
     owner = next(row for row in work.caps["owners"] if row["kind"] == "personal")
-    return SimpleNamespace(scope={**work.scope, "owner": owner["owner"]}, owner=owner)
+    scope = {**work.scope, "owner": owner["owner"]}
+    service.work_request("create_brain", {**scope, "request_id": "personal-setup"}, STDIO_OWNER)
+    return SimpleNamespace(scope=scope, owner=owner)
 
 
 def test_the_personal_board_is_one_more_owner_with_its_own_machine_local_brain(work):
@@ -412,7 +419,7 @@ def test_the_personal_board_is_one_more_owner_with_its_own_machine_local_brain(w
     personal = _personal(work)
     assert personal.owner["workspace_id"] == "personal" and personal.owner["label"] == "Personal"
     assert personal.owner["owner"] not in {row["owner"] for row in caps["owners"] if row["kind"] == "workspace"}
-    assert caps["personal_board"] == {"state": "created", "reason": "needs_git_account"}
+    assert caps["personal_board"] == {"state": "missing"}
     assert (default_brain_dir("personal") / ".git").is_dir()
     assert service.work_request("capabilities", {}, STDIO_OWNER)["personal_board"] == {
         "state": "present", "reason": "needs_git_account"}

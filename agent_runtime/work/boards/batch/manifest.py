@@ -180,13 +180,20 @@ class _Fold:
         self.landing: LaneRecord | None = None
         self.attempt = 0
         self.gate = ""
+        self.disposition = None
+        self.release_key = ""
         self.sha = ""
         self.receipts: tuple[GateReceipt, ...] = ()
 
     def batch_line(self, entry: Entry) -> None:
+        if self.state in (BatchState.ABORTED, BatchState.LANDED):
+            return
         if entry.word not in BatchState._value2member_map_:
             return
         self.state = BatchState(entry.word)
+        if self.state is BatchState.ABORTED:
+            self.disposition = entry.data.get("disposition", "aborted")
+            self.release_key = entry.data.get("release_key", "")
         if self.state is BatchState.STARTED and self.plan is None and isinstance(entry.data.get("plan"), dict):
             self.plan = Plan.from_wire(entry.data["plan"])
             self.lanes = {lane.id: LaneRecord(lane, persona=lane.persona) for lane in self.plan.lanes}
@@ -212,6 +219,8 @@ class _Fold:
             fields = dict(_LANE_KEYS[key](value) for key, value in entry.data.items() if key in _LANE_KEYS)
             times = (*((state, at) for state, at in record.times if state != entry.word), (entry.word, entry.at))
             record = replace(record, state=LaneState(entry.word), times=times, **fields)
+            if record.state is LaneState.STOPPED:
+                record = replace(record, stop_requested=False)
         if self.landing is not None and record.id == self.landing.id:
             self.landing = record
         else:
@@ -222,7 +231,7 @@ class _Fold:
             return None
         return Batch(self.plan.id, self.plan.workspace_id, self.front.get("owner_machine", ""), self.state,
                      tuple(self.lanes[lane.id] for lane in self.plan.lanes), self.landing, self.plan.budget,
-                     self.attempt, self.gate, self.sha, self.receipts)
+                     self.attempt, self.gate, self.sha, self.receipts, self.disposition, self.release_key)
 
 
 def fold(text: str) -> Batch | None:
@@ -285,7 +294,7 @@ class ManifestStore(Protocol):
         """The text of ``batches/settings.md``, or None."""
 
     def append(self, workspace_id: str, batch_id: str, lines: Sequence[str], request_id: str, *,
-               files: Mapping[str, str] | None = None) -> None:
+               files: Mapping[str, str] | None = None, verify: Callable[[], None] | None = None) -> None:
         """Append ``lines`` to the manifest (and write ``files``, brain-root relative) in ONE commit."""
 
 
@@ -356,15 +365,35 @@ class BrainManifestStore:
         return None
 
     def append(self, workspace_id: str, batch_id: str, lines: Sequence[str], request_id: str, *,
-               files: Mapping[str, str] | None = None) -> None:
+               files: Mapping[str, str] | None = None, verify: Callable[[], None] | None = None) -> None:
         from agent_runtime.work.boards.work_store.default_brain import ensure_default_brain
         from agent_runtime.work.boards.work_store.writer import RowOp
 
         existing = self._locations(workspace_id, False).get(batch_id)
+        if verify is not None and existing is None:
+            raise WorkRefused(Reason.BATCH_MISSING)
         board = existing[1] if existing else ensure_default_brain(
             workspace_id, issued_at=self._now().isoformat(timespec="seconds"))
         writer = self._writer(board)
         relative = manifest_path(batch_id)
         payload = {"appends": {relative: "".join(line + "\n" for line in lines)}, "files": dict(files or {})}
         ref = RowRef(board.slot, f"{_brain_root(board.brain_dir)}/{relative}", batch_id)
-        writer.apply(RowOp(ref, Op.APPEND, DISPATCHER, request_id, payload))
+        op = RowOp(ref, Op.APPEND, DISPATCHER, request_id, payload)
+        terminal = any(e.subject == BATCH_SUBJECT and e.word in (BatchState.ABORTED, BatchState.LANDED)
+                       for e in parse("\n".join(lines)))
+        if verify is not None or terminal:
+            def check():
+                path = writer.worktree / ref.note
+                current = path.read_bytes().decode("utf-8") if path.is_file() else None
+                if not existing or current != existing[0]:
+                    raise WorkRefused(Reason.BATCH_SCOPE_CHANGED)
+                before = fold(current)
+                if before is None or before.state in (BatchState.ABORTED, BatchState.LANDED):
+                    raise WorkRefused(Reason.BATCH_SCOPE_CHANGED)
+                if verify is not None:
+                    verify()
+                return [op]
+
+            writer.apply(replace(op, review=check))
+        else:
+            writer.apply(op)

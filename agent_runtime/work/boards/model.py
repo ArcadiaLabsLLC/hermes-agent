@@ -24,13 +24,43 @@ __all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPER
 _SCOPED = ("client_scope", "conversation", "install_id", "owner")
 READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.work.capabilities": ("observe",),
-    "runtime.work.inspect": tuple(sorted((*_SCOPED, "kind", "observe", "slot", "stale_ok", "task_id"))),
-    "runtime.work.list": tuple(sorted((*_SCOPED, "assignee", "group", "kind", "observe", "slot", "stale_ok", "status",
+    "runtime.work.inspect": tuple(sorted((*_SCOPED, "board_kind", "history_month", "kind", "observe", "slot", "stale_ok", "task_id"))),
+    "runtime.work.list": tuple(sorted((*_SCOPED, "board_kind", "history_month", "assignee", "group", "kind", "observe", "slot", "stale_ok", "status",
                                        "view"))),
 }
 
 #: What an owner advertises on the wire (``capabilities`` / ``context`` are not owner operations).
-OPERATIONS = ("inspect", "start", "edit", "assign", "claim", "release", "set_status", "move", "answer", "pull", "done", "close", "create_brain", "lend_skills")
+OPERATIONS = ("inspect", "start", "edit", "assign", "claim", "release", "set_status", "move", "answer", "pull", "done", "close", "create_brain", "lend_skills",
+              "board_links", "link_board", "unlink_board", "copy_spec")
+WORK_METHODS = ("capabilities", "context", "list", *OPERATIONS)
+_LINKS = ("client_scope", "credential", "install_id", "owner", "workspace_id")
+_CHANGE = tuple(sorted((*_LINKS, "board", "request_id", "revision")))
+READ_METHOD_PARAMS.update({
+    "runtime.work.board_links": _LINKS,
+    "runtime.work.create_brain": ("client_scope", "install_id", "kind", "owner", "promote", "request_id", "slot"),
+    "runtime.work.pull": ("client_scope", "install_id", "kind", "owner", "request_id", "slot", "sync_guard"),
+    "runtime.work.link_board": _CHANGE,
+    "runtime.work.unlink_board": _CHANGE,
+    "runtime.work.copy_spec": ("board_kind", "client_scope", "install_id", "owner"),
+    "runtime.operator.conversation.targets": tuple(sorted((*_SCOPED, "slot", "limit", "cursor"))),
+    "runtime.work.start": tuple(sorted((*_SCOPED, "assignee", "body", "group", "kind", "note", "request_id",
+                                        "slot", "target_id", "title"))),
+})
+_ROW = (*_SCOPED, "board_kind", "guard", "kind", "note", "request_id", "slot", "task_id")
+_ROW_INPUTS = {
+    "claim": ("goal_mode", "who"), "release": ("status", "who"), "edit": ("title", "body", "expected_raw", "who"),
+    "assign": ("assignee", "expected_raw", "who"), "answer": ("answer", "line", "who"),
+    "move": ("drop_id", "line", "persona_instance_id", "question", "reason", "revision", "to", "who"),
+    "set_status": ("status", "expected_raw", "who"), "done": ("result", "expected_raw", "who"),
+    "close": ("intent", "line", "result", "words", "who"), "lend_skills": ("mode", "skills", "who"),
+}
+READ_METHOD_PARAMS.update({f"runtime.work.{op}": tuple(sorted((*_ROW, *keys))) for op, keys in _ROW_INPUTS.items()})
+_BATCH = ("batch_id", "client_scope", "install_id", "owner")
+BATCH_METHOD_PARAMS = {
+    "runtime.batch.status": _BATCH,
+    "runtime.batch.stop": tuple(sorted((*_BATCH, "lane", "request_id", "review_id"))),
+    "runtime.batch.release": (*_BATCH, "request_id", "review_id"),
+}
 
 
 KIND_WORKSPACE = "workspace"
@@ -68,3 +98,7 @@ class WorkScope:
     def wire(self, label):
         return {"owner": self.owner, "workspace_id": self.workspace_id, "kind": self.kind, "label": label,
                 "operations": list(OPERATIONS)}
+
+
+def binding(board):
+    return fingerprint([str(board.checkout), board.clone_url, board.default_branch, board.brain_dir, board.is_default])

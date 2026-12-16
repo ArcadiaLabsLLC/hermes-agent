@@ -2503,3 +2503,17 @@ sorts:
     kind: good
     why: "One agent's prompt-observability section and the skills-catalog fill, built per call; moved out of snapshot/details.py (lane w1127m-hmdoors-serve)."
     by: lane w1127m-hmdoors-serve
+  - paths:
+      - agent_runtime/work/boards/batch/review.py
+      - agent_runtime/work/boards/copy_spec.py
+      - agent_runtime/work/boards/links.py
+      - agent_runtime/work/boards/row_facts.py
+      - agent_runtime/work/boards/row_mutations.py
+      - agent_runtime/work/boards/row_policy.py
+      - agent_runtime/work/boards/run_targets.py
+      - agent_runtime/work/boards/sync_evidence.py
+      - agent_runtime/work/boards/targets.py
+      - agent_runtime/work/boards/work_store/links.py
+    kind: good
+    why: "Work reads and admitted mutations share one policy, with separate stores for durable links and batch review."
+    by: w1216b-work
