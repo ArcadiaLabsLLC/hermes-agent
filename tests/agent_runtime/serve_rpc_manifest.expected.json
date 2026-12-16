@@ -43,6 +43,7 @@
     "runtime.agent.delete",
     "runtime.agent.directory",
     "runtime.agent.duplicate",
+    "runtime.agent.edit.preview",
     "runtime.agent.files.grep",
     "runtime.agent.files.read",
     "runtime.agent.files.tree",
@@ -359,6 +360,7 @@
     "runtime.persona.set_skills",
     "runtime.persona.toolset.approve",
     "runtime.persona.toolset.list",
+    "runtime.persona.update_profile",
     "runtime.pets.gallery",
     "runtime.pets.install",
     "runtime.pets.sprite",
@@ -519,7 +521,32 @@
       "folder",
       "correlation_id",
       "client_scope",
-      "source_instance_id"
+      "source_instance_id",
+      "request_id",
+      "install_id"
+    ],
+    "runtime.agent.delete": [
+      "persona_id",
+      "correlation_id",
+      "client_scope",
+      "review"
+    ],
+    "runtime.agent.directory": [
+      "client_scope"
+    ],
+    "runtime.agent.duplicate": [
+      "persona_id",
+      "name",
+      "instance_id",
+      "client_scope",
+      "review"
+    ],
+    "runtime.agent.edit.preview": [
+      "subject",
+      "client_scope",
+      "intent",
+      "expected_profile_revision",
+      "copy"
     ],
     "runtime.agent.files.grep": [
       "client_scope",
@@ -566,7 +593,8 @@
       "realm_id",
       "folder",
       "correlation_id",
-      "client_scope"
+      "client_scope",
+      "review"
     ],
     "runtime.batch.release": [
       "batch_id",
@@ -658,14 +686,41 @@
       "turn_request_id"
     ],
     "runtime.character.appearance.set": [
-      "asset_reference",
-      "expected_revision",
-      "id",
       "kind",
-      "mode",
-      "operation_id",
+      "id",
       "persona_id",
-      "portrait"
+      "expected_revision",
+      "operation_id",
+      "mode",
+      "asset_reference",
+      "portrait",
+      "client_scope",
+      "review"
+    ],
+    "runtime.character.assignment.get": [
+      "kind",
+      "id",
+      "persona_id"
+    ],
+    "runtime.character.assignment.restore_previous": [
+      "kind",
+      "id",
+      "persona_id",
+      "expected_revision",
+      "operation_id",
+      "client_scope",
+      "review"
+    ],
+    "runtime.character.assignment.set": [
+      "kind",
+      "id",
+      "persona_id",
+      "expected_revision",
+      "operation_id",
+      "mode",
+      "asset_reference",
+      "client_scope",
+      "review"
     ],
     "runtime.character.portrait": [
       "id",
@@ -916,11 +971,12 @@
       "request_id"
     ],
     "runtime.media.context_file.write": [
-      "client_scope",
       "correlation_id",
       "handle",
       "resource_id",
-      "text"
+      "text",
+      "client_scope",
+      "review"
     ],
     "runtime.media.get": [
       "client_scope",
@@ -1161,7 +1217,8 @@
       "session_id"
     ],
     "runtime.persona.get": [
-      "persona_id"
+      "persona_id",
+      "client_scope"
     ],
     "runtime.persona.instance.create": [
       "client_message_id",
@@ -1171,6 +1228,10 @@
       "requested_by",
       "session_id",
       "title"
+    ],
+    "runtime.persona.instance.detail": [
+      "instance_id",
+      "client_scope"
     ],
     "runtime.persona.instance.list": [
       "workspace_id",
@@ -1196,7 +1257,10 @@
       "issued_at"
     ],
     "runtime.persona.instance.resolve": [
-      "persona_instance_ids"
+      "persona_instance_ids",
+      "install_id",
+      "client_scope",
+      "targets"
     ],
     "runtime.persona.instance.steering": [
       "workspace_id"
@@ -1204,6 +1268,35 @@
     "runtime.persona.instance.subscribe": [
       "workspace_id",
       "client_scope"
+    ],
+    "runtime.persona.instance.update_profile": [
+      "persona_instance_id",
+      "display_name",
+      "current_chat_goal",
+      "goal_id",
+      "skills",
+      "clear_skills",
+      "inherit_skills",
+      "client_scope",
+      "review"
+    ],
+    "runtime.persona.list": [
+      "client_scope"
+    ],
+    "runtime.persona.set_context": [
+      "persona_id",
+      "core_context_files",
+      "profile_memory",
+      "client_scope",
+      "review"
+    ],
+    "runtime.persona.set_skills": [
+      "persona_id",
+      "skills",
+      "clear_skills",
+      "issued_at",
+      "client_scope",
+      "review"
     ],
     "runtime.persona.toolset.approve": [
       "mode",
@@ -1213,6 +1306,13 @@
     ],
     "runtime.persona.toolset.list": [
       "persona_id"
+    ],
+    "runtime.persona.update_profile": [
+      "persona_id",
+      "display_name",
+      "instructions",
+      "client_scope",
+      "review"
     ],
     "runtime.pets.gallery": [
       "limit",
@@ -1237,7 +1337,9 @@
     "runtime.profiles.avatar.set": [
       "data_base64",
       "expected_handle",
-      "profile"
+      "profile",
+      "client_scope",
+      "review"
     ],
     "runtime.prompt_observability.revision": [
       "instance_id",
@@ -1633,7 +1735,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 12,
+  "revision": 13,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",
@@ -1650,6 +1752,7 @@
     "runtime.agent.delete": "console",
     "runtime.agent.directory": "console",
     "runtime.agent.duplicate": "console",
+    "runtime.agent.edit.preview": "console",
     "runtime.agent.files.grep": "console",
     "runtime.agent.files.read": "console",
     "runtime.agent.files.tree": "console",
@@ -1966,6 +2069,7 @@
     "runtime.persona.set_skills": "console",
     "runtime.persona.toolset.approve": "console",
     "runtime.persona.toolset.list": "console",
+    "runtime.persona.update_profile": "console",
     "runtime.pets.gallery": "read",
     "runtime.pets.install": "console",
     "runtime.pets.sprite": "read",

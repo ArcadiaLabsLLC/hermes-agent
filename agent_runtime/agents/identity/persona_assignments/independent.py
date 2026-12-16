@@ -177,15 +177,19 @@ def _stage_profile(home: Path, source_home: Path, source: AgentPersona | None, o
 
 def _provision(
     source_id: str, persona_id: str, profile: str, display_name: str,
-    source_instance: PersonaInstance | None,
+    source_instance: PersonaInstance | None, *, reservation_owner: str | None = None,
 ) -> None:
     home = get_profile_dir(profile)
     owner = source_id if source_instance is None else f"{source_id}\n{source_instance.id}"
+    if reservation_owner:
+        owner += f"\n{reservation_owner}"
     store = AgentStore()
     try:
         existing = store.get(persona_id)
     except NotFound:
         existing = None
+    if existing is not None and reservation_owner and (not home.is_dir() or existing.display_name != display_name):
+        raise ValueError("The reserved identity changed.")
     if existing is not None and existing.hermes_profile != profile:
         raise ValueError("The destination persona already has a different profile.")
     source, source_home = _profile_source(source_id)
@@ -223,11 +227,14 @@ def _provision(
     ))
 
 
-def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, profile: str) -> None:
+def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, profile: str, *,
+                              reservation_owner: str | None = None) -> None:
     home = get_profile_dir(profile)
     marker = home / _OWNER_FILE
     if home.is_symlink() or marker.is_symlink() or not marker.is_file():
-        return
+        raise ValueError("The agent profile has no verifiable owner.")
+    if reservation_owner and not marker.read_text(encoding="utf-8").endswith(f"\n{reservation_owner}"):
+        raise ValueError("The agent profile is no longer owned by this creation.")
     with agent_record_write_lock("persona", persona_id):
         scan = store.scan_all()
         if scan.unreadable or any(
@@ -257,18 +264,23 @@ def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, prof
 
 
 def archive_failed_placement_identity(
-    store: PersonaInstanceStore, instance: PersonaInstance, placement_id: str,
+    store: PersonaInstanceStore, instance: PersonaInstance, placement_id: str, *, reservation_owner: str,
 ) -> None:
     digest = hashlib.sha256(f"placement:{placement_id}".encode()).hexdigest()[:24]
     persona_id, profile = f"agent_{digest}", f"agent-{digest}"
     if (instance.persona_id, instance.profile_id) == (persona_id, profile):
         with agent_create_lock(f"identity-{digest}"):
-            _archive_unbound_identity(store, persona_id, profile)
+            _archive_unbound_identity(store, persona_id, profile, reservation_owner=reservation_owner)
 
 
 def _create_digest(placement_id: str | None, workspace_id: str | None, creation_key: str | None) -> str:
     anchor = f"placement:{placement_id}" if placement_id else f"create:{workspace_id}:{creation_key or uuid.uuid4().hex}"
     return hashlib.sha256(anchor.encode()).hexdigest()[:24]
+
+
+def planned_identity(placement: str, key: str) -> tuple[str, str]:
+    digest = _create_digest(placement or None, None, key)
+    return f"agent_{digest}", f"agent-{digest}"
 
 
 def _source_instance(store: PersonaInstanceStore, source_persona_id: str, source_instance_id: str | None):
@@ -289,6 +301,7 @@ def create_agent_template(
     creation_key: str,
     source_instance_id: str | None = None,
     refuse_taken_name: bool = False,
+    reservation_owner: str | None = None,
 ) -> AgentPersona:
     """A NEW agent made with no workspace: its persona and profile only, a template.
 
@@ -319,7 +332,7 @@ def create_agent_template(
 
             if name_is_taken(display_name):
                 raise AgentCreateNameTaken(display_name)
-        _provision(source_persona_id, persona_id, profile, display_name, source_instance)
+        _provision(source_persona_id, persona_id, profile, display_name, source_instance, reservation_owner=reservation_owner)
         return AgentStore().get(persona_id)
 
 
@@ -336,6 +349,8 @@ def create_independent_agent(
     client_scope: str | None = None,
     correlation_id: str | None = None,
     refuse_taken_name: bool = False,
+    reservation_owner: str | None = None,
+    session_id: str | None = None,
 ) -> PersonaInstance:
     """One identity per placement or explicit create intent, including retries.
 
@@ -369,15 +384,12 @@ def create_independent_agent(
             existing = store.get(persona_instance_id_for_placement(placement))
         except (NotFound, FileNotFoundError):
             existing = None
-        if existing is not None and existing.persona_id == source_persona_id:
-            # A legacy placement retry keeps the identity it already owns.
-            return existing
-        if existing is not None and existing.persona_id != persona_id:
+        if existing is not None and (reservation_owner or existing.persona_id != persona_id):
             raise ValueError("The placement already belongs to a different agent.")
         if existing is not None:
             _provision(source_persona_id, persona_id, profile, display_name, source_instance)
             return existing
-        if refuse_taken_name:
+        if refuse_taken_name and not (reservation_owner and agent_path(persona_id).exists()):
             from agent_runtime.agents.create.agent_create.outcome import AgentCreateNameTaken
             from agent_runtime.agents.create.agent_duplicate import name_is_taken
 
@@ -386,14 +398,15 @@ def create_independent_agent(
         instance_id = persona_instance_id_for_placement(placement)
         store.assert_bindable(
             persona_id=persona_id,
-            session_id=persona_chat_session_id_for(instance_id),
+            session_id=session_id or persona_chat_session_id_for(instance_id),
             persona_instance_id=instance_id,
         )
-        _provision(source_persona_id, persona_id, profile, display_name, source_instance)
+        _provision(source_persona_id, persona_id, profile, display_name, source_instance, reservation_owner=reservation_owner)
         try:
             return store.add_instance(
                 persona_id=persona_id,
                 placement_id=placement,
+                session_id=session_id,
                 display_name=display_name,
                 workspace_id=workspace_id,
                 realm_id=realm_id,
@@ -401,5 +414,5 @@ def create_independent_agent(
                 correlation_id=correlation_id,
             )
         except (OSError, ValueError, PersonaChatPersistenceError, RetiredPersonaInstanceError):
-            _archive_unbound_identity(store, persona_id, profile)
+            _archive_unbound_identity(store, persona_id, profile, reservation_owner=reservation_owner)
             raise

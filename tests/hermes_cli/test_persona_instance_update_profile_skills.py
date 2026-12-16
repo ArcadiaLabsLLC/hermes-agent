@@ -102,8 +102,8 @@ def _overrides(instance_id: str):
 def test_a_display_name_edit_leaves_both_skill_overrides_in_place(
     instance_with_two_overrides, capsys
 ):
-    """THE red-first pin. KILLING MUTATION: restore ``or []`` in
-    ``_cmd_persona_instance_update_profile`` and this reds.
+    """KILLING MUTATION ``s4-an-omitted-skill-flag-clears-every-instance-override``
+    interprets an absent skills flag as a request to clear every override.
 
     ANTI-VACUITY. The probe is the STORE's list read back after the command, not
     the command's own reply — a handler that printed the old skills while

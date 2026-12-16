@@ -107,6 +107,10 @@ def test_an_office_reap_names_who_removed_the_agent(qa_persona, seeded_workspace
 def test_a_delete_records_who_deleted_it(qa_persona):
     # Mutation: pass ``requested_by="runtime.agent.delete"`` in ``_retire_all`` again -> the retired
     # instance's event names the verb, not who asked.
+    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import paths
+
+    ensure_install_identity(paths.store_root())
     copy = _copy()
 
     reply = _delete(copy["persona"].id)["result"]

@@ -1111,10 +1111,9 @@ wildcard: R-D1's "never hand out a bind address" held at a new door. On the
 loopback lane it honestly reads `127.0.0.1`; a consumer promoting it to a
 published endpoint reads `transport` first.
 
-**The `rpc` roster is THIRTEEN methods, and each is named by its handler** —
-every one registered by a `@method("…")` decorator in `serve_rpc.py`, which is
-the only registration site, so this list is
-`grep -rn '@method(' agent_runtime/serve/rpc/serve_rpc/` and nothing else:
+The live manifest gives the complete RPC roster. The table below highlights the
+Office and chat operations. Agent Identity clients require contract 1 at revision
+13 and check each method, tier and parameter on the target install.
 
 | Method | Handler | Domain |
 |---|---|---|
@@ -1125,7 +1124,7 @@ the only registration site, so this list is
 | `runtime.office.remove` | `_runtime_office_remove` | delete |
 | `runtime.office.surface.update` | `_runtime_office_surface_update` | folder taxonomy |
 | `runtime.office.resolve_conflict` | `_runtime_office_resolve_conflict` | realm-sync resolve |
-| `runtime.agent.create` | `_runtime_agent_create` | a NEW agent's persona + profile, then roster row + chat root + actor |
+| `runtime.agent.create` | `_runtime_agent_create` | new template, plus one seat, chat root and actor when scoped |
 | `runtime.agent.place` | `_runtime_agent_place` | one more instance of an EXISTING agent + chat root + actor (no persona or profile) |
 | `runtime.agent.retire` | `_runtime_agent_retire` | the inverse of the above |
 | `runtime.persona.prewarm` | `_runtime_persona_prewarm` | warm a persona |
@@ -1356,6 +1355,93 @@ transport** because the answer genuinely differs: `shutdown` is the stdio
 owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
 unioned in only for stdio, and the block names the transport it describes so a
 cached copy cannot be mis-applied.
+
+#### Agent Identity at revision 13
+
+The two new methods are console-tier `runtime.agent.edit.preview` and
+`runtime.persona.update_profile`. Other changes extend existing methods.
+The frame and parity envelope are unchanged. All names below omit `runtime.`.
+Read the registered parameter sets from the install's manifest.
+
+**Resolve before selecting.** The agent rows of `persona.list`, `persona.get`,
+`persona.instance.list`, its initial subscription, `persona.instance.detail`
+and `agent.directory` carry `actions` and `impact`. Lists report
+`hidden:{unresolved,elsewhere,collapsed,by_reason,complete}`. Incomplete counts
+cannot prove absence. Each of `edit`, `copy`, `delete`, `place` and `open_console`
+returns `{allowed,reason,target,requires}`. Use the returned target and
+requirement. Actions are checked again at execution. Impact names `known`,
+`reason`, `shared_across_realms`, `affects_other_realms`, `affected_realm_ids`,
+`affects_other_personas` and `audience`. Null realm IDs withhold disclosure.
+Unknown impact blocks affected edits. A seat edit affects its own seat.
+A profile avatar can affect several personas.
+
+`persona.instance.resolve` retains the spelling lookup by `persona_instance_ids`.
+Exact resolution sends `{install_id,targets,client_scope?}` with 1–200 targets.
+Use `{kind:"instance",persona_instance_id,persona_id?,workspace_id?}`,
+`{kind:"placement",workspace_id,placement_id,persona_id?}` or
+`{kind:"child",workspace_id,persona_instance_id,parent_instance_id,flow_graph_id?}`.
+Each indexed entry in `resolutions` gives a status and either a verified target,
+instance and parents or a reason. Only use `resolved`. Never choose a sibling
+from recency, a stale actor, an alias echo or a matching name.
+
+**Review one section.** A target contains `install_id`, `kind` (persona, instance
+or profile), `persona_id`, `persona_instance_id`, `profile_id`, `workspace_id`
+and `realm_id`. Keep nulls. Load with `agent.edit.preview({subject,client_scope?})`.
+For profile assets use the persona's exact backing token with kind `profile`.
+The result contains `target,profile,impact,decision,reason,choices,warnings,
+review_token,expires_at`. The editor profile supplies the revision, names, focus,
+goal ID, instructions, context, direct and effective skill pointers, character
+assignment and revision, avatar handle, field scopes, reset risks, actions and impact.
+
+Send the same subject with `expected_profile_revision` and
+`intent:{method,params}` using the full native method name and its exact body
+without control fields. Decisions are `allow`, `confirm`, `copy_required` and
+`refuse`. A resettable shipped change warns `shipped_update_reset`.
+A copy requires a second preview with `copy:{mode:"persona",name}` or
+`copy:{mode:"new_seat",name,workspace_id,realm_id?,position?}`. The latter
+places a new seat and keeps the source seat and chats. Only offer returned
+choices. A move via `agent.duplicate` with `instance_id` requires separate
+explicit review. Cancellation sends nothing.
+
+Submit the original body and scope with
+`review:{token,request_id,choice:"as_asked"|"independent_copy"}` to the native
+method. A review lasts five minutes in the issuing process. Repeat the identical
+request after a lost acknowledgement. A changed payload conflicts. On
+`review_required`, `review_expired`, `review_stale`, `review_invalid` or
+`stale_profile_revision`, refresh and review again. Never retry on another
+target. A partial operation with `rolled_back:false` requires reconciliation
+by its recorded IDs. Never infer that the whole editor saved.
+
+| Native write | Scope and result |
+|---|---|
+| `persona.update_profile` | `persona_id` and exactly one of `display_name` or `instructions`. Empty instructions clear. Guidance is local to this install and enters new operator chats. Session rules stay separate. |
+| `persona.instance.update_profile` | Exact `persona_instance_id` with name, `current_chat_goal`, `goal_id` or skill overrides. Clear is empty and inherit is null. Retains `updated_instance`. |
+| `persona.set_context`, `persona.set_skills` | Persona switches and template pointers. Preserve supersession and unresolved pointers. |
+| `character.assignment.set`, `character.assignment.restore_previous`, `character.appearance.set` | Match kind, ID and persona, expected revision and operation ID. Combined portrait and character changes require a seat. |
+| `profiles.avatar.set` | Profile token, expected handle and PNG. Shared owner effects require review. |
+| `media.context_file.write` | Resource ID, handle and text. Media checks the actual file under lock. A definition SOUL goes through the same review. |
+
+Saved editor sections retain native result fields and add
+`identity:{request_id,target,profile,changed_fields,idempotent_replay,copy}`.
+Use the returned profile after each section. Refresh after partial failure.
+Offers, reviews and receipts are scoped to the authenticated caller.
+
+**One map gesture.** Create a new agent with one `agent.create` carrying
+`persona_id,display_name,workspace_id,request_id,install_id` and optional
+`source_instance_id,realm_id,placement_id,position,folder,skills,client_scope,
+correlation_id`. The existing `idempotency_key` and `request_id` select one
+reservation and are mutually exclusive. The request ID form echoes request,
+install and realm IDs. Omitting workspace creates a template only. Place an
+existing persona once with `agent.place`, workspace and `idempotency_key`.
+Include review for protected overrides. Never follow scoped create with place.
+
+A reserved intent precedes minting. Replay checks scope and ownership and
+returns the same IDs with actor and skills freshness. An incompatible retry
+returns `idempotency_conflict`. A failed skills phase keeps the placement and
+permits a correction on its existing key. Placement compensation requires
+durable ownership, unchanged identity and proof of actor absence under lock.
+An uncertain outcome keeps recovery data. These stores can show intermediate
+state during crash recovery.
 
 **The push gate is `subscribe_lanes`, not `ops`.** `"subscribe" in ops` says the
 op is dispatched; `"stream" in subscribe_lanes` says THIS lane is carried

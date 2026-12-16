@@ -45,7 +45,7 @@ def _sent_placement_id(raw_placement: Any) -> str:
     """The client's own placement id, if it is a token that reads as deliberate, else a refusal."""
 
     placement_id = safe_assignment_token(raw_placement)
-    if not placement_id:
+    if not placement_id or raw_placement != placement_id:
         # The CLI's own refusal, kept rather than softened to a mint: a
         # client that SENT a placement id is predicting an actor key from
         # it, and quietly substituting another one strands that prediction.

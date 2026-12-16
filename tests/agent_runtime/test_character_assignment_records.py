@@ -182,7 +182,7 @@ def test_new_instance_inherits_the_persona_choice_and_an_older_sibling_keeps_non
 
 @pytest.mark.parametrize("mode,asset", [("inherit", None), ("unassigned", None), ("assigned", "existing-character")])
 def test_restore_is_a_cas_revision_not_a_second_assignment_writer(character_records, mode, asset):
-    from agent_runtime.agents import restore_character_assignment
+    from agent_runtime.agents.characters.character_assignment_service import restore_character_assignment
     persona, instance = character_records
     store = PersonaInstanceStore()
     first = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, mode, asset, "first"))

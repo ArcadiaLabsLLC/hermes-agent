@@ -201,7 +201,8 @@ RPC_CONTRACT_VERSION = 1
 #       target runtime.provider.reset and runtime.provider.credential.remove.
 #  11 — Work Board authority contracts.
 #  12 — Profile gateway liveness, realm and workspace actions, scoped inventory completeness.
-RPC_REVISION = 12
+#  13 — Exact agent targets, action offers, reviewed edits and single-create map drops.
+RPC_REVISION = 13
 
 
 JSONRPC_VERSION = "2.0"

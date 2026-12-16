@@ -31,6 +31,8 @@ class CreateAttempt:
     requested_by: str
     store: Any = None
     reservation: Any = None
+    exact: Any = None
+    authorize_skills: Any = None
 
     def elapsed_ms(self, since: float | None = None) -> int:
         """Milliseconds since ``since``, or since the attempt started."""

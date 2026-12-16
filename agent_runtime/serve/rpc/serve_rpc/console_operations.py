@@ -5,6 +5,7 @@ from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reade
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.serve.rpc.serve_rpc.protocol import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
+from agent_runtime.serve.rpc.serve_rpc.identity import edit_reply
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 from agent_runtime.vocabulary import read_text
 from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
@@ -39,13 +40,8 @@ def _operation(rid, params, context, name, run):
 
 
 def _console_model(params, instance):
-    from hermes_cli.harness_parts.persona.model_and_skills_commands import model_operation_result
-    _console_text(params, "persona_instance_id" if instance else "persona_id", required=True)
-    for key in ("model", "provider", "reasoning_effort", "issued_at"):
-        _console_text(params, key)
-    if "use_default" in params and type(params["use_default"]) is not bool:
-        raise ValueError("use_default")
-    return model_operation_result(params, instance=instance)
+    from agent_runtime.agents import write_model_settings
+    return write_model_settings(params, instance=instance)
 
 
 @method("runtime.persona.instance.set_model", tier=TIER_CONSOLE)
@@ -58,19 +54,9 @@ def persona_model(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.set_model", lambda p: _console_model(p, False))
 
 
-def _context_switches(params):
-    from hermes_cli.harness_parts.persona.context_memory_commands import CONTEXT_SWITCHES, context_operation_result
-    _console_text(params, "persona_id", required=True)
-    for key in CONTEXT_SWITCHES:
-        if params.get(key) is not None and type(params[key]) is not bool:
-            raise ValueError(key)
-    return context_operation_result(params)
-
-
 @method("runtime.persona.set_context", tier=TIER_CONSOLE)
 def persona_context(rid, params, context=None):
-    """Plan chat-lane-context-and-memory-gaps R1: ``persona set-context``'s wire twin."""
-    return _operation(rid, params, context, "runtime.persona.set_context", _context_switches)
+    return edit_reply(rid, params, context, "runtime.persona.set_context")
 
 
 def _permission_subject(subject):
@@ -142,12 +128,12 @@ def prompt_context(rid, params, context=None):
 @method("runtime.persona.instance.detail", tier=TIER_READ)
 def instance_detail(rid, params, context=None):
     def read(p):
-        from agent_runtime.agents import persona_instance_detail_for_id
+        from agent_runtime.agents import enrich_agent_read, persona_instance_detail_for_id
         _console_text(p, "instance_id", required=True)
-        result = persona_instance_detail_for_id(p["instance_id"])
+        result = persona_instance_detail_for_id(p["instance_id"], client_scope=p.get("client_scope"))
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
-        return result
+        return enrich_agent_read(result, caller=getattr(context, "caller", None), client_scope=p.get("client_scope"))
     return _operation(rid, params, context, "runtime.persona.instance.detail", read)
 
 
@@ -227,29 +213,10 @@ def toolset_list(rid, params, context=None):
     return _operation(rid, params, context, "runtime.persona.toolset.list", _toolset_list)
 
 
-# ── persona and skills: the argv verbs Eternia ran as a command line (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-
-# CALL-ON-THE-RUNNING-HERMES). Each runs the argv handler's own code through the operation-result sink, so the
-# store write, the refusals and the reply are that verb's; ``ok: false`` answers 4090 with the payload as data.
-
-_UPDATE_PROFILE_PARAMS = frozenset({"persona_instance_id", "display_name", "current_chat_goal", "goal_id",
-                                    "skills", "clear_skills", "inherit_skills"})
-_SET_SKILLS_PARAMS = frozenset({"persona_id", "skills", "clear_skills", "issued_at"})
-
-
 def _exact(params, allowed):
     unknown = sorted(set(params) - allowed)
     if unknown:
         raise ValueError(unknown[0])
-
-
-def _skill_list(params):
-    """``skills``: absent/null (no opinion) or a list of id strings — never a bare string, which the argv
-    path would have read as one skill per flag."""
-    raw = params.get("skills")
-    if raw is None:
-        return
-    if not isinstance(raw, list) or not all(isinstance(item, str) for item in raw):
-        raise ValueError("skills")
 
 
 def _flags(params, *names):
@@ -258,47 +225,19 @@ def _flags(params, *names):
             raise ValueError(name)
 
 
-def _update_profile(params):
-    from hermes_cli.harness_parts.persona.instance_commands import update_profile_operation_result
-
-    _exact(params, _UPDATE_PROFILE_PARAMS)
-    _console_text(params, "persona_instance_id", required=True)
-    for key in ("display_name", "goal_id"):
-        _console_text(params, key)
-    # A blank goal is a deliberate clear (the store keeps "" as no goal), so it is text, empty allowed.
-    _console_text(params, "current_chat_goal")
-    _skill_list(params)
-    _flags(params, "clear_skills", "inherit_skills")
-    return update_profile_operation_result(params)
-
-
-@method("runtime.persona.instance.update_profile", tier=TIER_CONSOLE, takes_client_scope=False)
+@method("runtime.persona.instance.update_profile", tier=TIER_CONSOLE)
 def instance_update_profile(rid, params, context=None):
-    """``harness persona instance update-profile``'s twin: ``{persona_instance_id, display_name?,
-    current_chat_goal?, goal_id?, skills?: [id], clear_skills?, inherit_skills?}`` -> the argv payload
-    (``ok, persona_instance_id, persona_id, backing_profile, updated_instance, next_expected``). An absent
-    ``skills`` leaves the overrides alone; ``[]`` is never sent for "no opinion"."""
-    return _operation(rid, params, context, "runtime.persona.instance.update_profile", _update_profile)
+    return edit_reply(rid, params, context, "runtime.persona.instance.update_profile")
 
 
-def _persona_template_skills(params):
-    from hermes_cli.harness_parts.persona.model_and_skills_commands import set_skills_operation_result
-
-    _exact(params, _SET_SKILLS_PARAMS)
-    _console_text(params, "persona_id", required=True)
-    _console_text(params, "issued_at")
-    _skill_list(params)
-    _flags(params, "clear_skills")
-    return set_skills_operation_result(params)
-
-
-@method("runtime.persona.set_skills", tier=TIER_CONSOLE, takes_client_scope=False)
+@method("runtime.persona.set_skills", tier=TIER_CONSOLE)
 def persona_set_skills(rid, params, context=None):
-    """``harness persona set-skills``'s twin: ``{persona_id, skills?: [id], clear_skills?, issued_at?}`` -> the
-    argv payload (``ok, status, applied, changed, scope, cleared, persona_id, applied_to_persona_id, skills,
-    unresolved, persistence, next_expected``). Its typed refusals (``nothing_to_write``, ``conflicting_args``,
-    ``persona_not_found`` …) ride the 4090 payload."""
-    return _operation(rid, params, context, "runtime.persona.set_skills", _persona_template_skills)
+    return edit_reply(rid, params, context, "runtime.persona.set_skills")
+
+
+@method("runtime.persona.update_profile", tier=TIER_CONSOLE)
+def persona_update_profile(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.persona.update_profile")
 
 
 def _skills_sync(params):

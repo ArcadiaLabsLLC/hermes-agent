@@ -41,6 +41,8 @@ class AgentStore:
                 stored = read_json(path)
             except FileNotFoundError:
                 stored = {}
+            from agent_runtime.agents.identity.edits.receipts import check_preimage
+            check_preimage("persona", persona.id, stored)
             if isinstance(character_change, CharacterAssignmentChange) and stored:
                 persona = resolve_record(from_jsonable(AgentPersona, stored))
             configured = None

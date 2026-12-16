@@ -11,13 +11,17 @@ steps; each step lives in its own module of this package:
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from typing import Any
 
+from agent_runtime.agents.create.agent_create import recovery
+from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_NOT_FOUND, AgentCreateOutcome, refused
+from agent_runtime.agents.identity.edits.contracts import AgentEditRefused
+from agent_runtime.agents.identity.targets import ExactInstances, install_id
 from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
 from agent_runtime.agents.create.agent_create.finish import finish_seated, finish_unseated
 from agent_runtime.agents.create.agent_create.gates import parse_request, refuse_reservation, refuse_unauthorized, refuse_unknown_workspace
 from agent_runtime.agents.create.agent_create.mint import mint_new_agent, mint_seated, mint_template
-from agent_runtime.agents.create.agent_create.outcome import AgentCreateOutcome
 from agent_runtime.agents.create.agent_create.resume import RESUME_ACTIONS
 
 __layer__ = "lanes"
@@ -32,10 +36,9 @@ def perform_agent_create(
 ) -> AgentCreateOutcome:
     """ONE call places an agent: roster row, chat root and placement together.
 
-    Params: ``persona_id``, ``workspace_id`` and ``idempotency_key`` (required);
-    ``position: [x, y]``, ``skills: [id, ...]``, ``display_name``,
-    ``placement_id``, ``realm_id``, ``folder``, ``correlation_id`` (all
-    optional).
+    Name the source persona and new agent, and provide one retry key:
+    ``request_id`` with ``install_id``, or ``idempotency_key``. A workspace
+    requests a seat. Without one, only the independent template is made.
 
     ``position`` ABSENT means the client did not aim, and the layout policy
     chooses the slot (D2 — :func:`placement_position_policy`, which documents
@@ -128,10 +131,10 @@ def perform_agent_create(
     Every lock in the path is a cross-process FILE lock, so this is correct with
     or without a live ``harness serve`` beside it.
 
-    Three phases, and only two of them are atomic
-    ---------------------------------------------
-    ``instance`` and ``placement`` are the pair the reservation joins: a failure
-    in the second compensates the first away. ``skills`` is deliberately NOT in
+    Three recoverable phases
+    ------------------------
+    The reservation joins instance and placement writes. Only proven owned
+    rows with a proven absent actor can be compensated. ``skills`` is deliberately NOT in
     that join (D4). It runs after both writes are durable and after the receipt
     reads ``placed``, and its refusals stamp ``rolled_back: false`` because the
     agent they refuse for is standing, correct and messageable — only its skill
@@ -161,9 +164,8 @@ def perform_agent_place(
     stays the reply's agent and the placed actor's. ``source_instance_id`` is not
     a place param: a seat starts from its agent, not from another seat.
 
-    Idempotent per placement as well as per key: a placement id that already
-    names an instance of this agent re-binds that instance (``add_instance``)
-    rather than making a second one.
+    A retry resumes only its own placement. A different key cannot re-bind
+    an existing seat.
 
     ``requested_by`` is who asked for the seat, stamped as the new instance's
     ``spawned_by``: ``operator`` for the RPC door (the
@@ -217,24 +219,60 @@ class AgentCreate:
         )
         if isinstance(request, AgentCreateOutcome):
             return request
+        installation = install_id()
+        if "install_id" in self.params and (not installation or self.params["install_id"] != installation):
+            return refused(ERR_CONFLICT, "Installation changed.", {"reason": "installation_changed", "rolled_back": True})
         attempt = CreateAttempt(
-            request=request, started=started, updated_by=self.updated_by, requested_by=self.requested_by,
+            request=replace(request, install_id=installation), started=started, updated_by=self.updated_by,
+            requested_by=self.requested_by, exact=ExactInstances, authorize_skills=self.authorize,
         )
         refusal = self.open_office(attempt)
         if refusal is not None:
             return refusal
-        return self.reserve(attempt)
+        self.request = attempt.request
+        try:
+            self.authorize_access()
+        except AgentEditRefused as exc:
+            return refused(exc.code, exc, {**exc.data, "rolled_back": True})
+        result = self.reserve(attempt)
+        if request.request_id and result.result is not None:
+            result.result.update(request_id=request.request_id, install_id=installation, realm_id=attempt.request.realm_id)
+        return result
+
+    def authorize_access(self) -> None:
+        from agent_runtime.agents.identity.actions import authorize_action_ids
+
+        request = self.request
+        reason = authorize_action_ids("copy", request.persona_id, request.source_instance_id,
+                                      caller=self.caller, client_scope=request.client_scope)
+        if reason:
+            code = ERR_NOT_FOUND if reason in {"persona_not_found", "instance_not_found", "profile_missing"} else ERR_CONFLICT
+            raise AgentEditRefused(reason, code)
+
+    def authorize(self, *, resume: bool = False) -> None:
+        self.authorize_access()
 
     def open_office(self, attempt: CreateAttempt) -> AgentCreateOutcome | None:
         """The office store a seated create writes, refused when its workspace is
         unknown; an unseated create opens no office surface and has none to find."""
 
         from agent_runtime.office import OfficeStore
+        from agent_runtime.store import WorkspaceStore
 
         if not attempt.request.seated:
             return None
         attempt.store = OfficeStore()
-        return refuse_unknown_workspace(attempt.store, attempt.request)
+
+        refusal = refuse_unknown_workspace(attempt.store, attempt.request)
+        if refusal:
+            return refusal
+        workspace = WorkspaceStore().get(attempt.request.workspace_id)
+        if workspace.archived or workspace.id != attempt.request.workspace_id:
+            return refused(ERR_NOT_FOUND, "Workspace unavailable.", {"reason": "workspace_not_found", "rolled_back": True})
+        if attempt.request.realm_id is not None and workspace.realm_id != attempt.request.realm_id:
+            return refused(ERR_CONFLICT, "Workspace realm changed.", {"reason": "workspace_realm_mismatch", "rolled_back": True})
+        attempt.request = replace(attempt.request, realm_id=workspace.realm_id)
+        return None
 
     def reserve(self, attempt: CreateAttempt) -> AgentCreateOutcome:
         """The rest of the sequence, inside the key's reservation."""
@@ -250,9 +288,28 @@ class AgentCreate:
                 client_scope=request.client_scope,
             ) as reservation:
                 attempt.reservation = reservation
-                return self.resume_or_mint(attempt, reservation.record)
+                with recovery.placement_lock(request):
+                    return self._run_reserved(attempt)
         except AgentCreateReservationError as exc:
             return refuse_reservation(exc)
+
+    def _run_reserved(self, attempt: CreateAttempt) -> AgentCreateOutcome:
+        """Validate the receipt and resume under both the request and placement locks."""
+        reservation = attempt.reservation
+        try:
+            if reservation.record.is_new:
+                self.authorize()
+            refusal = recovery.admit(attempt, method=self.METHOD, caller=self.caller,
+                                     independent=self.NAMES_A_NEW_AGENT)
+            if refusal:
+                return refusal
+            if reservation.replayed and not recovery.terminal(reservation.record):
+                self.authorize(resume=recovery.inserted(attempt))
+            return self.resume_or_mint(attempt, reservation.record)
+        except AgentEditRefused as exc:
+            return refused(exc.code, exc, {**exc.data, "rolled_back": reservation.record.is_new})
+        except (OSError, ValueError, KeyError):
+            return recovery.uncertain(reservation.record)
 
     def resume_or_mint(self, attempt: CreateAttempt, record: Any) -> AgentCreateOutcome:
         """What the receipt on disk means (:data:`RESUME_ACTIONS`), or a fresh mint
@@ -287,6 +344,8 @@ class AgentCreate:
             store,
             source_persona_id=request.persona_id,
             source_instance_id=request.source_instance_id,
+            session_id=request.session_id,
+            reservation_owner=request.reservation_owner,
             placement_id=request.placement_id,
             display_name=request.display_name,
             workspace_id=request.workspace_id,
@@ -302,10 +361,21 @@ class AgentPlace(AgentCreate):
     NAMES_A_NEW_AGENT = False
     SEAT_OPTIONAL = False
 
+    def authorize_access(self) -> None:
+        from agent_runtime.agents.identity.edits.admission import authorize_placement
+
+        authorize_placement(self.params, caller=self.caller, live_only=True)
+
+    def authorize(self, *, resume: bool = False) -> None:
+        from agent_runtime.agents.identity.edits.admission import authorize_placement
+
+        authorize_placement(self.params, caller=self.caller, resume=resume)
+
     def new_instance(self, store: Any, request: Any) -> Any:
         """One more instance of the EXISTING agent ``request.persona_id``."""
 
         return store.add_instance(
+            session_id=request.session_id,
             persona_id=request.persona_id,
             placement_id=request.placement_id,
             display_name=request.display_name,

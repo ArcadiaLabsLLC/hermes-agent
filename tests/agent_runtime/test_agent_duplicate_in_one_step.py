@@ -10,7 +10,6 @@ its chats; and a definition write to a shipped agent still succeeds, flagged
 from __future__ import annotations
 
 import argparse
-import json
 
 import pytest
 
@@ -48,6 +47,7 @@ def _snapshot() -> tuple:
 
 @pytest.fixture
 def shipped_neko():
+    ensure_install_identity(paths.store_root())
     seed_fresh_install_persona(load_agent_runtime_config())
     home = get_profile_dir("neko")
     (home / "memories").mkdir(exist_ok=True)
@@ -102,7 +102,10 @@ def test_an_instance_moves_to_the_copy_and_keeps_its_chats(shipped_neko):
     )
     before = store.get(seat.id)
 
-    reply = _duplicate(persona_id=NEKO, name="Neko Mission Lead Beta", instance_id=seat.id)["result"]
+    from tests.agent_runtime.test_identity_edits import reviewed
+    body = dict(persona_id=NEKO, name="Neko Mission Lead Beta", instance_id=seat.id)
+    assert _duplicate(**body)["error"]["data"]["reason"] == "review_required"
+    reply = reviewed("runtime.agent.duplicate", body, seat=seat)["result"]
 
     after = store.get(seat.id)
     assert reply["instance_id"] == seat.id
@@ -113,16 +116,11 @@ def test_an_instance_moves_to_the_copy_and_keeps_its_chats(shipped_neko):
     )
 
 
-def test_an_old_hidden_copy_moves_to_the_copy_like_any_instance(shipped_neko):
-    """The ``canonical_instance_stays`` refusal went with the hidden copies
-    (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT): an adopted copy is an ordinary instance."""
-
+def test_a_reserved_channel_cannot_be_repointed(shipped_neko):
     old = mint_hidden_copy(store=PersonaInstanceStore(), persona=AgentStore().get(NEKO))
-
-    reply = _duplicate(persona_id=NEKO, name="Neko Mission Lead Beta", instance_id=old.id)["result"]
-
-    assert reply["instance_id"] == old.id
-    assert PersonaInstanceStore().get(old.id).persona_id == reply["persona_id"]
+    reply = _duplicate(persona_id=NEKO, name="Neko Mission Lead Beta", instance_id=old.id)
+    assert reply["error"]["data"]["reason"] == "reserved_channel"
+    assert PersonaInstanceStore().get(old.id).persona_id == NEKO
 
 
 def test_a_definition_write_to_a_shipped_agent_succeeds_and_is_flagged(shipped_neko, capsys):
@@ -131,8 +129,11 @@ def test_a_definition_write_to_a_shipped_agent_succeeds_and_is_flagged(shipped_n
     root = argparse.ArgumentParser(prog="hermes")
     harness.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", "persona", "set-skills", NEKO, "--skill", "local/my-skill", "--json"])
-    assert args.func(args) == 0
-    assert json.loads(capsys.readouterr().out)["status"] == "applied"
+    assert args.func(args) != 0
+    assert "review_required" in capsys.readouterr().out
+    from tests.agent_runtime.test_identity_edits import reviewed
+    reply = reviewed("runtime.persona.set_skills", dict(persona_id=NEKO, skills=["local/my-skill"]))
+    assert reply["result"]["status"] == "applied"
 
     assert AgentStore().get(NEKO).skills == ["local/my-skill"]
     ensure_install_identity(paths.store_root())

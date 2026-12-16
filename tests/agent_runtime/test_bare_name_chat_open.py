@@ -42,6 +42,17 @@ pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_pe
 BARE = persona_instance_id_for("dev")
 
 
+@pytest.fixture(autouse=True)
+def reachable_sample(persisted_persona_samples):
+    """Placement requires the profile the sample declares to be live."""
+    from hermes_cli.profiles import get_profile_dir
+
+    dev = next(person for person in persisted_persona_samples if person.id == "dev")
+    home = get_profile_dir(dev.hermes_profile)
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "config.yaml").write_text("{}\n", encoding="utf-8")
+
+
 def _rpc(params: dict) -> dict:
     return serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "r", "method": OPEN_CHAT_METHOD, "params": params},

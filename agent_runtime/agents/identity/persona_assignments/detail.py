@@ -11,6 +11,7 @@ of the snapshot), so neither reader reaches into ``agent_runtime.snapshot``.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from agent_runtime.agents.create.bundled_agents import directory_fields
@@ -49,7 +50,8 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
     }
 
 
-def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> dict[str, Any] | None:
+def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
+                                   client_scope: str | None = None) -> dict[str, Any] | None:
     """One agent's detail, rebuilt read-only.
 
     Resolves ``entity_id`` as an agent's canonical id or an alias of it first
@@ -77,6 +79,13 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> 
         # MUTATION: match the stored ``instance.id == token`` here and
         # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (asked by an alias, it answers by the alias).
         instance_id, instance = found
+        from agent_runtime.chats import readable_chat_ids
+
+        # MUTATION: retain the foreign root and test_scoped_open_enforces_the_offer_and_redacts_hidden_counts
+        # reddens even if all three session aliases are redacted. Tool context also names its session.
+        root = instance.default_chat_session_id
+        if root and root not in readable_chat_ids([root], client_scope=client_scope):
+            instance = replace(instance, default_chat_session_id=None)
         persona = personas_by_id.get(str(getattr(instance, "persona_id", "") or ""))
         detail = persona_instance_tool_detail(instance, persona, roster=ensure_persisted_personas,
                                               instance_id=instance_id)
@@ -84,8 +93,11 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None) -> 
             return None
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
         # MUTATION: drop ``persona_instance`` and test_an_instances_detail_carries_the_frames_row reddens.
-        return {**detail, **directory_fields(persona, instance), **settings,
-                "persona_instance": to_jsonable(read_persona_instance(instance_id))}
+        summary = to_jsonable(read_persona_instance(instance_id))
+        if summary and summary["default_chat_session_id"] != instance.default_chat_session_id:
+            for key in ("default_chat_session_id", "chat_session_id", "session_id"):
+                summary[key] = None
+        return {**detail, **directory_fields(persona, instance), **settings, "persona_instance": summary}
     persona = personas_by_id.get(token)
     if persona is not None:
         return {**agent_tool_detail(persona), **directory_fields(persona),

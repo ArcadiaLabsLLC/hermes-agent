@@ -31,6 +31,11 @@ from tests.agent_runtime.test_serve_rpc_agent_create import (
 )
 
 
+@pytest.fixture(autouse=True)
+def installed():
+    ensure_install_identity(paths.store_root())
+
+
 @pytest.fixture
 def shipped():
     """The shipped agents, seeded while the install is still fresh (before ``qa_persona``)."""
@@ -64,7 +69,6 @@ def _copy(name: str = "QA Agent copy") -> dict:
 
 
 def _listed(persona_id: str) -> dict:
-    ensure_install_identity(paths.store_root())
     directory = _rpc("runtime.agent.directory")["result"]["agents"]
     return {
         "store": persona_id in {p.id for p in AgentStore().list_all()},

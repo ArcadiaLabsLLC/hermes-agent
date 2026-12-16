@@ -29,14 +29,14 @@ __all__ = [
 MAX_RESOLVE_IDS = 200
 
 
-def _aliases(instances: Iterable[PersonaInstance]) -> dict[str, str]:
+def _aliases(instances: Iterable[PersonaInstance], *, strict: bool = False) -> dict[str, str]:
     # MUTATION: pass ``[]`` (the registry alone) and test_an_id_resolves_as_the_frames_identity_map
     # reddens: a live drifted row's alias is derived from the rows.
     return identity_aliases_for_rows(
         [
             {"persona_instance_id": instance.id, "persona_id": instance.persona_id, "mode": instance.mode}
             for instance in instances
-        ]
+        ], strict=strict,
     )
 
 

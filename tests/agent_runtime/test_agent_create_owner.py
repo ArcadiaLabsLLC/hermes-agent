@@ -27,6 +27,7 @@ def authoritative_head(monkeypatch):
 
 def test_created_default_chat_uses_the_native_owner_for_sends_and_suggestions(qa_persona):
     _seed_workspace()
+    ensure_install_identity(paths.store_root())
     owner = "a" * 64
     params = _params(client_scope=owner, placement_id="qa_owned_agent_2")
     outcome = perform_agent_place(params)

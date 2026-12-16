@@ -14,6 +14,7 @@ from typing import Any, Final
 
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.chats import PersonaChatPersistenceError
+from agent_runtime.agents.create.agent_create import recovery
 from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
 from agent_runtime.agents.create.agent_create.outcome import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, PHASE_INSTANCE, AGENT_NAME_TAKEN_REASON, AgentCreateNameTaken, AgentCreateOutcome, refused
 
@@ -64,7 +65,7 @@ def mint_seated(
     client-visible ``phases`` block. See ``agent_create_phases``.
     """
 
-    from agent_runtime.agents.create.agent_create_phases import CreateSubphases, log_create_subphases, timed_create_subphase, using_create_subphases
+    from agent_runtime.agents.create.agent_create_phases import CreateSubphases, log_create_subphases, using_create_subphases
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     request = attempt.request
@@ -72,15 +73,17 @@ def mint_seated(
     subphases = CreateSubphases()
     try:
         with using_create_subphases(subphases):
-            instance = new_instance(PersonaInstanceStore(), request)
+            store = PersonaInstanceStore(before_insert=lambda row: recovery.journal_instance(attempt, row))
+            instance = new_instance(store, request)
     except tuple(MINT_FAULTS) as exc:
+        if attempt.reservation.record.artifacts.get("instance_hash"):
+            return recovery.uncertain(attempt.reservation.record)
+        recovery.discard_unminted(attempt)
         return refuse_mint(exc, placement_id=request.placement_id)
     # Who the agent was spawned by, deliberately NOT ``updated_by`` (the author
     # of the office WRITE), so the argv and RPC lanes leave the same row.
     # MUTATION: stamp "operator" whatever asked and test_the_tool_places_a_numbered_instance_that_names_the_asking_instance reddens.
-    instance.record_creator(attempt.requested_by)
-    with using_create_subphases(subphases), timed_create_subphase("spawned_by_write_ms"):
-        instance = PersonaInstanceStore().update(instance)
+    recovery.require_owned(attempt.reservation.record, instance)
     instance_ms = attempt.elapsed_ms(started)
     # Logged here, where the mint's span CLOSES: every arm after it is a
     # placement failure whose cost belongs to ``placement_ms``.
@@ -94,12 +97,8 @@ def mint_seated(
 
 def mint_template(attempt: CreateAttempt) -> MintedAgent | AgentCreateOutcome:
     """The unseated create's one write: the new agent's persona and profile, a
-    template with no instance (it stands in no workspace) and so no chat.
-
-    No ``instance_minted`` mark: there is no instance for a resume to read, and
-    the ``done`` receipt is written by ``finish.finish_unseated``. A crash
-    before it leaves no receipt, and the same key's retry finds its own agent
-    (``create_agent_template``)."""
+    template with no instance or chat. A crash before the done receipt
+    leaves the reserved intent to find its own verified profile."""
 
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
@@ -111,9 +110,11 @@ def mint_template(attempt: CreateAttempt) -> MintedAgent | AgentCreateOutcome:
             source_persona_id=request.persona_id,
             source_instance_id=request.source_instance_id,
             creation_key=request.idempotency_key,
+            reservation_owner=request.reservation_owner,
             display_name=request.display_name,
         )
     except (AgentCreateNameTaken, ValueError) as exc:
+        recovery.discard_unminted(attempt)
         return refuse_mint(exc, placement_id="")
     return MintedAgent(agent=agent, agent_ms=attempt.elapsed_ms(started))
 

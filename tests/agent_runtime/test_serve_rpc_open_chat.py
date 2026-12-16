@@ -124,31 +124,25 @@ def qa_persona(isolate_agent_runtime_root):
 
 @pytest.fixture
 def placed_agent(qa_persona):
-    """A legacy placement whose persona and chat binding must still work."""
+    """An existing agent placement whose persona and chat binding must still work."""
 
     from agent_runtime.office import OfficeStore
 
     seed_workspace_record(WORKSPACE)
     OfficeStore().ensure_surface(WORKSPACE, created_by="seed")
     placement_id = "qa_open_chat_agent_2"
-    PersonaInstanceStore().add_instance(
-        persona_id=PERSONA,
-        placement_id=placement_id,
-        display_name="QA Agent",
-        workspace_id=WORKSPACE,
-    )
     reply = serve_rpc.handle_request(
         {
             "jsonrpc": "2.0",
             "id": "seed",
-            "method": "runtime.agent.create",
+            "method": "runtime.agent.place",
             "params": {
                 "persona_id": PERSONA,
                 "placement_id": placement_id,
                 "workspace_id": WORKSPACE,
                 "position": [1.0, 2.0],
                 "idempotency_key": "open-chat-seed",
-                "display_name": "Agent open-chat-seed",
+                "display_name": "QA Agent",
             },
         }
     )

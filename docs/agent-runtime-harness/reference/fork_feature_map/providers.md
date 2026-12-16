@@ -11,7 +11,7 @@ Connects agents to model providers: sign-in, keys and credentials, usage, health
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **local** (Models on this device): Runs and admits local models (llama, embeddings, image tags) within this device's budget.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 387; good 65 / 11,611; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 387; good 65 / 11,610; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.embed.texts`: hermes-connection
@@ -44,7 +44,7 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, running-work, serve, speech.
 - Uses (links): upstream-doors (30), vocabulary (23), install-and-update (12, up), install-roots (11), store (10), chat-turn (5), observability (2).
-- Used by (links): chat-turn (30), serve (28), harness-cli (24), chats (16), agents (14), phone (6), speech (4), running-work (2).
+- Used by (links): chat-turn (30), serve (28), harness-cli (21), agents (17), chats (16), phone (6), speech (4), running-work (2).
 
 ### Upward edges it owns
 
@@ -62,7 +62,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/providers/agent_scope.py` | accounts | 84 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/anthropic_keepalive.py` | connections | 175 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/api_key_check.py` | accounts | 77 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). | other |  |
-| `agent_runtime/providers/api_mode.py` | models | 79 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
+| `agent_runtime/providers/api_mode.py` | models | 78 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/auth_extensions.py` | accounts | 210 | good | move whole | Re-read 2026-12-11 (w1127m-hmdoors-providers-3): neither imports hermes_cli.harness_parts any more (the provider list is providers/visibility.py, the retry window an _upstream_doors read). |  |  |
 | `agent_runtime/providers/auth_noninteractive.py` | accounts | 351 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/browser_login.py` | accounts | 387 | needs rewrite | rewrite | Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline). Its nine upstream private names go through _upstream_doors since 2026-12-11 (w1127m-hmdoors-providers-3); _route retires with FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS (an upstream PR the owner opens). |  |  |

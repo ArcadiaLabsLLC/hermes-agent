@@ -14,6 +14,7 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext, err, ok
+from agent_runtime.serve.rpc.serve_rpc.identity import edit_reply
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
@@ -28,23 +29,23 @@ __all__ = [
 ]
 
 
-@method("runtime.agent.directory", tier=TIER_CONSOLE, takes_client_scope=False)
+@method("runtime.agent.directory", tier=TIER_CONSOLE)
 def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Every instance on this install, account-wide: ``{install_id, instance_conversations, agents: [row]}``.
 
     A row names the instance (``instance_id``, ``persona_id``, ``display_name``, ``workspace_id``), its
     profile and availability, its use facts (``last_used_at``, ``in_running_group_chat``) and its mission
     (``state``, ``goal_id``, ``current_chat_goal``, the frame summary row's own values)."""
-    from agent_runtime.agents import prepare_instance_catalog, InstanceCatalogUnavailable
+    from agent_runtime.agents import prepare_instance_catalog, InstanceCatalogUnavailable, enrich_agent_read
     from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_INVALID_PARAMS, ERR_HANDLER_FAILED
 
-    if params:
-        return err(rid, ERR_INVALID_PARAMS, "No parameters expected.")
+    if set(params) - {"client_scope"}:
+        return err(rid, ERR_INVALID_PARAMS, "Invalid directory parameters.")
     try:
         catalog = prepare_instance_catalog(seated=_running_group_chat_seats)
     except InstanceCatalogUnavailable as exc:
         return err(rid, ERR_HANDLER_FAILED, "Agents could not be loaded. Try again.", {"reason": str(exc)})
-    return ok(rid, catalog)
+    return ok(rid, enrich_agent_read(catalog, caller=getattr(context, "caller", None), client_scope=params.get("client_scope")))
 
 
 # New chat's instance resolver: it serves only starting a chat
@@ -93,67 +94,19 @@ def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:
     return running_group_chat_seats(install_id)
 
 
-@method("runtime.agent.duplicate", tier=TIER_CONSOLE, takes_client_scope=False)
-def _runtime_agent_duplicate(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Copy an agent, memory included, under a name no other agent has (one step).
-
-    Params: ``persona_id``, ``name`` (required); ``instance_id`` (optional) — an
-    instance of that agent to move to the copy, chats and all. Result:
-    ``{persona_id, agent_name, based_on: {id, name}, profile, instance_id}``.
-    Refusals carry ``data.reason``: ``agent_name_required``, ``agent_name_taken``
-    (never a suffixed name), ``persona_not_found``, ``instance_not_of_agent``,
-    ``canonical_instance_stays``.
-    """
-    from agent_runtime.agents import AgentDuplicateRefused, duplicate_agent
-    from agent_runtime.vocabulary import NotFound
-    from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
-
-    unknown = set(params) - {"persona_id", "name", "instance_id"}
-    persona_id, name, instance_id = (params.get(key) for key in ("persona_id", "name", "instance_id"))
-    if unknown or not isinstance(persona_id, str) or not isinstance(name, str) or not isinstance(instance_id, (str, type(None))):
-        return err(rid, ERR_INVALID_PARAMS, "Expected persona_id, name and an optional instance_id.", {"reason": "invalid_params"})
-    try:
-        return ok(rid, duplicate_agent(persona_id, name, instance_id=instance_id).to_wire())
-    except NotFound:
-        return err(rid, ERR_NOT_FOUND, "That instance does not exist.", {"reason": "instance_not_found"})
-    except AgentDuplicateRefused as exc:
-        code = ERR_CONFLICT if exc.reason == "agent_name_taken" else ERR_INVALID_PARAMS
-        return err(rid, code, str(exc), {"reason": exc.reason, **exc.data})
+@method("runtime.agent.edit.preview", tier=TIER_CONSOLE)
+def _runtime_agent_edit_preview(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.agent.edit.preview")
 
 
-@method("runtime.agent.delete", tier=TIER_CONSOLE, takes_client_scope=False)
-def _runtime_agent_delete(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Delete an agent COPY you made, in one step (``agent_copy_delete.delete_agent_copy``).
+@method("runtime.agent.duplicate", tier=TIER_CONSOLE)
+def _runtime_agent_duplicate(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.agent.duplicate")
 
-    Params: ``persona_id`` (required); ``correlation_id`` (optional). Every
-    instance is retired (desks archived, chats kept), the definition archived, and
-    the copy's own profile archived unless another agent uses it. Result:
-    ``{persona_id, agent_name, profile, retired_instances: [{persona_instance_id,
-    archive_path, archived_actor_keys, office_archive_failures}], definition_archive,
-    profile_archive, profile_kept, profile_used_by, chats_kept, already_deleted}``;
-    ``profile_kept`` is ``null`` when the profile went, else ``in_use`` /
-    ``not_its_own`` / ``no_own_profile``. A retry of a done delete answers its receipt
-    with ``already_deleted: true``. Refusals carry ``data.reason``:
-    ``invalid_params``; ``persona_not_found`` (not found); ``shipped_agent``,
-    ``not_a_copy``, ``held_by_realm`` (``realm_id``, ``held_by``:
-    ``agent_selection`` / ``workspace_roster`` / ``realm_desk``), ``instance_active``,
-    ``instances_unreadable`` (conflict). A refusal writes nothing.
-    """
-    from agent_runtime.agents import AgentDeleteRefused, delete_agent_copy
-    from agent_runtime.agents import request_actor
-    from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
-    persona_id, correlation_id = params.get("persona_id"), params.get("correlation_id")
-    if (set(params) - {"persona_id", "correlation_id"} or not isinstance(persona_id, str) or not persona_id.strip()
-            or not isinstance(correlation_id, (str, type(None)))):
-        return err(rid, ERR_INVALID_PARAMS, "Expected persona_id and an optional correlation_id.", {"reason": "invalid_params"})
-    try:
-        # Who asked is the caller the transport proved (Eternia over the socket is the operator).
-        actor = request_actor(caller=context.caller if context is not None else None)
-        return ok(rid, delete_agent_copy(persona_id.strip(), correlation_id=correlation_id, requested_by=actor))
-    except AgentDeleteRefused as exc:
-        code = ERR_NOT_FOUND if exc.reason == "persona_not_found" else ERR_CONFLICT
-        return err(rid, code, str(exc), {"reason": exc.reason, **exc.data})
+@method("runtime.agent.delete", tier=TIER_CONSOLE)
+def _runtime_agent_delete(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.agent.delete")
 
 
 @method("runtime.agent.templates", tier=TIER_CONSOLE, takes_client_scope=False)
@@ -180,19 +133,10 @@ def _runtime_agent_create(
 ) -> dict:
     """ONE call places an agent: roster row, chat root and placement together.
 
-    Params: ``persona_id``, ``idempotency_key`` and ``display_name``
-    (required); ``workspace_id``, ``position: [x, y]``, ``skills: [id, ...]``,
-    ``placement_id``, ``realm_id``, ``folder``, ``correlation_id``,
-    ``source_instance_id`` (all optional).
-
-    With NO ``workspace_id`` the agent is made and seated nowhere (row
-    ``RT-ONE-CREATE-VERB-MAKES-AN-AGENT-WITH-OR-WITHOUT-A-WORKSPACE``): the same
-    maker, name rule and idempotency receipt, no placement and no skills phase,
-    answering ``{persona_instance_id, persona_id, profile_id, display_name,
-    default_chat_session_id, phases: {instance_ms, total_ms},
-    idempotent_replay}`` with no placement fields. ``position``,
-    ``placement_id`` or ``skills`` sent with no workspace is refused -32602
-    ``workspace_id_required``.
+    Supply persona_id, display_name and either request_id with install_id or
+    idempotency_key. A workspace creates one seat, chat root and map actor.
+    Without a workspace the result is a template only, with no seat or chat.
+    Placement, position and skill overrides require a workspace.
 
     The new agent's name is its maker's: no (or a blank) ``display_name`` is
     refused -32602 ``{reason: agent_name_required, rolled_back: true}``, and a

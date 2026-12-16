@@ -2517,3 +2517,21 @@ sorts:
     kind: good
     why: "Work reads and admitted mutations share one policy, with separate stores for durable links and batch review."
     by: w1216b-work
+  - paths:
+      - agent_runtime/agents/create/agent_create/recovery.py
+      - agent_runtime/agents/identity/actions.py
+      - agent_runtime/agents/identity/edits/__init__.py
+      - agent_runtime/agents/identity/edits/admission.py
+      - agent_runtime/agents/identity/edits/apply.py
+      - agent_runtime/agents/identity/edits/contracts.py
+      - agent_runtime/agents/identity/edits/copy.py
+      - agent_runtime/agents/identity/edits/instructions.py
+      - agent_runtime/agents/identity/edits/profile.py
+      - agent_runtime/agents/identity/edits/receipts.py
+      - agent_runtime/agents/identity/edits/settings.py
+      - agent_runtime/agents/identity/impact.py
+      - agent_runtime/agents/identity/targets.py
+      - agent_runtime/serve/rpc/serve_rpc/identity.py
+    kind: good
+    why: "Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade."
+    by: identity13

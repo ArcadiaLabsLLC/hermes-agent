@@ -554,15 +554,42 @@ def test_cli_persona_set_model_happy_path_emits_persona_updated(monkeypatch, cap
     assert stored.provider == "anthropic"
 
 
-def test_cli_persona_set_model_profile_id_targets_backing_store_persona(monkeypatch, capsys):
+def test_model_save_cannot_undo_concurrent_identity_edit(monkeypatch, capsys):
+    """KILLING MUTATION model-unchecked-save drops the preimage at the model door."""
+    from contextvars import Context
+
+    _patched_harness(monkeypatch)
+    store = AgentStore()
+    store.save(_persona("race"))
+    original_save = AgentStore.save
+
+    def interleave(self, persona):
+        competing = self.get(persona.id)
+        competing.display_name = "Authoritative rename"
+        # The independent writer commits after the model read and before its save.
+        Context().run(original_save, self, competing)
+        return original_save(self, persona)
+
+    monkeypatch.setattr(AgentStore, "save", interleave)
+    code = model_and_skills_commands._cmd_persona_set_model(_persona_args("race", model="claude-x"))
+    persisted = store.get("race")
+    assert persisted.display_name == "Authoritative rename"
+    assert persisted.model == "gpt-test"
+    assert code == 2
+    assert json.loads(capsys.readouterr().out)["error_code"] == "review_stale"
+
+
+def test_cli_persona_set_model_profile_id_cannot_redirect_to_store_persona(monkeypatch, capsys):
+    """KILLING MUTATION settings-alias-redirection selects the single matching binding."""
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
+    before = AgentStore().get("base").model
+    assert before != "claude-x"
 
     code = model_and_skills_commands._cmd_persona_set_model(_persona_args("profile_base", model="claude-x"))
-    assert code == 0
-    data = json.loads(capsys.readouterr().out)
-    assert data["applied_to_persona_id"] == "base"
-    assert AgentStore().get("base").model == "claude-x"
+    assert AgentStore().get("base").model == before
+    assert code == 2
+    assert json.loads(capsys.readouterr().out)["error_code"] == "target_mismatch"
 
 
 def test_cli_persona_set_model_profile_without_backing_record_rejected(monkeypatch, capsys):

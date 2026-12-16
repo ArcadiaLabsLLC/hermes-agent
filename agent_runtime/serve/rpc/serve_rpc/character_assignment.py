@@ -6,9 +6,10 @@ owner of its character: an agent with no record has none until a choice is saved
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.agents import CharacterAssignmentReason, CharacterAssignmentRefused
-from agent_runtime.agents import read_character_assignment, restore_character_assignment, write_character_assignment
+from agent_runtime.agents import read_character_assignment
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND, err, ok
+from agent_runtime.serve.rpc.serve_rpc.identity import edit_reply
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
@@ -28,12 +29,7 @@ def _character_response(rid, params, handler):
 
 @method("runtime.character.appearance.set", tier=TIER_CONSOLE)
 def _runtime_character_appearance_set(rid, params, context=None):
-    from agent_runtime.agents import write_agent_appearance
-    from agent_runtime.agents import ProfileAvatarRefused
-    try:
-        return _character_response(rid, params, write_agent_appearance)
-    except ProfileAvatarRefused as exc:
-        return err(rid, ERR_INVALID_PARAMS, "The agent portrait could not be saved.", {"reason": exc.reason.value})
+    return edit_reply(rid, params, context, "runtime.character.appearance.set")
 
 
 @method("runtime.character.portrait", tier=TIER_READ)
@@ -49,9 +45,9 @@ def _runtime_character_assignment_get(rid, params, context=None):
 
 @method("runtime.character.assignment.set", tier=TIER_CONSOLE)
 def _runtime_character_assignment_set(rid, params, context=None):
-    return _character_response(rid, params, write_character_assignment)
+    return edit_reply(rid, params, context, "runtime.character.assignment.set")
 
 
 @method("runtime.character.assignment.restore_previous", tier=TIER_CONSOLE)
 def _runtime_character_assignment_restore(rid, params, context=None):
-    return _character_response(rid, params, restore_character_assignment)
+    return edit_reply(rid, params, context, "runtime.character.assignment.restore_previous")

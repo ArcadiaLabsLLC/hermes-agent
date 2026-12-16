@@ -27,11 +27,12 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.agents import AVATAR_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, profile_avatar_for_token, replace_profile_avatar
+from agent_runtime.agents import AVATAR_MAX_BYTES, profile_avatar_for_token
 from agent_runtime.vocabulary import read_text
 from agent_runtime.serve.rpc.serve_rpc.params import ParamRefused
-from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, ERR_INVALID_PARAMS, err, ok
+from agent_runtime.serve.rpc.serve_rpc.protocol import ok
 from agent_runtime.serve.rpc.serve_rpc.reasons import RpcRefusal
+from agent_runtime.serve.rpc.serve_rpc.identity import edit_reply
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 
 __layer__ = "lanes"
@@ -61,9 +62,5 @@ def _runtime_profiles_avatar(rid: Any, params: dict, context=None) -> dict:
 
 
 @method("runtime.profiles.avatar.set", tier=TIER_CONSOLE)
-def _runtime_profiles_avatar_set(rid: Any, params: dict, context=None) -> dict:
-    try:
-        return ok(rid, replace_profile_avatar(params if isinstance(params, dict) else {}))
-    except ProfileAvatarRefused as exc:
-        code = ERR_CONFLICT if exc.reason == AvatarRefusal.STALE else ERR_INVALID_PARAMS
-        return err(rid, code, "The profile portrait could not be saved.", {"reason": exc.reason.value})
+def _runtime_profiles_avatar_set(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.profiles.avatar.set")

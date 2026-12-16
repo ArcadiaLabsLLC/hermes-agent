@@ -663,33 +663,12 @@ def test_a_seeded_persona_still_creates(qa_persona):
     assert reply["result"]["display_name"] == "Agent gesture-1"
 
 
-def test_a_profile_id_for_a_profile_that_owns_nothing_still_creates(qa_persona):
-    """Decision D-U1, with the witness the plan says it must have.
-
-    The launcher's template/preset browser sends ``profile_<token>`` ids for
-    profiles that have NO persona row — the CLI resolver synthesises one. That
-    lane had no test at all, which is exactly why making validation uniform
-    would have broken it silently.
-
-    ANTI-VACUITY. The kill-mutation is "apply the bare-id roster check to
-    ``profile_`` ids too". The probe is a durable instance FILE plus a placed
-    actor; under the mutant the create refuses and writes neither, so the
-    mutant cannot set the probed state. Note the profile token deliberately
-    matches NO persona and NO profile — ``profile_qa`` would pass even under
-    the mutant, since ``qa`` is seeded, and would prove nothing.
-    """
-
-
+def test_a_nonexistent_source_profile_cannot_silently_create_a_copy(qa_persona):
     _seed_workspace()
-    reply = _call(
-        _params(persona_id="profile_nosuchprofile", placement_id="profile_lane_agent_2")
-    )
-
-    result = reply["result"]
-    assert result["persona_id"] != "profile_nosuchprofile"
-    assert result["profile_id"] != "nosuchprofile"
-    assert persona_instance_path("personainst_profile_lane_agent_2").exists()
-    assert result["actor_key"] in _actors()
+    reply = _call(_params(persona_id="profile_nosuchprofile", placement_id="profile_lane_agent_2"))
+    assert reply["error"]["data"]["reason"] == "profile_missing"
+    assert not persona_instance_path("personainst_profile_lane_agent_2").exists()
+    assert not _actors()
 
 
 def test_an_unusable_persona_id_is_still_a_SYNTAX_refusal_not_a_roster_one(qa_persona):
@@ -993,10 +972,8 @@ def test_the_chat_store_refusal_leaves_no_durable_trace_at_all(
 
     assert _instances() == {}
     assert _actors() == {}
-    # Not merely "no receipt for this key": the reservation module's first
-    # durable write is ``mark_instance_minted``, which this arm is reached
-    # before, so the directory itself is never authored.
-    assert not agent_create_reservations_dir().exists()
+    # A pre-mint reservation was durable, then retracted after the verified failure.
+    assert not list(agent_create_reservations_dir().glob("*"))
     assert not persona_instances_dir().exists()
 
 
@@ -1135,7 +1112,7 @@ def test_the_unknown_workspace_refusal_touches_no_path_at_all(qa_persona):
     assert _store_paths() == before
 
 
-# ── instance_retired / instance_invalid: one empty lock, nothing else ────────
+# ── instance_retired / placement_conflict: one empty lock, nothing else ────────
 
 
 def test_the_retired_placement_refusal_says_nothing_survives_it(qa_persona):
@@ -1208,7 +1185,7 @@ def test_the_invalid_placement_refusal_says_nothing_survives_it(
         rid="c2",
     )["error"]["data"]
 
-    assert data["reason"] == "instance_invalid"
+    assert data["reason"] == "placement_conflict"
     assert data["rolled_back"] is True
     assert type(data["rolled_back"]) is bool
     assert data["phase"] == "instance"
@@ -1229,7 +1206,7 @@ def test_the_invalid_placement_refusal_leaves_only_the_lock_it_took(
         rid="c2",
     )
 
-    assert reply["error"]["data"]["reason"] == "instance_invalid"
+    assert reply["error"]["data"]["reason"] == "placement_conflict"
     added = _store_paths() - before
     assert _only_the_create_lock(added), added
     assert set(agent_create_reservations_dir().glob("*")) == receipts_before
@@ -1473,7 +1450,7 @@ def test_the_phase_vocabulary_is_the_one_the_launcher_documents():
     "arm,expected_phase",
     [
         ("instance_retired", "instance"),
-        ("instance_invalid", "instance"),
+        ("placement_conflict", "instance"),
         ("chat_session_persist_failed", "instance"),
         ("placement_failed", "placement"),
         ("workspace_not_found", None),
@@ -1509,7 +1486,7 @@ def test_each_refusal_names_the_half_it_failed_in(
                 "personainst_qa_phase_agent_2", reason="test", requested_by="test"
             )
             params = _params(placement_id="qa_phase_agent_2", idempotency_key="k-phase")
-        elif arm == "instance_invalid":
+        elif arm == "placement_conflict":
             _call(_params(placement_id="qa_phase_agent_2"))
             params = _params(
                 persona_id="dev", placement_id="qa_phase_agent_2", idempotency_key="k-phase"

@@ -1,8 +1,8 @@
 """Persona and skills actions Eternia sent as a command line have typed calls on the running Hermes.
 
 Row ``RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-RUNNING-HERMES``, family "persona and skills":
-``runtime.persona.instance.update_profile``, ``runtime.persona.set_skills`` (the argv handlers run through the
-operation-result sink: same write, same refusals), ``runtime.harness.skills.sync`` and ``runtime.flow.apply``.
+``runtime.persona.instance.update_profile``, ``runtime.persona.set_skills`` (both transports call the same
+agent edit boundary), ``runtime.harness.skills.sync`` and ``runtime.flow.apply``.
 Witnesses are the stores. Killing mutations are named per test.
 """
 
@@ -19,13 +19,17 @@ from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 
 
 def _rpc(method, **params):
+    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import paths
+
+    assert ensure_install_identity(paths.store_root()).install_id
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p", "method": method, "params": params})
 
 
-def test_update_profile_renames_and_sets_skills_on_the_instance():
-    """Mutation: drop ``skills=params.get("skills")`` in ``update_profile_operation_result`` -> the overrides
+def test_update_profile_renames_and_sets_skills_on_the_instance(qa_persona):
+    """Mutation: discard skills in the instance writer -> the overrides
     stay unset, red."""
-    instance = mint_free_floating("profile:lead")
+    instance = mint_free_floating(qa_persona)
     reply = _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id,
                  display_name="Lead Renamed", skills=["local/harness-qa-verdict"])
     assert "result" in reply, reply
@@ -35,12 +39,21 @@ def test_update_profile_renames_and_sets_skills_on_the_instance():
     assert stored.skill_overrides == ["local/harness-qa-verdict"]
 
 
-def test_update_profile_without_skills_leaves_them_alone():
+def test_update_profile_without_skills_leaves_them_alone(qa_persona):
     """Mutation: default ``skills`` to ``[]`` in the shim -> a rename clears the overrides, red."""
-    instance = mint_free_floating("profile:lead")
+    instance = mint_free_floating(qa_persona)
     _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id, skills=["local/a-skill"])
     _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id, display_name="Only a rename")
     assert PersonaInstanceStore().get(instance.id).skill_overrides == ["local/a-skill"]
+
+
+def test_update_profile_refuses_an_orphan_seat():
+    """An exact instance row cannot establish authority for a missing persona."""
+    instance = mint_free_floating("profile:lead")
+    reply = _rpc("runtime.persona.instance.update_profile", persona_instance_id=instance.id,
+                 display_name="Must never land")
+    assert reply["error"]["data"]["reason"] == "persona_not_found"
+    assert PersonaInstanceStore().get(instance.id).display_name == instance.display_name
 
 
 @pytest.mark.parametrize("params", [
@@ -49,7 +62,7 @@ def test_update_profile_without_skills_leaves_them_alone():
     {"persona_instance_id": "x", "model": "m"},
 ])
 def test_update_profile_refuses_a_malformed_call(params):
-    """Mutation: drop ``_skill_list`` -> a bare string reaches the store as one skill per character, red."""
+    """Mutation: drop the list check in ``validate_settings`` -> a bare string reaches the store as one skill per character, red."""
     reply = _rpc("runtime.persona.instance.update_profile", **params)
     assert reply["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS
     assert reply["error"]["data"]["reason"] == "invalid_parameters"
@@ -63,7 +76,7 @@ def test_update_profile_of_an_unknown_instance_is_the_argv_refusal():
 
 
 def test_set_skills_writes_the_template_and_refuses_nothing_to_write(qa_persona):
-    """Mutation: drop ``skills=params.get("skills")`` in ``set_skills_operation_result`` -> refused
+    """Mutation: drop skills before edit admission -> refused
     ``nothing_to_write`` instead of applied, red."""
     from agent_runtime.agents import AgentStore
 

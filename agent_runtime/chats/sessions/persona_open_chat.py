@@ -32,12 +32,9 @@ runs INLINE on a serve's reader loop, ``redirect_stdout`` rebinds ``sys.stdout``
 process-globally, and a serve whose stdout is the frame protocol every other
 client reads would have that protocol stolen for the length of the call.
 
-**What is NOT here.** Authorization. The tier is declared at the registration
-(``serve_rpc.method(..., tier=TIER_CONSOLE)``) and evaluated at the chokepoint
-(``call_authorization.authorize_call``) before dispatch, which is where Ruling A
-put it. There is deliberately no :func:`call_authorization.service_backstop`
-call either: that backstop is for the two verbs that mutate a LEVEL, and opening
-a chat mutates a pointer on one persona instance and mints a transcript row.
+The dispatcher verifies the console tier. On an explicit seat, the Agents
+door verifies the exact binding and loaded root. A rebind or mint still
+uses the chat handler's session-owner checks.
 See :data:`OPEN_CHAT_METHOD` for why the name is NOT in
 ``LOCAL_CONSOLE_METHODS`` — a paired console device opening a chat on the
 machine it is looking at is the feature this plan exists to ship.
@@ -210,6 +207,28 @@ def _open_chat_args(
     )
 
 
+def _exact_open_refusal(params, args, persona_id, owner, caller):
+    from agent_runtime.agents import authorize_action_ids
+
+    # MUTATION: skip admission and test_scoped_open_enforces_the_offer_and_redacts_hidden_counts
+    # reddens. The console refusal no longer agrees with the operator's card.
+    if "persona_instance_id" in params:
+        reason = "invalid_subject"
+        if args.persona_instance_id and args.persona_instance_id == params["persona_instance_id"]:
+            reason = authorize_action_ids("open_console", persona_id, args.persona_instance_id,
+                                          caller=caller, client_scope=owner, new_session=args.new_session,
+                                          session_id=args.session_id)
+        if reason:
+            if reason == "instance_not_found":
+                from agent_runtime.chat_turn import ChatErrorKind
+
+                reason = ChatErrorKind.PERSONA_INSTANCE_NOT_FOUND.value
+            return PersonaOpenChatOutcome(refusal=PersonaOpenChatRefusal(
+                error_kind=reason, message="The selected agent cannot open this console.",
+                data={"reason": reason, "persona_instance_id": args.persona_instance_id}))
+    return None
+
+
 def perform_persona_instance_open_chat(
     params: dict, *, caller: Any | None = None, select_session: bool = True,
     lens_monitor_id: str | None = None,
@@ -260,7 +279,9 @@ def perform_persona_instance_open_chat(
 
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.chats.sessions.conversation_owner import request_client_scope, ConversationOwnerError
-    from agent_runtime.agents import verify_instance_install, opened_instance_identity, InstanceSelectionError
+    from agent_runtime.agents import (
+        InstanceSelectionError, opened_instance_identity, verify_instance_install,
+    )
 
     if not isinstance(params, dict):
         params = {}
@@ -289,6 +310,9 @@ def perform_persona_instance_open_chat(
         )
 
     args = _open_chat_args(params, persona_id, owner, caller)
+    refusal = _exact_open_refusal(params, args, persona_id, owner, caller)
+    if refusal:
+        return refusal
     args.select_session = select_session
     args.lens_monitor_id = lens_monitor_id  # Internal keyword only, never from RPC parameters.
 

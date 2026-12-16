@@ -7,6 +7,7 @@ method, so ``store.<name>(...)`` reads exactly as before).
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -51,6 +52,7 @@ def upsert_actor(
     correlation_id: str | None = None,
     dry_run: bool = False,
     position_policy: OfficePositionPolicy | None = None,
+    before_insert: Callable[[OfficeActor], None] | None = None,
 ) -> OfficeActor:
     """Write ONE actor placement and return the row — :func:`upsert_actor_outcome`'s
     row, for the callers that do not ask whether a file was written."""
@@ -65,6 +67,7 @@ def upsert_actor(
         correlation_id=correlation_id,
         dry_run=dry_run,
         position_policy=position_policy,
+        before_insert=before_insert,
     ).row
 
 
@@ -79,6 +82,7 @@ def upsert_actor_outcome(
     correlation_id: str | None = None,
     dry_run: bool = False,
     position_policy: OfficePositionPolicy | None = None,
+    before_insert: Callable[[OfficeActor], None] | None = None,
 ) -> WriteOutcome[OfficeActor]:
     """Write ONE actor placement, creating the surface if it does not exist.
 
@@ -166,6 +170,8 @@ def upsert_actor_outcome(
         # this line are unchanged.
         existing = store.get_actor(wsid, actor_key) if store.actor_exists(wsid, actor_key) else None
         archived_path = office_archived_actor_path(wsid, actor_key)
+        if before_insert is not None and existing is not None:
+            raise ValueError("Actor already exists.")
         # THE tombstone fence (D1), before the archive is read rather than
         # after. Without consent this write is refused whatever the archive
         # decodes to, so decoding it first would only mean answering
@@ -195,6 +201,8 @@ def upsert_actor_outcome(
             # revision check ran above; return the would-be actor in memory.
             # Write nothing, touch no ledger, emit no event.
             return WriteOutcome(actor, written=False)
+        if before_insert is not None:
+            before_insert(actor)
         return _land_fenced_upsert(store, wsid, actor_key, actor, existing, archived_path, ts=ts, updated_by=updated_by,
                                    item_count=len(items), correlation_id=correlation_id)
 

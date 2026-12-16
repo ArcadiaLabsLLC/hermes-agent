@@ -23,7 +23,7 @@ from agent_runtime.agents import seed_fresh_install_persona
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import mission_chat_soul_overlay
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.agents import AgentStore
+from agent_runtime.agents import AgentStore, PersonaInstanceStore
 from hermes_cli.profiles import get_profile_dir
 
 NEKO = "neko_supervisor"
@@ -60,13 +60,21 @@ def _directory() -> dict[str, dict]:
     ensure_install_identity(paths.store_root())
     result = _rpc("runtime.agent.directory")
     assert result["instance_conversations"] == 1
-    return {row["persona_id"]: row for row in result["agents"] if row["canonical"]}
+    assert all(not row["canonical"] for row in result["agents"])
+    return {row["persona_id"]: row for row in result["agents"]}
 
 
 @pytest.fixture
 def fresh_root():
     seeded = seed_fresh_install_persona(load_agent_runtime_config())
     assert [p.id for p in seeded] == [NEKO, "base"]
+
+
+@pytest.fixture
+def directory_root(fresh_root):
+    # The directory now lists real seats only. An unplaced persona has no hidden copy.
+    for token in (NEKO, "base"):
+        PersonaInstanceStore().add_instance(persona_id=token, placement_id=f"{token}_agent_1")
 
 
 def test_a_fresh_roots_neko_and_base_are_references_to_the_build(fresh_root):
@@ -91,12 +99,13 @@ def test_a_changed_shipped_soul_reaches_the_next_turn_with_no_store_write(fresh_
     assert (neko_home / "SOUL.md").read_bytes() == profile_before
 
 
-def test_the_directory_carries_origin_agent_name_and_locally_changed(fresh_root):
+def test_the_directory_carries_origin_agent_name_and_locally_changed(directory_root):
     AgentStore().save(AgentPersona(
         "my_copy", "My Neko", "agent", None, None, None,
         based_on={"id": NEKO, "name": "Neko Mission Lead"},
     ))
 
+    PersonaInstanceStore().add_instance(persona_id="my_copy", placement_id="my_copy_agent_1")
     rows = _directory()
 
     assert rows[NEKO]["origin"] == "eternia"
@@ -110,7 +119,7 @@ def test_the_directory_carries_origin_agent_name_and_locally_changed(fresh_root)
     assert (detail["origin"], detail["agent_name"], detail["locally_changed"]) == ("eternia", "Neko Mission Lead", False)
 
 
-def test_a_local_edit_is_kept_and_flagged_until_the_next_update_resets_it(fresh_root, monkeypatch, tmp_path):
+def test_a_local_edit_is_kept_and_flagged_until_the_next_update_resets_it(directory_root, monkeypatch, tmp_path):
     store = AgentStore()
     store.save(replace(store.get(NEKO), skills=["local/my-own-skill"]))
     (get_profile_dir("neko") / "SOUL.md").write_text("My own Neko.", encoding="utf-8")
@@ -125,11 +134,11 @@ def test_a_local_edit_is_kept_and_flagged_until_the_next_update_resets_it(fresh_
     assert mission_chat_soul_overlay(store.get(NEKO)) == "Neko from the next build."
     assert _directory()[NEKO]["locally_changed"] is False
     assert _raw(NEKO)["bundled_version"] == newer.version  # the directory read synced it
-    assert _raw(NEKO)["skills"] == ["harness-runtime-model"]
+    assert _raw(NEKO)["skills"] == ["local/harness-runtime-model"]
     assert (get_profile_dir("neko") / "SOUL.md").read_text(encoding="utf-8") == "Neko from the next build."
 
 
-def test_settings_stay_the_installs_and_are_not_a_local_change(fresh_root, monkeypatch, tmp_path):
+def test_settings_stay_the_installs_and_are_not_a_local_change(directory_root, monkeypatch, tmp_path):
     store = AgentStore()
     store.save(replace(store.get(NEKO), model="gpt-5.6-luna", provider="openai-codex"))
 

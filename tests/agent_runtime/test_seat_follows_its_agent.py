@@ -131,7 +131,8 @@ def test_an_install_sorted_before_seats_followed_is_repaired_by_a_second_run(own
 
     # The sort as it ran on the owner's install: the seat record moved, nothing else.
     with pytest.MonkeyPatch.context() as patched:
-        patched.setattr(agent_duplicate, "follow_seat", lambda instance_id, **_: None)
+        from agent_runtime.agents.identity.seat_follow import SeatDrift
+        patched.setattr(agent_duplicate, "follow_seat", lambda instance_id, **_: SeatDrift(instance_id, BETA))
         patched.setattr(shipped_commands, "stray_seats", list)
         _sort(capsys)
     assert _history(NEKO) >= set(owner_shaped_root["chats"].values())
@@ -153,7 +154,7 @@ def test_an_install_sorted_before_seats_followed_is_repaired_by_a_second_run(own
 
 
 def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_shaped_root):
-    from agent_runtime.agents import duplicate_agent
+    from agent_runtime.agents.create.agent_duplicate import duplicate_agent
 
     seat = owner_shaped_root["seats"]["ws_testv4"]
     copy = duplicate_agent(NEKO, "Neko Two", instance_id=seat.id).persona
@@ -167,7 +168,7 @@ def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_sh
 
 def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_root):
     from agent_runtime.agents import seat_follow
-    from agent_runtime.agents import duplicate_agent
+    from agent_runtime.agents.create.agent_duplicate import duplicate_agent
     from agent_runtime.vocabulary import WorkspaceUnresolved
 
     def refused(office, actor, instance):
@@ -176,7 +177,11 @@ def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_roo
     seat = owner_shaped_root["seats"]["ws_testv4"]
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(seat_follow, "_follow_actor", refused)
-        copy = duplicate_agent(NEKO, "Neko Two", instance_id=seat.id).persona
+        from agent_runtime.agents import AgentDuplicateRefused
+        with pytest.raises(AgentDuplicateRefused) as error:
+            duplicate_agent(NEKO, "Neko Two", instance_id=seat.id)
+        assert error.value.reason == "recovery_required" and not error.value.data["rolled_back"]
+        copy = AgentStore().get(error.value.data["persona_id"])
 
     assert owner_shaped_root["chats"]["ws_testv4"] in _history(copy.id)
     drift = seat_follow.seat_drift(PersonaInstanceStore().get(seat.id))

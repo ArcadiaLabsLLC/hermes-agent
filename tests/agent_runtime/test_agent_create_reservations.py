@@ -1,12 +1,4 @@
-"""The create receipt's state vocabulary, and the ``placed`` migration (D4).
-
-``agent_create_reservations`` is a MIGRATION as of plan S4: one added state, and
-three rules that decide what happens to receipts written before it existed. A
-migration nobody tests is a vocabulary that works until the first upgrade, so
-each rule gets a test that reads or writes a real receipt FILE — never a record
-constructed in memory, because the whole question is what the loader does with
-bytes that predate the loader.
-"""
+"""The durable intent binds the effective skills, including the difference between inheritance and []."""
 
 from __future__ import annotations
 
@@ -60,24 +52,8 @@ def _receipt(key: str) -> dict:
     return json.loads(_receipt_path(key).read_text(encoding="utf-8"))
 
 
-def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
-    """A pre-plan ``done`` receipt is REPLAYED, never re-entered at ``skills``.
-
-    KILLING MUTATION (plan §C): treat ``done``-without-``skills`` as resumable
-    and this reds — a second install runs.
-
-    ANTI-VACUITY, and it is the whole design of this test. The probe is not "the
-    reply looked right": ``run_skills_phase`` is replaced with a function that
-    RAISES, so if the resume arm ever re-enters the phase for this receipt the
-    test fails with that exception rather than on an assertion someone could
-    weaken. A mutant that resumed would install; this asserts it never gets the
-    chance.
-
-    The receipt is written as BYTES with no ``skills`` key at all — the exact
-    shape every receipt on every live runtime carries today — rather than
-    through ``mark_done``, because the question is what the LOADER does with a
-    file it did not write.
-    """
+def test_done_receipt_refuses_changed_skills(qa_persona, seeded_workspace, monkeypatch):
+    """A done receipt without skills means inherit. A new intent must use a fresh key."""
 
     from agent_runtime.agents import agent_create
 
@@ -86,24 +62,20 @@ def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
             "persona_id": "qa",
             "workspace_id": WORKSPACE,
             "position": [1.0, 2.0],
-            "idempotency_key": "legacy-done",
-            "display_name": "Agent legacy-done",
-            "placement_id": "qa_legacy_agent_2",
+            "idempotency_key": "inherit-done",
+            "display_name": "Agent inherit-done",
+            "placement_id": "qa_inherit_agent_2",
         }
     )
     assert first.refusal is None
 
-    # Downgrade the receipt to the pre-plan shape: state ``done``, no ``skills``.
-    raw = _receipt("legacy-done")
-    raw.pop("skills", None)
+    raw = _receipt("inherit-done")
     assert raw["state"] == STATE_DONE
-    _receipt_path("legacy-done").write_text(
-        json.dumps(raw, indent=2, sort_keys=True), encoding="utf-8"
-    )
+    assert "skills" not in raw
 
     def _never(*args, **kwargs):
         raise AssertionError(
-            "the skills phase was re-entered for a PRE-PLAN done receipt"
+            "the skills phase was re-entered for a completed receipt"
         )
 
     # ``finish`` binds the phase by import, so the stub goes where it is LOOKED UP.
@@ -114,9 +86,9 @@ def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
             "persona_id": "qa",
             "workspace_id": WORKSPACE,
             "position": [1.0, 2.0],
-            "idempotency_key": "legacy-done",
-            "display_name": "Agent legacy-done",
-            "placement_id": "qa_legacy_agent_2",
+            "idempotency_key": "inherit-done",
+            "display_name": "Agent inherit-done",
+            "placement_id": "qa_inherit_agent_2",
             # Asking for a skill on the replay is the sharpest form of the
             # question: a resume that read the request rather than the receipt's
             # state would install here.
@@ -124,13 +96,11 @@ def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
         }
     )
 
-    assert replay.refusal is None
-    assert replay.result["idempotent_replay"] is True
-    # The recorded reply, verbatim — and no override was written.
+    assert replay.refusal.data["reason"] == "idempotency_conflict"
     from agent_runtime.agents import PersonaInstanceStore
 
     assert (
-        PersonaInstanceStore().get(replay.result["persona_instance_id"]).skill_overrides
+        PersonaInstanceStore().get(first.result["persona_instance_id"]).skill_overrides
         is None
     )
 
@@ -151,18 +121,7 @@ def test_legacy_done_receipt(qa_persona, seeded_workspace, monkeypatch):
         )
 
 
-def test_a_skill_less_create_writes_a_receipt_that_is_shaped_like_a_legacy_one(
-    qa_persona, seeded_workspace
-):
-    """The two must be INDISTINGUISHABLE, and that is the migration rule.
-
-    A create that asked for no skills has nothing to resume, exactly like a
-    pre-plan one. If this code stamped ``skills: []`` on it, "no skills key"
-    would stop meaning "pre-plan" and would start meaning "written by a serve
-    older than some other change" — a second, undocumented reading of the same
-    absence.
-    """
-
+def test_inherited_skills_are_absent_from_the_effective_request(qa_persona, seeded_workspace):
     outcome = perform_agent_create(
         {
             "persona_id": "qa",

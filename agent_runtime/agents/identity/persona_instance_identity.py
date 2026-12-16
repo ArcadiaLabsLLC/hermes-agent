@@ -65,20 +65,26 @@ _MOVED = frozenset({"merged", "renamed"})
 # --- the alias registry ----------------------------------------------------
 
 
-def load_persona_instance_aliases() -> dict[str, str]:
+def load_persona_instance_aliases(*, strict: bool = False) -> dict[str, str]:
     path = persona_instance_aliases_path()
-    if not path.exists():
-        return {}
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
     except Exception:
+        if strict:
+            raise
         return {}
     if not isinstance(raw, dict):
+        if strict:
+            raise ValueError("invalid instance alias registry")
         return {}
     aliases: dict[str, str] = {}
     for key, value in raw.items():
         alias = safe_assignment_token(key)
         canonical = safe_assignment_token(value)
+        if strict and (not alias or not canonical or key != alias or value != canonical or alias == canonical):
+            raise ValueError("invalid instance alias")
         if alias and canonical and alias != canonical:
             aliases[alias] = canonical
     return aliases
@@ -128,10 +134,10 @@ def _row_ids(rows: list[dict[str, Any]] | None):
         yield instance_id, _canonical_for_row(instance_id, persona_id, mode)
 
 
-def identity_aliases_for_rows(rows: list[dict[str, Any]] | None) -> dict[str, str]:
+def identity_aliases_for_rows(rows: list[dict[str, Any]] | None, *, strict: bool = False) -> dict[str, str]:
     """The ``identity_map`` for a snapshot: durable registry aliases plus the
     structurally derivable aliases of rows still live in this snapshot."""
-    aliases = load_persona_instance_aliases()
+    aliases = load_persona_instance_aliases(strict=True) if strict else load_persona_instance_aliases()
     for instance_id, canonical in _row_ids(rows):
         if canonical != instance_id:
             aliases.setdefault(instance_id, canonical)

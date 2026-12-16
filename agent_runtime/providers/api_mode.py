@@ -5,8 +5,7 @@
 and Cloudflare answers 403 (runtime-queue RT-CONV-MODEL-SELECT-STALE-API-MODE, 2026-10-19). So a
 tier that names a provider carries its own api_mode only while that provider is the one running;
 a chat override onto another provider derives the api_mode from the provider it selected, by
-the rule ``persona set-model`` persists (``hermes_cli/harness_parts/persona/
-model_and_skills_commands.py::_model_api_mode`` delegates here).
+the rule ``persona set-model`` persists (``agent_runtime/agents/identity/edits/settings.py`` delegates here).
 """
 from __future__ import annotations
 

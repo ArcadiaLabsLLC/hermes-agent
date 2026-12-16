@@ -99,7 +99,9 @@ def test_the_place_verb_is_advertised_without_a_source_instance(qa_persona):
     assert manifest["tiers"]["runtime.agent.place"] == "console"
     params = manifest["params"]["runtime.agent.place"]
     assert "source_instance_id" not in params
-    assert set(manifest["params"]["runtime.agent.create"]) - set(params) == {"source_instance_id"}
+    create = set(manifest["params"]["runtime.agent.create"])
+    assert create - set(params) == {"source_instance_id", "request_id", "install_id"}
+    assert set(params) - create == {"review"}
 
 
 def test_the_add_instance_twin_places_and_only_independent_agent_mints(qa_persona, capsys):

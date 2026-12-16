@@ -43,9 +43,7 @@ def test_permission_one_turn_uses_native_store(placed_agent, capsys):
 
 def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
     from agent_runtime import prompt_observability
-    from agent_runtime.agents.identity.persona_assignments import detail as details
     monkeypatch.setattr(prompt_observability, "load_persisted_context_row", lambda key: None)
-    monkeypatch.setattr(details, "persona_instance_detail_for_id", lambda key: None)
     monkeypatch.setattr(prompt_observability, "skills_catalog_by_hash", lambda key, materialize: [{"name":"safe"}])
     assert rpc.prompt_context("p", {"context_id":"gone"}, context=RpcContext())["result"] == {"found":False,"context_id":"gone"}
     assert rpc.instance_detail("i", {"instance_id":"gone"})["result"]["found"] is False

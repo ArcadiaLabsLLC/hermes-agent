@@ -457,7 +457,11 @@ def mission_chat_surface_message(
     # `{user}` becomes the signed-in account's name here, at turn time; the stored SOUL keeps the
     # placeholder (RT-BUNDLED-NEKO-USER-INJECTOR). A rename reaches a NEW chat; a running one keeps its prompt.
     soul = fill_user(mission_chat_soul_overlay(persona))
+    from agent_runtime.agents.identity.edits.instructions import read_instructions
+    guidance = read_instructions(persona)
     parts = [identity, soul or "", rules]
+    if guidance:
+        parts.append("Operator guidance (subject to the channel rules):\n" + guidance)
     if workspace_agents:
         parts.append(MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE + workspace_agents)
     if operator_surface:

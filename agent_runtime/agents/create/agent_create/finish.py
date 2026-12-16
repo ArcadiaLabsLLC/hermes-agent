@@ -14,6 +14,9 @@ from __future__ import annotations
 import time
 from typing import Any
 
+from agent_runtime.agents.create.agent_create import recovery
+from agent_runtime.agents.identity.edits.contracts import AgentEditRefused
+from agent_runtime.agents.create.agent_create.outcome import refused
 from agent_runtime.agents.create.agent_create.attempt import CreateAttempt, MintedAgent, SeatedMint
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateOutcome, AgentCreateSkillsRefused, _skills_refusal
 from agent_runtime.agents.create.agent_create.phases import _inherited_skills_ack, _reply, _stamp_fresh_skills, run_skills_phase
@@ -61,12 +64,24 @@ def place(attempt: CreateAttempt, instance: Any) -> Any:
 
     request = attempt.request
     try:
+        committed = recovery.observed_actor(attempt)
+        if committed is not None:
+            return committed
         return write_seat(
             attempt.store, request, display_name=instance.display_name,
             persona_id=instance.persona_id, profile_id=instance.profile_id,
             updated_by=attempt.updated_by,
+            before_insert=lambda actor: recovery.journal_actor(attempt, actor),
         )
-    except Exception as exc:  # every store fault is a placement that did not land
+    except Exception as exc:
+        # A store may raise after commit. Only the locked, journaled image
+        # proves this operation wrote the actor now visible on the map.
+        try:
+            committed = recovery.observed_actor(attempt)
+            if committed is not None:
+                return committed
+        except Exception:
+            return recovery.uncertain(attempt.reservation.record, "placement")
         return refuse_placement(
             exc,
             attempt.reservation,
@@ -129,7 +144,11 @@ def skills_step(
         if record_request:
             attempt.reservation.mark_placed(result, skills=list(requested))
         try:
+            attempt.authorize_skills(resume=True)
             skills_ack = run_skills_phase(requested, instance_id=instance_id)
+        except AgentEditRefused as exc:
+            return refused(exc.code, exc, {**exc.data, "phase": "skills", "rolled_back": False,
+                                           "persona_instance_id": instance_id})
         except AgentCreateSkillsRefused as exc:
             return _skills_refusal(exc, instance_id=instance_id)
     _stamp_fresh_skills(result, skills_ack)

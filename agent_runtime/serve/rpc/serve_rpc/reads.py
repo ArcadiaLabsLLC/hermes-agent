@@ -228,14 +228,15 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
         return _bad_param(rid, "client_scope")
 
     def read() -> dict | None:
-        from agent_runtime.agents import read_persona_instance_list
+        from agent_runtime.agents import enrich_agent_read, read_persona_instance_list
         from agent_runtime.workspaces import realm_exists
 
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
         if realm_id is not None and not realm_exists(realm_id):
             return None
-        return {"persona_instances": read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id,
-                                                                client_scope=asker)}
+        rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker)
+        return enrich_agent_read({"persona_instances": rows}, caller=getattr(context, "caller", None),
+                                 client_scope=asker, workspace_id=workspace_id, realm_id=realm_id)
 
     if realm_id is None:
         return _list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
@@ -270,10 +271,11 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
                    "runtime.persona.instance.list instead.", {"reason": "no_push_channel"})
 
     def read() -> dict:
-        from agent_runtime.agents import read_persona_instance_list
+        from agent_runtime.agents import enrich_agent_read, read_persona_instance_list
 
-        return {"subscribed": True, "workspace_id": workspace_id,
-                "persona_instances": read_persona_instance_list(workspace_id=workspace_id, client_scope=asker)}
+        rows = read_persona_instance_list(workspace_id=workspace_id, client_scope=asker)
+        return enrich_agent_read({"subscribed": True, "workspace_id": workspace_id, "persona_instances": rows},
+                                 caller=context.caller, client_scope=asker, workspace_id=workspace_id)
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -298,19 +300,23 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
     return _list_read(rid, {}, context, method_name, read)
 
 
-@method("runtime.persona.list", tier=TIER_READ, takes_client_scope=False)
+@method("runtime.persona.list", tier=TIER_READ)
 def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Lean agent templates with readiness, gateway status and placements. New local
     profiles are admitted as personas first, at most once per discovery window, as a frame
     build does, so the list names a profile made since the last frame."""
 
     def read() -> dict:
-        from agent_runtime.agents import read_persona_list_with_new_profiles
+        from agent_runtime.agents import enrich_agent_read, read_persona_list_with_new_profiles
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        return read_persona_list_with_new_profiles(skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        rows = read_persona_list_with_new_profiles(skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        return enrich_agent_read(rows, caller=getattr(context, "caller", None), client_scope=asker)
 
-    return _list_read(rid, params, context, "runtime.persona.list", read)
+    good, asker = _client_scope_param(params)
+    if not good:
+        return _bad_param(rid, "client_scope")
+    return _list_read(rid, {k: v for k, v in params.items() if k != "client_scope"}, context, "runtime.persona.list", read)
 
 
 @method("runtime.persona.get", tier=TIER_READ)
@@ -318,10 +324,17 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
     """One template's detail: the frame's row for it (missing skills and MCP servers included)."""
 
     def read(persona_id: str) -> dict | None:
-        from agent_runtime.agents import read_persona_template
+        from agent_runtime.agents import enrich_agent_read, read_persona_template
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        return read_persona_template(persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        row = read_persona_template(persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        if row is None:
+            return None
+        return enrich_agent_read({"persona": row}, caller=getattr(context, "caller", None), client_scope=asker)["persona"]
+
+    good, asker = _client_scope_param(params)
+    if not good:
+        return _bad_param(rid, "client_scope")
 
     return _one_item(rid, params, context, "runtime.persona.get", "persona", "persona_id", read)
 
@@ -405,7 +418,8 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm.list": ("limit",),
     "runtime.persona.instance.steering": ("workspace_id",),
     "runtime.persona.instance.subscribe": ("workspace_id", "client_scope"),
-    "runtime.persona.get": ("persona_id",),
+    "runtime.persona.list": ("client_scope",),
+    "runtime.persona.get": ("persona_id", "client_scope"),
     "runtime.workspace.get": ("workspace_id",),
     "runtime.realm.get": ("realm_id",),
     "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
@@ -418,7 +432,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.operator.channel.deliveries.subscribe": ("watch",),
     "runtime.lists.subscribe": ("watch", "client_scope"),
     "runtime.prompt_observability.revision": ("instance_id", "client_scope"),
-    "runtime.persona.instance.resolve": ("persona_instance_ids",),
+    "runtime.persona.instance.resolve": ("persona_instance_ids", "install_id", "client_scope", "targets"),
     "runtime.skills.installed.get": ("skill",),
 }
 
@@ -739,7 +753,7 @@ def _runtime_prompt_observability_revision(rid: Any, params: dict, context: RpcC
 
 @method("runtime.persona.instance.resolve", tier=TIER_READ)
 def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Each asked instance id -> its canonical id, looked up in the frame's ``identity_map``."""
+    """Resolve aliases or prove exact scoped instance, placement and child targets."""
 
     from agent_runtime.agents import MAX_RESOLVE_IDS
 
@@ -747,6 +761,23 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
     refused = _params_refused(rid, method_name, params)
     if refused is not None:
         return refused
+    valid, _ = _client_scope_param(params)
+    if not valid:
+        return _bad_param(rid, "client_scope")
+    if "targets" in params or "install_id" in params:
+        def exact() -> dict:
+            from agent_runtime.agents import resolve_agent_targets
+            from agent_runtime.install_roots import runtime_resolution_scope
+            from agent_runtime.vocabulary import to_jsonable
+
+            try:
+                with runtime_resolution_scope():
+                    result = resolve_agent_targets(params, caller=context.caller if context else None)
+            except ValueError:
+                return _bad_param(rid, "targets")
+            return ok(rid, to_jsonable(result))
+
+        return defer_read(rid, method_name, context, exact)
     ids = params.get("persona_instance_ids")
     if (not isinstance(ids, list) or not ids or len(ids) > MAX_RESOLVE_IDS
             or not all(isinstance(item, str) and item.strip() and len(item) <= _ID_LIMIT for item in ids)):

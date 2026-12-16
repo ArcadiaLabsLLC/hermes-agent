@@ -35,18 +35,6 @@ import json
 from datetime import datetime, timedelta, timezone, UTC
 
 import pytest
-from hermes_cli.harness_parts.persona import (
-    chat_open,
-    chat_turn_message,
-    inspect_commands,
-    instance_commands,
-    lifecycle_commands,
-    model_and_skills_commands,
-)
-from hermes_cli.harness_parts import runtime_commands
-from hermes_cli.harness_parts import agent_commands
-from hermes_cli.harness_parts import init_commands
-from hermes_cli.harness_parts import workspace_commands
 
 
 @pytest.fixture(autouse=True)
@@ -55,6 +43,10 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
     from agent_runtime.install_roots import paths
 
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    profile = tmp_path / "profiles" / "qa"
+    profile.mkdir(parents=True)
+    (profile / "config.yaml").write_text("{}\n", encoding="utf-8")
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
     resolved = paths.store_root().resolve()
@@ -129,7 +121,7 @@ def _events(event_type: str) -> list[dict]:
 
 def test_omitted_skill_flag_is_a_refusal_not_a_clear(capsys):
     """THE pin. KILLING MUTATION ``pts-s1-absent-becomes-clear``: turn the
-    ``nothing_to_write`` raise into ``clear = True`` and this reds with
+    ``nothing_to_write`` refusal into an explicit clear and this reds with
 
         assert 0 == 2
 
@@ -192,7 +184,7 @@ def test_unknown_persona_is_refused_before_any_write(capsys):
     assert data["error_code"] == "persona_not_found"
 
 
-def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
+def test_a_config_only_persona_is_refused_not_promoted(tmp_path, capsys):
     """R1, and the reason it is a refusal rather than a promotion.
 
     ``ensure_persisted_personas`` merges ``{**catalog, **stored}`` — a store row
@@ -202,27 +194,18 @@ def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
     refuses and names the reason; a silent promotion could not.
     """
 
-    from agent_runtime.store import AgentRuntimeConfig
-
-    cfg = AgentRuntimeConfig(
-        personas={"catalog_only": {"role": "dev", "display_name": "Catalog Only"}}
+    (tmp_path / "config.yaml").write_text(
+        "agent_runtime:\n  personas:\n    catalog_only: {role: dev, display_name: Catalog Only}\n",
+        encoding="utf-8",
     )
-    monkeypatch.setattr(agent_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(init_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(workspace_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(instance_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(runtime_commands, "load_agent_runtime_config", lambda: cfg)
 
     code = _dispatch(_set_skills("catalog_only", "--skill", "local/alpha"))
     data = json.loads(capsys.readouterr().out)
 
     assert code == 2
-    assert data["error_code"] == "persona_not_persisted"
+    assert data["error_code"] == "review_required"
+    assert data["decision"] == "copy_required"
+    assert data["warning"] == "persona_not_persisted"
     from agent_runtime.agents import agent_path
 
     assert not agent_path("catalog_only").exists(), (
@@ -230,15 +213,15 @@ def test_a_config_only_persona_is_refused_not_promoted(monkeypatch, capsys):
     )
 
 
-def test_profile_id_targets_the_single_backing_store_row(capsys):
+def test_profile_id_cannot_redirect_skills_to_a_single_backing_store_row(capsys):
     _seed_persona("qa", skills=["local/seeded-skill"])
 
     code = _dispatch(_set_skills("profile_qa", "--skill", "local/alpha"))
     data = json.loads(capsys.readouterr().out)
 
-    assert code == 0
-    assert data["applied_to_persona_id"] == "qa"
-    assert _row_on_disk()["skills"] == ["local/alpha"]
+    assert _row_on_disk()["skills"] == ["local/seeded-skill"]
+    assert code == 2
+    assert data["error_code"] == "target_mismatch"
 
 
 def test_an_ambiguous_profile_is_refused_and_names_the_candidates(capsys):
@@ -358,7 +341,7 @@ def test_unresolvable_ids_warn_in_the_ack_and_are_still_written(capsys):
 
 def test_a_stale_issued_at_is_superseded_not_applied(capsys):
     """KILLING MUTATION ``pts-s1-stale-write-applies``: invert the
-    ``issued <= applied_at`` comparison and this reds with
+    ``_as_utc(issued_at) <= _as_utc(clock)`` comparison and this reds with
 
         assert 'applied' == 'superseded'
 

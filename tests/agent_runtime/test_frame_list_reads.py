@@ -125,8 +125,8 @@ def test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call(seeded):
 
 
 def test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record(seeded):
-    """A verb that takes an instance id reaches an agent stored only under an alias by the canonical id
-    every list names it by, and by the alias, and writes the record it found (no second record).
+    """Reads reach a uniquely aliased agent. A protected write needs a physical canonical record.
+    A missing canonical record is never minted as a side effect of a stale alias.
 
     KILLING MUTATION (lane w1127m-hmid, seen red): ``_resolve_stored_instance_id`` returning ``None`` after
     the alias candidates (the canonical id is not found)."""
@@ -134,11 +134,14 @@ def test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record(seeded):
     from agent_runtime.agents import PersonaInstanceStore
 
     ids = _named_once(seeded)
-    for asked, name in ((ids["solo"], "Solo Renamed"), (ids["solo_alias"], "Solo Again")):
-        _result("runtime.persona.instance.update_profile", {"persona_instance_id": asked, "display_name": name})
-        assert PersonaInstanceStore().get(ids["solo_alias"]).display_name == name, asked
+    store = PersonaInstanceStore()
+    for asked in (ids["solo"], ids["solo_alias"]):
+        assert store.get(asked).display_name == "Solo Agent"
+        refused = _call("runtime.persona.instance.update_profile",
+                        {"persona_instance_id": asked, "display_name": "Solo Renamed"})
+        assert refused["error"]["data"]["reason"] == "target_mismatch"
         assert _result("runtime.persona.instance.detail", {"instance_id": ids["solo"]})[
-            "persona_instance"]["display_name"] == name
+            "persona_instance"]["display_name"] == "Solo Agent"
     assert [i.id for i in PersonaInstanceStore().list_all() if "solo" in i.id] == [ids["solo_alias"]]
     assert _call("runtime.persona.instance.update_profile",
                  {"persona_instance_id": "personainst_nobody", "display_name": "x"}).get("error")

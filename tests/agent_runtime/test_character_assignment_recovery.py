@@ -14,7 +14,8 @@ import pytest
 from agent_runtime.install_roots import paths
 from agent_runtime.office import office_actor_path
 from agent_runtime.agents import CharacterAssignmentRefused, resolve_character_assignment
-from agent_runtime.agents import read_character_assignment, write_character_assignment
+from agent_runtime.agents import read_character_assignment
+from agent_runtime.agents.characters.character_assignment_service import write_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
@@ -26,6 +27,8 @@ from agent_runtime.serve import handle_request
 
 @pytest.fixture
 def recovery_subject(isolate_agent_runtime_root):
+    from agent_runtime.devices import ensure_install_identity
+    ensure_install_identity(paths.store_root())
     persona = AgentPersona(id="recovery_character", display_name="Recovery", role="dev", model=None, provider=None, api_mode=None)
     AgentStore().save(persona)
     store = PersonaInstanceStore()

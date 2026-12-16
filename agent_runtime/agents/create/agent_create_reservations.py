@@ -1,72 +1,18 @@
-"""Recorded-progress idempotency for ``runtime.agent.create``.
+"""Durable creation state for one key under a cross-process lock.
 
-``reserve_persona_chat_mint`` (``persona_chat_mints.py``) is the precedent and
-the shape is copied from it deliberately — same digest-keyed atomic receipt,
-same "durable BEFORE the work begins" ordering, same typed error class. What is
-NOT copied is its state vocabulary, because the question is different.
-
-The chat mint reserves ONE write. This reserves a SEQUENCE of two writes into
-two stores with no common transaction:
-
-1. the persona instance + its chat root (``PersonaInstanceStore.add_instance``),
-2. the office placement (``OfficeStore.upsert_actor``).
-
-A crash between them leaves the half-state the whole method exists to make
-unrepresentable (R#37, fold plan §10.4). So the receipt records WHICH of the two
-has happened, and a replay resumes from there instead of duplicating or
-stranding:
-
-``instance_minted``
-    The roster row and chat root exist; the placement does not. A replay skips
-    the mint and performs the placement.
-``placed``
-    The roster row, the chat root AND the office actor exist, and the create
-    asked for skills that have not been assigned yet. A replay skips both
-    writes and re-enters at the SKILLS phase alone. Added by plan S4.
-``done``
-    Both landed. A replay writes nothing and returns the recorded reply with
-    its actor RE-READ off the live row (``agent_create._reply``) — the
-    receipt FILE is the witness that nothing was written, not the reply's
-    revision, which is one of the fields the re-read deliberately refreshes.
-``rolled_back``
-    The placement was refused and the instance was compensated away. A replay
-    returns the recorded refusal rather than re-attempting, which is decision
-    **D-A3** and is forced rather than chosen: ``retire`` leaves an end-of-life
-    tombstone and ``assert_bindable`` (``persona_assignments.py:1399-1403``)
-    refuses to ever re-bind that instance id, so the placement id is BURNED. A
-    resume would have to invent a different placement id, stranding whatever
-    actor key the client predicted from the one it sent. The client's honest
-    cure is a new gesture with a new key, which is what the launcher already
-    does (it stamps micros into every key).
-
-If the compensation ITSELF fails the state stays ``instance_minted`` with
-``rollback_error`` recorded — the §6 worst case, now bounded and named on disk
-instead of being an unlabelled orphan.
-
-The ``placed`` migration, exactly (plan D4)
--------------------------------------------
-``placed`` is an ADDED state, not a renamed one, and the three rules that make
-it a migration rather than a rewrite are all here:
-
-* **A ``done`` receipt with no ``skills`` field is PRE-PLAN and is never
-  re-entered.** Every receipt written before S4 is exactly that, and a resume
-  that treated it as "done, but did the skills run?" would install a second
-  time and re-write ``skill_overrides`` for an agent an operator may have
-  edited since. ``skills=None`` on a ``done`` record means "this key predates
-  the phase", and :attr:`AgentCreateRecord.skills` is ``None`` for it because
-  the key is absent from the file, not because the list was empty — an empty
-  REQUEST is recorded as ``[]``, which is a different value on purpose.
-* **``placed`` carries ``skills``** — the normalised request list, possibly
-  empty — so the receipt says what the phase was asked for.
-* **An unknown state stays ``reservation_corrupt``.** The ``done`` literal is
-  deliberately not renamed: an OLD serve reading a NEW ``placed`` receipt fails
-  the ``_VALID_STATES`` check and refuses loudly rather than re-minting, which
-  is the safe direction for a downgrade.
+``reserved`` binds the request, planned identity and randomly allocated chat
+before the first write. Instance and actor insertions journal their proposed
+images under the respective row locks. A retry checks what actually landed
+before advancing. ``instance_minted`` resumes the placement, ``placed`` resumes
+only skills, ``done`` rereads mutable observations, and ``rolled_back`` is a
+terminal refusal. Compensation uncertainty leaves the last recoverable state.
+Only a request still at ``placed`` may correct its skills.
 """
 
 from __future__ import annotations
 
 import hashlib
+import json
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any, Iterator
@@ -82,8 +28,9 @@ from agent_runtime.chats import client_scope as validate_client_scope
 
 __layer__ = "stores"
 
-_SCHEMA_VERSION = 1
+_SCHEMA_VERSION = 2
 
+STATE_RESERVED = "reserved"
 STATE_INSTANCE_MINTED = "instance_minted"
 #: Both writes landed; the skills phase has not run yet (plan S4/D4).
 STATE_PLACED = "placed"
@@ -91,7 +38,7 @@ STATE_DONE = "done"
 STATE_ROLLED_BACK = "rolled_back"
 
 _VALID_STATES = frozenset(
-    {STATE_INSTANCE_MINTED, STATE_PLACED, STATE_DONE, STATE_ROLLED_BACK}
+    {STATE_RESERVED, STATE_INSTANCE_MINTED, STATE_PLACED, STATE_DONE, STATE_ROLLED_BACK}
 )
 
 
@@ -116,12 +63,11 @@ class AgentCreateRecord:
     result: dict[str, Any] = field(default_factory=dict)
     failure: dict[str, Any] = field(default_factory=dict)
     rollback_error: str | None = None
-    #: The normalised skills request, or ``None`` when the receipt carries NO
-    #: ``skills`` key at all. The distinction is load-bearing: ``None`` on a
-    #: ``done`` record identifies a PRE-PLAN receipt, which is never re-entered,
-    #: while ``[]`` is a create that explicitly asked for no skills.
+    #: Absence means inherit. An explicitly empty override is recorded as [].
     skills: list[str] | None = None
     client_scope: str | None = None
+    intent: str = ""
+    artifacts: dict[str, Any] = field(default_factory=dict)
 
     @property
     def is_new(self) -> bool:
@@ -142,12 +88,27 @@ class AgentCreateReservation:
     def state(self) -> str | None:
         return self.record.state
 
+    def mark_intent(self, intent: str, request: Any, *, artifacts: dict[str, Any]) -> None:
+        self.record = replace(
+            self.record, state=STATE_RESERVED, intent=intent, artifacts=artifacts,
+            placement_id=request.placement_id or None,
+            persona_instance_id=request.persona_instance_id if request.seated else None,
+            skills=None if request.skills is None else list(request.skills),
+        )
+        _write(self.record)
+
+    def journal(self, **artifacts: Any) -> None:
+        self.record = replace(self.record, artifacts={**self.record.artifacts, **artifacts}, updated_at=_timestamp())
+        _write(self.record)
+
+    def discard_unminted(self) -> None:
+        if self.state == STATE_RESERVED and "instance_hash" not in self.record.artifacts:
+            agent_create_reservation_path(self.record.key_digest).unlink(missing_ok=True)
+
     def mark_instance_minted(
         self, *, persona_instance_id: str, placement_id: str
     ) -> AgentCreateRecord:
-        """Durable BEFORE the placement is attempted. That ordering is the whole
-        design: a crash after this line is resumable, a crash before it wrote
-        nothing at all."""
+        """Advance only after reading the journaled instance back from the store."""
 
         self.record = replace(
             self.record,
@@ -198,20 +159,13 @@ class AgentCreateReservation:
     def mark_done(
         self, result: dict[str, Any], *, skills: list[str] | None = None
     ) -> AgentCreateRecord:
-        """``skills`` defaults to whatever the record already carries.
-
-        A create that never entered the skills phase leaves it ``None``, which
-        is what makes a ``done`` receipt written by THIS code indistinguishable
-        from a pre-plan one — correctly, because neither has skills to re-run.
-        """
+        """Commit the effective request, including a correction back to inheritance."""
 
         self.record = replace(
             self.record,
             state=STATE_DONE,
             result=dict(result),
-            skills=(
-                list(skills) if skills is not None else self.record.skills
-            ),
+            skills=list(skills) if skills is not None else None,
             updated_at=_timestamp(),
         )
         _write(self.record)
@@ -316,17 +270,26 @@ def _validate_scope(
     )
 
 
+def _checksum(payload: dict) -> str:
+    """Detect truncated or edited receipts, including removal of an ownership image."""
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def _read_create_record(path, *, digest: str) -> AgentCreateRecord:
     try:
         raw, state = read_versioned_receipt(
             path, schema_version=_SCHEMA_VERSION, valid_states=_VALID_STATES
         )
+        if raw.pop("checksum", None) != _checksum(raw) or not raw.get("intent"):
+            raise ValueError("Reservation proof missing or inconsistent.")
         record = AgentCreateRecord(
             key_digest=str(raw["idempotency_key_sha256"]),
             persona_id=str(raw["persona_id"]),
             workspace_id=str(raw["workspace_id"]),
             client_scope=validate_client_scope(raw.get("client_scope")),
             state=state,
+            intent=raw.get("intent", ""),
+            artifacts=dict(raw.get("artifacts") or {}),
             persona_instance_id=raw.get("persona_instance_id") or None,
             placement_id=raw.get("placement_id") or None,
             result=dict(raw.get("result") or {}),
@@ -335,7 +298,7 @@ def _read_create_record(path, *, digest: str) -> AgentCreateRecord:
             # ABSENT stays ``None``; a present list is taken as written,
             # including an empty one. ``raw.get("skills") or None`` would
             # collapse ``[]`` to ``None`` and turn "asked for nothing" into
-            # "predates the phase" on every reload.
+            # "inherit" on every reload.
             skills=(
                 [str(item) for item in raw["skills"]]
                 if isinstance(raw.get("skills"), list)
@@ -360,27 +323,28 @@ def _read_create_record(path, *, digest: str) -> AgentCreateRecord:
 
 
 def _write(record: AgentCreateRecord) -> None:
+    payload = {
+        "schema_version": _SCHEMA_VERSION,
+        "idempotency_key_sha256": record.key_digest,
+        "persona_id": record.persona_id,
+        "workspace_id": record.workspace_id,
+        **({"client_scope": record.client_scope} if record.client_scope is not None else {}),
+        "state": record.state,
+        "intent": record.intent,
+        "artifacts": record.artifacts,
+        "persona_instance_id": record.persona_instance_id,
+        "placement_id": record.placement_id,
+        "result": record.result,
+        "failure": record.failure,
+        "rollback_error": record.rollback_error,
+        # Absence denotes inheritance. An explicit [] disables inherited skills.
+        **({"skills": list(record.skills)} if record.skills is not None else {}),
+        "created_at": record.created_at,
+        "updated_at": record.updated_at,
+    }
     atomic_json_write(
         agent_create_reservation_path(record.key_digest),
-        {
-            "schema_version": _SCHEMA_VERSION,
-            "idempotency_key_sha256": record.key_digest,
-            "persona_id": record.persona_id,
-            "workspace_id": record.workspace_id,
-            **({"client_scope": record.client_scope} if record.client_scope is not None else {}),
-            "state": record.state,
-            "persona_instance_id": record.persona_instance_id,
-            "placement_id": record.placement_id,
-            "result": record.result,
-            "failure": record.failure,
-            "rollback_error": record.rollback_error,
-            # Omitted entirely when there is none, so a receipt this code writes
-            # for a skill-less create is byte-identical in shape to a pre-plan
-            # one and reads back the same way.
-            **({"skills": list(record.skills)} if record.skills is not None else {}),
-            "created_at": record.created_at,
-            "updated_at": record.updated_at,
-        },
+        {**payload, "checksum": _checksum(payload)},
         indent=2,
         sort_keys=True,
     )

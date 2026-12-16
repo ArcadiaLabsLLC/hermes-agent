@@ -143,8 +143,7 @@ LEDGER: dict[str, str] = {
         "_cmd_mission_chat_clarify_tickets", "_cmd_mission_chat_turn_resolve",
         "_cmd_persona_instance_retire",
         "_cmd_persona_instance_repair_steering", "_cmd_persona_instance_steer",
-        "_cmd_persona_instance_return_summary", "_cmd_persona_instance_update_profile",
-        "_cmd_persona_instance_set_model", "_cmd_persona_set_model",
+        "_cmd_persona_instance_return_summary",
         # harness_parts/runtime_commands.py
         "_cmd_worktree_reap", "_cmd_persona_instance_reconcile",
         "_cmd_health", "_cmd_config", "_cmd_migrate", "_cmd_observe",

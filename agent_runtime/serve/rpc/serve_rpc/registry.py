@@ -271,7 +271,7 @@ def manifest() -> dict[str, Any]:
     runtime from before it, revision 0.
     """
 
-    from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS
+    from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
     from agent_runtime.chat_turn import CHAT_TURN_METHOD_PARAMS
     from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS
     from agent_runtime.chat_turn import files_limits
@@ -330,6 +330,7 @@ def manifest() -> dict[str, Any]:
                 **WORKSPACE_CONTENT_METHOD_PARAMS,
                 **AGENT_FILES_METHOD_PARAMS,
                 **MEDIA_METHOD_PARAMS,
+                **EDIT_METHOD_PARAMS,
                 **LOCAL_LLAMA_METHOD_PARAMS,
                 # Listed with the workspace content contract the launcher mirrors.
                 "runtime.persona.instance.recall.set": ("persona_instance_id", "enabled", "issued_at"),

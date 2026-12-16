@@ -83,17 +83,20 @@ def test_a_bare_name_on_a_persona_list_no_longer_loads():
 
 def test_set_skills_refuses_a_bare_name():
     # Mutation: safe_skill_overrides keeps a bare name as it is -> the write lands and this goes red.
-    from agent_runtime.agents import AgentStore
+    from agent_runtime.agents import AgentStore, apply_agent_edit
+    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import paths
     from agent_runtime.vocabulary import AgentPersona
-    from hermes_cli.harness_parts.persona.model_and_skills_commands import set_skills_operation_result
+
+    assert ensure_install_identity(paths.store_root()).install_id
 
     AgentStore().save(AgentPersona(
         id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None,
-        system_prompt_path="", hermes_profile="qa", skills=["local/review"],
+        system_prompt_path="", skills=["local/review"],
     ))
 
-    refused = set_skills_operation_result({"persona_id": "qa", "skills": ["review"]})
-    applied = set_skills_operation_result({"persona_id": "qa", "skills": ["local/triage"]})
+    refused = apply_agent_edit("runtime.persona.set_skills", {"persona_id": "qa", "skills": ["review"]})
+    applied = apply_agent_edit("runtime.persona.set_skills", {"persona_id": "qa", "skills": ["local/triage"]})
 
     assert (refused["ok"], refused["error_code"]) == (False, "invalid_value")
     assert "local/<skill>" in refused["error"]

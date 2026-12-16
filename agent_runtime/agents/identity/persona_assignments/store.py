@@ -98,9 +98,10 @@ def _listing_fields(row: dict) -> tuple:
 
 
 class PersonaInstanceStore:
-    def __init__(self, event_log: EventLog | None = None, *, preparation_epoch=None):
+    def __init__(self, event_log: EventLog | None = None, *, preparation_epoch=None, before_insert=None):
         self.event_log = event_log or EventLog()
         self.preparation_epoch = preparation_epoch
+        self.before_insert = before_insert
 
     # S-DUP4 removed ``create_free_floating`` (and its only helper,
     # ``_free_floating_identity``). It was production-callerless — the
@@ -543,6 +544,8 @@ class PersonaInstanceStore:
                 if not repair_unreadable:
                     raise
                 stored = {}
+            from agent_runtime.agents.identity.edits.receipts import check_preimage
+            check_preimage("instance", instance.id, stored)
             if isinstance(character_change, CharacterAssignmentChange):
                 # A character-only edit never writes a stale chat/profile row.
                 instance = decode_stored_instance(stored)
@@ -563,6 +566,10 @@ class PersonaInstanceStore:
                         0, "inherit", None, "initial-persona-inheritance",
                     ).apply(None)
             preserve_character_assignment(instance, stored, character_change)
+            if self.before_insert is not None:
+                if stored or path.exists():
+                    raise ValueError("Instance already exists.")
+                self.before_insert(instance)
             written = to_jsonable(instance)
             atomic_json_write(path, written, indent=2, sort_keys=True)
         if _working_fields(stored) != _working_fields(written):

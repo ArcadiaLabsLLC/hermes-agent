@@ -11,6 +11,7 @@ from agent_runtime import install_roots
 __layer__ = "models"
 
 __all__ = [
+    "identity_data_path",
     "agent_create_reservation_path",
     "agent_create_reservations_dir",
     "agent_path",
@@ -73,3 +74,8 @@ def agent_create_reservations_dir() -> Path:
 
 def agent_create_reservation_path(key_digest: str) -> Path:
     return agent_create_reservations_dir() / f"{install_roots.safe_path_token(key_digest)}.json"
+
+
+def identity_data_path(family: str, digest: str) -> Path:
+    """Machine-local guidance and recovery data, outside published persona records."""
+    return install_roots.store_root() / "identity" / family / f"{digest}.json"

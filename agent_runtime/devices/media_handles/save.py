@@ -21,6 +21,7 @@ class ContextFileSaved:
     handle: str
     previous_handle: str
     size_bytes: int
+    identity: dict | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,7 +34,8 @@ class ContextFileRefusal:
 
 
 def save_context_file(handle: str, text: str, *, resource_id: Any, reader,
-                      context_frames: Callable[[], Sequence[Any]]) -> ContextFileSaved | ContextFileRefusal:
+                      context_frames: Callable[[], Sequence[Any]], authorize: Callable, params: dict,
+                      caller=None) -> ContextFileSaved | ContextFileRefusal:
     """Resolve under the resource lock. A digest is a revision, never a write address."""
     from agent_runtime.agents import agent_file_handles as files
     from agent_runtime.store import agent_record_write_lock
@@ -57,7 +59,10 @@ def save_context_file(handle: str, text: str, *, resource_id: Any, reader,
     with agent_record_write_lock("context_files", resource_id[:2]):
         resources, _ = _fold_agent_files(MAX_SCOPE_ARTIFACTS, context_frames(), reader)
         artifact = resources.get(resource_id)
-        if artifact is None or artifact.handle != handle.strip() or not artifact.fetchable:
+        if artifact is None or not artifact.fetchable:
+            return unknown
+        replay = artifact.handle != handle.strip()
+        if replay and ("review" not in params or artifact.handle != handle_for_bytes(body)):
             return unknown
         if not artifact.writable:
             return ContextFileRefusal(files.REASON_CONTEXT_FILE_NOT_WRITABLE, "This file is read only.")
@@ -69,7 +74,9 @@ def save_context_file(handle: str, text: str, *, resource_id: Any, reader,
                 current = stream.read(MAX_FETCH_BYTES + 1)
             if len(current) > MAX_FETCH_BYTES or handle_for_bytes(current) != artifact.handle:
                 return unknown
-            atomic_write_bytes(path, body)
+            # Keep the real-path and revision proof live until the admitted write.
+            identity = authorize(artifact.path, {**params, "handle": handle, "resource_id": resource_id, "text": text},
+                                 caller=caller, replay=replay, commit=lambda: atomic_write_bytes(path, body))
         except (OSError, ValueError, RuntimeError) as exc:
             return ContextFileRefusal(files.REASON_CONTEXT_FILE_WRITE_FAILED, f"The save failed ({type(exc).__name__}).")
-    return ContextFileSaved(handle_for_bytes(body), artifact.handle, len(body))
+    return ContextFileSaved(handle_for_bytes(body), handle.strip(), len(body), identity)

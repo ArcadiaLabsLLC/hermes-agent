@@ -361,7 +361,6 @@ CONTEXT_FILE_WRITE_METHOD = "runtime.media.context_file.write"
 MEDIA_METHOD_PARAMS = {
     "runtime.media.index": ("client_scope", "correlation_id"),
     "runtime.media.get": ("client_scope", "correlation_id", "handle", "resource_id"),
-    CONTEXT_FILE_WRITE_METHOD: ("client_scope", "correlation_id", "handle", "resource_id", "text"),
 }
 
 
@@ -412,8 +411,13 @@ def _context_file_write_answer(rid, params, context):
                    {"reason": agent_file_handles.REASON_CONTEXT_FILE_TEXT_INVALID})
 
     reader = artifact_reader(params, context)
-    saved = save_context_file(raw, text, resource_id=params.get("resource_id"), reader=reader,
-                              context_frames=lambda: _context_frames(reader))
+    from agent_runtime.agents import AgentEditRefused, authorize_definition_file
+    try:
+        saved = save_context_file(raw, text, resource_id=params.get("resource_id"), reader=reader,
+                                  context_frames=lambda: _context_frames(reader), params=params, authorize=authorize_definition_file,
+                                  caller=getattr(context, "caller", None))
+    except AgentEditRefused as exc:
+        return err(rid, exc.code, "Agent definition change refused.", exc.data)
     if isinstance(saved, ContextFileRefusal):
         return err(rid, ERR_HANDLER_FAILED, f"{CONTEXT_FILE_WRITE_METHOD} refused: {saved.message}",
                    {"reason": saved.reason, **(saved.detail or {})})
@@ -424,6 +428,8 @@ def _context_file_write_answer(rid, params, context):
         "previous_handle": saved.previous_handle,
         "size_bytes": saved.size_bytes,
     }
+    if saved.identity is not None:
+        result["identity"] = saved.identity
     if correlation_id is not None:
         result["correlation_id"] = correlation_id
     return ok(rid, result)

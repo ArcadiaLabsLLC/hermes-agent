@@ -23,18 +23,18 @@ __layer__ = "stores"
 AGENT_CREATE_METHOD_PARAMS = (
     "persona_id", "workspace_id", "position", "skills", "idempotency_key",
     "placement_id", "display_name", "realm_id", "folder", "correlation_id",
-    "client_scope", "source_instance_id",
+    "client_scope", "source_instance_id", "request_id", "install_id",
 )
 
 #: The seat's params: an unseated create (no ``workspace_id``) sending one is
 #: refused ``workspace_id_required`` rather than silently making no seat.
-UNSEATED_REFUSED_PARAMS = ("position", "placement_id", "skills")
+UNSEATED_REFUSED_PARAMS = ("position", "placement_id", "skills", "realm_id", "folder")
 
 #: ``runtime.agent.place``'s params: create's, less ``source_instance_id`` — a
 #: seat starts from its agent, never from another seat.
 AGENT_PLACE_METHOD_PARAMS = tuple(
-    name for name in AGENT_CREATE_METHOD_PARAMS if name != "source_instance_id"
-)
+    name for name in AGENT_CREATE_METHOD_PARAMS if name not in {"source_instance_id", "request_id", "install_id"}
+) + ("review",)
 
 
 @dataclass(frozen=True)
@@ -64,6 +64,10 @@ class AgentCreateRequest:
     correlation_id: str | None
     client_scope: str | None = None
     source_instance_id: str | None = None
+    install_id: str = ""
+    request_id: str | None = None
+    session_id: str | None = None
+    reservation_owner: str | None = None
 
     @property
     def seated(self) -> bool:
@@ -99,20 +103,20 @@ def _position(value: Any) -> tuple[float, float] | None:
 
     if value is None:
         return None
-    if not isinstance(value, (list, tuple)) or len(value) < 2:
+    if not isinstance(value, (list, tuple)) or len(value) != 2:
         raise AgentCreateInvalid(
             "position_invalid", "invalid params: position must be [x, y]"
         )
     try:
         x = float(value[0])
         y = float(value[1])
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, OverflowError) as exc:
         raise AgentCreateInvalid(
             "position_invalid", "invalid params: position must be numeric"
         ) from exc
     # ``bool`` is an ``int``: ``[True, False]`` would otherwise place an agent
     # at (1.0, 0.0) and read as a deliberate placement forever.
-    if isinstance(value[0], bool) or isinstance(value[1], bool):
+    if any(type(point) not in (float, int) for point in value):
         raise AgentCreateInvalid(
             "position_invalid", "invalid params: position must be numeric"
         )
@@ -144,7 +148,7 @@ def _skills(value: Any) -> tuple[str, ...] | None:
     not depend on a serializer's omit-none setting. An empty LIST is not
     absence — it is an explicit "no skills", recorded as ``[]``.
 
-    Every member is stringified and stripped; blanks are dropped and duplicates
+    Every member is a stripped string; blanks are dropped and duplicates
     collapse to their first appearance, which is the store's own
     ``safe_skill_overrides`` behaviour re-spelled so the ack's ``assigned``
     list is the list that was written rather than a superset of it.
@@ -158,7 +162,7 @@ def _skills(value: Any) -> tuple[str, ...] | None:
         )
     ids: list[str] = []
     for item in value:
-        if isinstance(item, bool) or not isinstance(item, (str, int, float)):
+        if not isinstance(item, str):
             # A dict/list/None member is a client that built the wrong payload,
             # not a skill nobody has: refusing it here is honest, and letting it
             # through as ``str(item)`` would place an agent and then refuse the
@@ -192,7 +196,7 @@ def _workspace_id(params: dict[str, Any], *, seat_optional: bool) -> str:
     # meant a seat and forgot where.
     # MUTATION: drop ``not seat_optional or`` and
     # test_a_place_with_no_workspace_is_still_refused reddens.
-    if not seat_optional or any(
+    if not seat_optional or workspace_raw is not None or any(
         params.get(name) is not None for name in UNSEATED_REFUSED_PARAMS
     ):
         raise AgentCreateInvalid(
@@ -266,10 +270,25 @@ def normalize_agent_create(
     """
 
     persona_id = _known_persona_id(params.get("persona_id"), persona)
+    if persona_id != params.get("persona_id"):
+        raise AgentCreateInvalid("invalid_params", "persona_id must be an exact identifier.")
+    if not seat_optional and {"request_id", "source_instance_id", "install_id"}.intersection(params):
+        raise AgentCreateInvalid("invalid_params", "Placement requires an existing persona and idempotency_key.")
     workspace_id = _workspace_id(params, seat_optional=seat_optional)
     position = _position(params.get("position"))
     skills = _skills(params.get("skills"))
-    idempotency_key = _idempotency_key(params.get("idempotency_key"))
+    uses_request = "request_id" in params
+    if uses_request and "idempotency_key" in params:
+        raise AgentCreateInvalid("invalid_params", "Provide exactly one supported retry key.")
+    idempotency_key = _idempotency_key(params.get("request_id" if uses_request else "idempotency_key"))
+    if uses_request and params["request_id"] != idempotency_key:
+        raise AgentCreateInvalid("invalid_params", "request_id may not contain surrounding whitespace.")
+    if uses_request and not params.get("install_id"):
+        raise AgentCreateInvalid("invalid_params", "request_id requires install_id.")
+    for name in ("realm_id", "source_instance_id"):
+        value = params.get(name)
+        if value is not None and (not isinstance(value, str) or not value or value != safe_assignment_token(value)):
+            raise AgentCreateInvalid("invalid_params", f"Invalid {name}.")
     placement_id = _placement_id(params.get("placement_id"), persona_id, workspace_id, idempotency_key)
     client_scope = _client_scope(params)
     return AgentCreateRequest(
@@ -278,6 +297,7 @@ def normalize_agent_create(
         position=position,
         skills=skills,
         idempotency_key=idempotency_key,
+        request_id=idempotency_key if uses_request else None,
         placement_id=placement_id,
         display_name=safe_assignment_text(params.get("display_name"), limit=120) or None,
         default_display_name=distinct_default_display_name(persona_id, persona),

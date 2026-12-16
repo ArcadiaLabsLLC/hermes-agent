@@ -85,6 +85,7 @@ def write_seat(
     persona_id: str,
     profile_id: str | None,
     updated_by: str,
+    before_insert: Any = None,
 ) -> Any:
     """Write ``request``'s instance's actor on ``request.workspace_id``; the stored actor.
 
@@ -105,6 +106,7 @@ def write_seat(
         updated_by=updated_by,
         correlation_id=request.correlation_id,
         position_policy=position_policy,
+        before_insert=before_insert,
     )
 
 

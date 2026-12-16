@@ -120,7 +120,12 @@ def test_a_create_that_asks_to_place_or_copy_is_refused_naming_the_door(qa_perso
 def test_a_scoped_operator_chat_belongs_to_its_maker(qa_persona):
     # Mutation: drop ``client_scope=client_scope`` from ``_durable_chat_root`` in
     # ``chat_binding.create_operator_chat`` -> red: owner is None.
-    row = _create(display_name="QA Agent", client_scope=OWNER)["result"]
+    from agent_runtime.chat_turn import ensure_default_scope
+
+    ensure_default_scope()
+    reply = _create(display_name="QA Agent", client_scope=OWNER)
+    assert "result" in reply, reply
+    row = reply["result"]
     assert row["client_scope"] == OWNER
     assert _owner_of(row) == OWNER
 

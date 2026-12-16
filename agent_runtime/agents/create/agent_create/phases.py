@@ -416,6 +416,8 @@ def _observed_skills(result: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
         instance = PersonaInstanceStore().get(str(instance_id))
+        if instance.id != instance_id or instance.persona_id != result.get("persona_id"):
+            return recorded, False
         refreshed = dict(recorded)
         refreshed["assigned"] = [skill_pointer_row(pointer) for pointer in skill_pointers(instance.skill_overrides)]
         refreshed["installed"] = [
@@ -445,7 +447,12 @@ def _live_actor(result: dict[str, Any]) -> Any | None:
     if not workspace_id or not actor_key:
         return None
     try:
-        return OfficeStore().get_actor(str(workspace_id), str(actor_key))
+        actor = OfficeStore().get_actor(str(workspace_id), str(actor_key))
+        if (actor.actor_key == actor_key and actor.workspace_id == workspace_id
+                and actor.persona_instance_id == result.get("persona_instance_id")
+                and actor.persona_id == result.get("persona_id")):
+            return actor
+        return None
     except Exception:  # NotFound, a decode fault, a gone surface
         return None
 
@@ -565,18 +572,10 @@ def compensate_failed_placement(
     is the half-state this sequence exists to abolish, now with a lie on top.
     """
 
-    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-    from agent_runtime.agents.identity.persona_assignments.independent import archive_failed_placement_identity
+    from agent_runtime.agents.create.agent_create.recovery import retire_owned
 
     try:
-        store = PersonaInstanceStore()
-        instance = store.get(instance_id)
-        store.retire(
-            instance_id,
-            reason="runtime.agent.create placement failed",
-            requested_by="runtime.agent.create",
-        )
-        archive_failed_placement_identity(store, instance, placement_id)
+        retire_owned(reservation, instance_id, placement_id)
     except Exception as exc:  # every retire refusal lands here
         reservation.mark_rollback_failed(
             failure, rollback_error=f"{type(exc).__name__}: {exc}"

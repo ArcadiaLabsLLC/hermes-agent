@@ -19,7 +19,7 @@ from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_inline
 
 A, B = "a" * 64, "b" * 64
-STRICT = "runtime.persona.list"
+STRICT = "runtime.operator.channel.list"
 TURN = "runtime.chat.message"
 
 
@@ -169,12 +169,13 @@ def test_open_connection_loses_authority_before_admission(phone, change):
     assert not phone.spawned and read_chat_turn_receipt("stale") is None
 
 
-def test_strict_and_deferred_handlers_keep_an_immutable_principal(phone, monkeypatch):
+@pytest.mark.parametrize("method, expected", [(STRICT, {}), ("runtime.persona.list", {"client_scope": A})])
+def test_strict_and_deferred_handlers_keep_an_immutable_principal(phone, monkeypatch, method, expected):
     work = []
     context = replace(phone.connect(), spawn_reply=lambda build: work.append(build) or True)
 
     def strict(rid, params, request):
-        assert params == {}
+        assert params == expected
         with pytest.raises(FrozenInstanceError):
             request.principal.client_scope = B
 
@@ -182,13 +183,13 @@ def test_strict_and_deferred_handlers_keep_an_immutable_principal(phone, monkeyp
             assert current_chat_principal() == request.principal
             return {"result": request.principal.client_scope}
 
-        return defer_or_inline(rid, STRICT, request, build)
+        return defer_or_inline(rid, method, request, build)
 
-    monkeypatch.setitem(serve_rpc._METHODS, STRICT, strict)
-    call(context, STRICT)
+    monkeypatch.setitem(serve_rpc._METHODS, method, strict)
+    call(context, method)
     assert current_chat_principal() is None
     assert work.pop()() == {"result": A}
-    call(context, STRICT)
+    call(context, method)
     grants.revoke_grant(phone.root, context.caller.computer_id)
     assert work.pop()()["error"]["data"]["reason"] == "device_account_unbound"
 

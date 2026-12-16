@@ -106,10 +106,22 @@ def _is_copy(persona: AgentPersona) -> bool:
     return is_agent_copy(persona)
 
 
-def _realm_hold(persona: AgentPersona, instances: list[PersonaInstance]) -> dict[str, str] | None:
+@dataclass(frozen=True)
+class DeleteInventory:
+    """One read snapshot for offer calculation. Writes always obtain a new snapshot."""
+
+    roster: dict[str, AgentPersona]
+    declared: set[str]
+    scan: Any
+    realms: list
+    workspaces: list
+
+
+def _realm_hold(persona: AgentPersona, instances: list[PersonaInstance], *,
+                inventory: DeleteInventory | None = None) -> dict[str, str] | None:
     """Where a realm holds ``persona``, or ``None``. Local only: a realm's agent is never deleted here."""
 
-    realms = RealmStore().list_all()
+    realms = inventory.realms if inventory else RealmStore().list_all(include_archived=True)
     for realm in realms:
         # Only a selection the realm publishes holds it; a ``workspace``-mode list is dormant
         # and already reports an id it cannot find as ``missing``.
@@ -118,7 +130,8 @@ def _realm_hold(persona: AgentPersona, instances: list[PersonaInstance]) -> dict
     shared = {realm.id for realm in realms if realm.server_id}
     if not shared:
         return None
-    shared_workspaces = {ws.id: ws for ws in WorkspaceStore().list_all() if ws.realm_id in shared}
+    workspaces = inventory.workspaces if inventory else WorkspaceStore().list_all(include_archived=True)
+    shared_workspaces = {ws.id: ws for ws in workspaces if ws.realm_id in shared}
     for workspace in shared_workspaces.values():
         if persona.id in (workspace.agent_ids or []):
             return {"realm_id": str(workspace.realm_id), "held_by": "workspace_roster", "workspace_id": workspace.id}
@@ -150,10 +163,16 @@ def _profile_verdict(persona: AgentPersona, roster: list[AgentPersona], live: li
     return ("in_use", others) if others else (None, [])
 
 
-def _delete_plan(persona_id: str) -> _Plan:
-    cfg = load_agent_runtime_config()
-    roster = ensure_persisted_personas(cfg)
-    persona = next((p for p in roster if p.id == persona_id), None)
+def _delete_plan(persona_id: str, inventory: DeleteInventory | None = None) -> _Plan:
+    if inventory is None:
+        cfg = load_agent_runtime_config()
+        roster = ensure_persisted_personas(cfg)
+        persona = next((p for p in roster if p.id == persona_id), None)
+        declared = {p.id for p in persona_records_from_config(cfg)}
+    else:
+        roster = list(inventory.roster.values())
+        persona = inventory.roster.get(persona_id)
+        declared = inventory.declared
     if persona is None:
         raise AgentDeleteRefused("persona_not_found", "That agent does not exist.", persona_id=persona_id)
     # MUTATION: drop this guard and test_a_shipped_agent_is_refused reddens.
@@ -161,20 +180,19 @@ def _delete_plan(persona_id: str) -> _Plan:
         raise AgentDeleteRefused(
             "shipped_agent", f"{persona.display_name} ships with Eternia and cannot be deleted.", persona_id=persona_id,
         )
-    declared = {p.id for p in persona_records_from_config(cfg)}
     # MUTATION: drop ``not _is_copy(persona)`` and test_an_agent_that_is_not_a_copy_is_refused reddens.
     if persona_id in declared or not agent_path(persona_id).is_file() or not _is_copy(persona):
         raise AgentDeleteRefused(
             "not_a_copy", f"{persona.display_name} is not a copy you made; only a copy can be deleted.",
             persona_id=persona_id,
         )
-    scan = PersonaInstanceStore().scan_all()
+    scan = inventory.scan if inventory else PersonaInstanceStore().scan_all()
     if scan.unreadable:
         raise AgentDeleteRefused(
             "instances_unreadable", "Some agent records could not be read; nothing was deleted.", persona_id=persona_id,
         )
     mine = [i for i in scan.instances if i.persona_id == persona_id]
-    hold = _realm_hold(persona, mine)
+    hold = _realm_hold(persona, mine, inventory=inventory)
     # MUTATION: drop this guard and test_an_agent_a_realm_selection_holds_is_refused reddens.
     if hold is not None:
         raise AgentDeleteRefused(
@@ -228,7 +246,11 @@ def delete_agent_copy(
         batch.mkdir(parents=True, exist_ok=True)
         definition = batch / "persona.json"
         with agent_record_write_lock("persona", persona_id):
+            from agent_runtime.agents.identity.edits.instructions import guidance_path
             os.replace(agent_path(persona_id), definition)
+            guidance = guidance_path(persona_id)
+            if guidance.exists():
+                os.replace(guidance, batch / "instructions.json")
         profile_archive = None
         if plan.profile_kept is None:
             home = Path(get_profile_dir(persona.hermes_profile))

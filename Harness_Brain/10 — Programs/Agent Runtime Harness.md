@@ -27,6 +27,10 @@ Shared service authority does not mean a shared conversation identity.
 
 `operator_stop_cursor::` 2026-10-06 — [Stop audit](../../docs/downstream/operator-stop-audit-2026-10-06.md): console admission scope joined by exact native journal evidence; read-only terminal confirmation added. Live cancellation latency remains unmeasured.
 
+`agent_identity_cursor::` 2026-12-16 — [Agent Identity revision 13](../../docs/agent-runtime-harness/03-transport-and-wire.md#agent-identity-at-revision-13)
+owns exact selection, action and realm facts, shipped edit review, new-chat guidance and recoverable placements.
+The client uses one scoped create per new map agent and refreshes each saved section from Hermes.
+
 `identity_cursor::` 2026-10-02 — [Instance-conversation foundation](../../docs/agent-runtime-harness/archive/instance-conversations-2026-10-01.md)
 records opaque account ownership, native directory and exact-session inspection.
 Transport cutover and latency qualification remain separate; the worker stays.

@@ -125,6 +125,9 @@ def resume_placement(attempt: CreateAttempt, record: Any) -> SeatedMint | AgentC
                 "next_expected": _MISSING_INSTANCE_NEXT,
             },
         )
+    from agent_runtime.agents.create.agent_create.recovery import require_owned
+
+    require_owned(record, instance)
     return SeatedMint(instance=instance)
 
 

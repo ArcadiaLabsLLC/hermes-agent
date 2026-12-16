@@ -829,6 +829,12 @@ def skills_create_fixture(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_SHARED_SKILLS", str(shared))
     assert get_shared_skills_dir() == shared
 
+    from agent_runtime.agents import AgentStore
+    from hermes_cli.profiles import get_profile_dir
+
+    source = get_profile_dir(AgentStore().get("qa").hermes_profile)
+    source.mkdir(parents=True, exist_ok=True)
+    (source / "config.yaml").write_text("{}", encoding="utf-8")
     seed_workspace_record(_SKILL_WORKSPACE)
     OfficeStore().ensure_surface(_SKILL_WORKSPACE, created_by="seed")
     return shared

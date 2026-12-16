@@ -296,8 +296,8 @@ def open_chat(
     _apply_open_fields(
         instance,
         normalized_persona=normalized_persona,
-        display_name=safe_display_name,
-        default_display_name=safe_default_display_name,
+        display_name=safe_display_name if created else None,
+        default_display_name=safe_default_display_name if created else None,
         profile_id=safe_profile_id,
         workspace_id=workspace_id,
         realm_id=realm_id,
@@ -343,7 +343,7 @@ def _load_or_mint_chat_instance(
     """The row to bind, and whether this open mints it."""
     try:
         return store.get(instance_id), False
-    except Exception:
+    except FileNotFoundError:
         # Worker/run ownership is orthogonal to operator chat ownership.
         # Opening another chat root must not cancel or rebind live work.
         pass
@@ -389,16 +389,7 @@ def _apply_open_fields(
 ) -> None:
     """Name, profile and scope pointers of one bind (the chat pointers are
     ``open_chat``'s own)."""
-    # An explicit ``display_name`` is AUTHORITATIVE — an operator naming this
-    # chat (create_operator_chat) or a deliberate placement (add_instance,
-    # "QA Agent (2)"); it always applies. A ``default_display_name`` is the
-    # persona DEFAULT the SEND PATH stamps and must NEVER rename an existing
-    # instance: applying it unconditionally clobbered a placement name —
-    # ``personainst_qa_agent_2`` read "QA Agent" instead of "QA Agent (2)"
-    # (the "(2)" is LOAD-BEARING: the launcher conversational fold keys on
-    # persona+displayName, so the clobber folds a sibling onto the primary's
-    # channel). Stamp the default only when the instance has NO name yet.
-    # The one rename path stays ``persona.instance.update_profile``.
+    # Only a mint receives a name. Reopening a chat never renames its seat.
     if display_name:
         instance.display_name = display_name
     elif default_display_name and not safe_assignment_text(
@@ -647,10 +638,7 @@ def create_operator_chat(
         session_id=_durable_chat_root(
             root,
             persona_id=normalized_persona,
-            # An explicit ``display_name`` is authoritative in ``open_chat``,
-            # so this is exactly the title the argv lane's post-hoc ensure
-            # would have written — and that ensure never overwrites an
-            # existing title, so the two lanes agree by construction.
+            # The chat title is independent of the seat name.
             display_name=display_name,
             client_scope=client_scope,
         ),

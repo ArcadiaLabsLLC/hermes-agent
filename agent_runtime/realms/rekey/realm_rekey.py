@@ -126,7 +126,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     LENS_RECIPES_DIRNAME: _M,
     PARKED_DIRNAME: _P, CHAT_FOLDERS_DIRNAME: _P, "workspace_chats": _P,
     "workspace_chat_fold": _P, "workspace_chat_exports": _P, "persona_chat_mint_receipts": _P,
-    "chat_goal_bindings": _P, "chat_goal_parks": _P, "agent_create_reservations": _P, "state.db": _P,
+    "chat_goal_bindings": _P, "chat_goal_parks": _P, "agent_create_reservations": _P, "identity": _P, "state.db": _P,
     "persona_instances_archive": _H, "events.jsonl": _H,
     "events_archive": _H, "prompt_observability": _H, "prompt_observability_archive": _H, "patch_diffs": _H,
     "patch_diffs_archive": _H, DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,

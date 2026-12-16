@@ -94,7 +94,11 @@ def update_profile(
     """
     if inherit_skills and (clear_skills or skills is not None):
         raise ValueError("inherit_skills conflicts with skills/clear_skills")
+    if clear_skills and skills is not None:
+        raise ValueError("clear_skills conflicts with skills")
     instance = store.get(persona_instance_id)
+    if instance.id != persona_instance_id:
+        raise ValueError("An instance edit requires its exact canonical ID.")
     if clear_model_override and any(value is not None for value in (provider, model, api_mode, reasoning_effort)):
         raise ValueError("clear_model_override conflicts with provider/model/api_mode/reasoning_effort values")
     changed = _apply_model_lane(

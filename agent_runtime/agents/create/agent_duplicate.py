@@ -83,12 +83,13 @@ def _name_key(name: str) -> str:
     return " ".join(name.split()).casefold()
 
 
-def name_is_taken(name: str, roster: list[AgentPersona] | None = None) -> bool:
+def name_is_taken(name: str, roster: list[AgentPersona] | None = None, *, excluding: str | None = None) -> bool:
     """``name`` equals, ignoring case and spacing, a shipped agent's or any agent's name."""
 
     key = _name_key(name)
-    names = [agent.name for agent in SHIPPED_AGENTS]
-    names += [persona.display_name for persona in (roster if roster is not None else ensure_persisted_personas())]
+    names = [agent.name for agent in SHIPPED_AGENTS if agent.id != excluding]
+    personas = roster if roster is not None else ensure_persisted_personas()
+    names += [persona.display_name for persona in personas if persona.id != excluding]
     return any(_name_key(existing) == key for existing in names)
 
 
@@ -145,8 +146,11 @@ def _duplicate_source(persona_id: str, roster: list[AgentPersona]) -> AgentPerso
 
 
 def _check_instance(instance_id: str, source: AgentPersona) -> None:
+    from agent_runtime.agents.identity.persona_assignments.identity import is_reserved_channel
     instance = PersonaInstanceStore().get(instance_id)
-    if instance.persona_id != source.id:
+    if is_reserved_channel(instance.id, instance.persona_id):
+        raise AgentDuplicateRefused("reserved_channel", "A canonical channel cannot move.")
+    if instance.id != instance_id or instance.persona_id != source.id:
         raise AgentDuplicateRefused(
             "instance_not_of_agent", "That instance belongs to another agent.", instance_id=instance_id,
         )
@@ -160,7 +164,10 @@ def _repoint(instance_id: str, copy: AgentPersona) -> str:
         display_name=copy.display_name, role=copy.role,
     )
     # The seat's office desk and its chats move with it (``seat_follow``).
-    follow_seat(instance_id, moved_from=moved_from)
+    drift = follow_seat(instance_id, moved_from=moved_from)
+    if drift.office_failed:
+        raise AgentDuplicateRefused("recovery_required", "The moved seat needs reconciliation.",
+                                    persona_id=copy.id, instance_id=instance_id, rolled_back=False)
     return instance_id
 
 

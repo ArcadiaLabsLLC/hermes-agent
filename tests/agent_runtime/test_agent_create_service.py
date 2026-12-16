@@ -194,12 +194,7 @@ def test_the_service_itself_refuses_an_unknown_bare_persona(qa_persona):
     assert _actors() == {}
 
 
-def test_a_caller_supplied_persona_object_settles_the_question(qa_persona):
-    """The CLI resolves personas through its own richer ``_persona_by_id``
-    (profile synthesis, instance-id spellings). When it hands one over, the
-    narrower :func:`resolve_persona` must not overrule it — otherwise the CLI
-    lane refuses ids it can itself resolve."""
-
+def test_a_caller_supplied_persona_cannot_override_the_authoritative_roster(qa_persona):
     from agent_runtime.vocabulary import AgentPersona
 
     _seed_workspace()
@@ -218,8 +213,7 @@ def test_a_caller_supplied_persona_object_settles_the_question(qa_persona):
         persona=synthesized,
     )
 
-    assert outcome.refusal is None
-    assert outcome.result["display_name"] == "Agent service-1"
+    assert outcome.refusal.data["reason"] == "persona_not_found"
 
 
 # ── the shim is a shim ───────────────────────────────────────────────────────
@@ -486,6 +480,7 @@ def _invalid_reasons_declared_in_the_module() -> set[str]:
 #: under test is the one the normaliser actually reaches.
 _INVALID_ARM_PARAMS: dict[str, dict] = {
     "invalid_client_scope": {"client_scope": "not-a-digest"},
+    "invalid_params": {"request_id": "second-key"},
     "persona_id_required": {"persona_id": ""},
     "persona_not_found": {"persona_id": "qa_agent"},
     "workspace_id_required": {"workspace_id": ""},
@@ -1892,7 +1887,7 @@ def test_extra_seats_are_numbered_with_a_dot_across_every_workspace(qa_persona):
     assert second.result["display_name"] == "QA Agent · 2"
     assert third.result["display_name"] == "QA Agent · 3"
     assert replay.result["display_name"] == "QA Agent · 2"
-    assert replaced.result["display_name"] == "QA Agent · 2"
+    assert replaced.refusal.data["reason"] == "placement_conflict"
     here = {actor.items[0].display_name for actor in _actors().values()}
     there = {actor.items[0].display_name for actor in _actors("ws-qa-other").values()}
     assert (here, there) == ({"QA Agent", "QA Agent · 2"}, {"QA Agent · 3"})

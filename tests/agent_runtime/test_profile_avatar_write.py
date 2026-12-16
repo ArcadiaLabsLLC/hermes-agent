@@ -26,8 +26,15 @@ def portrait(color="red", size=(20, 30), fmt="PNG"):
 def home(tmp_path, monkeypatch):
     home = tmp_path / "root" / "profiles" / "alice"
     (home / "assets").mkdir(parents=True)
+    (home / "config.yaml").write_text("{}", encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_PROFILE", "alice")
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.devices import ensure_install_identity
+    from agent_runtime.install_roots import paths
+    from agent_runtime.vocabulary import AgentPersona
+    ensure_install_identity(paths.store_root())
+    AgentStore().save(AgentPersona("portrait_persona", "Original", "dev", None, None, None, hermes_profile="alice"))
     return home
 
 
@@ -56,7 +63,8 @@ def test_commit_readback_and_retry_leave_identity_and_other_art_intact(home):
     assert call(data)["result"] == reply  # lost-ack retry is idempotent
     read = handle_request({"jsonrpc": "2.0", "id": "read", "method": "runtime.profiles.avatar",
                            "params": {"profile": "alice"}}, RpcContext(caller=STDIO_OWNER))
-    assert read["result"] == reply
+    assert reply["identity"]["profile"]["avatar_handle"] == reply["handle"]
+    assert read["result"] == {k: v for k, v in reply.items() if k != "identity"}
     assert all((home / path).read_bytes() == content for path, content in preserved.items())
     assert (bob / "assets/avatar.png").read_bytes() == portrait("blue")
 
@@ -111,7 +119,7 @@ def test_write_is_console_only_and_discovery_is_explicit(home):
     assert not (home / "assets/avatar.png").exists()
     published = manifest()
     assert published["tiers"]["runtime.profiles.avatar.set"] == "console"
-    assert published["params"]["runtime.profiles.avatar.set"] == ["data_base64", "expected_handle", "profile"]
+    assert published["params"]["runtime.profiles.avatar.set"] == ["data_base64", "expected_handle", "profile", "client_scope", "review"]
 
 
 def test_portrait_write_preserves_real_persona_and_instance_records(home, isolate_agent_runtime_root):
@@ -122,7 +130,7 @@ def test_portrait_write_preserves_real_persona_and_instance_records(home, isolat
     from agent_runtime.agents import AgentStore
 
     personas, instances = AgentStore(), PersonaInstanceStore()
-    persona = AgentPersona(id="portrait_persona", display_name="Original", role="dev", model=None, provider=None, api_mode=None)
+    persona = personas.get("portrait_persona")
     personas.save(persona)
     persona = personas.save(persona, character_change=CharacterAssignmentChange(0, "assigned", "chara:anime-girl", "default"))
     instance = PersonaInstance(id="personainst_portrait_agent_aabbccdd", persona_id=persona.id,
