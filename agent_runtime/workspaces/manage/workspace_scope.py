@@ -129,6 +129,22 @@ def scope_roster(instances: Iterable[Any], *, scope_workspace_id: str | None) ->
     ]
 
 
+def _placements(instances: Iterable[Any]) -> Iterable[tuple[str, str]]:
+    for instance in instances:
+        workspace_id = optional_text(getattr(instance, "workspace_id", None))
+        instance_id = optional_text(getattr(instance, "id", None))
+        if workspace_id and instance_id:
+            yield workspace_id, instance_id
+
+
+def placements_by_workspace(instances: Iterable[Any]) -> dict[str, set[str]]:
+    """Exact live placements, indexed once for the entire inventory. Global rows have no home."""
+    placed: dict[str, set[str]] = {}
+    for workspace_id, instance_id in _placements(instances):
+        placed.setdefault(workspace_id, set()).add(instance_id)
+    return placed
+
+
 def exact_scoped_instance_ids(
     instances: Iterable[Any], *, workspace_id: str | None
 ) -> list[str]:
@@ -143,14 +159,7 @@ def exact_scoped_instance_ids(
     wanted = optional_text(workspace_id)
     if wanted is None:
         return []
-    return sorted(
-        {
-            instance_id
-            for instance in (instances or ())
-            if optional_text(getattr(instance, "workspace_id", None)) == wanted
-            and (instance_id := optional_text(getattr(instance, "id", None))) is not None
-        }
-    )
+    return sorted({key for home, key in _placements(instances or ()) if home == wanted})
 
 
 def is_held_copy(instance: Any) -> bool:

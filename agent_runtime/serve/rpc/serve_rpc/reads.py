@@ -3,7 +3,7 @@
 Eternia reads each fact with one call instead of the whole snapshot frame (owner
 2026-12-03: "make sure we are doing rpc too not reading from the big frame"). Each
 answer is built by the domain module the frame's section builds its rows in, so a lean
-row's fields and a detail's row are the frame's values for that id.
+row's shared fields agree with detail. Revision 12 adds read-only decisions outside the frame.
 
 **Lean, scoped list calls** (owner 2026-12-03: "it should return just the instance ids
 with a quick reminder of an instances properties to pull if need be / typically you'd
@@ -11,7 +11,7 @@ just get the list of a workspace not every single instance / as for the others s
 jist"; and "i'd add the recent 5 ids because it's like a random pull i don't know what im
 doing request, since you'd hone in by workspace"). Each row is the id and the few fields
 a list shows, built off the frame's own row for that id; the rest is the detail call.
-With no scope a scoped list answers its 5 most recent rows, never everything:
+The workspace inventory defaults to every row. Other defaults appear below.
 
 ================================ ============================================ ==========================================
 method (params)                  result                                       builder
@@ -41,10 +41,12 @@ runtime.persona.instance.list    ``{persona_instances: [{                     ``
                                  ``{instance_id}``'s ``persona_instance`` (the
                                  canonical id or an alias of it)
 runtime.persona.list             ``{agents: [{persona_id, display_name,       ``persona_templates.listing.
-                                 profile_readiness, home_agent, placements}], read_persona_list_with_new_profiles``
+                                 profile_readiness, home_agent,               read_persona_list_with_new_profiles``
+                                 gateway_running, placements}],
                                  available_personas: [{persona_id,
                                  display_name, profile_readiness,
-                                 placements}], unlisted_instances}`` — few
+                                 gateway_running, placements}],
+                                 unlisted_instances}`` — few
                                  templates, so unscoped; a placement is
                                  ``{persona_instance_id, workspace_id}``
                                  (canonical id; workspace null: placed
@@ -54,8 +56,9 @@ runtime.persona.get              ``{persona}`` — the frame's template row     
 (``persona_id``)                 (missing skills / MCP servers, tool scalars) read_persona_template``
 runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``workspace_lists.read_workspace_list``
 (``realm_id?``, ``limit?``)      archived, last_activity_at, agents,
-                                 isolation, repo_slots}],
-                                 active_workspace_id}`` — the realm's
+                                 isolation, repo_slots, actions}],
+                                 active_workspace_id, scope, complete}``
+                                 — the realm's
                                  workspaces, archived too, most recently
                                  used first (``last_activity_at`` null
                                  last); unscoped, every workspace
@@ -63,7 +66,7 @@ runtime.workspace.get            ``{workspace}`` — the frame's workspace row  
 (``workspace_id``)
 runtime.realm.list               ``{realms: [{id, name, archived,             ``workspace_lists.read_realm_list``
 (``limit?``)                     default_workspace_id, slug, server_id,
-                                 workspaces, sync}], active_realm_id,
+                                 workspaces, sync, actions}], active_realm_id,
                                  default_realm_id}`` — every realm, archived
                                  too (a handful), most recently updated first
 runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``workspace_lists.read_realm``
@@ -297,7 +300,7 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
 
 @method("runtime.persona.list", tier=TIER_READ, takes_client_scope=False)
 def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """The agent templates as lean rows: id, name, readiness (and Home's mark). New local
+    """Lean agent templates with readiness, gateway status and placements. New local
     profiles are admitted as personas first, at most once per discovery window, as a frame
     build does, so the list names a profile made since the last frame."""
 
@@ -325,8 +328,7 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
 
 @method("runtime.workspace.list", tier=TIER_READ)
 def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """A realm's workspaces (archived too) as lean rows, most recently used first, and the active one's id
-    (unscoped: every workspace; ``limit`` cuts either)."""
+    """Workspace inventory with scope, completeness, active id and actions. Only an explicit limit cuts it."""
 
     method_name = "runtime.workspace.list"
     refused = _params_refused(rid, method_name, params)
@@ -351,7 +353,7 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
 
 @method("runtime.workspace.get", tier=TIER_READ)
 def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """One workspace's detail: the frame's row for it."""
+    """One workspace's detail and actions."""
 
     def read(workspace_id: str) -> dict | None:
         from agent_runtime.workspaces import read_workspace
@@ -384,7 +386,7 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
 
 @method("runtime.realm.get", tier=TIER_READ)
 def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """One realm's detail: the frame's row for it."""
+    """One realm's detail and actions."""
 
     def read(realm_id: str) -> dict | None:
         from agent_runtime.workspaces import read_realm

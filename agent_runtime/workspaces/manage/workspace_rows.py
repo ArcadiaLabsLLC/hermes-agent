@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from agent_runtime.realms import rekeyed_from
 from agent_runtime.realms import read_realm_shared_from, read_realm_sync_sidecar
-from agent_runtime.work import read_activity
+from agent_runtime import work
 from agent_runtime.workspaces.manage.workspace_scope import exact_scoped_instance_ids
 from agent_runtime.workspaces.slots.workspace_slot_fills import snapshot_slots
 from agent_runtime.workspaces.slots.workspace_slot_machine import known_machine_id
@@ -15,8 +15,23 @@ __layer__ = "stores"
 
 __all__ = [
     "realm_summary",
+    "workspace_card",
     "workspace_summary",
 ]
+
+
+def workspace_card(workspace, *, agent_count: int, machine: str | None, last_activity_at: str | None) -> dict:
+    """The inventory fields shared with detail. No activity or machine lookup during projection."""
+    return {
+        "id": workspace.id,
+        "name": workspace.name,
+        "realm_id": workspace.realm_id,
+        "archived": bool(workspace.archived),
+        "last_activity_at": last_activity_at,
+        "agents": agent_count,
+        "isolation": workspace.isolation,
+        "repo_slots": snapshot_slots(workspace.id, machine=machine),
+    }
 
 
 def workspace_summary(
@@ -32,19 +47,18 @@ def workspace_summary(
         persona_instances,
         workspace_id=workspace.id,
     )
+    activity = work.read_activity(workspace.id)
     return {
-        "id": workspace.id,
+        **workspace_card(workspace, agent_count=len(live_scoped_agent_ids), machine=known_machine_id(),
+                         last_activity_at=activity["last_activity_at"]),
         "kind": "workspace",
-        "name": workspace.name,
         "slug": workspace.slug,
-        "realm_id": workspace.realm_id,
         # Keep the legacy ``agents``/``agent_ids`` pair internally coherent:
         # both describe exact live rows placed in this workspace.  Emitting
         # roster persona ids here made pointerless canonical operator rows look
         # workspace-scoped to older consumers, duplicating each real placement.
         # Persisted roster metadata remains available under the explicit
         # ``roster_agent_*`` contract.
-        "agents": len(live_scoped_agent_ids),
         "agent_ids": live_scoped_agent_ids,
         "live_scoped_agent_count": len(live_scoped_agent_ids),
         "live_scoped_agent_ids": live_scoped_agent_ids,
@@ -53,20 +67,12 @@ def workspace_summary(
         # S47 removed ``"goals": len(goals)``. It counted an always-empty seed,
         # so the wire published a permanent 0 that the Launcher rendered as a
         # count and gated workspace deletion on (ledger item 5).
-        "isolation": workspace.isolation,
         "max_concurrent_lanes": workspace.max_concurrent_lanes,
         "default_blueprint_id": workspace.default_blueprint_id,
-        "archived": bool(workspace.archived),
         "active": workspace.id == active_id,
         "updated_at": workspace.updated_at,
-        # Repo slots: each declared slot's name + THIS machine's last-known state, so
-        # the workspace's 2D view has a slots table while no serve is up (build plan §3; launcher plan §4).
-        # Probe-free, no path, never a value — ``slots.show`` is the live door.
-        "repo_slots": snapshot_slots(workspace.id, machine=known_machine_id()),
-        # Task activity for the workspace card (RT-WORKSPACE-SUMMARY-ACTIVITY): ``tasks_running``,
-        # ``needs_you``, ``last_activity_at`` — the Work engine's sidecar, ONE small file read; never a
-        # board walk or a git call here. ``None`` = not known on this machine (never a fake 0).
-        **read_activity(workspace.id),
+        "tasks_running": activity["tasks_running"],
+        "needs_you": activity["needs_you"],
     }
 
 

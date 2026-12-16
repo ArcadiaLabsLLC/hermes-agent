@@ -30,6 +30,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "apply_persona_instance_pull": "agent_runtime.realms.sync.persona_instance_sync.pull",
     "apply_profile_artifact_pull": "agent_runtime.realms.sync.profile_artifact_sync",
     "apply_workspace_slots_pull": "agent_runtime.realms.sync.workspace_slots_sync",
+    "realm_actions": "agent_runtime.realms.membership.realm_manage",
     "archive_realm": "agent_runtime.realms.membership.realm_manage",
     "BackendRealmMembershipProvider": "agent_runtime.realms.membership.realm_membership",
     "BinarySyncGit": "agent_runtime.realms.sync.realm_sync.git_binary",

@@ -1,9 +1,8 @@
 """The agents, templates, workspaces and realms: lean list calls with their detail calls.
 
 Row RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS (owner 2026-12-03:
-a list call returns ids with a short summary, scoped to what a screen shows; with no scope, the 5 most
-recent). One fixture builds both the frame and the calls: each lean row's fields are the frame's values
-for that id, and each detail call answers the frame's row. The handlers' module and the domain reads
+a list call returns ids with a short summary). Revision 12 keeps the full workspace inventory,
+with explicit scope, completeness and the same action decisions on list and detail. The handlers' module and the domain reads
 never reach into ``agent_runtime.snapshot`` (plan ``hermes-knots-and-layered-packages-2026-12-03.md`` §4).
 """
 
@@ -178,6 +177,61 @@ def test_the_workspace_list_is_scoped_by_realm_newest_first(seeded):
     assert unscoped[0]["id"] == new
     assert [row["last_activity_at"] or "" for row in unscoped] == sorted(
         (row["last_activity_at"] or "" for row in unscoped), reverse=True)
+
+
+def test_workspace_inventory_keeps_the_old_active_and_reads_each_match_once(monkeypatch):
+    """Mutations: default to five, omit archived or loose rows, count only kept rows, reread activity."""
+    from collections import Counter
+    from agent_runtime import work
+    from agent_runtime.store import RealmStore, WorkspaceStore
+
+    realm = RealmStore().create(name="Studio").id
+    empty = RealmStore().create(name="Empty").id
+    store = WorkspaceStore()
+    ids = [_workspace_in(realm, f"Desk {day}", f"2026-03-{day:02}T00:00:00+00:00") for day in range(1, 8)]
+    store.set_active(ids[0])
+    store.archive(ids[2])
+    loose = store.create(name="Unassigned").id
+    activity, reads = work.read_activity, Counter()
+
+    def counted(workspace_id):
+        reads[workspace_id] += 1
+        return activity(workspace_id)
+
+    monkeypatch.setattr(work, "read_activity", counted)
+    for scope, limit, matches, expected, complete in (
+        (None, None, [*ids, loose], [*reversed(ids), loose], True),
+        (None, 5, [*ids, loose], ids[::-1][:5], False),
+        (realm, None, ids, ids[::-1], True),
+        (realm, 2, ids, ids[::-1][:2], False),
+        (realm, 7, ids, ids[::-1], True),
+        (realm, 10, ids, ids[::-1], True),
+        (empty, 1, [], [], True),
+    ):
+        reads.clear()
+        params = {k: v for k, v in {"realm_id": scope, "limit": limit}.items() if v is not None}
+        result = _result("runtime.workspace.list", params)
+        assert result["scope"] == {"kind": "realm" if scope else "install", "realm_id": scope, "limit": limit}
+        assert result["complete"] is complete
+        assert result["active_workspace_id"] == ids[0]
+        assert [row["id"] for row in result["workspaces"]] == expected
+        assert reads == Counter(matches)
+        if not params:
+            rows = {row["id"]: row for row in result["workspaces"]}
+            assert rows[ids[2]]["archived"] is True and rows[loose]["realm_id"] is None
+            assert rows[ids[0]]["last_activity_at"] == "2026-03-01T00:00:00Z"
+            assert set(rows[ids[0]]) == {
+                "id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots", "actions",
+            }
+
+
+def test_workspace_inventory_counts_only_exact_placements_and_agrees_with_detail(seeded):
+    """Mutation: count all offered instances, including global or unrelated ones."""
+    rows = _result("runtime.workspace.list")["workspaces"]
+    row = next(item for item in rows if item["id"] == WORKSPACE)
+    detail = _result("runtime.workspace.get", {"workspace_id": WORKSPACE})["workspace"]
+    assert row["agents"] == len(detail["agent_ids"]) == 1
+    assert row == {key: detail[key] for key in row}
 
 
 def test_a_realms_instance_list_is_its_workspaces_agents(seeded):

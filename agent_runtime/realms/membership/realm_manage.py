@@ -16,18 +16,17 @@ Pinned by ``tests/agent_runtime/test_realm_manage.py``.
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from enum import StrEnum
 from typing import Any
 
 from agent_runtime.realms.membership.default_realm import default_realm_id
-from agent_runtime.vocabulary import NotFound
-from agent_runtime.store import workspace_realm_assign_lock
-from agent_runtime.vocabulary import Realm
+from agent_runtime.store import RealmStore, WorkspaceStore, workspace_realm_assign_lock
+from agent_runtime.vocabulary import NotFound, Realm, Workspace
 from agent_runtime.workspaces import realm_row
-from agent_runtime.store import RealmStore, WorkspaceStore
 
 __layer__ = "lanes"
-__all__ = ["RealmManageReason", "RealmManageRefused", "archive_realm", "create_realm", "unarchive_realm"]
+__all__ = ["RealmManageReason", "RealmManageRefused", "archive_realm", "create_realm", "realm_actions", "unarchive_realm"]
 
 
 class RealmManageReason(StrEnum):
@@ -61,15 +60,45 @@ def _managed_realm(realms: RealmStore, realm_id: Any) -> Realm:
         raise RealmManageRefused(RealmManageReason.REALM_NOT_FOUND) from None
 
 
-def _live_workspace_ids(realm: Realm) -> list[str]:
+def _live_workspace_ids(realm: Realm, workspaces: Iterable[Workspace]) -> list[str]:
     """The workspaces that keep ``realm`` from being empty: not archived, and either homed in it
     (``realm_id``) or realm-less and listed on its ``workspace_ids``. An archived workspace does not
     count — it is already out of every selector and comes back only after its realm does."""
     listed = set(realm.workspace_ids or [])
     return sorted(
-        item.id for item in WorkspaceStore().list_all()
-        if item.realm_id == realm.id or (item.realm_id is None and item.id in listed)
+        item.id for item in workspaces
+        if not item.archived and (item.realm_id == realm.id or (item.realm_id is None and item.id in listed))
     )
+
+
+def _archive_refusal(
+    realm: Realm, active_id: Callable[[], str | None], default_id: Callable[[], str | None],
+    workspaces: Callable[[], Iterable[Workspace]],
+) -> RealmManageRefused | None:
+    """Keep the write short-circuited. An earlier refusal needs no later store reads."""
+    if realm.archived:
+        return None
+    if realm.server_id:
+        return RealmManageRefused(RealmManageReason.SERVER_BOUND, server_id=realm.server_id)
+    if realm.id == active_id():
+        return RealmManageRefused(RealmManageReason.IS_ACTIVE)
+    if realm.id == default_id():
+        return RealmManageRefused(RealmManageReason.IS_DEFAULT)
+    live = _live_workspace_ids(realm, workspaces())
+    if live:
+        return RealmManageRefused(RealmManageReason.NOT_EMPTY, workspace_ids=live)
+    return None
+
+
+def realm_actions(
+    realm: Realm, *, active_id: str | None, default_id: str | None, workspaces: Iterable[Workspace],
+) -> dict[str, Any]:
+    """Project the write decision from the inventory already read by the caller."""
+    refusal = _archive_refusal(realm, lambda: active_id, lambda: default_id, lambda: workspaces)
+    archive = {"allowed": True, "reason": None}
+    if refusal is not None:
+        archive = {"allowed": False, "reason": refusal.reason.value, **refusal.details}
+    return {"archive": archive, "unarchive": {"allowed": True, "reason": None}}
 
 
 def create_realm(name: Any) -> dict:
@@ -99,15 +128,9 @@ def archive_realm(realm_id: Any) -> tuple[dict, bool]:
         realm = _managed_realm(realms, realm_id)
         if realm.archived:
             return realm_row(realm, full=True), False
-        if realm.server_id:
-            raise RealmManageRefused(RealmManageReason.SERVER_BOUND, server_id=realm.server_id)
-        if realm.id == realms.active_id():
-            raise RealmManageRefused(RealmManageReason.IS_ACTIVE)
-        if realm.id == default_realm_id():
-            raise RealmManageRefused(RealmManageReason.IS_DEFAULT)
-        live = _live_workspace_ids(realm)
-        if live:
-            raise RealmManageRefused(RealmManageReason.NOT_EMPTY, workspace_ids=live)
+        refusal = _archive_refusal(realm, realms.active_id, default_realm_id, WorkspaceStore().list_all)
+        if refusal:
+            raise refusal
         realm = realms.archive(realm.id)
     return realm_row(realm, full=True), True
 

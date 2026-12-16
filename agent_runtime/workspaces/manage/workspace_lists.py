@@ -7,12 +7,8 @@ lean rows (:data:`WORKSPACE_LIST_FIELDS` / :data:`REALM_LIST_FIELDS`) with the s
 default ids, and ``runtime.workspace.get`` / ``runtime.realm.get`` one item's full frame row
 (RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 
-Both lists answer most recent first and take a ``limit`` (owner 2026-12-04, row
-RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT): a
-workspace by its ``last_activity_at`` (the activity sidecar's, unknown last), a realm by its
-``updated_at``. The realm is the workspace list's scope: scoped, that realm's workspaces; unscoped,
-every workspace until Eternia asks per realm (the cut to the 5 most recent is row
-RT-PKG-AN-UNSCOPED-WORKSPACE-LIST-ANSWERS-ONLY-THE-FIVE-MOST-RECENT, blocked on Eternia).
+The default inventory covers the install, including archived and unassigned workspaces.
+A limit only cuts the requested scope. Action decisions belong to the reads, never the frame.
 """
 
 from __future__ import annotations
@@ -20,13 +16,15 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from agent_runtime.realms import default_realm_id
-from agent_runtime.vocabulary import Realm, Workspace
+from agent_runtime import work
 from agent_runtime.agents import offered_persona_instances
-from agent_runtime.vocabulary import to_jsonable
+from agent_runtime.realms import default_realm_id, realm_actions
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.workspaces.manage.workspace_rows import realm_summary, workspace_summary
-from agent_runtime.work import read_activity
+from agent_runtime.vocabulary import Realm, Workspace, to_jsonable
+from agent_runtime.workspaces.manage.workspace_manage import move_into_action, workspace_actions
+from agent_runtime.workspaces.manage.workspace_rows import realm_summary, workspace_card, workspace_summary
+from agent_runtime.workspaces.manage.workspace_scope import placements_by_workspace
+from agent_runtime.workspaces.slots.workspace_slot_machine import known_machine_id
 
 __layer__ = "lanes"
 
@@ -49,7 +47,6 @@ WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at
 #: A lean ``runtime.realm.list`` row: its id, name, whether it is archived, its default workspace, and what the
 #: scope band shows (slug, server binding, workspace count, sync — which carries ``revoked``), as on the detail row.
 REALM_LIST_FIELDS = ("id", "name", "archived", "default_workspace_id", "slug", "server_id", "workspaces", "sync")
-
 
 
 def workspace_list(
@@ -87,28 +84,34 @@ def realm_list(
 
 
 def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None) -> dict[str, Any] | None:
-    """``{workspaces, active_workspace_id}``, lean (:data:`WORKSPACE_LIST_FIELDS`, archived ones too), most
+    """Lean inventory and active id, scope and completeness. Archived workspaces included, most
     recently used first. With *realm_id*: that realm's workspaces (``None`` when no realm has that id); without:
-    every workspace. *limit* cuts either; the kept rows are then picked from ``workspace_summary``, with the
-    persona instances read once per call."""
+    every workspace. Completeness is relative to that scope, before the requested limit."""
 
-    if realm_id is not None and not realm_exists(realm_id):
+    realms = RealmStore().list_all(include_archived=True)
+    if realm_id is not None and not any(realm.id == realm_id for realm in realms):
         return None
     store = WorkspaceStore()
     # MUTATION: drop the realm filter and test_the_workspace_list_is_scoped_by_realm_newest_first reddens.
     workspaces = [item for item in store.list_all(include_archived=True)
                   if realm_id is None or item.realm_id == realm_id]
-    used = {item.id: read_activity(item.id)["last_activity_at"] for item in workspaces}
-    # MUTATION: list without the archived ones and
-    # test_a_workspace_and_realm_list_row_is_the_frames_row_for_that_id reddens (the archived one is gone).
+    used = {item.id: work.read_activity(item.id)["last_activity_at"] for item in workspaces}
+    # The same stamp orders the row and reaches the client, even if activity changes mid-read.
     ordered = sorted(workspaces, key=lambda item: (used[item.id] or "", item.id), reverse=True)
-    kept = ordered[:limit or len(ordered)]
-    active_id = store.active_id()
-    instances = offered_persona_instances() if kept else ()
+    kept = ordered if limit is None else ordered[:limit]
+    placed = placements_by_workspace(offered_persona_instances()) if kept else {}
+    machine = known_machine_id() if kept else None
+    actions = workspace_actions(kept, realms)
+    rows = []
+    for item in kept:
+        card = workspace_card(item, agent_count=len(placed.get(item.id, ())), machine=machine,
+                              last_activity_at=used[item.id])
+        rows.append({**_lean(card, WORKSPACE_LIST_FIELDS), "actions": actions[item.id]})
     return {
-        "workspaces": [_lean(workspace_summary(item, persona_instances=instances, active_id=active_id),
-                             WORKSPACE_LIST_FIELDS) for item in kept],
-        "active_workspace_id": active_id,
+        "workspaces": rows,
+        "active_workspace_id": store.active_id(),
+        "scope": {"kind": "realm" if realm_id is not None else "install", "realm_id": realm_id, "limit": limit},
+        "complete": len(kept) == len(ordered),
     }
 
 
@@ -125,13 +128,22 @@ def realm_exists(realm_id: str) -> bool:
 
 
 def read_workspace(workspace_id: str) -> dict[str, Any] | None:
-    """One workspace's full row as the frame carries it; ``None`` when no workspace has that id."""
+    """One workspace's frame row plus its actions; ``None`` when no workspace has that id."""
 
     store = WorkspaceStore()
     workspace = next((item for item in store.list_all(include_archived=True) if item.id == workspace_id), None)
     if workspace is None:
         return None
-    return workspace_summary(workspace, persona_instances=offered_persona_instances(), active_id=store.active_id())
+    row = workspace_summary(workspace, persona_instances=offered_persona_instances(), active_id=store.active_id())
+    row["actions"] = workspace_actions([workspace], RealmStore().list_all(include_archived=True))[workspace.id]
+    return row
+
+
+def _realm_actions(realm: Realm, workspaces: Sequence[Workspace], active_id: str | None, default_id: str | None) -> dict:
+    return {
+        **realm_actions(realm, workspaces=workspaces, active_id=active_id, default_id=default_id),
+        "move_workspace_in": move_into_action(realm),
+    }
 
 
 def read_realm_list(*, limit: int | None = None) -> dict[str, Any]:
@@ -142,22 +154,31 @@ def read_realm_list(*, limit: int | None = None) -> dict[str, Any]:
     store = RealmStore()
     realms = store.list_all(include_archived=True)
     ordered = sorted(realms, key=lambda item: (to_jsonable(item.updated_at) or "", item.id), reverse=True)
-    kept = ordered[:limit or len(ordered)]
+    kept = ordered[:limit]
     active_id = store.active_id()
     workspaces = WorkspaceStore().list_all(include_archived=True) if kept else []
+    default_id = default_realm_id(realms)
     return {
-        "realms": [_lean(realm_summary(item, workspaces=workspaces, active_id=active_id), REALM_LIST_FIELDS)
-                   for item in kept],
+        "realms": [
+            {**_lean(realm_summary(item, workspaces=workspaces, active_id=active_id), REALM_LIST_FIELDS),
+             "actions": _realm_actions(item, workspaces, active_id, default_id)}
+            for item in kept
+        ],
         "active_realm_id": active_id,
-        "default_realm_id": default_realm_id(realms),
+        "default_realm_id": default_id,
     }
 
 
 def read_realm(realm_id: str) -> dict[str, Any] | None:
-    """One realm's full row as the frame carries it; ``None`` when no realm has that id."""
+    """One realm's frame row plus its actions; ``None`` when no realm has that id."""
 
     store = RealmStore()
-    realm = next((item for item in store.list_all(include_archived=True) if item.id == realm_id), None)
+    realms = store.list_all(include_archived=True)
+    realm = next((item for item in realms if item.id == realm_id), None)
     if realm is None:
         return None
-    return realm_summary(realm, workspaces=WorkspaceStore().list_all(include_archived=True), active_id=store.active_id())
+    workspaces = WorkspaceStore().list_all(include_archived=True)
+    active_id = store.active_id()
+    row = realm_summary(realm, workspaces=workspaces, active_id=active_id)
+    row["actions"] = _realm_actions(realm, workspaces, active_id, default_realm_id(realms))
+    return row

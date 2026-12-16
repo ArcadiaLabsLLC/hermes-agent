@@ -4,6 +4,8 @@ import json
 import subprocess
 from types import SimpleNamespace
 
+import pytest
+
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.store import realm_path
 from agent_runtime.serve import serve_rpc
@@ -19,6 +21,62 @@ def _rpc(method, **params):
 def _events(realm_id):
     return [(event.type, event.payload.get("change")) for event in RealmStore().event_log.tail(50)
             if event.payload.get("realm_id") == realm_id and event.type in ("realm.archived", "realm.updated")]
+
+
+@pytest.mark.parametrize("reason", [
+    "realm_server_bound", "realm_is_active", "realm_is_default", "realm_not_empty",
+])
+def test_archive_action_predicts_the_exact_write_refusal_in_order(reason):
+    """Mutations: skip each guard or change precedence. Every candidate has live content."""
+    realms = RealmStore()
+    other = realms.create(name="Other")
+    realm = realms.create(name="Mine", server_id="srv" if reason == "realm_server_bound" else None)
+    realms.set_active(other.id if reason in ("realm_is_default", "realm_not_empty") else realm.id)
+    realms.set_default_pointer(other.id if reason == "realm_not_empty" else realm.id)
+    live = WorkspaceStore().create(name="Live", realm_id=realm.id)
+    before = _events(realm.id)
+    listed = _rpc("runtime.realm.list")["result"]["realms"]
+    actions = next(row["actions"] for row in listed if row["id"] == realm.id)
+    assert _rpc("runtime.realm.get", realm_id=realm.id)["result"]["realm"]["actions"] == actions
+    data = _rpc("runtime.realm.archive", realm_id=realm.id)["error"]["data"]
+    assert data["reason"] == reason
+    assert actions["archive"] == {"allowed": False, **data}
+    if reason == "realm_not_empty":
+        assert data["workspace_ids"] == [live.id]
+    assert _events(realm.id) == before
+
+
+def test_archive_action_counts_only_live_members_and_rechecks_on_write():
+    """Mutations: count stale membership, ignore a listed loose workspace, or trust a past allow."""
+    realms, workspaces = RealmStore(), WorkspaceStore()
+    other = realms.create(name="Elsewhere")
+    realm = realms.create(name="Candidate")
+    realms.set_active(other.id)
+    stale = workspaces.create(name="Moved", realm_id=other.id)
+    old = workspaces.create(name="Archived", realm_id=realm.id)
+    workspaces.archive(old.id)
+    realm.workspace_ids = [stale.id, old.id]
+    realms.save(realm)
+
+    def actions():
+        rows = _rpc("runtime.realm.list")["result"]["realms"]
+        return next(row["actions"] for row in rows if row["id"] == realm.id)
+
+    allowed = {"allowed": True, "reason": None}
+    assert actions()["archive"] == allowed
+    loose = workspaces.create(name="Loose")
+    realm.workspace_ids.append(loose.id)
+    realms.save(realm)
+    assert actions()["archive"] == {"allowed": False, "reason": "realm_not_empty", "workspace_ids": [loose.id]}
+    assert _rpc("runtime.realm.archive", realm_id=realm.id)["error"]["data"]["workspace_ids"] == [loose.id]
+    workspaces.archive(loose.id)
+    assert actions()["archive"] == allowed
+    assert _rpc("runtime.realm.archive", realm_id=realm.id)["result"]["changed"]
+    assert actions()["unarchive"] == allowed
+    assert actions()["move_workspace_in"] == {"allowed": False, "reason": "realm_archived", "realm_id": realm.id}
+    restore = _rpc("runtime.workspace.unarchive", workspace_id=old.id)["error"]["data"]
+    rows = _rpc("runtime.workspace.list", realm_id=realm.id)["result"]["workspaces"]
+    assert rows[0]["actions"]["unarchive"] == {"allowed": False, **restore}
 
 
 def test_an_empty_realm_is_archived_and_brought_back_and_each_repeat_writes_nothing():

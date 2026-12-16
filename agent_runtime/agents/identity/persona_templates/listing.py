@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import AbstractContextManager, nullcontext
+from functools import partial
+from pathlib import Path
 from typing import Any
 
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
@@ -132,6 +134,23 @@ def instance_agent_rows(
     )
 
 
+def _gateway_running(profile: str | None, observed: dict[Path, bool]) -> bool:
+    """One observation per home per list, including profiles served by a multiplexer."""
+    from gateway.status import get_running_pid, resolve_gateway_liveness
+    from hermes_cli.profiles import get_profile_dir, profile_exists
+    from hermes_constants import get_hermes_home
+
+    # Only an unbound persona inherits the active home. A missing named profile never does.
+    if profile and not profile_exists(profile):
+        return False
+    home = get_profile_dir(profile) if profile else get_hermes_home()
+    if home not in observed:
+        observed[home] = resolve_gateway_liveness(
+            profile_dir=home, pid_probe=partial(get_running_pid, cleanup_stale=False),
+        ).running
+    return observed[home]
+
+
 def _lean(row: Mapping[str, Any]) -> dict[str, Any]:
     return {key: row[key] for key in PERSONA_LIST_FIELDS if key in row}
 
@@ -167,12 +186,13 @@ def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
     it can place. Readiness follows the demand rule, as a frame build's. A pure read:
     :func:`read_persona_list_with_new_profiles` admits new local profiles first, as a frame build does
     (``admit_new_profile_personas``). Each row of either list also carries its
-    ``placements``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
+    ``placements`` and ``gateway_running``, and the answer ``unlisted_instances`` (:func:`profile_placements`). *skill_resolver*
     is the caller's (the serve passes prompt observability's), as the frame build's is."""
 
     agents = list(runtime_personas_by_id().values())
     home, readiness = persona_readiness(agents, skill_resolver=skill_resolver)
-    templates = [_lean(row) for row in rows.available_persona_summary(agents)]
+    observed: dict[Path, bool] = {}
+    templates = rows.available_persona_summary(agents)
     placed, unlisted = profile_placements(
         [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates])
     return {
@@ -185,10 +205,15 @@ def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
                 "profile_readiness": readiness[_persona_id(agent)]["readiness"],
                 "home_agent": _persona_id(agent) == home,
                 "placements": placed.get(_persona_id(agent), []),
+                "gateway_running": _gateway_running(agent.hermes_profile, observed),
             }
             for agent in agents
         ],
-        "available_personas": [{**row, "placements": placed.get(row["persona_id"], [])} for row in templates],
+        "available_personas": [
+            {**_lean(row), "placements": placed.get(row["persona_id"], []),
+             "gateway_running": _gateway_running(row["hermes_profile"], observed)}
+            for row in templates
+        ],
         "unlisted_instances": unlisted,
     }
 

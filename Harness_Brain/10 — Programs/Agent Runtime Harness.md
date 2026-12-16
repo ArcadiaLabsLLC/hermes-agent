@@ -13,6 +13,8 @@ The Hermes-native runtime serving Mission Control and Intelligence: operator roo
 independent conversations, discussions, personas, workspaces, office and board.
 Shared service authority does not mean a shared conversation identity.
 
+`inventory_cursor::` 2026-12-16 — [RPC revision 12](../../docs/agent-runtime-harness/03-transport-and-wire.md#lean-scoped-lists-and-their-detail-calls) supplies gateway liveness, archive and move decisions and complete workspace inventory. Eternia can replace its disk scan and B19 archive rule.
+
 `paired_chat_cursor::` 2026-12-14 — [Paired chat and phone access](../../docs/agent-runtime-harness/09-multi-device-runtime.md#cross-install-chat-and-reads) follows the creating install for peer chats and the phone’s verified account for computer grants. Eternia’s phone host still needs to supply the account callback.
 
 `windows_gate_cursor::` 2026-12-14 — The [feature map](../../docs/agent-runtime-harness/reference/fork-feature-map.md) separates the domain backlog from runtime layer checks. Four [upstream Windows path failures](../../docs/agent-runtime-harness/upstream-prs/hosted-cwd-windows.md) still need upstream fixes.

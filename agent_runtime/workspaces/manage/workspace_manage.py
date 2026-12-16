@@ -11,6 +11,7 @@ Pinned by ``tests/agent_runtime/test_workspace_manage.py``.
 from __future__ import annotations
 
 import shutil
+from collections.abc import Sequence
 from enum import StrEnum
 from typing import Any
 
@@ -18,7 +19,7 @@ from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
 from agent_runtime.board import board_dir
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_dir
-from agent_runtime.vocabulary import NotFound, Realm, WorkspaceDeleteBlocked
+from agent_runtime.vocabulary import NotFound, Realm, Workspace, WorkspaceDeleteBlocked
 from agent_runtime.store import (
     EventLog,
     board_lock,
@@ -31,6 +32,7 @@ from agent_runtime.store import RealmStore, WorkspaceStore, lift_deleted_workspa
 
 __layer__ = "lanes"
 __all__ = [
+    "move_into_action", "workspace_actions",
     "WorkspaceManageReason", "WorkspaceManageRefused", "archive_workspace", "delete_workspace",
     "move_workspace_realm", "remove_workspace", "rename_workspace", "unarchive_workspace",
 ]
@@ -249,8 +251,8 @@ def unarchive_workspace(workspace_id: Any) -> tuple[dict, bool]:
                 realm = realms.get(workspace.realm_id)
             except NotFound:
                 realm = None
-        if realm is not None and realm.archived and workspace.archived:
-            raise WorkspaceManageRefused(WorkspaceManageReason.REALM_ARCHIVED, realm_id=realm.id)
+        if workspace.archived and realm is not None:
+            _require_live_realm(realm)
         restored = bool(workspace.archived)
         if restored:
             workspace = workspaces.unarchive(workspace.id)
@@ -270,6 +272,77 @@ def _names_realm(confirm: Any, realm) -> bool:
         return False
     said = confirm.strip()
     return said == realm.id or said.casefold() == str(realm.name or "").strip().casefold()
+
+
+def _require_live_realm(realm: Realm) -> None:
+    if realm.archived:
+        raise WorkspaceManageRefused(WorkspaceManageReason.REALM_ARCHIVED, realm_id=realm.id)
+
+
+def move_into_action(realm: Realm) -> dict:
+    """The destination half of a move, also required when restoring an archived workspace."""
+    try:
+        _require_live_realm(realm)
+    except WorkspaceManageRefused as exc:
+        return {"allowed": False, "reason": exc.reason.value, **exc.details}
+    return {"allowed": True, "reason": None}
+
+
+def _check_move_out(
+    workspace: Workspace, sources: list[Realm], *, target_id: str | None = None,
+    confirm: Any = None, credential: Any = None, membership: Any = None,
+) -> tuple[str | None, list[Realm]]:
+    """Admission for leaving the sources. A list asks about a different, as yet unchosen target."""
+    if workspace.archived:
+        raise WorkspaceManageRefused(WorkspaceManageReason.WORKSPACE_ARCHIVED)
+    leaving = target_id is None or workspace.realm_id != target_id
+    if workspace.id == DEFAULT_WORKSPACE_ID and leaving:
+        raise WorkspaceManageRefused(WorkspaceManageReason.REALM_DEFAULT, realm_id=workspace.realm_id or DEFAULT_REALM_ID)
+    for source in sources:
+        if source.default_workspace_id == workspace.id:
+            raise WorkspaceManageRefused(WorkspaceManageReason.REALM_DEFAULT, realm_id=source.id)
+    from_id = workspace.realm_id if workspace.realm_id and leaving else sources[0].id if sources else None
+    shared = [source for source in sources if source.server_id]
+    if shared:
+        _admit_leaving_shared_realms(shared, from_id, confirm, credential, membership)
+    return from_id, shared
+
+
+def _move_out_action(workspace: Workspace, sources: list[Realm]) -> dict:
+    try:
+        _check_move_out(workspace, sources)
+    except WorkspaceManageRefused as exc:
+        return {"allowed": False, "reason": exc.reason.value, **exc.details}
+    return {"allowed": True, "reason": None}
+
+
+def _move_sources(workspaces: Sequence[Workspace], realms: Sequence[Realm]) -> dict[str, list[Realm]]:
+    """Index both membership directions once. Preserve store order for multi-source refusals."""
+    homed: dict[str, set[str]] = {}
+    for item in workspaces:
+        if item.realm_id:
+            homed.setdefault(item.realm_id, set()).add(item.id)
+    sources: dict[str, list[Realm]] = {item.id: [] for item in workspaces}
+    for realm in realms:
+        for key in homed.get(realm.id, set()).union(realm.workspace_ids or ()):
+            if key in sources:
+                sources[key].append(realm)
+    return sources
+
+
+def workspace_actions(workspaces: Sequence[Workspace], realms: Sequence[Realm]) -> dict[str, dict]:
+    """Source decisions before confirmation. A shared move still requires authorization at write time."""
+    owners = {realm.id: realm for realm in realms}
+    sources = _move_sources(workspaces, realms)
+    actions = {}
+    for item in workspaces:
+        owner = owners.get(item.realm_id) if item.realm_id else None
+        actions[item.id] = {
+            "archive": {"allowed": True, "reason": None},
+            "unarchive": move_into_action(owner) if item.archived and owner else {"allowed": True, "reason": None},
+            "move_realm": _move_out_action(item, sources[item.id]),
+        }
+    return actions
 
 
 def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_realm: Any = None,
@@ -335,23 +408,13 @@ def move_workspace_realm(workspace_id: Any, realm_id: Any, *, confirm_leave_real
             target = realms.get(target_id)
         except NotFound:
             raise WorkspaceManageRefused(WorkspaceManageReason.REALM_NOT_FOUND) from None
-        if target.archived:
-            raise WorkspaceManageRefused(WorkspaceManageReason.REALM_ARCHIVED, realm_id=target.id)
-        if workspace.archived:
-            raise WorkspaceManageRefused(WorkspaceManageReason.WORKSPACE_ARCHIVED)
+        _require_live_realm(target)
         every = realms.list_all(include_archived=True)
-        sources = [item for item in every if item.id != target.id
-                   and (item.id == workspace.realm_id or workspace.id in (item.workspace_ids or []))]
-        from_realm_id = (workspace.realm_id if workspace.realm_id and workspace.realm_id != target.id
-                         else sources[0].id if sources else None)
-        if workspace.id == DEFAULT_WORKSPACE_ID and workspace.realm_id != target.id:
-            raise WorkspaceManageRefused(WorkspaceManageReason.REALM_DEFAULT, realm_id=workspace.realm_id or DEFAULT_REALM_ID)
-        for source in sources:
-            if source.default_workspace_id == workspace.id:
-                raise WorkspaceManageRefused(WorkspaceManageReason.REALM_DEFAULT, realm_id=source.id)
-        shared = [source for source in sources if source.server_id]
-        if shared:
-            _admit_leaving_shared_realms(shared, from_realm_id, confirm_leave_realm, credential, membership)
+        sources = [item for item in _move_sources([workspace], every)[workspace.id] if item.id != target.id]
+        from_realm_id, shared = _check_move_out(
+            workspace, sources, target_id=target.id, confirm=confirm_leave_realm,
+            credential=credential, membership=membership,
+        )
         moved = workspace.realm_id != target.id
         if moved:
             workspace.realm_id = target.id

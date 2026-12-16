@@ -199,8 +199,9 @@ RPC_CONTRACT_VERSION = 1
 #       writes require the indexed resource_id and the SHA-256 handle.
 #  10 — Provider lanes carry connection and spend options. Credential ids
 #       target runtime.provider.reset and runtime.provider.credential.remove.
-# Revision 11 adds the Work Board authority contracts.
-RPC_REVISION = 11
+#  11 — Work Board authority contracts.
+#  12 — Profile gateway liveness, realm and workspace actions, scoped inventory completeness.
+RPC_REVISION = 12
 
 
 JSONRPC_VERSION = "2.0"

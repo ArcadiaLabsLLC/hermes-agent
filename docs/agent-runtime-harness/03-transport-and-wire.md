@@ -26,36 +26,52 @@ identities; spatial placement remains separate.
 
 ## Lean, scoped lists and their detail calls
 
-Owner 2026-12-03: "it should return just the instance ids with a quick reminder of an instances
-properties to pull if need be / typically you'd just get the list of a workspace not every single
-instance / as for the others same jist", and "i'd add the recent 5 ids because it's like a random pull
-i don't know what im doing request, since you'd hone in by workspace". `agent_runtime/serve/rpc/serve_rpc/reads.py`
-registers these, tier `read`, on the read lane, so Eternia reads each list without the whole snapshot
-frame (owner 2026-12-03: "make sure we are doing rpc too not reading from the big frame"). A list row is the id and the few fields a list shows, taken off the
-frame's own row for that id (one builder); the rest is the detail call. A scoped list called with no
-scope answers its 5 most recent rows, never everything. Honoured params ride the manifest's `params`
-block; any other key, or a wrong-typed value, is `invalid_params`; an unknown detail id is `not_found`
-(4001). A failed read is `handler_failed` with `error_class` only. The module imports nothing under
-`agent_runtime.snapshot` (plan [hermes-knots-and-layered-packages](planned/hermes-knots-and-layered-packages-2026-12-03.md) §4).
-A list with no scope to take (templates, workspaces, realms, channels: a handful each) answers every
-item. Pinned by `tests/agent_runtime/test_frame_list_reads.py` and
-`tests/agent_runtime/test_frame_list_reads_boards_chats_channels.py`, each building the frame and the
-calls from one fixture.
+The read-tier methods in `agent_runtime/serve/rpc/serve_rpc/reads.py` ask the owning feature for
+each screen's facts. They share the frame's row builders and never import `agent_runtime.snapshot`.
+The manifest lists accepted parameters. A bad parameter returns `invalid_params`, an unknown
+detail id returns `not_found` (4001), and a failed read returns `handler_failed` with only `error_class`.
+The table gives each method's default scope. The five most recent rule for unscoped agent instances,
+boards and chats does not apply to workspace inventories (owner 2026-12-15).
+
+**Revision 12** adds these facts to method results only. The snapshot and parity envelope stay unchanged.
+
+- Both profile lists carry `gateway_running`, a boolean from `gateway.status.resolve_gateway_liveness`.
+  Hermes checks each home once per call, including profiles served by a multiplexer. Unbound personas
+  inherit the current home. A missing named profile reports false. Readiness and placements are independent.
+- Read `runtime.workspace.list` once per install with no arguments for the full inventory, including
+  archived and unassigned workspaces. `scope` echoes `{kind: "install" | "realm", realm_id, limit}`,
+  with null for omitted parameters. A realm selects only direct members. Only an explicit integer
+  `limit` (1–200) truncates the matching rows, newest activity first, null last, descending id on ties.
+  `complete` is true when every **matching** row was returned, even at an exact limit or for an empty realm.
+  Only a complete install scope establishes absence across the install. `active_workspace_id` always
+  names the install selection, even when outside the returned rows.
+- Realm and workspace list and detail rows carry `actions` keyed by verb. An accepted action returns
+  `{allowed: true, reason: null}`, including idempotent repeats. A refusal returns `allowed: false`
+  and the write's `error.data` fields. Realm `archive` checks `realm_server_bound` (`server_id`),
+  `realm_is_active`, `realm_is_default` and `realm_not_empty` (live `workspace_ids`), in that order
+  (`realm_manage.py::_archive_refusal`). Realm `unarchive` and workspace `archive` are allowed.
+  Workspace `unarchive` refuses `realm_archived` when restoring into an archived realm.
+- For a move to a different realm, first read the destination's `move_workspace_in` (`realm_archived`),
+  then the workspace's `move_realm` for leaving its sources (`workspace_archived`, `realm_default_workspace`,
+  or `workspace_move_confirm_required` with `owner_realm_id` and `owner_realm_name`). The source decision
+  assumes no confirmation or credential. These are local preconditions at read time. The write rechecks
+  the actual target, source membership, confirmation and publish authorization under the assignment lock
+  (`workspace_manage.py::move_workspace_realm`). Paired-device and server permissions still apply.
 
 | method (params) | result | builder |
 |---|---|---|
 | `runtime.persona.instance.list` (`workspace_id?` or `realm_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, the frame's order; by `realm_id`, the agents of that realm's workspaces (unknown realm: `not_found`); unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `persona_assignments/roster.py::read_persona_instance_list` |
 | `runtime.persona.instance.detail` (`instance_id`) | the tool detail, directory fields and settings, plus `persona_instance`: the frame's full row (null for a stored instance the roster does not offer); a miss is `{found: false, instance_id}` | `persona_assignments/detail.py::persona_instance_detail_for_id` |
 | `runtime.persona.instance.steering` (`workspace_id`) | `{workspace_id, steering: [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`: the workspace's agents, the frame's order; each one's `steered_by` in fan-in order by canonical id (a record that named only `spawned_by` reads it here, the fallback Hermes'), the saved flow chart that set each edge (`flow_graph_id`, null when none), and the agents it steers in that workspace | `persona_assignments/roster.py::read_persona_instance_steering` |
-| `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent, placements}], available_personas: [{persona_id, display_name, profile_readiness, placements}], unlisted_instances}`: the runtime personas (readiness under the demand rule) and the profile templates. Where each is placed, ids only: `placements: [{persona_instance_id, workspace_id}]` names every offered instance of that profile by its canonical id (the identity map's), `workspace_id` null when placed nowhere; `unlisted_instances: [{persona_instance_id, persona_id, workspace_id}]` the offered instances whose profile neither list names. The workspace is a placement record, never part of an agent's address. An instance's row is `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window, as a frame build does | `persona_templates/listing.py::read_persona_list` |
+| `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent, gateway_running, placements}], available_personas: [{persona_id, display_name, profile_readiness, gateway_running, placements}], unlisted_instances}`: the runtime personas (readiness under the demand rule) and the profile templates. Where each is placed, ids only: `placements: [{persona_instance_id, workspace_id}]` names every offered instance of that profile by its canonical id (the identity map's), `workspace_id` null when placed nowhere; `unlisted_instances: [{persona_instance_id, persona_id, workspace_id}]` the offered instances whose profile neither list names. The workspace is a placement record, never part of an agent's address. An instance's row is `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window, as a frame build does | `persona_templates/listing.py::read_persona_list` |
 | `runtime.persona.get` (`persona_id`) | `{persona}`: the frame's `agents` row (missing skills, MCP servers, tool scalars), or a profile template's `available_personas` row | `persona_templates/listing.py::read_persona_template` |
-| `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at}], active_workspace_id}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
-| `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row | `workspace_lists.py::read_workspace` |
-| `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `workspace_lists.py::read_realm_list` |
+| `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at, agents, isolation, repo_slots, actions}], active_workspace_id, scope, complete}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
+| `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row plus `actions` | `workspace_lists.py::read_workspace` |
+| `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id, slug, server_id, workspaces, sync, actions}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `workspace_lists.py::read_realm_list` |
 | `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`; every change but `created` is read off the event log, so a command-line process's change is heard too); re-read only that list. A `chats` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/list_changes.py` |
 | `runtime.prompt_observability.revision` (`instance_id`) | `{revision: {persona_instance_id, session_id, context_id, system_prompt_hash, revision}}`: moves when the agent's chat finishes a turn or its stored system prompt changes; re-read `runtime.prompt_observability.agent` then | `prompt_observability/revision.py` |
 | `runtime.work.dispatches.settled` (`persona_instance_id?`, `since_revision?`) | `{rows: [{dispatch_id, persona_instance_id, session_id, state, notify_operator, completed_at}], revision}`: the sender's settled agent requests newest first (unscoped, the 5 newest); `since_revision` answers only those after it. Tier console | `running_work/settled_dispatches.py` |
-| `runtime.realm.get` (`realm_id`) | `{realm}` with `rekeyed_from` null for server realms and remote callers | `workspace_lists.py::read_realm` |
+| `runtime.realm.get` (`realm_id`) | `{realm}` with `actions` and `rekeyed_from` null for server realms and remote callers | `workspace_lists.py::read_realm` |
 | `runtime.realm.agent_rekeys.resolve` (`realm_id`, `persona_instance_ids`, `client_scope?`) | Read 1-200 prior placements on this install using their original realm ID. `results` preserves request order and duplicates. Each row has `requested_id` and `status`. Only `rekeyed` adds `realm_id_was`, `realm_id`, `persona_instance_id_was`, `persona_instance_id` and the completion time `at`. The destination is a distinct agent with its own chats. Prefer a restored `original_live`. Never redirect on `unchanged`, `pending`, `ambiguous` or refusal. A remote read requires the live paired account and install bound on fresh adoption. Unattributed history stays local to the operator. A hidden or unknown resource refuses the entire batch with `not_found`. | `realm_rekey_journal.py::resolve_agent_rekeys` |
 | `runtime.board.list` (`workspace_id?`) | `{boards: [{board_id, workspace_id, title, revision, updated_at, orphaned}], boards_unreadable}`: the workspace's boards; unscoped, the 5 most recently updated | `board/summary.py::read_board_list` |
 | `runtime.board.get` (`board_id`) | `{board}`: the frame's board row (columns, at most 500 masked card rows, flags) | `board/summary.py::read_board` |

@@ -147,6 +147,12 @@ def test_move_refuses_a_default_workspace_an_unconfirmed_shared_source_and_dead_
     parked = wc_create("Parked", team.id)
     workspaces.archive(parked.id)
     free = wc_create("Free", team.id)
+    rows = _rpc("runtime.workspace.list")["result"]["workspaces"]
+    actions = {row["id"]: row["actions"] for row in rows}
+    targets = {row["id"]: row["actions"]["move_workspace_in"] for row in _rpc("runtime.realm.list")["result"]["realms"]}
+    allowed = {"allowed": True, "reason": None}
+    assert actions[free.id]["move_realm"] == actions[free.id]["archive"] == targets[shared_realm.id] == allowed
+    assert _rpc("runtime.workspace.get", workspace_id=shared.id)["result"]["workspace"]["actions"] == actions[shared.id]
     for params, data, code in (
             ({"workspace_id": shared.id, "realm_id": team.id},
              {"reason": "workspace_move_confirm_required", "owner_realm_id": shared_realm.id,
@@ -163,6 +169,11 @@ def test_move_refuses_a_default_workspace_an_unconfirmed_shared_source_and_dead_
             ({"workspace_id": free.id, "realm_id": 7}, {"reason": "invalid_request"}, -32602)):
         error = _move(**params)["error"]
         assert (error["data"], error["code"]) == (data, code), params
+        # Mutation: discard a source guard or the destination veto and the read disagrees with this write.
+        if code == 4090:
+            target = targets[params["realm_id"]]
+            decision = actions[params["workspace_id"]]["move_realm"] if target["allowed"] else target
+            assert decision == {"allowed": False, **data}
     assert workspaces.get(shared.id).realm_id == shared_realm.id and shared.id in realms.get(shared_realm.id).workspace_ids
     assert workspaces.get(DEFAULT_WORKSPACE_ID).realm_id == DEFAULT_REALM_ID
     assert workspaces.get(local_default.id).realm_id == team.id
