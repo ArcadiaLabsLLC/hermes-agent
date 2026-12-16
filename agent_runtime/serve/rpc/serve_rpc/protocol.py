@@ -197,7 +197,9 @@ RPC_CONTRACT_VERSION = 1
 #       owned at creation and account reads carry a private revision.
 #   9 — Scoped project files, prompt revisions and skill reviews. Media
 #       writes require the indexed resource_id and the SHA-256 handle.
-RPC_REVISION = 9
+#  10 — Provider lanes carry connection and spend options. Credential ids
+#       target runtime.provider.reset and runtime.provider.credential.remove.
+RPC_REVISION = 10
 
 
 JSONRPC_VERSION = "2.0"

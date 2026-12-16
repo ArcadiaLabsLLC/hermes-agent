@@ -21,6 +21,8 @@ moving `RPC_CONTRACT_VERSION`.
 | `runtime.provider.signin.poll` | console | `login_id` | the session the driver's NDJSON events feed |
 | `runtime.provider.signin.complete` | console | `login_id`, `code` | hands `code` to the driver's pasted-line reader |
 | `runtime.provider.signin.cancel` | console | `login_id` | stops the driver's thread where it stands |
+| `runtime.provider.reset` | console | `provider`, optional `credential` id | Clear local status via the pool's `reset_status` or `reset_statuses` |
+| `runtime.provider.credential.remove` | console | `provider`, `credential` id | Remove one visible row and suppress re-seeding through upstream's `find_removal_step` |
 | `runtime.provider.refresh` | console | `provider`; `credential?` (index, id or label) | `hermes auth refresh` (`auth_refresh_command`) |
 | `runtime.provider.signout` | console | `provider` | `hermes auth logout` (`auth_logout_command`) |
 | `runtime.provider.key.set` | console | `provider`, `key`; `label?` | `agent_runtime/providers/auth_noninteractive.py::set_key` (what `hermes harness auth set-key --stdin` runs), called, not edited: the key variable through the credential choke point `credential_lifecycle.save_provider_env_credential`, or a manual pool entry for a `custom:` pool; for a phone, which has no process to spawn |
@@ -52,6 +54,8 @@ table (`HermesProviderMethod.timeoutFor`).
 |---|---|---|
 | `runtime.provider.models` | memory or disk cache read; on a cold home with no cache, one models.dev fetch under `requests.get(…, timeout=(5, 10))` behind upstream's singleflight lock | 20 s |
 | `runtime.provider.usage` | every usage fetch in `agent/account_usage.py` is an HTTP call with `timeout=15.0`; Nous reads `hermes_cli/nous_account.py` with `timeout=8` | 20 s |
+| `runtime.provider.reset` | Clear local status under the auth store lock | 30 s |
+| `runtime.provider.credential.remove` | Source cleanup and a pool write under the auth store lock | 30 s |
 | `runtime.provider.refresh` | `hermes auth refresh`: token endpoint calls under upstream's HTTP timeouts; no single bound, and a lost reply leaves the outcome unknown | 30 s |
 | `runtime.provider.signout` | `hermes auth logout`: as refresh | 30 s |
 | `runtime.provider.env_token.remove` | a few `.env` rewrites and pool loads, one per home | 30 s |
@@ -68,10 +72,10 @@ table (`HermesProviderMethod.timeoutFor`).
 
 ## Results
 
-**list** — the `hermes.provider_visibility/v2` envelope, unchanged:
-`{contract, schema, providers: [{id, credentials: [{index, label, auth_type,
+**list** — the `hermes.provider_visibility/v2` envelope
+`{contract, schema, providers: [{id, credentials: [{id, kind, index, label, auth_type,
 source, selected, health, token_preview}]}], environment?, api_keys?,
-auth_logins?, local_llama?, catalog?, block_errors?}`. `catalog` rows are the
+auth_logins?, local_llama?, catalog?, dependencies?, lanes?, active_provider_id, access?, block_errors?}`. `catalog` rows are the
 real login catalog plus `browser_login: bool` and `browser_login_methods:
 [flow…]`. Every catalog row carries `sign_in_required: bool` — whether a turn on the
 provider needs a stored credential (true for anthropic, openai-codex and every keyed remote, OAuth or
@@ -110,6 +114,40 @@ provider cannot run without, or `{auth_mode}` for one it needs only in that mode
 `needed_when: {auth_mode: entra_id}`, offering the `provider-azure-identity` pack; an
 api-key Foundry turn is never refused for it). The mode table is
 `_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `hermes_cli/fork_install/runtime_environment.py`.
+
+### Provider Connections (RPC revision 10)
+
+Use `lanes[]` for the visible roster, including login-only and unconfigured providers.
+`agent_runtime/providers/visibility.py::_provider_lanes` joins the same read by provider id.
+Keep the existing `block_errors` check for incomplete reads. Each lane carries
+
+- `status` from readiness and the selected credential's health. Values are `connected`,
+  `no_models`, `not_connected`, `login_expired`, `key_hidden_character`, `sign_in_again`,
+  `rate_limited`, `usage_limit`, `out_of_usage` and `needs_attention`. A signed-in
+  unverified catalog keeps its specific `readiness`.
+- `kind` (`account`, `api_key` or `external`), `sign_in_methods` (flow ids for
+  `signin.begin`), `accepts_key`, `key_modes: [{id, label, needs_key}]`, `can_sign_out`
+  and nullable `account_available` for a singleton login.
+- `add_on` is null when nothing is missing. Otherwise it carries `kind` (`sdk` or
+  `pack`), `missing`, `extra`, `needed_when`, `installable`, `phase` (`needed` or
+  `unavailable`), `pack` and `size_bytes`. Pack size comes from the matching sealed
+  `engine-packs.json` beside the bundle. Missing or mismatched sizes are null and
+  make the pack unavailable. The install adapter owns download progress.
+- `spends` is null without an effective spending source. Otherwise
+  `{chosen_id, options: [{id, label}], can_add}` names the effective choice, stored
+  options for `source.set` and any missing family the user can add.
+
+Join `providers[].credentials[]` by provider id. Pass the credential's exact `id` to
+the two console methods below. Read `removable` before offering removal. A display index or label cannot identify a destructive
+write. Both methods act only on the serve's own pool. Omit all profile and agent
+selectors. Read `list` again after the reply.
+
+**reset** — `{contract, provider, credential, reset_count}`. Omitting `credential`
+clears local status across visible credentials. A supplied id limits the reset to
+one. This does not rotate a grant or guarantee a remote quota has reopened.
+
+**credential.remove** — `{contract, provider, credential, removed: true}`. Source
+cleanup follows the pool's registered removal step. Other credentials stay in place.
 
 **dependency.install** — `{contract, provider, extra, outcome, environment,
 restart_required}`. `outcome` ∈ `installed`, `already_installed`;
@@ -245,6 +283,10 @@ and removes the `env:VAR` pool entry, as `hermes auth remove` does for that sour
 | 4090 | `service_unavailable` | `signin.*` called with no serve behind it (the sessions are the serve's own) |
 | -32000 | `refresh_refused` / `signout_refused` | upstream refused; `message` is its operator text |
 | -32000 | `refresh_failed` / `signout_failed` | upstream raised; `message` is the exception class |
+| -32602 | `provider_unknown`, `credential_required`, `scope_unsupported` | `reset` and `credential.remove` reject unknown or disabled pools, missing or malformed targets and extra parameters |
+| 4001 | `credential_unknown` | No visible credential with that id for this provider |
+| 4090 | `no_credential`, `credential_ambiguous`, `credential_scope_mismatch`, `credential_locked`, `credential_shared` | Empty reset, duplicate id, another credential owner, write-protected key or shared environment source |
+| -32000 | `credential_remove_failed` | The removed credential is still in the pool |
 | -32602 | `variable_required` | `env_token.remove` |
 | 4090 | `env_token_unknown` (+`provider`, `variable`) | `env_token.remove`: no `env:<variable>` entry in this provider's pool |
 | -32000 | `env_token_remove_failed` (+`provider`, `variable`, `removed_from`; `message` is the exception class) | `env_token.remove` |

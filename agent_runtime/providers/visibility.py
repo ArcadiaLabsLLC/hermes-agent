@@ -342,6 +342,50 @@ def _active_provider_id() -> Optional[str]:
     return effective if effective and effective != "auto" else None
 
 
+def _connection_status(readiness: str, credentials: list[dict], logged_in: bool) -> str:
+    """The selected credential decides, including the more specific folded refusal."""
+    if readiness in _USABLE:
+        return "connected"
+    if readiness == READINESS_NO_MODELS:
+        return "no_models"
+    if readiness == READINESS_NOT_CONNECTED:
+        return "not_connected"
+    health = _in_use(credentials)["health"]
+    if readiness == READINESS_AUTH_FAILED:
+        return {"login_expired": "login_expired", "api_key_control_character": "key_hidden_character"}.get(
+            health.get("reason"), "sign_in_again")
+    if readiness == READINESS_QUOTA_EXHAUSTED and logged_in:
+        return "out_of_usage"
+    return {"rate_limited": "rate_limited", "exhausted": "usage_limit"}.get(health["state"], "needs_attention")
+
+
+def _spends(source: Optional[dict]) -> Optional[dict]:
+    """Only stored sources are choices. An absent preference is not what turns spend."""
+    if not source or not source["effective"]:
+        return None
+    options = [{"id": s["id"], "label": s["label"]} for s in source["sources"] if s["present"]]
+    return {"chosen_id": source["effective"], "options": options,
+            "can_add": next((s["id"] for s in source["sources"] if not s["present"]), None)}
+
+
+def _add_ons(dependencies: dict) -> dict[str, dict]:
+    from .packs import pack_sizes
+
+    rows = dependencies.get("providers", ())
+    sizes = pack_sizes() if any(row["pack"] for row in rows) else {}
+    offers = {}
+    for row in rows:
+        pack = row["pack"]
+        size = sizes.get(pack["name"]) if pack else None
+        available = size is not None if pack else row["installable"]
+        offers[row["provider"]] = {
+            "kind": "pack" if pack else "sdk", "missing": row["missing"], "extra": row["extra"],
+            "needed_when": row["needed_when"], "pack": pack, "size_bytes": size,
+            "installable": available, "phase": "needed" if available else "unavailable",
+        }
+    return offers
+
+
 def _provider_lanes(payload: dict, active_id: Optional[str]) -> list[dict]:
     """One row per provider lane, in Connections order: every credential pool, then every login no
     pool row holds, then every connectable catalog provider neither names; [HIDDEN_LANES] dropped.
@@ -352,6 +396,8 @@ def _provider_lanes(payload: dict, active_id: Optional[str]) -> list[dict]:
     credential that keeps it from a turn, else null."""
     catalog = {row["id"]: row for row in payload.get("catalog") or ()}
     logins = {row["id"]: row for row in payload.get("auth_logins") or ()}
+    pools = {row["id"]: row for row in payload["providers"]}
+    add_ons = _add_ons(payload.get("dependencies", {}))
     lanes: list[dict] = []
     seen: set[str] = set()
 
@@ -360,9 +406,26 @@ def _provider_lanes(payload: dict, active_id: Optional[str]) -> list[dict]:
         if lane_id in HIDDEN_LANES or lane_id in seen:
             return
         seen.add(lane_id)
+        descriptor = catalog.get(lane_id, {})
+        methods = descriptor.get("browser_login_methods", [])
+        accepts_key = bool(descriptor.get("key_var")) or lane_id.startswith("custom:")
+        logged_in = bool(logins.get(lane_id, {}).get("logged_in"))
+        pool = pools.get(lane_id, {})
+        credentials = pool.get("credentials", [])
+        account = any(c["kind"] == "account" for c in credentials)
+        kind = ("account" if methods or account or logged_in else "api_key" if accepts_key else "external")
         lanes.append({
             "id": lane_id,
-            "name": (catalog.get(lane_id) or {}).get("name") or name or lane_id,
+            "name": descriptor.get("name") or name or lane_id,
+            "status": _connection_status(readiness, credentials, logged_in),
+            "kind": kind,
+            "sign_in_methods": methods,
+            "accepts_key": accepts_key,
+            "key_modes": descriptor.get("auth_modes", []),
+            "can_sign_out": account or logged_in,
+            "account_available": logins.get(lane_id, {}).get("logged_in"),
+            "add_on": add_ons.get(lane_id),
+            "spends": _spends(pool.get("credential_source")),
             "origin": origin,
             "readiness": readiness,
             # MUTATION: answer False here and test_the_active_lane_is_marked reddens.
@@ -454,7 +517,9 @@ def _lift_reopened_cooldowns(pool, entries: list, provider: str = "") -> list:
         return entries
     try:
         pool.lift_reopened_cooldowns()
-        return pool.entries()
+        from .credential_source import visible_entries
+
+        return visible_entries(provider, pool.entries())
     except Exception as exc:
         logger.warning("provider_cooldown_lift_failed provider=%s error=%s", provider or "-", type(exc).__name__,
                        exc_info=True)
@@ -474,6 +539,14 @@ def _credential_source(provider: str) -> Optional[dict]:
         return None
 
 
+def pool_provider_ids() -> set[str]:
+    """The exact pool names listed by this home, including configured custom pools."""
+    from agent.credential_pool import list_custom_pool_providers
+    from hermes_cli.auth import PROVIDER_REGISTRY
+
+    return {*PROVIDER_REGISTRY, "openrouter", *list_custom_pool_providers()}
+
+
 def build_provider_visibility() -> dict:
     """Typed, machine-readable snapshot of every credential pool — the contract
     the Launcher's provider/model surfaces consume instead of scraping the
@@ -482,18 +555,15 @@ def build_provider_visibility() -> dict:
     prose, so a present-but-failing credential is never indistinguishable from
     an absent one.
     """
-    from agent.credential_pool import list_custom_pool_providers, load_pool
-    from agent_runtime.providers import visible_entries
-    from hermes_cli.auth import PROVIDER_REGISTRY
-
-    provider_ids = sorted(
-        {*PROVIDER_REGISTRY.keys(), "openrouter", *list_custom_pool_providers()}
-    )
-    from agent_runtime.providers import provider_disabled
+    from agent.credential_pool import load_pool
+    from .anthropic_source import entry_family
+    from .credentials import credential_write_refusal, owned_pools, owns_credential_home
+    from .credential_source import visible_entries
+    from .login_catalog import provider_disabled
 
     providers_out = []
     stores: Optional[list] = None
-    for provider in provider_ids:
+    for provider in sorted(pool_provider_ids()):
         if provider_disabled(provider):
             continue  # never even read a switched-off provider's credential source
         pool = load_pool(provider)
@@ -514,6 +584,9 @@ def build_provider_visibility() -> dict:
         for idx, entry in enumerate(entries, start=1):
             credentials.append(
                 {
+                    "id": entry.id,
+                    "kind": (entry_family(entry) if provider == "anthropic"
+                             else "api_key" if entry.auth_type == "api_key" else "account"),
                     "index": idx,
                     "label": entry.label,
                     "auth_type": entry.auth_type,
@@ -533,6 +606,12 @@ def build_provider_visibility() -> dict:
         "schema": "hermes.provider_visibility/v2",
         "providers": providers_out,
     }
+    if providers_out:
+        pools = owned_pools() if owns_credential_home() else {}
+        for row in providers_out:
+            for credential in row["credentials"]:
+                credential["removable"] = credential_write_refusal(
+                    pools, row["id"], credential["id"], removing=True) is None
     # v2 additions (transport plan W4): the fields the launcher used to
     # scrape out of the human `hermes status` ◆-box — model/provider, API-key
     # presence (upstream's `status_auth._API_KEYS` is the box's own registry,

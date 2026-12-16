@@ -558,6 +558,7 @@ def test_every_provider_method_is_registered_with_its_tier():
         "runtime.provider.list": "read", "runtime.provider.usage": "read", "runtime.provider.models": "read",
         "runtime.provider.signin.begin": "console", "runtime.provider.signin.poll": "console",
         "runtime.provider.signin.complete": "console", "runtime.provider.signin.cancel": "console",
+        "runtime.provider.reset": "console", "runtime.provider.credential.remove": "console",
         "runtime.provider.refresh": "console", "runtime.provider.signout": "console",
         "runtime.provider.dependency.install": "console", "runtime.provider.pack.activate": "console",
         "runtime.provider.configure": "console", "runtime.provider.source.set": "console",

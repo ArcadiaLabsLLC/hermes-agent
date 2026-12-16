@@ -52,6 +52,39 @@ def provider_credential_file(name: str, profile_home: Path) -> Path:
     return (bound_provider_home() or profile_home) / name
 
 
+def owns_credential_home() -> bool:
+    """Source cleanup resolves .env and grant files under the serve's own home."""
+    from hermes_constants import get_hermes_home
+
+    owner = bound_provider_home()
+    return owner is None or owner == get_hermes_home().resolve()
+
+
+def owned_pools() -> dict:
+    """Only the active store, excluding credentials a profile can merely read from the root."""
+    from agent_runtime.upstream_doors import auth_file_path, load_auth_store
+
+    return load_auth_store(auth_file_path()).get("credential_pool") or {}
+
+
+def credential_write_refusal(pools: dict, provider: str, credential: str, *, removing: bool) -> str | None:
+    """Source cleanup must never reach a different owner or a sibling pool."""
+    from hermes_cli.config import env_write_refusal
+
+    matches = [row for row in pools.get(provider, ()) if row.get("id") == credential]
+    if not matches:
+        return "credential_scope_mismatch"
+    if not credential or len(matches) != 1:
+        return "credential_ambiguous"
+    source = matches[0].get("source", "")
+    if removing and source.startswith("env:"):
+        if any(row.get("source") == source for other, rows in pools.items() if other != provider for row in rows):
+            return "credential_shared"
+        if env_write_refusal(source.removeprefix("env:"), "remove"):
+            return "credential_locked"
+    return None
+
+
 def authentication_owner_stamps() -> tuple:
     """Revision identities of the auth stores provider resolution reads (the profile's and the
     shared one). No credential is read; creation, rotation, replacement and sign-out all change

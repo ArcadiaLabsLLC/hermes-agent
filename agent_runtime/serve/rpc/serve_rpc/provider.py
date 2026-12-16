@@ -46,7 +46,9 @@ __all__ = [
     "_runtime_provider_list",
     "_runtime_provider_models",
     "_runtime_provider_pack_activate",
+    "_runtime_provider_credential_remove",
     "_runtime_provider_refresh",
+    "_runtime_provider_reset",
     "_runtime_provider_signin_begin",
     "_runtime_provider_signin_cancel",
     "_runtime_provider_signin_complete",
@@ -74,10 +76,12 @@ _INVALID_PARAM_REASONS = frozenset({"provider_unknown", "auth_mode_unsupported",
                                     "no_key_var", "empty_secret", "api_key_control_character"})
 
 #: Provider refusals that name an agent this runtime cannot answer for (RT-PROVIDER-USAGE-PER-AGENT-PROFILE).
-_NOT_FOUND_REASONS = frozenset({"agent_unknown"})
+_NOT_FOUND_REASONS = frozenset({"agent_unknown", "credential_unknown"})
 
 #: Provider refusals that name a state of the home rather than a bad request.
-_CONFLICT_REASONS = frozenset({"source_absent", "agent_profile_unavailable", "env_token_unknown"})
+_CONFLICT_REASONS = frozenset({"source_absent", "agent_profile_unavailable", "env_token_unknown",
+                               "credential_scope_mismatch", "credential_ambiguous", "credential_locked",
+                               "credential_shared", "no_credential"})
 
 _FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "conflict": ERR_CONFLICT, "not_found": ERR_NOT_FOUND}
 
@@ -349,6 +353,36 @@ def _runtime_provider_key_set(rid: Any, params: dict, context: RpcContext | None
 
 
 # ── refresh / sign-out ───────────────────────────────────────────────────────
+
+
+def _pool_write(rid: Any, name: str, params: dict, context: RpcContext | None,
+                action: Callable[..., dict], *, required: bool) -> dict:
+    provider, refusal = _provider_or_refuse(rid, name, params)
+    if refusal is not None:
+        return refusal
+    if params.keys() - {"provider", "credential"}:
+        return _refused(rid, name, "scope_unsupported", ERR_INVALID_PARAMS)
+    credential = _text_param(params, "credential")
+    if credential is None and (required or "credential" in params):
+        return _refused(rid, name, "credential_required", ERR_INVALID_PARAMS)
+    return _off_reader(rid, name, context, lambda: action(provider, credential))
+
+
+@method("runtime.provider.reset", tier=TIER_CONSOLE)
+def _runtime_provider_reset(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Clear local credential status. Params: provider, optional credential id."""
+    from agent_runtime.providers import provider_reset
+
+    return _pool_write(rid, "runtime.provider.reset", params, context, provider_reset, required=False)
+
+
+@method("runtime.provider.credential.remove", tier=TIER_CONSOLE)
+def _runtime_provider_credential_remove(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """Remove one credential. Params: provider, credential id."""
+    from agent_runtime.providers import provider_credential_remove
+
+    return _pool_write(rid, "runtime.provider.credential.remove", params, context,
+                       provider_credential_remove, required=True)
 
 
 @method("runtime.provider.refresh", tier=TIER_CONSOLE)

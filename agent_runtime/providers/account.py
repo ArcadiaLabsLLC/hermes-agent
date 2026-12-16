@@ -30,7 +30,9 @@ __all__ = [
     "ProviderRefused",
     "provider_env_token_remove",
     "provider_list",
+    "provider_credential_remove",
     "provider_refresh",
+    "provider_reset",
     "provider_signout",
     "provider_source_set",
     "provider_usage",
@@ -146,6 +148,69 @@ def _known(provider: str) -> None:
 
     if not is_known_auth_provider(provider):
         raise ProviderRefused("provider_unknown", provider=provider)
+
+
+def _editable_pool(provider: str, credential: str | None, *, removing: bool = False):
+    """Under the auth lock, resolve only ids listed for this home, never labels or display indices."""
+    from agent.credential_pool import load_pool
+
+    from .credential_source import visible_entries
+    from .credentials import credential_write_refusal, owned_pools, owns_credential_home
+    from .login_catalog import provider_disabled
+    from .visibility import HIDDEN_LANES, pool_provider_ids
+
+    if not owns_credential_home():
+        raise ProviderRefused("credential_scope_mismatch")
+    if provider not in pool_provider_ids() or provider in HIDDEN_LANES or provider_disabled(provider):
+        raise ProviderRefused("provider_unknown")
+    pool = load_pool(provider)
+    entries = pool.entries()
+    targets = [e for e in visible_entries(provider, entries) if credential is None or e.id == credential]
+    if not targets:
+        raise ProviderRefused("credential_unknown" if credential is not None else "no_credential")
+    pools = owned_pools()
+    for entry in targets:
+        refusal = credential_write_refusal(pools, provider, entry.id, removing=removing)
+        if refusal:
+            raise ProviderRefused(refusal)
+    return pool, targets
+
+
+def provider_reset(provider: str, credential: str | None = None) -> dict:
+    """Check again clears local cooldowns. It spends no grant and never resets a hidden login."""
+    from agent_runtime.upstream_doors import auth_store_lock
+
+    with auth_store_lock():
+        pool, targets = _editable_pool(provider, credential)
+        if credential is None and len(targets) == len(pool.entries()):
+            count = pool.reset_statuses()
+        else:
+            count = sum(pool.reset_status(entry.id) is not None for entry in targets)
+    return {"provider": provider, "credential": credential, "reset_count": count}
+
+
+def provider_credential_remove(provider: str, credential: str) -> dict:
+    """Remove one visible row and its seed, using upstream's registered source cleanup."""
+    from agent.credential_pool import load_pool
+    from agent.credential_sources import find_removal_step
+    from hermes_cli.auth import suppress_credential_source
+
+    from agent_runtime.upstream_doors import auth_store_lock
+
+    with auth_store_lock():
+        pool, (entry,) = _editable_pool(provider, credential, removing=True)
+        index, matched, _ = pool.resolve_target(credential)
+        if matched is None or matched.id != credential or index is None:
+            raise ProviderRefused("credential_unknown")
+        step = find_removal_step(provider, entry.source)
+        if step is not None:
+            result = step.remove_fn(provider, entry)
+            if result.suppress:
+                suppress_credential_source(provider, entry.source)
+        pool.remove_index(index)
+        if any(e.id == credential for e in load_pool(provider).entries()):
+            raise ProviderRefused("credential_remove_failed")
+    return {"provider": provider, "credential": credential, "removed": True}
 
 
 def provider_refresh(provider: str, credential: str | None = None) -> dict:

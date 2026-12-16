@@ -8,6 +8,10 @@ tags: [program/mission-control, program]
 
 # Mission Control (runtime side)
 
+`provider_connections_cursor::` 2026-12-16 — RPC revision 10 supplies connection facts,
+Check again and single-credential removal. See
+[Provider Connections](../../docs/agent-runtime-harness/runtime-provider-methods.md#provider-connections-rpc-revision-10).
+
 `message_skills_cursor::` 2026-10-31 — Composer skill selection travels in the
 existing message envelope and preload builder, preserving per-message identity
 through queued follow-ups/replays. Native inspection reports required preloads

@@ -96,6 +96,25 @@ def pack_for_extra(extra: str | None, app_dir: Path | None = None) -> dict | Non
     return None
 
 
+def pack_sizes() -> dict[str, int]:
+    """Compressed bytes from the sealed catalog beside bundle/, only for this exact build."""
+    record = _bundle_record()
+    if not record or not record.get("commit"):
+        return {}
+    try:
+        catalog = json.loads((_APP_DIR.parent.parent / "engine-packs.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if (not isinstance(catalog, dict) or catalog.get("schema") != 1
+            or catalog.get("hermes_commit") != record["commit"]
+            or catalog.get("target") != record.get("target")
+            or catalog.get("python_version") != record.get("python_version")
+            or not isinstance(catalog.get("packs"), dict)):
+        return {}
+    return {name: row["size_bytes"] for name, row in catalog["packs"].items()
+            if isinstance(row, dict) and type(row.get("size_bytes")) is int and row["size_bytes"] > 0}
+
+
 def _refused(reason: str, **data: Any) -> Exception:
     from agent_runtime.providers.account import ProviderRefused
 

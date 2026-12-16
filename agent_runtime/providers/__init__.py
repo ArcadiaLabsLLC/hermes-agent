@@ -7,7 +7,7 @@ this folder, upstream's fork lines and the RPC methods import the names below, n
 the modules import one another, never this door.
 
 Accounts: ``account`` (list,
-usage, refresh, sign-out), ``account_metadata`` and ``account_render`` (account display fields),
+usage, reset, credential removal, refresh, sign-out), ``account_metadata`` and ``account_render`` (account display fields),
 ``agent_scope`` (a provider read for one agent, under its profile), ``api_key_check`` (the one
 check a key passes), ``auth_extensions`` (credential selection state, Codex readiness),
 ``auth_noninteractive`` (the machine-drivable ``hermes auth`` verbs), ``qa_credential_marks`` (a QA copy
@@ -150,6 +150,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_configuration": "agent_runtime.providers.configuration",
     "provider_configure": "agent_runtime.providers.account",
     "provider_credential_file": "agent_runtime.providers.credentials",
+    "provider_credential_remove": "agent_runtime.providers.account",
     "provider_dependency_report": "agent_runtime.providers.dependencies",
     "provider_detail_code": "agent_runtime.providers.failure",
     "provider_disabled": "agent_runtime.providers.login_catalog",
@@ -159,6 +160,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_login_catalog": "agent_runtime.providers.login_catalog",
     "provider_probe_build_scope": "agent_runtime.providers.probes",
     "provider_refresh": "agent_runtime.providers.account",
+    "provider_reset": "agent_runtime.providers.account",
     "provider_sdks_enabled": "agent_runtime.providers.sdk_free.client",
     "provider_secret": "agent_runtime.providers.credentials",
     "provider_signout": "agent_runtime.providers.account",
