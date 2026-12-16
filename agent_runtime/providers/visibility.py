@@ -342,19 +342,25 @@ def _active_provider_id() -> Optional[str]:
     return effective if effective and effective != "auto" else None
 
 
+_CONNECTION_STATUS = {
+    READINESS_READY: "connected",
+    READINESS_SIGNED_IN_UNVERIFIED: "connected",
+    READINESS_NO_MODELS: "no_models",
+    READINESS_NOT_CONNECTED: "not_connected",
+}
+
+
 def _connection_status(readiness: str, credentials: list[dict], logged_in: bool) -> str:
-    """The selected credential decides, including the more specific folded refusal."""
-    if readiness in _USABLE:
-        return "connected"
-    if readiness == READINESS_NO_MODELS:
-        return "no_models"
-    if readiness == READINESS_NOT_CONNECTED:
-        return "not_connected"
+    """Only refused and spent lanes need the selected credential's more specific verdict."""
+    from .api_key_check import API_KEY_CONTROL_CHARACTER
+
+    if readiness not in {READINESS_AUTH_FAILED, READINESS_QUOTA_EXHAUSTED}:
+        return _CONNECTION_STATUS.get(readiness, "needs_attention")
     health = _in_use(credentials)["health"]
     if readiness == READINESS_AUTH_FAILED:
-        return {"login_expired": "login_expired", "api_key_control_character": "key_hidden_character"}.get(
+        return {"login_expired": "login_expired", API_KEY_CONTROL_CHARACTER: "key_hidden_character"}.get(
             health.get("reason"), "sign_in_again")
-    if readiness == READINESS_QUOTA_EXHAUSTED and logged_in:
+    if logged_in:
         return "out_of_usage"
     return {"rate_limited": "rate_limited", "exhausted": "usage_limit"}.get(health["state"], "needs_attention")
 

@@ -113,6 +113,18 @@ def test_check_again_clears_only_the_named_status_then_the_whole_provider(spent)
     assert all(c["health"]["state"] == "healthy" for c in pools["openrouter"]["credentials"])
 
 
+def test_a_hidden_character_has_a_specific_repair_status(spent):
+    """Kill collapsing the saved key refusal into a generic sign-in prompt."""
+    from agent.credential_pool import STATUS_DEAD
+
+    state = json.loads(spent.read_text(encoding="utf-8"))
+    for row in state["credential_pool"]["openrouter"]:
+        row.update(last_status=STATUS_DEAD, last_error_reason="api_key_control_character")
+    spent.write_text(json.dumps(state), encoding="utf-8")
+    lane = _list()[0]["openrouter"]
+    assert (lane["readiness"], lane["status"]) == ("auth_failed", "key_hidden_character")
+
+
 def test_removal_keeps_the_other_key_and_a_stale_request_cannot_delete_it(spent):
     """Kill removal by position or returning success for a stale id."""
     first, second = _list()[1]["openrouter"]["credentials"]
