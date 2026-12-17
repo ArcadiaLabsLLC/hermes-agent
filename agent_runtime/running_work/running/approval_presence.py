@@ -47,6 +47,7 @@ __all__ = [
     "EVENT_APPROVAL_RAISED",
     "EVENT_APPROVAL_SETTLED",
     "approval_raised",
+    "collect_pending_approvals",
     "pending_approvals",
     "observe_turn_approvals",
 ]
@@ -66,7 +67,8 @@ _ID_LIMIT = 240
 
 #: Roots that raised an approval in this process and may still hold one. Written by
 #: :func:`approval_raised`; a root whose queue is empty leaves it at the next read.
-_roots: set[str] = set()
+# Each raise replaces the token, even if this root already had a pending request.
+_roots: dict[str, object] = {}
 _lock = threading.Lock()
 ApprovalObserver = Callable[[str, str, bool], None]
 _turn_observer: ContextVar[ApprovalObserver | None] = ContextVar("turn_approval_observer", default=None)
@@ -88,6 +90,9 @@ def _publish_change(root: str, request_id: str, pending: bool, observer: Approva
             observer(root, request_id, pending)
         except Exception:
             logger.debug("approval_presence: turn observer failed", exc_info=True)
+    from agent_runtime.chats import ChatActivity, tell_chat_activity
+
+    tell_chat_activity(root, ChatActivity.APPROVALS_CHANGED)
     CHAT_APPROVAL_SUBSCRIPTIONS.publish(root, {"session_id": root})
 
 
@@ -102,7 +107,7 @@ def approval_raised(session_id: str, data: dict[str, Any]) -> bool:
         if not root:
             return False
         with _lock:
-            _roots.add(root)
+            _roots[root] = object()
         observer = _turn_observer.get()
         if request_id:
             from approval.gate import observe_gateway_settle
@@ -128,28 +133,34 @@ def approval_raised(session_id: str, data: dict[str, Any]) -> bool:
         return False
 
 
-def pending_approvals() -> list[dict[str, Any]]:
-    """Every pending approval this process holds, oldest root first: ``{session_id, id, command,
-    description, choices}``. Never raises (a lane must never break the section)."""
-
+def collect_pending_approvals(read: Callable[[str], list[dict] | None]) -> list[dict]:
+    """Visit only observed roots. None suppresses a root. Only a proven empty queue may prune it."""
     with _lock:
-        roots = sorted(_roots)
-    rows: list[dict[str, Any]] = []
-    try:
-        from agent_runtime.chats import pending_session_approvals
-    except Exception:
-        return rows
-    for root in roots:
-        try:
-            pending = pending_session_approvals(root)
-        except Exception:
+        observed = sorted(_roots.items())
+    rows = []
+    for root, generation in observed:
+        pending = read(root)
+        if pending is None:
             continue
         if not pending:
             with _lock:
-                _roots.discard(root)
-            continue
+                if _roots.get(root) is generation:
+                    del _roots[root]
         rows.extend({"session_id": root, **row} for row in pending)
     return rows
+
+
+def pending_approvals() -> list[dict[str, Any]]:
+    """The best-effort frame section. An inventory request uses the strict reader instead."""
+    def read(root):
+        try:
+            from agent_runtime.chats import pending_session_approvals
+
+            return pending_session_approvals(root)
+        except Exception:
+            return None
+
+    return collect_pending_approvals(read)
 
 
 def _append_approval_event(event_type: str, root: str, request_id: str | None, reason: Any) -> bool:

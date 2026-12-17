@@ -3,13 +3,20 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import paths
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused, exact_operator_target
+from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
+from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
+from agent_runtime.chats.sessions.persona_chat_history.messages import ChatSessionReadRefused, existing_chat_session
+from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner
+from agent_runtime.devices import read_install_identity
+from agent_runtime.running_work import collect_pending_approvals
+from agent_runtime.workspaces import effective_workspace_id
 from agent_runtime.chats.console.operator_session_inspection import (
     inspection_identity, inspect_operator_settings, operator_session_read, inspection_persona,
 )
 from agent_runtime.chats.console.operator_session_models import _require_idle
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.agents import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents import PersonaInstanceStore, persona_profile_context, resolve_persona_profile
 from agent_runtime.chats.console.session_control_store import SessionControlStore
 from agent_runtime.chats.console.session_controls import APPROVAL_CHOICES, pending_session_approvals, resolved_session_controls
 
@@ -61,15 +68,61 @@ def set_operator_control(params: dict) -> dict:
     return operator_control_facts(params)
 
 
+def _approval_rows(instance, root: str) -> list[dict]:
+    persona = inspection_persona(instance, load_agent_runtime_config())
+    binding = resolve_persona_profile(persona)
+    with persona_profile_context(binding, runtime_root=paths.store_root()):
+        return pending_session_approvals(root)
+
+
+def _read_candidate(root: str, install: str, account: str) -> list[dict] | None:
+    """Check ownership in the native head before resolving any holder or looking at any card."""
+    try:
+        with existing_chat_session(session_id=root, client_scope=account) as session:
+            holder = persona_chat_session_owner(session.db, root)
+            if not holder:
+                return None
+            instance = PersonaInstanceStore().get(holder)
+            address = {"persona_instance_id": holder, "persona_id": instance.persona_id,
+                       "workspace_id": effective_workspace_id(instance, active_workspace_id=None)}
+            checked = exact_operator_target({**address, "session_id": root, "install_id": install,
+                                             "client_scope": account})
+            return [{**address, **row} for row in _approval_rows(checked, root)]
+    except ChatSessionReadRefused as exc:
+        if exc.envelope.get("error_kind") == "session_db_unavailable":
+            raise
+        return None
+    except OperatorConversationRefused as exc:
+        if exc.reason in ("foreign_session", "agent_retired", "agent_changed", "workspace_changed"):
+            return None
+        raise
+
+
+def _install_approvals(params: dict) -> dict:
+    if set(params) != {"scope", "install_id", "client_scope"} or params["scope"] != "install":
+        raise OperatorConversationRefused("invalid_parameters")
+    try:
+        account = request_client_scope(params)
+    except ConversationOwnerError as exc:
+        raise OperatorConversationRefused(exc.reason) from exc
+    install = read_install_identity(paths.store_root()).install_id
+    if not install or params["install_id"] != install:
+        raise OperatorConversationRefused("installation_changed")
+    revision = reserve_chat_read_revision()
+    try:
+        rows = collect_pending_approvals(lambda root: _read_candidate(root, install, account))
+    except Exception as exc:
+        # A partial result would make waiting work disappear from Home.
+        raise OperatorConversationRefused("approval_inventory_unavailable") from exc
+    return {"scope": "install", "install_id": install, "read_revision": revision, "approvals": rows}
+
+
 def operator_approval_facts(params: dict) -> dict:
-    # This fast read never takes the runner's profile/workdir lock while it waits.
+    if "scope" in params:
+        return _install_approvals(params)
     with operator_session_read(params) as (instance, session):
-        persona = inspection_persona(instance, load_agent_runtime_config())
-        binding = resolve_persona_profile(persona)
-        with persona_profile_context(binding, runtime_root=paths.store_root()):
-            approvals = pending_session_approvals(params["session_id"])
         return {**inspection_identity(params, session.owner),
-                "approvals": approvals}
+                "approvals": _approval_rows(instance, params["session_id"])}
 
 
 def respond_operator_approval(params: dict) -> dict:

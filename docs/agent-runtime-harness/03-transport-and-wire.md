@@ -1922,6 +1922,24 @@ running-work events: alone they ride the section frame above; inside a turn batc
 Process-local like `live_turns`: a section read outside the serve lists none. The one-shot
 `conversation.approvals` read stays.
 
+The console method `runtime.operator.conversation.approvals` also accepts the
+disjoint request `{scope: "install", install_id, client_scope}`. A paired caller's
+account comes from the authenticated connection. The answer carries `scope`,
+`install_id`, a serve-epoch `read_revision` reserved before collection and
+`approvals`. Each authorized card has the existing safe fields plus `session_id`,
+`persona_instance_id`, `persona_id` and `workspace_id`. Only observed native chat
+queues are candidates. Foreign and unresolved identities are omitted. An
+authorized queue failure gives `approval_inventory_unavailable`. The existing
+size refusal applies to the whole answer. Room approvals keep their task and
+generation checks on the discussion route.
+
+Subscribe to `runtime.lists.changed` with `runtime.lists.subscribe`. A raise or
+settlement announces `kind: chats`, `change: approvals_changed` to the chat's
+readers. Refresh on that notice and reconnect. Discard earlier reads after a
+notice or account change. Respond only on the exact chat via
+`runtime.operator.conversation.approval.respond` with its `approval_id` and
+choice. An expired request gives no evidence of who answered it.
+
 `_delta_op` (`:1375`) is a four-arm table — `run.tool.*` / `run.progress` →
 `chat.trace.appended`, `incident.*` → the source type verbatim,
 `persona_assignment.*` → `instance.upserted`, everything else →

@@ -50,11 +50,16 @@ def missions(rid, params: dict, context: RpcContext | None = None):
 
 
 def mission_reader_current(caller, result_scope):
-    """Account changes on a paired device invalidate even a previously admitted subscription."""
+    return authorize_call(TIER_CONSOLE, caller, method="runtime.mission.list").ok and chat_reader_current(
+        caller, result_scope)
+
+
+def chat_reader_current(caller, result_scope):
+    """Recheck transcript authority and device binding when delivering a scoped answer or notice."""
     from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
     from agent_runtime.vocabulary import CALLER_DEVICE
 
-    if not authorize_call(TIER_CONSOLE, caller, method="runtime.mission.list").ok or not row_readable_by(caller):
+    if not row_readable_by(caller):
         return False
     if getattr(caller, "kind", None) != CALLER_DEVICE:
         return True

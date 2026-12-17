@@ -44,6 +44,7 @@ class ChatActivity(StrEnum):
     ANSWERED = "answered"
     PERMISSION_CHANGED = "permission_changed"
     MODEL_CHANGED = "model_changed"
+    APPROVALS_CHANGED = "approvals_changed"
 
 
 _read_lock = threading.Lock()

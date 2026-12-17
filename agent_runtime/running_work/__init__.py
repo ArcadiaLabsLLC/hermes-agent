@@ -28,6 +28,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AGENT_CHAT_SEND_SCHEMA": "agent_runtime.running_work.dispatch.agent_chat.schemas",
     "agent_chat_threads": "agent_runtime.running_work.dispatch.agent_chat.threads",
     "APPROVAL_PRESENCE_EVENT_TYPES": "agent_runtime.running_work.running.approval_presence",
+    "collect_pending_approvals": "agent_runtime.running_work.running.approval_presence",
     "approval_raised": "agent_runtime.running_work.running.approval_presence",
     "ASK_LIMIT": "agent_runtime.running_work.dispatch.dispatch_store.models",
     "async_delivery_declared": "agent_runtime.running_work.dispatch.delivery_capability",

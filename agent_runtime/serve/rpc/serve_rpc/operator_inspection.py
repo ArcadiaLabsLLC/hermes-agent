@@ -99,7 +99,15 @@ def set_control(rid, params: dict, context: RpcContext | None = None):
 
 @method("runtime.operator.conversation.approvals", tier=TIER_CONSOLE)
 def approvals(rid, params: dict, context: RpcContext | None = None):
-    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals", operator_approval_facts)
+    from agent_runtime.serve.rpc.serve_rpc.instance_history import chat_reader_current
+
+    def read(request):
+        result = operator_approval_facts(request)
+        if context and not chat_reader_current(context.caller, request.get("client_scope")):
+            raise OperatorConversationRefused("conversation_owner_changed")
+        return result
+
+    return _inspect_off_reader(rid, params, context, "runtime.operator.conversation.approvals", read)
 
 
 @method("runtime.operator.conversation.approvals.subscribe", tier=TIER_CONSOLE)
@@ -115,7 +123,13 @@ def watch_approvals(rid, params: dict, context: RpcContext | None = None):
             raise OperatorConversationRefused("no_push_channel")
         if watching:
             with operator_session_read(request):
-                CHAT_APPROVAL_SUBSCRIPTIONS.register(context.connection_key, context.emit, session_id)
+                from agent_runtime.serve.rpc.serve_rpc.instance_history import chat_reader_current
+
+                def emit(frame):
+                    if chat_reader_current(context.caller, request.get("client_scope")):
+                        context.emit(frame)
+
+                CHAT_APPROVAL_SUBSCRIPTIONS.register(context.connection_key, emit, session_id)
         else:
             CHAT_APPROVAL_SUBSCRIPTIONS.unwatch(context.connection_key, session_id)
         return {"subscribed": watching, "session_id": session_id}

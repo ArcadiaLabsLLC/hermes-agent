@@ -727,11 +727,15 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     good, asker = _client_scope_param(params)
     if not good:
         return _bad_param(rid, "client_scope")
-    from agent_runtime.serve.rpc.serve_rpc.instance_history import mission_reader_current
+    from agent_runtime.serve.rpc.serve_rpc.instance_history import chat_reader_current, mission_reader_current
 
     def emit(frame):
-        if frame["params"].get("kind") != list_changes.ListKind.MISSIONS or mission_reader_current(context.caller, asker):
-            context.emit(frame)
+        kind = frame["params"].get("kind")
+        if kind == list_changes.ListKind.CHATS and not chat_reader_current(context.caller, asker):
+            return
+        if kind == list_changes.ListKind.MISSIONS and not mission_reader_current(context.caller, asker):
+            return
+        context.emit(frame)
 
     if context is None or context.emit is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, emit, LIST_WATCH_KEY, asker):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
