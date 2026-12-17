@@ -96,7 +96,7 @@ def test_a_dangling_file_reference_refuses_the_turn_file_invalid(
 
 
 # -- RT-PENDING-ATTACHMENTS-NO-READER: the retry is the write-ahead lists' reader -----------------
-# Killing mutations: (1) _reattach_retried returns before re-attaching -> the retry's request has no
+# Killing mutations: (1) _retry_media returns before re-attaching -> the retry's request has no
 # FILE:/MEDIA: line; (2) the resolver's existence check skipped -> the refusal test runs a turn.
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24

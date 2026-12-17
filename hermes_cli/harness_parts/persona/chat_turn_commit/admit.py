@@ -16,7 +16,7 @@ from typing import Any, Callable, Final, Mapping
 from agent_runtime.chat_turn import refusal_never_left_hermes, ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_UNSET_REASON
-from agent_runtime.chat_turn import mission_chat_turn_record, mission_chat_turn_records
+from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import REPLY_RECOVERABLE_TURN_STATES, RESEND_BLOCKING_TURN_STATES, SETTLING_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, TURN_STATE_PENDING, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
 from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.agents import RetiredPersonaInstanceError
@@ -471,25 +471,26 @@ class _AdmitPhases:
         self.journal_state = journal_state
 
     def _admit_retry(self) -> int | None:
-        """D2.04: a send carrying ``retry_of`` re-runs a reply-less terminal turn of THIS root.
-
-        Checked after the prior-attempt answer (a replay of this id is answered
-        from its own record) and before the write-ahead, so a refused retry
-        leaves no journal record. The value is stamped on the write-ahead only.
-        """
-
-        from agent_runtime.chats import TERMINAL_TURN_MARKERS
+        """Re-evaluate against all root records inside the execution lease, including queued retries."""
+        from agent_runtime.chats import RetryAdmission
 
         retry_of = safe_assignment_text(getattr(self.args, "retry_of", None), limit=240)
         if not retry_of:
             return None
-        target = None
-        if retry_of != self.client_message_id:
-            target = mission_chat_turn_record(session_id=self.session_id, client_message_id=retry_of)
-        target_state = safe_assignment_token((target or {}).get("state")) or None
-        if target_state in TERMINAL_TURN_MARKERS or self._is_redo_of(retry_of):
+        admission = RetryAdmission(self.session_id, self.session_db, current=self.client_message_id)
+        supplied = bool(getattr(self, "user_image_paths", ()) or getattr(self, "user_files", ()))
+        choice = admission.decide(retry_of, supplied_media=supplied)
+        if choice.missing:
+            return self._missing_retry_media(retry_of, list(choice.missing))
+        redo = choice.action == "redo_on_model" and bool((_requested_turn_model(self.args) or {}).get("model"))
+        if choice.action == "retry" or redo:
             self.retry_of = retry_of
-            return self._reattach_retried(target, retry_of)
+            if redo:
+                self.redo_of = retry_of
+            if not supplied:
+                self.user_image_paths, self.user_files = choice.images, choice.files
+            return None
+        target_state = (admission.by_id.get(retry_of) or {}).get("state")
         data = {
             "ok": False,
             "capability_id": "mission.chat.message",
@@ -502,68 +503,23 @@ class _AdmitPhases:
             "client_message_id": self.client_message_id,
             "retry_of": retry_of,
             "retry_target_state": target_state,
-            "error": "retry_of names no interrupted or budget-exhausted turn of this chat"
-                     + (", nor its latest delivered turn" if getattr(self.args, "turn_model", None) else ""),
+            "error": "retry_of must name an eligible terminal turn or the latest reply with a turn model",
             "next_expected": "send the message again without retry_of; nothing was run",
         }
         _mission_chat_emit(self.args, data)
         return 2
 
-    def _is_redo_of(self, retry_of: str) -> bool:
-        """RT-CHAT-TURN-MODEL-AND-REDO: ``retry_of`` with ``turn_model`` may name the chat's LATEST delivered turn."""
-
-        from agent_runtime.chat_turn import latest_delivered_turn
-
-        if not getattr(self.args, "turn_model", None):
-            return False
-        records = mission_chat_turn_records(session_id=self.session_id)
-        if latest_delivered_turn(records, current=self.client_message_id) != retry_of:
-            return False
-        self.redo_of = retry_of
-        return True
-
-    def _reattach_retried(self, target: Mapping[str, Any], retry_of: str) -> int | None:
-        """RT-PENDING-ATTACHMENTS-NO-READER: a retry sent with no attachments re-attaches the retried turn's.
-
-        The write-ahead record keeps the stored paths (``pending_user_images`` / ``pending_user_files``);
-        each is re-resolved by its stored NAME through its own store's resolver (content-addressed,
-        contained under the store, sidecar-checked), never as a bare path. A file that is gone refuses
-        the retry ``attachment_missing``: silently dropping one changes what the persona is asked.
-        A retry that carries its own attachments keeps them (the operator changed the send).
-        """
-
-        from pathlib import PurePath
-
-        from agent_runtime.chat_turn import operator_files
-        from agent_runtime.chat_turn import operator_images
-
-        if getattr(self, "user_image_paths", ()) or getattr(self, "user_files", ()):
-            return None
-        images, files, missing = [], [], []
-        for kind, resolver, sink in (
-            ("pending_user_images", operator_images.resolve_refs, images),
-            ("pending_user_files", operator_files.resolve_refs, files),
-        ):
-            for stored in target.get(kind) or []:
-                name = PurePath(str(stored)).name
-                try:
-                    sink.extend(resolver([f"sha256:{name}"]))
-                except (operator_images.OperatorImagesInvalid, operator_files.OperatorFilesInvalid):
-                    missing.append(name)
-        if missing:
-            _mission_chat_emit(self.args, {
-                "ok": False, "capability_id": "mission.chat.message", "execution_state": ExecutionState.REJECTED,
-                "error_kind": ChatErrorKind.ATTACHMENT_MISSING, "persona_instance_id": self.instance.id,
-                "persona_id": self.normalized_persona, "session_id": self.session_id,
-                "root_chat_session_id": self.session_id, "client_message_id": self.client_message_id,
-                "retry_of": retry_of, "safe_details": {"missing": missing},
-                "error": "the retried turn's attachments are no longer stored: " + ", ".join(missing),
-                "next_expected": "send the message again with the files attached; nothing was run",
-            })
-            return 2
-        self.user_image_paths = tuple(str(path) for path in images)
-        self.user_files = tuple(files)
-        return None
+    def _missing_retry_media(self, retry_of: str, missing: list[str]) -> int:
+        _mission_chat_emit(self.args, {
+            "ok": False, "capability_id": "mission.chat.message", "execution_state": ExecutionState.REJECTED,
+            "error_kind": ChatErrorKind.ATTACHMENT_MISSING, "persona_instance_id": self.instance.id,
+            "persona_id": self.normalized_persona, "session_id": self.session_id,
+            "root_chat_session_id": self.session_id, "client_message_id": self.client_message_id,
+            "retry_of": retry_of, "safe_details": {"missing": missing},
+            "error": "the retried turn's attachments are no longer stored: " + ", ".join(missing),
+            "next_expected": "send the message again with the files attached; nothing was run",
+        })
+        return 2
 
     def _admit_run_workdir(self) -> int | None:
         """A run's own ``run_workdir`` (a batch lane's worktree) that this machine cannot use REFUSES the turn.

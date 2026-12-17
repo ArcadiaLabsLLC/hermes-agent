@@ -195,6 +195,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_work_requester": "agent_runtime.chat_turn.engine.turn_attendance",
     "last_root_lock_wait": "agent_runtime.chat_turn.engine.profile_runner.workdir",
     "last_turn_started_by_instance": "agent_runtime.chat_turn.engine.mission_chat_turns.reads",
+    "DELIVERED_TURN_STATES": "agent_runtime.chat_turn.engine.chat_turn_redo",
     "latest_delivered_turn": "agent_runtime.chat_turn.engine.chat_turn_redo",
     "launcher_link_prewarm_scope": "agent_runtime.chat_turn.warmup.launcher_link_prewarm",
     "LEAN_OPERATIVE_RULES": "agent_runtime.chat_turn.engine.mission_chat_prompts",

@@ -1390,6 +1390,29 @@ owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
 unioned in only for stdio, and the block names the transport it describes so a
 cached copy cannot be mis-applied.
 
+#### Retry decisions on saved chat pages
+
+`runtime.persona.chat.history` and `runtime.operator.conversation.read` return a
+serve-local `read_revision` and one `retry_offer` on the decision row of a turn.
+Compare the read stamp only within one connection and query. The history
+digest and pagination cursor remain independent. Refresh the affected page
+on the chat's turn settlement notice.
+
+The offer carries `action`, `retry_of` and `reason`. A positive offer names the
+logical request ID and has a null reason. `retry` applies to an interrupted,
+provider-refused or budget-exhausted marker without a successor. An explicit
+`turn_model` is required for `redo_on_model` on the latest delivered reply.
+A failed redo leaves its original eligible. A delivered replacement supersedes
+it. Send either action with a fresh request ID. A negative offer has action
+`none`, null target and a reason such as `wrong_root`, `outcome_unknown`,
+`attachment_missing`, `not_latest` or `superseded`.
+
+`agent_runtime/chats/sessions/persona_chat_history/messages.py::RetryAdmission`
+checks lineage beyond the page and resolves stored attachments again. The
+send path repeats the decision under the root lease in
+`hermes_cli/harness_parts/persona/chat_turn_commit/admit.py::_admit_retry`,
+including queued sends. Only the successor stores `retry_of`.
+
 #### Root chat missions at revision 15
 
 Contract 1 adds one console method, `runtime.mission.list`. The saved chat feature owns the

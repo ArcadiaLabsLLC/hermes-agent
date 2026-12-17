@@ -7,11 +7,19 @@ log backfill, the peer directory) — one conversation, not the roster.
 from __future__ import annotations
 
 import logging
+from pathlib import PurePath
 from collections.abc import Iterator
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
+from agent_runtime.chat_turn import (
+    DELIVERED_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_OUTCOME_UNKNOWN,
+    latest_delivered_turn, operator_files, operator_images,
+)
+from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
+from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
+from agent_runtime.chats.sessions.persona_chat_history.history_evidence import history_turn_records
 from agent_runtime.chats.sessions import chat_scope_model
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions import chat_session_policy
@@ -25,17 +33,22 @@ from agent_runtime.chats.sessions.persona_chat_history.curation import (
     _decode_history_cursor,
     _encode_history_cursor,
     _history_revision,
+    _read_raw_messages,
     _safe_curated_messages,
 )
 from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     ChatReadStatus,
     DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
+    MessageRole,
+    TERMINAL_TURN_MARKERS,
+    logical_persona_chat_client_message_id,
 )
 
 __layer__ = "lanes"
 __all__ = [
     "ArtifactReader",
+    "RetryAdmission",
     "ChatSessionReadRefused",
     "ExistingChatSession",
     "chat_owner_refusal",
@@ -230,6 +243,7 @@ def persona_chat_session_messages(
     refusal), the curated read, :func:`_page` (the cursor and the envelope).
     """
 
+    revision = reserve_chat_read_revision()
     bounded = _bounded_message_tail(limit)
     scope = None
     db = session_db
@@ -258,7 +272,8 @@ def persona_chat_session_messages(
                 scope,
             )
         return _with_chat_scope(
-            _page(messages, session_id=session_id, bounded=bounded, before=before, status=status, db=db),
+            {**_page(messages, session_id=session_id, bounded=bounded, before=before, status=status, db=db),
+             "read_revision": revision},
             scope,
         )
 
@@ -340,6 +355,109 @@ def _scope_refusal(
     }
 
 
+@dataclass(frozen=True)
+class _RetryDecision:
+    action: str = "none"
+    reason: str | None = None
+    images: tuple[str, ...] = ()
+    files: tuple[Any, ...] = ()
+    missing: tuple[str, ...] = ()
+
+    def wire(self, target):
+        return {"action": self.action, "retry_of": target if self.action != "none" else None,
+                "reason": self.reason}
+
+
+class RetryAdmission:
+    """One journal snapshot per page or lease-held send. Never cache attachment availability."""
+
+    def __init__(self, session_id, db, *, current=None, messages=None):
+        visible = _read_raw_messages(db, session_id) if messages is None else messages
+        records = history_turn_records(db, session_id, visible)
+        self.current = current
+        self.by_id = {r["client_message_id"]: r for r in records}
+        own = [r for r in records if not r.get("_history_source_session")]
+        self.latest = latest_delivered_turn(own, current=current or "")
+        self.successors = {}
+        for row in own:
+            if row.get("retry_of") and row["client_message_id"] != current:
+                self.successors.setdefault(row["retry_of"], set()).add(row["state"])
+
+    def decide(self, target, *, supplied_media=False):
+        record = self.by_id.get(target)
+        if not record or target == self.current:
+            return _RetryDecision(reason="evidence_missing")
+        if record.get("_history_source_session"):
+            return _RetryDecision(reason="wrong_root")
+        state = record["state"]
+        successors = self.successors.get(target, set())
+        if state in TERMINAL_TURN_MARKERS:
+            if successors:
+                return _RetryDecision(reason="superseded")
+            action = "retry"
+        elif state in DELIVERED_TURN_STATES:
+            if successors & DELIVERED_TURN_STATES:
+                return _RetryDecision(reason="superseded")
+            if target != self.latest:
+                return _RetryDecision(reason="not_latest")
+            if successors & INFLIGHT_TURN_STATES:
+                return _unsettled_retry(successors)
+            action = "redo_on_model"
+        else:
+            return _unsettled_retry({state})
+        return _RetryDecision(action) if supplied_media else _retry_media(record, action)
+
+
+def _unsettled_retry(states):
+    if TURN_STATE_OUTCOME_UNKNOWN in states:
+        return _RetryDecision(reason="outcome_unknown")
+    return _RetryDecision(reason="in_flight" if states & INFLIGHT_TURN_STATES else "evidence_missing")
+
+
+def _retry_media(record, action):
+    # Stored paths are evidence of a name only. Resolve through the content stores again.
+    images, files, missing = [], [], []
+    for kind, resolver, sink in (
+        ("pending_user_images", operator_images.resolve_refs, images),
+        ("pending_user_files", operator_files.resolve_refs, files),
+    ):
+        for stored in record.get(kind) or ():
+            name = PurePath(str(stored)).name
+            try:
+                sink.extend(resolver([f"sha256:{name}"]))
+            except (operator_images.OperatorImagesInvalid, operator_files.OperatorFilesInvalid, OSError):
+                missing.append(name)
+    if missing:
+        return _RetryDecision(reason="attachment_missing", missing=tuple(missing))
+    return _RetryDecision(action, images=tuple(map(str, images)), files=tuple(files))
+
+
+def _with_retry_offers(messages, start, end, db, session_id):
+    """Choose a single boundary per logical turn before slicing. Keep the memo and digest pristine."""
+    page = messages[start:end]
+    if not page:
+        return page
+    boundary = {}
+    for index, row in enumerate(messages):
+        raw = row.get("client_message_id")
+        if not raw:
+            continue
+        if row.get("turn_seq") == TURN_SEQ_TERMINAL:
+            target = logical_persona_chat_client_message_id(raw) if row["role"] == MessageRole.AGENT else raw
+            boundary[target] = index
+        elif row.get("turn_seq") == TURN_SEQ_OPERATOR:
+            boundary.setdefault(raw, index)
+    decisions = RetryAdmission(session_id, db, messages=messages)
+    for target, index in boundary.items():
+        if start <= index < end:
+            row = messages[index]
+            choice = decisions.decide(target)
+            if row.get("turn_seq") != TURN_SEQ_TERMINAL and choice.action != "none":
+                choice = _RetryDecision(reason="evidence_missing")
+            page[index - start] = {**row, "retry_offer": choice.wire(target)}
+    return page
+
+
 def _page(
     messages: list[dict[str, Any]],
     *,
@@ -367,7 +485,7 @@ def _page(
             return _cursor_refusal("history cursor no longer resolves in this session", session_id)
         end = match
     start = max(0, end - bounded)
-    page = messages[start:end]
+    page = _with_retry_offers(messages, start, end, db, session_id)
     has_more = start > 0
     return {
         "ok": True,

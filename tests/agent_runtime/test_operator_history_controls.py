@@ -221,6 +221,8 @@ def test_archived_marker_is_hidden_and_branch_keeps_inherited_trace(tmp_path, mo
     child = branch["result"]["result_session_id"]
     read = call("read", {**target, "session_id": child})["result"]
     assert any(row.get("turn_elements") for row in read["messages"])
+    assert [row["retry_offer"]["reason"] for row in read["messages"] if "retry_offer" in row] == ["wrong_root"]
+    assert [row["retry_offer"]["action"] for row in original if "retry_offer" in row] == ["redo_on_model", "retry"]
     rewind = call("history.preview", {**target, "action": "rewind", "client_message_id": "second"})["result"]
     result = call("history.apply", {**request, "action": "rewind", "preview_token": rewind["preview_token"],
                                     "operation_id": "rewind-with-marker-one"})

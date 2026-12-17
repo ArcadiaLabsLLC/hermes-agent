@@ -107,3 +107,25 @@ def test_a_retry_queued_behind_a_busy_root_keeps_its_retry_of(
     assert len(calls) == 1
     record = mission_chat_turn_record(session_id=ROOT, client_message_id="cm-retry")
     assert record["retry_of"] == "cm-orig"
+
+
+def test_two_retries_queued_under_one_lease_have_one_successor(
+    monkeypatch, capsys, isolate_agent_runtime_root
+):
+    handler = _install_chat_lane(monkeypatch)
+    calls = _count_provider_calls(monkeypatch)
+    _seed_target("first", "provider_refused")
+    with persona_chat_root_lease(ROOT, owner_id="held", observer_kind="cli"):
+        for key in ("one", "two"):
+            code, ack = _retry(handler, key, "first", capsys)
+            assert code == 0 and ack["queued"]
+    ran = []
+    for _ in range(2):
+        run_queued_sends_once(_door(handler, ran))
+    assert ran == ["one", "two"]
+    assert len(calls) == 1
+    assert mission_chat_turn_record(session_id=ROOT, client_message_id="one")["retry_of"] == "first"
+    assert mission_chat_turn_record(session_id=ROOT, client_message_id="two") is None
+    code, answer = _retry(handler, "three", "first", capsys)
+    assert code == 2 and answer["error_kind"] == ChatErrorKind.CHAT_TURN_RETRY_TARGET_INVALID
+    assert len(calls) == 1

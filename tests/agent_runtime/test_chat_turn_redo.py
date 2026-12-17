@@ -81,7 +81,7 @@ def _stored_chat_model(lane) -> object:
 def test_a_redo_of_the_latest_reply_runs_on_its_model_alone_and_leaves_the_redone_turn_out(
     lane, capsys, isolate_agent_runtime_root
 ):
-    """Mutations: drop ``_is_redo_of`` from ``_admit_retry`` -> the redo is refused; drop the
+    """Mutations: reject the model redo in ``_admit_retry`` -> the redo is refused; drop the
     ``redone_message_ids`` union in ``_build_context`` -> cm-2 is in the redo's model input."""
 
     for cmid in ("cm-1", "cm-2"):
@@ -158,3 +158,18 @@ def test_the_redone_reply_names_its_redo_and_the_redo_reply_names_its_model(isol
     projected = _conversation_history_message(replies["cm-redo"], channel_id="chan-1", index=0, persona_id="neko",
                                               persona_instance_id="personainst_neko_agent_1", display_names={})
     assert projected["turn_model"] == "second-model" and projected["turn_provider"] == "openrouter"
+
+
+def test_model_redo_after_a_failed_redo_uses_the_original_reply(lane, capsys, isolate_agent_runtime_root):
+    from agent_runtime.chat_turn import persist_mission_chat_turn
+
+    assert _send(lane, capsys, "origin")[0] == 0
+    persist_mission_chat_turn(session_id=ROOT, client_message_id="failed-redo", turn_id="failed-redo",
+                              state="provider_refused", elements=[],
+                              metadata={"turn_model": "failed-model", "retry_of": "origin"})
+    code, answer = _send(lane, capsys, "replacement", retry_of="origin", turn_model="second-model")
+    assert code == 0, answer
+    assert mission_chat_turn_record(session_id=ROOT, client_message_id="replacement")["retry_of"] == "origin"
+    code, answer = _send(lane, capsys, "duplicate", retry_of="origin", turn_model="third-model")
+    assert code == 2 and answer["error_kind"] == ChatErrorKind.CHAT_TURN_RETRY_TARGET_INVALID
+    assert len(lane.calls) == 2

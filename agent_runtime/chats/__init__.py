@@ -277,6 +277,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_runtime_observer": "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "persona_chat_runtime_registry": "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "persona_chat_session": "agent_runtime.chats.sessions.persona_chat_session",
+    "RetryAdmission": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "persona_chat_session_messages": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "persona_chat_session_owner": "agent_runtime.chats.sessions.persona_chat_session",
     "PERSONA_CHAT_SESSION_SOURCE": "agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts",

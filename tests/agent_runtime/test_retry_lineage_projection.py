@@ -116,3 +116,52 @@ def test_the_operator_conversation_projection_carries_both_keys():
         "client_message_id": "cm-retry", "retry_of": "cm-orig",
     })
     assert operator is not None and operator["retry_of"] == "cm-orig"
+
+
+def _page(rows, **options):
+    from agent_runtime.chats import persona_chat_session_messages
+    return persona_chat_session_messages(session_id=SESSION, session_db=FakeSessionDB(rows), **options)
+
+
+def test_a_successor_beyond_the_page_prevents_another_retry(isolate_agent_runtime_root):
+    _seed_turn("old", "provider_refused")
+    rows = [_operator("old", "go")]
+    before = _page(rows)
+    assert before["messages"][-1]["retry_offer"] == {"action": "retry", "reason": None, "retry_of": "old"}
+    _seed_turn("new", "projected", retry_of="old")
+    rows.extend([_operator("new", "go"), _reply("new:assistant:1", "finished")])
+    latest = _page(rows, limit=2)
+    assert "retry_offer" not in latest["messages"][0]
+    assert latest["messages"][-1]["retry_offer"] == {"action": "redo_on_model", "reason": None, "retry_of": "new"}
+    older = _page(rows, before=latest["next_before"])
+    assert older["messages"][-1]["retry_offer"] == {"action": "none", "retry_of": None, "reason": "superseded"}
+    assert older["read_revision"] > latest["read_revision"] > before["read_revision"]
+    assert "retry_offer" not in mission_chat_turn_record(session_id=SESSION, client_message_id="old")
+
+
+def test_failed_redo_restores_the_original_but_an_ambiguous_one_does_not(isolate_agent_runtime_root):
+    _seed_turn("older", "completed")
+    _seed_turn("latest", "native_committed")
+    _seed_turn("bad", "interrupted", retry_of="latest", turn_model="other")
+    rows = [_reply("older", "old"), _reply("latest", "good")]
+    def offers():
+        return {row["client_message_id"]: row["retry_offer"] for row in _page(rows)["messages"]}
+    assert offers()["older"]["reason"] == "not_latest"
+    assert offers()["latest"]["action"] == "redo_on_model"
+    _seed_turn("lost", "outcome_unknown", retry_of="latest", turn_model="other")
+    assert offers()["latest"]["reason"] == "outcome_unknown"
+
+
+def test_no_positive_action_without_evidence_or_media(isolate_agent_runtime_root):
+    _seed_turn("media", "budget_exhausted", pending_user_files=["not-stored.txt"])
+    _seed_turn("busy", "executing")
+    rows = [_operator("busy", "wait"), _reply("absent", "orphan")]
+    reasons = {r["client_message_id"]: r["retry_offer"]["reason"] for r in _page(rows)["messages"]}
+    assert reasons == {"media": "attachment_missing", "absent": "evidence_missing", "busy": "in_flight"}
+
+
+def test_successful_redo_supersedes_its_origin(isolate_agent_runtime_root):
+    _seed_turn("first", "projected")
+    _seed_turn("redo", "projected", retry_of="first", turn_model="another")
+    rows = [_reply("first", "old"), _reply("redo", "new")]
+    assert [row["retry_offer"]["reason"] for row in _page(rows)["messages"]] == ["superseded", None]
