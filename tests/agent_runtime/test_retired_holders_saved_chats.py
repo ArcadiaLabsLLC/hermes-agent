@@ -283,6 +283,10 @@ def _live_profile_instance(profile_heads, persona_id: str, instance_id: str, ses
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     store = PersonaInstanceStore()
+    # Exercise the chat boundary with real Identity subjects on both sides of the move.
+    _save_persona("qa", "QA Agent")
+    if persona_id != "qa":
+        _save_persona(persona_id, "Other Agent")
     placed = store.open_chat(persona_id=persona_id, persona_instance_id=instance_id, session_id=session_id)
     placed.chat_head_home, placed.chat_head_kind = str(profile_heads["alice"]), CHAT_HEAD_KIND_PER_PROFILE
     store.update(placed)
@@ -348,7 +352,8 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_to_a_different_ag
     for persona in ("qa", "qb"):
         reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": persona, "persona_instance_id": other,
                                         "session_id": PROFILE_CHAT, "move": True})
-        assert reply["error"]["data"]["reason"] == "foreign_chat_session", reply
+        expected = "foreign_chat_session" if persona == "qb" else "target_mismatch"
+        assert reply["error"]["data"]["reason"] == expected, reply
     assert _moved_events() == []
     with closing(_alice_db(profile_heads)) as db:
         assert persona_chat_session_owner(db, PROFILE_CHAT) == holder

@@ -154,7 +154,9 @@ def test_a_chat_of_a_different_agent_is_still_refused_and_nothing_moves(two_qa_i
         reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": persona, "persona_instance_id": first["persona_instance_id"],
                                         "session_id": chat, "move": True})
         assert reply["error"]["code"] == ERR_CONFLICT
-        assert reply["error"]["data"]["reason"] == ChatErrorKind.FOREIGN_CHAT_SESSION
+        # A mismatched persona/seat pair is refused at Identity, before opening any chat.
+        expected = ChatErrorKind.FOREIGN_CHAT_SESSION if persona == "qa" else "target_mismatch"
+        assert reply["error"]["data"]["reason"] == expected, reply
     assert load_chat_moves() == {}
     assert PersonaInstanceStore().get(first["persona_instance_id"]).default_chat_session_id == first["default_chat_session_id"]
     assert persona_chat_session_owner(_db(chat), chat) == other["persona_instance_id"]
@@ -237,7 +239,8 @@ def test_a_retired_instances_chat_never_moves_to_a_different_agent(two_qa_instan
     for persona in ("qa", "qb"):
         reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": persona, "persona_instance_id": other["persona_instance_id"],
                                         "session_id": chat, "move": True})
-        assert reply["error"]["data"]["reason"] == ChatErrorKind.FOREIGN_CHAT_SESSION, reply
+        expected = ChatErrorKind.FOREIGN_CHAT_SESSION if persona == "qb" else "target_mismatch"
+        assert reply["error"]["data"]["reason"] == expected, reply
     assert load_chat_moves() == {}
 
 
