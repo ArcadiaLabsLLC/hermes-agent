@@ -11,6 +11,8 @@ provider profile (``cached_control_efforts``) and ``agent_runtime/providers/reas
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
 import hashlib
 import json
 import logging
@@ -61,9 +63,34 @@ def _control_catalog_key(provider: str) -> str:
     return f"reasoning-control:{provider}:{digest}"
 
 
+_catalog_read: ContextVar[dict | None] = ContextVar("reasoning_catalog_read", default=None)
+
+
+@contextmanager
+def reasoning_catalog_read():
+    """One picker read. Never share a disk snapshot across profile reads or workers."""
+    token = _catalog_read.set({})
+    try:
+        yield
+    finally:
+        _catalog_read.reset(token)
+
+
+def _catalog_for_read(provider: str):
+    from hermes_constants import get_hermes_home
+
+    snapshot = _catalog_read.get()
+    if snapshot is None:
+        return doors.reasoning_caps_disk_load(_control_catalog_key(provider))
+    key = (get_hermes_home(), provider)
+    if key not in snapshot:
+        snapshot[key] = doors.reasoning_caps_disk_load(_control_catalog_key(provider))
+    return snapshot[key]
+
+
 def cached_control_capabilities(provider: str, model: str, *, base_url: Optional[str] = None) -> Optional[dict[str, Any]]:
     """Strict cache read for snapshot/RPC inspection: no fetch, refresh or warmer."""
-    caps, age = doors.reasoning_caps_disk_load(_control_catalog_key(provider))
+    caps, age = _catalog_for_read(provider)
     if caps is None or age >= doors.reasoning_caps_disk_ttl():
         return None
     result = caps.get(model)

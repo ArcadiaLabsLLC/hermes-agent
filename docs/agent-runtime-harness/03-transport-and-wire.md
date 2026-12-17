@@ -194,6 +194,23 @@ chat while default writes remain unavailable.
 
 ## Operator thinking capability facts
 
+`runtime.operator.conversation.models` and full `model.select` answers carry
+`facts.models[].reasoning_capabilities` per offered choice. Each uses the
+provider wire shape below, resolved inside the agent's profile with the
+choice's own model, endpoint and API mode. Compare top-level `read_revision`
+only within a connection epoch and the same account and conversation. The
+number is reserved before collection. After a selection, authorized readers
+receive a `model_changed` chat notice on `runtime.lists.changed`. Refresh
+the affected chat and discard earlier outstanding reads.
+
+For a refused selection, `sign_in_required` means a known route is explicitly
+unauthenticated with no saved pool entries. `login_expired` requires an
+exhausted pool with a dead OAuth grant. `chosen_credential_unusable` keeps
+precedence when another credential kind is benched. Unproven causes and stale
+choices give `model_unavailable`. If the full answer exceeds the inspection
+limit, `response_too_large` can follow a committed pick. Reconcile the exact
+chat through `runtime.operator.conversation.model.facts` before another write.
+
 `_chat_effective_model_payload` projects `reasoning_capabilities` for the same
 profile-scoped provider/model cascade as the next turn. Both operator model
 RPC reads carry it in `facts`; persona-instance summaries and model/provider/

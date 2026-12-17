@@ -248,7 +248,7 @@ def test_no_choice_set_is_never_this_refusal(home, monkeypatch):
 def test_a_pick_on_an_exhausted_chosen_sign_in_says_why(home, monkeypatch):
     from agent.credential_pool import load_pool
     from agent_runtime.chats.console.operator_session_models import (
-        _choice_provider,
+        _unlisted_choice_reason,
         _model_unavailable_reason,
     )
 
@@ -258,8 +258,9 @@ def test_a_pick_on_an_exhausted_chosen_sign_in_says_why(home, monkeypatch):
     _exhaust_the_grant(load_pool("anthropic"))
 
     assert _model_unavailable_reason("anthropic", MODEL) == "chosen_credential_unusable"
-    assert _model_unavailable_reason(_choice_provider('["anthropic","claude-sonnet-5"]')) == "chosen_credential_unusable"
-    assert _model_unavailable_reason(_choice_provider("not json")) == "model_unavailable"
+    inventory = {"providers": [{"slug": "anthropic", "authenticated": False, "models": ["claude-sonnet-5"]}]}
+    assert _unlisted_choice_reason('["anthropic","claude-sonnet-5"]', inventory) == "chosen_credential_unusable"
+    assert _unlisted_choice_reason("not json", inventory) == "model_unavailable"
 
 
 def test_a_turn_on_an_exhausted_chosen_sign_in_is_refused_typed(home, monkeypatch):

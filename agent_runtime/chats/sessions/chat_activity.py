@@ -32,6 +32,7 @@ __all__ = [
     "chat_turn_running",
     "chat_turn_started",
     "running_chat_turns",
+    "reserve_chat_read_revision",
     "tell_chat_activity",
 ]
 
@@ -42,6 +43,19 @@ class ChatActivity(StrEnum):
     ASKED = "asked"
     ANSWERED = "answered"
     PERMISSION_CHANGED = "permission_changed"
+    MODEL_CHANGED = "model_changed"
+
+
+_read_lock = threading.Lock()
+_read_revision = 0
+
+
+def reserve_chat_read_revision() -> int:
+    """Order projections within this serve epoch, before collecting any facts."""
+    global _read_revision
+    with _read_lock:
+        _read_revision += 1
+        return _read_revision
 
 
 #: ``(session_id, change, persona_instance_id or None)`` callbacks, in registration order.

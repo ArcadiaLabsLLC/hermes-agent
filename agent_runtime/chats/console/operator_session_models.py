@@ -28,7 +28,10 @@ from agent_runtime.chats.sessions.persona_chat_session import (
     chat_session_model_config, log_model_selection,
 )
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
-from agent_runtime.chats.sessions.session_model_catalog import choices, session_model_facts, inventory_provider, model_key, provider_id
+from agent_runtime.chats.sessions.session_model_catalog import (
+    choices, session_model_facts, inventory_provider, model_key, provider_id,
+)
+from agent_runtime.chats.sessions.chat_activity import ChatActivity, reserve_chat_read_revision, tell_chat_activity
 
 __layer__ = "lanes"
 
@@ -99,7 +102,7 @@ def _selected_model(instance, choice: str) -> tuple[str, str, str]:
             inventory = _with_local_llama_presets(build_model_options_payload(context))
         selection = choices(inventory).get(choice)
         if selection is None:
-            raise OperatorConversationRefused(_model_unavailable_reason(_choice_provider(choice)))
+            raise OperatorConversationRefused(_unlisted_choice_reason(choice, inventory))
         provider, model = selection
         if provider == PROVIDER_ID and model in _local_llama_presets():
             # A preset is loaded by the adapter's whole-turn lease (``provider.turn_scope``), not resolved
@@ -122,26 +125,22 @@ def _selected_model(instance, choice: str) -> tuple[str, str, str]:
         return result.target_provider, result.new_model, result.api_mode
 
 
-def _choice_provider(choice: str) -> str | None:
-    """The provider half of a ``model_key`` the inventory did not list, else None."""
-    import json
-
-    try:
-        decoded = json.loads(choice)
-    except ValueError:
-        return None
-    return decoded[0] if isinstance(decoded, list) and len(decoded) == 2 and isinstance(decoded[0], str) else None
-
-
-def _model_unavailable_reason(provider: str | None, model: str | None = None) -> str:
-    """``model_unavailable``, or the typed reason when the provider's CHOSEN credential cannot serve
-    while one of the other kind is saved (review w1118a.69 D1). Called inside ``_model_profile``."""
-    from agent_runtime.providers import CHOSEN_CREDENTIAL_UNUSABLE, chosen_credential_unusable
-
-    # MUTATION: answer "model_unavailable" always and test_a_pick_on_an_exhausted_chosen_sign_in_says_why reddens.
-    if provider and chosen_credential_unusable(provider, model=model):
-        return CHOSEN_CREDENTIAL_UNUSABLE
+def _unlisted_choice_reason(choice: str, inventory: dict) -> str:
+    """Only a current inventory route can explain a missing offer. Never probe a caller-supplied slug."""
+    for row in inventory.get("providers", ()):
+        provider = provider_id(row)
+        if not provider:
+            continue
+        for model in row.get("models") or ():
+            if isinstance(model, str) and model_key(provider, model) == choice:
+                return _model_unavailable_reason(provider, model, missing_auth=row.get("authenticated") is False)
     return "model_unavailable"
+
+
+def _model_unavailable_reason(provider: str, model: str, *, missing_auth: bool = False) -> str:
+    from agent_runtime.providers import model_auth_refusal
+
+    return model_auth_refusal(provider, model, missing_auth=missing_auth) or "model_unavailable"
 
 
 def _bare_custom_endpoint(inventory: dict, provider: str) -> str | None:
@@ -162,6 +161,7 @@ def _bare_custom_endpoint(inventory: dict, provider: str) -> str | None:
 def operator_model_facts(params: dict) -> dict:
     from hermes_cli.config import is_managed
 
+    revision = reserve_chat_read_revision()
     settings = inspect_operator_settings(params)
     model = settings["model"]
     with operator_session_read(params) as (instance, _):
@@ -178,10 +178,11 @@ def operator_model_facts(params: dict) -> dict:
     # test_the_agent_default_names_the_model_blocks_endpoint_as_its_current_model_does reddens.
     name = model["agent_model"]
     provider = inventory_provider(model["agent_provider"], name, inventory)
-    projected = session_model_facts(params["session_id"], {"info": {
-        "provider": model["effective_provider"], "model": model["effective_model"],
-    }}, inventory)
-    return {**settings, "facts": {
+    with _model_profile(instance):
+        projected = session_model_facts(params["session_id"], {"info": {
+            "provider": model["effective_provider"], "model": model["effective_model"],
+        }}, inventory, instance=instance, agent_provider=provider)
+    return {**settings, "read_revision": revision, "facts": {
         **projected, "default_model_id": model_key(provider, name) if provider and name else None,
         "can_save_model_default": not is_managed(),
         "default_affects_inherited_sessions": True,
@@ -300,7 +301,7 @@ def _check_chat_effort(params: dict, effort: str) -> None:
     if capabilities.get("state") == "unsupported":
         raise OperatorConversationRefused("reasoning_unsupported")
     levels = capabilities.get("levels")
-    if capabilities.get("state") == "supported" and levels:
+    if capabilities.get("state") == "supported" and levels is not None:
         allowed = set(levels)
     else:
         from hermes_constants import VALID_REASONING_EFFORTS
@@ -330,16 +331,16 @@ def _select_operator_model(params: dict) -> dict:
             _write_model(params, selection, save_default=scope == "agent_default", use_agent_default=inherit)
     except PersonaChatBusyError as exc:
         raise OperatorConversationRefused("conversation_busy") from exc
-    return operator_model_facts(params)
+    return _changed_model_facts(params)
 
 
 def _select_chat_effort(params: dict, effort: str) -> dict:
     with operator_session_read(params):
         _require_idle(params["session_id"])
-    _check_chat_effort(params, effort)
     try:
         with persona_chat_root_lease(params["session_id"], observer_kind="model_selection"):
             _require_idle(params["session_id"])
+            _check_chat_effort(params, effort)
             # The owner-checked session-db writer has ONE authority (rule 15).
             from agent_runtime.chats.history.operator_undo import _undo_store_writer
 
@@ -348,6 +349,11 @@ def _select_chat_effort(params: dict, effort: str) -> dict:
                                              override=_with_chat_effort(db, params["session_id"], effort or None))
     except PersonaChatBusyError as exc:
         raise OperatorConversationRefused("conversation_busy") from exc
+    return _changed_model_facts(params)
+
+
+def _changed_model_facts(params: dict) -> dict:
+    tell_chat_activity(params["session_id"], ChatActivity.MODEL_CHANGED, params.get("persona_instance_id"))
     return operator_model_facts(params)
 
 

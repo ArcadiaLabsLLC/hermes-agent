@@ -249,6 +249,25 @@ def chosen_credential_unusable(provider: str, pool: Any = None, *, model: Option
         return False
 
 
+def model_auth_refusal(provider: str, model: str, *, missing_auth: bool) -> str | None:
+    """Explain an unavailable known route using evidence from this profile only."""
+    from agent.credential_pool import load_pool
+    from agent_runtime.providers.login_expiry import LOGIN_EXPIRED_REASON, pool_login_expired
+
+    try:
+        pool = load_pool(provider)
+        if chosen_credential_unusable(provider, pool, model=model):
+            return CHOSEN_CREDENTIAL_UNUSABLE
+        if pool_login_expired(pool):
+            return LOGIN_EXPIRED_REASON
+        if missing_auth and pool is not None and not pool.entries():
+            return "sign_in_required"
+    except Exception:
+        # A failed read is no evidence that sign-in would help.
+        return None
+    return None
+
+
 def chosen_unusable_message(provider: str) -> str:
     """The refusal's words: which kind was chosen, and that the other kind is not spent. No secret."""
     labels = dict(credential_source_ids(provider))
