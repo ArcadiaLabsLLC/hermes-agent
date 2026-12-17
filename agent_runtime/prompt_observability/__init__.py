@@ -38,6 +38,7 @@ from __future__ import annotations
 
 from .agent_section import materialize_prompt_skills_catalogs, prompt_observability_for_instance
 from .catalog_store import persist_prompt_observability_context, skills_catalog_by_hash
+from .context_budget import capture_answer
 from .context_store import (
     chat_context_fill,
     load_chat_latest_context_row,
@@ -63,6 +64,7 @@ __all__ = [
     "PROMPT_OBSERVABILITY_TIMINGS_KEY",
     "_SkillObservabilityResolver",
     "attach_prompt_observability_turn_results",
+    "capture_answer",
     "chat_context_fill",
     "load_chat_latest_context_row",
     "load_latest_prompt_observability_contexts",

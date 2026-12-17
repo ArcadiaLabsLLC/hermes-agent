@@ -79,7 +79,10 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
                    {"reason": "invalid_parameters", "field": str(exc)})
 
     def answer() -> dict:
-        from agent_runtime.prompt_observability import load_chat_latest_context_row
+        from agent_runtime.chats import reserve_chat_read_revision
+        from agent_runtime.prompt_observability import capture_answer, load_chat_latest_context_row
+
+        revision = reserve_chat_read_revision()
 
         # MUTATION: drop this check and test_chat_history_owner's other-account context read answers.
         refused = chat_owner_refusal_frame(rid, params, session_id)
@@ -92,8 +95,9 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
             return err(rid, ERR_HANDLER_FAILED, f"{CHAT_PROMPT_CONTEXT_METHOD} failed",
                        {"reason": "handler_failed", "method": CHAT_PROMPT_CONTEXT_METHOD,
                         "error_class": type(exc).__name__})
-        if row is None or not artifact_reader(params, context).admits(row.get("session_id")):
-            return ok(rid, {"found": False, "persona_instance_id": persona_instance_id, "session_id": session_id})
+        if row is not None and not artifact_reader(params, context).admits(row.get("session_id")):
+            row = None
+        row = capture_answer(row, revision, persona_instance_id=persona_instance_id, session_id=session_id)
         if len(json.dumps(row, ensure_ascii=True)) > _REPLY_CAP_BYTES:  # ``.show``'s cap and refusal
             return err(rid, 4130, "This information is too large to display.", {"reason": "response_too_large"})
         return ok(rid, row)

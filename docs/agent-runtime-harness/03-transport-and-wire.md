@@ -1390,6 +1390,35 @@ owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
 unioned in only for stdio, and the block names the transport it describes so a
 cached copy cannot be mis-applied.
 
+#### Prompt accounting for one capture
+
+`runtime.prompt_context.chat` selects the latest capture for the holder and chat.
+`runtime.prompt_context.show` selects an exact context ID, including an archived one.
+Both return `read_revision` even on a miss. Compare it only within a connection
+and query. Both check the reader before projecting detail and enforce the 900 KiB
+reply limit including the breakdown.
+
+`agent_runtime/prompt_observability/context_store.py::_publish_capture` serializes
+writes to the shared index. First publication determines the capture's position.
+`capture_revision` advances within the holder and chat on each published version,
+including late metering. Compare revisions for updates to the same capture.
+A higher revision of a different capture does not select the latest turn.
+The next write after an interrupted publication reconstructs order and high
+water marks from the records. A latest publication or enrichment tells the
+chat's readers `runtime.lists.changed` with kind `chats` and change `context_changed`.
+
+`agent_runtime/prompt_observability/context_budget.py::capture_answer` derives
+`breakdown` in tokens from that row. `total` describes one model request and
+`window` describes capacity. Each amount carries `state`, `value` and `basis`.
+Measured first-call usage takes precedence over estimates. An unavailable
+amount has a null value. Coverage can be partial even with a measured total.
+
+Each item gives its source `id`, optional `parent_id`, `tier`, `relation` and
+`amount`. Only `partition` entries describe disjoint spans. `contains` groups
+detail such as system blocks. `reference` links overlapping evidence such as
+file contributions, layers and individual tool sizes. Never add these to the
+partition or subtract estimates from the meter to infer missing history.
+
 #### Retry decisions on saved chat pages
 
 `runtime.persona.chat.history` and `runtime.operator.conversation.read` return a

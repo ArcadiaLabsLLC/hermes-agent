@@ -18,8 +18,9 @@ from utils import atomic_json_write
 
 from agent_runtime.prompt_observability.locations import prompt_observability_dir, prompt_observability_archive_dir, prompt_observability_index_path
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.vocabulary import to_jsonable
+from agent_runtime.vocabulary import hold_file_lock, to_jsonable
 from .context_budget import (
+    _budget_amounts,
     _context_budget,
     _context_budget_needs_refresh,
     _profile_prompt_skills_need_snapshot,
@@ -123,14 +124,70 @@ def persist_context_row(
         row[ref_field] = ref
     root = prompt_observability_dir()
     root.mkdir(parents=True, exist_ok=True)
-    atomic_json_write(
-        root / f"{context_id}.json",
-        row,
-        indent=None,
-        sort_keys=True,
-        separators=(",", ":"),
-    )
-    _index_and_retain_after_persist(row, context_id=context_id)
+    # One shared index across lanes. Never notify under its non-reentrant lock.
+    row.pop("breakdown", None)
+    row.pop("read_revision", None)
+    with hold_file_lock(prompt_observability_index_path().with_suffix(".lock"), timeout_seconds=10):
+        latest = _publish_capture(row, context_id)
+    instance, session = _lane_key_for_row(row)
+    if latest and instance and session:
+        from agent_runtime.chats import ChatActivity, tell_chat_activity
+
+        tell_chat_activity(session, ChatActivity.CONTEXT_CHANGED, instance)
+
+
+def _write_capture_json(path: Path, data: dict) -> None:
+    atomic_json_write(path, data, indent=None, sort_keys=True, separators=(",", ":"))
+
+
+def _capture_number(row: dict, field: str = "capture_revision") -> int:
+    value = row.get(field)
+    return value if type(value) is int and value > 0 else 0
+
+
+def _publish_capture(row: dict, context_id: str) -> bool:
+    """Order captures by first publication, versions by every publication.
+
+    A dirty index signals interruption between the atomic row and index replaces.
+    Rebuild from the records on the next write, including archived high waters.
+    Neither wall time nor completion of a late enrichment orders the chat.
+    """
+    index = _load_prompt_observability_index()
+    if index is None or index.get("publishing"):
+        index = _rebuild_prompt_observability_index()
+    live = prompt_observability_dir() / f"{context_id}.json"
+    archive = prompt_observability_archive_dir() / live.name
+    target = archive if archive.exists() else live
+    old = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
+    if old:
+        if old.get("context_id") != row.get("context_id") or _lane_key_for_row(old) != _lane_key_for_row(row):
+            raise ValueError("capture identity conflict")
+        # A delayed pre-meter write cannot erase first-call usage.
+        if _metered(old) and not _metered(row):
+            return False
+    key = _lane_key_for_row(row)
+    lanes = {(entry["instance_id"], entry["session_id"]): entry for entry in index["entries"]}
+    entry = lanes.setdefault(key, _empty_lane(key))
+    index["entries"] = list(lanes.values())
+    revision = _capture_number(entry) + 1
+    row["capture_revision"] = revision
+    row["capture_order"] = _capture_number(old, "capture_order") if old else revision
+    entry["capture_revision"] = revision
+    _write_capture_json(prompt_observability_index_path(), dict(index, publishing=True))
+    _write_capture_json(target, row)
+    if target == archive:
+        _write_capture_json(prompt_observability_index_path(), index)
+        return False
+    return _index_and_retain_after_persist(index, entry, row, context_id=context_id)
+
+
+def _metered(row: dict) -> bool:
+    total, _ = _budget_amounts(row)
+    return total["state"] == "measured"
+
+
+def _empty_lane(key: tuple[str, str]) -> dict:
+    return {"instance_id": key[0], "session_id": key[1], "persona_id": "", "context_ids": []}
 
 
 def _lane_key_for_row(row: dict[str, Any]) -> tuple[str, str]:
@@ -166,11 +223,11 @@ def _archived_context_count() -> int:
 
 
 def _rebuild_prompt_observability_index() -> dict[str, Any]:
-    """Full index rebuild from the live dir (the heal path; persist-time only).
+    """Rebuild from durable records after index loss or interrupted publication.
 
     Parses every live row once — the one-time O(dir) cost that makes every
     subsequent frame read roster-sized — orders each lane newest-first by file
-    mtime, and recounts the archive. Unreadable/mis-named files are counted
+    mtime only for unsequenced rows, and recounts the archive. Unreadable/mis-named files are counted
     (typed, never silent) and left alone: nothing here deletes."""
 
     root = prompt_observability_dir()
@@ -189,62 +246,40 @@ def _rebuild_prompt_observability_index() -> dict[str, Any]:
                 unreadable += 1
                 continue
             files.append((mtime, context_id, data))
-    lanes: dict[tuple[str, str], dict[str, Any]] = {}
-    for _mtime, context_id, data in sorted(files, key=lambda item: item[0], reverse=True):
+    lanes: dict[tuple[str, str], dict] = {}
+    files.sort(key=lambda item: (_capture_number(item[2], "capture_order"), item[0]), reverse=True)
+    for _, context_id, data in files:
         key = _lane_key_for_row(data)
-        entry = lanes.setdefault(
-            key,
-            {
-                "instance_id": key[0],
-                "session_id": key[1],
-                "persona_id": safe_assignment_token(data.get("persona_id")) or "",
-                "context_ids": [],
-            },
-        )
+        entry = lanes.setdefault(key, _empty_lane(key))
+        entry["capture_revision"] = max(_capture_number(entry), _capture_number(data))
+        if not entry["context_ids"]:
+            entry["persona_id"] = safe_assignment_token(data.get("persona_id")) or ""
         entry["context_ids"].append(context_id)
+    archived = 0
+    for path in prompt_observability_archive_dir().glob("*.json"):
+        archived += 1
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            unreadable += 1
+            continue
+        if isinstance(data, dict):
+            key = _lane_key_for_row(data)
+            entry = lanes.setdefault(key, _empty_lane(key))
+            entry["capture_revision"] = max(_capture_number(entry), _capture_number(data))
     return {
         "schema_version": 1,
-        "archived_count": _archived_context_count(),
+        "archived_count": archived,
         "unreadable_count": unreadable,
         "entries": list(lanes.values()),
     }
 
 
-def _index_and_retain_after_persist(row: dict[str, Any], *, context_id: str) -> None:
-    """Update the latest-pointer index for this persist and enforce retention.
-
-    One owner: only this persist-time hook moves rows out of the live dir or
-    writes the index. An absent/corrupt index is healed here by a full rebuild
-    (which also folds in any pre-index legacy rows, so the first persist after
-    landing performs the one-time bounded-store sweep)."""
-
-    index = _load_prompt_observability_index()
-    if index is None:
-        index = _rebuild_prompt_observability_index()
-    entries = [entry for entry in index.get("entries", []) if isinstance(entry, dict)]
-    key = _lane_key_for_row(row)
-    entry = next(
-        (
-            candidate
-            for candidate in entries
-            if (
-                str(candidate.get("instance_id") or ""),
-                str(candidate.get("session_id") or ""),
-            )
-            == key
-        ),
-        None,
-    )
-    if entry is None:
-        entry = {
-            "instance_id": key[0],
-            "session_id": key[1],
-            "persona_id": "",
-            "context_ids": [],
-        }
-        entries.append(entry)
-    known = [str(item) for item in entry.get("context_ids", []) if str(item or "").strip()]
-    entry["context_ids"] = [context_id] + [item for item in known if item != context_id]
+def _index_and_retain_after_persist(index: dict, entry: dict, row: dict, *, context_id: str) -> bool:
+    """Refresh the index while holding the publication lock. Enrichment keeps its slot."""
+    entries = index["entries"]
+    if context_id not in entry["context_ids"]:
+        entry["context_ids"].insert(0, context_id)
     entry["persona_id"] = (
         safe_assignment_token(row.get("persona_id")) or str(entry.get("persona_id") or "")
     )
@@ -272,17 +307,10 @@ def _index_and_retain_after_persist(row: dict[str, Any], *, context_id: str) -> 
         candidate["context_ids"] = [
             item for item in keep if (root / f"{item}.json").exists()
         ]
-    # A lane with no live rows left has nothing to point at — prune the entry
-    # (its archived rows remain fetchable by id; the index only maps LIVE rows).
-    index["entries"] = [entry for entry in entries if entry.get("context_ids")]
+    # Retain the lane clock even if the last live file disappeared.
     index["archived_count"] = archived
-    atomic_json_write(
-        prompt_observability_index_path(),
-        index,
-        indent=None,
-        sort_keys=True,
-        separators=(",", ":"),
-    )
+    _write_capture_json(prompt_observability_index_path(), index)
+    return entry["context_ids"][:1] == [context_id]
 
 
 def load_live_prompt_observability_contexts(
@@ -581,6 +609,8 @@ def _merge_latest_contexts(
             item, built_by_key.get(key),
             session_db=session_db_for(item) if session_db_for is not None else session_db,
         )
+        item.pop("capture_order", None)
+        item.pop("capture_revision", None)
         merged.append(item)
         seen.add(key)
     for item in contexts:

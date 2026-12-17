@@ -50,7 +50,9 @@ def test_a_chat_answers_its_newest_prompt_context(two_chats):
     ({"persona_instance_id": "inst-b", "session_id": "chat-1"}, "another agent's chat, the other way"),
 ])
 def test_a_chat_with_no_context_of_its_own_answers_not_found(two_chats, params, case):
-    assert _call(params)["result"] == {"found": False, **params}, case
+    answer = _call(params)["result"]
+    assert answer.pop("read_revision") > 0
+    assert answer == {"found": False, **params}, case
 
 
 def test_a_pointer_at_a_vanished_row_answers_the_lanes_older_row(two_chats):

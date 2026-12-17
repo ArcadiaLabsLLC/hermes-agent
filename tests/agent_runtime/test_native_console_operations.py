@@ -45,7 +45,9 @@ def test_native_read_twins_use_public_owners_and_honest_misses(monkeypatch):
     from agent_runtime import prompt_observability
     monkeypatch.setattr(prompt_observability, "load_persisted_context_row", lambda key: None)
     monkeypatch.setattr(prompt_observability, "skills_catalog_by_hash", lambda key, materialize: [{"name":"safe"}])
-    assert rpc.prompt_context("p", {"context_id":"gone"}, context=RpcContext())["result"] == {"found":False,"context_id":"gone"}
+    missing = rpc.prompt_context("p", {"context_id": "gone"}, context=RpcContext())["result"]
+    assert missing.pop("read_revision") > 0
+    assert missing == {"found": False, "context_id": "gone"}
     assert rpc.instance_detail("i", {"instance_id":"gone"})["result"]["found"] is False
     assert rpc.skills_catalog("s", {"content_hash":"catalog"}, context=RpcContext())["result"] == {
         "hash":"catalog", "found":True, "skills":[{"name":"safe"}]}
