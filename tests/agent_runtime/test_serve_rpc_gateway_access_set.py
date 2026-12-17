@@ -72,6 +72,19 @@ def test_access_off_refuses_a_device_a_read_verb_and_a_console_verb(access_off):
         assert _reason(reply) == REASON_ACCESS_OFF, reply
 
 
+def test_access_off_refuses_every_registered_verb_but_the_lines_own(access_off):
+    """A verb registered tomorrow is refused too. Mutation: add ``runtime.chat.message`` to ``ACCESS_OFF_ANSWERS`` -> red."""
+    from agent_runtime.chat_tools import authorize_call
+
+    line = {"runtime.gateway.reverse.offer", "runtime.gateway.reverse.withdraw", "runtime.gateway.reverse.held",
+            "peer.ping", "peer.announce"}
+    names = set(serve_rpc.method_names())
+    assert len(names) > 100 and line < names
+    for caller in (DEVICE, CHANNEL, PEER):
+        answered = {name for name in names if authorize_call(method_tier(name), caller, method=name).ok}
+        assert answered <= line, (caller.kind, answered - line)
+
+
 def test_access_off_still_answers_a_device_its_reverse_offer(access_off):
     """Mutation: empty ``ACCESS_OFF_ANSWERS`` -> the phone's offer is refused ``access_off``, red; (f) leave
     ``held`` out of it -> the phone's held read is refused ``access_off``, red."""

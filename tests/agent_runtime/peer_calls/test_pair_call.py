@@ -55,6 +55,9 @@ from agent_runtime.peer_calls.reverse_lane import grants
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ConnectionAdmitter
 from agent_runtime.serve import ServeSocketServer
+from agent_runtime.serve import serve_rpc
+from agent_runtime.chat_tools import caller_for_connection
+from agent_runtime.vocabulary import STDIO_OWNER
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 
@@ -90,6 +93,10 @@ class _Engine:
         def dispatch(line: str, connection) -> None:
             message = json.loads(line)
             rid, method = message.get("id"), message.get("method")
+            if str(method).startswith(("runtime.", "peer.")):  # the serve's own dispatcher, as the caller proved
+                context = serve_rpc.RpcContext(caller=caller_for_connection(connection))
+                connection.emit(serve_rpc.handle_request(message, context))
+                return
             self.served.append((rid, method))
             if method == "test.hold":
                 self.release.wait(WAIT)
@@ -410,6 +417,31 @@ def test_the_call_stays_up_after_an_access_change(pair):
     again_call, again = low.lane_client(high)
     assert again_call.call_id == shared.call_id
     assert again.request("test.who", timeout=WAIT)["result"]["served_by"] == high.name
+
+
+@pytest.mark.parametrize("opener", ["the device", "the computer that is off"])
+def test_a_call_that_stays_up_lets_no_device_use_a_computer_whose_access_is_off(pair, opener):
+    """Whichever side opened the call, every verb of chat, reading and files is refused ``access_off`` on it.
+
+    Mutation: answer ``None`` first in ``call_authorization._access_arm`` -> each verb is answered by tier, red."""
+
+    device, computer = pair
+    near, far = (device, computer) if opener == "the device" else (computer, device)
+    near.calls.dial(near.way_to(far))
+    assert _one_shared_call(device, computer).dialer_install == near.install
+    _call, before = device.lane_client(computer)
+    assert "access_off" not in json.dumps(before.request("runtime.health", timeout=WAIT))
+    off = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "off", "method": "runtime.gateway.access.set",
+                                    "params": {"allow": False}}, serve_rpc.RpcContext(caller=STDIO_OWNER))
+    assert off["result"]["access"] is False, off
+    # The lane it already had, before it is closed, and a new one.
+    _call, again = device.lane_client(computer)
+    for lane in (before, again):
+        for method in ("runtime.health", "runtime.chat.message", "runtime.persona.chat.history", "runtime.agent.directory",
+                       "runtime.media.get", "runtime.agent.files.tree", "runtime.lens.subscribe", "peer.agent_chat.execute"):
+            answer = lane.request(method, {}, timeout=WAIT)
+            assert answer["error"]["data"]["reason"] == "access_off", (method, answer)
+    assert computer.call_to(device).is_open
 
 
 def test_an_access_change_before_any_lane_builds_no_admitter(pair):
