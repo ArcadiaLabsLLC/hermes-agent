@@ -11,6 +11,7 @@ never be the thing that fails a boot.
 
 from __future__ import annotations
 
+import errno
 import os
 import sys
 import threading
@@ -33,6 +34,18 @@ from agent_runtime.install_roots import namespace_stamp
 __layer__ = "lanes"
 
 __all__ = ["BootPhases"]
+
+
+def _door_failure(exc: BaseException) -> str:
+    """Why the call door did not bind: ``path_too_long``, the errno's name, else the type."""
+
+    if isinstance(exc, OSError):
+        # CPython refuses an over-long AF_UNIX path before the syscall, with no errno.
+        if exc.errno is None and "path too long" in str(exc):
+            return "path_too_long"
+        if exc.errno is not None and exc.errno in errno.errorcode:
+            return errno.errorcode[exc.errno]
+    return type(exc).__name__
 
 
 class BootPhases:
@@ -294,7 +307,7 @@ class BootPhases:
                     server.close(reason="call_door_failed")
                 except Exception:
                     pass
-            self.socket_block = {"outcome": f"error:{type(exc).__name__}"}
+            self.socket_block = {"outcome": f"error:{_door_failure(exc)}"}
 
     def _open_call_door(self) -> None:
         """The embedded (phone) serve's one socket: the CALL DOOR, a file in its store root.
@@ -309,6 +322,11 @@ class BootPhases:
         process (``EmbeddedServe.start``); the bind itself replaces only a leftover file no
         live engine answers on (``ServeSocketServer._bind_file``). Nothing is published: a
         phone's Eternia reads the path off the ready frame's ``socket`` block.
+
+        The file sits in the folder the host names (``call_door_dir``, the app folder), else in
+        the store root: an AF_UNIX path holds at most 107 bytes, and a phone's account store
+        root (``<app>/hermes-namespaces/<id>/agent-runtime``) is deeper than that, so a door
+        there never bound. The token still comes from the store root.
         """
 
         from agent_runtime.serve import read_token as _read_serve_token
@@ -321,7 +339,10 @@ class BootPhases:
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
         store_root_path = self.store_root_path
-        door = call_door_path(store_root_path)
+        # MUTATION: bind in ``store_root_path`` again and test_pair_call's "the
+        # call door binds when the store root is deeper than an AF_UNIX path holds" reads
+        # ``error:path_too_long``.
+        door = call_door_path(self.call_door_dir or store_root_path)
         self.socket_server = ServeSocketServer(
             store_root_path,
             path=door,

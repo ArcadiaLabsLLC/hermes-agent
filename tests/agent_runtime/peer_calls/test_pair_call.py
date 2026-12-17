@@ -26,6 +26,8 @@ Eternia is a client on the socket FILE that serve opens, over real AF_UNIX socke
   ``socket`` block ``disabled``), and the phone's Eternia cannot reach its computer;
 * ``BootPhases._open_call_door``: drop ``path`` from the ``socket`` block, and the greeting no longer
   names the door;
+* ``BootPhases._open_call_door``: bind in the store root instead of the host's ``call_door_dir``, and
+  a phone-deep store root's door reads ``error:path_too_long``;
 * ``BootPhases._open_call_door``: pass an authenticator that admits any hello, and a hello without the
   root's proof is admitted;
 * ``BootPhases._open_call_door``: dispatch through ``_handle_socket_line``, and an ordinary method line
@@ -520,21 +522,13 @@ class _DoorClient(ServeSocketClient):
 
 
 @pytest.fixture
-def short_door(monkeypatch):
-    """The door in a short folder: a bundled run's temp root alone passes AF_UNIX's 108-byte path limit.
-
-    Only the folder moves; the file name and the join are production's (``call_door_path``'s own
-    test pins that the door sits in the store root).
-    """
+def door_folder():
+    """The folder the host names for the call door (``call_door_dir``): a phone's app folder."""
 
     import shutil
     import tempfile
 
-    from agent_runtime.serve.socket.serve_socket import server as server_module
-
     folder = Path(tempfile.mkdtemp(prefix="hd-", dir="/tmp"))
-    real = server_module.call_door_path
-    monkeypatch.setattr(server_module, "call_door_path", lambda store_root: real(folder))
     try:
         yield folder
     finally:
@@ -542,16 +536,25 @@ def short_door(monkeypatch):
 
 
 @pytest.fixture
-def embedded_phone(short_door):
-    """The phone: the real serve loop under the embedded shell, as ``EmbeddedServe`` runs it."""
+def embedded_phone(door_folder, tmp_path, monkeypatch):
+    """The phone: the real serve loop under the embedded shell, as ``EmbeddedServe`` runs it.
+
+    Its store root as deep as a phone's account store root
+    (``/data/user/0/<app>/files/agent-data/hermes-namespaces/acct-<16 hex>/agent-runtime``): a
+    door joined to it would pass AF_UNIX's 108-byte path limit.
+    """
 
     from hermes_cli.harness_parts.serve import serve_loop
     from hermes_cli.harness_parts.serve.shell import EmbeddedShell
 
+    deep = tmp_path / ("p" * max(1, 120 - len(str(tmp_path)))) / "agent-runtime"
+    deep.mkdir(parents=True)
+    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(deep))
     pipe, sink = _Pipe(), _Sink()
     thread = threading.Thread(
         target=serve_loop, args=(pipe, sink),
-        kwargs={"dispatch": lambda argv: 0, "liveness_pump_interval_seconds": 60.0, "shell": EmbeddedShell()},
+        kwargs={"dispatch": lambda argv: 0, "liveness_pump_interval_seconds": 60.0, "shell": EmbeddedShell(),
+                "call_door_dir": door_folder},
         name="embedded-phone-serve-under-test", daemon=True,
     )
     thread.start()
@@ -563,10 +566,10 @@ def embedded_phone(short_door):
         thread.join(WAIT)
 
 
-def _door() -> Path:
+def _door(folder: Path) -> Path:
     from agent_runtime.serve.socket.serve_socket import server as server_module
 
-    return server_module.call_door_path(_phone_root())
+    return server_module.call_door_path(folder)
 
 
 def _root_token() -> str:
@@ -579,7 +582,7 @@ def _root_token() -> str:
 
 @pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="the call door is a unix socket file")
 def test_the_phones_eternia_reaches_its_computer_through_the_call_door_on_the_call_the_phone_opened(
-        embedded_phone, tmp_path):
+        embedded_phone, door_folder, tmp_path):
     phone, _ready = embedded_phone
     computer = _Engine(tmp_path / "computer-root", "computer")
     try:
@@ -591,7 +594,7 @@ def test_the_phones_eternia_reaches_its_computer_through_the_call_door_on_the_ca
             "device_id": device.device_id, "token": device.token})
         assert answer.get("result") == {"far_install": computer.install}, answer
         _until(lambda: phone.rpc("runtime.gateway.call.calls")["result"]["calls"], what="the phone's call up")
-        eternia = _DoorClient(_door())
+        eternia = _DoorClient(_door(door_folder))
         eternia.connect()
         try:
             attached = eternia.hello(token=_root_token(), client="eternia-phone", call_attach=computer.install)
@@ -620,16 +623,26 @@ def test_the_phones_eternia_reaches_its_computer_through_the_call_door_on_the_ca
 
 
 @pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="the call door is a unix socket file")
-def test_the_phones_greeting_names_its_call_door(embedded_phone):
+def test_the_phones_greeting_names_its_call_door(embedded_phone, door_folder):
     _phone, ready = embedded_phone
     assert ready["socket"]["outcome"] == "listening", ready["socket"]
-    assert ready["socket"]["path"] == str(_door())
-    assert _door().exists()
+    assert ready["socket"]["path"] == str(_door(door_folder))
+    assert _door(door_folder).exists()
 
 
 @pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="the call door is a unix socket file")
-def test_a_hello_without_the_roots_proof_is_refused_on_the_call_door(embedded_phone):
-    eternia = _DoorClient(_door())
+def test_the_call_door_binds_when_the_store_root_is_deeper_than_an_af_unix_path_holds(embedded_phone, door_folder):
+    from agent_runtime.serve.socket.serve_socket import server as server_module
+
+    _phone, ready = embedded_phone
+    assert len(str(server_module.call_door_path(_phone_root()))) > 107  # the phone's real shape
+    assert ready["socket"]["outcome"] == "listening", ready["socket"]
+    assert Path(ready["socket"]["path"]).parent == door_folder
+
+
+@pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="the call door is a unix socket file")
+def test_a_hello_without_the_roots_proof_is_refused_on_the_call_door(embedded_phone, door_folder):
+    eternia = _DoorClient(_door(door_folder))
     eternia.connect()
     try:
         refused = eternia.hello(token="not-" + _root_token(), client="another-app")
@@ -638,7 +651,7 @@ def test_a_hello_without_the_roots_proof_is_refused_on_the_call_door(embedded_ph
     finally:
         eternia.close()
     # Positive control: the root's proof is admitted on the same door.
-    eternia = _DoorClient(_door())
+    eternia = _DoorClient(_door(door_folder))
     eternia.connect()
     try:
         admitted = eternia.hello(token=_root_token(), client="eternia-phone")
@@ -648,8 +661,8 @@ def test_a_hello_without_the_roots_proof_is_refused_on_the_call_door(embedded_ph
 
 
 @pytest.mark.skipif(not hasattr(socket, "AF_UNIX"), reason="the call door is a unix socket file")
-def test_an_ordinary_method_line_on_the_call_door_is_refused(embedded_phone):
-    eternia = _DoorClient(_door())
+def test_an_ordinary_method_line_on_the_call_door_is_refused(embedded_phone, door_folder):
+    eternia = _DoorClient(_door(door_folder))
     eternia.connect()
     try:
         admitted = eternia.hello(token=_root_token(), client="eternia-phone")

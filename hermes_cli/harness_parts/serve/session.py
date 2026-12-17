@@ -24,6 +24,7 @@ import threading
 import time
 import uuid
 from concurrent.futures import Future
+from pathlib import Path
 from typing import Any, Callable, TextIO
 
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest, dispatch_argv
@@ -192,6 +193,7 @@ class ServeSession(
         parent_pid: int | None = None,
         shell: ServeShell | None = None,
         phone_account_scope: Callable[[], str | None] | None = None,
+        call_door_dir: str | Path | None = None,
     ) -> None:
         #: The host-process concerns (registry row, sidecars, build stamp, token) —
         #: :mod:`hermes_cli.harness_parts.serve.shell`. Checked FIRST: a lever the
@@ -200,6 +202,10 @@ class ServeSession(
         self.shell.refuse_levers(socket_lane=socket_lane, service=service,
                                  record_end_reason=record_end_reason, parent_pid=parent_pid)
         self.phone_account_scope = phone_account_scope
+        #: The folder the embedded serve's call door is bound in, named by the host (its app
+        #: folder): a phone's store root sits too deep for an AF_UNIX path
+        #: (``boot_phases._open_call_door``). None: the store root.
+        self.call_door_dir = None if call_door_dir is None else Path(call_door_dir)
         self.reader = reader
         self._suggestions = None
         self._provider_signins = None
