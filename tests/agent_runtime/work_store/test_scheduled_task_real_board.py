@@ -24,7 +24,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.work import schedule_store
+from agent_runtime.work import Reason, WorkRefused, execute, schedule_store
 from agent_runtime.work.boards.work_store.board import workspace_boards
 from agent_runtime.work import WorkEngine, records
 from agent_runtime.work import (
@@ -157,6 +157,85 @@ def test_a_repeating_assignment_fire_is_accepted_by_the_real_writer(served):
     assert fire["refused"] is None, fire
     assert served.executor.started[0].request_id == f"{served.ws}:hermes:RT-S:x:20261018T120500Z"
     assert _row(served).taken.who == "persona:inst-1"
+
+
+def _change_target(served, note, *, remove_original=False):
+    original = served.seed / NOTE
+    other = original.with_name(note)
+    if remove_original:
+        original.unlink()
+    prefix = HEAD + ROWS if other == original else HEAD
+    other.write_text(prefix + ROWS.replace("sweep the inbox", "different task"), encoding="utf-8", newline="\n")
+    git("add", "-A", cwd=served.seed)
+    git("commit", "-qm", "change the armed target", cwd=served.seed)
+    git("push", "-q", "origin", "main", cwd=served.seed)
+    return git("rev-parse", "HEAD", cwd=served.seed)
+
+
+def _arm_task(served, **fields):
+    action = {"type": "run_task", "workspace_id": served.ws, "slot": "hermes", "task_id": "RT-S",
+              "persona_instance_id": "inst-1", **fields}
+    return execute("arm", {"key": "nightly", "trigger": {"kind": "every", "minutes": 5}, "action": action},
+                   scheduler=served.scheduler, armed_by="operator")["schedule"]
+
+
+def _assert_refused(served, tip, detail, *, paused=False):
+    now = AT + timedelta(minutes=5)
+    [fire] = served.scheduler.tick(now)
+    assert served.executor.started == [] and records() == []
+    assert fire["kind"] == "schedule.fire" and fire["refused"] == "row_changed", fire
+    [record] = execute("list", {}, armed_by="operator")["schedules"]
+    assert record["fires"] == 0 and record["enabled"] == (not paused)
+    result = record["last_result"]
+    assert result["verdict"] == "refused" and result["run_id"] is None
+    assert result["detail"].startswith("row_changed: ") and detail in result["detail"]
+    assert served.scheduler.tick(now) == []
+    git("fetch", "-q", "origin", cwd=served.seed)
+    assert git("rev-parse", "origin/main", cwd=served.seed) == tip, "no claim reached the board"
+
+
+@pytest.mark.parametrize("note", ["a.md", "q.md", "z.md"])
+def test_duplicate_after_arm_refuses_before_claim_in_either_order_or_same_note(served, note):
+    """Kill first_match: dropping the uniqueness check lets the original-first and same-note cases run."""
+    armed = _arm_task(served)
+    assert armed["action"]["note"] == NOTE
+    tip = _change_target(served, note)
+    _assert_refused(served, tip, "duplicate task ID RT-S")
+    assert _arm_task(served)["action"] == armed["action"], "a join must not rebind"
+
+
+def test_an_id_reused_in_another_note_is_not_the_armed_task(served):
+    _arm_task(served)
+    tip = _change_target(served, "other.md", remove_original=True)
+    _assert_refused(served, tip, "different note")
+
+
+def test_a_one_shot_assignment_keeps_the_duplicate_refusal_for_review(served):
+    assignment = Assignment((RowRef("hermes", NOTE, "RT-S"),), "inst-1",
+                            Brief(title="nightly", objective="Sweep."), "nightly")
+    served.scheduler.arm("nightly", Trigger.at_utc(AT), RunAssignment(assignment))
+    tip = _change_target(served, "z.md")
+    _assert_refused(served, tip, "duplicate task ID RT-S", paused=True)
+
+
+def test_an_ambiguous_board_cannot_supply_an_arm_time_note(served):
+    _change_target(served, "z.md")
+    with pytest.raises(WorkRefused) as caught:
+        _arm_task(served)
+    assert caught.value.reason is Reason.ROW_CHANGED and served.scheduler.records() == []
+
+
+def test_the_writer_rechecks_a_duplicate_arriving_after_engine_admission(served):
+    _arm_task(served)
+
+    def race(_assignment):
+        _change_target(served, "z.md")
+
+    served.executor.can_start = race
+    [fire] = served.scheduler.tick(AT + timedelta(minutes=5))
+    assert fire["refused"] == "row_changed", fire
+    assert not served.executor.started and records() == []
+    assert "duplicate task ID" in schedule_store.last_result("nightly")["detail"]
 
 
 def test_every_schedule_key_makes_a_fire_id_the_writer_accepts():

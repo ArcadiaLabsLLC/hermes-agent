@@ -75,7 +75,7 @@ def test_the_tool_arms_only_a_persona_prompt():
 
 # ── RT-SCHEDULE-RUN-TASK-REPEATS: a schedule runs a board task; an agent can arm one too ──
 
-TASK_ACTION = {"type": "run_task", "workspace_id": "ws-1", "slot": "repo", "task_id": "RT-N",
+TASK_ACTION = {"type": "run_task", "workspace_id": "ws-1", "slot": "repo", "task_id": "RT-N", "note": "queue.md",
                "persona_instance_id": "inst-1", "goal_mode": "until_done"}
 EVERY_HOUR = {"kind": "every", "minutes": 60}
 
@@ -90,6 +90,8 @@ def test_arm_echoes_a_run_task_action_and_list_says_it_serves_one():
     assert listed["schedules"][0]["action"] == TASK_ACTION
     short = _call("arm", key="bad", trigger=EVERY_HOUR, action={**TASK_ACTION, "task_id": ""})
     assert short["error"]["data"]["reason"] == "schedule_invalid"
+    blank = _call("arm", key="blank", trigger=EVERY_HOUR, action={**TASK_ACTION, "note": "  "})
+    assert blank["error"]["data"]["reason"] == "schedule_invalid"
     odd = _call("arm", key="odd", trigger=EVERY_HOUR, action={**TASK_ACTION, "goal_mode": "forever"})
     assert odd["error"]["data"]["reason"] == "schedule_invalid"
 

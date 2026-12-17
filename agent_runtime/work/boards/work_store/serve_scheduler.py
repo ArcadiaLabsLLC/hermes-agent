@@ -182,6 +182,19 @@ def _per_fire(record: ScheduleRecord) -> Action:
     return RunAssignment(replace(action.assignment, request_id=request_id))
 
 
+def _bind_task(action: RunTask) -> RunTask:
+    """Pin a board ID once, never on a tick or an idempotent join."""
+    from agent_runtime.work.boards.sync import _view_board, synced
+    from agent_runtime.work.boards.work_store.board import RowTargets, board_rows
+
+    view = synced(action.workspace_id, slot=action.slot)
+    board = _view_board(view, action.slot)
+    row = RowTargets(board_rows(board)).resolve(action.slot, action.task_id)
+    if row is None:
+        raise WorkRefused(Reason.ROW_GONE, f"{action.slot}/{action.task_id}")
+    return replace(action, note=row.ref.note)
+
+
 class ServeTickScheduler:
     """The ``Scheduler`` contract over ``store/schedules/``, fired by :meth:`tick`."""
 
@@ -234,6 +247,8 @@ class ServeTickScheduler:
             replaced = existing is not None and replace
             # MUTATION: drop ``or replaced`` and test_serve_tick_scheduler's "replace overwrites" reddens.
             if existing is None or replaced:
+                if isinstance(action, RunTask) and action.note is None:
+                    action = _bind_task(action)
                 now = self._clock()
                 if not replaced:
                     schedule_store.remove(key)  # a result file a removed schedule's late settle left behind
@@ -425,6 +440,12 @@ class ServeTickScheduler:
                                     action=type(record.action).__name__, fire=fire_id, waited_s=waited, **result,
                                     refused=None if refused is None else refused.reason.value,
                                     detail=None if refused is None else refused.detail)
+        # Terminal cleanup would erase the refusal with the record. Keep it visible
+        # and paused, without retrying a one-shot or running past the end date.
+        if (refused is not None and refused.reason in (Reason.ROW_CHANGED, Reason.SCHEDULE_INVALID)
+                and (nxt is None or self._ended(after, nxt, now))):
+            schedule_store.save(after.evolve(enabled=False, next_fire=None))
+            return [receipt]
         if nxt is None:
             schedule_store.remove(record.key)
             return [receipt]

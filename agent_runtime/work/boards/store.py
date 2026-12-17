@@ -13,7 +13,7 @@ from agent_runtime.work.boards.work_store import board as boards_store
 from agent_runtime.work.boards.work_store import receipts, until_done
 from agent_runtime.work.boards.work_store.board import Board
 from agent_runtime.work.boards.work_store.brain_skeleton import QUEUE_DIR, QUEUE_NOTE, QUEUE_TEMPLATE, TODO_TEMPLATE
-from agent_runtime.work.boards.work_store.grammar import BODY_REQUIRED, STATUS, STATUS_WORDS, Op, OutcomeKind, Row, RowRef, Status, find, local_day, mint_id, parse_note
+from agent_runtime.work.boards.work_store.grammar import BODY_REQUIRED, STATUS, STATUS_WORDS, Op, OutcomeKind, Row, RowRef, Status, local_day, mint_id, parse_note
 from agent_runtime.work.boards.work_store.sibling_queues import sibling_rows
 from agent_runtime.work.boards.work_store.tasks import new_task_slug, taken_slugs, task_title_refusal
 from agent_runtime.work.boards.work_store.writer import Writer, RowOp
@@ -114,12 +114,17 @@ def start(scope, params, actor, *, context=None):
     return {"task": _task(writer, receipt.ref, context), "disposition": "accepted", "receipt": receipt.wire()}
 
 
+def _target(board, params):
+    targets = boards_store.RowTargets(boards_store.board_rows(board))
+    return targets.resolve(board.slot, text(params.get("task_id")), note=params.get("note"))
+
+
 def _row_write(scope, params, op: Op, who: str, payload: Mapping[str, Any], *, context, request: str | None = None,
                gate: Callable[[Row], None] | None = None):
     view = synced(scope.workspace_id)
     board = _view_board(view, params.get("slot"))
     writer = view.writers[board.key]
-    row = find(boards_store.board_rows(board), text(params.get("task_id")))
+    row = _target(board, params)
     if row is None and op is Op.CLOSE and "guard" in params:
         ref = RowRef(board.slot, text(params.get("note"), maximum=1024), text(params.get("task_id")))
 
@@ -213,7 +218,7 @@ def lend_skills(scope, params, actor, *, context=None, rejected=None):
         raise WorkRefused(Reason.SKILLS_NOT_LOADABLE, ", ".join(sorted(refused)), data={"rejected_skills": refused})
     view = synced(scope.workspace_id)
     board = _view_board(view, params.get("slot"))
-    row = find(boards_store.board_rows(board), text(params.get("task_id")))
+    row = _target(board, params)
     held = list(row.skills) if row is not None else []
     writer, receipt = _row_write(scope, params, Op.SET_SKILLS, _writer_who(params, actor),
                                  {"skills": LEND_MODES[mode](held, asked)}, context=context)
@@ -321,7 +326,7 @@ def move(scope, params, actor, *, context=None):
     view = synced(scope.workspace_id)
     board = _view_board(view, params.get("slot"))
     writer = view.writers[board.key]
-    row = find(boards_store.board_rows(board), text(params.get("task_id")))
+    row = _target(board, params)
     if row is None:
         raise WorkRefused(Reason.ROW_GONE, str(params.get("task_id")))
     current = project(row, writer, context=context)

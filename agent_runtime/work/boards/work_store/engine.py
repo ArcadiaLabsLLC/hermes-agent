@@ -52,12 +52,13 @@ from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work.boards.work_store import receipts, until_done
 from agent_runtime.work.boards.work_store.activity import record_view
 from agent_runtime.chat_turn import SCHEDULE_ORIGIN_KEY
-from agent_runtime.work.boards.work_store.board import board_rows, pick
+from agent_runtime.work.boards.work_store.board import RowTargets, board_rows, pick
 from agent_runtime.work.boards.work_store.executor import (
     CAUSE_OUT_OF_TIME, Assignment, Brief, Executor, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason, Verdict,
 )
 from agent_runtime.work.boards.work_store.grammar import Op, Row, RowRef, Status, asks_owner, render_status, segment_text
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
+from agent_runtime.work.boards.work_store.scheduler import RunTask
 
 __layer__ = "lanes"
 __all__ = [
@@ -358,9 +359,15 @@ class WorkEngine:
                 if writer is None or board.read_root is None:
                     continue
                 read[board.key] = board_rows(board)
+                targets = RowTargets(read[board.key])
                 for row in read[board.key]:
                     if row.taken is None or row.taken.persona_instance_id is None or row.ref in held:
                         continue  # untaken (the engine never claims), a session lane's claim, or a batch lane's
+                    try:
+                        targets.resolve(row.ref.slot, row.ref.id, note=row.ref.note)
+                    except WorkRefused as refusal:
+                        counts[self._refuse(row.ref, refusal.reason, refusal.detail)] += 1
+                        continue
                     handed = self._hand_off(workspace_id, row, writer, live.get(row.ref))
                     counts.update([handed] if handed else [])
             try:
@@ -404,13 +411,13 @@ class WorkEngine:
         a live run of the row), and the executor's own.
         """
 
-        if len(assignment.rows) != 1:
-            raise WorkRefused(Reason.SCHEDULE_INVALID, "a scheduled assignment runs one row; schedule a batch for more")
+        if len(assignment.rows) != 1 or not assignment.rows[0].note:
+            raise WorkRefused(Reason.SCHEDULE_INVALID, "a scheduled assignment needs one row with its queue note")
         with self._lock:
             workspace_id, row, writer = self._locate(assignment.rows[0])
             return self._adopt_row(workspace_id, row, writer, assignment, origin)
 
-    def adopt_task(self, action: Any, request_id: str, origin: Mapping[str, Any], *, repeats: bool = False) -> Run:
+    def adopt_task(self, action: RunTask, request_id: str, origin: Mapping[str, Any], *, repeats: bool = False) -> Run:
         """A scheduled ``RunTask`` fire made an engine run: :meth:`adopt`, with the assignment built HERE.
 
         The brief is the row as it reads now (title, body, pointers, lent skills — :meth:`_assignment`),
@@ -422,9 +429,11 @@ class WorkEngine:
         looked for in the action's workspace only; ``row_gone`` when it is not there.
         """
 
+        if not action.note:
+            raise WorkRefused(Reason.SCHEDULE_INVALID, "unbound task note; re-arm the schedule")
         with self._lock:
-            workspace_id, row, writer = self._locate(RowRef(action.slot, "", action.task_id),
-                                                     workspace_id=action.workspace_id)
+            target = RowRef(action.slot, action.note, action.task_id)
+            workspace_id, row, writer = self._locate(target, workspace_id=action.workspace_id)
             # MUTATION: drop this arm and test_engine's "a repeating schedule waits for the owner's answer"
             # reddens (the agent is run again and asks the same question every fire).
             if repeats and asks_owner(row.status, row.status_body):
@@ -460,25 +469,27 @@ class WorkEngine:
             return self._begin(record, lambda: self.executor.start_from(assignment, origin))
 
     def _locate(self, ref: RowRef, *, workspace_id: str | None = None) -> tuple[str, Row, Any]:
-        """The workspace, the row and the writer of the row ``ref`` names (by its board — its slot — and ID),
-        in ``workspace_id`` alone when one is named."""
-
-        for found in ([workspace_id] if workspace_id else self._workspaces()):
-            workspace_id = found
-            view = self._sync(workspace_id)
-            unread = getattr(view, "refused", {}).get(ref.slot)
+        """Resolve before claiming. An assignment has no workspace, so prove uniqueness across them."""
+        match = None
+        for found in ([workspace_id] if workspace_id is not None else self._workspaces()):
+            view = self._sync(found)
+            unread = view.refused.get(ref.slot)
             if unread is not None:
-                # The board could not be read just now: that is its own refusal, never "the row is gone"
-                # (a scheduled task's schedule is removed on ``row_gone``).
+                # An unreadable board cannot establish absence (row_gone removes the schedule).
                 raise unread
             board = pick(view.boards, ref.slot)
             writer = view.writers.get(board.key) if board is not None else None
             if board is None or writer is None or board.read_root is None:
                 continue
-            row = next((r for r in board_rows(board) if r.ref.id == ref.id), None)
-            if row is not None:
-                return workspace_id, row, writer
-        raise WorkRefused(Reason.ROW_GONE, f"{ref.slot}/{ref.id}")
+            row = RowTargets(board_rows(board)).resolve(ref.slot, ref.id, note=ref.note)
+            if row is None:
+                continue
+            if match is not None:
+                raise WorkRefused(Reason.ROW_CHANGED, f"ambiguous task {ref.slot}/{ref.id} across workspaces")
+            match = found, row, writer
+        if match is None:
+            raise WorkRefused(Reason.ROW_GONE, f"{ref.slot}/{ref.id}")
+        return match
 
     def _assignment(self, row: Row, writer: Any, request_id: str, *, persona: str | None = None,
                     goal_mode: GoalMode = GoalMode.NONE) -> Assignment:
@@ -551,8 +562,10 @@ class WorkEngine:
             record = next((r for r in records() if r.request_id == run.request_id), None)
             if record is None or record.state in (RecordState.SETTLED, RecordState.CLOSED):
                 return
-            ending = next((e for ref, e in outcome.per_row.items() if ref.id == record.ref.id), None)
-            ending = ending or RowEnding(outcome.verdict, reason="the run named no ending")
+            ending = outcome.per_row.get(record.ref)
+            if ending is None:
+                verdict = Verdict.FAILED if outcome.per_row else outcome.verdict
+                ending = RowEnding(verdict, reason="the run named no ending for this row")
             self._record_ending(record, replace(ending, commit=outcome.completion_commit))
             self._write_back(record)
 

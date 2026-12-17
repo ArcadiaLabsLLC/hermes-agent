@@ -18,7 +18,7 @@ credentialed ``slots.declare`` carries the entry) the default board is listed wi
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -27,6 +27,7 @@ from agent_runtime.work.locations import work_workspace_dir
 from agent_runtime.workspaces import bound_path
 from agent_runtime.work.boards.work_store.grammar import ARCHIVE_DIR, Row, Status, is_queue, is_queue_archive, parse_note
 from agent_runtime.work.boards.work_store.queue_notes import note_paths
+from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.tasks import parked_task
 
 #: The personal board's reserved Work id (RT-GENERAL-TODO-G1, plan ``general-todo-2026-10-25.md`` §2.2):
@@ -41,6 +42,7 @@ __all__ = [
     "DEFAULT_BRAIN_SLOT",
     "PERSONAL_BOARD_ID",
     "Board",
+    "RowTargets",
     "archive_notes",
     "binding_path",
     "board_rows",
@@ -221,6 +223,30 @@ def board_rows(board: Board) -> list[Row]:
         for path in notes(board)
         for row in parse_note(path.read_text(encoding="utf-8"), slot=board.slot, note=path.relative_to(root).as_posix())
     ]
+
+
+class RowTargets:
+    """Resolve against all live rows, before filtering for a note, claim or status.
+
+    IDs are unique per slot. Even two identical refs in one note are ambiguous.
+    A note pins an identity, never a way to pick one of several matches.
+    """
+
+    def __init__(self, rows: Iterable[Row]) -> None:
+        self._rows: dict[tuple[str, str], list[Row]] = {}
+        for row in rows:
+            self._rows.setdefault((row.ref.slot, row.ref.id), []).append(row)
+
+    def resolve(self, slot: str, task_id: str, *, note: str | None = None) -> Row | None:
+        matches = self._rows.get((slot, task_id))
+        if not matches:
+            return None
+        if len(matches) != 1:
+            raise WorkRefused(Reason.ROW_CHANGED, f"duplicate task ID {task_id} in slot {slot}")
+        row = matches[0]
+        if note is not None and row.ref.note != note:
+            raise WorkRefused(Reason.ROW_CHANGED, f"task {task_id} in slot {slot} is in a different note")
+        return row
 
 
 def archive_notes(board: Board) -> list[Path]:

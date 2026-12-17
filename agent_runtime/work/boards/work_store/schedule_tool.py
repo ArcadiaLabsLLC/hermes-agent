@@ -44,7 +44,7 @@ SCHEDULE_MANAGE_SCHEMA: dict[str, Any] = {
             "run_task": {
                 "type": "object",
                 "description": "arm, instead of prompt: {workspace_id, slot, task_id, persona_instance_id, "
-                               "goal_mode: none|until_done} — run that board task with that agent.",
+                               "goal_mode: none|until_done, note?} — omit note to bind the unique task at arm.",
             },
             "replace": {"type": "boolean", "description": "arm: overwrite the schedule already under the key."},
             "ends": {"type": "object",

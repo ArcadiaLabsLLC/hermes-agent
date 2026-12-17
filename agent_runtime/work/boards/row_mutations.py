@@ -6,6 +6,7 @@ from agent_runtime.work.boards.model import fingerprint, text
 from agent_runtime.work.boards.row_facts import RowIndex
 from agent_runtime.work.boards.row_policy import ref_wire
 from agent_runtime.work.boards.wire import _now, _task, project
+from agent_runtime.work.boards.work_store.board import RowTargets, board_rows
 from agent_runtime.work.boards.work_store.grammar import Op, Status, STARTABLE, local_day
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.writer import RowOp
@@ -21,10 +22,10 @@ def reviewed(scope, params, original, action, view):
     index = RowIndex(scope, view, params, live=False)
     if index.refused or view.refused:
         raise WorkRefused(Reason.BOARD_STALE)
-    found = [r for r in index.rows if r.ref.slot == original.ref.slot and r.ref.id == original.ref.id]
-    if len(found) != 1 or found[0].ref != original.ref or found[0].raw != original.raw:
+    ref = original.ref
+    row = RowTargets(index.rows).resolve(ref.slot, ref.id, note=ref.note)
+    if row is None or row.raw != original.raw:
         raise WorkRefused(Reason.ROW_CHANGED)
-    row = found[0]
     children = index.children_here(row)
     if "guard" in params:
         if (params.get("note") != row.ref.note or
@@ -66,7 +67,6 @@ def drop(scope, params, actor, view, board, *, context):
     if any(key in params for key in ("to", "reason", "who", "status")):
         raise WorkRefused(Reason.INVALID)
     from agent_runtime.work.boards.work_store.grammar import RowRef
-    from agent_runtime.work.boards.work_store.board import board_rows
 
     ref = RowRef(board.slot, text(params.get("note"), maximum=1024), text(params.get("task_id")))
     request = text(params.get("request_id"))
@@ -75,7 +75,7 @@ def drop(scope, params, actor, view, board, *, context):
     text(params.get("guard"))
 
     def prepare():
-        row = next((r for r in board_rows(board) if r.ref == ref), None)
+        row = RowTargets(board_rows(board)).resolve(ref.slot, ref.id, note=ref.note)
         if row is None:
             raise WorkRefused(Reason.ROW_GONE)
         index, current, children = reviewed(scope, params, row, "move", view)

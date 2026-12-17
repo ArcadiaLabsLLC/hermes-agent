@@ -155,6 +155,14 @@ def test_tick_starts_a_run_for_each_persona_claimed_row_and_none_for_a_lane_clai
     assert writer.ops == []
 
 
+def test_duplicate_claim_is_refused_without_starving_other_rows(board):
+    writer, b = board(_row("RT-A", "persona:inst-1"), _row("RT-A"), _row("RT-B", "persona:inst-2"))
+    engine, executor = _engine(writer, b)
+    counts = engine.tick()
+    assert counts["refused"] == counts["started"] == 1
+    assert [a.rows[0].id for a in executor.started] == ["RT-B"]
+
+
 def test_tick_never_claims_a_ready_row(board, caplog):
     """Claim-only (RULED): a READY row — even one assigned to a persona — waits for a claim."""
 
@@ -397,7 +405,7 @@ def _scheduled(board, *rows):
     at = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: at,
                                    start_assignment=engine.adopt)
-    assignment = Assignment((RowRef("repo", "q.md", "RT-S"),), "inst-1",
+    assignment = Assignment((RowRef("repo", NOTE, "RT-S"),), "inst-1",
                             Brief(title="nightly", objective="Run the nightly row."), "ws:repo:RT-S:x")
     scheduler.arm("nightly", Trigger.at_utc(at), RunAssignment(assignment))
     [fire] = scheduler.tick(at)
@@ -427,6 +435,46 @@ def test_a_scheduled_assignment_on_a_row_another_claimant_holds_is_refused(board
 # ── RT-SCHEDULE-RUN-TASK-REPEATS: a scheduled RunTask builds its assignment at each fire ──
 
 
+@pytest.mark.parametrize(("workspaces", "note", "detail"), [
+    ([WS], "another.md", "different note"),
+    ([WS, "ws_second"], NOTE, "across workspaces"),
+])
+def test_an_assignment_cannot_pick_the_first_workspace_or_ignore_its_note(board, workspaces, note, detail):
+    from agent_runtime.work import Assignment, Brief, RowRef
+
+    writer, b = board(_row("RT-S"))
+    executor = _OriginExecutor()
+    engine = WorkEngine(executor=executor, sync=lambda ws: Synced([b], {"repo": writer}, False),
+                        workspaces=lambda: workspaces)
+    assignment = Assignment((RowRef("repo", note, "RT-S"),), "inst-1",
+                            Brief(title="nightly", objective="Sweep."), "nightly")
+    with pytest.raises(WorkRefused, match=detail) as caught:
+        engine.adopt(assignment, {})
+    assert caught.value.reason is Reason.ROW_CHANGED
+    assert writer.ops == [] and not executor.started and not records()
+
+
+def test_a_task_without_a_bound_note_cannot_infer_one_at_execution(board):
+    from agent_runtime.work import RunTask
+
+    writer, b = board(_row("RT-S"))
+    engine, executor = _engine(writer, b, executor=_OriginExecutor())
+    with pytest.raises(WorkRefused) as caught:
+        engine.adopt_task(RunTask(WS, "repo", "RT-S", "inst-1"), "nightly", {})
+    assert caught.value.reason is Reason.SCHEDULE_INVALID
+    assert not executor.started and not writer.ops and not records()
+
+
+def test_another_notes_done_cannot_close_the_scheduled_row(board):
+    from agent_runtime.work import RowRef
+
+    writer, engine, _executor, assignment, _ = _scheduled(board, _row("RT-S"))
+    run = Run("root/work-nightly", assignment.request_id, None, "root", "nightly", "now", RunStatus.SETTLED)
+    wrong = RowRef("repo", "other.md", "RT-S")
+    engine.on_settle(run, Outcome(Verdict.DONE, {wrong: RowEnding(Verdict.DONE, result="wrong row")}))
+    assert _rows(writer)["RT-S"].status is Status.NEEDS_PLAN
+
+
 def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
     from datetime import UTC, datetime, timedelta
 
@@ -439,7 +487,7 @@ def _task_schedule(board, *rows, minutes=5, goal_mode="none"):
     at = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
     scheduler = ServeTickScheduler(executor=executor, machine=lambda: "machine-a", clock=lambda: at,
                                    start_task=engine.adopt_task)
-    scheduler.arm("nightly", Trigger.every(minutes), RunTask(WS, "repo", "RT-S", "inst-1", GoalMode(goal_mode)))
+    scheduler.arm("nightly", Trigger.every(minutes), RunTask(WS, "repo", "RT-S", "inst-1", GoalMode(goal_mode), note=NOTE))
     return writer, engine, executor, scheduler, [at + timedelta(minutes=minutes * n) for n in (1, 2, 3)]
 
 

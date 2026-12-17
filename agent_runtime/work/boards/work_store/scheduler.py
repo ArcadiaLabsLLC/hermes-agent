@@ -42,7 +42,7 @@ __all__ = [
 #: Every refusal a SCHEDULER may raise (plan §2.3); ``not_built`` is the manual scheduler's timed-trigger answer.
 REFUSALS: frozenset[Reason] = frozenset({
     Reason.SCHEDULE_INVALID, Reason.AUTOMATION_OFF, Reason.CAP_REACHED, Reason.DRAIN_BEGUN,
-    Reason.NOT_OWNER_MACHINE, Reason.NOT_BUILT,
+    Reason.NOT_OWNER_MACHINE, Reason.NOT_BUILT, Reason.ROW_CHANGED, Reason.ROW_GONE,
 })
 
 KEY = re.compile(r"^[A-Za-z0-9_.:-]{1,120}$")
@@ -148,7 +148,8 @@ class RunTask:
 
     Unlike a :class:`RunAssignment` the action carries no brief: the Work engine builds the assignment at
     EACH fire from the row as it then reads (``WorkEngine.adopt_task``), so an edit of the task between
-    fires is what the next run works.
+    fires is what the next run works. Arm binds an omitted note to the unique live row.
+    A fire must never infer a missing note.
     """
 
     workspace_id: str
@@ -156,6 +157,7 @@ class RunTask:
     task_id: str
     persona_instance_id: str
     goal_mode: GoalMode = GoalMode.NONE
+    note: str | None = None
 
 
 Action = StartBatch | RunAssignment | PersonaPrompt | RunTask

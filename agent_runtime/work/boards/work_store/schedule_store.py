@@ -110,17 +110,20 @@ _TASK_FIELDS = ("workspace_id", "slot", "task_id", "persona_instance_id")
 
 def _task_wire(action: RunTask) -> dict[str, Any]:
     return {"type": "run_task", **{name: getattr(action, name) for name in _TASK_FIELDS},
-            "goal_mode": action.goal_mode.value}
+            "goal_mode": action.goal_mode.value, **({"note": action.note} if action.note is not None else {})}
 
 
 def _task_from_wire(raw: Mapping[str, Any]) -> RunTask:
-    """``{type: run_task, workspace_id, slot, task_id, persona_instance_id, goal_mode}``; every id is required."""
+    """An arm may omit the note for server resolution. Never coerce an invalid pin to absence."""
 
     fields = {name: str(raw.get(name) or "").strip() for name in _TASK_FIELDS}
     missing = [name for name, value in fields.items() if not value]
     if missing:
         raise ValueError(f"a run_task needs {', '.join(missing)}")
-    return RunTask(**fields, goal_mode=GoalMode(raw.get("goal_mode") or "none"))
+    note = raw.get("note")
+    if "note" in raw and (not isinstance(note, str) or not note.strip()):
+        raise ValueError("a run_task note must be a nonempty queue path")
+    return RunTask(**fields, goal_mode=GoalMode(raw.get("goal_mode") or "none"), note=note)
 
 
 #: Action type -> (wire word, to wire); the wire word -> from wire. An Action is never a script (RT-D1).

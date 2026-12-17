@@ -6,7 +6,8 @@ tick, so a verb needs no handle on the running ticker. Refusals raise ``WorkRefu
 
 ``arm`` params: ``key``; ``trigger`` (the wire: ``{kind, at, minutes, expr, tz, root, settle_ticks}``); ``action``
 (``{type: persona_prompt | run_assignment | run_task | start_batch, …}``); ``replace: true`` overwrites the
-record already under the key (an edit) where a plain second arm joins it.
+record already under the key (an edit) where a plain second arm joins it. A run_task may supply its
+queue note; otherwise the scheduler binds it from the board when creating the record.
 
 ``arm`` also takes ``ends`` (``{after_fires: <int >= 1> | null, until: <aware ISO time> | null}``) and
 ``skip_while_running`` (default true for a ``run_task``). ``pause`` / ``resume`` take ``key`` and answer

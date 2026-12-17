@@ -2758,7 +2758,7 @@ runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loa
 reads `every` minutes and a five-field `cron` spec in its `tz`, the same on every platform). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
 at, minutes, expr, tz, root, settle_ticks}`) and `action` (`{type: persona_prompt,
 persona_instance_id, prompt}` | `{type: run_assignment, assignment}` | `{type: run_task, workspace_id, slot,
-task_id, persona_instance_id, goal_mode: none|until_done}` | `{type: start_batch, workspace_id,
+task_id, note?, persona_instance_id, goal_mode: none|until_done}` | `{type: start_batch, workspace_id,
 plan_id}`), joins an existing key — or, with `replace: true`, overwrites the record under it (an edit) — and
 answers `{"schedule": <record>}`; `list` answers `{"schedules": [<record>], "supports": [<word>]}`
 (`schedule_ops.SUPPORTS`: `run_task`, `replace`, `pause`, `ends`, `skip_while_running`, `last_result` — a
@@ -2784,6 +2784,14 @@ chat root (`PersonaTurnExecutor.queue_prompt` / `start_from`), its origin naming
 and the slots that fire stood in for (up to 1000) are its `missed`, which that fire's `last_result.missed` carries
 (`0` on a result older than the record's `last_fire`; a resumed pause counts from now, so it misses nothing);
 `when_idle` fires after `settle_ticks` consecutive idle ticks or gives up after 15 minutes.
+A new or replaced `run_task` pins the repo-relative queue `note`. When omitted, `ServeTickScheduler.arm`
+reads the specified workspace and slot and requires a unique live ID. Joining a key never changes its pin.
+At execution `WorkEngine._locate` checks the entire slot again through `board.RowTargets` before matching
+the note. A duplicate ID (even within one note), a different note or an assignment ambiguous across
+workspaces refuses `row_changed`. A stored task without a note refuses `schedule_invalid` and needs
+re-arming. The writer checks uniqueness again on every claim attempt after sync. These refusals start
+no run and leave `fires` unchanged. A final refused fire for these reasons stays paused so its
+`last_result` remains readable.
 A `run_assignment` fire is the Work engine's (`WorkEngine.adopt`): its one row is claimed
 `persona:<instance_id>`, recorded and started, so its settle is written back like any engine run; a fire
 on a row another claimant holds is refused `already_taken`, a multi-row assignment `schedule_invalid`.

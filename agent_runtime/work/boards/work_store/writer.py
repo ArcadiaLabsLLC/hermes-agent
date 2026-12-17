@@ -34,7 +34,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from agent_runtime.work.boards.work_store import receipts
-from agent_runtime.work.boards.work_store.board import Board, board_rows, ids_in_brain, notes
+from agent_runtime.work.boards.work_store.board import Board, RowTargets, board_rows, ids_in_brain, notes
 from agent_runtime.work.boards.work_store.checked_out import advance
 from agent_runtime.work.boards.work_store.close_step import brain_of_folder, brain_siblings, close_and_step
 from agent_runtime.work.boards.work_store.commit_times import NoteCommitTimes
@@ -265,7 +265,11 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
 
     def _line_edit(self, op: RowOp) -> list[str]:
         path, text, rows = self._note_rows(op.ref)
-        row = find(rows, op.ref.id)
+        # A fetch or a lost push can introduce a duplicate after execution admission.
+        # Recheck the entire board for claims on each synchronized attempt.
+        if op.op is Op.CLAIM:
+            rows = board_rows(replace(self.board, read_root=self.worktree))
+        row = RowTargets(rows).resolve(op.ref.slot, op.ref.id, note=op.ref.note)
         _PRECONDITIONS[op.op](op, row)
         assert row is not None
         lines = text.split("\n")
@@ -308,7 +312,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         owner's close from the board, an agent's ``runtime.work.done`` and the engine's done all land here."""
 
         path, text, rows = self._note_rows(op.ref)
-        row = find(rows, op.ref.id)
+        row = RowTargets(rows).resolve(op.ref.slot, op.ref.id, note=op.ref.note)
         _present(op, row)
         assert row is not None
         board = replace(self.board, read_root=self.worktree)

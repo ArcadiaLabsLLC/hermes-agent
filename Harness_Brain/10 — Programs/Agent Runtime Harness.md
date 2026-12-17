@@ -41,7 +41,10 @@ invalidation to every provider. Native probe reuses both warm actors; rollout
 and live qualification remain separate. The matched loopback sample averages
 277.5 ms instance versus 116.5 ms worker; phase receipts and limits are in the note.
 
-`work_cursor::` 2026-10-01 — [Scoped chat Work](../../docs/downstream/scoped-chat-work-2026-10-01.md)
+`work_cursor::` 2026-12-16 — [Scheduled task identity](../../docs/agent-runtime-harness/03-transport-and-wire.md#schedule-methods--the-serves-scheduler)
+is checked at execution and claim. Re-arm stored tasks that have no pinned note.
+
+[Scoped chat Work](../../docs/downstream/scoped-chat-work-2026-10-01.md)
 exposes native task submission and observations through the console-private
 harness. Hermes owns execution; Launcher reuses Companion presentation through
 neutral ports. Dispatcher and qualification limits are recorded in the evidence.

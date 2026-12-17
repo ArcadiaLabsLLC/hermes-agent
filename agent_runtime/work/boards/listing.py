@@ -91,11 +91,8 @@ def inspect(scope, params, *, context=None):
     if board.key in index.refused:
         raise index.refused[board.key]
     rows = index.archive if index.month else index.rows
-    matches = [r for r in rows if r.ref.slot == board.slot and r.ref.id == task_id
-               and (not index.month or r.outcome.date[:7] == index.month)]
-    if len(matches) > 1:
-        raise WorkRefused(Reason.ROW_CHANGED)
-    row = next(iter(matches), None)
+    targets = boards_store.RowTargets(r for r in rows if not index.month or r.outcome.date[:7] == index.month)
+    row = targets.resolve(board.slot, task_id)
     sync = evidence(board, writer, _now().isoformat(timespec="seconds"), index.authority.principal)
     if row is not None:
         return {"task": None if row.outcome else project(row, writer, context=context, detail=True),

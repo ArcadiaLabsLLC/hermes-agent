@@ -357,7 +357,7 @@ def test_each_fire_of_a_repeating_assignment_runs_under_its_own_request_id():
 
 # ── RT-SCHEDULE-RUN-TASK-REPEATS ──
 
-TASK = RunTask("ws-1", "repo", "RT-N", "inst-1", GoalMode.UNTIL_DONE)
+TASK = RunTask("ws-1", "repo", "RT-N", "inst-1", GoalMode.UNTIL_DONE, note="queue.md")
 
 
 def _task_door(calls, refuse=None):
