@@ -8,6 +8,7 @@ not own model turns: hosted_room_driver and the native turn journal do.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import time
 from collections.abc import Callable, Mapping
@@ -29,7 +30,7 @@ from .run_records import read_run_record, advance_run, expect_run_revision, add_
 from .run_admission import admit, table_admission, room_admission
 from .room_definition import RoomSpec, execution_spec
 from .member_schema import member_record
-from .room_owner import scoped_room_key
+from .room_owner import require_room_owner, scoped_room_key
 
 __layer__ = "stores"
 
@@ -54,7 +55,7 @@ def running_room_seats(install_id: str, *, home: Path | None = None) -> frozense
         if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mc_discussion_runs_schema'").fetchone() is None:
             return None
         return frozenset(row[0] for row in conn.execute(_SEATED, (install_id,)))
-COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "retry", "abandon"})
+COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "retry", "abandon", "respond"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +87,20 @@ _COMMAND_MOVES: Mapping[str, _CommandMove] = {
     "stop": _CommandMove("stopping", cancels_pending=True),
     "end": _CommandMove("ending", cancels_pending=True),
 }
+
+
+def _command_result(row, key, revision):
+    operation, state = (None, "not_recorded") if row is None else row
+    reason = None
+    if state.startswith("failed:"):
+        reason = state.removeprefix("failed:")
+        if not re.fullmatch("[a-z][a-z0-9_]{0,79}", reason):
+            reason = "operation_refused"
+        state = "failed"
+    elif row is not None and state not in {"pending", "done", "cancelled_by_stop"}:
+        state = "unknown"
+    return {"command_key": key, "operation": operation, "state": state,
+            "reason": reason, "run_revision": revision}
 
 
 class RunStore:
@@ -172,7 +187,8 @@ class RunStore:
             return [member_record(row) for row in conn.execute("SELECT * FROM mc_discussion_members WHERE run_id=? ORDER BY ordinal", (run_id,))]
 
     def request(self, run_id: str, workspace_id: str, *, key: str, operation: str,
-                expect_revision: int, body: Mapping[str, Any]) -> bool:
+                expect_revision: int, body: Mapping[str, Any], client_scope: str | None = None,
+                account_access: bool = True) -> bool:
         """Record a replayable command. False means the identical intent exists."""
         identifier(key, "idempotency_key")
         if operation not in COMMANDS:
@@ -180,6 +196,7 @@ class RunStore:
         command_digest = digest({"operation": operation, "body": body})
         with transaction(self.connect(), immediate=True) as conn:
             run = read_run_record(conn, run_id, workspace_id)
+            require_room_owner(run, client_scope, account_access=account_access)
             old = conn.execute("SELECT digest FROM mc_discussion_commands WHERE run_id=? AND command_key=?", (run_id, key)).fetchone()
             if old is not None:
                 if old[0] != command_digest:
@@ -197,7 +214,7 @@ class RunStore:
             move = _COMMAND_MOVES.get(operation, _STAYS)
             if move.cancels_pending:
                 conn.execute("""UPDATE mc_discussion_commands SET state='cancelled_by_stop'
-                    WHERE run_id=? AND state='pending' AND operation IN ('send','invite','answer','retry')""", (run_id,))
+                    WHERE run_id=? AND state='pending' AND operation IN ('send','invite','answer','retry','respond')""", (run_id,))
             conn.execute("INSERT INTO mc_discussion_commands VALUES(?,?,?,?,?,'pending',?)",
                          (run_id, key, operation, command_digest, encode(body), time.time()))
             advance_run(conn, run, phase=move.phase)
@@ -212,11 +229,24 @@ class RunStore:
                 result.append(item)
             return result
 
-    def finish_command(self, run_id: str, key: str, *, phase: str | None = None, error: str | None = None) -> None:
+    def claim_response(self, run_id: str, key: str) -> bool:
+        """Only the winner may touch the volatile approval. A crash leaves no replayable work."""
         with transaction(self.connect(), immediate=True) as conn:
             run = read_run_record(conn, run_id)
-            changed = conn.execute("UPDATE mc_discussion_commands SET state=? WHERE run_id=? AND command_key=? AND state='pending'",
-                                   ("failed:" + error if error else "done", run_id, key)).rowcount
+            changed = conn.execute("""UPDATE mc_discussion_commands SET state='unknown'
+                WHERE run_id=? AND command_key=? AND operation='respond' AND state='pending'""",
+                (run_id, key)).rowcount
+            if changed:
+                advance_run(conn, run)
+            return bool(changed)
+
+    def finish_command(self, run_id: str, key: str, *, phase: str | None = None, error: str | None = None,
+                       attempted: bool = False) -> None:
+        with transaction(self.connect(), immediate=True) as conn:
+            run = read_run_record(conn, run_id)
+            changed = conn.execute("UPDATE mc_discussion_commands SET state=? WHERE run_id=? AND command_key=? AND state=?",
+                                   ("failed:" + error if error else "done", run_id, key,
+                                    "unknown" if attempted else "pending")).rowcount
             if changed:
                 advance_run(conn, run, phase=phase if run["phase"] != "ending" else None)
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (error, run_id))
@@ -286,10 +316,29 @@ class RunStore:
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (new, run_id))
                 advance_run(conn, run)
 
+    def detail(self, workspace_id: str, run_id: str, *, command_key: str | None,
+               client_scope: str | None, account_access: bool) -> dict[str, Any]:
+        """Authorize, read the watermark and look up the exact receipt in one SQLite snapshot."""
+        identifier(run_id, "run_id")
+        with transaction(self.connect()) as conn:
+            conn.execute("BEGIN")
+            run = read_run_record(conn, run_id, workspace_id)
+            require_room_owner(run, client_scope, account_access=account_access)
+            detail = {"run": run, "commands": self._recent(conn, run_id)}
+            if command_key is not None:
+                row = conn.execute("""SELECT operation,state FROM mc_discussion_commands
+                    WHERE run_id=? AND command_key=?""", (run_id, command_key)).fetchone()
+                detail["command_result"] = _command_result(row, command_key, run["revision"])
+            return detail
+
+    @staticmethod
+    def _recent(conn, run_id):
+        return [dict(row) for row in conn.execute("""SELECT command_key,operation,state,created_at
+            FROM mc_discussion_commands WHERE run_id=? ORDER BY created_at DESC LIMIT 64""", (run_id,))]
+
     def commands(self, run_id: str) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
-            return [dict(row) for row in conn.execute("""SELECT command_key,operation,state,created_at
-                FROM mc_discussion_commands WHERE run_id=? ORDER BY created_at DESC LIMIT 64""", (run_id,))]
+            return self._recent(conn, run_id)
 
     def end(self, run_id: str) -> None:
         """Only the service calls this AFTER proving no attempt remains alive."""

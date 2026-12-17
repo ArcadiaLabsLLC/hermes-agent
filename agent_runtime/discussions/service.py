@@ -271,18 +271,20 @@ class DiscussionService:
         self.runtime.wakeup()
 
     def command(self, workspace_id: str, run_id: str, operation: str, *, key: str,
-                expect_revision: int, body: Mapping[str, Any], actor_id: str) -> dict[str, Any]:
+                expect_revision: int, body: Mapping[str, Any], actor_id: str,
+                client_scope: str | None = None, account_access: bool = True) -> dict[str, Any]:
         self.validate_scope(workspace_id)
         with self._lock:
             # Existing work must still accept answers and exact cancellation.
-            continuation = operation in {"answer", "stop", "end", "remove", "abandon"}
+            continuation = operation in {"answer", "respond", "stop", "end", "remove", "abandon"}
             if self._closed or not self._started or (self._draining and not continuation):
                 raise DiscussionError("runtime_stopping")
             if operation == "send" and (response := response_from_payload(body)) is not None:
                 response.validate_audience((m["member_id"] for m in self.runs.members(run_id) if m["status"] == "active"),
                                            error=lambda _: DiscussionError("member_not_found"))
             admitted = self.runs.request(run_id, workspace_id, key=key, operation=operation,
-                expect_revision=expect_revision, body={**body, "actor_id": actor_id})
+                expect_revision=expect_revision, body={**body, "actor_id": actor_id},
+                client_scope=client_scope, account_access=account_access)
             run = self.runs.get(run_id)
             if admitted and operation == "send":
                 self.context.launcher.admit(run_id, key,
@@ -290,7 +292,12 @@ class DiscussionService:
             self.commands.process(run)
             self.runtime.wakeup()
             self.announce((run_id,))
-            return self.view(workspace_id, run_id)
+            detail = self.view(workspace_id, run_id, client_scope=client_scope, account_access=account_access,
+                               command_key=key if operation == "respond" else None)
+            receipt = detail.get("command_result")
+            if receipt and receipt["state"] == "failed":
+                raise DiscussionError(receipt["reason"])
+            return detail
 
     def announce(self, run_ids: Iterable[str]) -> None:
         """Invalidate a watched read when its durable counters or attempt facts change."""
@@ -349,24 +356,11 @@ class DiscussionService:
         """Every live run a subscriber of ``workspace_id`` would hear about, as the notification names it."""
         return [self._change(run) for run in self._active_runs(workspace_id, client_scope, include_owned)]
 
-    def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100) -> dict[str, Any]:
-        return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit, accepting=self.accepting)
-
-    def respond(self, body: Mapping[str, Any]) -> dict[str, Any]:
-        """Resolve the owning live attempt's approval using Hermes' queue."""
-        with self._lock:
-            if self._closed or not self._started:
-                raise DiscussionError("runtime_stopping")
-            run_id, workspace_id = body["run_id"], body["workspace_id"]
-            result = body["result"]
-            if set(result) != {"choice"} or not isinstance(result["choice"], str):
-                raise DiscussionError("unsupported_answer")
-            task = self.state.task(run_id, body["task_id"], body["generation"])
-            row = self.executions.instances.row(run_id, task, record=False)
-            if row is None or row["native_id"] != body["native_id"] or row["stage"] != "running":
-                raise DiscussionError("stale_attempt")
-            self.turns.respond_approval(row, body["request_id"], result["choice"])
-            return self.view(workspace_id, run_id)
+    def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100,
+             command_key: str | None = None, client_scope: str | None = None,
+             account_access: bool = True) -> dict[str, Any]:
+        return self.state.view(workspace_id, run_id, since_seq=since_seq, limit=limit, accepting=self.accepting,
+                               command_key=command_key, client_scope=client_scope, account_access=account_access)
 
     def active(self, workspace_id: str, *, client_scope: str | None = None,
                include_owned: bool = True) -> list[dict[str, Any]]:

@@ -180,12 +180,15 @@ class RoomState:
         return task
 
     def view(self, workspace_id: str, run_id: str, *, since_seq: int = 0, limit: int = 100,
-             accepting: bool) -> dict[str, Any]:
+             accepting: bool, command_key: str | None = None, client_scope: str | None = None,
+             account_access: bool = True) -> dict[str, Any]:
         identifier(workspace_id, "workspace_id")
         revision(since_seq, "since_seq")
         if type(limit) is not int or not 1 <= limit <= 200:
             raise DiscussionError("invalid_limit")
-        run = self.runs.get(run_id, workspace_id)
+        detail = self.runs.detail(workspace_id, run_id, command_key=command_key,
+                                  client_scope=client_scope, account_access=account_access)
+        run = detail["run"]
         try:
             page = rooms.read_events(self.store, placement=self.placement, room_id=run_id, since_seq=since_seq, limit=limit, include_disbanded=True)
             room_error = None
@@ -197,8 +200,8 @@ class RoomState:
             if event["kind"] == "room.activity" else event
             for event in page["events"]
         ]
-        return {**self.presentation(run, page["latest_seq"], accepting=accepting),
-                "log": {**page, "events": events}, "commands": self.runs.commands(run_id),
+        return {**detail, **self.presentation(run, page["latest_seq"], accepting=accepting),
+                "log": {**page, "events": events},
                 "history_error": room_error}
 
     def presentation(self, run, through_seq, *, accepting, summary=False):

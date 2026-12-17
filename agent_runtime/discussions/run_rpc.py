@@ -21,11 +21,6 @@ def _list(service, params, account_access):
     return {"runs": rows, "next_cursor": rows[-1]["run_id"] if len(rows) == limit else None}
 
 
-def _get(service, params, _actor_id):
-    return service.view(params["workspace_id"], params["run_id"],
-        since_seq=params.get("since_seq", 0), limit=params.get("limit", 100))
-
-
 def _start(service, params, actor_id):
     return {"run": service.begin(params["workspace_id"], params["table_id"],
         expect_revision=params["expect_revision"], key=params["idempotency_key"],
@@ -38,18 +33,18 @@ def _start_room(service, params, actor_id):
         client_scope=params.get("client_scope"))}
 
 
-def _respond(service, params, _actor_id):
-    return service.respond(params)
-
-
 _CATALOG_READS = {"active": _active, "list": _list}
-_READS_AND_STARTS = {"get": _get,
-                    "member_models": lambda s, p, a: member_models(s, p),
+_READS_AND_STARTS = {"member_models": lambda s, p, a: member_models(s, p),
                     "member_model": lambda s, p, a: member_models(s, p, select=True),
-                    "start": _start, "start_room": _start_room, "respond": _respond}
+                    "start": _start, "start_room": _start_room}
 
 
 def execute_run(service, action, params, actor_id, *, account_access=True):
+    if action == "get":
+        return service.view(params["workspace_id"], params["run_id"],
+                            since_seq=params.get("since_seq", 0), limit=params.get("limit", 100),
+                            command_key=params.get("idempotency_key"), client_scope=params.get("client_scope"),
+                            account_access=account_access)
     if "run_id" in params:
         require_room_owner(service.runs.get(params["run_id"], params["workspace_id"]), params.get("client_scope"),
                            account_access=account_access)
@@ -60,4 +55,5 @@ def execute_run(service, action, params, actor_id, *, account_access=True):
         return handler(service, params, actor_id)
     return service.command(params["workspace_id"], params["run_id"], action,
         key=params["idempotency_key"], expect_revision=params["expect_revision"],
-        body=command_body(action, params), actor_id=actor_id)
+        body=command_body(action, params), actor_id=actor_id,
+        client_scope=params.get("client_scope"), account_access=account_access)

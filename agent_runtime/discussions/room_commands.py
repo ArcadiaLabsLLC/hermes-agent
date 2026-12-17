@@ -22,7 +22,7 @@ class RoomCommands:
         self._handlers = {
             "stop": self._stop, "end": self._stop, "send": self._send,
             "invite": self._invite, "remove": self._remove,
-            "answer": self._answer, "retry": self._retry, "abandon": self._abandon,
+            "answer": self._answer, "respond": self._respond, "retry": self._retry, "abandon": self._abandon,
         }
 
     def process(self, run):
@@ -116,6 +116,22 @@ class RoomCommands:
         if row is None:
             raise DiscussionError("attempt_not_found")
         return task, row, self.state.executions.for_run(run)
+
+    def _respond(self, run, key, body, _op):
+        rid = run["run_id"]
+        task = self.state.task(rid, body["task_id"], body["generation"])
+        execution = self.state.executions.for_run(run)
+        row = execution.row(rid, task, record=False)
+        if row is None or row["native_id"] != body["native_id"] or row["stage"] != "running":
+            raise DiscussionError("stale_attempt")
+        if not self.runs.claim_response(rid, key):
+            return
+        try:
+            execution.turns.respond_approval(row, body["request_id"], body["result"]["choice"])
+        except DiscussionError as exc:
+            self.runs.finish_command(rid, key, attempted=True, error=exc.reason)
+        else:
+            self.runs.finish_command(rid, key, attempted=True)
 
     def _answer(self, run, key, body, _op):
         task, row, execution = self._attempt(run, body)

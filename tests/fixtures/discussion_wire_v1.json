@@ -157,6 +157,7 @@
         "optional": [
           "since_seq",
           "limit",
+          "idempotency_key",
           "client_scope"
         ]
       },

@@ -33,15 +33,14 @@ METHODS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "run.active": ("read", ("workspace_id",), ()),
     # Watch the workspace's discussions: ``runtime.discussion.changed`` per change (serve_workspace_subscriptions).
     "subscribe": ("read", ("workspace_id",), ()),
-    "run.get": ("read", ("workspace_id", "run_id"), ("since_seq", "limit")),
+    "run.get": ("read", ("workspace_id", "run_id"), ("since_seq", "limit", "idempotency_key")),
     "run.member_models": ("console", ("workspace_id", "run_id", "member_id"), ()),
     "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "model_id"), ("save_default",)),
     "run.start": ("console", ("workspace_id", "table_id", "expect_revision", "idempotency_key", "topic"), ()),
     "run.start_room": ("console", ("workspace_id", "spec", "idempotency_key", "topic"), ()),
-    "run.respond": ("console", ("workspace_id", "run_id", "expect_revision", "idempotency_key",
-                                 "task_id", "generation", "native_id", "request_id", "result"), ()),
 }
 _COMMAND_FIELDS = {
+    "respond": ("task_id", "generation", "native_id", "request_id", "result"),
     "send": ("message",), "stop": (), "end": (), "invite": ("participant",),
     "remove": ("member_id",), "answer": ("task_id", "generation", "native_id", "answer"),
     "retry": ("task_id", "generation", "confirm"),
@@ -84,6 +83,10 @@ def _identities(result):
 
 
 def _values(method, result):
+    if method == "run.respond":
+        answer = result["result"]
+        if not isinstance(answer, dict) or set(answer) != {"choice"} or not isinstance(answer["choice"], str):
+            raise DefinitionError("unsupported_answer", "result")
     if "model_id" in result:
         result["model_id"] = text(result["model_id"], field="model_id", max_bytes=4096)
     if "save_default" in result and type(result["save_default"]) is not bool:

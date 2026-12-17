@@ -383,12 +383,22 @@ def test_room_settles_only_its_live_native_approval(engine):
         for patch, reason in (({"native_id": "wrong-turn"}, "stale_attempt"),
                               ({"request_id": "wrong-request"}, "approval_expired")):
             with pytest.raises(DiscussionError) as err:
-                execute(service, "run.respond", {**response, **patch}, actor_id="operator")
+                execute(service, "run.respond", {**response, **patch, "idempotency_key": reason,
+                    "expect_revision": service.runs.get(run_id)["revision"]}, actor_id="operator")
             assert err.value.reason == reason
             assert pending()["question"]["request"]["id"] == request["id"]
 
-        execute(service, "run.respond", response, actor_id="operator")
+        with pytest.raises(DiscussionError, match="stale revision"):
+            execute(service, "run.respond", response, actor_id="operator")
+        response["expect_revision"] = service.runs.get(run_id)["revision"]
+        receipt = execute(service, "run.respond", response, actor_id="operator")["command_result"]
+        assert receipt["state"] == "done" and receipt["operation"] == "respond"
         wait_until(lambda: settled(service, run))
+        replay = execute(service, "run.respond", response, actor_id="operator")
+        assert replay["command_result"]["state"] == "done"
+        for actor, choice in (("another", "deny"), ("operator", "once")):
+            with pytest.raises(DiscussionError, match="idempotency conflict"):
+                execute(service, "run.respond", {**response, "result": {"choice": choice}}, actor_id=actor)
         assert answers == ["deny"]
         assert pending() is None
     finally:

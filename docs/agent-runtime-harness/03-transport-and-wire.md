@@ -142,6 +142,25 @@ the durable log at its watermark, independent of the requested transcript page
 and retained tasks. See `agent_runtime/discussions/room_display.py::room_display`
 and `agent_runtime/discussions/hosted_room_history_pins.py::discussion_display_evidence`.
 
+Supply `idempotency_key` on `runtime.discussion.run.get` for one exact
+`command_result`. The run revision, authorized owner, latest 64 commands and
+indexed result share one SQLite snapshot. The result carries `command_key`,
+`operation`, `state`, `reason` and `run_revision`. A missing key returns
+`not_recorded` with null operation and reason. Match the operation before
+interpreting `pending`, `done`, `failed`, `cancelled_by_stop` or `unknown`.
+Only a failure carries a reason. Completion proves command execution alone.
+The transcript cursor and later run revisions cannot establish that outcome.
+See `agent_runtime/discussions/run_store.py::RunStore.detail`.
+
+`runtime.discussion.run.respond` journals the authenticated actor, task,
+generation, native turn, approval request and choice. A matching replay reads
+the existing result even after the card has expired. Changed intent conflicts
+and a new key must match the current revision. Stop and end cancel pending
+responses. Before touching the native queue, the dispatch winner commits
+`unknown`. If the process loses the result it cannot replay the attempt or
+infer success from a missing card. See
+`agent_runtime/discussions/room_commands.py::RoomCommands._respond`.
+
 Each detail task's `recovery_actions` contains only the offered operations.
 An offer carries `operation` (`retry` or `abandon`), `label`, `task_id`,
 `generation`, and `confirm: true`. Abandon also carries `native_id`. Commands
