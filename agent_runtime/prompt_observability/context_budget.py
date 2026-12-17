@@ -503,7 +503,7 @@ def _item(key: str, tier: str, relation: str, amount: dict, parent: str | None =
     return {"id": key, "parent_id": parent, "tier": tier, "relation": relation, "amount": amount}
 
 
-def _rows(record: dict, key: str):
+def _capture_items(record: dict, key: str):
     rows = record.get(key)
     if isinstance(rows, list):
         for index, row in enumerate(rows):
@@ -521,12 +521,12 @@ def _message_tier(message: dict) -> str:
     return "unclassified"
 
 
-def _partition(final: dict, tools: dict) -> list[dict]:
+def _input_partition(final: dict, tools: dict) -> list[dict]:
     # The captured message array and serialized schema are disjoint. A transcript
     # preview is not the history sent after compression. Never infer it by subtraction.
     leaves = [_item(f"messages/{index}", _message_tier(message), "partition",
                     _size_estimate(message.get("bytes"), "bytes"))
-              for index, message in _rows(final, "messages")]
+              for index, message in _capture_items(final, "messages")]
     tiers = {item["tier"] for item in leaves}
     for tier in ("system", "history", "current_input"):
         if tier not in tiers:
@@ -536,10 +536,10 @@ def _partition(final: dict, tools: dict) -> list[dict]:
 
 
 def _system_detail(final: dict, system_id: str | None):
-    for index, section in _rows(final, "system_prompt_sections"):
+    for index, section in _capture_items(final, "system_prompt_sections"):
         key = f"system_prompt_sections/{index}"
         yield _item(key, "system", "contains", _size_estimate(section.get("chars")), system_id)
-        for seq, block in _rows(section, "blocks"):
+        for seq, block in _capture_items(section, "blocks"):
             yield _item(f"{key}/blocks/{seq}", "system", "reference", _size_estimate(block.get("chars")), key)
 
 
@@ -551,12 +551,12 @@ def _file_amount(file: dict) -> dict:
     return _amount(estimate or None, "prompt_token_estimate")
 
 
-def _references(row: dict, tools: dict, parents: dict):
-    files = list(_rows(row, "context_files"))
+def _capture_references(row: dict, tools: dict, parents: dict):
+    files = list(_capture_items(row, "context_files"))
     for index, file in files:
         yield _item(f"context_files/{index}", "system", "reference", _file_amount(file),
                     parents.get("system") if file.get("prompt_included") is True else None)
-    for index, layer in _rows(row, "prompt_layers"):
+    for index, layer in _capture_items(row, "prompt_layers"):
         location = str(layer.get("injection_location") or "")
         tier = "system" if location.startswith("system_") else {
             "conversation_history": "history", "user_turn": "current_input",
@@ -571,7 +571,7 @@ def _references(row: dict, tools: dict, parents: dict):
         elif "chars" not in layer:
             amount = _amount(_count(layer.get("token_estimate")) or None, "layer_token_estimate")
         yield _item(f"prompt_layers/{index}", tier, "reference", amount, parent)
-    for index, _ in _rows(row, "chat_history_context"):
+    for index, _ in _capture_items(row, "chat_history_context"):
         yield _item(f"chat_history_context/{index}", "history", "reference", _amount(None, "preview_only"))
     sizes = tools.get("per_tool_chars")
     if isinstance(sizes, dict):
@@ -599,13 +599,13 @@ def _capture_breakdown(row: dict) -> dict:
     final = final if isinstance(final, dict) else {}
     tools = final.get("tool_schema")
     tools = tools if isinstance(tools, dict) else {}
-    leaves = _partition(final, tools)
+    leaves = _input_partition(final, tools)
     parents = {}
     for leaf in leaves:
         tier = leaf["tier"]
         if leaf["id"].startswith("messages/"):
             parents[tier] = None if tier in parents else leaf["id"]
-    items = [*leaves, *_system_detail(final, parents.get("system")), *_references(row, tools, parents)]
+    items = [*leaves, *_system_detail(final, parents.get("system")), *_capture_references(row, tools, parents)]
     complete = (total["value"] is not None and total["basis"] != BUDGET_BASIS_ESTIMATE_MESSAGES_ONLY
                 and all(item["tier"] != "unclassified" and item["amount"]["value"] is not None for item in leaves))
     available = total["value"] is not None or any(item["amount"]["value"] is not None for item in items)
