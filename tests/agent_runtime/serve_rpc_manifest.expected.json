@@ -406,6 +406,7 @@
     "runtime.realm.set_default",
     "runtime.realm.skills.list",
     "runtime.realm.skills.share",
+    "runtime.realm.sync.history",
     "runtime.realm.sync.publish",
     "runtime.realm.sync.pull",
     "runtime.realm.sync.resolve",
@@ -1348,6 +1349,7 @@
     "runtime.realm.adopt": [
       "credential",
       "dry_run",
+      "install_id",
       "server_id",
       "sort"
     ],
@@ -1358,49 +1360,110 @@
     ],
     "runtime.realm.agents.set": [
       "agents",
+      "credential",
       "dry_run",
+      "expected_binding",
+      "expected_selection_revision",
+      "install_id",
       "none",
       "realm_id",
-      "workspace"
+      "workspace",
+      "workspace_id"
     ],
     "runtime.realm.agents.show": [
-      "realm_id"
+      "credential",
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
     ],
     "runtime.realm.get": [
+      "install_id",
       "realm_id"
     ],
     "runtime.realm.list": [
       "limit"
     ],
+    "runtime.realm.revoked": [
+      "install_id",
+      "occurred_at",
+      "realm_id",
+      "reason",
+      "server_name"
+    ],
+    "runtime.realm.skills.list": [
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.skills.share": [
+      "credential",
+      "dry_run",
+      "expected_binding",
+      "expected_share_revision",
+      "install_id",
+      "pointer",
+      "realm_id",
+      "workspace_id"
+    ],
+    "runtime.realm.sync.history": [
+      "cursor",
+      "expected_binding",
+      "install_id",
+      "limit",
+      "realm_id",
+      "workspace_id"
+    ],
     "runtime.realm.sync.publish": [
       "credential",
       "dry_run",
+      "expected_binding",
+      "expected_sync_revision",
+      "install_id",
       "realm_id",
+      "workspace_id",
       "yes"
     ],
     "runtime.realm.sync.pull": [
       "credential",
       "dry_run",
-      "realm_id"
+      "expected_binding",
+      "expected_sync_revision",
+      "install_id",
+      "realm_id",
+      "workspace_id"
     ],
     "runtime.realm.sync.resolve": [
       "dry_run",
+      "expected_binding",
+      "expected_hold_revision",
+      "family",
+      "install_id",
       "key",
       "realm_id",
       "take",
+      "workspace_id",
       "yes"
     ],
     "runtime.realm.sync.revert": [
       "all",
       "dry_run",
+      "expected_binding",
+      "expected_sync_revision",
+      "install_id",
       "items",
       "realm_id",
       "to",
+      "workspace_id",
       "yes"
     ],
     "runtime.realm.sync.status": [
       "credential",
-      "realm_id"
+      "expected_binding",
+      "install_id",
+      "realm_id",
+      "workspace_id"
     ],
     "runtime.skills.changes.list": [
       "client_scope",
@@ -1735,7 +1798,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 13,
+  "revision": 14,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",
@@ -2115,6 +2178,7 @@
     "runtime.realm.set_default": "console",
     "runtime.realm.skills.list": "read",
     "runtime.realm.skills.share": "console",
+    "runtime.realm.sync.history": "console",
     "runtime.realm.sync.publish": "console",
     "runtime.realm.sync.pull": "console",
     "runtime.realm.sync.resolve": "console",

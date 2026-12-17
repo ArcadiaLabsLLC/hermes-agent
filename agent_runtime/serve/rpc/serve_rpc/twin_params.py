@@ -82,14 +82,15 @@ CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 
 #: The eight ``runtime.realm.*`` twins (``serve_rpc/realm.py`` ``REALM_METHODS``).
 REALM_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
-    "runtime.realm.adopt": ("credential", "dry_run", "server_id", "sort"),
-    "runtime.realm.agents.set": ("agents", "dry_run", "none", "realm_id", "workspace"),
-    "runtime.realm.agents.show": ("realm_id",),
-    "runtime.realm.sync.publish": ("credential", "dry_run", "realm_id", "yes"),
-    "runtime.realm.sync.pull": ("credential", "dry_run", "realm_id"),
-    "runtime.realm.sync.resolve": ("dry_run", "key", "realm_id", "take", "yes"),
-    "runtime.realm.sync.revert": ("all", "dry_run", "items", "realm_id", "to", "yes"),
-    "runtime.realm.sync.status": ("credential", "realm_id"),
+    "runtime.realm.adopt": ("credential", "dry_run", "install_id", "server_id", "sort"),
+    "runtime.realm.agents.set": ("agents", "credential", "dry_run", "expected_binding", "expected_selection_revision", "install_id", "none", "realm_id", "workspace", "workspace_id"),
+    "runtime.realm.agents.show": ("credential", "expected_binding", "install_id", "realm_id", "workspace_id"),
+    "runtime.realm.sync.history": ("cursor", "expected_binding", "install_id", "limit", "realm_id", "workspace_id"),
+    "runtime.realm.sync.publish": ("credential", "dry_run", "expected_binding", "expected_sync_revision", "install_id", "realm_id", "workspace_id", "yes"),
+    "runtime.realm.sync.pull": ("credential", "dry_run", "expected_binding", "expected_sync_revision", "install_id", "realm_id", "workspace_id"),
+    "runtime.realm.sync.resolve": ("dry_run", "expected_binding", "expected_hold_revision", "family", "install_id", "key", "realm_id", "take", "workspace_id", "yes"),
+    "runtime.realm.sync.revert": ("all", "dry_run", "expected_binding", "expected_sync_revision", "install_id", "items", "realm_id", "to", "workspace_id", "yes"),
+    "runtime.realm.sync.status": ("credential", "expected_binding", "install_id", "realm_id", "workspace_id"),
 }
 
 #: ``runtime.skills.pending.*`` (``serve_rpc/skills_pending.py``), twins of

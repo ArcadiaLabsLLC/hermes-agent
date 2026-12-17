@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.board import BoardStore
 from agent_runtime.board import defaults as board_models
@@ -16,7 +17,7 @@ from tests.agent_runtime.test_workspace_move_out_of_server_realm import _shared_
 
 
 def _call(method: str, params: dict) -> dict:
-    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "door", "method": method, "params": params})
+    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "door", "method": method, "params": reviewed(method, params)})
     assert "error" not in reply, reply
     return reply["result"]
 

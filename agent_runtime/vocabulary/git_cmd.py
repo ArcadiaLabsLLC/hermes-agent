@@ -108,6 +108,7 @@ def run_git(
     timeout: float | None = None,
     text: bool = True,
     input: bytes | str | None = None,
+    capture_limit: int | None = None,
 ) -> subprocess.CompletedProcess:
     """``git [-c PAIR ...] [-C REPO] ARGS...``, run by upstream's ``utils.git.run_git``; ``args`` starts with the
     verb, and a ``config`` pair that is not plain rides the environment (module docstring).
@@ -122,9 +123,34 @@ def run_git(
     if repo is not None:
         argv.extend(["-C", str(repo)])
     argv.extend(args)
+    if capture_limit is not None:
+        if not text or input is not None or not timeout or capture_limit <= 0:
+            raise ValueError("Bounded git reads require a deadline and text capture without input.")
+        return _bounded_git_read([git_command(), *argv], env, cwd, timeout, capture_limit)
     if text and input is None:
         return _upstream_run_git(argv, cwd=cwd, env=env, timeout=timeout, git=git_command())
     stdin = {"input": input} if input is not None else {"stdin": subprocess.DEVNULL}
     decode = {"text": True, "encoding": "utf-8", "errors": "replace"} if text else {}
     return subprocess.run([git_command(), *argv], cwd=cwd, env=env, timeout=timeout, capture_output=True,
                           check=False, **stdin, **decode)
+
+
+def _bounded_git_read(argv, env, cwd, timeout, limit):
+    """Drain at most limit + 1 bytes. Never collect or propagate a private stderr on this read path."""
+    import threading
+
+    with subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                          env=env, cwd=cwd) as child:
+        timer = threading.Timer(timeout, child.kill)
+        timer.start()
+        try:
+            data = child.stdout.read(limit + 1)
+            if len(data) > limit:
+                raise ValueError("Git response too large")
+            code = child.wait(timeout=timeout)
+            return subprocess.CompletedProcess(argv, code, data.decode("utf-8", "replace"), "")
+        finally:
+            if child.poll() is None:
+                child.kill()
+            timer.cancel()
+            timer.join()

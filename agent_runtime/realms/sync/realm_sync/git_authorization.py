@@ -15,7 +15,7 @@ __layer__ = "stores"
 __all__ = ["_authorize", "may_publish"]
 
 
-def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | None, credential: RealmSyncCredential | None = None) -> None:
+def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | None, credential: RealmSyncCredential | None = None, *, preview=False) -> None:
     """Raise the typed refusal when this realm+action is not permitted.
 
     Unchanged for the two WRITE verbs: ``publish_realm_sync`` and
@@ -36,7 +36,7 @@ def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | 
         from agent_runtime.realms.membership.realm_membership import require_credential_admits
 
         require_credential_admits(realm, credential)
-    refuse_if_revoked(realm, credential_admitted=credential is not None)
+    refuse_if_revoked(realm, credential_admitted=credential is not None, preview=preview)
     if membership is None:
         if not _looks_like_remote(str(realm.sync_manifest_ref or "")):
             membership = RealmMembershipProvider()

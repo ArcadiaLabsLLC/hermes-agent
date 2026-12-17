@@ -222,6 +222,8 @@ def test_a_realm_sync_git_call_never_waits_on_a_username_prompt(monkeypatch):
     monkeypatch.setattr(realm_git, "run_git", lambda args, **kw: seen.update(kw["env"]))
     realm_git.run_sync_git(("fetch",), env={"PATH": "/usr/bin"})
     assert seen["GIT_TERMINAL_PROMPT"] == "0"
+    assert seen["GCM_INTERACTIVE"] == "never"
+    assert seen["GIT_ASKPASS"] == seen["SSH_ASKPASS"] == ""
 
 
 @pytest.mark.parametrize(

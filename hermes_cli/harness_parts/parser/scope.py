@@ -249,7 +249,8 @@ def _add_realm_sync_verbs(realm_subs) -> None:
         "history", help="List the realm's published versions from the local sync clone (read-only, no fetch)"
     )
     realm_sync_history_cmd.add_argument("realm_id")
-    realm_sync_history_cmd.add_argument("--limit", type=int, default=50, help="Newest N versions (1-500, default 50)")
+    realm_sync_history_cmd.add_argument("--limit", type=int, default=50, help="Newest N versions (1-100, default 50)")
+    realm_sync_history_cmd.add_argument("--cursor", help="Continuation from the last page")
     _add_stage42_global_args(realm_sync_history_cmd)
     realm_sync_history_cmd.set_defaults(func=realm_commands._cmd_realm_sync_history)
     realm_sync_pull = realm_sync_subs.add_parser("pull", help="Pull and materialize realm sync artifacts")
@@ -266,17 +267,21 @@ def _add_realm_sync_verbs(realm_subs) -> None:
     realm_sync_publish.set_defaults(func=realm_commands._cmd_realm_sync_publish)
     realm_sync_held = realm_sync_subs.add_parser(
         "held",
-        help="List what a pull HELD because BOTH sides changed: profile files (MEMORY.md / core context / persona prompts) and skill packages",
+        help="List what a pull HELD because BOTH sides changed: profile files (MEMORY.md / core context / persona prompts) and workspace or realm records",
     )
     realm_sync_held.add_argument("realm_id")
+    realm_sync_held.add_argument("--workspace-id", "--workspace", dest="workspace_id")
     _add_stage42_global_args(realm_sync_held)
     realm_sync_held.set_defaults(func=realm_commands._cmd_realm_sync_held)
     realm_sync_resolve = realm_sync_subs.add_parser(
         "resolve",
-        help="Resolve one held profile file or skill package: --take local keeps the member's content (and leaves it to publish), --take remote adopts the realm's",
+        help="Resolve one held profile file or record: --take local keeps the member's content (and leaves it to publish), --take remote adopts the realm's",
     )
     realm_sync_resolve.add_argument("realm_id")
-    realm_sync_resolve.add_argument("--key", required=True, help="Entity key from `realm sync held` — a profile file (alice:memories/MEMORY.md), a skill package (skill::launcher-mcp-operations) or a workspace or realm record (record::workspace:<id>)")
+    realm_sync_resolve.add_argument("--expected-hold-revision", required=True)
+    realm_sync_resolve.add_argument("--family", choices=["record", "profile_file"], required=True)
+    realm_sync_resolve.add_argument("--workspace-id", "--workspace", dest="workspace_id")
+    realm_sync_resolve.add_argument("--key", required=True, help="Entity key from `realm sync held` — a profile file (alice:memories/MEMORY.md) or a workspace or realm record (record::workspace:<id>)")
     realm_sync_resolve.add_argument("--take", required=True, choices=["local", "remote"])
     _add_stage42_global_args(
         realm_sync_resolve, controls=frozenset({"dry_run", "yes"})
@@ -331,6 +336,9 @@ def _add_realm_selection_verbs(realm_subs) -> None:
         help="Set a realm's persona-definition selection (required workspace/Office references remain pinned)",
     )
     realm_agents_set.add_argument("realm_id")
+    realm_agents_set.add_argument("--expected-selection-revision", required=True)
+    realm_agents_set.add_argument("--credential-file")
+    realm_agents_show.add_argument("--credential-file")
     realm_agents_set.add_argument(
         "--workspace",
         dest="publish_workspace",
@@ -341,7 +349,7 @@ def _add_realm_selection_verbs(realm_subs) -> None:
         "--agents",
         dest="agents",
         default=None,
-        help="Comma-separated persona ids to publish in addition to required references",
+        help="JSON list of reviewed definition references from agents show",
     )
     realm_agents_set.add_argument(
         "--none",

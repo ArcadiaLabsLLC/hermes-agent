@@ -179,10 +179,22 @@ if env | grep -q brokered-sekret; then echo "$1 leaked" >> "{record}"; else echo
     for script in (stand_in, spy):
         script.chmod(0o755)
     _teammate_publishes(tmp_path, bare, ".gitattributes", "*.txt filter=spy\n")
-    monkeypatch.setenv("PATH", f"{stand_in.parent}{os.pathsep}{os.environ['PATH']}")
+    # CreateProcess resolves git.exe directly. Observe the native argument vector before it starts.
+    if os.name == "nt":
+        launch = subprocess.Popen
+
+        def observe(argv, *args, **kwargs):
+            if isinstance(argv, (list, tuple)) and Path(argv[0]).stem.lower() == "git":
+                with record.open("a", encoding="utf-8") as report:
+                    report.write("argv leaked\n" if "brokered-sekret" in str(argv) else "argv clean\n")
+            return launch(argv, *args, **kwargs)
+
+        monkeypatch.setattr(subprocess, "Popen", observe)
+    else:
+        monkeypatch.setenv("PATH", f"{stand_in.parent}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
     monkeypatch.setenv("GIT_CONFIG_KEY_0", "filter.spy.smudge")
-    monkeypatch.setenv("GIT_CONFIG_VALUE_0", f"{spy} smudge")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", f'"{spy.as_posix()}" smudge')
     url = f"{server.url}/remote.git"
     credential = _credential(url)
     repo = tmp_path / "member"

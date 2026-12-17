@@ -74,8 +74,9 @@ def workspace_file_published(repo: Path, realm_id: str, workspace_id: str) -> bo
         return published.exists() and _canonicalize_text_bytes(published.read_bytes()) == _canonicalize_text_bytes(
             workspace_path(workspace_id).read_bytes()
         )
-    except OSError:
-        return False
+    except OSError as exc:
+        from .models import RealmSyncError
+        raise RealmSyncError("status_unavailable", "Cannot compare the workspace.") from exc
 
 
 def _published_record(path: Path) -> dict[str, Any]:

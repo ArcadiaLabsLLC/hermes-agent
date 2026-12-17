@@ -39,9 +39,6 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 __all__ = ["BinarySyncGit"]
 
-#: Separators ``git log --format`` writes between records and fields (ASCII RS / US),
-#: which no sha, date or author name carries.
-_RECORD, _FIELD = "\x1e", "\x1f"
 #: What ``git fetch origin <branch>`` says when the remote has no such branch (an empty repository).
 _EMPTY_REMOTE = "couldn't find remote ref"
 
@@ -63,7 +60,12 @@ class BinarySyncGit:
     def _proc(self, args: Sequence[str], extra: Sequence[str] | None = None) -> subprocess.CompletedProcess[str]:
         run = self._run or _sync.run_sync_git
         config = self._config if self._config is not None else _sync._REPO_CONFIG
-        return run(list(args), repo=self.repo, config=(*config, *(extra or ())), **self._run_kwargs)
+        from .git_port import remaining_history_time
+
+        kwargs = self._run_kwargs
+        if (seconds := remaining_history_time()) is not None:
+            kwargs = dict(kwargs, timeout=seconds, capture_limit=8 * 1024 * 1024)
+        return run(list(args), repo=self.repo, config=(*config, *(extra or ())), **kwargs)
 
     def _secret(self, extra: Sequence[str] | None) -> tuple[str, ...]:
         return (*(self._config or ()), *(extra or ()))
@@ -224,12 +226,16 @@ class BinarySyncGit:
 
     def pull_fast_forward(self, auth: RealmSyncCredential | None) -> None:
         self._step("fetch", extra=_credential_git_config(auth))
+        from .guards import verify_fetch
+        verify_fetch(self.repo, fetch_head=True)
         self._step("merge", "--ff-only", "FETCH_HEAD")  # its filters and hooks never see the credential
 
     def merge_remote_theirs(self, auth: RealmSyncCredential | None) -> MergeOutcome:
         extra = _credential_git_config(auth)
         proc = self._proc(("fetch",), extra)
         if proc.returncode == 0:
+            from .guards import verify_fetch
+            verify_fetch(self.repo, fetch_head=True)
             proc = self._proc(("merge", "--no-edit", "-X", "theirs", "FETCH_HEAD"))
             if proc.returncode == 0:
                 return MergeOutcome()
@@ -294,15 +300,17 @@ class BinarySyncGit:
         # git's default walk, the port's one order (``git_port.SyncGit.log``): no --date-order, which must read
         # every reachable commit before it lists the first (RT-PHONE-GIT-HISTORY-OPENS-WITHOUT-READING-THE-WHOLE-HISTORY).
         # MUTATION: pass --date-order again and test_log_order_is_the_default_walks_under_clock_skew reddens here.
-        text = self._step("log", f"-n{limit}", f"--format={_RECORD}%H{_FIELD}%aI{_FIELD}%an",
-                          "--name-only", *self._independent(refs), "--", subtree, check=False)
+        # A NUL cannot occur in a path. Avoid git's quoted display paths and author delimiters.
+        text = self._step("log", f"-n{limit}", "--format=%x00%H%x00%aI%x00%an", "-z",
+                          "--name-only", *self._independent(refs), "--", subtree)
         entries: list[LogEntry] = []
-        for record in text.split(_RECORD):
-            lines = [line for line in record.splitlines() if line.strip()]
-            if not lines:
+        for record in text.split("\0\0"):
+            fields = record.lstrip("\0").split("\0")
+            if not fields[0]:
                 continue
-            sha, at, author = (lines[0].split(_FIELD) + ["", ""])[:3]
-            entries.append(LogEntry(sha=sha, at=at, author=author, paths=tuple(lines[1:])))
+            sha, at, author, *paths = fields
+            entries.append(LogEntry(sha=sha, at=at, author=author,
+                                    paths=tuple(p.removeprefix("\n") for p in paths if p)))
         return entries
 
     def _independent(self, refs: Sequence[str]) -> list[str]:
@@ -314,7 +322,7 @@ class BinarySyncGit:
         shas = [self.resolve(ref) for ref in refs]
         if len(refs) < 2 or None in shas or len(set(shas)) < 2:
             return list(refs)
-        kept = set(self._out("merge-base", "--independent", *shas).split())
+        kept = set(self._step("merge-base", "--independent", *shas).split())
         independent: dict[str, str] = {}
         for ref, sha in zip(refs, shas):
             if sha in kept and sha not in independent:
@@ -322,4 +330,4 @@ class BinarySyncGit:
         return list(independent.values())
 
     def newest(self, ref: str, subtree: str) -> str | None:
-        return self._out("log", "-1", "--format=%H", ref, "--", subtree) or None
+        return self._step("log", "-1", "--format=%H", ref, "--", subtree).strip() or None

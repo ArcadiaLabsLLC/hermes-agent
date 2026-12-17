@@ -10284,12 +10284,28 @@
           "required": false,
           "type": null
         },
+        "--credential-file": {
+          "action": "store",
+          "canonical": "--credential-file",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
         "--dry-run": {
           "action": "store_true",
           "canonical": "--dry-run",
           "choices": null,
           "nargs": 0,
           "required": false,
+          "type": null
+        },
+        "--expected-selection-revision": {
+          "action": "store",
+          "canonical": "--expected-selection-revision",
+          "choices": null,
+          "nargs": 1,
+          "required": true,
           "type": null
         },
         "--fields": {
@@ -10412,6 +10428,14 @@
     "harness realm agents show": {
       "exclusive_groups": [],
       "options": {
+        "--credential-file": {
+          "action": "store",
+          "canonical": "--credential-file",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
         "--fields": {
           "action": "store",
           "canonical": "--fields",
@@ -11254,6 +11278,22 @@
           "required": false,
           "type": null
         },
+        "--workspace": {
+          "action": "store",
+          "canonical": "--workspace-id",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
+        "--workspace-id": {
+          "action": "store",
+          "canonical": "--workspace-id",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
         "-h": {
           "action": "help",
           "canonical": "--help",
@@ -11305,6 +11345,14 @@
     "harness realm sync history": {
       "exclusive_groups": [],
       "options": {
+        "--cursor": {
+          "action": "store",
+          "canonical": "--cursor",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
         "--fields": {
           "action": "store",
           "canonical": "--fields",
@@ -11931,6 +11979,25 @@
           "required": false,
           "type": null
         },
+        "--expected-hold-revision": {
+          "action": "store",
+          "canonical": "--expected-hold-revision",
+          "choices": null,
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
+        "--family": {
+          "action": "store",
+          "canonical": "--family",
+          "choices": [
+            "profile_file",
+            "record"
+          ],
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
         "--fields": {
           "action": "store",
           "canonical": "--fields",
@@ -12001,6 +12068,22 @@
           ],
           "nargs": 1,
           "required": true,
+          "type": null
+        },
+        "--workspace": {
+          "action": "store",
+          "canonical": "--workspace-id",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
+          "type": null
+        },
+        "--workspace-id": {
+          "action": "store",
+          "canonical": "--workspace-id",
+          "choices": null,
+          "nargs": 1,
+          "required": false,
           "type": null
         },
         "--yes": {

@@ -48,6 +48,7 @@ from agent_runtime.realms.sync.realm_sync.git_port import ChangedPath, FetchOutc
 from agent_runtime.realms.sync.realm_sync.merge_theirs import Favour, FavouringMerger
 from agent_runtime.realms.sync.realm_sync.path_diff import PathDiff, path_diff, working_bytes
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from .git_port import remaining_history_time
 
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
@@ -649,6 +650,8 @@ class DulwichSyncGit:
         step = ["pull", "--ff-only"]
         with self._open() as repo:
             self._fetch(repo, auth, step)
+            from .guards import verify_fetch
+            verify_fetch(self.repo)
             upstream = self._upstream(repo)
             if upstream is None:
                 raise _failure(step, "There is no tracking information for the current branch.")
@@ -686,6 +689,8 @@ class DulwichSyncGit:
         step = list(MERGE_REMOTE_THEIRS_STEP)
         with self._open() as repo:
             self._fetch(repo, auth, step)
+            from .guards import verify_fetch
+            verify_fetch(self.repo)
             upstream = self._upstream(repo)
             if upstream is None:
                 raise _failure(step, "There is no tracking information for the current branch.")
@@ -804,6 +809,7 @@ class DulwichSyncGit:
             prefix = subtree.rstrip("/")
             entries: list[LogEntry] = []
             for commit, parents in _newest_first(repo, include):
+                remaining_history_time()
                 if len(parents) > 1:
                     mine = _subtree_id(repo, commit.tree, prefix)
                     if any(_subtree_id(repo, parent.tree, prefix) == mine for parent in parents):
@@ -814,10 +820,7 @@ class DulwichSyncGit:
                     if prefix and before is not None and _subtree_id(repo, before, prefix) == _subtree_id(
                             repo, commit.tree, prefix):
                         continue  # the subtree is the same object on both sides: nothing under it changed
-                    paths =tuple(sorted({_s(side.path) for change in tree_changes(repo.object_store, before, commit.tree)
-                                          for side in (change.new, change.old)
-                                          if side is not None and side.path is not None
-                                          and _within_paths(_s(side.path), [prefix])}))
+                    paths = _history_paths(repo, before, commit.tree, prefix)
                     if not paths:
                         continue
                 entries.append(LogEntry(sha=_s(commit.id), at=_iso(commit.author_time, commit.author_timezone),
@@ -898,3 +901,14 @@ def _subtree_id(repo: Repo, tree: bytes, prefix: str) -> bytes | None:
 def _iso(stamp: int, offset: int) -> str:
     return datetime.fromtimestamp(stamp, timezone(timedelta(seconds=offset))).isoformat()
 
+
+def _history_paths(repo, before, after, prefix):
+    names = set()
+    for change in tree_changes(repo.object_store, before, after):
+        remaining_history_time()
+        for side in (change.new, change.old):
+            if side is not None and side.path and _within_paths(_s(side.path), [prefix]):
+                names.add(_s(side.path))
+                if len(names) > 50000:
+                    raise RealmSyncError("history_unavailable", "Too many paths in a version.")
+    return tuple(sorted(names))

@@ -58,10 +58,10 @@ def _row(*_args: Any, **_kwargs: Any) -> dict:
     return {"ok": True}
 
 
-def test_all_nineteen_are_published_sorted():
+def test_all_twenty_are_published_sorted():
     published = serve_rpc.manifest()["params"]
     rows = {**HEALTH_METHOD_PARAMS, **CHAT_VERB_METHOD_PARAMS, **REALM_METHOD_PARAMS}
-    assert len(rows) == 19
+    assert len(rows) == 20
     assert set(REALM_METHOD_PARAMS) == set(REALM_METHODS)
     for name, keys in rows.items():
         assert name in serve_rpc.registry._METHODS
@@ -90,15 +90,12 @@ def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
 
 @pytest.mark.parametrize("name", sorted(REALM_METHOD_PARAMS))
 def test_a_realm_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
-    from agent_runtime.realms import realm_verbs as verbs
+    from agent_runtime.realms import REALM_PARAMS, RealmSyncError
 
-    for attr in ("realm_sync_status", "realm_sync_pull", "realm_sync_publish", "realm_sync_revert",
-                 "realm_sync_resolve", "realm_agents_show",
-                 "realm_agents_set", "realm_adopt"):
-        monkeypatch.setattr(verbs, attr, _row)
-    recorder = _RecordingParams({key: _EVERY_VALUE[key] for key in REALM_METHOD_PARAMS[name]})
-    assert REALM_METHODS[name](recorder) == {"ok": True}
-    assert sorted(recorder.asked) == list(REALM_METHOD_PARAMS[name])
+    assert tuple(REALM_METHOD_PARAMS[name]) == REALM_PARAMS[name]
+    with pytest.raises(RealmSyncError) as exc:
+        REALM_METHODS[name]({"unexpected": True, "realm_id": "r"} if name != "runtime.realm.adopt" else {"unexpected": True})
+    assert exc.value.code == "invalid_request"
 
 
 def test_health_publishes_none_and_refuses_any():

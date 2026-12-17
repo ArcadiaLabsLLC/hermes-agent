@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.realms.sync import realm_sync
+from agent_runtime.realms.sync.profile_artifact_sync import resolve_profile_artifact
 from agent_runtime.realms import board_baseline_path, office_baseline_path, persona_config_baseline_path, profile_artifact_baseline_path
 from agent_runtime.store import realms_dir, workspaces_dir
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
@@ -27,7 +28,6 @@ from agent_runtime.realms import (
     ProfileArtifactResolveError,
     apply_profile_artifact_pull,
     read_remote_profile_files,
-    resolve_profile_artifact,
 )
 from agent_runtime.realms import (
     CORE_CONTEXT_FILENAMES,

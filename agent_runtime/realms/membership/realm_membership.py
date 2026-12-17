@@ -33,7 +33,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realms.sync.realm_sync.models import MembershipDecision, RealmMembershipProvider, RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, bind_rekey_owner, clear_rekey_owner
+from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, bind_rekey_owner, clear_rekey_owner, confirm_adoption
 
 __layer__ = "stores"
 
@@ -300,6 +300,7 @@ def adopt_realms(
     refusal. A realm a member left is therefore adopted FRESH, as a first-time
     joiner's — never bound again by its id.
     """
+    granted_at = now()
     url = f"{credential.api_base.rstrip('/')}/realms"
     status, payload = _request_json("GET", url, headers=credential.bearer_headers())
     if status in {401, 403}:
@@ -342,7 +343,7 @@ def adopt_realms(
                 default_workspace_id=str(item.get("default_workspace_id") or "").strip() or None,
                 default_workspace_name=str(item.get("default_workspace_name") or "Default").strip() or "Default",
                 default_workspace_version=_nonnegative_int(item.get("default_workspace_version")),
-                dry_run=dry_run, owner=owner,
+                dry_run=dry_run, owner=owner, granted_at=granted_at,
             )
         )
     if not dry_run:
@@ -427,6 +428,7 @@ def _upsert_realm(
     default_workspace_name: str,
     default_workspace_version: int,
     dry_run: bool,
+    granted_at: datetime,
     owner: RekeyOwner | None = None,
 ) -> Realm:
     workspace_store = WorkspaceStore()
@@ -472,8 +474,9 @@ def _upsert_realm(
             default_workspace_version=default_workspace_version,
         )
         # A refresh, re-grant or another device's repeat must never take over an existing binding.
-        if owner is not None:
-            bind_rekey_owner(item, owner)
+        bind_rekey_owner(item, owner)
+    elif not dry_run and item.server_id == server_id:
+        confirm_adoption(item, owner, granted_at)
     changed = False
     if name and item.name != name:
         item.name = name

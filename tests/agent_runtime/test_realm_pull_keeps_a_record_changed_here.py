@@ -19,7 +19,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realms import merge_record
 from agent_runtime.realms.sync.realm_sync.status import realm_sync_status
-from agent_runtime.realms import realm_sync_resolve
+from tests.agent_runtime.realm_reviews import settle_record
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
 
@@ -99,7 +99,7 @@ def test_a_rename_on_both_sides_holds_and_publishes_neither(team):
     assert pull_realm_sync(shared.id)["records_held"] == [key]
     assert WorkspaceStore().get(workspace.id).name == "Bob's roadmap"
 
-    realm_sync_resolve(shared.id, key=key, take="remote")
+    settle_record(shared.id, key=key, take="remote")
     assert WorkspaceStore().get(workspace.id).name == "Alice's roadmap"
     assert pull_realm_sync(shared.id)["records_held"] == []
 
@@ -119,7 +119,7 @@ def test_keeping_the_members_side_of_a_hold_publishes_it(team):
 
     team.be("bob")
     pull_realm_sync(shared.id)
-    realm_sync_resolve(shared.id, key=f"record::workspace:{workspace.id}", take="local")
+    settle_record(shared.id, key=f"record::workspace:{workspace.id}", take="local")
     assert pull_realm_sync(shared.id)["records_held"] == []
     publish_realm_sync(shared.id)
     assert _team_record(team, shared, "workspaces", workspace.id)["name"] == "Bob's roadmap"

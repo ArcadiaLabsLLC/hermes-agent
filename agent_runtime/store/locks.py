@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import contextlib
 import hashlib
+import threading
 from pathlib import Path
 from typing import Iterator
 
@@ -78,7 +79,7 @@ def slot_worktrees_lock(workspace_id: str, slot: str) -> Iterator[None]:
 
 @contextlib.contextmanager
 def office_lock(workspace_id: str) -> Iterator[None]:
-    with _file_lock(lock_dir() / "office" / f"{paths.safe_path_token(workspace_id)}.lock"):
+    with realm_write_lock(), _file_lock(lock_dir() / "office" / f"{paths.safe_path_token(workspace_id)}.lock"):
         yield
 
 
@@ -128,10 +129,36 @@ def workspace_create_lock(key_digest: str) -> Iterator[None]:
         yield
 
 
+_realm_writers = threading.local()
+
+
+@contextlib.contextmanager
+def realm_write_lock() -> Iterator[None]:
+    """Cross-process realm writer, nested by the same thread and store only.
+
+    Assignment, sync, repair and selection share one acquisition order. The
+    underlying OS lock is non-reentrant. A second process must acquire it.
+    """
+    import os
+
+    path = lock_dir() / "realm_writer.lock"
+    key = os.getpid(), path
+    active = getattr(_realm_writers, "active", None)
+    if active == key:
+        yield
+        return
+    with _file_lock(path):
+        _realm_writers.active = key
+        try:
+            yield
+        finally:
+            _realm_writers.active = active
+
+
 @contextlib.contextmanager
 def workspace_realm_assign_lock() -> Iterator[None]:
-    """Serialize ``runtime.workspace.assign_realm``: the realm-ownership read and both writes are one step."""
-    with _file_lock(lock_dir() / "workspace_realm_assign.lock"):
+    """Ownership changes always enter the installation writer before the non-reentrant assignment lock."""
+    with realm_write_lock(), _file_lock(lock_dir() / "workspace_realm_assign.lock"):
         yield
 
 
@@ -199,7 +226,7 @@ def agent_record_write_lock(kind: str, record_id: str) -> Iterator[None]:
     Leaf lock: callers may hold office or chat locks; no code inside this lock
     acquires those locks or emits events. It is distinct from chat-root leases.
     """
-    with _file_lock(lock_dir() / "agent_records" / kind / f"{paths.safe_path_token(record_id)}.lock"):
+    with realm_write_lock(), _file_lock(lock_dir() / "agent_records" / kind / f"{paths.safe_path_token(record_id)}.lock"):
         yield
 
 

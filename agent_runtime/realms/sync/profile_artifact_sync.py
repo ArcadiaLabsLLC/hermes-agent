@@ -537,10 +537,15 @@ def resolve_profile_artifact(
         )
     destination = home.joinpath(*dest_rel.split("/"))
     remote_hash = entry.content_hash
+    baseline = read_sync_baseline(_baseline_path(realm_id))
+    step = _settle_file(key, remote, baseline, shipped_profile_tokens())
+    if step is None or step.outcome is not _Outcome.HOLD:
+        raise ProfileArtifactResolveError("row_changed", "The file is no longer held.")
     if not dry_run:
         if take is SyncTake.REMOTE:
             destination.parent.mkdir(parents=True, exist_ok=True)
-            destination.write_bytes(entry.data)
+            from utils import atomic_write_bytes
+            atomic_write_bytes(destination, entry.data)
         baseline = read_sync_baseline(_baseline_path(realm_id))
         baseline[key] = remote_hash
         write_sync_baseline(_baseline_path(realm_id), baseline)

@@ -15,7 +15,8 @@ if TYPE_CHECKING:
 from agent_runtime.install_roots import paths
 from agent_runtime.store import realm_path
 from agent_runtime.vocabulary import Realm
-from agent_runtime.store import RealmStore
+from agent_runtime.store import RealmStore, realm_write_lock
+from .preview import preview_checkout
 from agent_runtime.realms.sync.realm_sync.models import (
     RealmMembershipProvider,
     RealmSyncArtifact,
@@ -90,6 +91,7 @@ __all__ = [
 PUBLISHER_TRAILER = "Eternia-Member"
 
 
+@realm_write_lock()
 def publish_realm_sync(
     realm_id: str,
     *,
@@ -102,26 +104,27 @@ def publish_realm_sync(
     or fetch the git host refuses for its authorization is reported to the
     backend first (``host_refusal``, RT-REALM-SYNC-REPORTS-A-REJECTED-PUSH)."""
 
-    with host_refusal_reported(RealmStore().get(realm_id), credential):
-        return _publish_realm_sync(realm_id, dry_run=dry_run, membership=membership, credential=credential)
-
-
-def _publish_realm_sync(
-    realm_id: str,
-    *,
-    dry_run: bool,
-    membership: RealmMembershipProvider | None,
-    credential: RealmSyncCredential | None,
-) -> dict[str, Any]:
     realm = RealmStore().get(realm_id)
-    _authorize(realm, "publish", membership, credential)
-    repo = _ensure_sync_repo(realm, credential=credential)
+    if dry_run:
+        _authorize(realm, "publish", membership, credential, preview=True)
+        with preview_checkout(realm, credential) as repo:
+            return _publish_realm_sync(realm, repo, dry_run=True, credential=credential)
+    with host_refusal_reported(realm, credential):
+        _authorize(realm, "publish", membership, credential)
+        repo = _ensure_sync_repo(realm, credential=credential)
+        return _publish_realm_sync(realm, repo, dry_run=False, credential=credential)
+
+
+def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict[str, Any]:
+    realm_id = realm.id
     # Same fetch-first discipline as the status path: the ``sync_behind``
     # refusal below is only honest against a refreshed ``@{u}``. Without it a
     # remote-side change surfaced here as a failed push (mislabeled
     # ``sync_remote_unreachable``) instead of the typed pull-first refusal.
     # Best-effort — an unreachable remote falls through to the push's own error.
     _refresh_remote_tracking(repo, credential=credential)
+    from .guards import verify_fetch
+    verify_fetch(repo)
     git = _git_state(repo)
     if git["conflicts"]:
         raise RealmSyncError("sync_conflict", "Realm sync repo has unresolved git conflicts.", safe_details={"conflicts": git["conflicts"]})
@@ -146,7 +149,8 @@ def _publish_realm_sync(
     # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
     _assert_no_secret_artifacts(skill_folder_artifacts(subtree))
     if dry_run:
-        result = _sync_result(realm, "publish", "dry_run", artifacts, repo=repo, git=git, changed=False)
+        from .sync_repo import sync_repo_path
+        result = _sync_result(realm, "publish", "dry_run", artifacts, repo=sync_repo_path(realm), git=git, changed=False)
         result.update(_publish_accounting(resolved))
         return result
 
@@ -169,6 +173,9 @@ def _publish_realm_sync(
     warnings = _notify_publish(realm, repo=repo, artifacts=artifacts, credential=credential) if changed else []
     git_after = _git_state(repo)
     result = _sync_result(realm, "publish", "published", artifacts, repo=repo, git=git_after, changed=changed)
+    pushed = _has_remote(repo) and (changed or git["ahead"] > git_after["ahead"])
+    result["publication"] = "pushed" if pushed else ("committed_local" if changed else "unchanged")
+    result["commit_sha"] = sync_git(repo).resolve("HEAD") if changed or pushed else None
     result.update(
         _publish_accounting(
             resolved,
@@ -183,7 +190,8 @@ def _publish_realm_sync(
     result["residual_drift"] = _residual_drift(realm, resolved, receipts)
     if warnings:
         result["warnings"] = warnings
-    _write_sync_sidecar(realm, repo=repo, git=git_after, artifacts=artifacts, agent_state=resolved.agent_state)
+    _write_sync_sidecar(realm, repo=repo, git=git_after, artifacts=artifacts, agent_state=resolved.agent_state,
+                        workspace_statuses=result["workspace_statuses"])
     _append_realm_sync_event(
         "realm.sync.published",
         realm,

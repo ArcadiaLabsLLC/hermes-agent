@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 
 
 def _call(method: str, params: dict | None = None) -> dict:
-    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": method, "method": method, "params": params or {}})
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": method, "method": method, "params": reviewed(method, params or {})})
 
 
 def _result(method: str, params: dict | None = None) -> dict:
@@ -295,6 +296,4 @@ def test_an_unknown_detail_id_is_not_found(method, params):
 def test_a_list_or_detail_call_refuses_a_bad_param(method, params):
     reply = _call(method, params)
     assert reply["error"]["code"] == -32602
-    assert reply["error"]["data"]["reason"] == "invalid_params"
-
-
+    assert reply["error"]["data"]["reason"] == ("invalid_request" if method == "runtime.realm.get" else "invalid_params")

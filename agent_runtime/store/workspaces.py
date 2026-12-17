@@ -28,6 +28,8 @@ from .base import (
     read_pointer,
 )
 
+from agent_runtime.store.locks import realm_write_lock
+
 __layer__ = "stores"
 
 
@@ -87,6 +89,7 @@ class WorkspaceStore:
             items = [item for item in items if not item.archived]
         return sorted(items, key=lambda item: (item.name.lower(), item.id))
 
+    @realm_write_lock()
     def save(self, item: Workspace, *, emit_event: bool = True) -> Workspace:
         with _file_lock(paths.store_root() / "workspace_write_locks" / f"{paths.safe_path_token(item.id)}.lock", timeout_seconds=2.0):
             return self._save_unlocked(item, emit_event=emit_event)
@@ -146,6 +149,7 @@ class WorkspaceStore:
         value = raw.get("intent_issued_at")
         return value if isinstance(value, str) and value.strip() else None
 
+    @realm_write_lock()
     def add_agent(self, workspace_id: str, persona_id: str) -> Workspace:
         item = self.get(workspace_id)
         persona = safe_id(persona_id)
@@ -160,6 +164,7 @@ class WorkspaceStore:
         )
         return item
 
+    @realm_write_lock()
     def remove_agent(self, workspace_id: str, persona_id: str) -> Workspace:
         item = self.get(workspace_id)
         persona = safe_id(persona_id)
@@ -173,6 +178,7 @@ class WorkspaceStore:
         )
         return item
 
+    @realm_write_lock()
     def rename(self, workspace_id: str, name: str) -> Workspace:
         item = self.get(workspace_id)
         item.name = _safe_display_name(name)
@@ -186,6 +192,7 @@ class WorkspaceStore:
         )
         return item
 
+    @realm_write_lock()
     def archive(self, workspace_id: str) -> Workspace:
         item = self.get(workspace_id)
         item.archived = True
@@ -198,6 +205,7 @@ class WorkspaceStore:
         )
         return item
 
+    @realm_write_lock()
     def unarchive(self, workspace_id: str) -> Workspace:
         """Bring an archived workspace back (archive's reverse). An unarchived one is returned as it
         stands: no write, no event."""

@@ -84,13 +84,11 @@ def test_history_lists_local_and_upstream_versions_with_their_items(isolate_agen
     assert realm_sync_history(realm.id, limit=1)["history"][0]["sha"] == third
 
 
-def test_the_verb_answers_json_and_an_unsynced_realm_has_an_empty_history(isolate_agent_runtime_root, tmp_path):
+def test_the_verb_answers_json_and_an_unsynced_realm_refuses_without_cloning(isolate_agent_runtime_root, tmp_path):
     realm = RealmStore().create(name="Never Synced")
     realm.sync_manifest_ref = str(tmp_path / "absent-repo")
     realm = RealmStore().save(realm)
     proc = run_harness_in_process("realm", "sync", "history", realm.id, "--limit", "5", "--json")
-    assert proc.returncode == 0, proc.stderr
-    body = json.loads(proc.stdout)
-    body = body.get("data", body)
-    assert body["history"] == [] and body["limit"] == 5
+    assert proc.returncode != 0
+    assert "realm_not_cloned" in proc.stdout
     assert not (tmp_path / "absent-repo").exists()  # a read never creates the clone

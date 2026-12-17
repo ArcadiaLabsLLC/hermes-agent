@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.realms import realm_verbs
+import agent_runtime.realms as realm_verbs
 from agent_runtime.serve import RpcContext, is_deferred
 
 
@@ -32,12 +32,12 @@ def test_a_realm_status_never_holds_the_reader_loop(monkeypatch):
     entered = threading.Event()
     release = threading.Event()
 
-    def _slow_status(realm_id, *, credential=None):
+    def _slow_status(name, p, **kwargs):
         entered.set()
         assert release.wait(5), "the verb was never released"
-        return {"id": realm_id, "state": "clean"}
+        return {"id": p["realm_id"], "state": "clean"}
 
-    monkeypatch.setattr(realm_verbs, "realm_sync_status", _slow_status)
+    monkeypatch.setattr(realm_verbs, "realm_request", _slow_status)
     handed: list = []
     pool = []
 
@@ -66,8 +66,8 @@ def test_a_realm_status_never_holds_the_reader_loop(monkeypatch):
 
 
 def test_without_a_worker_lane_the_verb_still_answers_inline(monkeypatch):
-    monkeypatch.setattr(realm_verbs, "realm_sync_status",
-                        lambda realm_id, *, credential=None: {"id": realm_id})
+    monkeypatch.setattr(realm_verbs, "realm_request",
+                        lambda name, p, **kwargs: {"id": p["realm_id"]})
     frame = serve_rpc.handle_request(_status_request("inline"))
     assert frame["result"] == {"id": "realm_x"}
 
@@ -78,16 +78,16 @@ def test_two_deferred_realm_verbs_never_run_at_once(monkeypatch):
     live = {"now": 0, "peak": 0}
     lock = threading.Lock()
 
-    def _status(realm_id, *, credential=None):
+    def _status(name, p, **kwargs):
         with lock:
             live["now"] += 1
             live["peak"] = max(live["peak"], live["now"])
         threading.Event().wait(0.05)
         with lock:
             live["now"] -= 1
-        return {"id": realm_id}
+        return {"id": p["realm_id"]}
 
-    monkeypatch.setattr(realm_verbs, "realm_sync_status", _status)
+    monkeypatch.setattr(realm_verbs, "realm_request", _status)
     workers = []
 
     def _spawn_reply(build):

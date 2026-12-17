@@ -30,6 +30,8 @@ from .ledgers import (
     _normalize_agent_selection,
 )
 
+from agent_runtime.store.locks import realm_write_lock
+
 __layer__ = "stores"
 
 
@@ -84,6 +86,7 @@ class RealmStore:
             items = [item for item in items if not item.archived]
         return sorted(items, key=lambda item: (item.name.lower(), item.id))
 
+    @realm_write_lock()
     def save(self, item: Realm, *, emit_event: bool = True) -> Realm:
         """``emit_event=False`` is for callers that append their own, more
         specific event in the same mutation (bind_server, realm adopt)."""
@@ -98,6 +101,7 @@ class RealmStore:
             )
         return self.get(item.id)
 
+    @realm_write_lock()
     def archive(self, realm_id: str) -> Realm:
         """Recoverably remove a Realm from live selectors and projections."""
 
@@ -114,6 +118,7 @@ class RealmStore:
         )
         return item
 
+    @realm_write_lock()
     def unarchive(self, realm_id: str) -> Realm:
         """Bring an archived realm back (archive's reverse). A live one is returned as it stands:
         no write, no event."""
@@ -130,6 +135,7 @@ class RealmStore:
         )
         return item
 
+    @realm_write_lock()
     def bind_server(self, realm_id: str, server_id: str) -> Realm:
         item = self.get(realm_id)
         item.server_id = safe_id(server_id)
@@ -142,6 +148,7 @@ class RealmStore:
         )
         return item
 
+    @realm_write_lock()
     def set_agent_selection(
         self, realm_id: str, *, mode: str, selection: list[str], dry_run: bool = False
     ) -> Realm:

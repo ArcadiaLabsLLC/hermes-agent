@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import reference_record, shipped_agent
@@ -190,7 +191,8 @@ def _status_changes(realm_id: str) -> tuple[bool, list[str]]:
     from agent_runtime.serve import serve_rpc
 
     reply = serve_rpc.handle_request(
-        {"jsonrpc": "2.0", "id": "t", "method": "runtime.realm.sync.status", "params": {"realm_id": realm_id}})
+        {"jsonrpc": "2.0", "id": "t", "method": "runtime.realm.sync.status",
+         "params": reviewed("runtime.realm.sync.status", {"realm_id": realm_id})})
     assert "error" not in reply, reply
     return reply["result"]["unpublished_changes"], reply["result"]["publish_changes"]
 

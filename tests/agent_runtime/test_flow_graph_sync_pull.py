@@ -204,3 +204,17 @@ def test_the_pull_never_rewrites_steering(monkeypatch, tmp_path):
     subtree = _publish(tmp_path, _body(extra_node="personainst_other_agent_2"))
 
     assert apply_flow_graph_pull("realm_a", subtree, live_instance_ids={OWNER}).adopted == [GRAPH_ID]
+
+
+def test_failed_instance_scan_is_not_an_empty_inventory(tmp_path, monkeypatch):
+    from agent_runtime.agents import PersonaInstanceStore
+
+    def unavailable(self):
+        raise OSError("unable to enumerate")
+
+    monkeypatch.setattr(PersonaInstanceStore, "scan_all", unavailable)
+    subtree = _publish(tmp_path, _body(extra_node="personainst_ghost_agent_1"))
+    summary = apply_flow_graph_pull("realm_a", subtree)
+    assert summary.adopted == [GRAPH_ID]
+    assert summary.unbound_node_agents == []
+    assert summary.as_dict()["binding_scan"] == {"complete": False, "reason": "instance_scan_unavailable"}

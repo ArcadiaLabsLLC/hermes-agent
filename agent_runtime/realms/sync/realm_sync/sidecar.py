@@ -29,7 +29,10 @@ from agent_runtime.realms.sync.realm_sync.artifacts import (
     skill_folder_artifacts,
     tombstoned_workspace_ids,
 )
-from agent_runtime.realms.sync.realm_sync.workspace_changes import workspace_file_published
+from agent_runtime.realms.sync.realm_sync.workspace_changes import (
+    WORKSPACE_ADDED, WORKSPACE_CHANGED, realm_published_in_clone, workspace_publish_changes,
+)
+from agent_runtime.realms.sync.realm_sync.adoption import store_adopted
 
 logger = logging.getLogger(__name__)
 
@@ -176,6 +179,8 @@ def _write_sync_sidecar(
     artifacts: list[RealmSyncArtifact],
     profile_artifacts_held: list[str] | None = None,
     agent_state: dict[str, Any] | None = None,
+    workspace_statuses: list[dict] | None = None,
+    sync_state: str | None = None,
 ) -> str:
     """Write the realm's sync sidecar; answers the ``checked_at`` it stamped.
 
@@ -189,7 +194,7 @@ def _write_sync_sidecar(
     payload = {
         "schema_version": 2,
         "realm_id": realm.id,
-        "state": _sync_state(git),
+        "state": sync_state or _sync_state(git),
         "ahead": git["ahead"],
         "behind": git["behind"],
         "skills_published": _distinct_skill_package_count(skill_folder_artifacts(_realm_subtree(repo, realm.id))),
@@ -201,7 +206,7 @@ def _write_sync_sidecar(
         "last_publish": _timestamp_file(repo, "last_publish.txt"),
         "artifacts": len(artifacts),
         "checked_at": checked_at,
-        "workspace_statuses": _workspace_sync_statuses(realm, repo),
+        "workspace_statuses": workspace_statuses if workspace_statuses is not None else _workspace_sync_statuses(realm, repo),
         "skipped_workspaces": _skipped_workspaces(realm),
         "profile_artifacts_held": list(profile_artifacts_held or []),
     }
@@ -261,26 +266,27 @@ def _skipped_workspaces(realm: Realm) -> list[dict[str, str]]:
     ]
 
 
-def _workspace_sync_statuses(realm: Realm, repo: Path) -> list[dict[str, str]]:
-    """Return honest per-workspace publication truth for this realm.
-
-    Local realms are device-owned. A server-bound workspace is published only
-    when its current store file byte-matches the file in the checked-out realm
-    subtree; a missing or changed remote artifact is unpublished. Transient
-    syncing is deliberately a launcher phase, never persisted here. A
-    workspace the realm's delete ledger holds is ``tombstoned``: no publish ships it.
-    """
+def _workspace_sync_statuses(realm: Realm, repo: Path, *, changes=None, adopted=None) -> list[dict[str, str]]:
+    """Only a pending add or edit to an adopted team copy earns a workspace badge."""
+    rows = []
     tombstoned = set(realm.deleted_workspace_ids or [])
-    rows: list[dict[str, str]] = []
+    published = realm_published_in_clone(repo, realm.id)
+    if changes is None:
+        changes = workspace_publish_changes(realm, repo)
+    if adopted is None:
+        adopted = store_adopted(repo, realm.id)
+    waiting = {row["workspace_id"] for row in changes if row["change"] in (WORKSPACE_ADDED, WORKSPACE_CHANGED)}
     for workspace_id in realm_workspace_ids(realm):
         if workspace_id in tombstoned:
-            # The realm's delete ledger holds it: no publish will ship it, so it is
-            # never "unpublished" (RT-REALM-PUBLISH-NAMES-A-TOMBSTONED-WORKSPACE).
             state = WORKSPACE_TOMBSTONED
         elif not realm.server_id:
             state = "local"
+        elif not adopted:
+            state = "behind"
+        elif not published:
+            state = "never_published"
         else:
-            state = "published" if workspace_file_published(repo, realm.id, workspace_id) else "unpublished"
+            state = "unpublished" if workspace_id in waiting else "published"
         rows.append({"workspace_id": workspace_id, "state": state})
     return rows
 

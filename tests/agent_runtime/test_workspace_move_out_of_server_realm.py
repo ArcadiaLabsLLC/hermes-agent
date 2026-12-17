@@ -67,7 +67,9 @@ class _Team:
         clone = self.tmp / member / f"clone-{server_id}"
         if not clone.exists():
             clone.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["git", "clone", "-q", str(self.remote(server_id)), str(clone)], check=True, capture_output=True)
+            # Real realm clones use core.longpaths for the nested board and skill files on Windows.
+            subprocess.run(["git", "-c", "core.longpaths=true", "clone", "-q", str(self.remote(server_id)), str(clone)],
+                           check=True)
         return clone
 
     def found(self, member: str, name: str, server_id: str):

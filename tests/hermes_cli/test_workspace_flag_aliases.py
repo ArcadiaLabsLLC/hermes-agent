@@ -168,6 +168,11 @@ def _required_extras(path: str) -> list[str]:
     """
 
     return {
+        "harness realm sync held": ["realm_demo"],
+        "harness realm sync resolve": [
+            "realm_demo", "--family", "record", "--key", "record::workspace:ws_alias_probe",
+            "--take", "local", "--expected-hold-revision", "review",
+        ],
         "harness office actor-upsert": ["--actor-json", "{}"],
         "harness office actor-remove": ["--actor", "personainst_qa"],
         "harness office actor-restore": ["--actor", "personainst_qa"],

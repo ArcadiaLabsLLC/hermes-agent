@@ -22,6 +22,7 @@ import subprocess
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.agents import perform_agent_create
 from agent_runtime.agents import perform_agent_retire
@@ -49,7 +50,8 @@ def _git(repo, *args) -> str:
 def _unpublished(realm_id: str) -> tuple[bool, list[tuple]]:
     """``(unpublished_changes, [(family, item, kind)])`` as the realm card reads them."""
     reply = serve_rpc.handle_request(
-        {"jsonrpc": "2.0", "id": "st", "method": "runtime.realm.sync.status", "params": {"realm_id": realm_id}})
+        {"jsonrpc": "2.0", "id": "st", "method": "runtime.realm.sync.status",
+         "params": reviewed("runtime.realm.sync.status", {"realm_id": realm_id})})
     status = reply["result"]
     return status["unpublished_changes"], [
         (str(item["family"]), item["item_key"], item["kind"]) for item in status["store_drift"]["items"]]

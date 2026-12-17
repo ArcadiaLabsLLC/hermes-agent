@@ -222,7 +222,7 @@ def _cmd_realm_sync_history(args) -> int:
     from agent_runtime.realms import realm_sync_history
 
     try:
-        data = realm_sync_history(args.realm_id, limit=getattr(args, "limit", 50))
+        data = realm_sync_history(args.realm_id, limit=getattr(args, "limit", 50), cursor=args.cursor)
     except NotFound as exc:
         return emit_harness_error(exc, args=args, code="not_found")
     except RealmSyncError as exc:
@@ -262,19 +262,13 @@ _realm_sync_subtree = realm_verbs.realm_sync_subtree
 
 
 def _cmd_realm_sync_held(args) -> int:
-    """Every profile FILE this realm is holding because BOTH sides changed, resolved by
-    ``realm sync resolve --key … --take local|remote``. A realm skill is never held: it lives in
-    the realm's skills folder and git merges it (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES).
-    """
+    from agent_runtime.realms import local_review
 
-    from agent_runtime.realms import apply_profile_artifact_pull
-
-    summary = apply_profile_artifact_pull(args.realm_id, _realm_sync_subtree(args.realm_id), dry_run=True)
-    rows = [
-        {"id": key, "kind": "profile_artifact_hold", "realm_id": args.realm_id, "take_hint": "--take local|remote"}
-        for key in sorted(set(summary.held))
-    ]
-    _print_stage42(_list_envelope("profile_artifact_hold", rows), args=args, default_output="json")
+    try:
+        result = local_review("held", args.realm_id, workspace_id=args.workspace_id)
+    except RealmSyncError as exc:
+        return emit_harness_error(exc, args=args)
+    _print_stage42(result, args=args, default_output="json")
     return 0
 
 
@@ -291,12 +285,13 @@ def _cmd_realm_sync_resolve(args) -> int:
     if not _require_yes(args):
         return 8
     try:
-        envelope = realm_verbs.realm_sync_resolve(
-            args.realm_id, key=args.key, take=args.take, dry_run=bool(getattr(args, "dry_run", False))
-        )
-    except (ProfileArtifactResolveError, RecordHoldResolveError) as exc:
+        from agent_runtime.realms import local_review
+        envelope = local_review("sync.resolve", args.realm_id, workspace_id=args.workspace_id, family=args.family,
+                                key=args.key, take=args.take, dry_run=args.dry_run, yes=args.yes,
+                                expected_hold_revision=args.expected_hold_revision)
+    except (RealmSyncError, ProfileArtifactResolveError, RecordHoldResolveError) as exc:
         return emit_harness_error(exc, args=args, code=exc.code)
-    _print_stage42(envelope, args=args, default_output="json")
+    _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
     return 0
 
 
@@ -375,28 +370,31 @@ def _cmd_realm_sync_revert(args) -> int:
 _realm_agent_selection_envelope = realm_verbs.realm_agent_selection_envelope
 
 
-def _split_selection(text: str | None) -> list[str] | None:
-    """``--agents a,b``: None when the flag was not given."""
-    return None if text is None else [item.strip() for item in str(text).split(",") if item.strip()]
-
-
 def _cmd_realm_agents_show(args) -> int:
-    # RealmStore lookup occurs inside the state resolver, so a missing id keeps
-    # the same typed command error behavior as every other Realm read verb.
-    _print_stage42(realm_verbs.realm_agents_show(args.realm_id), args=args, default_output="json")
+    from agent_runtime.realms import local_review
+
+    try:
+        result = local_review("agents.show", args.realm_id, credential=_realm_sync_credential(args))
+    except RealmSyncError as exc:
+        return emit_harness_error(exc, args=args)
+    _print_stage42(attach_root_observability(result), args=args, default_output="json")
     return 0
 
 
 def _cmd_realm_agents_set(args) -> int:
+    import json
+    from agent_runtime.realms import local_review
+
     try:
-        envelope = realm_verbs.realm_agents_set(
-            args.realm_id,
-            publish_workspace=bool(args.publish_workspace),
-            agents=_split_selection(args.agents),
-            publish_none=bool(args.publish_none),
-            dry_run=bool(getattr(args, "dry_run", False)),
-        )
-    except realm_verbs.RealmSelectionInvalid as exc:
+        options = {key: True for key, flag in (("none", args.publish_none), ("workspace", args.publish_workspace)) if flag}
+        if args.agents is not None:
+            options["agents"] = json.loads(args.agents)
+        envelope = local_review("agents.set", args.realm_id, credential=_realm_sync_credential(args),
+                                expected_selection_revision=args.expected_selection_revision,
+                                dry_run=args.dry_run, **options)
+    except RealmSyncError as exc:
+        return emit_harness_error(exc, args=args, code=exc.code)
+    except ValueError as exc:
         return emit_harness_error(exc, args=args, code="invalid_request")
-    _print_stage42(envelope, args=args, default_output="json")
+    _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
     return 0

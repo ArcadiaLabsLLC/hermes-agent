@@ -16,6 +16,7 @@ import subprocess
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import paths
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
@@ -34,7 +35,7 @@ def team(tmp_path, monkeypatch):
 
 
 def _call(method: str, params: dict) -> dict:
-    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "t", "method": method, "params": params})
+    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "t", "method": method, "params": reviewed(method, params)})
     assert "error" not in reply, reply
     return reply["result"]
 

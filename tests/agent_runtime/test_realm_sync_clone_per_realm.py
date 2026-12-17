@@ -238,7 +238,8 @@ def test_no_read_or_pull_of_a_moved_realm_shares_the_members_unpublished_work(
         else:
             answer = pull_realm_sync(realm.id, membership=ALLOW, credential=credential, dry_run=verb == "dry_run_pull")
 
-    assert _git(clone, "config", "--get", "remote.origin.url") == new_bare.as_uri()  # the clone followed
+    expected = tmp_path / "old.git" if verb == "dry_run_pull" else new_bare
+    assert _git(clone, "config", "--get", "remote.origin.url") == expected.as_uri()
     assert not [args for args in issued if "push" in args]  # the follow re-points and fetches, nothing more
     assert _empty(new_bare)  # ...and shared nothing
     assert _git(clone, "rev-parse", "HEAD") == unpublished

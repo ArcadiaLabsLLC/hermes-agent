@@ -10,7 +10,10 @@ realm's clone; the realm's next publish commits it (row
 
 from __future__ import annotations
 
+import logging
 import shutil
+import tempfile
+from contextlib import contextmanager
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -109,9 +112,7 @@ def _repoint_workspaces(old: SkillPointer, new: SkillPointer) -> int:
     return changed
 
 
-def share_skill_into_realm(
-    pointer: SkillPointer, realm_id: str, *, repoint_agents: Callable[[SkillPointer, SkillPointer], int],
-) -> SkillShared:
+def skill_share_plan(pointer: SkillPointer, realm_id: str):
     """Move the local skill ``pointer`` names into the realm's skills folder and repoint every pointer to it.
 
     Refused, nothing moved: a pointer that is not local (``invalid_request``), an unknown realm
@@ -138,14 +139,54 @@ def share_skill_into_realm(
     if destination.exists() or resolve_skill_pointer(new).status != "missing":
         raise SkillGrantRefused(SkillGrantReason.SKILL_NAME_TAKEN,
                                 f"realm {realm.id!r} already holds a skill named {pointer.skill!r}")
-    folder.mkdir(parents=True, exist_ok=True)
-    # A rename on one filesystem; across devices shutil copies the tree, then removes the source.
-    shutil.move(str(source), str(destination))
-    workspaces = _repoint_workspaces(pointer, new)
-    # MUTATION: skip this call and test_sharing_a_local_skill_moves_it_and_every_agent_pointing_at_it_follows
-    # reddens.
-    agents = repoint_agents(pointer, new)
+    return source, destination, new
+
+
+@contextmanager
+def _staged_package(source, destination, verify):
+    """The old package stays in place until its replacement and every repoint are verified."""
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    directory = Path(tempfile.mkdtemp(dir=destination.parent, prefix=".sharing-"))
+    retired = source.with_name(directory.name)
+    cleanup = [directory]
+    try:
+        staged = directory / "package"
+        shutil.copytree(source, staged, symlinks=True)
+        verify(staged)
+        verify(source)
+        if destination.exists() or destination.is_symlink():
+            raise FileExistsError
+        staged.rename(destination)
+        try:
+            yield
+            verify(destination)
+            verify(source)
+            source.rename(retired)
+            cleanup.append(retired)
+        except Exception:
+            verify(destination)
+            destination.rename(staged)
+            raise
+    finally:
+        # Once the source is retired, pointer rollback would orphan the live package.
+        for scratch in cleanup:
+            try:
+                shutil.rmtree(scratch)
+            except OSError:
+                logging.getLogger(__name__).warning("Skill share cleanup pending for %s", scratch.name)
+
+
+def share_skill_into_realm(pointer: SkillPointer, realm_id: str, *, repoint_agents: Callable, verify: Callable,
+                           expected_counts: tuple[int, int]) -> SkillShared:
+    source, destination, new = skill_share_plan(pointer, realm_id)
+    with _staged_package(source, destination, verify):
+        workspaces = _repoint_workspaces(pointer, new)
+        # MUTATION: skip this call and test_sharing_a_local_skill_moves_it_and_every_agent_pointing_at_it_follows
+        # reddens.
+        agents = repoint_agents(pointer, new)
+        if (agents, workspaces) != expected_counts:
+            raise ValueError("The reviewed references changed")
     return SkillShared(pointer, new, agents, workspaces)
 
 
-__all__ = ["SkillShared", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm"]
+__all__ = ["SkillShared", "realm_folder_skills", "repointed_skill_list", "share_skill_into_realm", "skill_share_plan"]

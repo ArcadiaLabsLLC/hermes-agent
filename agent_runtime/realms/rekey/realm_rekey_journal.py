@@ -24,6 +24,8 @@ __all__ = [
     "RekeyOwner",
     "RekeyState",
     "bind_rekey_owner",
+    "adoption_stamp",
+    "confirm_adoption",
     "clear_rekey_owner",
     "read_rekey_journal",
     "rekey_journal_path",
@@ -94,12 +96,43 @@ def clear_rekey_owner(source: str) -> None:
     _binding_path(source).unlink(missing_ok=True)
 
 
-def bind_rekey_owner(realm: Realm, owner: RekeyOwner) -> None:
+def bind_rekey_owner(realm: Realm, owner: RekeyOwner | None, *, granted_at: datetime | None = None) -> None:
     """Only on fresh adoption. This private record never travels with the shared realm."""
     path = _binding_path(realm.id)
     path.parent.mkdir(parents=True, exist_ok=True)
+    import uuid
     atomic_json_write(path, {"realm_id": realm.id, "server_id": realm.server_id,
-                             "owner": asdict(owner)})
+                             "generation": uuid.uuid4().hex, "bound_at": (granted_at or realm.created_at).isoformat(),
+                             "owner": asdict(owner) if owner is not None else None})
+
+
+def confirm_adoption(realm: Realm, owner: RekeyOwner | None, granted_at: datetime) -> None:
+    """Stamp a pre-generation grant only on a verified refresh by its recorded owner.
+
+    No status read, notice or sync operation can mint a generation. Never use a team
+    timestamp for this transition or advance an existing adoption on a repeat grant.
+    """
+    if owner is None or not realm.server_id:
+        return
+    path = _binding_path(realm.id)
+    if not path.exists():
+        return
+    if read_json(path) == {"realm_id": realm.id, "server_id": realm.server_id, "owner": asdict(owner)}:
+        bind_rekey_owner(realm, owner, granted_at=granted_at)
+
+
+def adoption_stamp(realm: Realm):
+    """A team record's timestamp is replicated. The grant's incarnation is local."""
+    if not realm.server_id:
+        return None, realm.created_at
+    path = _binding_path(realm.id)
+    if not path.exists():
+        # Directly created server realms have no broker adoption.
+        return None, realm.created_at
+    record = read_json(path)
+    if record["realm_id"] != realm.id or record["server_id"] != realm.server_id:
+        raise ValueError("Inconsistent realm binding")
+    return record["generation"], datetime.fromisoformat(record["bound_at"])
 
 
 def rekey_owner(realm: Realm) -> dict[str, str] | None:

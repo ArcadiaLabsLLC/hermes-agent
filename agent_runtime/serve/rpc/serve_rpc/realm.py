@@ -1,31 +1,4 @@
-"""``runtime.realm.*`` — the eight realm verbs the launcher runs, on the method lane (plus ``revoked`` and ``publishing.push``, lane-only).
-
-Each handler validates its params, calls :mod:`agent_runtime.realms.membership.realm_verbs` (the
-one implementation the argv verbs also call) and returns the argv verb's
-``--json`` envelope verbatim. Argv census rows 1-10: every one of them was a
-COLD process per call, the 4-minute status poll included.
-
-**Params shared by the family.** ``realm_id`` (required, except ``adopt``);
-``dry_run`` (bool); ``credential`` (status / pull / publish / adopt): the
-launcher-brokered credential OBJECT, schema v1 — the bytes the argv lane reads
-from ``--credential-file``, inline, because a path names a file on the caller's
-disk and not on the install the method is aimed at. It is parsed by
-``RealmSyncCredential.parse``, never echoed, and an invalid one is the argv
-lane's own ``sync_auth_failed``. ``yes`` (publish / resolve / revert): argv's
-``--yes``; without it, and without ``dry_run``, the refusal is
-``confirmation_required`` and nothing runs.
-
-**Refusals.** ``data.reason`` is the argv envelope's ``error.code`` —
-``RealmSyncError.code``, ``not_found``, ``invalid_request`` or
-``confirmation_required`` — with the error's ``safe_details`` and
-``retryable`` beside it. The JSON-RPC code is :data:`REASON_CODES`'s, and an
-unlisted reason is ``ERR_HANDLER_FAILED``.
-
-**Tier: ``console`` for all eight**, reads included: ``status`` reaches the
-backend under a credential, and every ``show`` hands back the realm's publish
-roster. None is on ``LOCAL_CONSOLE_METHODS`` — unlike ``runtime.realm.use``, no
-verb here moves the machine owner's session pointer.
-"""
+"""Console Realms routes. Authorization belongs to the dispatcher, reviewed state to the Realms facade."""
 
 from __future__ import annotations
 
@@ -55,6 +28,12 @@ __all__ = ["REALM_LANE_ONLY_METHODS", "REALM_METHODS", "REASON_CODES", "operator
 
 #: ``data.reason`` -> JSON-RPC code.
 REASON_CODES: dict[str, int] = {
+    **dict.fromkeys(("invalid_cursor", "invalid_limit"), ERR_INVALID_PARAMS),
+    **dict.fromkeys(("skill_not_found", "realm_not_found", "workspace_not_found", "version_has_no_realm_subtree"),
+                    ERR_NOT_FOUND),
+    **dict.fromkeys(("installation_changed", "stale_revision", "row_changed", "stale_profile_revision",
+                     "target_mismatch", "publish_right_required", "realm_not_cloned", "history_limit_reached",
+                     "skill_stays_local", "skill_name_taken"), ERR_CONFLICT),
     "invalid_request": ERR_INVALID_PARAMS,
     "confirmation_required": ERR_INVALID_PARAMS,
     "not_found": ERR_NOT_FOUND,
@@ -97,7 +76,8 @@ def _refusal(rid: Any, reason: str, message: str, details: dict | None = None, r
 
 def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     """Run one verb and render its typed refusal; anything untyped propagates."""
-    from agent_runtime.vocabulary import NotFound
+    from agent_runtime.skills import SkillGrantRefused
+    from agent_runtime.vocabulary import HarnessLockUnavailable, NotFound
     from agent_runtime.realms import ProfileArtifactResolveError
     from agent_runtime.realms import RealmSyncError
     from agent_runtime.realms import RealmSelectionInvalid
@@ -105,6 +85,10 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
 
     try:
         return ok(rid, call())
+    except HarnessLockUnavailable:
+        return _refusal(rid, "realm_busy", "Another writer holds this installation.", retryable=True)
+    except SkillGrantRefused as exc:
+        return _refusal(rid, exc.reason.value, exc.message, {"detail": exc.detail} if exc.detail else {})
     except _Refused as exc:
         return _refusal(rid, exc.reason, str(exc))
     except RealmSyncError as exc:
@@ -156,89 +140,14 @@ def _realm(params: dict) -> str:
 # ── the ten verbs ────────────────────────────────────────────────────────────
 
 
-def _status(p: dict) -> dict:
-    """Params: ``realm_id``, ``credential``."""
-    from agent_runtime.realms import realm_sync_status
+def _request(name, p, *, context=None):
+    from agent_runtime.realms import realm_request
 
-    return realm_sync_status(_realm(p), credential=_credential(p))
-
-
-def _pull(p: dict) -> dict:
-    """Params: ``realm_id``, ``credential``, ``dry_run``."""
-    from agent_runtime.realms import realm_sync_pull
-
-    return realm_sync_pull(_realm(p), credential=_credential(p), dry_run=_param_flag(p, "dry_run"))
-
-
-def _sync_publish(p: dict) -> dict:
-    """Params: ``realm_id``, ``credential``, ``dry_run``, ``yes``."""
-    from agent_runtime.realms import realm_sync_publish
-
-    realm_id = _realm(p)
-    _confirmed(p)
-    return realm_sync_publish(realm_id, credential=_credential(p), dry_run=_param_flag(p, "dry_run"))
-
-
-def _revert(p: dict) -> dict:
-    """Params: ``realm_id``, ``items`` (FAMILY:CONTAINER:KEY strings), ``all``, ``to`` (a published sha), ``dry_run``, ``yes``."""
-    from agent_runtime.realms import realm_sync_revert
-
-    realm_id, items, to = _realm(p), _param_strings(p, "items"), _param_text(p, "to")
-    _confirmed(p)
-    return realm_sync_revert(realm_id, items=items, revert_all=_param_flag(p, "all"), to=to, dry_run=_param_flag(p, "dry_run"))
-
-
-def _sync_resolve(p: dict) -> dict:
-    """Params: ``realm_id``, ``key``, ``take`` (local|remote), ``dry_run``, ``yes``."""
-    from agent_runtime.realms import realm_sync_resolve
-    from agent_runtime.vocabulary import SyncTake
-
-    realm_id, key = _realm(p), _param_text(p, "key", required=True)
-    try:
-        take = SyncTake(_param_text(p, "take", required=True))
-    except ValueError:
-        raise _Refused("invalid_request", "take must be 'local' or 'remote'") from None
-    _confirmed(p)
-    return realm_sync_resolve(realm_id, key=key, take=take.value, dry_run=_param_flag(p, "dry_run"))
-
-
-def _agents_show(p: dict) -> dict:
-    """Params: ``realm_id``."""
-    from agent_runtime.realms import realm_agents_show
-
-    return realm_agents_show(_realm(p))
-
-
-def _agents_set(p: dict) -> dict:
-    """Params: ``realm_id``; exactly one of ``workspace`` / ``agents`` (list) / ``none``; ``dry_run``."""
-    from agent_runtime.realms import realm_agents_set
-
-    return realm_agents_set(_realm(p), publish_workspace=_param_flag(p, "workspace"), agents=_param_strings(p, "agents"),
-                            publish_none=_param_flag(p, "none"), dry_run=_param_flag(p, "dry_run"))
-
-
-def _adopt(p: dict, *, context: RpcContext | None = None) -> dict:
-    """Params: ``credential`` (required by the verb), ``server_id``, ``dry_run``, ``sort``."""
-    from agent_runtime.realms import realm_adopt
-
-    return realm_adopt(_credential(p), server_id=_param_text(p, "server_id"), dry_run=_param_flag(p, "dry_run"),
-                       sort=_param_text(p, "sort"), owner=_rekey_reader(context))
-
-
-def _revoked(p: dict, *, context: RpcContext | None = None) -> dict:
-    """Params: ``realm_id``, ``reason`` — a ``RealmRevokedReason`` (the
-    ``realm.revoked`` event's) or a credential-mint refusal ``error.code``
-    (``realms.git_host_unbound`` / ``realms.git_host_binding_lost``) —
-    ``server_name`` (optional): the caller's display name for the server, kept
-    on the realm's ``shared_from`` record when the realm becomes local — and
-    ``occurred_at`` (optional, ISO 8601): when the backend event happened, so a
-    replayed notice older than this install's binding of the realm is not
-    taken for a new leave (RT-REVOKED-REPLAYED-AFTER-A-REJOIN-TURNS-THE-FRESH-REALM-LOCAL)."""
-    from agent_runtime.realms import realm_mark_revoked
-
-    realm_id, reason = _realm(p), _param_text(p, "reason", required=True)
-    return realm_mark_revoked(realm_id, reason=reason, server_name=_param_text(p, "server_name"),
-                              occurred_at=_occurred_at(p), reader=_rekey_reader(context))
+    if name != "adopt":
+        _realm(p)
+    owner = _rekey_reader(context) if name in {"adopt", "revoked"} else None
+    stamp = _occurred_at(p) if name == "revoked" else None
+    return realm_request(name, p, caller=(context or RpcContext()).caller, owner=owner, occurred_at=stamp)
 
 
 def _publishing_push(p: dict) -> dict:
@@ -258,7 +167,7 @@ def _publishing_push(p: dict) -> dict:
 
 def _occurred_at(p: dict):
     """``occurred_at`` as an aware datetime (a naive one is read as UTC), or None when absent."""
-    from datetime import UTC, datetime
+    from datetime import datetime
 
     text = _param_text(p, "occurred_at")
     if text is None:
@@ -267,27 +176,30 @@ def _occurred_at(p: dict):
         stamp = datetime.fromisoformat(text)
     except ValueError:
         raise _Refused("invalid_request", "occurred_at must be an ISO 8601 time") from None
-    return stamp if stamp.tzinfo is not None else stamp.replace(tzinfo=UTC)
+    if stamp.tzinfo is None:
+        raise _Refused("invalid_request", "Event time needs a timezone.")
+    return stamp
 
 
 #: method name -> verb body. One table, so a test can iterate it and a verb is
 #: registered by adding a row. The params each honours are on its body above.
 REALM_METHODS: dict[str, Callable[[dict], dict]] = {
-    "runtime.realm.sync.status": _status,
-    "runtime.realm.sync.pull": _pull,
-    "runtime.realm.sync.publish": _sync_publish,
-    "runtime.realm.sync.revert": _revert,
-    "runtime.realm.sync.resolve": _sync_resolve,
-    "runtime.realm.agents.show": _agents_show,
-    "runtime.realm.agents.set": _agents_set,
-    "runtime.realm.adopt": _adopt,
+    "runtime.realm.sync.history": partial(_request, "sync.history"),
+    "runtime.realm.sync.status": partial(_request, "sync.status"),
+    "runtime.realm.sync.pull": partial(_request, "sync.pull"),
+    "runtime.realm.sync.publish": partial(_request, "sync.publish"),
+    "runtime.realm.sync.revert": partial(_request, "sync.revert"),
+    "runtime.realm.sync.resolve": partial(_request, "sync.resolve"),
+    "runtime.realm.agents.show": partial(_request, "agents.show"),
+    "runtime.realm.agents.set": partial(_request, "agents.set"),
+    "runtime.realm.adopt": partial(_request, "adopt"),
 }
 
 #: Method-lane-only realm verbs (no argv twin): ``runtime.realm.revoked`` is the
 #: launcher recording backend ``realm.revoked`` — hermes holds no realtime
 #: subscription of its own.
 REALM_LANE_ONLY_METHODS: dict[str, Callable[[dict], dict]] = {
-    "runtime.realm.revoked": _revoked,
+    "runtime.realm.revoked": partial(_request, "revoked"),
     # RT-REALM-PUBLISHING-PUSHES-A-FOLDER: a method only (every new write verb is one; no argv twin).
     "runtime.realm.publishing.push": _publishing_push,
 }
@@ -388,7 +300,7 @@ def _register(name: str, body: Callable[[dict], dict]) -> None:
     def _handler(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
         def _answer() -> dict:
             with _REALM_VERB_LOCK:
-                call = partial(body, context=context) if body in (_adopt, _revoked) else body
+                call = partial(body, context=context) if body is not _publishing_push else body
                 return _run_verb(rid, lambda: call(_params(params)))
 
         return defer_or_inline(rid, name, context, _answer)

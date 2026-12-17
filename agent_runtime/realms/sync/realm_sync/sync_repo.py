@@ -8,6 +8,7 @@ in it. ``_pull_remote_into_repo`` brings the team's copy in past the pin hermes 
 from __future__ import annotations
 
 from collections.abc import Sequence
+from contextvars import ContextVar
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -44,7 +45,11 @@ __all__ = [
 
 def _ensure_sync_repo(realm: Realm, *, credential: RealmSyncCredential | None = None) -> Path:
     _take_server_credential_url(realm, credential)
-    repo = sync_repo_path(realm)
+    return prepare_repo(realm, sync_repo_path(realm), credential)
+
+
+def prepare_repo(realm, repo: Path, credential) -> Path:
+    """Prepare only the caller's designated checkout, which can be disposable."""
     if not (repo.exists() and (repo / ".git").exists()):
         if _looks_like_remote(str(realm.sync_manifest_ref or "")):
             repo.parent.mkdir(parents=True, exist_ok=True)
@@ -60,7 +65,7 @@ def _ensure_sync_repo(realm: Realm, *, credential: RealmSyncCredential | None = 
     return repo
 
 
-def _take_server_credential_url(realm: Realm, credential: RealmSyncCredential | None) -> None:
+def _take_server_credential_url(realm: Realm, credential: RealmSyncCredential | None, *, persist=True) -> None:
     """A server realm's brokered credential names the repository it syncs with today: its ``git_url`` becomes
     the realm's ``sync_manifest_ref`` (a re-adopt writes the same). The ref of a remote is not the clone's
     key (``sync_repo_path`` keys it by the realm's id), so the clone stays where it is and follows
@@ -74,7 +79,8 @@ def _take_server_credential_url(realm: Realm, credential: RealmSyncCredential | 
     realm.sync_manifest_ref = url
     from agent_runtime.store import RealmStore
 
-    RealmStore().save(realm, emit_event=False)
+    if persist:
+        RealmStore().save(realm, emit_event=False)
 
 
 def _follow_server_repository(realm: Realm, repo: Path, credential: RealmSyncCredential | None) -> None:
@@ -291,11 +297,17 @@ def _pull_remote_into_repo(repo: Path, *, credential: RealmSyncCredential | None
         _ensure_repo_gitattributes(repo)
 
 
+_review_checkout = ContextVar("realm_review_checkout", default=None)
+
+
 def sync_repo_path(realm: Realm) -> Path:
     """The realm's OWN clone (RT-REALM-SYNC-ONE-CLONE-PER-REALM), or the member's pinned local-path repo. A read:
     it moves nothing. A clone left at the retired shared location (``realm_sync/<server or "local">``) is not
     looked at: the realm clones fresh."""
 
+    review = _review_checkout.get()
+    if review and review[0] == realm.id:
+        return review[1]
     ref = str(realm.sync_manifest_ref or "").strip()
     if ref and not _looks_like_remote(ref):
         return Path(ref).expanduser()

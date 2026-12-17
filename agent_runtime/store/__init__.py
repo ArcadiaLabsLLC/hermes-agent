@@ -272,6 +272,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "workspace_create_lock": "agent_runtime.store.locks",
     "workspace_lift_is_active": "agent_runtime.store.ledgers",
     "workspace_path": "agent_runtime.store.locations",
+    "realm_write_lock": "agent_runtime.store.locks",
     "workspace_realm_assign_lock": "agent_runtime.store.locks",
     "workspaces": "agent_runtime.store.workspaces",
     "workspaces_dir": "agent_runtime.store.locations",

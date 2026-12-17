@@ -161,3 +161,9 @@ def _avatar(token):
     home = profile_home_for_token(token)
     result = read_profile_avatar(home) if home else None
     return handle_for_bytes(result[0]) if isinstance(result, tuple) else None
+
+
+def definition_review(persona_id, *, caller=None):
+    """Identity owns both the public definition target and its current edit revision."""
+    subject = Subject.load(persona_id)
+    return subject.target, subject.profile(caller, None)["revision"]

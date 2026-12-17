@@ -401,14 +401,14 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
 def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """One realm's detail and actions."""
 
-    def read(realm_id: str) -> dict | None:
-        from agent_runtime.workspaces import read_realm
+    from agent_runtime.serve.rpc.serve_rpc.realm import _request, _run_verb, operator_realm_row
 
-        from agent_runtime.serve.rpc.serve_rpc.realm import operator_realm_row
+    def read():
+        data = _request("get", params, context=context)
+        data["realm"] = operator_realm_row(data["realm"], context)
+        return data
 
-        return operator_realm_row(read_realm(realm_id), context)
-
-    return _one_item(rid, params, context, "runtime.realm.get", "realm", "realm_id", read)
+    return defer_read(rid, "runtime.realm.get", context, lambda: _run_verb(rid, read))
 
 
 #: The honoured ``params`` of the lean list and detail calls, published in the manifest's ``params`` block.
@@ -421,7 +421,7 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.list": ("client_scope",),
     "runtime.persona.get": ("persona_id", "client_scope"),
     "runtime.workspace.get": ("workspace_id",),
-    "runtime.realm.get": ("realm_id",),
+    "runtime.realm.get": ("install_id", "realm_id"),
     "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
     "runtime.board.list": ("workspace_id",),
     "runtime.board.get": ("board_id",),

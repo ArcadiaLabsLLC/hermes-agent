@@ -97,13 +97,11 @@ code in `error.data.detail`; a workspace in no realm is this machine's own and i
 is not where it points, `skill_not_found` (4001). Other refusals carry `error.data.reason`: `invalid_request`,
 `workspace_not_found` or `realm_not_found` (4001).
 
-A realm's folder skills, in the same module: `runtime.realm.skills.list` (`realm_id`, read tier) answers
-`{realm_id, skills}`, every skill package in the realm's skills folder by name, each a pointer row
-`{pointer, skill, source}` plus `description` (its frontmatter) and `changed` (the realm's clone holds an
-uncommitted change to it); a realm this machine holds no clone of answers `skills: []`.
-`runtime.realm.skills.share` (`realm_id`, `pointer`, console tier) takes a local pointer (`local/<skill>`): the
-skill's folder moves from this machine's shared skills folder into the realm's skills folder, and every persona
-list, instance overlay and workspace list that held `local/<skill>` holds `realm/<realm>/<skill>` in its place.
+At revision 14, the realm skill methods use the verified scope below. Read-tier
+`runtime.realm.skills.list` returns `realm_id, cloned, skills`. Each pointer includes
+`pointer, skill, source, description, changed`. An uncloned folder returns `cloned:false`.
+Console-tier `runtime.realm.skills.share` previews a local pointer and returns the affected agent
+and workspace counts with `share_revision`. Execute with `dry_run:false, expected_share_revision`.
 It answers `{old, new, agents_repointed, workspaces_repointed}` (`old` and `new` pointer rows). The move is an
 uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.publish` commits it. Refusals
 (nothing moved) carry `error.data.reason`: `invalid_request` (not a local pointer), `realm_not_found` or
@@ -1355,6 +1353,47 @@ transport** because the answer genuinely differs: `shutdown` is the stdio
 owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
 unioned in only for stdio, and the block names the transport it describes so a
 cached copy cannot be mis-applied.
+
+#### Realms at revision 14
+
+Require contract 1, revision at least 14 and membership in the advertised method set. The sole added
+method is console-tier `runtime.realm.sync.history`. Revision 14 clients must refresh after a stale
+comparison and obtain a new decision from the user. Missing comparisons fail with `invalid_request`.
+The method manifest and `agent_runtime/realms/membership/requests.py` enumerate the accepted fields.
+
+* Bootstrap `runtime.realm.get` with `install_id,realm_id`. Send those same IDs, an explicit
+  `workspace_id` (null for the realm or the exact live member), and the returned
+  `binding.binding_revision` as `expected_binding` on sync, agents and realm skills. Read the
+  returned `scope,binding,effect`. Transfers and History always concern the realm. Adopt targets
+  one installation and server. Revocation targets the installation and realm, with a timezone-bearing
+  event time for membership loss. Automation settings belong to Eternia.
+* History reads the cached subtree versions reachable from local and upstream tips. Request
+  `limit` 1–100 (default 50) and pass the returned opaque `next_cursor` unchanged with the same
+  limit and scope. `tracking` is absent or cached. `local_head,upstream_head` are independently
+  nullable. Rows carry the full SHA, author time, author, both head flags, changed paths, count and
+  `paths_complete`. Up to 100 paths per version and 500 versions per walk. A null cursor with
+  `complete:false` means the window ended. Paths are display facts.
+* `sync.status` supplies `actions,holds,sync_revision,last_pull_outcome`. Pull, publish and revert
+  take `expected_sync_revision,dry_run`. Publish, revert and resolve require `yes:true` to execute.
+  Revert requires one of `all:true` or 1–200 items even with a History `to` SHA. Publishing
+  distinguishes preview, unchanged, committed locally and pushed. Only an acknowledged push counts.
+  Workspace badges and aggregate unpublished use the same workspace change assessment.
+* A pre-generation broker binding needs a successful live adoption refresh from its recorded
+  owner before review. Other callers, previews and ordinary reads cannot establish its stamp.
+* `sync.resolve` accepts only a live hold's `family,key,expected_hold_revision` and `take`
+  local or remote. Open a workspace record in its own workspace. The only families are `record`
+  and `profile_file`. Use the returned fields, profile, destination, artifact kind and offers.
+  A changed preimage refuses with `row_changed`. A skill folder uses Git conflicts and drift.
+* `agents.show` returns the authoritative selection, pinned references, missing IDs, published
+  eligibility and Identity definitions. `agents.set` requires `expected_selection_revision,dry_run`
+  and exactly one of `workspace:true`, `none:true` or 1–200 `agents`. Each entry carries
+  `subject,expected_profile_revision` or preserves an existing unresolved `persona_id,missing:true`.
+  Identity revision 13 owns independent copies. Saving and publishing remain separate.
+* Status and pull share the durable last-taken outcome. Only a completed live pull returns
+  `taken:true`. Unknown, unavailable, pending and incomplete receipts convey no binding verdict.
+  For a taken receipt use the install, realm, binding, sequence, head and graph scopes recorded
+  at adoption. Read `outcomes.flow_graph_sync.binding_scan.complete` before interpreting any
+  unbound node triples. A failed scan leaves bindings unknown, including in Agent Flow.
 
 #### Agent Identity at revision 13
 

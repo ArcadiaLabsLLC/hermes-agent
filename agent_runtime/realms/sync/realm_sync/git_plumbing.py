@@ -139,10 +139,9 @@ def run_sync_git(args: Sequence[str], **run_kwargs: Any) -> subprocess.Completed
     # A host that refuses the brokered Authorization (401) makes git ask for a username. No one
     # answers a realm sync's prompt: it must fail, so the refusal is reported
     # (``host_refusal``, RT-REALM-SYNC-REPORTS-A-REJECTED-PUSH) instead of hanging on a terminal.
-    env["GIT_TERMINAL_PROMPT"] = "0"
-    if _NO_HELPER in (run_kwargs.get("config") or ()):
-        # A desktop editor can supply a separate graphical prompt outside the helper list.
-        env.update(GIT_ASKPASS="", SSH_ASKPASS="")
+    # Local backups can use a saved credential, but may never wait for a
+    # desktop helper or editor prompt. Brokered requests disable helpers too.
+    env.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_ASKPASS="", SSH_ASKPASS="")
     return run_git(args, env=env, **run_kwargs)
 
 

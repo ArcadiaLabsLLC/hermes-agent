@@ -443,6 +443,8 @@ class FlowGraphPullSummary:
     upstream_absent: list[str] = field(default_factory=list)
     refused: list[dict[str, str]] = field(default_factory=list)
     unbound_node_agents: list[dict[str, str]] = field(default_factory=list)
+    scan_error: str | None = None
+    graph_scopes: list[dict] = field(default_factory=list)
     source: str | None = None
 
     @property
@@ -458,6 +460,7 @@ class FlowGraphPullSummary:
             "upstream_absent": sorted(set(self.upstream_absent)),
             "refused": list(self.refused),
             "unbound_node_agents": list(self.unbound_node_agents),
+            "binding_scan": {"complete": self.scan_error is None, "reason": self.scan_error},
             "source": self.source,
         }
 
@@ -501,6 +504,12 @@ def apply_flow_graph_pull(
     from agent_runtime.vocabulary import classify_three_way_pull
 
     summary = FlowGraphPullSummary()
+    if live_instance_ids is not None:
+        live = set(live_instance_ids)
+        owners = {}
+    else:
+        owners, summary.scan_error = _scan_instances()
+        live = set(owners)
     remote, source = read_remote_flow_graphs(subtree)
     summary.source = source
     if source == "unreadable":
@@ -526,11 +535,9 @@ def apply_flow_graph_pull(
 
     def in_scope(graph_id: str) -> bool:
         # A drawing whose desk this machine does not ship is outside the walk's scope: written, never baselined.
-        from agent_runtime.board import owner_instance_id_of
 
         return published_owner_ids is None or owner_instance_id_of(graph_id) in set(published_owner_ids)
 
-    live = set(live_instance_ids) if live_instance_ids is not None else _live_instance_ids()
     prefix = flow_graph_baseline_key("")
     baselined = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     for graph_id in sorted(set(remote) | baselined):
@@ -557,6 +564,10 @@ def apply_flow_graph_pull(
         _CANVAS_ARMS[decision.action](row)
     if summary.adopted:
         write_flow_graph_baseline(realm_id, baseline)
+    for graph_id in summary.adopted:
+        owner = owner_instance_id_of(graph_id)
+        summary.graph_scopes.append({"graph_id": graph_id, "owner_instance_id": owner,
+                                     "workspace_id": owners.get(owner)})
     return summary
 
 
@@ -573,20 +584,16 @@ def _release_out_of_scope_baselines(realm_id: str, remote, published_owner_ids) 
     return [graph_id for graph_id in settle_flow_graph_scope(realm_id, published_owner_ids) if graph_id not in remote]
 
 
-def _live_instance_ids() -> set[str]:
-    """The instance ids this machine can resolve, best-effort.
-
-    A store this process cannot read yields an empty set, which makes every
-    binding ``unbound`` — over-reporting, and the safe direction: these rows are
-    accounting, and nothing is dropped on their word.
-    """
+def _scan_instances() -> tuple[dict, str | None]:
+    """A partial or inaccessible store cannot establish an absent binding."""
+    from agent_runtime.agents import PersonaInstanceStore
 
     try:
-        from agent_runtime.agents import PersonaInstanceStore
-
-        return {instance.id for instance in PersonaInstanceStore().scan_all().instances}
-    except Exception:  # accounting, never a failed pull
-        return set()
+        scan = PersonaInstanceStore().scan_all()
+        owners = {instance.id: instance.workspace_id for instance in scan.instances}
+        return owners, "instance_scan_partial" if scan.unreadable else None
+    except Exception:
+        return {}, "instance_scan_unavailable"
 
 
 def _local_canvas_hash(store, graph_id: str) -> str | None:
@@ -656,7 +663,7 @@ def _canvas_adopt(row: _CanvasRow) -> None:
     row.summary.adopted.append(row.graph_id)
     for node_id in sorted(doc.node_bindings):
         agent_id = doc.node_bindings[node_id]
-        if agent_id and agent_id not in row.live:
+        if row.summary.scan_error is None and agent_id and agent_id not in row.live:
             row.summary.unbound_node_agents.append({"graph_id": row.graph_id, "node": node_id, "agent": agent_id})
 
 

@@ -120,9 +120,9 @@ def test_a_race_on_the_very_same_document_ends_where_a_plain_pull_ends(team, mon
     assert pulled["records_held"] == [key]
     assert WorkspaceStore().get(workspace.id).name == "Bob renamed"
     assert publish_realm_sync(shared.id)["state"] == "published"
-    from agent_runtime.realms import realm_sync_resolve
+    from tests.agent_runtime.realm_reviews import settle_record
 
-    realm_sync_resolve(shared.id, key=key, take="remote")
+    settle_record(shared.id, key=key, take="remote")
     assert WorkspaceStore().get(workspace.id).name == "Carol renamed"
 
 

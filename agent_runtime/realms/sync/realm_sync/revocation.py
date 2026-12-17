@@ -207,7 +207,7 @@ def clear_realm_revocation(realm: Realm) -> bool:
     return True
 
 
-def refuse_if_revoked(realm: Realm, *, credential_admitted: bool = False) -> None:
+def refuse_if_revoked(realm: Realm, *, credential_admitted: bool = False, preview: bool = False) -> None:
     """Raise ``realm_revoked`` (not retryable) for a marked realm. A host-state
     mark is lifted instead when the call carries a credential minted for this
     realm (``HOST_STATE_REASONS``)."""
@@ -215,7 +215,8 @@ def refuse_if_revoked(realm: Realm, *, credential_admitted: bool = False) -> Non
     if mark is None:
         return
     if mark["host_state"] and credential_admitted:
-        clear_realm_revocation(realm)
+        if not preview:
+            clear_realm_revocation(realm)
         return
     raise RealmSyncError(
         REALM_REVOKED_CODE,

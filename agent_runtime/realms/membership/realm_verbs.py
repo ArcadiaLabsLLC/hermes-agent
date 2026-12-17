@@ -1,22 +1,8 @@
-"""The eight realm verbs the launcher runs — ONE implementation, two doors.
+"""Realm domain operations and native envelopes.
 
-``harness realm sync status|pull|publish|revert|resolve``, ``harness realm
-agents show|set`` and ``harness realm adopt``
-(argv, ``hermes_cli.harness_parts.realm_commands``) and their ``runtime.realm.*``
-twins (the method lane, ``serve_rpc.realm``) call the functions here. Each
-returns the envelope the argv verb prints with ``--json`` and RAISES its typed
-refusal — :class:`RealmSyncError` (``code``), ``NotFound``, the two resolve
-errors (``code``) or :class:`RealmSelectionInvalid` — for each door to render.
-
-Argv census rows 1-10 (launcher ``argv-census-full-2026-10-03.md``): every one
-of these ran as a COLD process per call (5.7-9.2 s of interpreter start,
-measured on ``realm sync revert``), the 4-minute status poll included.
-
-What stays per door: the ``--yes`` gate (argv's ``_require_yes`` chokepoint, the
-method's ``yes`` param — the same predicate, ``yes or dry_run``), the
-credential's TRANSPORT (argv: ``--credential-file`` or the env path; method: the
-credential object inline) and rendering. The credential's PARSE is
-``RealmSyncCredential`` either way, and it is never echoed.
+The public reviewed entry points live in membership.requests. Selection and
+hold writes here are internal to that locked, validated operation. Independent
+agent copies always use the Identity contract.
 """
 
 from __future__ import annotations
@@ -33,13 +19,11 @@ __all__ = [
     "RealmSelectionInvalid",
     "realm_adopt",
     "realm_agent_selection_envelope",
-    "realm_agents_set",
     "realm_agents_show",
     "realm_mark_revoked",
     "realm_publishing_push",
     "realm_sync_publish",
     "realm_sync_pull",
-    "realm_sync_resolve",
     "realm_sync_revert",
     "realm_sync_status",
     "realm_sync_subtree",
@@ -350,7 +334,11 @@ def _older_than_binding(realm_id: str, reason: Any, occurred_at: Any) -> dict | 
         realm = RealmStore().get(realm_id)
     except NotFound:
         return None
-    bound_at = realm.created_at if realm.created_at.tzinfo is not None else realm.created_at.replace(tzinfo=UTC)
+    from agent_runtime.realms.rekey.realm_rekey_journal import adoption_stamp
+
+    _, bound_at = adoption_stamp(realm)
+    if bound_at.tzinfo is None:
+        bound_at = bound_at.replace(tzinfo=UTC)
     # MUTATION: drop this comparison (always take the notice) and
     # test_a_leave_notice_replayed_after_a_rejoin_leaves_the_fresh_realm_bound reddens.
     if not realm.server_id or occurred_at >= bound_at:

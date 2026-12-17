@@ -130,6 +130,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "review_prompts": "agent_runtime.skills.review_prompts",
     "review_shared_skill_write": "agent_runtime.skills.review_gate",
     "root_freshness": "agent_runtime.skills.root_freshness",
+    "skill_share_plan": "agent_runtime.skills.share",
     "share_skill_into_realm": "agent_runtime.skills.share",
     "shared_skill_names": "agent_runtime.skills.external_links",
     "skill_frontmatter_runtime_compatibility": "agent_runtime.skills.policy",

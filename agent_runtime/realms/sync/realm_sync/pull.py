@@ -20,7 +20,8 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
-from agent_runtime.store import RealmStore
+from agent_runtime.store import RealmStore, realm_write_lock
+from .preview import preview_checkout
 from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
@@ -69,6 +70,7 @@ ARTIFACTS_UPDATED_KEY = "artifacts_updated"
 DROPPED_LOCAL_CHANGES_KEY = "dropped_local_changes"
 
 
+@realm_write_lock()
 def pull_realm_sync(
     realm_id: str,
     *,
@@ -83,20 +85,20 @@ def pull_realm_sync(
     or pull the git host refuses for its authorization is reported to the
     backend first (``host_refusal``, RT-REALM-SYNC-REPORTS-A-REJECTED-PUSH)."""
 
-    with host_refusal_reported(RealmStore().get(realm_id), credential):
-        return _pull_realm_sync(realm_id, dry_run=dry_run, membership=membership, credential=credential)
-
-
-def _pull_realm_sync(
-    realm_id: str,
-    *,
-    dry_run: bool,
-    membership: RealmMembershipProvider | None,
-    credential: RealmSyncCredential | None,
-) -> dict[str, Any]:
     realm = RealmStore().get(realm_id)
-    _authorize(realm, "pull", membership, credential)
-    repo = _ensure_sync_repo(realm, credential=credential)
+    if dry_run:
+        _authorize(realm, "pull", membership, credential, preview=True)
+        with preview_checkout(realm, credential) as repo:
+            return _pull_realm_sync(realm, repo, dry_run=True, credential=credential)
+    from .pull_receipt import taking
+    with host_refusal_reported(realm, credential):
+        _authorize(realm, "pull", membership, credential)
+        with taking(realm) as operation:
+            repo = _ensure_sync_repo(realm, credential=credential)
+            return _pull_realm_sync(realm, repo, dry_run=False, credential=credential, operation=operation)
+
+
+def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=None) -> dict[str, Any]:
     git = _git_state(repo)
     if git["conflicts"]:
         raise RealmSyncError("sync_conflict", "Realm sync repo has unresolved git conflicts.", safe_details={"conflicts": git["conflicts"]})
@@ -111,8 +113,10 @@ def _pull_realm_sync(
     # artifacts: a pulled skill holding a secret refuses the pull as any pulled artifact does.
     _assert_no_secret_artifacts([*artifacts, *skill_folder_artifacts(subtree)])
     if dry_run:
-        return _sync_result(realm, "pull", "dry_run", artifacts, repo=repo, git=_git_state(repo), changed=False) | {
-            ARTIFACTS_UPDATED_KEY: 0}
+        from .pull_receipt import last_pull
+        from .sync_repo import sync_repo_path
+        return _sync_result(realm, "pull", "dry_run", artifacts, repo=sync_repo_path(realm), git=_git_state(repo), changed=False) | {
+            ARTIFACTS_UPDATED_KEY: 0, "taken": False, "last_pull_outcome": last_pull(realm)}
     written, rehomed = _overwrite_generic_families(artifacts, realm=realm)
     run = _PullRun(realm=realm, subtree=subtree, changed=bool(written) or rehomed)
     for applier in PULL_APPLIERS:
@@ -136,18 +140,22 @@ def _pull_realm_sync(
     _write_timestamp(repo, "last_pull.txt")
     git_after = _git_state(repo)
     result = _sync_result(run.realm, "pull", "pulled", artifacts, repo=repo, git=git_after, changed=run.changed)
-    result.update(_pull_accounting(run, install_results))
+    families = _pull_accounting(run, install_results)
+    result.update(families)
     # MUTATION: answer len(artifacts) and test_an_idle_pull_answers_no_artifact_updated reds.
     result[ARTIFACTS_UPDATED_KEY] = written
     # MUTATION: answer [] and test_a_committed_edit_meeting_a_teammates_delete_takes_the_team_copy reddens.
     result[DROPPED_LOCAL_CHANGES_KEY] = _subtree_relative(dropped, repo=repo, subtree=subtree)
     # The workspace and realm records a pull held: changed here and by the team (``record_merge``).
     result["records_held"] = held_record_keys(run.realm.id)
+    from .pull_receipt import finish
+    result.update(taken=True, last_pull_outcome=finish(run, operation, sync_git(repo).resolve("HEAD"), result, families))
     _write_sync_sidecar(
         run.realm,
         repo=repo,
         git=git_after,
         artifacts=artifacts,
+        workspace_statuses=result["workspace_statuses"],
         profile_artifacts_held=sorted(set(run.profile_files.held)),
     )
     _append_realm_sync_event(

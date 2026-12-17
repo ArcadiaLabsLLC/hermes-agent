@@ -32,6 +32,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "authorize_agent_action": "agent_runtime.agents.identity.actions",
     "agent_action_facts": "agent_runtime.agents.identity.actions",
     "enrich_agent_read": "agent_runtime.agents.identity.actions",
+    "definition_review": "agent_runtime.agents.identity.edits.profile",
     "AgentEditRefused": "agent_runtime.agents.identity.edits.contracts",
     "EDIT_METHOD_PARAMS": "agent_runtime.agents.identity.edits.contracts",
     "write_model_settings": "agent_runtime.agents.identity.edits.settings",

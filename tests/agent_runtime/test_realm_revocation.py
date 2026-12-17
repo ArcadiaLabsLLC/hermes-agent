@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realms import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
@@ -32,7 +33,7 @@ def realm(isolate_agent_runtime_root):
 
 
 def _rpc(method: str, params: dict) -> dict:
-    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rv", "method": method, "params": params})
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rv", "method": method, "params": reviewed(method, params)})
 
 
 def test_the_method_records_the_mark_and_keeps_the_realm(realm):

@@ -64,7 +64,8 @@ def asks(monkeypatch) -> list[str]:
 def _site(root: Path, files: dict[str, str]) -> Path:
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
-        (root / name).write_text(text, encoding="utf-8")
+        # Preserve an explicit CRLF on Windows too. Text mode would write CR CR LF.
+        (root / name).write_bytes(text.encode("utf-8"))
     return root
 
 

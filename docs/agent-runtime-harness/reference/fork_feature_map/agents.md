@@ -12,7 +12,7 @@ Creates, copies, places and retires your agents, and keeps who each agent is: it
 - **characters** (Agent looks): Draws and keeps each agent's character, portrait and pet sprites.
 - **subagents** (Agents an agent starts): Tracks the child agents a running agent starts, and the skills lent to them.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 157 / 31,259; not sorted yet 3 / 1,609.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 157 / 31,265; not sorted yet 3 / 1,609.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
@@ -173,7 +173,7 @@ None.
 | `agent_runtime/agents/identity/edits/contracts.py` | identity | 76 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. | other |  |
 | `agent_runtime/agents/identity/edits/copy.py` | identity | 43 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. |  |  |
 | `agent_runtime/agents/identity/edits/instructions.py` | identity | 48 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. |  |  |
-| `agent_runtime/agents/identity/edits/profile.py` | identity | 163 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. |  |  |
+| `agent_runtime/agents/identity/edits/profile.py` | identity | 169 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. | other |  |
 | `agent_runtime/agents/identity/edits/receipts.py` | identity | 118 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. | other |  |
 | `agent_runtime/agents/identity/edits/settings.py` | identity | 511 | good | move whole | Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade. | other |  |
 | `agent_runtime/agents/identity/harness_query/__init__.py` | identity | 33 | good | move whole | Reached, one job each (charsheet draft and pipeline, agent create phases, bundled agents, persona assignments and templates, profiles, looks, subagents), no copy and no design fault found; neko.md is packaged seed data read by fresh_install_seed and the bundled catalog. | other |  |

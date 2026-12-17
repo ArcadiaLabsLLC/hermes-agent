@@ -12,6 +12,7 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.install_roots import paths as runtime_paths
 from agent_runtime.realms import realm_sync_root
 from agent_runtime.board import boards_root
@@ -38,7 +39,7 @@ CREDENTIAL = {
 
 
 def _rpc(method, **params):
-    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rj", "method": method, "params": params})
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rj", "method": method, "params": reviewed(method, params)})
 
 
 def _join(monkeypatch, tmp_path, realm_id="realm_team", default_workspace_id="ws_shared"):

@@ -19,6 +19,7 @@ import shutil
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.install_roots import paths
@@ -34,7 +35,7 @@ pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 
 def _rpc(method, **params):
-    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "mv", "method": method, "params": params})
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "mv", "method": method, "params": reviewed(method, params)})
 
 
 @pytest.fixture

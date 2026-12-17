@@ -90,35 +90,21 @@ def runtime_workspace_skills_remove(rid, params, context=None):
     return _skill_call(rid, params, _WORKSPACE_SKILL_KEYS, call, optional=_CREDENTIAL)
 
 
+def _realm_skill(name, rid, params, context):
+    from .protocol import defer_or_inline
+    from .realm import _request, _run_verb
+
+    def answer():
+        return _run_verb(rid, lambda: _request(name, params, context=context))
+
+    return defer_or_inline(rid, "runtime.realm." + name, context, answer)
+
+
 @method("runtime.realm.skills.list", tier=TIER_READ, takes_client_scope=False)
 def runtime_realm_skills_list(rid, params, context=None):
-    """``{realm_id}`` -> ``{realm_id, skills}``: every skill package in the realm's skills folder, by name, each a
-    pointer row ``{pointer, skill, source}`` plus ``description`` and ``changed`` (an uncommitted change the
-    realm's next publish commits); a realm this machine holds no clone of answers ``skills: []``."""
-    from agent_runtime.skills import realm_folder_skills
-
-    return _skill_call(rid, params, frozenset({"realm_id"}),
-                       lambda: {"realm_id": params["realm_id"], "skills": realm_folder_skills(params["realm_id"])})
+    return _realm_skill("skills.list", rid, params, context)
 
 
 @method("runtime.realm.skills.share", tier=TIER_CONSOLE, takes_client_scope=False)
 def runtime_realm_skills_share(rid, params, context=None):
-    """``{realm_id, pointer}`` -> ``{old, new, agents_repointed, workspaces_repointed}``: ``pointer`` is a local
-    skill (``local/<skill>``); its folder moves into the realm's skills folder and every persona, instance and
-    workspace list that pointed at it points at ``realm/<realm>/<skill>``. ``old`` and ``new`` are pointer rows.
-    The move is an uncommitted change in the realm's clone, committed by its next ``runtime.realm.sync.publish``."""
-    from agent_runtime.agents import repoint_agent_skill
-    from agent_runtime.skills import SkillGrantReason, SkillGrantRefused, share_skill_into_realm
-    from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
-
-    def call():
-        try:
-            pointer = parse_skill_pointer(params["pointer"])
-        except SkillPointerError:
-            raise SkillGrantRefused(SkillGrantReason.INVALID,
-                                    f"pointer must be local/<skill>: {params['pointer']!r}") from None
-        shared = share_skill_into_realm(pointer, params["realm_id"], repoint_agents=repoint_agent_skill)
-        return {"old": skill_pointer_row(shared.old), "new": skill_pointer_row(shared.new),
-                "agents_repointed": shared.agents_repointed, "workspaces_repointed": shared.workspaces_repointed}
-
-    return _skill_call(rid, params, frozenset({"realm_id", "pointer"}), call)
+    return _realm_skill("skills.share", rid, params, context)

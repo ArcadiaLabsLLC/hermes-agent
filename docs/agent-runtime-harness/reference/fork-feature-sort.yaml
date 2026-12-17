@@ -13,6 +13,20 @@
 
 sorts:
   - paths:
+      - agent_runtime/realms/membership/realm_scope.py
+      - agent_runtime/realms/membership/realm_selection.py
+      - agent_runtime/realms/membership/realm_sharing.py
+      - agent_runtime/realms/membership/requests.py
+      - agent_runtime/realms/sync/realm_sync/guards.py
+      - agent_runtime/realms/sync/realm_sync/holds.py
+      - agent_runtime/realms/sync/realm_sync/journal.py
+      - agent_runtime/realms/sync/realm_sync/preview.py
+      - agent_runtime/realms/sync/realm_sync/pull_receipt.py
+    kind: good
+    why: The Realms facade checks installation and membership, delegates roster and skill authority, and
+      keeps reviewed sync inputs, private previews, held rows and pull outcomes with their owning operations.
+    by: w1217-realms14
+  - paths:
       - agent_runtime/running_work/dispatch/__init__.py
       - agent_runtime/running_work/dispatch/delivery_feed.py
       - agent_runtime/vocabulary/workspace_feeds.py

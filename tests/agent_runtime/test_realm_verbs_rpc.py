@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.serve import serve_rpc
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.realms import realm_verbs
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
@@ -43,9 +44,9 @@ def _argv_envelope(handler, capsys, **fields) -> tuple[int, dict]:
     return code, json.loads(capsys.readouterr().out)
 
 
-def test_the_eight_are_registered_console_and_remote_answerable():
+def test_the_nine_are_registered_console_and_remote_answerable():
     manifest = serve_rpc.manifest()
-    assert len(REALM_METHODS) == 8
+    assert len(REALM_METHODS) == 9
     for name in REALM_METHODS:
         assert name in manifest["methods"]
         assert manifest["tiers"][name] == TIER_CONSOLE
@@ -89,26 +90,47 @@ def test_the_method_and_the_argv_verb_reach_one_implementation(case, monkeypatch
         calls.append((args, kwargs))
         return dict(envelope)
 
+    # Unguarded wires cannot reach any mutator, even with yes.
     monkeypatch.setattr(realm_verbs, function, spy)
-    assert _rpc(name, params)["result"] == envelope
-    code, printed = _argv_envelope(getattr(realm_commands, handler), capsys, **fields)
-    assert (code, printed) == (0, envelope)
-    assert calls == [expected_call, expected_call]
+    assert "error" in _rpc(name, params)
+    assert not calls
+    if function in {"realm_agents_set", "realm_sync_resolve", "realm_agents_show"}:
+        from agent_runtime import realms
+
+        def review(operation, realm_id, **options):
+            assert "runtime.realm." + operation == name
+            assert realm_id == fields["realm_id"]
+            calls.append(options)
+            return dict(envelope)
+
+        monkeypatch.setattr(realms, "local_review", review)
+        fields.update(workspace_id=None, family="record", expected_hold_revision="hold",
+                      expected_selection_revision="selection")
+        code, printed = _argv_envelope(getattr(realm_commands, handler), capsys, **fields)
+        assert code == 0 and printed.pop("resolution")
+        assert printed == envelope and len(calls) == 1
+    else:
+        code, printed = _argv_envelope(getattr(realm_commands, handler), capsys, **fields)
+        assert (code, printed) == (0, envelope)
+        assert calls == [expected_call]
 
 
 def test_status_and_adopt_parse_the_inline_credential_and_never_echo_it(monkeypatch):
     seen: list = []
 
-    def status(realm_id, *, credential=None):
+    def status(scope, p, credential, caller):
         seen.append(credential)
-        return {"realm_id": realm_id}
+        return {"realm_id": scope.realm.id}
 
-    monkeypatch.setattr(realm_verbs, "realm_sync_status", status)
-    assert _rpc("runtime.realm.sync.status", {"realm_id": "realm_x", "credential": _credential()})["result"]
+    from agent_runtime.realms.membership import requests
+    monkeypatch.setattr(requests, "_status", status)
+    realm = RealmStore().create(name="Credential")
+    request = reviewed("runtime.realm.sync.status", {"realm_id": realm.id, "credential": _credential()})
+    assert _rpc("runtime.realm.sync.status", request)["result"]
     assert isinstance(seen[0], RealmSyncCredential) and seen[0].realm_id == "realm_x"
     bad = _rpc("runtime.realm.sync.status", {"realm_id": "realm_x", "credential": {**_credential(), "api_token": ""}})
     assert bad["error"]["code"] == ERR_CONFLICT and bad["error"]["data"]["reason"] == "sync_auth_failed"
-    adopt = _rpc("runtime.realm.adopt", {})["error"]
+    adopt = _rpc("runtime.realm.adopt", reviewed("runtime.realm.adopt", {}))["error"]
     assert adopt["data"]["reason"] == "sync_auth_failed"
     assert SECRET not in json.dumps([bad, adopt])
 
@@ -128,9 +150,12 @@ def test_destructive_verbs_refuse_without_yes_and_run_nothing(monkeypatch):
 
 def test_a_selection_with_two_modes_is_refused():
     realm = RealmStore().create(name="Selection realm")
-    both = _rpc("runtime.realm.agents.set", {"realm_id": realm.id, "workspace": True, "none": True})["error"]
+    p = reviewed("runtime.realm.agents.show", {"realm_id": realm.id})
+    show = _rpc("runtime.realm.agents.show", p)["result"]
+    both = _rpc("runtime.realm.agents.set", dict(p, workspace=True, none=True, dry_run=False,
+                                                  expected_selection_revision=show["selection_revision"]))["error"]
     assert both["code"] == ERR_INVALID_PARAMS and both["data"]["reason"] == "invalid_request"
-    assert "--workspace" in both["message"]
+    assert both["data"]["field"] == "selection"
 
 
 def test_typed_refusals_for_params_and_unknown_realms():
@@ -138,7 +163,7 @@ def test_typed_refusals_for_params_and_unknown_realms():
     assert missing["code"] == ERR_INVALID_PARAMS and missing["data"]["reason"] == "invalid_request"
     take = _rpc("runtime.realm.sync.resolve", {"realm_id": "r", "key": "k", "take": "both", "yes": True})["error"]
     assert take["data"]["reason"] == "invalid_request"
-    unknown = _rpc("runtime.realm.agents.show", {"realm_id": "realm_does_not_exist"})["error"]
+    unknown = _rpc("runtime.realm.agents.show", reviewed("runtime.realm.agents.show", {"realm_id": "realm_does_not_exist"}))["error"]
     assert unknown["code"] == ERR_NOT_FOUND and unknown["data"]["reason"] == "not_found"
     # The store's NotFound text is the realm file's absolute path; it stays home.
     assert unknown["message"] == "Realm not found." and "realm_does_not_exist" not in json.dumps(unknown)

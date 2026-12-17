@@ -202,7 +202,8 @@ RPC_CONTRACT_VERSION = 1
 #  11 — Work Board authority contracts.
 #  12 — Profile gateway liveness, realm and workspace actions, scoped inventory completeness.
 #  13 — Exact agent targets, action offers, reviewed edits and single-create map drops.
-RPC_REVISION = 13
+#  14 — Scoped Realms, reviewed changes, last-taken pulls and bounded sync history.
+RPC_REVISION = 14
 
 
 JSONRPC_VERSION = "2.0"

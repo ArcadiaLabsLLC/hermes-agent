@@ -11,6 +11,7 @@ from contextlib import contextmanager
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_aliases_path
 from agent_runtime.chat_turn import WORKDIR_LOCK
 from agent_runtime.devices import ensure_install_identity
@@ -24,7 +25,7 @@ from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_realm_rejoin_fresh import CREDENTIAL
 from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _seat_two_agents
 from tests.agent_runtime.test_serve_gateway_lane import (
-    _rpc, device_client, gateway_on, loopback_client, running_serve,
+    _rpc as gateway_rpc, device_client, gateway_on, loopback_client, running_serve,
 )
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team
 
@@ -63,6 +64,13 @@ def _grant(monkeypatch, clone):
     grant = {"id": SOURCE, "server_id": "srv_team", "name": "Team", "slug": "team",
              "git_url": str(clone), "default_workspace_id": WORKSPACE, "default_workspace_name": "Shared"}
     monkeypatch.setattr(realm_membership, "_request_json", lambda *a, **k: (200, {"items": [grant]}))
+
+
+def _rpc(connection, method, params):
+    def read(name, **fields):
+        return gateway_rpc(connection, "runtime.realm." + name, fields)
+
+    return gateway_rpc(connection, method, reviewed(method, params, read))
 
 
 def _adopt(connection):

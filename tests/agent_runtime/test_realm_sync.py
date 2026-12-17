@@ -389,7 +389,7 @@ def test_server_workspace_moves_unpublished_to_published_and_back(
 
     before = realm_sync_status(realm.id)
     assert before["workspace_statuses"] == [
-        {"workspace_id": workspace.id, "state": "unpublished"},
+        {"workspace_id": workspace.id, "state": "never_published"},
     ]
 
     published = publish_realm_sync(realm.id)
@@ -868,12 +868,29 @@ def test_agent_selection_rejects_malformed_ids_without_partial_write(
     assert RealmStore().get(realm.id).agent_publish_mode == "workspace"
 
 
+def _selection_args(realm):
+    from agent_runtime.realms import local_review
+    observed = local_review("agents.show", realm.id)
+    return ["realm", "agents", "set", realm.id, "--expected-selection-revision", observed["selection_revision"]]
+
+
+def _refs(realm, missing=False):
+    from agent_runtime.realms import local_review
+    observed = local_review("agents.show", realm.id)
+    qa = next(d for d in observed["definitions"] if d["persona_id"] == "qa")
+    refs = [dict(subject=qa["subject"], expected_profile_revision=qa["profile_revision"])]
+    if missing:
+        refs.append(dict(persona_id="profile:remote", missing=True))
+    return json.dumps(refs)
+
+
 def test_realm_agents_cli_show_and_set(isolate_agent_runtime_root, tmp_path):
     realm, _repo = _realm_with_repo(tmp_path)
     WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])
+    RealmStore().set_agent_selection(realm.id, mode="selected", selection=["profile:remote"])
 
     proc = _run_harness(
-        "realm", "agents", "set", realm.id, "--agents", "qa,profile:remote,qa", "--json"
+        *_selection_args(realm), "--agents", _refs(realm, missing=True), "--json"
     )
     payload = json.loads(proc.stdout)
     assert proc.returncode == 0
@@ -894,15 +911,15 @@ def test_realm_agents_cli_none_and_workspace_preserve_selection(
     isolate_agent_runtime_root, tmp_path
 ):
     realm, _repo = _realm_with_repo(tmp_path)
-    _run_harness("realm", "agents", "set", realm.id, "--agents", "qa", "--json")
+    _run_harness(*_selection_args(realm), "--agents", _refs(realm), "--json")
 
-    none = _run_harness("realm", "agents", "set", realm.id, "--none", "--json")
+    none = _run_harness(*_selection_args(realm), "--none", "--json")
     assert none.returncode == 0
     assert json.loads(none.stdout)["selection"] == []
 
-    _run_harness("realm", "agents", "set", realm.id, "--agents", "qa", "--json")
+    _run_harness(*_selection_args(realm), "--agents", _refs(realm), "--json")
     workspace = _run_harness(
-        "realm", "agents", "set", realm.id, "--workspace", "--json"
+        *_selection_args(realm), "--workspace", "--json"
     )
     payload = json.loads(workspace.stdout)
     assert workspace.returncode == 0
@@ -915,7 +932,7 @@ def test_realm_agents_cli_dry_run_and_flag_validation(
 ):
     realm, _repo = _realm_with_repo(tmp_path)
     preview = _run_harness(
-        "realm", "agents", "set", realm.id, "--agents", "qa", "--dry-run", "--json"
+        *_selection_args(realm), "--agents", _refs(realm), "--dry-run", "--json"
     )
     payload = json.loads(preview.stdout)
     assert preview.returncode == 0
@@ -925,7 +942,7 @@ def test_realm_agents_cli_dry_run_and_flag_validation(
     assert RealmStore().get(realm.id).agent_publish_mode == "workspace"
 
     both = _run_harness(
-        "realm", "agents", "set", realm.id, "--workspace", "--none", "--json"
+        *_selection_args(realm), "--workspace", "--none", "--json"
     )
     assert both.returncode == 2
     assert json.loads(both.stdout)["error"]["code"] == "invalid_request"
@@ -1202,14 +1219,16 @@ def test_held_profile_file_is_listed_and_resolvable_and_honors_dry_run(
 
     listed = _run_harness("realm", "sync", "held", realm.id, "--json")
     assert listed.returncode == 0
-    assert [row["id"] for row in json.loads(listed.stdout)["items"]] == [key]
+    hold, = json.loads(listed.stdout)["items"]
+    assert hold["key"] == key
+    guard = ["--family", "profile_file", "--expected-hold-revision", hold["hold_revision"]]
 
-    preview = _run_harness("realm", "sync", "resolve", realm.id, "--key", key, "--take", "remote", "--dry-run", "--json")
+    preview = _run_harness("realm", "sync", "resolve", realm.id, *guard, "--key", key, "--take", "remote", "--dry-run", "--json")
     assert preview.returncode == 0
     assert json.loads(preview.stdout)["dry_run"] is True
     assert local.read_bytes() == b"the member's accumulated memories\n"  # untouched
 
-    applied = _run_harness("realm", "sync", "resolve", realm.id, "--key", key, "--take", "remote", "--yes", "--json")
+    applied = _run_harness("realm", "sync", "resolve", realm.id, *guard, "--key", key, "--take", "remote", "--yes", "--json")
     assert applied.returncode == 0
     assert local.read_bytes() == b"realm memories\n"
     assert realm_sync_status(realm.id)["profile_artifacts_held"] == []

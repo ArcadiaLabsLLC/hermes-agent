@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.realms import realm_skills_dir
@@ -20,7 +21,7 @@ pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 
 
 def _rpc(method, **params):
-    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "t", "method": method, "params": params})
+    return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "t", "method": method, "params": reviewed(method, params)})
 
 
 def _skill(folder: Path, name: str, body: str) -> Path:
@@ -71,7 +72,9 @@ def test_sharing_a_local_skill_moves_it_and_every_agent_pointing_at_it_follows(t
     reply = _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer="local/review")
 
     new = f"realm/{realm.id}/review"
-    assert reply["result"] == {
+    assert "result" in reply, reply
+    assert reply["result"]["effect"] == "install_references"
+    assert {k: reply["result"][k] for k in ("old", "new", "agents_repointed", "workspaces_repointed")} == {
         "old": {"pointer": "local/review", "skill": "review", "source": "local"},
         "new": {"pointer": new, "skill": "review", "source": realm.id},
         "agents_repointed": 1, "workspaces_repointed": 1,
@@ -131,12 +134,56 @@ def test_the_realm_folder_read_lists_each_skill_with_its_pointer_and_change(tmp_
 
     listed = _rpc("runtime.realm.skills.list", realm_id=realm.id)["result"]
 
-    assert listed == {"realm_id": realm.id, "skills": [
+    assert listed["cloned"]
+    assert {k: listed[k] for k in ("realm_id", "skills")} == {"realm_id": realm.id, "skills": [
         {"pointer": f"realm/{realm.id}/kit", "skill": "kit", "source": realm.id, "description": "the team kit",
          "changed": False},
         {"pointer": f"realm/{realm.id}/review", "skill": "review", "source": realm.id, "description": "mine",
          "changed": True},
     ]}
-    assert _rpc("runtime.realm.skills.list", realm_id="realm_nobody")["error"]["data"]["reason"] == "realm_not_found"
+    assert _rpc("runtime.realm.skills.list", realm_id="realm_nobody")["error"]["data"]["reason"] == "not_found"
     uncloned = RealmStore().create(name="Elsewhere")
     assert _rpc("runtime.realm.skills.list", realm_id=uncloned.id)["result"]["skills"] == []
+
+
+def test_a_changed_skill_or_reference_cannot_be_moved_under_the_previous_review(tmp_path):
+    from tests.agent_runtime.realm_reviews import call
+    realm, _ = _cloned_realm(tmp_path)
+    package = _skill(get_shared_skills_dir(), "review", "one")
+    p = reviewed("runtime.realm.skills.list", dict(realm_id=realm.id))
+    p.update(pointer="local/review")
+    review = call("skills.share", **p, dry_run=True)["result"]
+    assert package.exists() and review["agents_affected"] == 0
+    _persona(["local/review"])
+    write = dict(p, dry_run=False, expected_share_revision=review["share_revision"])
+    assert call("skills.share", **write)["error"]["data"]["reason"] == "row_changed"
+    fresh = call("skills.share", **p, dry_run=True)["result"]
+    write["expected_share_revision"] = fresh["share_revision"]
+    _skill(get_shared_skills_dir(), "review", "two")
+    assert call("skills.share", **write)["error"]["data"]["reason"] == "row_changed"
+    assert package.exists()
+
+
+def test_retired_package_cleanup_cannot_undo_committed_references(tmp_path, monkeypatch):
+    import shutil
+    from agent_runtime.agents import AgentStore
+
+    realm, _ = _cloned_realm(tmp_path)
+    _skill(get_shared_skills_dir(), "review", "Inspect the change")
+    _persona(["local/review"])
+    remove = shutil.rmtree
+    denied = []
+
+    def blocked(path, *args, **kwargs):
+        if Path(path).parent == get_shared_skills_dir() and Path(path).name.startswith(".sharing-"):
+            denied.append(path)
+            raise PermissionError
+        return remove(path, *args, **kwargs)
+
+    monkeypatch.setattr(shutil, "rmtree", blocked)
+    reply = _rpc("runtime.realm.skills.share", realm_id=realm.id, pointer="local/review")
+    assert denied
+    assert "result" in reply, reply
+    assert AgentStore().get("qa").skills == [f"realm/{realm.id}/review"]
+    assert (realm_skills_dir(realm) / "review" / "SKILL.md").is_file()
+    assert not (get_shared_skills_dir() / "review").exists()

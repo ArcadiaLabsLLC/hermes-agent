@@ -15,6 +15,10 @@ This module owns the verb CONTRACT and nothing else: which backend answers is
 
 from __future__ import annotations
 
+from contextlib import contextmanager
+from contextvars import ContextVar
+import time
+
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from dataclasses import dataclass, field
@@ -177,3 +181,25 @@ class SyncGit(Protocol):
         the ``limit``-th entry is read. Under clock skew a parent can come before a child; ``--date-order``'s promise that it never does needs the whole history first, which a
         phone cannot afford. A commit a shallow clone's ``.git/shallow`` names is a root."""
     def newest(self, ref: str, subtree: str) -> str | None: ...
+
+
+_history_deadline = ContextVar("realm_history_deadline", default=None)
+
+
+@contextmanager
+def history_budget():
+    token = _history_deadline.set(time.monotonic() + 15)
+    try:
+        yield
+    finally:
+        _history_deadline.reset(token)
+
+
+def remaining_history_time():
+    deadline = _history_deadline.get()
+    if deadline is None:
+        return None
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise TimeoutError("History read deadline")
+    return remaining

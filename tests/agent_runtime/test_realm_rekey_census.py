@@ -5,6 +5,7 @@ The realm is seeded through the real stores, published to a bare team repository
 ``runtime.realm.revoked``, edited and synced while local (a re-key test without a sync run made while local
 proved nothing for lane hm-leftrealm), then re-keyed. The census reads every file name and every file's content
 under the store root. Killing mutations are named per test."""
+from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.upstream_doors import session_db_read_all
 import importlib
 import inspect
@@ -82,7 +83,7 @@ def _left_realm(tmp_path):
     assert publish_realm_sync(realm.id)["changed"] is True
     with turn_activity.admitted_turn("a turn is live at the leave"):  # so the re-key it owes waits
         left = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "rk", "method": "runtime.realm.revoked",
-                                         "params": {"realm_id": realm.id, "reason": "membership_left"}})
+                                         "params": reviewed("runtime.realm.revoked", {"realm_id": realm.id, "reason": "membership_left"})})
     assert (left["result"]["became_local"], left["result"]["rekey"], left["result"]["rekeyed_to"],
             left["result"]["rekey_waits_on"]) == (True, "owed", None, "turn")
     boards.add_card(workspace_id=first.id, title="Added while local")

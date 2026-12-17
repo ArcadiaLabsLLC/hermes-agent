@@ -20,6 +20,9 @@ which records inside it moved is a content diff this read does not take.
 
 from __future__ import annotations
 
+import json
+import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -29,7 +32,10 @@ from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIF
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _kind_for_sync_path, is_realm_bookkeeping_path
 from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
 from agent_runtime.realms.sync.realm_sync.sync_repo import sync_repo_path
-from agent_runtime.store import RealmStore
+from agent_runtime.store import RealmStore, realm_write_lock
+from .git_port import history_budget, remaining_history_time
+from .guards import seal, tips
+from .models import RealmSyncError
 
 __layer__ = "lanes"
 
@@ -101,32 +107,115 @@ def _changed_item(rel: str) -> dict[str, str]:
     return {"family": str(_kind_for_sync_path(rel)), "container": "", "item_key": rel, "path": rel}
 
 
-def realm_sync_history(realm_id: str, *, limit: int = DEFAULT_HISTORY_LIMIT) -> dict[str, Any]:
-    """The realm's versions, newest first, from the local clone. Read-only, no fetch."""
+def _history_offset(cursor, limit, key, refs):
+    if cursor is None:
+        return 0
+    if not isinstance(cursor, str) or len(cursor) > 512:
+        raise RealmSyncError("invalid_cursor", "Invalid History cursor.")
+    fields = cursor.split(".")
+    if len(fields) != 3 or not re.fullmatch("[1-9][0-9]{0,2}", fields[0]):
+        raise RealmSyncError("invalid_cursor", "Invalid History cursor.")
+    offset, previous, signature = fields
+    if signature != seal("history", key, limit, offset, previous):
+        raise RealmSyncError("invalid_cursor", "Invalid History cursor.")
+    if previous != seal("tips", refs):
+        raise RealmSyncError("stale_revision", "History changed. Restart at the first page.")
+    if int(offset) >= _MAX_HISTORY_LIMIT:
+        raise RealmSyncError("history_limit_reached", "History window exhausted.")
+    return int(offset)
 
-    realm = RealmStore().get(realm_id)
-    limit = max(1, min(int(limit), _MAX_HISTORY_LIMIT))
-    repo = sync_repo_path(realm)
-    subtree = f"realms/{paths.safe_path_token(realm.id)}"
-    envelope: dict[str, Any] = {"schema_version": 1, "id": realm.id, "kind": "realm_sync_history",
-                                "limit": limit, "history": []}
-    if not (repo / ".git").exists():
-        return envelope
+
+def _history_entry(git, entry, prefix, local_head, upstream_head):
+    changed = []
+    names = None
+    count = 0
+    for path in entry.paths:
+        rel = path.removeprefix(prefix)
+        if not path.startswith(prefix) or is_realm_bookkeeping_path(rel):
+            continue
+        count += 1
+        if len(changed) >= 100:
+            continue
+        row = _changed_item(rel)
+        parts = rel.split("/")
+        if parts[0] == "skills" and len(parts) >= 4:
+            if names is None:
+                names = git.tree_paths(entry.sha)
+            if prefix + "/".join(parts[:2]) + "/SKILL.md" not in names:
+                row["item_key"] = "/".join(parts[1:3])
+        changed.append(row)
+    return {"sha": entry.sha, "at": entry.at, "author": entry.author,
+            "changed_paths": changed, "changed_count": count, "paths_complete": len(changed) == count,
+            "is_local_head": entry.sha == local_head, "is_upstream_head": entry.sha == upstream_head}
+
+
+@history_budget()
+def _realm_version_page(repo, realm_id, limit, cursor, scope):
     git = sync_git(repo)
-    if not git.resolve("HEAD"):
-        return envelope
-    upstream = git.upstream()
-    refs = ["HEAD", *([upstream] if upstream else [])]
-    local_head = git.newest("HEAD", subtree)
-    upstream_head = git.newest(upstream, subtree) if upstream else local_head
-    prefix = subtree + "/"
-    for entry in git.log(refs, subtree, limit):
-        sha = entry.sha
-        changed = [_changed_item(path[len(prefix):]) for path in entry.paths
-                   if path.startswith(prefix) and not is_realm_bookkeeping_path(path[len(prefix):])]
-        envelope["history"].append({
-            "sha": sha, "at": entry.at, "author": entry.author, "changed_paths": changed,
-            "changed_count": len(changed),
-            "is_local_head": sha == local_head, "is_upstream_head": sha == upstream_head,
-        })
-    return envelope
+    if not git.is_repo():
+        raise RealmSyncError("history_unavailable", "Cannot open this repository.")
+    subtree = f"realms/{paths.safe_path_token(realm_id)}"
+    refs = tips(repo)
+    offset = _history_offset(cursor, limit, scope, refs)
+    heads = [git.newest(ref, subtree) if ref else None for ref in refs]
+    pinned = list(dict.fromkeys(ref for ref in refs if ref))
+    stop = min(offset + limit, _MAX_HISTORY_LIMIT)
+    entries = git.log(pinned, subtree, stop + 1) if pinned else []
+    history = []
+    remaining = 510 * 1024
+    for entry in entries[offset:stop]:
+        remaining_history_time()
+        row = _history_entry(git, entry, subtree + "/", *heads)
+        size = len(json.dumps(row)) + 2
+        if size > remaining and history:
+            break
+        while size > remaining and row["changed_paths"]:
+            row["changed_paths"].pop()
+            row["paths_complete"] = False
+            size = len(json.dumps(row)) + 2
+        if size > remaining:
+            raise RealmSyncError("history_unavailable", "History metadata exceeds the page budget.")
+        remaining -= size
+        history.append(row)
+    if tips(repo) != refs:
+        raise RealmSyncError("stale_revision", "History changed during the read.")
+    end = offset + len(history)
+    complete = len(entries) <= end
+    token = None
+    if not complete and end < _MAX_HISTORY_LIMIT:
+        stamp = seal("tips", refs)
+        token = ".".join((str(end), stamp, seal("history", scope, limit, str(end), stamp)))
+    return {"schema_version": 1, "id": realm_id, "kind": "realm_sync_history", "limit": limit,
+            "history": history, "local_head": heads[0], "upstream_head": heads[1],
+            "tracking": "cached" if refs[1] else "absent", "next_cursor": token, "complete": complete}
+
+
+@realm_write_lock()
+def realm_sync_history(realm_id: str, *, limit: int = DEFAULT_HISTORY_LIMIT, cursor=None, scope=None) -> dict[str, Any]:
+    """Read pinned local and tracking tips without preparing or refreshing a clone."""
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise RealmSyncError("invalid_limit", "History limit must be an integer from 1 through 100.")
+    realm = RealmStore().get(realm_id)
+    repo = sync_repo_path(realm)
+    if not (repo / ".git").exists():
+        raise RealmSyncError("realm_not_cloned", "No local copy of this realm.")
+    try:
+        return _realm_version_page(repo, realm.id, limit, cursor, scope or (realm.id, realm.created_at))
+    except RealmSyncError as exc:
+        if exc.code in {"invalid_cursor", "stale_revision", "history_limit_reached", "history_unavailable"}:
+            raise
+        raise RealmSyncError("history_unavailable", "Cannot read the local history.") from exc
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
+        raise RealmSyncError("history_unavailable", "Cannot read the local history.") from exc
+
+
+@history_budget()
+def require_history_version(realm, sha):
+    if not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{40}(?:[a-f0-9]{24})?", sha):
+        raise RealmSyncError("invalid_request", "Use the complete commit ID returned by History.")
+    repo = sync_repo_path(realm)
+    git = sync_git(repo)
+    refs = [tip for tip in tips(repo) if tip]
+    subtree = f"realms/{paths.safe_path_token(realm.id)}"
+    if not refs or not any(item.sha == sha for item in git.log(refs, subtree, _MAX_HISTORY_LIMIT)):
+        raise RealmSyncError("version_not_found", "That version is outside this realm's History.")

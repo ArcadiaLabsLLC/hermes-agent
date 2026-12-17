@@ -11,7 +11,7 @@ if TYPE_CHECKING:
 from agent_runtime.install_roots import paths
 from agent_runtime.realms.locations import realm_sync_root
 from agent_runtime.vocabulary import Realm, Workspace
-from agent_runtime.store import RealmStore
+from agent_runtime.store import RealmStore, realm_write_lock
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
 from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError, _safe_display_path
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported, report_host_refusal
@@ -108,6 +108,7 @@ _COUNTED_BY_OWN_ROWS: frozenset[str] = frozenset(
 )
 
 
+@realm_write_lock()
 def realm_sync_status(
     realm_id: str,
     *,
@@ -123,7 +124,6 @@ def realm_sync_status(
     resolved = _resolve_artifacts_with_projection(realm_id)
     artifacts = resolved.artifacts
     workspaces = _workspaces_for_realm(realm)
-    workspace_statuses = _workspace_sync_statuses(realm, repo)
     state = _sync_state(git)
     # The clone may hold a team commit the store has not adopted yet (``adoption``): then the
     # store-vs-clone compares below would name the teammate's change as this machine's, so the
@@ -132,6 +132,8 @@ def realm_sync_status(
     # MUTATION: answer True here and
     # test_a_pull_merged_but_not_adopted_reads_pull_and_publish_refuses_until_the_pull_finishes reddens.
     adopted = store_adopted(repo, realm.id)
+    workspace_changes = workspace_publish_changes(realm, repo)
+    workspace_statuses = _workspace_sync_statuses(realm, repo, changes=workspace_changes, adopted=adopted)
     if not adopted:
         state, workspace_statuses = _behind_until_adopted(state, workspace_statuses)
     store_drift = _status_store_drift(realm.id, workspaces)
@@ -140,7 +142,6 @@ def realm_sync_status(
     map_row = _map_status_row(realm.id)
     prefab_row = _prefab_status_row(realm.id)
     lens_recipe_unpublished = _lens_recipe_unpublished(realm.id, workspaces)
-    workspace_changes = workspace_publish_changes(realm, repo)
     publish_changes = publish_set_changes(realm, repo, artifacts, counted_elsewhere=_COUNTED_BY_OWN_ROWS)
     checked_at = _write_sync_sidecar(
         realm,
@@ -149,6 +150,8 @@ def realm_sync_status(
         artifacts=artifacts,
         profile_artifacts_held=profile_artifacts_held,
         agent_state=resolved.agent_state,
+        workspace_statuses=workspace_statuses,
+        sync_state=state,
     )
     return {
         "schema_version": 1,
@@ -317,7 +320,7 @@ def _status_repo(
 
     The authorization gates the REMOTE half of this verb — the fetch, the
     clone, and therefore the freshness of ahead/behind — and nothing else.
-    Everything the status reads after this (store drift, held skill packages,
+    Everything the status reads after this (store drift, held records,
     held profile artifacts, workspace publication statuses, the git state
     already on this disk) is a LOCAL read that needs no credential, and refusing
     the whole verb over the remote half deleted the diagnostic exactly when it

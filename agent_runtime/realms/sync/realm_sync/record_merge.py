@@ -131,7 +131,7 @@ def _with_team_values(record: dict[str, Any], held: dict[str, dict[str, Any]]) -
 
     out = dict(record)
     for name, sides in held.items():
-        if sides.get(_THEIRS) is None:
+        if not sides["theirs_present"]:
             out.pop(name, None)
         else:
             out[name] = sides[_THEIRS]
@@ -166,7 +166,8 @@ def merge_record(kind: str, local: dict[str, Any], remote: dict[str, Any], base:
         if name in side:
             merged[name] = side[name]
         if action is PullAction.CONFLICT:
-            held[name] = {_MINE: local.get(name), _THEIRS: remote.get(name)}
+            held[name] = {_MINE: local.get(name), _THEIRS: remote.get(name),
+                          "mine_present": name in local, "theirs_present": name in remote}
             if name in base:
                 baseline[name] = base[name]
         elif name in remote:
@@ -210,7 +211,8 @@ def _write_hold(realm_id: str, kind: str, record_id: str, held: dict[str, dict[s
 
     path = record_conflict_path(realm_id, kind, record_id)
     path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_json_write(path, {"schema_version": 1, "family": kind, "id": record_id, "fields": held},
+    import uuid
+    atomic_json_write(path, {"schema_version": 1, "generation": uuid.uuid4().hex, "family": kind, "id": record_id, "fields": held},
                       indent=2, sort_keys=True, default=str)
 
 
@@ -377,7 +379,8 @@ def resolve_record_hold(realm_id: str, key: str, *, take: str, dry_run: bool = F
         if record is None:
             raise RecordHoldResolveError("not_found", f"{key} is not on this machine")
         record = _with_team_values(record, held)
-        destination.write_text(json.dumps(record, indent=2, sort_keys=True, default=str), encoding="utf-8")
+        from utils import atomic_json_write
+        atomic_json_write(destination, record, indent=2, sort_keys=True, default=str)
     baselines = _read_baseline(realm_id)
     baselines[_record_key(kind, record_id)] = _with_team_values(baselines.get(_record_key(kind, record_id), {}), held)
     _write_baseline(realm_id, baselines)

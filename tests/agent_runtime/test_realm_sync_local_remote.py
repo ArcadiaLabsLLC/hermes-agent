@@ -283,7 +283,10 @@ def test_no_read_pull_or_remote_set_of_a_local_realm_fills_its_empty_backup_repo
         else:
             pull_realm_sync(realm.id, credential=credential, dry_run=verb == "dry_run_pull")
 
-    assert _git(repo, "config", "--get", "remote.origin.url") == PERSONAL  # the backup remote is adopted
+    if verb == "dry_run_pull":
+        assert _git(repo, "remote") == ""
+    else:
+        assert _git(repo, "config", "--get", "remote.origin.url") == PERSONAL
     assert not [args for args in issued if "push" in args]  # ...and nothing is pushed into it
     assert _git(personal, "for-each-ref", "refs/heads") == ""
     assert _git(repo, "rev-parse", "HEAD") == local_only

@@ -497,3 +497,24 @@ def test_notify_realm_published_raises_on_rejection(monkeypatch):
     with pytest.raises(RealmSyncError) as excinfo:
         notify_realm_published(_credential(), "realm_eternia", commit="a" * 40, artifact_counts={"skill": 1})
     assert excinfo.value.code == "sync_remote_unreachable"
+
+
+def test_only_a_verified_owner_refresh_stamps_an_existing_grant(isolate_agent_runtime_root, monkeypatch):
+    from agent_runtime.realms.rekey import realm_rekey_journal as journal
+    from utils import atomic_json_write
+
+    monkeypatch.setattr(realm_membership_module, "_request_json", lambda *a, **kw: (200, {"items": _adopt_items()}))
+    owner = journal.RekeyOwner("installation", "console")
+    realm = adopt_realms(_credential(), owner=owner)[0]
+    path = journal._binding_path(realm.id)
+    old = dict(realm_id=realm.id, server_id=realm.server_id, owner=journal.rekey_owner(realm))
+    atomic_json_write(path, old)
+    before = path.read_bytes()
+    adopt_realms(_credential(), owner=owner, dry_run=True)
+    adopt_realms(_credential(), owner=journal.RekeyOwner("installation", "different"))
+    assert path.read_bytes() == before
+    adopt_realms(_credential(), owner=owner)
+    stamp = journal.adoption_stamp(realm)
+    assert stamp[0] and journal.rekey_owner(realm) == old["owner"]
+    adopt_realms(_credential(), owner=owner)
+    assert journal.adoption_stamp(realm) == stamp
