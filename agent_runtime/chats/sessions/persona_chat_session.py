@@ -39,6 +39,7 @@ __all__ = [
     "persona_chat_native_revision_of_read",
     "persona_chat_native_tip",
     "persona_chat_session_owner",
+    "recorded_chat_holder",
     "_resolve_chat_model_override",
     "resolve_turn_model_selection",
     "chat_session_model_config",
@@ -93,6 +94,20 @@ def chat_session_model_config(session_db, session_id: str | None) -> dict[str, o
     return {}
 
 
+def recorded_chat_holder(session_id, config):
+    """The recorded holder before alias resolution, including the move ledger's sole exception."""
+    config_source = safe_assignment_token(config.get("source"))
+    if config_source and config_source != PERSONA_CHAT_SESSION_SOURCE:
+        return None
+
+    metadata_owner = safe_assignment_token(config.get("persona_instance_id")) or None
+    structural_owner = chat_session_owner_instance_id(session_id)
+    if metadata_owner and structural_owner and metadata_owner != structural_owner:
+        if load_chat_moves().get(safe_assignment_text(session_id, limit=200) or "") != metadata_owner:
+            return None
+    return metadata_owner or structural_owner
+
+
 def persona_chat_session_owner(session_db, session_id: str | None) -> str | None:
     """Resolve the immutable owner of a canonical persona-chat transcript.
 
@@ -113,16 +128,7 @@ def persona_chat_session_owner(session_db, session_id: str | None) -> str | None
     if safe_assignment_token(raw.get("source")) != PERSONA_CHAT_SESSION_SOURCE:
         return None
     config = chat_session_model_config(session_db, session_id)
-    config_source = safe_assignment_token(config.get("source"))
-    if config_source and config_source != PERSONA_CHAT_SESSION_SOURCE:
-        return None
-
-    metadata_owner = safe_assignment_token(config.get("persona_instance_id")) or None
-    structural_owner = chat_session_owner_instance_id(session_id)
-    if metadata_owner and structural_owner and metadata_owner != structural_owner:
-        if load_chat_moves().get(safe_assignment_text(session_id, limit=200) or "") != metadata_owner:
-            return None
-    owner = metadata_owner or structural_owner
+    owner = recorded_chat_holder(session_id, config)
     if not owner:
         return None
 

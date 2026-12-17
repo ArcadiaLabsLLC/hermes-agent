@@ -348,14 +348,18 @@ def session_journal_bytes(session_key: str) -> bytes:
         return b""
 
 
-def _read_session_map(path: Path) -> dict[str, Any]:
+def _read_session_map(path: Path, *, strict: bool = False) -> dict[str, Any]:
     """Pure single-file read — never triggers migration (used by GC/migration)."""
     try:
-        if not path.exists():
-            return {}
         data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError, RecursionError):
+        if strict:
+            raise
+        return {}
+    if strict and not isinstance(data, dict):
+        raise ValueError("invalid session journal")
     return data if isinstance(data, dict) else {}
 
 

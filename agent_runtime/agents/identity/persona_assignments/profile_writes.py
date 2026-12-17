@@ -226,7 +226,9 @@ def _apply_chat_fields(
             instance.current_chat_goal = value
             changed = True
     if goal_id is not None:
-        value = safe_optional_token(goal_id)
+        # A root session may include the full 120-character instance token PLUS its mint suffix.
+        # A truncated token would silently link to a different root.
+        value = goal_id or None
         if instance.goal_id != value:
             instance.goal_id = value
             changed = True

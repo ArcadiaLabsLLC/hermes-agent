@@ -182,6 +182,25 @@ def inflight_turn_rows() -> list[dict[str, Any]]:
     )
 
 
+def root_turn_activity(root: str) -> list[tuple[float, str]]:
+    """Strict, read-only version of the running-work journal read for one known chat.
+
+    No migration, text, inferred state, retention window or global settled-row limit.
+    """
+    from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _session_file_path
+    from agent_runtime.vocabulary import parse_iso_utc
+
+    activity = []
+    for record in _read_session_map(_session_file_path(root), strict=True).values():
+        if not isinstance(record, dict) or record.get("root_chat_session_id", root) != root:
+            raise ValueError("invalid turn record")
+        started = parse_iso_utc(record.get("started_at") or record.get("updated_at") or "")
+        if started is None:
+            raise ValueError("invalid turn time")
+        activity.append((started.timestamp(), record["state"]))
+    return activity
+
+
 def running_work_turn_rows(
     *, settled_states: frozenset[str], settled_since: float, settled_limit: int
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:

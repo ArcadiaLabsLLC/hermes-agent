@@ -320,12 +320,18 @@ def enrich_agent_read(result: dict, *, caller: Any, client_scope: str | None = N
         _LOG.warning("Agent inventory unavailable", exc_info=True)
         index = None
 
+    from agent_runtime.chats import visible_goal_ids
+
+    visible = visible_goal_ids((i.goal_id for i in index.scan.instances), client_scope) if index else frozenset()
+
     def enriched(row: dict) -> dict:
         try:
             facts = index.for_row(row) if index else _unavailable("authority_unavailable")
         except Exception:
             _LOG.warning("Agent row unavailable", exc_info=True)
             facts = _unavailable("authority_unavailable")
+        if client_scope is not None and row.get("goal_id") and row["goal_id"] not in visible:
+            row = {**row, "goal_id": None}
         return {**row, **facts}
 
     answer = dict(result)

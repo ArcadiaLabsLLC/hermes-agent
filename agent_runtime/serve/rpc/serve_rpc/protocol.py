@@ -203,7 +203,8 @@ RPC_CONTRACT_VERSION = 1
 #  12 — Profile gateway liveness, realm and workspace actions, scoped inventory completeness.
 #  13 — Exact agent targets, action offers, reviewed edits and single-create map drops.
 #  14 — Scoped Realms, reviewed changes, last-taken pulls and bounded sync history.
-RPC_REVISION = 14
+#  15 — Root chat missions, live phase, exact membership and reader-scoped notices.
+RPC_REVISION = 15
 
 
 JSONRPC_VERSION = "2.0"

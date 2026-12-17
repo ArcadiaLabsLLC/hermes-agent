@@ -273,7 +273,7 @@ def manifest() -> dict[str, Any]:
 
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
     from agent_runtime.chat_turn import CHAT_TURN_METHOD_PARAMS
-    from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS
+    from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, MISSION_PARAMS
     from agent_runtime.chat_turn import files_limits
     from agent_runtime.chat_turn import images_limits
     from agent_runtime.vocabulary import PERMISSION_MODES
@@ -317,6 +317,7 @@ def manifest() -> dict[str, Any]:
                 "runtime.channel.message": CHANNEL_MESSAGE_METHOD_PARAMS,
                 CREATE_CONVERSATION_METHOD: CREATE_CONVERSATION_METHOD_PARAMS,
                 CONVERSATION_LIST_METHOD: CONVERSATION_LIST_METHOD_PARAMS,
+                "runtime.mission.list": MISSION_PARAMS,
                 "runtime.home.next_chat.ensure": HOME_ENSURE_PARAMS,
                 "runtime.home.next_chat.get": HOME_GET_PARAMS,
                 **TWIN_METHOD_PARAMS,

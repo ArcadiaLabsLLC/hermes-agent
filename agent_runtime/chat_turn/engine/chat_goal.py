@@ -38,6 +38,7 @@ __all__ = [
     "GoalBinding",
     "GoalOp",
     "arm",
+    "decode_goal",
     "bind",
     "binding",
     "bindings",
@@ -67,6 +68,16 @@ class GoalOp(StrEnum):
     PAUSE = "pause"
     RESUME = "resume"
     CLEAR = "clear"
+
+
+def decode_goal(raw: str) -> Any:
+    """Decode an existing goal with the engine's codec. Unlike load_goal, propagate corruption."""
+    from hermes_cli.goals import GoalState
+
+    state = GoalState.from_json(raw)
+    if state.status not in {"active", "paused", "done", "cleared"} or not state.goal.strip():
+        raise ValueError("invalid stored goal")
+    return state
 
 
 def manager(session_id: str) -> Any:
@@ -250,16 +261,23 @@ def bind(record: GoalBinding) -> GoalBinding:
     return record
 
 
-def _read_binding(path: Any) -> GoalBinding | None:
+def _read_binding(path: Any, *, strict: bool = False) -> GoalBinding | None:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
         return GoalBinding(**{**raw, "rows": tuple(tuple(map(str, r)) for r in raw.get("rows") or [])})
+    except FileNotFoundError:
+        return None
     except (OSError, ValueError, TypeError):
+        if strict:
+            raise
         return None
 
 
-def binding(root_session_id: str) -> GoalBinding | None:
-    return _read_binding(chat_goal_binding_path(root_session_id))
+def binding(root_session_id: str, *, strict: bool = False) -> GoalBinding | None:
+    record = _read_binding(chat_goal_binding_path(root_session_id), strict=strict)
+    if strict and record and record.root_session_id != root_session_id:
+        raise ValueError("wrong goal binding")
+    return record
 
 
 def _records(directory: Any, read: Callable[[Any], Any]) -> list[Any]:

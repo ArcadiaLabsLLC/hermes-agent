@@ -13,6 +13,13 @@
 
 sorts:
   - paths:
+      - agent_runtime/chats/sessions/mission_goals.py
+      - agent_runtime/chats/sessions/mission_list.py
+    kind: good
+    why: The saved chat owns its goal and audience. Mission reads join current holders and running work
+      without a second goal store or a stored phase.
+    by: w1217-missions-b11
+  - paths:
       - agent_runtime/realms/membership/realm_scope.py
       - agent_runtime/realms/membership/realm_selection.py
       - agent_runtime/realms/membership/realm_sharing.py

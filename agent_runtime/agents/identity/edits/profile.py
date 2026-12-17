@@ -125,6 +125,7 @@ class Subject:
 
     def profile(self, caller, scope):
         from agent_runtime.agents.identity.actions import agent_action_facts
+        from agent_runtime.chats import visible_goal_ids
         from agent_runtime.vocabulary import STDIO_OWNER
         facts = agent_action_facts(self.persona, self.instance, caller=caller or STDIO_OWNER,
                                    client_scope=scope, kind=self.kind)
@@ -137,7 +138,8 @@ class Subject:
         profile = {
             "target": self.target, "display_name": (seat or persona).display_name,
             "persona_display_name": persona.display_name, "current_chat_goal": seat.current_chat_goal if seat else None,
-            "goal_id": seat.goal_id if seat else None, "instructions": read_instructions(persona),
+            "goal_id": next(iter(visible_goal_ids([seat.goal_id], scope)), None) if seat else None,
+            "instructions": read_instructions(persona),
             "skills": {"mode": mode, "pointers": _skills(direct), "effective": _skills(effective)},
             "context": {"core_context_files": persona.include_core_context_files,
                         "profile_memory": persona.include_profile_memory},

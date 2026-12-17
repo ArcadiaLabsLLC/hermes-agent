@@ -426,6 +426,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RunBudgetTripReason": "agent_runtime.chat_turn.engine.run_budget",
     "runner": "agent_runtime.chat_turn.engine.profile_runner.runner",
     "RunnerPolicy": "agent_runtime.chat_turn.engine.chat_root_send_runner",
+    "root_turn_activity": "agent_runtime.chat_turn.engine.mission_chat_turns.reads",
     "running_work_turn_rows": "agent_runtime.chat_turn.engine.mission_chat_turns.reads",
     "RUNTIME_RESOLVE_CACHE_TTL_SECONDS": "agent_runtime.chat_turn.engine.operator_turn_runtime",
     "runtime_root_signal": "agent_runtime.chat_turn.engine.run_context",

@@ -68,7 +68,7 @@ boards and chats does not apply to workspace inventories (owner 2026-12-15).
 | `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at, agents, isolation, repo_slots, actions}], active_workspace_id, scope, complete}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
 | `runtime.workspace.get` (`workspace_id`) | `{workspace}`: the frame's workspace row plus `actions` | `workspace_lists.py::read_workspace` |
 | `runtime.realm.list` (`limit?`) | `{realms: [{id, name, archived, default_workspace_id, slug, server_id, workspaces, sync, actions}], active_realm_id, default_realm_id}` (archived included), most recently updated first | `workspace_lists.py::read_realm_list` |
-| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`; every change but `created` is read off the event log, so a command-line process's change is heard too); re-read only that list. A `chats` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/list_changes.py` |
+| `runtime.lists.subscribe` (`watch?`, `client_scope?`) | `{subscribed}`, then pushes `runtime.lists.changed {kind, ...}` when a list moves: `workspaces {workspace_id, realm_id?, change}`, `realms {realm_id, change}`, `agents {persona_instance_id, workspace_ids}`, `chats {persona_instance_id, session_id, change}` (`created`, `deleted`, `archived`, `unarchived`, `renamed`, `titled`; every change but `created` is read off the event log, so a command-line process's change is heard too); `missions {install_id, workspace_id}` (revision 15). Re-read only that list. A `chats` or `missions` notice reaches only connections whose account (a paired device's bound one) may read that chat (`serve_workspace_subscriptions.watch_as_account`). `watch: false` stops it | `serve/list_changes.py` |
 | `runtime.prompt_observability.revision` (`instance_id`) | `{revision: {persona_instance_id, session_id, context_id, system_prompt_hash, revision}}`: moves when the agent's chat finishes a turn or its stored system prompt changes; re-read `runtime.prompt_observability.agent` then | `prompt_observability/revision.py` |
 | `runtime.work.dispatches.settled` (`persona_instance_id?`, `since_revision?`) | `{rows: [{dispatch_id, persona_instance_id, session_id, state, notify_operator, completed_at}], revision}`: the sender's settled agent requests newest first (unscoped, the 5 newest); `since_revision` answers only those after it. Tier console | `running_work/settled_dispatches.py` |
 | `runtime.realm.get` (`realm_id`) | `{realm}` with `actions` and `rekeyed_from` null for server realms and remote callers | `workspace_lists.py::read_realm` |
@@ -1353,6 +1353,53 @@ transport** because the answer genuinely differs: `shutdown` is the stdio
 owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
 unioned in only for stdio, and the block names the transport it describes so a
 cached copy cannot be mis-applied.
+
+#### Root chat missions at revision 15
+
+Contract 1 adds one console method, `runtime.mission.list`. The saved chat feature owns the
+projection in `agent_runtime/chats/sessions/mission_list.py`. A mission exists while its saved root
+holds a goal, including a done goal. Clearing it removes the mission. Its ID is the root session ID,
+its title is the goal text and its members are the exact instances linked by `goal_id`. Zero members
+is valid. The existing Identity instance edit checks the goal and its audience at preview and apply.
+An empty string unlinks. A missing, cleared or inaccessible goal returns `goal_not_found`.
+
+Supply `install_id`, the viewer's `client_scope` (paired transports bind it), and optionally
+`workspace_id`. Only an unscoped operator can read across accounts. The chat ownership rule admits
+the viewer's own and ordinary untagged roots. Filtering precedes ordering, paging, counts and pulse.
+The workspace comes from the root holder, never the selected desktop workspace.
+
+| Mode | Selection |
+| --- | --- |
+| `operational` (default) | All visible missions |
+| `attention` | Only missions requiring attention |
+| `exact` | Require `workspace_id` and `mission_id`. Optional `expected_item_revision` guards navigation. No paging. |
+
+List modes accept `limit` from 1 through 100 and an opaque `cursor`. With neither workspace nor
+limit the page contains the five most recent matches ordered by urgency. Otherwise the most urgent
+comes first, then latest activity and ascending mission ID. The default page size is five. Restart
+from the first page on `stale_cursor`. A changed exact row returns `stale_item`, and an absent or
+inaccessible one returns `mission_not_found`.
+
+The answer contains `scope`, UTC `generated_at`, integer `revision`, `fresh`, `complete`,
+`next_cursor`, `summary` and `items`. Compare revisions for the same connection, account and query.
+Discard older answers even when they finish last. Reset on reconnection. A successful page is fresh.
+Only the last page is complete. A required read failure returns an error with `complete=false` and
+`fresh=false`, without rows or totals. Keep the previous display stale and retry.
+Summary covers the full selection with mission, agent, attention, active and unknown counts and
+a pulse of `attention`, `active`, `unknown`, `ready` or `empty`.
+
+Each item carries `install_id`, `workspace_id`, `mission_id`, `item_revision`, `title`, `agent_count`,
+`phase`, numeric `urgency` (zero first), `needs_attention`, `next_action` and `target`.
+The live goal, its running attempt, questions, approvals and linked agents determine the phase.
+Urgency increases in priority from ready to unknown, finalizing, in progress, blocked, failed and
+awaiting input. The last three require attention. Unknown has null attention and no action.
+For `open_console`, the target repeats both scope IDs and gives the exact `persona_id`,
+`persona_instance_id` and root `session_id`. Never move a chat or pick another seat.
+An archived or retired destination yields `none` and null target.
+
+The existing subscribed list follower coalesces goal, member and phase changes between observations.
+`runtime.lists.changed` sends `kind=missions` and only the two scope IDs to readers of the affected
+root. Refresh the list on subscription and on a matching notice. The notice contains no chat content.
 
 #### Realms at revision 14
 

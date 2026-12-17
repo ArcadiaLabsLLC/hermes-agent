@@ -124,6 +124,16 @@ def _section_reply(result, target, fields, receipt, caller, scope, *, replay=Fal
     except Exception as exc:
         raise AgentEditRefused("post_save_unavailable", -32000, committed=True, target=target) from exc
     copy = {key: target[key] for key in ("persona_id", "profile_id", "persona_instance_id")} if copied else None
+    if scope is not None and isinstance(result.get("updated_instance"), dict):
+        from agent_runtime.chats import readable_chat_ids
+
+        updated = dict(result["updated_instance"], goal_id=profile["goal_id"])
+        keys = ("default_chat_session_id", "chat_session_id", "session_id", "loaded_chat_session_id")
+        allowed = readable_chat_ids((updated.get(k) for k in keys), client_scope=scope)
+        for key in keys:
+            if key in updated and updated[key] not in allowed:
+                updated[key] = None
+        result = {**result, "updated_instance": updated}
     return {**result, "identity": {"request_id": receipt.request_id if receipt else None, "target": target,
                                   "profile": profile, "changed_fields": sorted(fields),
                                   "idempotent_replay": replay, "copy": copy}}

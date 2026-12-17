@@ -317,7 +317,7 @@ def _persona_model(params: dict, cfg) -> dict:
     return data
 
 
-_TEXT = {"display_name": 120, "current_chat_goal": 500, "goal_id": 120, "issued_at": 80}
+_TEXT = {"display_name": 120, "current_chat_goal": 500, "goal_id": 240, "issued_at": 80}
 _FLAGS = {"clear_skills", "inherit_skills", *CONTEXT_SWITCHES}
 
 

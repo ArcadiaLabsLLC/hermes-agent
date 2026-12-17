@@ -1,7 +1,7 @@
 """The operator-authorized native conversation directory."""
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.chats import ConversationOwnerError
+from agent_runtime.chats import ConversationOwnerError, MissionRefused, list_missions
 from agent_runtime.chats import (
     CONVERSATION_LIST_METHOD, InstanceHistoryRefused, list_instance_conversations,
 )
@@ -28,6 +28,40 @@ def _list_reply(rid, params, caller=None):
         return ok(rid, _for_caller(list_instance_conversations(params), caller))
     except (InstanceHistoryRefused, ConversationOwnerError) as exc:
         return err(rid, 4090, "Conversations could not be loaded.", {"reason": str(exc)})
+
+
+@method("runtime.mission.list", tier=TIER_CONSOLE)
+def missions(rid, params: dict, context: RpcContext | None = None):
+    caller = context.caller if context else None
+
+    def read():
+        try:
+            if not row_readable_by(caller):
+                raise MissionRefused("scope_denied")
+            result = list_missions(params)
+            if not mission_reader_current(caller, result_scope=params.get("client_scope")):
+                raise MissionRefused("scope_denied")
+            return ok(rid, result)
+        except MissionRefused as exc:
+            return err(rid, exc.code, "Mission read refused.",
+                       {"reason": exc.reason, "complete": False, "fresh": False})
+
+    return defer_read(rid, "runtime.mission.list", context, read)
+
+
+def mission_reader_current(caller, result_scope):
+    """Account changes on a paired device invalidate even a previously admitted subscription."""
+    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+    from agent_runtime.vocabulary import CALLER_DEVICE
+
+    if not authorize_call(TIER_CONSOLE, caller, method="runtime.mission.list").ok or not row_readable_by(caller):
+        return False
+    if getattr(caller, "kind", None) != CALLER_DEVICE:
+        return True
+    try:
+        return caller_client_scope({}, caller) == result_scope
+    except ConversationOwnerError:
+        return False
 
 
 def _for_caller(page: dict, caller) -> dict:

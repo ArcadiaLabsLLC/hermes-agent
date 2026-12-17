@@ -149,13 +149,20 @@ _SCOPES = {Edit.INSTANCE: "instance", Edit.FILE: "profile", Edit.AVATAR: "profil
 _FLEXIBLE = ART | {Edit.DUPLICATE}
 
 
-def validate_intent(method, params, subject, profile):
+def validate_intent(method, params, subject, profile, *, scope):
     require_shape(params, _REVIEW_PARAMS[method])
     if method not in {Edit.AVATAR, Edit.FILE, Edit.INSTANCE} and params.get("persona_id") != subject.persona.id:
         raise AgentEditRefused("target_mismatch")
     if method not in _FLEXIBLE and subject.kind != _SCOPES.get(method, "persona"):
         raise AgentEditRefused("field_scope_invalid", -32602)
     fields = _VALIDATORS[method](method, params, subject)
+    if method == Edit.INSTANCE and "goal_id" in fields:
+        from agent_runtime.chats import MissionRefused, require_mission_goal
+
+        try:
+            require_mission_goal(params["goal_id"], scope, previous=subject.instance.goal_id)
+        except MissionRefused as exc:
+            raise AgentEditRefused(exc.reason, code=exc.code) from exc
     # A character saved alongside the portrait may be unchanged. Only an
     # actual character change can make this a resettable edit.
     if "character" in fields and "portrait" in fields:
@@ -251,7 +258,7 @@ def preview_agent_edit(params, *, caller=None):
     require_access(method, caller, params)
     if params.get("expected_profile_revision") != profile["revision"]:
         raise AgentEditRefused("stale_profile_revision")
-    fields = validate_intent(method, intent["params"], subject, profile)
+    fields = validate_intent(method, intent["params"], subject, profile, scope=scope)
     status, reason, choices, warnings = decision(method, subject, profile, fields)
     answer.update(decision=status, reason=reason, choices=choices, warnings=warnings)
     if status == "refuse":
@@ -269,7 +276,7 @@ def preview_agent_edit(params, *, caller=None):
 
 
 def check_review(method, params, subject, profile, caller, scope, review, *, ticket=None, resume=False):
-    fields = validate_intent(method, params, subject, profile)
+    fields = validate_intent(method, params, subject, profile, scope=scope)
     status, reason, choices, _ = decision(method, subject, profile, fields)
     if status == "refuse":
         raise AgentEditRefused(reason)

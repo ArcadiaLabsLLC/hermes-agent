@@ -18,6 +18,7 @@ realms         ``realm_id``, ``change``                        a realm store eve
 agents         ``persona_instance_id``, ``workspace_ids``      an agent row created, renamed, placed
                                                                or moved (both workspaces named), or
                                                                archived; ``runtime.persona.instance.list``
+missions       install_id, workspace_id                       reader-visible goal, members or phase
 chats          ``persona_instance_id``, ``session_id``,        a new chat of the agent's exists
                ``change``                                      (``created``), or a listed chat was
                                                                ``deleted``, ``archived``,
@@ -41,7 +42,7 @@ continuity registry and the clarify-ticket store tell ``chats.add_chat_activity_
 :func:`_chat_activity` publishes the notice for a listed chat whose owner reads.
 
 A ``chats`` notice reaches only the connections whose account may read that chat (its recorded owner rides
-the publish's facts, ``serve_workspace_subscriptions.OWNER_FACT``); the other kinds name nothing an account owns.
+the publish's facts, ``serve_workspace_subscriptions.OWNER_FACT``). Mission notices use that same audience.
 
 ``change`` is the store event's type (``workspace.created``, ``realm.updated``, ...). The senders are the
 stores' own write points, which call DOWN into listener lists (``store_events``,
@@ -80,6 +81,7 @@ class ListKind(StrEnum):
     REALMS = "realms"
     AGENTS = "agents"
     CHATS = "chats"
+    MISSIONS = "missions"
 
 
 #: A store event's type prefix -> the list it moves.
@@ -161,6 +163,7 @@ def _follow(offset: int) -> None:
     from agent_runtime.store import EventLog, event_rotation
 
     stop = threading.Event()
+    previous = {}
     while True:
         try:
             for offset, event in EventLog().iter_from_offset(offset):
@@ -176,6 +179,16 @@ def _follow(offset: int) -> None:
             if not LIST_SUBSCRIPTIONS.has_subscribers():
                 _follower = None
                 return
+        try:
+            # Goal-manager writes and journal transitions can occur without a chat list event.
+            # Use the existing follower's lifetime and coalesce changes between observations.
+            from agent_runtime.chats import mission_changes
+
+            previous, changes = mission_changes(previous)
+            for owner, facts in changes:
+                publish_list_change(ListKind.MISSIONS, facts, owned_by={OWNER_FACT: owner})
+        except Exception:  # health: allow BLE001 -- retain the last fingerprints until a complete read
+            logger.debug("mission refresh unavailable", exc_info=True)
         stop.wait(CHAT_FOLLOW_POLL_SECONDS)
 
 

@@ -440,9 +440,12 @@ class PersonaChatClarifyTicketStore:
 
         root = self._root_dir()
         try:
-            entries = sorted(root.glob("*.json"))
-        except OSError:
+            # glob suppresses directory I/O errors. A failed scan cannot certify no questions.
+            entries = sorted(entry for entry in root.iterdir() if entry.suffix == ".json")
+        except FileNotFoundError:
             return [], 0
+        except OSError:
+            return [], 1
         records: list[dict[str, Any]] = []
         unreadable = 0
         for entry in entries:

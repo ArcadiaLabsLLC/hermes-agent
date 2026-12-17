@@ -263,6 +263,7 @@
     "runtime.messaging.status",
     "runtime.messaging.status.subscribe",
     "runtime.messaging.status.unsubscribe",
+    "runtime.mission.list",
     "runtime.office.get",
     "runtime.office.remove",
     "runtime.office.resolve_conflict",
@@ -988,6 +989,16 @@
     "runtime.media.index": [
       "client_scope",
       "correlation_id"
+    ],
+    "runtime.mission.list": [
+      "client_scope",
+      "cursor",
+      "expected_item_revision",
+      "install_id",
+      "limit",
+      "mission_id",
+      "mode",
+      "workspace_id"
     ],
     "runtime.operator.channel.deliveries.subscribe": [
       "watch"
@@ -1798,7 +1809,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 14,
+  "revision": 15,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",
@@ -2035,6 +2046,7 @@
     "runtime.messaging.status": "read",
     "runtime.messaging.status.subscribe": "read",
     "runtime.messaging.status.unsubscribe": "read",
+    "runtime.mission.list": "console",
     "runtime.office.get": "read",
     "runtime.office.remove": "console",
     "runtime.office.resolve_conflict": "console",

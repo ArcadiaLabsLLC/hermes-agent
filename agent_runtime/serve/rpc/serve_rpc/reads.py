@@ -710,7 +710,7 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     ``watch: false`` stops it; a caller with no push channel is refused (``no_push_channel``). The
     connection hears only of the chats its account (``client_scope``, a paired device's bound one) may read."""
 
-    from agent_runtime.serve.socket import list_changes  # noqa: F401 — loading it registers the push on the stores' listener lists
+    from agent_runtime.serve.socket import list_changes
     from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, watch_as_account
 
     method_name = "runtime.lists.subscribe"
@@ -727,12 +727,16 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
     good, asker = _client_scope_param(params)
     if not good:
         return _bad_param(rid, "client_scope")
-    if context is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, context.emit, LIST_WATCH_KEY, asker):
+    from agent_runtime.serve.rpc.serve_rpc.instance_history import mission_reader_current
+
+    def emit(frame):
+        if frame["params"].get("kind") != list_changes.ListKind.MISSIONS or mission_reader_current(context.caller, asker):
+            context.emit(frame)
+
+    if context is None or context.emit is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, emit, LIST_WATCH_KEY, asker):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "the lists by call instead.", {"reason": "no_push_channel"})
-    from agent_runtime.serve.socket.list_changes import follow_chat_moves
-
-    follow_chat_moves()
+    list_changes.follow_chat_moves()
     return ok(rid, {"subscribed": True})
 
 

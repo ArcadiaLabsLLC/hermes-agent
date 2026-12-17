@@ -355,6 +355,32 @@ class ChatTurnLane(LanePass):
             row["title"] = titles.get((row.get("owner") or {}).get("session_id") or "", "")
 
 
+def root_work(root: str, since: float) -> tuple[float, str | None]:
+    """The latest attempt in this goal's lifetime, without the display's retention cutoff."""
+    from agent_runtime.chat_turn import (
+        INFLIGHT_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, chat_goal, root_turn_activity,
+    )
+
+    bound = chat_goal.binding(root, strict=True)
+    turns = [(stamp, state) for stamp, state in root_turn_activity(root) if stamp >= since]
+    if bound and bound.checking_since and bound.checking_since >= since:
+        return bound.checking_since, "running"
+    if not turns:
+        return since, None
+    latest = max(stamp for stamp, _ in turns)
+    states = {state for stamp, state in turns if stamp == latest}
+    if len(states) != 1:
+        return latest, "unknown"
+    state = states.pop()
+    if state == TURN_STATE_NATIVE_COMMITTED:
+        return latest, "finalizing"
+    if state == TURN_STATE_OUTCOME_UNKNOWN:
+        return latest, "unknown"
+    if state in INFLIGHT_TURN_STATES:
+        return latest, "running"
+    return latest, OUTCOME_BY_TURN_STATE.get(state, "unknown")
+
+
 def _collect_chat_turns(
     *, now: float, accountant: ProjectionAccountant | None
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:

@@ -43,6 +43,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_relay_sender_marker": "agent_runtime.running_work.dispatch.relay_policy",
     "build_row": "agent_runtime.running_work.running.build_rows",
     "build_rows": "agent_runtime.running_work.running.builds.sweep",
+    "root_work": "agent_runtime.running_work.running.lanes_chat_turn",
     "build_running_work": "agent_runtime.running_work.running.surface",
     "BUILD_RUNNING_WORK_EVENT_TYPES": "agent_runtime.running_work.running.builds.vocabulary",
     "BuildFacts": "agent_runtime.running_work.running.build_rows",
