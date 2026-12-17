@@ -36,7 +36,7 @@ by the same :func:`site_paths` and secret check, differs from it, :data:`LIST_CH
 ``removed`` paths in ``safe_details`` — both before the clone is touched. A confirmed file whose CONTENT
 changed since the check still goes up (documented, not worked); the secret scan re-runs at the push.
 
-The credential's Authorization rides as a per-call ``-c`` pair and is scrubbed from every error
+The credential's Authorization rides per call in git's environment, never on a command line, and is scrubbed from every error
 (``realm_sync.git_plumbing._sync_git_stdout``).
 """
 
@@ -356,7 +356,7 @@ def _holds_private_key(path: Path) -> bool:
 
 def _publishing_clone(realm_id: str, credential: RealmSyncCredential) -> Path:
     """The realm's own publishing clone, its ``origin`` the credential's repository (the URL carries no
-    secret; the Authorization is a per-call ``-c`` pair)."""
+    secret; the Authorization is per call, in git's environment, never on a command line)."""
 
     repo = realm_publishing_clone_dir(realm_id)
     if not (repo / ".git").is_dir():

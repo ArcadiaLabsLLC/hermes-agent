@@ -5,9 +5,9 @@ created on the git host: the remote is empty, or the local directory is) and the
 personal repo (``REALM-LOCAL-REMOTE-FROM-CREDENTIAL``: two machines of one player may each hold
 commits). Every step is a verb of the realm-sync port (``realm_sync.git_port.SyncGit``): realm sync passes
 its own (``git=``, with the brokered credential as ``auth``), every other caller gets the git program's
-half (``realm_sync.git_binary.BinarySyncGit``) over ``run`` with ``config`` rendered as ``-c`` pairs, so a
-credential (``http.extraHeader=Authorization: …``) never touches ``.git/config``; stderr is scrubbed
-before it reaches a refusal.
+half (``realm_sync.git_binary.BinarySyncGit``) over ``run`` with the ``config`` pairs per call, so a
+credential (``http.<address>.extraHeader=Authorization: …``) never touches ``.git/config`` and is never on a
+command line (``vocabulary.git_cmd``); stderr is scrubbed before it reaches a refusal.
 
 The step table, after ``config --get remote.origin.url`` (the raw value; equal → kept; different → ``url_mismatch``; absent
 → ``remote add``) and ``fetch origin <branch>`` (a missing branch is an EMPTY remote):

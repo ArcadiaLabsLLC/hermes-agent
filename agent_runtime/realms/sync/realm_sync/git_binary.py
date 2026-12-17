@@ -8,7 +8,7 @@ HERE, so no caller reads git's output again. A failing step raises the ``RealmSy
 ``BinarySyncGit(repo)`` is realm sync's: every step through ``git_plumbing.run_sync_git`` with
 ``git_plumbing._REPO_CONFIG`` (the ``SYNC_IDENTITY`` pair, ``core.longpaths``, the identity variables
 dropped, prompts off), the credential per network step. ``git_remote_adopt.adopt_remote``'s
-``run=`` / ``config=`` build the same class over the caller's runner and ``-c`` pairs (the
+``run=`` / ``config=`` build the same class over the caller's runner and config pairs (the
 default brain's adoption keeps ``git_cmd.run_git``), so the adopter has ONE door, the port.
 """
 
@@ -223,13 +223,16 @@ class BinarySyncGit:
         raise _git_failure(list(args), proc, self._secret(extra))
 
     def pull_fast_forward(self, auth: RealmSyncCredential | None) -> None:
-        self._step("pull", "--ff-only", extra=_credential_git_config(auth))
+        self._step("fetch", extra=_credential_git_config(auth))
+        self._step("merge", "--ff-only", "FETCH_HEAD")  # its filters and hooks never see the credential
 
     def merge_remote_theirs(self, auth: RealmSyncCredential | None) -> MergeOutcome:
         extra = _credential_git_config(auth)
-        proc = self._proc(("pull", "--no-rebase", "--no-edit", "-X", "theirs"), extra)
+        proc = self._proc(("fetch",), extra)
         if proc.returncode == 0:
-            return MergeOutcome()
+            proc = self._proc(("merge", "--no-edit", "-X", "theirs", "FETCH_HEAD"))
+            if proc.returncode == 0:
+                return MergeOutcome()
         if not self._unmerged_stages():
             raise _git_failure(list(MERGE_REMOTE_THEIRS_STEP), proc, self._secret(extra))
         dropped = self._settle_modify_delete()

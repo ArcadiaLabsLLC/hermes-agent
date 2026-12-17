@@ -53,7 +53,8 @@ def test_credential_parse_roundtrip():
     assert credential.api_base == "https://api.test.invalid/api"
     assert credential.expires_at.tzinfo is not None
     assert credential.is_expired() is False
-    assert credential.git_extra_config() == ["http.extraHeader=Authorization: Bearer forgejo_sekret_value_1234567890"]
+    assert credential.git_extra_config() == [
+        "http.https://git.test.invalid/.extraHeader=Authorization: Bearer forgejo_sekret_value_1234567890"]
     assert credential.bearer_headers()["Authorization"] == "Bearer etk_test_api_token_000000"
 
 

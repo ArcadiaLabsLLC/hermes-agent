@@ -189,13 +189,13 @@ def test_the_authorization_header_never_lands_in_git_config(
     isolate_agent_runtime_root, personal, monkeypatch, realm_sync_arm
 ):
     """The credential rides each network step and never the repo's config. Each arm is read at its own
-    network door: the git program's argv (``git_cmd``), dulwich's client choice (``DulwichSyncGit._client``)."""
+    network door: the git program's environment (``git_cmd``), dulwich's client choice (``DulwichSyncGit._client``)."""
     from agent_runtime.vocabulary import git_cmd
     from agent_runtime.realms import DulwichSyncGit
 
     realm, credential = _local_realm()
     WorkspaceStore().create(name="Launcher", realm_id=realm.id, agent_ids=["dev"])
-    header = credential.git_extra_config()[0]
+    header = f"Authorization: {SECRET}"
     # Each network step as (verb, carried the credential).
     steps: list[tuple[str, bool]] = []
     real_run = git_cmd.subprocess.run
@@ -204,7 +204,7 @@ def test_the_authorization_header_never_lands_in_git_config(
         argv = list(cmd)
         verb = next((word for word in ("fetch", "push", "remote") if word in argv), None)
         if verb is not None:
-            steps.append((verb, header in argv))
+            steps.append((verb, header in (k.get("env") or {}).values()))
         return real_run(cmd, *a, **k)
 
     monkeypatch.setattr(git_cmd.subprocess, "run", _run)

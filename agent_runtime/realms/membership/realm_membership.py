@@ -8,7 +8,8 @@ credential failure FAILS CLOSED. Server-less realms (``server_id is None``)
 keep the local allow stub and are byte-identical to pre-Stage-43 behavior.
 
 Credential material (api_token / git_authorization) must never appear in
-envelopes, events, safe_details, or logs — only expiry metadata is safe.
+envelopes, events, safe_details, or logs, and never on a command line (any
+program on the computer can read those) — only expiry metadata is safe.
 """
 
 from __future__ import annotations
@@ -171,8 +172,17 @@ class RealmSyncCredential:
         return self.subject is CredentialSubject.SERVER_REALM
 
     def git_extra_config(self) -> list[str]:
-        """Per-invocation git config — never written to .git/config, never logged."""
-        return [f"http.extraHeader=Authorization: {self.git_authorization}"]
+        """Per-invocation git config — never written to .git/config, never logged, never on a command line
+        (``vocabulary.git_cmd.run_git`` puts it in git's environment). For ``git_url``'s own address only; empty
+        for a remote that is not reached over http(s), which no header signs in to."""
+        try:
+            parts = urllib.parse.urlsplit(self.git_url)
+        except ValueError:
+            return []
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            return []
+        address = f"{parts.scheme}://{parts.netloc.rpartition('@')[2]}"
+        return [f"http.{address}/.extraHeader=Authorization: {self.git_authorization}"]
 
     def bearer_headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.api_token}", "Accept": "application/json"}

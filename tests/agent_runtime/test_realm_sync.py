@@ -24,7 +24,7 @@ from agent_runtime.realms import (
     RealmSyncError,
     resolve_realm_sync_artifacts,
 )
-from agent_runtime.realms.sync.realm_sync.git_plumbing import _git_clone, _sync_git_stdout
+from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_git_stdout
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -555,92 +555,21 @@ def test_cli_env_credential_fallback(isolate_agent_runtime_root, tmp_path, monke
     assert payload["error"]["code"] == "sync_auth_failed"
 
 
-def test_git_extra_config_threads_and_never_leaks(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    from agent_runtime.vocabulary import git_cmd as realm_sync_module
+def test_a_failed_git_step_names_its_verb_and_never_the_credential(isolate_agent_runtime_root, tmp_path):
+    from agent_runtime.realms.sync.realm_sync.git_plumbing import _REPO_CONFIG
 
+    assert _REPO_CONFIG[0] == "core.longpaths=true"  # every realm-sync call: MAX_PATH
     repo = tmp_path / "unit-repo"
     subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, text=True)
-    calls: list[list[str]] = []
-    real_run = realm_sync_module.subprocess.run
-
-    def _recording_run(cmd, *args, **kwargs):
-        calls.append(list(cmd))
-        return real_run(cmd, *args, **kwargs)
-
-    monkeypatch.setattr(realm_sync_module.subprocess, "run", _recording_run)
-    header = "http.extraHeader=Authorization: Bearer sekret_value_1234567890"
-
-    from agent_runtime.realms.sync.realm_sync.git_plumbing import _REPO_CONFIG
-
-    repo_config = [part for pair in _REPO_CONFIG for part in ("-c", pair)]
-    assert repo_config[:2] == ["-c", "core.longpaths=true"]  # every realm-sync call: MAX_PATH
-    _sync_git_stdout(repo, "status", "--porcelain", extra_config=[header])
-    assert calls[-1][: 3 + len(repo_config)] == ["git", *repo_config, "-c", header]
-
-    _sync_git_stdout(repo, "status", "--porcelain")
-    assert calls[-1][: 1 + len(repo_config)] == ["git", *repo_config]
-    assert not any("extraHeader" in part for part in calls[-1])
+    missing = (tmp_path / "gone-sekret_value_1234567890").as_posix()
+    header = "http.https://git.test.invalid/.extraHeader=sekret_value_1234567890"
 
     with pytest.raises(RealmSyncError) as excinfo:
-        _sync_git_stdout(repo, "definitely-not-a-git-subcommand", extra_config=[header])
-    leaked = json.dumps(excinfo.value.safe_details)
-    assert "sekret_value_1234567890" not in leaked
-    assert "extraHeader" not in leaked
-    assert excinfo.value.safe_details["git_args"] == ["definitely-not-a-git-subcommand"]
+        _sync_git_stdout(repo, "fetch", missing, extra_config=[header])
 
-
-def test_git_clone_renders_extra_config(tmp_path, monkeypatch):
-    from agent_runtime.vocabulary import git_cmd as realm_sync_module
-
-    calls: list[list[str]] = []
-
-    class _Proc:
-        returncode = 0
-        stdout = ""
-        stderr = ""
-
-    def _stub_run(cmd, *args, **kwargs):
-        calls.append(list(cmd))
-        return _Proc()
-
-    monkeypatch.setattr(realm_sync_module.subprocess, "run", _stub_run)
-    header = "http.extraHeader=Authorization: Bearer sekret_value_1234567890"
-
-    from agent_runtime.realms.sync.realm_sync.git_plumbing import _REPO_CONFIG
-
-    repo_config = [part for pair in _REPO_CONFIG for part in ("-c", pair)]
-    _git_clone("https://git.test.invalid/x.git", tmp_path / "clone-target", extra_config=[header])
-    assert calls[-1][: 3 + len(repo_config)] == ["git", *repo_config, "-c", header]
-    assert "clone" in calls[-1]
-
-    _git_clone("https://git.test.invalid/x.git", tmp_path / "clone-target")
-    assert calls[-1][: 1 + len(repo_config)] == ["git", *repo_config]
-    assert not any("extraHeader" in part for part in calls[-1])
-
-
-def test_pull_threads_credential_header_per_invocation_only(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    from agent_runtime.vocabulary import git_cmd as realm_sync_module
-
-    realm, repo = _realm_with_remote(tmp_path)
-    credential = _test_credential(realm.id)
-    calls: list[list[str]] = []
-    real_run = realm_sync_module.subprocess.run
-
-    def _recording_run(cmd, *args, **kwargs):
-        calls.append(list(cmd))
-        return real_run(cmd, *args, **kwargs)
-
-    monkeypatch.setattr(realm_sync_module.subprocess, "run", _recording_run)
-    pull_realm_sync(realm.id, credential=credential)
-
-    header = credential.git_extra_config()[0]
-    pull_cmd = next(cmd for cmd in calls if "pull" in cmd)
-    assert "-c" in pull_cmd
-    assert header in pull_cmd
-    # Per-invocation only — the header must never be persisted to .git/config.
-    config_text = (repo / ".git" / "config").read_text(encoding="utf-8")
-    assert "extraheader" not in config_text.lower()
-    assert "sekret" not in config_text.lower()
+    assert "sekret_value_1234567890" not in excinfo.value.safe_details["stderr"]
+    assert "[redacted]" in excinfo.value.safe_details["stderr"]
+    assert excinfo.value.safe_details["git_args"] == ["fetch", missing]
 
 
 def test_sidecar_written_by_each_verb(isolate_agent_runtime_root, tmp_path):

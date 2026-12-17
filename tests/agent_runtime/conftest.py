@@ -399,10 +399,8 @@ REALM_SYNC_BOTH_ARMS = frozenset({
 #: SHRINK-ONLY — a test leaves it when it is rewritten to hold for both gits; nothing joins it to hide a
 #: dulwich defect.
 REALM_SYNC_BINARY_ONLY = frozenset({
-    # git's argv: the ``-c`` pairs a credential renders into (the phone's git has no argv).
-    "test_realm_sync.py::test_git_clone_renders_extra_config",
-    "test_realm_sync.py::test_git_extra_config_threads_and_never_leaks",
-    "test_realm_sync.py::test_pull_threads_credential_header_per_invocation_only",
+    # git's stderr, through the git program's own step runner.
+    "test_realm_sync.py::test_a_failed_git_step_names_its_verb_and_never_the_credential",
 })
 
 

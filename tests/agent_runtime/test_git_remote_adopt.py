@@ -117,7 +117,7 @@ def test_unrelated_histories_refuse_without_the_merge_flag(tmp_path):
 def test_config_pairs_never_land_in_git_config(tmp_path):
     bare = _bare(tmp_path)
     repo = _repo(tmp_path / "local", {"a.md": "a"})
-    adopt_remote(repo, _url(bare), config=("http.extraHeader=Authorization: x-secret-header",))
+    adopt_remote(repo, _url(bare), config=("http.https://git.test.invalid/.extraHeader=Authorization: x-secret-header",))
     text = (repo / ".git" / "config").read_text(encoding="utf-8").lower()
     assert "extraheader" not in text and "x-secret-header" not in text
 
@@ -126,7 +126,7 @@ def test_stderr_is_scrubbed(tmp_path):
     repo = _repo(tmp_path / "local", {"a.md": "a"})
     missing = tmp_path / "no-such-remote-SECRETVALUE.git"
     with pytest.raises(AdoptRefused) as refused:
-        adopt_remote(repo, str(missing), config=("http.extraHeader=SECRETVALUE",))
+        adopt_remote(repo, str(missing), config=("http.https://git.test.invalid/.extraHeader=SECRETVALUE",))
     assert refused.value.reason == "fetch_failed"
     assert "SECRETVALUE" not in refused.value.detail and "[redacted]" in refused.value.detail
 

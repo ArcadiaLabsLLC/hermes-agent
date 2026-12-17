@@ -1,7 +1,7 @@
-"""What realm sync's git output may say: credential ``-c`` values scrubbed, then secrets and home paths redacted.
+"""What realm sync's git output may say: credential config values scrubbed, then secrets and home paths redacted.
 
 A git step's stderr reaches a refusal's ``safe_details`` (and a receipt) only through these two:
-:func:`scrub_config_values` removes each ``-c`` pair's value (an Authorization header), :func:`_redact_text`
+:func:`scrub_config_values` removes each config pair's value (an Authorization header), :func:`_redact_text`
 masks secret assignments and this install's home and config paths and keeps the last 800 characters.
 """
 

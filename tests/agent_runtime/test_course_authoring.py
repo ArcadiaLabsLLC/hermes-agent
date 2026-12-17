@@ -1,7 +1,7 @@
 """Course authoring (plan ``realm-course-subject-authoring-2026-10-21.md`` C1–C2) against a LOCAL bare remote.
 
 Real git, a bare repository on disk as the course's remote (never a network clone or push), and a spy on
-``git_cmd.run_git`` through the verbs' ``run=`` seam so a test can read every argv and its ``-c`` pairs.
+``git_cmd.run_git`` through the verbs' ``run=`` seam so a test can read every argv and its config pairs. The remote is named by an https address git rewrites to the directory.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from agent_runtime.realms import RealmSyncCredential
 
 SECRET = "Basic x-access-token:ghs_COURSE_SECRET_7731"
 COURSE = "crs_42"
+HOST = "https://git.test.invalid/"
 
 
 def _git(*args: str, cwd: Path | None = None) -> str:
@@ -34,9 +35,12 @@ def _git(*args: str, cwd: Path | None = None) -> str:
 
 
 @pytest.fixture
-def remote(tmp_path) -> Path:
+def remote(tmp_path, monkeypatch) -> Path:
     """A bare course repo with one commit on ``main`` (its HEAD)."""
 
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "url.file:///.insteadOf")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", HOST)
     bare = tmp_path / "remote" / "course.git"
     _git("init", "-q", "--bare", str(bare))
     _git("symbolic-ref", "HEAD", "refs/heads/main", cwd=bare)
@@ -79,7 +83,7 @@ class Spy:
 
 
 def _url(bare: Path) -> str:
-    return bare.as_posix()
+    return HOST + bare.as_posix().lstrip("/")
 
 
 # ── C1: checkout ─────────────────────────────────────────────────────────────
@@ -95,7 +99,7 @@ def test_a_course_credential_clones_into_the_course_dir_with_the_header_on_the_n
     assert receipt.path == course_checkout_dir(COURSE)
     assert receipt.path == paths.store_root() / "courses" / COURSE / "repo"
     assert (receipt.path / "lessons" / "01.md").read_text(encoding="utf-8") == "one\n"
-    header = f"http.extraHeader=Authorization: {SECRET}"
+    header = f"http.{HOST}.extraHeader=Authorization: {SECRET}"
     for verb in ("ls-remote", "fetch"):
         assert spy.named(verb), f"no {verb} call"
         assert all(header in config for _args, config in spy.named(verb)), verb
@@ -240,7 +244,7 @@ def test_a_commit_lands_on_the_persona_branch_authored_by_the_persona_and_pushed
     assert _git("log", "-1", "--format=%an <%ae>", branch, cwd=remote) == "Ada Lovelace <p_ada@eternia.agents>"
     pushes = [args for args, _config in spy.named("push")]
     assert pushes == [["push", "-u", "origin", branch]]
-    assert all(f"http.extraHeader=Authorization: {SECRET}" in config for _args, config in spy.named("push"))
+    assert all(f"http.{HOST}.extraHeader=Authorization: {SECRET}" in config for _args, config in spy.named("push"))
     assert not any(flag in args for args, _config in spy.calls for flag in ("--force", "-f", "--force-with-lease"))
     assert _git("rev-parse", "main", cwd=remote) != receipt.sha  # the default branch never moves
 

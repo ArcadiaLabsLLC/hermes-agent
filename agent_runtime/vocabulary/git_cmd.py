@@ -16,13 +16,19 @@ module failing to load.
 Which git it runs is the host resolver's answer (``agent_runtime.vocabulary.host_tools.git_command``: PM's
 Git for Windows where installed, else the bare ``git`` on the caller's PATH).
 
-``config`` pairs are rendered as ``git -c`` arguments and never written to
-``.git/config``; a caller that carries a credential in one scrubs it from any
-stderr it surfaces (``realm_sync.git_redaction.scrub_config_values``).
+``config`` pairs last for the one call and are never written to ``.git/config``.
+A secret is NEVER ON A COMMAND LINE, where every program on the computer can read
+it: only the plain keys in ``_ARGV_KEYS`` become ``git -c`` arguments, every other
+pair rides the child's environment (``GIT_CONFIG_COUNT``), and no caller can ask
+otherwise. A pair that signs a request in (``http.<address>.extraHeader``) is
+narrower still (:func:`_header_guards`): git's network verbs get it and no other does.
+A caller that carries one scrubs it from any stderr it surfaces
+(``realm_sync.git_redaction.scrub_config_values``).
 """
 
 from __future__ import annotations
 
+import os
 import subprocess
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -36,6 +42,61 @@ __all__ = ["UNTRACKED_PATHS_Z", "run_git"]
 #: ``git ls-files`` of the untracked, unignored paths, NUL-separated: the one spelling of that question.
 UNTRACKED_PATHS_Z = ("ls-files", "--others", "--exclude-standard", "-z")
 
+#: The config keys that may be read in a process list: who commits, and how files are written.
+_ARGV_KEYS = frozenset({"user.name", "user.email", "core.longpaths", "core.autocrlf", "core.quotepath",
+                        "commit.gpgsign", "credential.interactive"})
+#: The verbs that speak to a remote and touch no working tree: the only ones a sign-in is given to. ``pull`` is
+#: not one (its merge runs filters and hooks): fetch signed in, then merge without.
+_NETWORK_VERBS = frozenset({"clone", "fetch", "ls-remote", "push"})
+_HEADER = ".extraheader"
+
+
+def _header_guards(headers: Sequence[tuple[str, str]], env: dict[str, str]) -> list[str]:
+    """What a call that carries a sign-in also says, as ``-c`` arguments, with its prompts turned off in ``env``.
+
+    Git hands its environment to every program it starts, so the ones a transfer does not need are off: hooks
+    (``pre-push``, ``reference-transaction``), credential helpers and askpass. Redirects are off because the
+    header's address picks the header once per process: git then sends it to wherever a redirect led (git 2.43,
+    read 2026-12-17). What still receives it is git's own ``git-remote-http(s)``, and git's own maintenance.
+    """
+
+    env.update(GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="", SSH_ASKPASS="")
+    off = [f"core.hooksPath={os.devnull}", "credential.helper=", "core.askPass="]
+    for key, _value in headers:
+        address = key[: -len(_HEADER)]
+        if "://" not in address:
+            raise ValueError("a git sign-in header must name the address it is for (http.<address>.extraHeader)")
+        off.append(f"{address}.followRedirects=false")
+    return [arg for pair in off for arg in ("-c", pair)]
+
+
+def _place_config(config: Sequence[str], verb: str, env: Mapping[str, str] | None) -> tuple[list[str], Mapping[str, str] | None]:
+    """``config`` split into the ``-c`` arguments and the environment that carries the rest."""
+
+    argv: list[str] = []
+    hidden: list[tuple[str, str]] = []
+    headers: list[tuple[str, str]] = []
+    for pair in config:
+        key, equals, value = str(pair).partition("=")
+        if key.lower().endswith(_HEADER):
+            headers.append((key, value))
+        elif key.lower() in _ARGV_KEYS or (equals and not value):
+            argv += ["-c", str(pair)]
+        else:
+            hidden.append((key, value if equals else "true"))
+    if verb not in _NETWORK_VERBS:
+        headers = []
+    if not (hidden or headers):
+        return argv, env
+    child = dict(os.environ if env is None else env)
+    if headers:
+        argv += _header_guards(headers, child)
+    start = int(child.get("GIT_CONFIG_COUNT") or 0)
+    for index, (key, value) in enumerate((*hidden, *headers), start):
+        child[f"GIT_CONFIG_KEY_{index}"], child[f"GIT_CONFIG_VALUE_{index}"] = key, value
+    child["GIT_CONFIG_COUNT"] = str(start + len(hidden) + len(headers))
+    return argv, child
+
 
 def run_git(
     args: Sequence[str],
@@ -48,7 +109,8 @@ def run_git(
     text: bool = True,
     input: bytes | str | None = None,
 ) -> subprocess.CompletedProcess:
-    """``git [-c PAIR ...] [-C REPO] ARGS...``, run by upstream's ``utils.git.run_git``.
+    """``git [-c PAIR ...] [-C REPO] ARGS...``, run by upstream's ``utils.git.run_git``; ``args`` starts with the
+    verb, and a ``config`` pair that is not plain rides the environment (module docstring).
 
     Output is captured as UTF-8 text (undecodable bytes replaced) with stdin closed, and a
     non-zero exit is returned, never raised: the caller reads ``returncode``. ``text=False``
@@ -56,7 +118,7 @@ def run_git(
     stdin (``diff-tree --stdin``); upstream's runner gives neither, so those run the same argv here.
     """
 
-    argv = [*(arg for pair in config or () for arg in ("-c", str(pair)))]
+    argv, env = _place_config(config or (), str(args[0]) if args else "", env)
     if repo is not None:
         argv.extend(["-C", str(repo)])
     argv.extend(args)

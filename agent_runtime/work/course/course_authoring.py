@@ -9,8 +9,8 @@ pushed, and the author opens the PR by hand.
 ``course_checkout_dir(course_public_id)`` holds one clone per course per machine; authoring branches
 get worktrees beside it (``course_worktrees_dir``). The backend-minted ``course:<id>`` credential
 (``RealmSyncCredential``, schema v1) arrives INLINE from the caller for each verb, is held in memory for the
-verb's duration only, and rides every network git call as ``-c http.extraHeader=…`` pairs — never
-``.git/config``, never a receipt, never a log line; refusal text is scrubbed of it. Its ``expires_at`` is
+verb's duration only, and rides every network git call in git's environment (``vocabulary.git_cmd``) — never
+on a command line, never ``.git/config``, never a receipt, never a log line; refusal text is scrubbed of it. Its ``expires_at`` is
 checked before each network step (``course_credential_expired``: the Launcher re-brokers).
 
 Only a COURSE credential is admitted (``credential_subject_mismatch`` otherwise): a realm credential cannot
@@ -160,7 +160,7 @@ def admit(credential: RealmSyncCredential) -> str:
 
 @dataclass(frozen=True)
 class _Git:
-    """One verb's git: ``authed`` calls carry the credential's ``-c`` pairs, every other call none."""
+    """One verb's git: ``authed`` calls carry the credential's config, every other call none."""
 
     credential: RealmSyncCredential
     run: Callable[..., subprocess.CompletedProcess[str]]

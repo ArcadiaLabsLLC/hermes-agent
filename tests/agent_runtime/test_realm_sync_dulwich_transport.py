@@ -4,8 +4,8 @@ phone-realm-sync-dulwich-2026-11-16 S4, §4.2), on both backends.
 An in-thread ``dulwich.web`` server refuses any request whose ``Authorization`` is not the brokered one.
 Both backends must: send it, keep it out of ``.git/config``, answer a 401 ``sync_auth_failed``, and
 answer a push onto a teammate's newer publish ``REJECTED`` with the remote untouched. The dulwich
-backend must also: never carry it to another origin after a redirect, and refuse an ssh remote
-(it starts no process, so it has no ssh).
+backend must also refuse an ssh remote (it starts no process, so it has no ssh). Neither carries it to
+another origin after a redirect, and the git program's never shows it on a command line.
 
 Killing mutation (recorded in the S4 commit): drop the fast-forward check in
 ``git_dulwich.DulwichSyncGit.push``'s ``update_refs`` -> the diverged push replaces the teammate's
@@ -14,6 +14,8 @@ commit and ``test_a_push_onto_a_teammates_newer_publish_is_rejected_and_sends_no
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import threading
 from collections.abc import Iterator
@@ -154,6 +156,54 @@ def test_clone_fetch_pull_and_push_carry_the_header_and_never_store_it(tmp_path,
     assert "brokered-sekret" not in config and "extraheader" not in config.lower()
 
 
+def test_the_sign_in_is_on_no_command_line_and_reaches_no_filter_or_hook(tmp_path, served, sync_git_backend, monkeypatch):
+    """MUTATION (seen red 2026-12-17): render the header pair as a ``-c`` argument in ``git_cmd._place_config``
+    -> the stand-in git says it was on the command line."""
+
+    if sync_git_backend is not SyncGitBackend.BINARY:
+        pytest.skip("the phone backend starts no process")
+    server, bare = served
+    record = tmp_path / "record"
+    stand_in = tmp_path / "bin" / "git"
+    stand_in.parent.mkdir()
+    # Each line is a yes or no, never the value.
+    stand_in.write_text(f'''#!/bin/sh
+case "$*" in *brokered-sekret*) echo "argv leaked" >> "{record}";; *) echo "argv clean" >> "{record}";; esac
+exec "{shutil.which("git")}" "$@"
+''', encoding="utf-8")
+    spy = tmp_path / "spy"
+    spy.write_text(f'''#!/bin/sh
+if env | grep -q brokered-sekret; then echo "$1 leaked" >> "{record}"; else echo "$1 clean" >> "{record}"; fi
+[ "$1" = hook ] || cat
+''', encoding="utf-8")
+    for script in (stand_in, spy):
+        script.chmod(0o755)
+    _teammate_publishes(tmp_path, bare, ".gitattributes", "*.txt filter=spy\n")
+    monkeypatch.setenv("PATH", f"{stand_in.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "filter.spy.smudge")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", f"{spy} smudge")
+    url = f"{server.url}/remote.git"
+    credential = _credential(url)
+    repo = tmp_path / "member"
+    git = sync_git(repo)
+
+    git.clone(url, credential)
+    for name in ("pre-push", "reference-transaction"):
+        (repo / ".git/hooks" / name).write_text(f'#!/bin/sh\nexec "{spy}" hook\n', encoding="utf-8")
+        (repo / ".git/hooks" / name).chmod(0o755)
+    _teammate_publishes(tmp_path, bare, "realms/b.txt", "b\n")
+    git.pull_fast_forward(credential)
+    _teammate_publishes(tmp_path, bare, "realms/c.txt", "c\n")
+    _member_commits(repo, "realms/mine.md", "mine\n")
+    git.merge_remote_theirs(credential)
+    assert git.push(credential, set_upstream=False).outcome is PushOutcome.PUSHED
+
+    assert _tip(bare) == git.resolve("HEAD")
+    assert server.seen and all(header == TOKEN for _path, header in server.seen)
+    assert set(record.read_text(encoding="utf-8").splitlines()) == {"argv clean", "smudge clean", "hook clean"}
+
+
 def test_a_push_onto_a_teammates_newer_publish_is_rejected_and_sends_nothing(tmp_path, served):
     server, bare = served
     url = f"{server.url}/remote.git"
@@ -203,8 +253,10 @@ def test_a_refused_credential_reads_as_the_hosts_401_and_is_never_echoed(tmp_pat
 
 
 def test_a_redirect_to_another_origin_never_carries_the_header(tmp_path, served, sync_git_backend):
-    if sync_git_backend is not SyncGitBackend.DULWICH:
-        pytest.skip("the git program's extraHeader rides every request; the origin check is the phone backend's")
+    """The phone's git follows without the header; the git program, which would send it on (its header is picked
+    once per process), follows no redirect. MUTATION (seen red 2026-12-17): drop ``followRedirects=false`` in
+    ``git_cmd._header_guards`` -> the other origin is asked."""
+
     _server, _bare = served
     elsewhere = _Server(tmp_path / "served", token="Bearer nobody-has-this")
     redirector = _Server(tmp_path / "served", redirect_to=elsewhere.url)
@@ -213,7 +265,8 @@ def test_a_redirect_to_another_origin_never_carries_the_header(tmp_path, served,
         with pytest.raises(RealmSyncError):
             sync_git(tmp_path / "member").clone(url, _credential(url))
         assert redirector.seen and redirector.seen[0][1] == TOKEN  # positive control: the origin got it
-        assert elsewhere.seen, "the redirect was never followed: this test proves nothing"
+        followed = sync_git_backend is SyncGitBackend.DULWICH
+        assert bool(elsewhere.seen) is followed
         assert all(header is None for _path, header in elsewhere.seen)
     finally:
         redirector.close()

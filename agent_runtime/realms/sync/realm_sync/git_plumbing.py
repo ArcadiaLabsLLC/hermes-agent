@@ -4,8 +4,8 @@ restore).
 
 Realm sync asks git for NAMED STEPS (``git_port.SyncGit``) through ``sync_git(repo)``, which hands back the backend
 ``sync_git_backend()`` picks for this call. The binary backend (``git_binary``) runs every subprocess through
-``_sync_git_stdout`` / ``_git_clone`` here, and the credential's ``-c`` config never leaves this module unscrubbed
-(``git_redaction``).
+``_sync_git_stdout`` / ``_git_clone`` here; the credential's config rides git's environment, never a command line
+(``vocabulary.git_cmd``), and never leaves this module unscrubbed (``git_redaction``).
 """
 
 from __future__ import annotations
@@ -156,7 +156,7 @@ def _sync_git_stdout(repo: Path, *args: str, check: bool = True, extra_config: S
 def _git_failure(git_args: list[str], proc: subprocess.CompletedProcess[str],
                  extra_config: Sequence[str] | None) -> RealmSyncError:
     """The typed refusal for a git step that failed. ``safe_details`` carries the plain subcommand args
-    only — the -c config pairs (which can hold an Authorization header) are never included, and their
+    only — the config pairs (which can hold an Authorization header) are never included, and their
     values are scrubbed from stderr before redaction."""
 
     code = "sync_auth_failed" if "authentication" in (proc.stderr or "").lower() else "sync_remote_unreachable"
@@ -169,7 +169,10 @@ def _git_failure(git_args: list[str], proc: subprocess.CompletedProcess[str],
 
 
 def _git_clone(ref: str, repo: Path, *, extra_config: Sequence[str] | None = None) -> None:
-    proc = run_sync_git(["clone", ref, str(repo)], config=(*_REPO_CONFIG, *(extra_config or ())))
+    """Clone, then write the files in a second call: the first carries the credential, and a checkout runs the
+    repository's filters, which must not be handed it."""
+
+    proc = run_sync_git(["clone", "--no-checkout", ref, str(repo)], config=(*_REPO_CONFIG, *(extra_config or ())))
     if proc.returncode != 0:
         code = "sync_auth_failed" if "authentication" in (proc.stderr or "").lower() else "sync_remote_unreachable"
         raise RealmSyncError(
@@ -178,6 +181,8 @@ def _git_clone(ref: str, repo: Path, *, extra_config: Sequence[str] | None = Non
             retryable=True,
             safe_details={"stderr": _redact_text(scrub_config_values(proc.stderr, extra_config))},
         )
+    if run_sync_git(["rev-parse", "-q", "--verify", "HEAD"], repo=repo, config=_REPO_CONFIG).returncode == 0:
+        _sync_git_stdout(repo, "reset", "-q", "--hard")
 
 
 #: git's own words for "the remote moved past you" on a rejected push. The push lane
@@ -201,7 +206,7 @@ def _push_was_rejected(stderr: str) -> bool:
 
 
 #: The ``git pull`` a merge that favours the remote is, as both backends name the step it failed at
-#: (``git_binary`` runs it with ``--no-edit``; ``git_dulwich`` answers it in-process).
+#: (``git_binary`` runs it as a signed-in fetch, then the merge; ``git_dulwich`` answers it in-process).
 MERGE_REMOTE_THEIRS_STEP = ("pull", "--no-rebase", "-X", "theirs")
 
 
@@ -248,8 +253,8 @@ def _merge_remote(repo: Path, *, credential: RealmSyncCredential | None = None) 
 
 
 def _credential_git_config(credential: RealmSyncCredential | None) -> list[str] | None:
-    """Per-invocation git auth config (Decision 4): rendered as ``git -c`` args,
-    never written to ``.git/config`` and never surfaced in safe_details/logs."""
+    """Per-invocation git auth config (Decision 4): carried in git's environment, never on a
+    command line, never written to ``.git/config`` and never surfaced in safe_details/logs."""
     if credential is None:
         return None
     # GIT_TERMINAL_PROMPT alone still lets a desktop helper open a sign-in
