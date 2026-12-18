@@ -22,7 +22,7 @@ Extraction: done; wave 8 of the [extraction order](../fork-feature-map.md#extrac
 - Waits on: chat-turn, install-roots, skills, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, serve.
 - Uses (links): vocabulary (48), skills (25), chat-turn (7), upstream-doors (6), store (5), install-roots (3).
-- Used by (links): harness-cli (14), serve (14).
+- Used by (links): serve (15), harness-cli (14).
 
 ### Upward edges it owns
 

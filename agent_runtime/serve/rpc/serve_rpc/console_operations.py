@@ -131,12 +131,16 @@ def prompt_context(rid, params, context=None):
 @method("runtime.persona.instance.detail", tier=TIER_READ)
 def instance_detail(rid, params, context=None):
     def read(p):
-        from agent_runtime.agents import enrich_agent_read, persona_instance_detail_for_id
+        from agent_runtime.agents import persona_instance_detail_for_id
+        from agent_runtime.prompt_observability import _SkillObservabilityResolver
+
         _console_text(p, "instance_id", required=True)
-        result = persona_instance_detail_for_id(p["instance_id"], client_scope=p.get("client_scope"))
+        result = persona_instance_detail_for_id(
+            p["instance_id"], client_scope=p.get("client_scope"), caller=getattr(context, "caller", None),
+            skill_resolver=_SkillObservabilityResolver(root_registries=None))
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
-        return enrich_agent_read(result, caller=getattr(context, "caller", None), client_scope=p.get("client_scope"))
+        return result
     return _operation(rid, params, context, "runtime.persona.instance.detail", read)
 
 

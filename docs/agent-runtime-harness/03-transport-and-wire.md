@@ -1675,6 +1675,31 @@ The method manifest and `agent_runtime/realms/membership/requests.py` enumerate 
   at adoption. Read `outcomes.flow_graph_sync.binding_scan.complete` before interpreting any
   unbound node triples. A failed scan leaves bindings unknown, including in Agent Flow.
 
+#### Agent Identity at revision 20
+
+Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
+
+* `persona.instance.list`, `persona.instance.detail` and the `persona.instance.changed`
+  notification carry `status`. Use that word directly. It counts live turns, preserves
+  a working agent's blocked state and distinguishes completed, failed, idle and unknown.
+* Detail carries the template's `profile_readiness`, `readiness_summary` and
+  `default_model`. The seat's effective model remains on `persona_instance`.
+* On `persona.list`, Resume uses `actions.open_console`. Only a single verified
+  placement can supply its instance target. With zero or multiple placements
+  the persona target has a null `persona_instance_id`. Respect `allowed` and
+  `reason` even when a target exists.
+* A shipped persona's `persona.get` value for `locally_changed` includes changes
+  on any of its seats. Instance detail describes just that seat and its persona.
+* Detail's `revision` belongs to the persona. Pass it as `expected_revision` on
+  `persona.update_profile` (name or instructions) or `persona.set_skills`.
+  Use `instance_revision` for `persona.instance.update_profile` (seat overrides).
+  A direct persona profile write requires a revision. A signed review already
+  binds one. Keep the precondition outside the reviewed intent. On conflict
+  (4090, `stale_revision`, `current_revision`), reload before editing again.
+* The editor profile's `effective_assignment` follows the persona live when the
+  seat inherits. The seat's `assignment` and integer `character_revision` remain
+  the inputs for an appearance edit. Explicitly unassigned seats stay unassigned.
+
 #### Agent Identity at revision 13
 
 The two new methods are console-tier `runtime.agent.edit.preview` and

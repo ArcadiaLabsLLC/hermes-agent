@@ -307,11 +307,12 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
     build does, so the list names a profile made since the last frame."""
 
     def read() -> dict:
-        from agent_runtime.agents import enrich_agent_read, read_persona_list_with_new_profiles
+        from agent_runtime.agents import read_persona_list_with_new_profiles
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        rows = read_persona_list_with_new_profiles(skill_resolver=_SkillObservabilityResolver(root_registries=None))
-        return enrich_agent_read(rows, caller=getattr(context, "caller", None), client_scope=asker)
+        return read_persona_list_with_new_profiles(
+            skill_resolver=_SkillObservabilityResolver(root_registries=None),
+            caller=getattr(context, "caller", None), client_scope=asker)
 
     good, asker = _client_scope_param(params)
     if not good:
@@ -324,13 +325,12 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
     """One template's detail: the frame's row for it (missing skills and MCP servers included)."""
 
     def read(persona_id: str) -> dict | None:
-        from agent_runtime.agents import enrich_agent_read, read_persona_template
+        from agent_runtime.agents import read_persona_template
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        row = read_persona_template(persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None))
-        if row is None:
-            return None
-        return enrich_agent_read({"persona": row}, caller=getattr(context, "caller", None), client_scope=asker)["persona"]
+        return read_persona_template(
+            persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None),
+            caller=getattr(context, "caller", None), client_scope=asker)
 
     good, asker = _client_scope_param(params)
     if not good:

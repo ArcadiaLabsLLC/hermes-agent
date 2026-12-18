@@ -15,7 +15,7 @@ from agent_runtime.agents.create.bundled_agents.catalog import SHIPPED_AGENTS
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.agents.identity.edits.admission import check_review, require_access
 from agent_runtime.agents.identity.edits.contracts import (
-    BODIES, SETTINGS, AgentEditRefused, Edit, require_shape,
+    BODIES, PROFILE_WRITES, SETTINGS, AgentEditRefused, Edit, nonblank, require_shape,
 )
 from agent_runtime.agents.identity.edits.copy import copy_target, retarget
 from agent_runtime.agents.identity.edits.instructions import save_instructions
@@ -160,6 +160,9 @@ def apply_agent_edit(method, params, *, caller=None):
     scope = require_access(method, caller, params)
     body = {k: v for k, v in params.items() if k not in {"review", "client_scope"}}
     review = params.get("review")
+    expected = None
+    if method in PROFILE_WRITES and "expected_revision" in body:
+        expected = nonblank(body.pop("expected_revision"), "expected_revision")
     if method not in SETTINGS:
         require_shape(body, BODIES[method])
     else:
@@ -177,10 +180,15 @@ def apply_agent_edit(method, params, *, caller=None):
             ticket = verified(review)
             if ticket["actor"] != principal(caller, scope):
                 raise AgentEditRefused("scope_denied")
-        return _commit_section(method, body, review, ticket, receipt, caller, scope)
+        return _commit_section(method, body, review, ticket, receipt, caller, scope, expected)
 
 
-def _commit_section(method, body, review, ticket, receipt, caller, scope):
+def _check_revision(expected, current):
+    if expected is not None and expected != current:
+        raise AgentEditRefused("stale_revision", current_revision=current)
+
+
+def _commit_section(method, body, review, ticket, receipt, caller, scope, expected):
     try:
         subject = Subject.from_wire(ticket["target"]) if ticket else _SECTIONS[method].resolve(body)
     except AgentEditRefused as exc:
@@ -191,21 +199,42 @@ def _commit_section(method, body, review, ticket, receipt, caller, scope):
     if method == Edit.DELETE:
         from agent_runtime.agents.create.agent_copy_delete import _delete_plan
         _delete_plan(subject.persona.id)
+    # identity-edits serializes the whole operation. Settings can be no-ops,
+    # and a reviewed copy must compare its source before creating anything.
     before = subject.profile(caller, scope)
-    fields = check_review(method, body, subject, before, caller, scope, review, ticket=ticket)
     copied = bool(ticket and ticket["copy"])
+    if ticket or method in SETTINGS:
+        _check_revision(expected, before["revision"])
+    fields = check_review(method, body, subject, before, caller, scope, review, ticket=ticket)
+    if method == Edit.PROFILE and expected is None and ticket is None:
+        raise AgentEditRefused("invalid_params", -32602, field="expected_revision")
     if copied:
         subject = copy_target(subject, ticket["copy"], receipt, caller, scope)
         body = retarget(method, body, subject, receipt.request_id)
         before = subject.profile(caller, scope)
         check_review(method, body, subject, before, caller, scope, None)
-    if receipt:
-        receipt.save("applying", target=subject.target)
+
+    def admit_write():
+        # For a profile save this runs inside agent_record_write_lock, after
+        # check_preimage proved the revision still describes the locked bytes.
+        if method == Edit.PROFILE and ticket is None:
+            _check_revision(expected, before["revision"])
+        if receipt:
+            receipt.save("applying", target=subject.target)
+
+    guarded = method in PROFILE_WRITES and not copied
+    if not guarded:
+        admit_write()
     try:
         principal(caller, scope)
-        with guard_preimage(subject.images):
+        with guard_preimage(subject.images, before_write=admit_write if guarded else None):
             result = _SECTIONS[method].save(body, subject, caller)
     except Exception as exc:
+        if guarded and expected is not None and isinstance(exc, AgentEditRefused) and exc.reason == "review_stale":
+            # An independent store write raced the editor. Read the replacement
+            # only after leaving the record lock (the projection reads offices).
+            current = Subject.from_wire(subject.target).profile(caller, scope)
+            raise AgentEditRefused("stale_revision", current_revision=current["revision"]) from exc
         if copied:
             raise AgentEditRefused(getattr(exc, "reason", "recovery_required"), phase="apply",
                                    target=subject.target, rolled_back=False) from exc

@@ -51,8 +51,12 @@ BODIES = {
     Edit.DELETE: ("persona_id", "correlation_id"),
 }
 
+# A write precondition, separate from the intent a review signs. Character
+# operations have their own integer expected_revision in the intent itself.
+PROFILE_WRITES = {Edit.PROFILE, Edit.INSTANCE, Edit.SKILLS}
 EDIT_METHOD_PARAMS = {
-    **{method.value: (*fields, "client_scope", "review") for method, fields in BODIES.items()},
+    **{method.value: (*fields, "client_scope", "review", *(("expected_revision",) if method in PROFILE_WRITES else ()))
+       for method, fields in BODIES.items()},
     "runtime.agent.edit.preview": ("subject", "client_scope", "intent", "expected_profile_revision", "copy"),
     "runtime.agent.directory": ("client_scope",),
     "runtime.persona.instance.detail": ("instance_id", "client_scope"),

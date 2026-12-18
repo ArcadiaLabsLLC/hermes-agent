@@ -1,6 +1,6 @@
 """``runtime.persona.instance.changed``: the push that says an agent's working state moved.
 
-``{workspace_id, persona_instance_id, state, working}`` (the agents feature's ``instance_change``) goes to
+``{workspace_id, persona_instance_id, state, working, status}`` (the agents feature's ``instance_change``) goes to
 the connections watching the agent's workspace (``serve_workspace_subscriptions``), once per distinct
 ``(state, working)`` per agent. It runs on every ``instance_may_have_changed`` the agents feature fires (a
 turn's start and end, a store write that moved the state); with no subscriber it reads nothing. The marks

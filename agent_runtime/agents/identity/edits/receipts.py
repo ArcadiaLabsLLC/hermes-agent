@@ -65,8 +65,8 @@ def verified(review):
 
 
 @contextmanager
-def guard_preimage(images):
-    token = _PREIMAGE.set(images)
+def guard_preimage(images, *, before_write=None):
+    token = _PREIMAGE.set((images, before_write))
     try:
         yield
     finally:
@@ -75,11 +75,16 @@ def guard_preimage(images):
 
 def check_preimage(kind, key, stored):
     """Inside the existing leaf write lock. Never acquire a second lock here."""
-    images = _PREIMAGE.get()
-    if images is None:
+    guard = _PREIMAGE.get()
+    if guard is None:
         return
-    if (kind, key) in images and images[kind, key] != fingerprint(stored):
+    images, before_write = guard
+    if (kind, key) not in images:
+        return
+    if images[kind, key] != fingerprint(stored):
         raise AgentEditRefused("review_stale")
+    if before_write is not None:
+        before_write()
 
 
 class EditReceipt:

@@ -72,6 +72,12 @@ def _working(workspace_id: str = WORKSPACE) -> dict[str, bool]:
     return {row["persona_instance_id"]: row["working"] for row in rows}
 
 
+def _statuses(instance_id):
+    rows = _result("runtime.persona.instance.list", {"workspace_id": WORKSPACE})["persona_instances"]
+    detail = _result("runtime.persona.instance.detail", {"instance_id": instance_id})
+    return next(row["status"] for row in rows if row["persona_instance_id"] == instance_id), detail["status"]
+
+
 def _drain_until_reply(connection, rid: str) -> list[dict]:
     """Every ``changed`` frame the connection carries before the reply to a round trip ``rid``."""
     connection.send({"jsonrpc": "2.0", "id": rid, "method": "runtime.persona.instance.list",
@@ -110,18 +116,37 @@ def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_h
         assert _read_rpc(elsewhere, "sub2")["result"]["persona_instances"] == []
 
         turn.start()
+        active = _statuses(talker)
         turn.end()
+        idle = _statuses(talker)
         heard = _drain_until_reply(watcher, "after")
         heard_elsewhere = _drain_until_reply(elsewhere, "after2")
 
     assert answer["subscribed"] is True
     assert {row["persona_instance_id"]: row["working"] for row in answer["persona_instances"]} == {
         talker: False, idler: False}
+    assert active == ("running", "running") and idle == ("idle", "idle")
     assert heard == [
-        {"workspace_id": WORKSPACE, "persona_instance_id": talker, "state": heard[0]["state"], "working": True},
-        {"workspace_id": WORKSPACE, "persona_instance_id": talker, "state": heard[0]["state"], "working": False},
+        {"workspace_id": WORKSPACE, "persona_instance_id": talker, "state": heard[0]["state"],
+         "working": True, "status": active[0]},
+        {"workspace_id": WORKSPACE, "persona_instance_id": talker, "state": heard[0]["state"],
+         "working": False, "status": idle[0]},
     ]
     assert heard_elsewhere == []
+
+
+def test_waiting_for_a_person_stays_blocked_and_finished_work_is_complete(two_agents):
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import WorkerSessionState
+
+    store = PersonaInstanceStore()
+    seat = store.get(two_agents[0])
+    seat.state = WorkerSessionState.WAITING_ON_HUMAN
+    store.update(seat)
+    assert _statuses(seat.id) == ("blocked", "blocked")
+    seat.state = WorkerSessionState.COMPLETED
+    store.update(seat)
+    assert _statuses(seat.id) == ("completed", "completed")
 
 
 def test_a_state_write_pushes_the_agents_change(two_agents):
@@ -141,7 +166,7 @@ def test_a_state_write_pushes_the_agents_change(two_agents):
         store.update(store.get(idler))  # an unchanged write pushes nothing
         heard = _drain_until_reply(watcher, "after")
 
-    assert heard == [{"workspace_id": WORKSPACE, "persona_instance_id": idler, "state": "running", "working": True}]
+    assert heard == [{"workspace_id": WORKSPACE, "persona_instance_id": idler, "state": "running", "working": True, "status": "running"}]
 
 
 def test_a_caller_with_no_push_channel_is_refused(two_agents):

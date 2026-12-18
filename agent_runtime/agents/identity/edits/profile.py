@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from agent_runtime.agents.characters.character_assignment import effective_assignment
 from agent_runtime.agents.create.bundled_agents.catalog import shipped_agent
 from agent_runtime.agents.create.bundled_agents.resolve import shipped_reference
 from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, fingerprint, nonblank, require_shape
@@ -63,7 +64,7 @@ class Subject:
     persona: Any
     instance: Any
     target: dict
-    images: dict
+    images: dict | None = None
 
     @property
     def kind(self):
@@ -75,6 +76,8 @@ class Subject:
 
     @property
     def persisted(self):
+        if self.images is None:
+            return agent_path(self.persona.id).is_file()
         return ("persona", self.persona.id) in self.images
 
     @classmethod
@@ -123,12 +126,13 @@ class Subject:
                            "reset_on_update": bool(self.shipped and field in _RESET[self.kind])}
         return rows
 
-    def profile(self, caller, scope):
+    def profile(self, caller, scope, *, facts=None):
         from agent_runtime.agents.identity.actions import agent_action_facts
         from agent_runtime.chats import visible_goal_ids
         from agent_runtime.vocabulary import STDIO_OWNER
-        facts = agent_action_facts(self.persona, self.instance, caller=caller or STDIO_OWNER,
-                                   client_scope=scope, kind=self.kind)
+        if facts is None:
+            facts = agent_action_facts(self.persona, self.instance, caller=caller or STDIO_OWNER,
+                                       client_scope=scope, kind=self.kind)
         persona, seat = self.persona, self.instance
         overrides = seat.skill_overrides if seat else None
         mode = "default" if not seat else "inherit" if overrides is None else "override"
@@ -143,6 +147,7 @@ class Subject:
             "skills": {"mode": mode, "pointers": _skills(direct), "effective": _skills(effective)},
             "context": {"core_context_files": persona.include_core_context_files,
                         "profile_memory": persona.include_profile_memory},
+            "effective_assignment": effective_assignment(assignment, persona.character_assignment),
             "assignment": assignment, "character_revision": (assignment or {}).get("revision", 0),
             "avatar_handle": _avatar(self.target["profile_id"]), "fields": self.fields(facts), **facts,
         }

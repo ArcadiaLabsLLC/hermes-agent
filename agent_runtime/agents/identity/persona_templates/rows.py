@@ -23,6 +23,7 @@ __layer__ = "stores"
 
 __all__ = [
     "_agent_summary",
+    "profile_card_fields",
     "available_persona_summary",
     "_display_name_for_profile",
     "safe_repo_scope_label",
@@ -32,7 +33,16 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
-def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None, home_agent: bool = False):
+def profile_card_fields(agent, readiness):
+    """The template facts shown on both the profile and a placed agent's card."""
+    return {
+        "profile_readiness": readiness["readiness"],
+        "readiness_summary": readiness["summary"],
+        "default_model": safe_model_label(getattr(agent, "model", None)),
+    }
+
+
+def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None, home_agent: bool = False, seats=()):
     # Route through the same TTL-memoized readiness resolve_tool_visibility uses
     # (below) instead of a direct profile_readiness_for_persona call, so one build
     # computes readiness at most once per agent instead of twice. Identical result
@@ -51,8 +61,7 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         "display_name": agent.display_name,
         "role": agent.role,
         "hermes_profile": agent.hermes_profile,
-        "profile_readiness": readiness["readiness"],
-        "readiness_summary": readiness["summary"],
+        **profile_card_fields(agent, readiness),
         "skills": [skill_pointer_row(pointer) for pointer in skill_pointers(agent.skills)],
         "missing_skills": readiness.get("missing_skills", []),
         "required_mcp_servers": list(agent.required_mcp_servers),
@@ -71,7 +80,6 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         "toolsets": effective_toolsets(agent),
         "model_configured": bool(agent.model),
         "provider_configured": bool(agent.provider),
-        "default_model": safe_model_label(getattr(agent, "model", None)),
         "default_provider": safe_model_label(getattr(agent, "provider", None)),
         **_first_chat_model(agent),
         "autonomy": agent.autonomy,
@@ -81,7 +89,7 @@ def _agent_summary(agent, *, include_tool_details: bool = False, readiness=None,
         # the directory rows carry, from their one owner. The directory lists placed instances only, so an
         # agent placed nowhere reaches Eternia with its Eternia mark or Based on line only through this row
         # (RT-FU-AN-AGENT-PLACED-NOWHERE-TELLS-ETERNIA-IT-SHIPS-WITH-ETERNIA-OR-WHAT-IT-IS-BASED-ON).
-        **directory_fields(agent),
+        **directory_fields(agent, seats),
         # The agent Home starts on: hermes' one ordering
         # (``readiness_demand.home_agent_persona_id``), never Eternia's.
         "home_agent": bool(home_agent),

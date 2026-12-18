@@ -123,15 +123,15 @@ def _seat_changes(seat: Any, shipped: ShippedAgent) -> list[str]:
     return changes
 
 
-def is_locally_changed(persona: AgentPersona, seat: Any = None) -> bool:
-    """A current local edit of the agent — on its record, its profile SOUL, or ``seat``."""
+def is_locally_changed(persona: AgentPersona, seats=()) -> bool:
+    """A current local edit of the agent — on its record, its profile SOUL, or any supplied seat."""
 
     shipped = shipped_reference(persona)
     if shipped is None or not _current(persona, shipped):
         return False
     if _definition(persona) != shipped.definition or _soul_edited(shipped):
         return True
-    return seat is not None and bool(_seat_changes(seat, shipped))
+    return any(_seat_changes(seat, shipped) for seat in seats if seat.persona_id == persona.id)
 
 
 def shipped_soul_for_turn(persona: AgentPersona) -> str | None:
@@ -146,18 +146,17 @@ def shipped_soul_for_turn(persona: AgentPersona) -> str | None:
     return text.strip() if text is not None else None
 
 
-def directory_fields(persona: AgentPersona | None, seat: Any = None) -> dict[str, Any]:
+def directory_fields(persona: AgentPersona | None, seats=()) -> dict[str, Any]:
     """The additive directory / instance-detail keys (design § 5); absent means "no".
 
-    ``seat`` is the persona instance the row is for: its own skills, character or
-    name make ``locally_changed`` true for that seat."""
+    An instance row supplies its own seat. A profile supplies the whole roster."""
 
     if persona is None:
         return {}
     fields: dict[str, Any] = {"agent_name": persona.display_name}
     if shipped_reference(persona) is not None:
         fields["origin"] = ORIGIN_ETERNIA
-        fields["locally_changed"] = is_locally_changed(persona, seat)
+        fields["locally_changed"] = is_locally_changed(persona, seats)
     if persona.based_on:
         fields["based_on"] = dict(persona.based_on)
     return fields

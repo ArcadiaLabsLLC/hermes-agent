@@ -6753,6 +6753,126 @@
         "-q",
         "tests/agent_runtime/test_discussion_store_synchronous.py::test_model_claim_has_its_own_full_sync_writer"
       ]
+    },
+    {
+      "id": "identity20-drop-push-status",
+      "path": "agent_runtime/agents/identity/instance_working.py",
+      "symbol": "instance_change",
+      "operator": "drop-push-status",
+      "find": "**instance_activity(instance, instances_in_turn(), instance_id=instance_id)",
+      "replace": "**{k: v for k, v in instance_activity(instance, instances_in_turn(), instance_id=instance_id).items() if k != \"status\"}",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_persona_instance_working_push.py::test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_hears_none"
+      ]
+    },
+    {
+      "id": "identity20-drop-profile-card",
+      "path": "agent_runtime/agents/identity/persona_assignments/detail.py",
+      "symbol": "persona_instance_detail_for_id",
+      "operator": "drop-profile-card",
+      "find": "result.update(profile_card_fields(persona, readiness[persona.id]))",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_identity_facts.py::test_card_matches_the_profile_even_with_a_seat_model"
+      ]
+    },
+    {
+      "id": "identity20-guess-first-seat",
+      "path": "agent_runtime/agents/identity/actions.py",
+      "symbol": "_ActionRead.for_row",
+      "operator": "guess-first-seat",
+      "find": "if len(placements) == 1:",
+      "replace": "if placements:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_identity_facts.py::test_resume_names_only_a_single_seat"
+      ]
+    },
+    {
+      "id": "identity20-ignore-changed-seats",
+      "path": "agent_runtime/agents/create/bundled_agents/resolve.py",
+      "symbol": "is_locally_changed",
+      "operator": "ignore-changed-seats",
+      "find": "return any(_seat_changes(seat, shipped) for seat in seats if seat.persona_id == persona.id)",
+      "replace": "return False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_identity_facts.py::test_one_changed_seat_marks_the_shipped_profile_but_not_its_sibling"
+      ]
+    },
+    {
+      "id": "identity20-skip-profile-cas",
+      "path": "agent_runtime/agents/identity/edits/apply.py",
+      "symbol": "_check_revision",
+      "operator": "skip-profile-cas",
+      "find": "if expected is not None and expected != current:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_identity_facts.py::test_two_profile_writers_have_one_commit_and_one_stale_refusal"
+      ]
+    },
+    {
+      "id": "identity20-skip-locked-preimage",
+      "path": "agent_runtime/agents/identity/edits/receipts.py",
+      "symbol": "check_preimage",
+      "operator": "skip-locked-preimage",
+      "find": "if images[kind, key] != fingerprint(stored):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_identity_facts.py::test_independent_writer_between_review_and_replace_wins"
+      ]
+    },
+    {
+      "id": "identity20-skip-skill-cas",
+      "path": "agent_runtime/agents/identity/edits/apply.py",
+      "symbol": "_commit_section",
+      "operator": "skip-skill-cas",
+      "find": "if ticket or method in SETTINGS:",
+      "replace": "if ticket:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_identity_facts.py::test_stale_skills_cannot_replace_template_or_seat"
+      ]
+    },
+    {
+      "id": "identity20-hide-inherited-character",
+      "path": "agent_runtime/agents/identity/edits/profile.py",
+      "symbol": "Subject.profile",
+      "operator": "hide-inherited-character",
+      "find": "effective_assignment(assignment, persona.character_assignment)",
+      "replace": "assignment",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_identity_facts.py::test_effective_character_follows_then_overrides_then_clears"
+      ]
     }
   ]
 }

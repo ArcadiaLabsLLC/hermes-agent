@@ -29,11 +29,14 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.agents.identity.actions import action_inventory, project_agent_read
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
+from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents.identity.persona_assignments import active_persona_instance_agent_summaries
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity
-from agent_runtime.agents.identity.persona_assignments.roster import offered_persona_instances, runtime_personas_by_id
+from agent_runtime.agents.identity.persona_assignments.roster import runtime_personas_by_id
+from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_templates import rows
 from agent_runtime.agents.profiles.profile_persona_discovery import admit_new_profile_personas
 from agent_runtime.chat_turn import home_agent_persona_id, not_checked_readiness, readied_persona_ids
@@ -155,7 +158,7 @@ def _lean(row: Mapping[str, Any]) -> dict[str, Any]:
     return {key: row[key] for key in PERSONA_LIST_FIELDS if key in row}
 
 
-def profile_placements(listed: Iterable[str]) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+def profile_placements(listed: Iterable[str], instances: Iterable[PersonaInstance]) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
     """``(placements by profile id, unlisted)`` over every offered instance, in the roster's order.
 
     A placement is ``{persona_instance_id, workspace_id}``: the instance's canonical id (two records
@@ -166,7 +169,7 @@ def profile_placements(listed: Iterable[str]) -> tuple[dict[str, list[dict[str, 
     listed = set(listed)
     by_profile: dict[str, list[dict[str, Any]]] = {}
     unlisted: list[dict[str, Any]] = []
-    for instance_id, instance in instances_by_identity(offered_persona_instances()):
+    for instance_id, instance in instances_by_identity(offered(instances)):
         persona_id = str(instance.persona_id or "")
         workspace_id = instance.workspace_id or None
         if persona_id in listed:
@@ -178,7 +181,7 @@ def profile_placements(listed: Iterable[str]) -> tuple[dict[str, list[dict[str, 
     return by_profile, unlisted
 
 
-def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
+def read_persona_list(*, skill_resolver: Any, caller=None, client_scope=None) -> dict[str, Any]:
     """``{agents, available_personas}``, lean: each template's :data:`PERSONA_LIST_FIELDS`.
 
     ``agents`` are the runtime personas (no tool resolution, no placed instances — those
@@ -193,9 +196,10 @@ def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
     home, readiness = persona_readiness(agents, skill_resolver=skill_resolver)
     observed: dict[Path, bool] = {}
     templates = rows.available_persona_summary(agents)
+    scan = PersonaInstanceStore().scan_all()
     placed, unlisted = profile_placements(
-        [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates])
-    return {
+        [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates], scan.instances)
+    result = {
         "agents": [
             {
                 "persona_id": agent.id,
@@ -216,19 +220,20 @@ def read_persona_list(*, skill_resolver: Any) -> dict[str, Any]:
         ],
         "unlisted_instances": unlisted,
     }
+    return project_agent_read(result, action_inventory(caller, client_scope, scan), client_scope)
 
 
-def read_persona_list_with_new_profiles(*, skill_resolver: Any) -> dict[str, Any]:
+def read_persona_list_with_new_profiles(*, skill_resolver: Any, caller=None, client_scope=None) -> dict[str, Any]:
     """``runtime.persona.list``'s answer: new local profiles admitted as personas first (at most once per
     discovery window, as a frame build does), so the list names a profile made since the last frame; then
     :func:`read_persona_list`."""
 
     # MUTATION: drop this call and test_the_persona_list_call_admits_a_new_profile_before_any_frame reddens.
     admit_new_profile_personas()
-    return read_persona_list(skill_resolver=skill_resolver)
+    return read_persona_list(skill_resolver=skill_resolver, caller=caller, client_scope=client_scope)
 
 
-def read_persona_template(persona_id: str, *, skill_resolver: Any) -> dict[str, Any] | None:
+def read_persona_template(persona_id: str, *, skill_resolver: Any, caller=None, client_scope=None) -> dict[str, Any] | None:
     """One template's full row as the frame carries it: a runtime persona's ``agents`` row
     (readiness under the demand rule, missing skills and MCP servers, tool scalars), else a
     profile template's ``available_personas`` row; ``None`` when neither has that id. *skill_resolver*
@@ -236,12 +241,15 @@ def read_persona_template(persona_id: str, *, skill_resolver: Any) -> dict[str, 
 
     agents = list(runtime_personas_by_id().values())
     agent = next((item for item in agents if _persona_id(item) == persona_id), None)
+    scan = PersonaInstanceStore().scan_all()
     if agent is None:
-        return next((row for row in rows.available_persona_summary(agents) if row["persona_id"] == persona_id), None)
-    # MUTATION: pass ``[agent]`` here and test_a_personas_detail_is_the_frames_row reddens (Home is decided
-    # over the asked agent alone).
-    home, readiness = persona_readiness(
-        agents, skill_resolver=skill_resolver, only_persona_id=persona_id,
-    )
-    (row,) = persona_template_rows([agent], readiness, home_agent_persona_id=home)
-    return row
+        row = next((row for row in rows.available_persona_summary(agents) if row["persona_id"] == persona_id), None)
+        if row is None:
+            return None
+    else:
+        # Home is decided over the full roster, even when walking just this profile.
+        home, readiness = persona_readiness(agents, skill_resolver=skill_resolver, only_persona_id=persona_id)
+        row = rows._agent_summary(agent, include_tool_details=True, readiness=readiness[persona_id],
+                                  home_agent=persona_id == home, seats=scan.instances)
+    index = action_inventory(caller, client_scope, scan)
+    return project_agent_read({"persona": row}, index, client_scope)["persona"]

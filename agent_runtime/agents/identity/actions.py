@@ -26,7 +26,8 @@ from agent_runtime.vocabulary import (
 )
 
 __layer__ = "lanes"
-__all__ = ["agent_action_facts", "authorize_action_ids", "authorize_agent_action", "enrich_agent_read"]
+__all__ = ["action_inventory", "agent_action_facts", "authorize_action_ids", "authorize_agent_action",
+           "enrich_agent_read", "project_agent_read"]
 _LOG = logging.getLogger(__name__)
 
 
@@ -117,11 +118,11 @@ def _deletion_reason(persona: AgentPersona, inventory: DeleteInventory | None) -
 
 
 class _ActionRead:
-    def __init__(self, *, caller: Any, client_scope: str | None):
+    def __init__(self, *, caller: Any, client_scope: str | None, scan=None):
         self.installation = install_id()
         cfg = load_agent_runtime_config()
         roster = ensure_persisted_personas(cfg)
-        self.scan = PersonaInstanceStore().scan_all()
+        self.scan = scan if scan is not None else PersonaInstanceStore().scan_all()
         self.exact = ExactInstances(scan=self.scan)
         self.roster = {p.id: p for p in roster}
         self.inventory = None
@@ -190,7 +191,16 @@ class _ActionRead:
         if reason:
             return _unavailable(reason)
         if not instance_id:
-            return self.facts(principal, None)
+            facts = self.facts(principal, None)
+            placements = row.get("placements", ())
+            if len(placements) == 1:
+                # Reuse the exact seat's offer, including scope and loaded-chat checks.
+                seat = self._seat_facts(principal, placements[0]["persona_instance_id"], placements[0])
+                facts["actions"][_Action.OPEN] = seat["actions"][_Action.OPEN]
+            return facts
+        return self._seat_facts(principal, instance_id, row)
+
+    def _seat_facts(self, principal, instance_id, row):
         try:
             canonical, instance = self.exact.resolve(instance_id)
         except TargetRefused as exc:
@@ -311,15 +321,22 @@ def authorize_action_ids(action: str, persona_id: str, instance_id: str | None =
         return "authority_unavailable"
 
 
-def enrich_agent_read(result: dict, *, caller: Any, client_scope: str | None = None,
-                      workspace_id: str | None = None, realm_id: str | None = None) -> dict:
-    """Copy the RPC projections. Never annotate shared cached domain rows in place."""
+def action_inventory(caller, client_scope, scan=None):
+    """Bind offers and revisions to the roster used for this answer."""
     try:
-        index = _ActionRead(caller=caller, client_scope=client_scope)
+        return _ActionRead(caller=caller, client_scope=client_scope, scan=scan)
     except Exception:
         _LOG.warning("Agent inventory unavailable", exc_info=True)
-        index = None
+        return None
 
+
+def enrich_agent_read(result: dict, *, caller: Any, client_scope: str | None = None,
+                      workspace_id: str | None = None, realm_id: str | None = None) -> dict:
+    return project_agent_read(result, action_inventory(caller, client_scope), client_scope, workspace_id, realm_id)
+
+
+def project_agent_read(result, index, client_scope, workspace_id=None, realm_id=None):
+    """Copy the RPC projections. Never annotate shared cached domain rows in place."""
     from agent_runtime.chats import visible_goal_ids
 
     visible = visible_goal_ids((i.goal_id for i in index.scan.instances), client_scope) if index else frozenset()

@@ -214,7 +214,8 @@ RPC_CONTRACT_VERSION = 1
 #  18 — Guarded chart saves, scoped revisions and change notices, replay, typed edges and steering coverage.
 #  19 — Private discussion catalogs, paged runs, scoped change notices, room offers,
 #       replayable edits and guarded member model choices on the existing methods.
-RPC_REVISION = 19
+#  20 — Agent status, profile facts, exact Resume targets, guarded edits and effective characters.
+RPC_REVISION = 20
 
 
 JSONRPC_VERSION = "2.0"

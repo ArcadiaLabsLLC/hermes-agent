@@ -15,7 +15,7 @@ from agent_runtime.agents.identity.persona_assignments.identity_lookup import MA
 from agent_runtime.agents.identity.persona_assignments.roster import read_persona_instance_steering
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import (
-    instances_in_turn, persona_instance_list_row, persona_instance_working,
+    instances_in_turn, persona_instance_list_row,
 )
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.roster_reach import profile_missing
@@ -221,10 +221,9 @@ class _Batch:
         parents = self._parents(seat.workspace_id, canonical)
         if "parent_instance_id" in target:
             self._child(target, parents)
-        row = persona_instance_list_row(seat, persona, instance_id=canonical)
+        row = persona_instance_list_row(seat, persona, instance_id=canonical, in_turn=self.running)
         if row["loaded_chat_session_id"] not in self.readable:
             row["loaded_chat_session_id"] = None
-        row["working"] = persona_instance_working(seat, self.running, instance_id=canonical)
         return {"status": _Status.RESOLVED, "reason": None, "target": subject, "instance": row, "parents": parents}
 
 

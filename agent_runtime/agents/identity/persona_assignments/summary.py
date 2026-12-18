@@ -44,7 +44,7 @@ __all__ = [
     "persona_instance_summary",
     "persona_instance_tool_detail",
     "persona_instance_visibility_ref",
-    "persona_instance_working",
+    "instance_activity",
 ]
 
 
@@ -126,6 +126,8 @@ PERSONA_INSTANCE_LIST_FIELDS = (
     "loaded_chat_session_id",
     "display_name",
     "state",
+    "working",
+    "status",
     "effective_model",
     "character_assignment",
     "workspace_id",
@@ -138,6 +140,7 @@ def persona_instance_list_row(
     instance: PersonaInstance,
     persona: AgentPersona | None = None,
     *,
+    in_turn: frozenset[str],
     roster: PersonaRoster | None = None,
     instance_id: str | None = None,
 ) -> dict[str, Any]:
@@ -155,7 +158,7 @@ def persona_instance_list_row(
         "profile_id": instance.profile_id or getattr(visibility_persona, "hermes_profile", None),
         "loaded_chat_session_id": instance.default_chat_session_id,
         "display_name": instance.display_name,
-        "state": _state_value(instance),
+        **instance_activity(instance, in_turn, instance_id=instance_id),
         # MUTATION: read ``instance.model`` here and test_an_instance_list_row_is_the_frames_row_for_that_id
         # reddens (an inheriting agent's row names no model).
         "effective_model": _model_selection(instance, visibility_persona)["effective_model"],
@@ -439,12 +442,22 @@ def instances_in_turn() -> frozenset[str]:
     return frozenset(str(row.get("persona_instance_id") or "") for row in inflight_turn_rows()) - {""}
 
 
-def persona_instance_working(instance: PersonaInstance, in_turn: frozenset[str], *,
-                             instance_id: str | None = None) -> bool:
+def instance_activity(instance: PersonaInstance, in_turn: frozenset[str], *,
+                      instance_id: str) -> dict[str, Any]:
     """Hermes' one verdict on whether an agent is working: an active lane (its state, or a task, goal,
     assignment or run it holds) or a chat turn of its in flight (*in_turn*, :func:`instances_in_turn`)."""
 
-    return _persona_instance_is_active_lane(instance) or bool({instance.id, instance_id or instance.id} & in_turn)
+    state = _state_value(instance)
+    working = _persona_instance_is_active_lane(instance) or instance_id in in_turn or instance.id in in_turn
+    if working:
+        status = "blocked" if state in {"blocked", "waiting_on_human"} else "running"
+    elif state in {"closed", "completed"}:
+        status = "completed"
+    elif state in {"cancelled", "failed"}:
+        status = "failed"
+    else:
+        status = "idle" if state in {"idle", "blocked"} else "unknown"
+    return {"state": state, "working": working, "status": status}
 
 
 def profile_visibility_persona(

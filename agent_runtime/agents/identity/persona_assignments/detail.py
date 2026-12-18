@@ -17,9 +17,18 @@ from typing import Any
 from agent_runtime.agents.create.bundled_agents import directory_fields
 from agent_runtime.store import CachedEventLog
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
-from agent_runtime.agents.identity.persona_assignments.roster import read_persona_instance
+from agent_runtime.agents.identity.actions import action_inventory, project_agent_read
+from agent_runtime.agents.identity.edits.profile import Subject
+from agent_runtime.agents.identity.targets import target_for
+from agent_runtime.agents.identity.persona_assignments.roster import runtime_personas_by_id
+from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
+from agent_runtime.agents.identity.persona_templates.listing import persona_readiness
+from agent_runtime.agents.identity.persona_templates.rows import profile_card_fields
+from agent_runtime.agents.identity.roster_reach import profile_missing
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_tool_detail
+from agent_runtime.agents.identity.persona_assignments.summary import (
+    instance_activity, instances_in_turn, persona_instance_summary, persona_instance_tool_detail,
+)
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.chat_tools import resolve_tool_visibility
@@ -51,7 +60,7 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
 
 
 def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
-                                   client_scope: str | None = None) -> dict[str, Any] | None:
+                                   client_scope: str | None = None, caller=None, skill_resolver=None) -> dict[str, Any] | None:
     """One agent's detail, rebuilt read-only.
 
     Resolves ``entity_id`` as an agent's canonical id or an alias of it first
@@ -73,8 +82,9 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
 
     event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()
-    personas_by_id = {str(getattr(a, "id", "") or ""): a for a in agents}
-    found = instance_for_id(token, PersonaInstanceStore(event_log=event_log).list_all())
+    personas_by_id = runtime_personas_by_id(agents)
+    scan = PersonaInstanceStore(event_log=event_log).scan_all()
+    found = instance_for_id(token, scan.instances)
     if found is not None:
         # MUTATION: match the stored ``instance.id == token`` here and
         # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (asked by an alias, it answers by the alias).
@@ -93,13 +103,33 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
             return None
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
         # MUTATION: drop ``persona_instance`` and test_an_instances_detail_carries_the_frames_row reddens.
-        summary = to_jsonable(read_persona_instance(instance_id))
-        if summary and summary["default_chat_session_id"] != instance.default_chat_session_id:
-            for key in ("default_chat_session_id", "chat_session_id", "session_id"):
-                summary[key] = None
-        return {**detail, **directory_fields(persona, instance), **settings, "persona_instance": summary}
-    persona = personas_by_id.get(token)
-    if persona is not None:
-        return {**agent_tool_detail(persona), **directory_fields(persona),
-                "settings": agent_settings_summary(persona)}
-    return None
+        summary = None
+        if not profile_missing(instance):
+            summary = to_jsonable(persona_instance_summary(
+                instance, persona, roster=ensure_persisted_personas, instance_id=instance_id))
+        result = {**detail, **directory_fields(persona, (instance,)), **settings, "persona_instance": summary,
+                  **instance_activity(instance, instances_in_turn(), instance_id=instance_id)}
+    else:
+        persona = personas_by_id.get(token)
+        if persona is None:
+            return None
+        instance = None
+        result = {**agent_tool_detail(persona), **directory_fields(persona, scan.instances),
+                  "settings": agent_settings_summary(persona)}
+    index = action_inventory(caller, client_scope, scan)
+    if persona is not None and is_runtime_persona(persona):
+        runtime = [agent for agent in agents if is_runtime_persona(agent)]
+        _, readiness = persona_readiness(runtime, skill_resolver=skill_resolver, only_persona_id=persona.id)
+        result.update(profile_card_fields(persona, readiness[persona.id]))
+    if persona is not None and index and index.installation:
+        # Fingerprint the records that supplied the skills, never a newer reread.
+        def revision(record):
+            target = target_for(persona, record, installation=index.installation)
+            subject = Subject(persona, record, target)
+            facts = index.facts(persona, record, kind=subject.kind)
+            return subject.profile(caller, client_scope, facts=facts)["revision"]
+
+        result["revision"] = revision(None)
+        if instance is not None:
+            result["instance_revision"] = revision(instance)
+    return project_agent_read(result, index, client_scope)

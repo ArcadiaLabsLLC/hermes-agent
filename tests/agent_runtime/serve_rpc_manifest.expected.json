@@ -1524,7 +1524,8 @@
       "clear_skills",
       "inherit_skills",
       "client_scope",
-      "review"
+      "review",
+      "expected_revision"
     ],
     "runtime.persona.list": [
       "client_scope"
@@ -1542,7 +1543,8 @@
       "clear_skills",
       "issued_at",
       "client_scope",
-      "review"
+      "review",
+      "expected_revision"
     ],
     "runtime.persona.toolset.approve": [
       "mode",
@@ -1558,7 +1560,8 @@
       "display_name",
       "instructions",
       "client_scope",
-      "review"
+      "review",
+      "expected_revision"
     ],
     "runtime.pets.gallery": [
       "limit",
@@ -2043,7 +2046,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 19,
+  "revision": 20,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",

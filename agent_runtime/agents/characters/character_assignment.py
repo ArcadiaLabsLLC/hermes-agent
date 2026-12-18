@@ -181,6 +181,11 @@ def follows_persona(record: Any) -> bool:
     return rules is None or rules.inherits_persona
 
 
+def effective_assignment(own, default):
+    """Follow the profile live. Explicitly unassigned is a seat choice too."""
+    return default if follows_persona(own) else own
+
+
 def resolve_character_assignment(instance: Any, persona: Any) -> dict[str, Any]:
     """A read projection; inheritance follows the persona live, never a copy."""
     try:
@@ -188,7 +193,7 @@ def resolve_character_assignment(instance: Any, persona: Any) -> dict[str, Any]:
         default = validate_character_record(getattr(persona, "character_assignment", None), persona=True)
     except CharacterAssignmentRefused as exc:
         return {"authority": "unavailable", "reason": exc.reason.value}
-    effective = default if own is None or _CHARACTER_MODE_RULES[own["mode"]].inherits_persona else own
+    effective = effective_assignment(own, default)
     return {
         "instance": deepcopy(own), "persona": deepcopy(default),
         "authority": "record" if own is not None else "legacy",

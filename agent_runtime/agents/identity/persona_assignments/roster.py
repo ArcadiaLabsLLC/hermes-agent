@@ -17,7 +17,7 @@ from typing import Any
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, instances_by_identity, resolve_persona_instance_ids
-from agent_runtime.agents.identity.persona_assignments.summary import PersonaRoster, instances_in_turn, persona_instance_list_row, persona_instance_summary, persona_instance_working
+from agent_runtime.agents.identity.persona_assignments.summary import PersonaRoster, instances_in_turn, persona_instance_list_row, persona_instance_summary
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import to_jsonable
@@ -117,12 +117,12 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
     rows = []
     for agent_id, instance in agents:
         row = persona_instance_list_row(instance, _persona_for(instance, personas_by_id),
-                                        roster=ensure_persisted_personas, instance_id=agent_id)
+                                        roster=ensure_persisted_personas, instance_id=agent_id, in_turn=in_turn)
         # MUTATION: keep every pointer here and test_the_agent_list_says_role_profile_and_loaded_chat reddens.
         if row["loaded_chat_session_id"] not in readable:
             row["loaded_chat_session_id"] = None
         # MUTATION: drop ``working`` and test_the_list_says_which_agent_is_mid_turn reddens.
-        rows.append({**row, "working": persona_instance_working(instance, in_turn, instance_id=agent_id)})
+        rows.append(row)
     return rows
 
 
