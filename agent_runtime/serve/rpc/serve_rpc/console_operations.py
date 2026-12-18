@@ -262,12 +262,40 @@ def harness_skills_sync(rid, params, context=None):
     return _operation(rid, params, context, "runtime.harness.skills.sync", _skills_sync)
 
 
-def _flow_apply(params):
+def flow_notice(facts, params, context):
+    """Recheck the read grant at delivery, including changes since subscription."""
+    from agent_runtime.board import read_flow_chart
+    from agent_runtime.chat_tools import authorize_call
+    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+    from agent_runtime.chats import ConversationOwnerError
+
+    if not authorize_call(TIER_CONSOLE, context.caller, method="runtime.flow.get").ok:
+        return None
+    try:
+        reader = artifact_reader(params, context)
+        if caller_client_scope(params, context.caller) != reader.scope:
+            return None
+        chart = read_flow_chart(facts["graph_id"], reader=reader)
+    except ConversationOwnerError:
+        return None
+    if chart.get("found") and chart["owner_instance_id"] == facts["owner_instance_id"]:
+        return {"jsonrpc": "2.0", "method": "flow_graph.changed",
+                "params": {k: facts[k] for k in ("graph_id", "owner_instance_id", "revision")}}
+    return None
+
+
+def _flow_apply(params, *, context):
     import json
 
     from agent_runtime.board import FlowGraphDocError, ingest_flow_graph
 
-    _exact(params, frozenset({"graph"}))
+    _exact(params, frozenset({"graph", "expected_revision", "request_id", "client_scope"}))
+    expected = params.get("expected_revision")
+    if "expected_revision" not in params or (expected is not None and (type(expected) is not int or expected < 1)):
+        raise ValueError("expected_revision")
+    request_id = params.get("request_id")
+    if "request_id" in params and (not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 256):
+        raise ValueError("request_id")
     graph = params.get("graph")
     if isinstance(graph, dict):
         text = json.dumps(graph)
@@ -276,44 +304,46 @@ def _flow_apply(params):
     else:
         raise ValueError("graph")
     try:
-        return ingest_flow_graph(text, requested_by="operator")
+        return ingest_flow_graph(text, requested_by="operator", reader=artifact_reader(params, context),
+                                 expected_revision=expected, request_id=request_id)
     except FlowGraphDocError as exc:
         return {"ok": False, "reason": "invalid_flow_graph", "error": str(exc)}
 
 
-@method("runtime.flow.apply", tier=TIER_CONSOLE, takes_client_scope=False)
+@method("runtime.flow.apply", tier=TIER_CONSOLE, takes_client_scope=True)
 def flow_apply(rid, params, context=None):
-    """``harness flow set --graph``'s twin: ``{graph: {graph_id, nodes, edges, …} | JSON text}`` -> the ingest
-    report (``graph_id, owner_instance_id, changed_count, failed_count, bound_agent_count, reconciled, …``). An
+    """``harness flow set --graph``'s twin: ``{graph, expected_revision, request_id?, client_scope?}`` -> the ingest
+    report (``graph_id, revision, owner_instance_id, changed_count, failed_count, bound_agent_count, reconciled, …``). An
     invalid document stores nothing and answers 4090 ``invalid_flow_graph``. Local console only: no remote
     surface authors a flow map."""
-    return _operation(rid, params, context, "runtime.flow.apply", _flow_apply)
+    return _operation(rid, params, context, "runtime.flow.apply", partial(_flow_apply, context=context))
 
 
-def _flow_get(params):
+def _flow_get(params, *, context):
     from agent_runtime.board import read_flow_chart
 
-    _exact(params, frozenset({"graph_id"}))
-    return read_flow_chart(_console_text(params, "graph_id", required=True))
+    _exact(params, frozenset({"graph_id", "client_scope"}))
+    return read_flow_chart(_console_text(params, "graph_id", required=True), reader=artifact_reader(params, context))
 
 
-@method("runtime.flow.get", tier=TIER_CONSOLE, takes_client_scope=False)
+@method("runtime.flow.get", tier=TIER_CONSOLE, takes_client_scope=True)
 def flow_get(rid, params, context=None):
-    """``harness flow show``'s twin: ``{graph_id}`` -> ``{found: true, graph_id, owner_instance_id, doc,
+    """``harness flow show``'s twin: ``{graph_id}`` -> ``{found: true, graph_id, owner_instance_id, revision, doc,
     updated_at}``, the chart as ``runtime.flow.apply`` stored it; a miss is ``{found: false, graph_id}``."""
-    return _operation(rid, params, context, "runtime.flow.get", _flow_get)
+    return _operation(rid, params, context, "runtime.flow.get", partial(_flow_get, context=context))
 
 
-def _flow_list(params):
+def _flow_list(params, *, context):
     from agent_runtime.board import read_flow_chart_list
 
-    _exact(params, frozenset({"instance_id"}))
-    return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False))}
+    _exact(params, frozenset({"instance_id", "client_scope"}))
+    return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False),
+                                               reader=artifact_reader(params, context))}
 
 
-@method("runtime.flow.list", tier=TIER_CONSOLE, takes_client_scope=False)
+@method("runtime.flow.list", tier=TIER_CONSOLE, takes_client_scope=True)
 def flow_list(rid, params, context=None):
-    """``harness flow list``'s twin, lean and scoped: ``{instance_id?}`` -> ``{flow_charts: [{graph_id,
+    """``harness flow list``'s twin, lean and scoped: ``{instance_id?}`` -> ``{flow_charts: [{graph_id, revision,
     owner_instance_id, updated_at}]}`` newest first: the charts binding that agent (or its own); unscoped,
     the 5 most recently saved."""
-    return _operation(rid, params, context, "runtime.flow.list", _flow_list)
+    return _operation(rid, params, context, "runtime.flow.list", partial(_flow_list, context=context))

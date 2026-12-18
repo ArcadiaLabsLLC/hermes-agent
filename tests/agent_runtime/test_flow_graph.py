@@ -295,7 +295,7 @@ def test_ignored_non_owner_edges_reports_and_never_applies(isolate_agent_runtime
     ignored = report["ignored_non_owner_edges"][0]
     assert ignored["from_node"] == "n_dev" and ignored["to_node"] == "n_qa"
     assert ignored["parent_agent"] == dev.id and ignored["child_agent"] == qa.id
-    assert "non-owner edge" in ignored["reason"]
+    assert ignored["reason"] == "non_owner_blueprint"
     # The owner edge applied; the non-owner edge did NOT (qa steered by nobody).
     assert store.get(dev.id).steered_by == [lead.id]
     assert store.get(qa.id).steered_by == []
@@ -320,8 +320,8 @@ def test_ignored_non_owner_edges_pure_helper():
     ignored = ignored_non_owner_edges(doc, "personainst_lead")
     reasons = {(e["from_node"], e["to_node"]): e["reason"] for e in ignored}
     assert set(reasons) == {("n_dev", "n_lead"), ("n_ghost", "n_dev")}
-    assert "non-owner edge" in reasons[("n_dev", "n_lead")]
-    assert "unbound" in reasons[("n_ghost", "n_dev")]
+    assert reasons[("n_dev", "n_lead")] == "non_owner_blueprint"
+    assert reasons[("n_ghost", "n_dev")] == "unbound_source"
 
 
 # ------------------------------------------------------------- ingest

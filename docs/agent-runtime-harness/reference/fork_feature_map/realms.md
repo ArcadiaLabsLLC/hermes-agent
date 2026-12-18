@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 82 / 23,729; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 82 / 23,737; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms
@@ -41,7 +41,7 @@ Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: board, chat-turn, install-roots, lens, office, running-work, skills, store, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (276), store (110), install-roots (42), board (32), office (25), lens (20), work (10), chat-turn (8), skills (8), running-work (2).
+- Uses (links): vocabulary (276), store (111), install-roots (42), board (32), office (25), lens (20), work (10), chat-turn (8), skills (8), running-work (2).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -67,7 +67,7 @@ None.
 | `agent_runtime/realms/publishing/realm_publishing/__init__.py` | publishing | 28 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/publishing/realm_publishing/push.py` | publishing | 435 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/rekey/__init__.py` | rekey | 13 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
-| `agent_runtime/realms/rekey/realm_rekey.py` | rekey | 519 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/rekey/realm_rekey.py` | rekey | 521 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/rekey/realm_rekey_agents.py` | rekey | 169 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches. | other |  |
 | `agent_runtime/realms/rekey/realm_rekey_git.py` | rekey | 129 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/rekey/realm_rekey_journal.py` | rekey | 349 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
@@ -80,7 +80,7 @@ None.
 | `agent_runtime/realms/revert/realm_revert_writes.py` | revert | 358 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/sync/__init__.py` | sync | 18 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/realms/sync/board_sync.py` | sync | 375 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): each realm family reads and writes its baseline through the store's read_sync_baseline/write_sync_baseline and parks conflicts through park_conflict_sidecar; board, office, flow-graph, persona-config and profile-file pulls apply one PullAction table of small handlers; profile files settle to a typed step per file and lost the old profiles/ layout; realm_sync's git is split into authorization, the sync repo, plumbing and redaction (the retired shared-clone migration deleted), and its pull into the applier order, the generic overwrite, the secret scan and the pull accounting. | other |  |
-| `agent_runtime/realms/sync/flow_graph_sync.py` | sync | 678 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
+| `agent_runtime/realms/sync/flow_graph_sync.py` | sync | 684 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/sync/level_sync.py` | sync | 313 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/sync/map_sync.py` | sync | 403 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. | other |  |
 | `agent_runtime/realms/sync/office_sync.py` | sync | 708 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): each realm family reads and writes its baseline through the store's read_sync_baseline/write_sync_baseline and parks conflicts through park_conflict_sidecar; board, office, flow-graph, persona-config and profile-file pulls apply one PullAction table of small handlers; profile files settle to a typed step per file and lost the old profiles/ layout; realm_sync's git is split into authorization, the sync repo, plumbing and redaction (the retired shared-clone migration deleted), and its pull into the applier order, the generic overwrite, the secret scan and the pull accounting. | other |  |

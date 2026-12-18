@@ -47,7 +47,10 @@ not the runtime's.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+from contextlib import contextmanager
 import shutil
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
@@ -59,7 +62,8 @@ from utils import atomic_json_write
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.store import EventLog, _file_lock, lock_dir, realm_write_lock
+from agent_runtime.vocabulary import Event, safe_assignment_token
 
 __layer__ = "stores"
 
@@ -306,25 +310,11 @@ def ignored_non_owner_edges(doc: FlowGraphDoc, owner_id: str) -> list[dict[str, 
                 "to_node": dst,
                 "parent_agent": parent_agent,
                 "child_agent": child_agent,
-                "reason": reason,
+                "reason": "unbound_source" if parent_agent is None else "non_owner_blueprint",
+                "message": reason,
             }
         )
     return ignored
-
-
-def _steered_by_with_owner(
-    current: list[str], owner_id: str, *, present: bool
-) -> list[str]:
-    """[current] steering parents with [owner_id] forced present or absent, every
-    OTHER parent preserved in place (order kept).
-
-    This is what makes two leads' maps compose on one child: each map only ever
-    toggles its OWN owner in the child's parent list, so A's ingest and B's ingest
-    accumulate to ``[A, B]`` instead of overwriting each other."""
-
-    if present:
-        return current if owner_id in current else [*current, owner_id]
-    return [p for p in current if p != owner_id]
 
 
 def reconcile_flow_graph_steering(
@@ -358,44 +348,8 @@ def reconcile_flow_graph_steering(
 
     store = store or PersonaInstanceStore()
     owner = owner_id if owner_id is not None else owner_instance_id_of(doc.graph_id)
-    results: list[dict[str, Any]] = []
-    for child_id, owner_steers in owner_scoped_children(doc, owner).items():
-        entry: dict[str, Any] = {
-            "persona_instance_id": child_id,
-            "owner": owner,
-            "owner_steers": owner_steers,
-        }
-        try:
-            instance = store.get(child_id)
-        except Exception:
-            entry.update(
-                ok=False,
-                changed=False,
-                desired_parents=[],
-                error="unknown persona instance (flow ingest never creates instances)",
-            )
-            results.append(entry)
-            continue
-        current = [p for p in (instance.steered_by or []) if p]
-        desired = _steered_by_with_owner(current, owner, present=owner_steers)
-        # The child's FULL steered_by after this map's owner edge is applied — the
-        # launcher reads this to summarise "steered by …" / "standalone".
-        entry["desired_parents"] = list(desired)
-        try:
-            if desired == current:
-                entry.update(ok=True, changed=False, steered_by=current)
-            elif desired:
-                updated = store.set_parents(child_id, desired, goal_id=None)
-                entry.update(ok=True, changed=True, steered_by=list(updated.steered_by))
-            else:
-                updated = store.clear_parents(child_id)
-                entry.update(ok=True, changed=True, steered_by=list(updated.steered_by))
-        except ValueError as exc:
-            entry.update(ok=False, changed=False, error=str(exc))
-        except Exception as exc:  # defensive: report, never abort the pass
-            entry.update(ok=False, changed=False, error=f"steer failed: {exc}")
-        results.append(entry)
-    return results
+    return [store.toggle_steering_owner(child, owner, present=present)
+            for child, present in sorted(owner_scoped_children(doc, owner).items())]
 
 
 class FlowGraphStore:
@@ -413,27 +367,77 @@ class FlowGraphStore:
             raise FlowGraphDocError("graph_id is required")
         return self._dir() / f"{token}.json"
 
+    @contextmanager
+    def locked(self, graph_id: str):
+        """Always realm writer -> normalized destination -> steering -> agent record.
+
+        The record writer re-enters the realm writer. Taking the chart first
+        would invert the order of a pull already holding the realm writer.
+        """
+        destination = os.path.normcase(self._path(graph_id))
+        digest = hashlib.sha256(os.fsencode(destination)).hexdigest()
+        with realm_write_lock(), _file_lock(lock_dir() / "flow_graphs" / f"{digest}.lock"):
+            yield
+
     def set_doc(self, doc: FlowGraphDoc, *, requested_by: str | None = None) -> dict[str, Any]:
+        with self.locked(doc.graph_id):
+            return self.adopt_locked(doc, requested_by=requested_by)
+
+    def adopt_locked(self, doc: FlowGraphDoc, *, requested_by: str | None) -> dict[str, Any]:
+        """The realm has already compared the local bytes under locked(). No steering on pull."""
+        stored = self._replace(doc, self.current(doc.graph_id), requested_by)
+        self.announce(stored)
+        return stored
+
+    def _replace(self, doc: FlowGraphDoc, previous: dict | None, requested_by: str | None) -> dict:
+        path = self._path(doc.graph_id)
+        revision = previous["revision"] if previous else self._archived_revision(path)
         stored = {
             "graph_id": doc.graph_id,
             "doc": doc.raw,
+            "revision": revision + 1,
             "updated_at": now().isoformat(),
             "requested_by": safe_assignment_token(requested_by) or "operator",
         }
-        directory = self._dir()
-        directory.mkdir(parents=True, exist_ok=True)
-        atomic_json_write(self._path(doc.graph_id), stored, indent=2, sort_keys=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json_write(path, stored, indent=2, sort_keys=True, fsync_dir=True)
         return stored
 
-    def get(self, graph_id: str) -> dict[str, Any] | None:
+    @staticmethod
+    def announce(stored: dict[str, Any]) -> None:
+        graph_id = stored["graph_id"]
+        EventLog().append(Event(ts=now(), type="flow_graph.changed", task_id=None, run_id=None,
+                                persona_id=None, payload={"graph_id": graph_id,
+                                "owner_instance_id": owner_instance_id_of(graph_id),
+                                "revision": stored["revision"]}))
+
+    def _archived_revision(self, path: Path) -> int:
+        # Re-creating a reaped chart must never validate an old console's revision.
+        try:
+            return int((self.stale_dir() / "revisions" / path.name).read_text(encoding="ascii"))
+        except FileNotFoundError:
+            return 0
+
+    def current(self, graph_id: str) -> dict[str, Any] | None:
+        """Only actual absence satisfies create. Never classify a corrupt chart as absent."""
         path = self._path(graph_id)
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return None
-        except (OSError, json.JSONDecodeError):
+        if not isinstance(data, dict) or not isinstance(data.get("doc"), dict):
+            raise FlowGraphDocError("unreadable stored chart")
+        revision = data.setdefault("revision", 1)
+        if (type(revision) is not int or revision < 1 or data.get("graph_id") != path.stem
+                or parse_flow_graph_doc(data["doc"]).graph_id != path.stem):
+            raise FlowGraphDocError("invalid stored chart identity or revision")
+        return data
+
+    def get(self, graph_id: str) -> dict[str, Any] | None:
+        try:
+            return self.current(graph_id)
+        except (ValueError, OSError):
             return None
-        return data if isinstance(data, dict) else None
 
     def list_ids(self) -> list[str]:
         directory = self._dir()
@@ -453,11 +457,21 @@ class FlowGraphStore:
         demand). Returns the doc's new path, or ``None`` when it is already gone
         — a concurrent reap is a no-op here, never an error."""
 
+        with self.locked(graph_id):
+            return self.archive_locked(graph_id, archive_dir)
+
+    def archive_locked(self, graph_id: str, archive_dir: Path) -> Path | None:
         source = self._path(graph_id)
-        if not source.exists():
+        stored = self.current(graph_id)
+        if stored is None:
             return None
         archive_dir.mkdir(parents=True, exist_ok=True)
+        watermark = self.stale_dir() / "revisions" / source.name
+        watermark.parent.mkdir(parents=True, exist_ok=True)
+        atomic_json_write(watermark, stored["revision"])
         target = archive_dir / source.name
+        if target.exists():
+            target = archive_dir / f"{source.stem}.{stored['revision']}.json"
         shutil.move(str(source), str(target))
         return target
 
@@ -497,43 +511,86 @@ def reconcile_departed_agents(
     lead's map) survives, so two leads' maps never strip each other's edges. Goal
     membership is never touched (goal-preserving clear_parents / set_parents)."""
 
-    results: list[dict[str, Any]] = []
-    for agent_id in sorted(departed):
-        entry: dict[str, Any] = {
-            "persona_instance_id": agent_id,
-            "removed_from_map": True,
-            "owner": owner_id,
-        }
+    return [store.toggle_steering_owner(child, owner_id, present=False, departed=True)
+            for child in sorted(departed)]
+
+
+def chart_access(reader, ids: Iterable[str], *, write: bool = False) -> bool:
+    """Use the same authenticated workspace grants as the agent's project files."""
+    from agent_runtime.workspaces import agent_tree
+
+    if reader is None or reader.operator:
+        return True
+    if not reader.scope:
+        return False
+    store = PersonaInstanceStore()
+    try:
+        seats = [store.get(key) for key in ids]
+        workspaces = {seat.workspace_id for seat in seats}
+        if write:
+            # A report includes existing parents, even those drawn by a different owner.
+            workspaces.update(store.get(parent).workspace_id for seat in seats for parent in seat.steered_by)
+    except (ValueError, OSError):
+        return False
+    return all(agent_tree.project_permitted(ws, reader, write=write) for ws in workspaces)
+
+
+def flow_inventory_failure(store: PersonaInstanceStore) -> str | None:
+    try:
+        return "instance_scan_partial" if store.scan_all().unreadable else None
+    except Exception:
+        return "instance_scan_unavailable"
+
+
+def _apply_digest(value) -> str:
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+class _ApplyReceipt:
+    """Local only. The realm writer serializes a key even if its second use names a different chart."""
+
+    def __init__(self, reader, request_id, doc, expected):
+        key = _apply_digest([reader.scope if reader else None, request_id])
+        self.path = paths.store_root() / "flow_apply_receipts" / key[:2] / f"{key}.json"
+        self.digest = _apply_digest([expected, doc.raw])
+
+    def replay(self, reader):
         try:
-            instance = store.get(agent_id)
-        except Exception:
-            # Departed from the map AND gone from the runtime: nothing to strip.
-            entry.update(ok=True, changed=False, steered_by=[])
-            results.append(entry)
-            continue
-        current = [p for p in (instance.steered_by or []) if p]
-        remaining = [p for p in current if p != owner_id]
-        try:
-            if remaining == current:
-                entry.update(ok=True, changed=False, steered_by=current)
-            elif remaining:
-                updated = store.set_parents(agent_id, remaining, goal_id=None)
-                entry.update(ok=True, changed=True, steered_by=list(updated.steered_by))
-            else:
-                updated = store.clear_parents(agent_id)
-                entry.update(ok=True, changed=True, steered_by=list(updated.steered_by))
-        except ValueError as exc:
-            entry.update(ok=False, changed=False, error=str(exc))
-        except Exception as exc:  # defensive: report, never abort the pass
-            entry.update(ok=False, changed=False, error=f"steer failed: {exc}")
-        results.append(entry)
-    return results
+            receipt = json.loads(self.path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return None
+        if receipt["digest"] != self.digest:
+            return {"ok": False, "reason": "idempotency_conflict"}
+        if not chart_access(reader, receipt["agents"], write=True):
+            return {"ok": False, "reason": "scope_denied"}
+        return receipt.get("outcome") or {"ok": False, "reason": "apply_incomplete"}
+
+    def save(self, agents, outcome=None):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        disclosed = set(agents)
+        if outcome:
+            for row in outcome["reconciled"]:
+                disclosed.update(row.get("steered_by", ()))
+                disclosed.update(row.get("desired_parents", ()))
+        atomic_json_write(self.path, {"digest": self.digest, "agents": sorted(disclosed), "outcome": outcome},
+                          fsync_dir=True)
+
+
+# Only the non-RPC harness flow set command has no wire request.
+class _CliWrite:
+    """The harness command replaces the current drawing under the writer."""
+
+
+_CLI_WRITE = _CliWrite()
 
 
 def ingest_flow_graph(
     payload_text: str,
     *,
     requested_by: str | None = None,
+    expected_revision: int | None | _CliWrite = _CLI_WRITE,
+    request_id: str | None = None,
+    reader=None,
     store: PersonaInstanceStore | None = None,
 ) -> dict[str, Any]:
     """The whole ingest, from wire text to per-agent report. Raises
@@ -563,25 +620,42 @@ def ingest_flow_graph(
 
     doc = parse_flow_graph_doc(payload)
     owner = owner_instance_id_of(doc.graph_id)
+    if expected_revision is _CLI_WRITE and (reader is not None or request_id is not None):
+        raise ValueError("expected_revision")
     graph_store = FlowGraphStore()
-    # Departure set comes from the doc this one REPLACES — read before storing.
-    previous_bound = bound_agent_ids_of_stored(graph_store.get(doc.graph_id))
-    graph_store.set_doc(doc, requested_by=requested_by)
-
     store = store or PersonaInstanceStore()
-    reconciled = reconcile_flow_graph_steering(doc, store=store, owner_id=owner)
     next_bound = bound_agent_ids(doc)
-    # The owner is never a "departed child" of its OWN map: whoever steers the
-    # owner does so from THEIR map, so this map never strips the owner's parents.
-    departed = (previous_bound - next_bound) - {owner}
-    if departed:
-        reconciled.extend(
-            reconcile_departed_agents(
-                departed=departed,
-                owner_id=owner,
-                store=store,
-            )
-        )
+    with graph_store.locked(doc.graph_id):
+        previous = graph_store.current(doc.graph_id)
+        prior = bound_agent_ids(parse_flow_graph_doc(previous["doc"])) if previous else set()
+        agents = prior | next_bound | {owner}
+        if not chart_access(reader, agents, write=True):
+            return {"ok": False, "reason": "scope_denied"}
+        receipt = _ApplyReceipt(reader, request_id, doc, expected_revision) if request_id else None
+        if receipt and (result := receipt.replay(reader)) is not None:
+            return result
+        current = previous["revision"] if previous else None
+        # The CLI has no wire precondition. Every authenticated RPC supplies one, including null.
+        if expected_revision is not _CLI_WRITE and expected_revision != current:
+            return {"ok": False, "reason": "stale_revision", "current_revision": current}
+        departed = prior - next_bound - {owner}
+        if departed and (reason := flow_inventory_failure(store)):
+            return {"ok": False, "reason": reason}
+        # Reserve before mutating. A crash during steering must never re-run a partial pass.
+        if receipt:
+            receipt.save(agents)
+        stored = graph_store._replace(doc, previous, requested_by)
+        outcome = _reconcile_chart(doc, store, owner, departed, next_bound)
+        outcome["revision"] = stored["revision"]
+        if receipt:
+            receipt.save(agents, outcome)
+        graph_store.announce(stored)
+        return outcome
+
+
+def _reconcile_chart(doc, store, owner, departed, next_bound):
+    reconciled = reconcile_flow_graph_steering(doc, store=store, owner_id=owner)
+    reconciled.extend(reconcile_departed_agents(departed=departed, owner_id=owner, store=store))
     ignored = ignored_non_owner_edges(doc, owner)
     failed = [entry for entry in reconciled if not entry.get("ok")]
     return {

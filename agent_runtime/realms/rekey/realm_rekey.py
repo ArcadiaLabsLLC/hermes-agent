@@ -130,6 +130,8 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "persona_instances_archive": _H, "events.jsonl": _H,
     "events_archive": _H, "prompt_observability": _H, "prompt_observability_archive": _H, "patch_diffs": _H,
     "patch_diffs_archive": _H, DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,
+    # An exact retry returns the original answer, including the ids at that commit.
+    "flow_apply_receipts": _H,
     "migration_backups": _H, JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
     # A deleted or folded agent's record, filed by when (``agent_copy_delete``, ``bundled_agents.fold_discovered``).
     "agents_archive": _H,

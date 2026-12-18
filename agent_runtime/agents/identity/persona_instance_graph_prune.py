@@ -14,10 +14,9 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, FlowGraphStore, bound_agent_ids_of_stored, classify_graph_owner_liveness, reconcile_departed_agents
+from agent_runtime.board import GRAPH_HELD_REASON_OWNER_ALIASED, FlowGraphStore, bound_agent_ids_of_stored, classify_graph_owner_liveness, flow_inventory_failure, reconcile_departed_agents
 from agent_runtime.vocabulary import Event
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.retired_ids import instance_resolves
 
 __layer__ = "stores"
 
@@ -72,8 +71,19 @@ def _emit_graph_pruned(store: PersonaInstanceStore, entry: dict[str, Any]) -> No
 def _reap_graph(store: PersonaInstanceStore, graph_store: FlowGraphStore, outcome: _GraphPrune,
                 candidate: dict[str, Any], apply: bool) -> None:
     """One stale candidate: held when its owner still resolves, else reaped (settle, archive, emit)."""
+    if reason := flow_inventory_failure(store):
+        outcome.held.append({**candidate, "reason": reason})
+        return
     owner = candidate["owner_instance_id"]
-    if owner and instance_resolves(store, owner):
+    # Recheck aliases under the writer. A transient read failure cannot prove retirement.
+    try:
+        store.get(owner)
+    except FileNotFoundError:
+        pass
+    except (OSError, ValueError):
+        outcome.held.append({**candidate, "reason": "owner_unavailable"})
+        return
+    else:
         outcome.held.append({**candidate, "reason": GRAPH_HELD_REASON_OWNER_ALIASED})
         return
     graph_id = candidate["graph_id"]
@@ -83,7 +93,7 @@ def _reap_graph(store: PersonaInstanceStore, graph_store: FlowGraphStore, outcom
     if not apply:
         return
     outcome.departed_steering.extend(_settle_departed(store, graph_id, owner, drawn))
-    archived = graph_store.archive(graph_id, outcome.archive_dir)
+    archived = graph_store.archive_locked(graph_id, outcome.archive_dir)
     entry["archived_to"] = str(archived) if archived is not None else None
     _emit_graph_pruned(store, entry)
 
@@ -122,7 +132,9 @@ def prune_owner_less_flow_graphs(
         departed_steering=[],
     )
     for candidate in classified["stale"]:
-        _reap_graph(store, graph_store, outcome, candidate, apply)
+        with graph_store.locked(candidate["graph_id"]):
+            if graph_store.current(candidate["graph_id"]) is not None:
+                _reap_graph(store, graph_store, outcome, candidate, apply)
     return outcome.report(apply)
 
 

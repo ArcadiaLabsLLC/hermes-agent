@@ -109,7 +109,7 @@ runtime.skills.installed.get     ``{skill}`` — the installed catalog's row an 
                                  (no agent asked: ``status`` ``available``)
 ================================ ============================================ ==========================================
 
-``runtime.persona.instance.steering`` (``workspace_id``) answers ``{workspace_id, steering:
+``runtime.persona.instance.steering`` (``workspace_id``) answers ``{workspace_id, complete, reason?, steering:
 [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`` from
 ``persona_assignments.roster.read_persona_instance_steering``: the workspace's agents, each one's
 ``steered_by`` in fan-in order, the saved flow chart that set each
@@ -295,7 +295,7 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
     def read() -> dict:
         from agent_runtime.agents import read_persona_instance_steering
 
-        return {"workspace_id": workspace_id, "steering": read_persona_instance_steering(workspace_id)}
+        return {"workspace_id": workspace_id, **read_persona_instance_steering(workspace_id)}
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -729,12 +729,22 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
         return _bad_param(rid, "client_scope")
     from agent_runtime.serve.rpc.serve_rpc.instance_history import chat_reader_current, mission_reader_current
 
+    audience = {
+        list_changes.ListKind.CHATS: chat_reader_current,
+        list_changes.ListKind.MISSIONS: mission_reader_current,
+    }
+
     def emit(frame):
         kind = frame["params"].get("kind")
-        if kind == list_changes.ListKind.CHATS and not chat_reader_current(context.caller, asker):
+        check = audience.get(kind)
+        if check and not check(context.caller, asker):
             return
-        if kind == list_changes.ListKind.MISSIONS and not mission_reader_current(context.caller, asker):
-            return
+        if kind == list_changes.ListKind.FLOW:
+            from agent_runtime.serve.rpc.serve_rpc.console_operations import flow_notice
+
+            frame = flow_notice(frame["params"], params, context)
+            if frame is None:
+                return
         context.emit(frame)
 
     if context is None or context.emit is None or not watch_as_account(LIST_SUBSCRIPTIONS, key, emit, LIST_WATCH_KEY, asker):

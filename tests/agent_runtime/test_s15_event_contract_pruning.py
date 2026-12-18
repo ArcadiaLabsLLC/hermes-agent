@@ -289,7 +289,8 @@ REMOVED_EVENT_TYPES = frozenset(
 # RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL): ``state.patched`` de-registered
 # with its writers. The registry had reached 81 on main with this pin unmoved (red on main before this lane);
 # the removal brings the real registry back to 80.
-SURVIVING_EVENT_COUNT = 80
+# Revision 18 adds flow_graph.changed for a committed save or adoption.
+SURVIVING_EVENT_COUNT = 81
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():

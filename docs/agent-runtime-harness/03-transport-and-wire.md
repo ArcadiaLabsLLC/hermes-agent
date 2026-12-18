@@ -62,7 +62,7 @@ boards and chats does not apply to workspace inventories (owner 2026-12-15).
 |---|---|---|
 | `runtime.persona.instance.list` (`workspace_id?` or `realm_id?`) | `{persona_instances: [{persona_instance_id, persona_id, display_name, state, effective_model, character_assignment, workspace_id, updated_at}]}`: the workspace's agents, the frame's order; by `realm_id`, the agents of that realm's workspaces (unknown realm: `not_found`); unscoped, the 5 most recently updated. `character_assignment` is the portrait/character block the frame row carries | `persona_assignments/roster.py::read_persona_instance_list` |
 | `runtime.persona.instance.detail` (`instance_id`) | the tool detail, directory fields and settings, plus `persona_instance`: the frame's full row (null for a stored instance the roster does not offer); a miss is `{found: false, instance_id}` | `persona_assignments/detail.py::persona_instance_detail_for_id` |
-| `runtime.persona.instance.steering` (`workspace_id`) | `{workspace_id, steering: [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`: the workspace's agents, the frame's order; each one's `steered_by` in fan-in order by canonical id (a record that named only `spawned_by` reads it here, the fallback Hermes'), the saved flow chart that set each edge (`flow_graph_id`, null when none), and the agents it steers in that workspace | `persona_assignments/roster.py::read_persona_instance_steering` |
+| `runtime.persona.instance.steering` (`workspace_id`) | `{workspace_id, complete, reason?, steering: [{persona_instance_id, parents: [{persona_instance_id, flow_graph_id}], steers}]}`: the workspace's agents, the frame's order; each one's `steered_by` in fan-in order by canonical id (a record that named only `spawned_by` reads it here, the fallback Hermes'), the saved flow chart that set each edge (`flow_graph_id`, null when none), and the agents it steers in that workspace | `persona_assignments/roster.py::read_persona_instance_steering` |
 | `runtime.persona.list` | `{agents: [{persona_id, display_name, profile_readiness, home_agent, gateway_running, placements}], available_personas: [{persona_id, display_name, profile_readiness, gateway_running, placements}], unlisted_instances}`: the runtime personas (readiness under the demand rule) and the profile templates. Where each is placed, ids only: `placements: [{persona_instance_id, workspace_id}]` names every offered instance of that profile by its canonical id (the identity map's), `workspace_id` null when placed nowhere; `unlisted_instances: [{persona_instance_id, persona_id, workspace_id}]` the offered instances whose profile neither list names. The workspace is a placement record, never part of an agent's address. An instance's row is `runtime.persona.instance.list`'s. Admits new local profiles first, at most once per discovery window, as a frame build does | `persona_templates/listing.py::read_persona_list` |
 | `runtime.persona.get` (`persona_id`) | `{persona}`: the frame's `agents` row (missing skills, MCP servers, tool scalars), or a profile template's `available_personas` row | `persona_templates/listing.py::read_persona_template` |
 | `runtime.workspace.list` (`realm_id?`, `limit?`) | `{workspaces: [{id, name, realm_id, archived, last_activity_at, agents, isolation, repo_slots, actions}], active_workspace_id, scope, complete}`: the realm's workspaces (archived included), most recently used first; unscoped, every workspace (unknown realm: `not_found`) | `workspace_lists.py::read_workspace_list` |
@@ -109,7 +109,40 @@ uncommitted change in the realm's clone; the realm's next `runtime.realm.sync.pu
 `error.data.detail`: `shipped_with_hermes` or `package_refused`) or `skill_name_taken` (the realm's folder
 already holds that name; these three 4090).
 
-The saved flow charts read back at the console tier of `runtime.flow.apply` (`agent_runtime/serve/rpc/serve_rpc/console_operations.py`): `runtime.flow.get` (`graph_id`) answers `{found: true, graph_id, owner_instance_id, doc, updated_at}`, the document as applied, or `{found: false, graph_id}`; `runtime.flow.list` (`instance_id?`) answers `{flow_charts: [{graph_id, owner_instance_id, updated_at}]}` newest first, the charts binding that agent to a node or owned by it, unscoped the 5 most recently saved (`agent_runtime/board/flow_graph_reads.py`; pinned by `tests/agent_runtime/test_flow_chart_and_steering_reads.py`).
+## Agent Flow at RPC revision 18
+
+The console uses the existing three calls. They accept `client_scope` and check the workspace grants of
+the owner and bound agents. A scoped reader needs pull access and a writer needs publish access.
+An unscoped machine owner retains operator access. A denied get or save returns `scope_denied`.
+Lists omit inaccessible charts before applying the limit.
+
+- `runtime.flow.get` takes `graph_id`. A hit includes `graph_id`, `owner_instance_id`, `doc`, `updated_at`
+  and `revision` alongside `found: true`. A miss returns `found: false` and `graph_id`.
+- `runtime.flow.list` returns `flow_charts` in descending update order. Each row has the same identifiers,
+  timestamp and revision. With `instance_id` it lists every chart owned by or binding that agent.
+  Without it the call returns the five most recent readable charts.
+- `runtime.flow.apply` takes `graph` as an object or JSON text, required `expected_revision` and optional
+  `request_id`. Send null only to create. Send the positive integer from the last read to replace.
+  A stored chart without a revision starts at 1. Every save and realm adoption increments the local
+  revision, including a layout edit. A stale request returns conflict 4090 with `stale_revision` and
+  `current_revision` (null if absent). Re-read before editing again. There is no `dry_run` parameter.
+
+After a lost reply, repeat the same request with the same key. The installation keeps an account-scoped
+receipt containing the digest of the document and precondition and the original outcome. A retry returns
+that outcome even after a later save, subject to current access. Changed intent returns `idempotency_conflict`.
+A process interrupted between reservation and completion leaves `apply_incomplete`. Inspect the chart and
+steering before issuing a fresh request. The journal stays local when a realm is published or rekeyed.
+
+The report includes the committed `revision`. Inspect `failed_count` even after a successful save.
+Failed `reconciled` rows carry `reason` (including `cycle`, `self_steering`, `unknown_instance` and
+`steering_failed`). An ignored edge reports `unbound_source` or `non_owner_blueprint`. Only the
+owner's outbound edges change steering. An agent may participate in three or more charts.
+
+A connection watching `runtime.lists.subscribe` receives `flow_graph.changed` with `graph_id`,
+`owner_instance_id` and `revision` when it can still read the chart. Re-read after reconnecting.
+A refused save and an exact replay emit nothing. The workspace steering read returns `complete`.
+Treat missing relationships as unknown when `reason` is `instance_scan_partial` or `instance_scan_unavailable`.
+Either condition also blocks removal of prior bindings.
 
 ## Events after a durable cursor
 

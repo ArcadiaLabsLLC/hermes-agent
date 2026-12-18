@@ -119,18 +119,18 @@ def test_flow_apply_stores_the_chart_and_reconciles_the_owner_edge():
     graph = {"graph_id": lead.id, "nodes": [{"id": "n1", "agent": lead.id, "x": 0, "y": 0},
                                             {"id": "n2", "agent": dev.id, "x": 1, "y": 1}],
              "edges": [{"from": "n1", "to": "n2"}]}
-    reply = _rpc("runtime.flow.apply", graph=graph)
+    reply = _rpc("runtime.flow.apply", expected_revision=None, graph=graph)
     assert "result" in reply, reply
     assert reply["result"]["graph_id"] == lead.id
     from agent_runtime.board import FlowGraphStore
 
     assert FlowGraphStore().get(lead.id) is not None
     # The same document as JSON text answers the same graph.
-    assert _rpc("runtime.flow.apply", graph=json.dumps(graph))["result"]["graph_id"] == lead.id
+    assert _rpc("runtime.flow.apply", expected_revision=1, graph=json.dumps(graph))["result"]["graph_id"] == lead.id
 
 
 def test_an_invalid_chart_stores_nothing():
-    reply = _rpc("runtime.flow.apply", graph={"nodes": "nope"})
+    reply = _rpc("runtime.flow.apply", expected_revision=None, graph={"nodes": "nope"})
     assert reply["error"]["code"] == serve_rpc.ERR_CONFLICT
     assert reply["error"]["data"]["reason"] == "invalid_flow_graph"
     assert _rpc("runtime.flow.apply")["error"]["data"]["reason"] == "invalid_parameters"

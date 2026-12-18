@@ -6003,6 +6003,306 @@
         "-q",
         "tests/agent_runtime/lens/test_lens_owned_drafts.py::test_replay_filters_before_page_limit_and_omits_global_revision"
       ]
+    },
+    {
+      "id": "flow-r18-unlock-save",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "unlock-save",
+      "find": "with graph_store.locked(doc.graph_id):",
+      "replace": "if True:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_processes.py::test_two_serves_compose_and_replay_then_contend_with_pull"
+      ]
+    },
+    {
+      "id": "flow-r18-accept-stale",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "accept-stale",
+      "find": "if expected_revision is not _CLI_WRITE and expected_revision != current:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_stale_never_enters_steering"
+      ]
+    },
+    {
+      "id": "flow-r18-unlock-toggle",
+      "path": "agent_runtime/agents/identity/persona_assignments/steering.py",
+      "symbol": "toggle_steering_owner",
+      "operator": "unlock-toggle",
+      "find": "with store.steering_lock():",
+      "replace": "if True:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_owner_toggle_locks_the_read_and_write"
+      ]
+    },
+    {
+      "id": "flow-r18-overwrite-fan-in",
+      "path": "agent_runtime/agents/identity/persona_assignments/steering.py",
+      "symbol": "_steered_by_with_owner",
+      "operator": "overwrite-fan-in",
+      "find": "return current if owner in current else [*current, owner]",
+      "replace": "return [owner]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_third_chart_and_typed_edges"
+      ]
+    },
+    {
+      "id": "flow-r18-unlock-adoption",
+      "path": "agent_runtime/realms/sync/flow_graph_sync.py",
+      "symbol": "apply_flow_graph_pull",
+      "operator": "unlock-adoption",
+      "find": "with store.locked(graph_id):",
+      "replace": "if True:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_processes.py::test_two_serves_compose_and_replay_then_contend_with_pull"
+      ]
+    },
+    {
+      "id": "flow-r18-overwrite-local-edit",
+      "path": "agent_runtime/realms/sync/flow_graph_sync.py",
+      "symbol": "apply_flow_graph_pull",
+      "operator": "overwrite-local-edit",
+      "find": "local_hash = _local_canvas_hash(store, graph_id)",
+      "replace": "local_hash = baseline.get(flow_graph_baseline_key(graph_id))",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_processes.py::test_two_serves_compose_and_replay_then_contend_with_pull"
+      ]
+    },
+    {
+      "id": "flow-r18-leak-list",
+      "path": "agent_runtime/board/flow_graph_reads.py",
+      "symbol": "read_flow_chart_list",
+      "operator": "leak-list",
+      "find": "if not chart_access(reader, {owner} | bound):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
+      ]
+    },
+    {
+      "id": "flow-r18-skip-write-grant",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "skip-write-grant",
+      "find": "if not chart_access(reader, agents, write=True):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
+      ]
+    },
+    {
+      "id": "flow-r18-leak-notice",
+      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "symbol": "flow_notice",
+      "operator": "leak-notice",
+      "find": "read_flow_chart(facts[\"graph_id\"], reader=reader)",
+      "replace": "read_flow_chart(facts[\"graph_id\"])",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_only_readers_hear_committed_layout_and_adoption"
+      ]
+    },
+    {
+      "id": "flow-r18-lose-notice",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "lose-notice",
+      "find": "graph_store.announce(stored)",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_only_readers_hear_committed_layout_and_adoption"
+      ]
+    },
+    {
+      "id": "flow-r18-notify-refusal",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "notify-refusal",
+      "find": "return {\"ok\": False, \"reason\": \"stale_revision\", \"current_revision\": current}",
+      "replace": "graph_store.announce(previous)\n            return {\"ok\": False, \"reason\": \"stale_revision\", \"current_revision\": current}",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_stale_never_enters_steering"
+      ]
+    },
+    {
+      "id": "flow-r18-repeat-write",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "repeat-write",
+      "find": "if receipt and (result := receipt.replay(reader)) is not None:\n            return result",
+      "replace": "if receipt and (result := receipt.replay(reader)) is not None:\n            graph_store._replace(doc, previous, requested_by)\n            return result",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_retry_is_the_original_outcome"
+      ]
+    },
+    {
+      "id": "flow-r18-ignore-changed-intent",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "_ApplyReceipt.replay",
+      "operator": "ignore-changed-intent",
+      "find": "if receipt[\"digest\"] != self.digest:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_retry_is_the_original_outcome"
+      ]
+    },
+    {
+      "id": "flow-r18-certify-partial",
+      "path": "agent_runtime/agents/identity/persona_assignments/roster.py",
+      "symbol": "read_persona_instance_steering",
+      "operator": "certify-partial",
+      "find": "if scan.unreadable:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scan_coverage_and_departure_fail_closed"
+      ]
+    },
+    {
+      "id": "flow-r18-depart-on-partial",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "depart-on-partial",
+      "find": "if departed and (reason := flow_inventory_failure(store)):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scan_coverage_and_departure_fail_closed"
+      ]
+    },
+    {
+      "id": "flow-r18-drop-ignored-code",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ignored_non_owner_edges",
+      "operator": "drop-ignored-code",
+      "find": "\"reason\": \"unbound_source\" if parent_agent is None else \"non_owner_blueprint\",",
+      "replace": "\"reason\": reason,",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_third_chart_and_typed_edges"
+      ]
+    },
+    {
+      "id": "flow-r18-drop-cycle-code",
+      "path": "agent_runtime/agents/identity/persona_assignments/steering.py",
+      "symbol": "_validate_no_steering_cycle",
+      "operator": "drop-cycle-code",
+      "find": "raise SteeringRefused(\"cycle\", \"steering edge would create a cycle\")",
+      "replace": "raise ValueError(\"steering edge would create a cycle\")",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_third_chart_and_typed_edges"
+      ]
+    },
+    {
+      "id": "flow-r18-unguarded-wire",
+      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "symbol": "_flow_apply",
+      "operator": "unguarded-wire",
+      "find": "if \"expected_revision\" not in params or (expected is not None and (type(expected) is not int or expected < 1)):",
+      "replace": "if expected is not None and (type(expected) is not int or expected < 1):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_guard_and_disk_cutover"
+      ]
+    },
+    {
+      "id": "flow-r18-leak-get",
+      "path": "agent_runtime/board/flow_graph_reads.py",
+      "symbol": "read_flow_chart",
+      "operator": "leak-get",
+      "find": "if not chart_access(reader, {owner} | bound_agent_ids_of_stored(stored)):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
+      ]
+    },
+    {
+      "id": "flow-r18-reap-incomplete",
+      "path": "agent_runtime/agents/identity/persona_instance_graph_prune.py",
+      "symbol": "_reap_graph",
+      "operator": "reap-incomplete",
+      "find": "if reason := flow_inventory_failure(store):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_reap_holds_a_chart_on_incomplete_inventory"
+      ]
     }
   ]
 }

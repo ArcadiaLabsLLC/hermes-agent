@@ -138,7 +138,7 @@ def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
                                     roster=ensure_persisted_personas, instance_id=agent_id)
 
 
-def read_persona_instance_steering(workspace_id: str) -> list[dict[str, Any]]:
+def read_persona_instance_steering(workspace_id: str) -> dict[str, Any]:
     """Who steers whom among one workspace's agents, as Hermes holds it: one row per agent (canonical id, the
     workspace's agents in the frame's order) ``{persona_instance_id, parents: [{persona_instance_id,
     flow_graph_id}], steers: [persona_instance_id]}``.
@@ -150,7 +150,13 @@ def read_persona_instance_steering(workspace_id: str) -> list[dict[str, Any]]:
 
     from agent_runtime.board import flow_chart_edge_origins
 
-    offered_instances = offered_persona_instances()
+    from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+
+    try:
+        scan = PersonaInstanceStore().scan_all()
+        offered_instances = offered(scan.instances)
+    except Exception:  # Never certify an unavailable inventory as an empty workspace.
+        return {"steering": [], "complete": False, "reason": "instance_scan_unavailable"}
     # MUTATION: drop the workspace filter and test_steering_answers_only_the_asked_workspace reddens.
     agents = [(agent_id, instance) for agent_id, instance in instances_by_identity(offered_instances)
               if instance.workspace_id == workspace_id]
@@ -171,4 +177,6 @@ def read_persona_instance_steering(workspace_id: str) -> list[dict[str, Any]]:
         rows.append({"persona_instance_id": agent_id, "parents": parents})
     for row in rows:
         row["steers"] = steers.get(row["persona_instance_id"], [])
-    return rows
+    if scan.unreadable:
+        return {"steering": rows, "complete": False, "reason": "instance_scan_partial"}
+    return {"steering": rows, "complete": True}

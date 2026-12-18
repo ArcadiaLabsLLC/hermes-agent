@@ -48,6 +48,7 @@ from typing import Any, Callable, Mapping
 from agent_runtime.realms.locations import flow_graph_baseline_path, flow_graph_conflict_path
 from agent_runtime.vocabulary import PullAction, yaml_io
 
+from agent_runtime.store import realm_write_lock
 from agent_runtime.board import owner_instance_id_of
 
 __layer__ = "stores"
@@ -465,6 +466,7 @@ class FlowGraphPullSummary:
         }
 
 
+@realm_write_lock()
 def apply_flow_graph_pull(
     realm_id: str,
     subtree,
@@ -541,27 +543,28 @@ def apply_flow_graph_pull(
     prefix = flow_graph_baseline_key("")
     baselined = {key[len(prefix):] for key in baseline if key.startswith(prefix)}
     for graph_id in sorted(set(remote) | baselined):
-        remote_body = remote.get(graph_id)
-        remote_hash = flow_graph_def_hash(remote_body) if remote_body is not None else None
-        try:
-            local_hash = _local_canvas_hash(store, graph_id)
-        except ValueError:
-            summary.refused.append(_refusal(graph_id, REFUSAL_UNREADABLE_LOCAL))
-            continue
-        if remote_body is None:
-            # ARCHIVE_LOCAL and edit-vs-remove are the same fact for this family:
-            # the realm stopped carrying a drawing this machine still has. Held
-            # and named, baseline KEPT so a repaired publish still converges —
-            # unless this machine will not publish it either (released above).
-            summary.upstream_absent.append(graph_id)
-            continue
-        decision = classify_three_way_pull(
-            local_hash, remote_hash, baseline.get(flow_graph_baseline_key(graph_id))
-        )
-        row = _CanvasRow(
-            store, summary, baseline, realm_id, graph_id, remote_body, local_hash, remote_hash, in_scope(graph_id), live
-        )
-        _CANVAS_ARMS[decision.action](row)
+        with store.locked(graph_id):
+            remote_body = remote.get(graph_id)
+            remote_hash = flow_graph_def_hash(remote_body) if remote_body is not None else None
+            try:
+                local_hash = _local_canvas_hash(store, graph_id)
+            except ValueError:
+                summary.refused.append(_refusal(graph_id, REFUSAL_UNREADABLE_LOCAL))
+                continue
+            if remote_body is None:
+                # ARCHIVE_LOCAL and edit-vs-remove are the same fact for this family:
+                # the realm stopped carrying a drawing this machine still has. Held
+                # and named, baseline KEPT so a repaired publish still converges —
+                # unless this machine will not publish it either (released above).
+                summary.upstream_absent.append(graph_id)
+                continue
+            decision = classify_three_way_pull(
+                local_hash, remote_hash, baseline.get(flow_graph_baseline_key(graph_id))
+            )
+            row = _CanvasRow(
+                store, summary, baseline, realm_id, graph_id, remote_body, local_hash, remote_hash, in_scope(graph_id), live
+            )
+            _CANVAS_ARMS[decision.action](row)
     if summary.adopted:
         write_flow_graph_baseline(realm_id, baseline)
     for graph_id in summary.adopted:
@@ -604,7 +607,7 @@ def _local_canvas_hash(store, graph_id: str) -> str | None:
     overwrite a drawing nobody could read.
     """
 
-    stored = store.get(graph_id)
+    stored = store.current(graph_id)
     if stored is None:
         return None
     return flow_graph_def_hash(project_flow_graph(stored, dropped=[]))
@@ -657,7 +660,10 @@ def _canvas_adopt(row: _CanvasRow) -> None:
     except FlowGraphDocError as exc:
         row.summary.refused.append(_refusal(row.graph_id, REFUSAL_INVALID_REMOTE_DOCUMENT, message=str(exc)))
         return
-    row.store.set_doc(doc, requested_by="realm-sync")
+    if doc.graph_id != row.graph_id:
+        row.summary.refused.append(_refusal(row.graph_id, REFUSAL_INVALID_REMOTE_DOCUMENT))
+        return
+    row.store.adopt_locked(doc, requested_by="realm-sync")
     if row.in_scope:
         row.baseline[flow_graph_baseline_key(row.graph_id)] = row.remote_hash
     row.summary.adopted.append(row.graph_id)

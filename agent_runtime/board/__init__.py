@@ -112,6 +112,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CARD_PRIORITIES": "agent_runtime.board.defaults",
     "CardOrdering": "agent_runtime.board.card_mechanics",
     "CardScan": "agent_runtime.board.models",
+    "flow_inventory_failure": "agent_runtime.board.flow_graph",
     "classify_graph_owner_liveness": "agent_runtime.board.flow_graph",
     "default_board_id": "agent_runtime.board.defaults",
     "defaults": "agent_runtime.board.defaults",

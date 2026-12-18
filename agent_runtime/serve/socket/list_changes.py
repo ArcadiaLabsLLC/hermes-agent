@@ -9,6 +9,7 @@ that moved, never a row's content; the client re-reads that list:
 =============  ==============================================  =======================================
 kind           params beside ``kind``                          sent when / re-read
 =============  ==============================================  =======================================
+flow charts    graph_id, owner_instance_id, revision           flow_graph.changed, gated at delivery
 workspaces     ``workspace_id``, ``realm_id?``, ``change``     a workspace store event (created,
                                                                saved, renamed, archived, deleted,
                                                                activated); ``runtime.workspace.list``
@@ -84,6 +85,7 @@ class ListKind(StrEnum):
     AGENTS = "agents"
     CHATS = "chats"
     MISSIONS = "missions"
+    FLOW = "flow_graph.changed"
 
 
 #: A store event's type prefix -> the list it moves.
@@ -146,7 +148,7 @@ _follower: threading.Thread | None = None
 
 
 def follow_chat_moves() -> None:
-    """Start tailing the event log for chat moves, from its end, unless a follower already runs.
+    """Start tailing the event log for chart and chat moves, from its end, unless a follower already runs.
     Called after a connection subscribes; the follower stops once no connection subscribes."""
 
     global _follower
@@ -170,6 +172,8 @@ def _follow(offset: int) -> None:
         try:
             for offset, event in EventLog().iter_from_offset(offset):
                 # MUTATION: skip this and test_a_chats_delete_archive_and_rename_each_push_one_notice reddens.
+                if event is not None and event.type == ListKind.FLOW:
+                    publish_list_change(ListKind.FLOW, event.payload)
                 if (move := _chat_move(event)) is not None:
                     publish_chat_change(*move)
         except Exception:  # health: allow BLE001 -- a bad line or a moved log must not end the push

@@ -8,9 +8,11 @@ one as a method).
 
 from __future__ import annotations
 
+from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
+from agent_runtime.store import _file_lock, lock_dir, realm_write_lock
 
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.vocabulary import (
@@ -37,7 +39,58 @@ __all__ = [
     "remove_parent",
     "set_parents",
     "steer",
+    "toggle_steering_owner",
+    "steering_lock",
 ]
+
+
+class SteeringRefused(ValueError):
+    def __init__(self, reason: str, message: str):
+        super().__init__(message)
+        self.reason = reason
+
+
+@contextmanager
+def steering_lock(store: PersonaInstanceStore):
+    """The cycle check spans the graph. Take the reentrant realm writer before this leaf."""
+    with realm_write_lock(), _file_lock(lock_dir() / "steering.lock"):
+        yield
+
+
+def _steered_by_with_owner(current: list[str], owner: str, present: bool) -> list[str]:
+    if present:
+        return current if owner in current else [*current, owner]
+    return [parent for parent in current if parent != owner]
+
+
+def toggle_steering_owner(store: PersonaInstanceStore, child: str, owner: str, *,
+                          present: bool, departed: bool = False) -> dict[str, Any]:
+    """Compose just this blueprint's edge, preserving other parents and the child's goal."""
+    row = {"persona_instance_id": child, "owner": owner}
+    row.update({"removed_from_map": True} if departed else {"owner_steers": present})
+    with store.steering_lock():
+        try:
+            try:
+                instance = store.get(child)
+            except FileNotFoundError:
+                if departed:
+                    return dict(row, ok=True, changed=False, steered_by=[])
+                return dict(row, ok=False, changed=False, desired_parents=[], reason="unknown_instance",
+                            error="unknown persona instance (flow ingest never creates instances)")
+            current = list(instance.steered_by)
+            desired = _steered_by_with_owner(current, owner, present)
+            if not departed:
+                row["desired_parents"] = desired
+            if desired == current:
+                return dict(row, ok=True, changed=False, steered_by=current)
+            updated = store.set_parents(child, desired) if desired else store.clear_parents(child)
+            return dict(row, ok=True, changed=True, steered_by=list(updated.steered_by))
+        except SteeringRefused as exc:
+            return dict(row, ok=False, changed=False, reason=exc.reason, error=str(exc))
+        except PersonaInstancesUnreadable as exc:
+            return dict(row, ok=False, changed=False, reason="instance_scan_partial", error=str(exc))
+        except Exception as exc:  # One child can fail without losing the other outcomes.
+            return dict(row, ok=False, changed=False, reason="steering_failed", error=str(exc))
 
 
 def steer(
@@ -238,11 +291,11 @@ def _apply_steer_edges(
             )
         try:
             parent_instance = store.get(token)
-        except Exception as exc:
-            raise ValueError(f"parent persona instance not found: {token}") from exc
+        except FileNotFoundError as exc:
+            raise SteeringRefused("unknown_instance", f"parent persona instance not found: {token}") from exc
         canonical_parent = parent_instance.id
         if canonical_parent == instance.id:
-            raise ValueError("a persona instance cannot steer itself")
+            raise SteeringRefused("self_steering", "a persona instance cannot steer itself")
         if canonical_parent in seen:
             continue
         seen.add(canonical_parent)
@@ -317,7 +370,7 @@ def _validate_no_steering_cycle(store: PersonaInstanceStore, persona_instance_id
     while frontier:
         cursor = frontier.pop()
         if cursor == persona_instance_id:
-            raise ValueError("steering edge would create a cycle")
+            raise SteeringRefused("cycle", "steering edge would create a cycle")
         if cursor in visited:
             continue
         visited.add(cursor)

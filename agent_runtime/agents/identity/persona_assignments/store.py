@@ -600,6 +600,8 @@ class PersonaInstanceStore:
     apply_replicated_steering = replicate_lane.apply_replicated_steering
 
     # steering
+    steering_lock = steering_lane.steering_lock
+    toggle_steering_owner = steering_lane.toggle_steering_owner
     steer = steering_lane.steer
     set_parents = steering_lane.set_parents
     add_parent = steering_lane.add_parent

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.board.flow_graph import FlowGraphDocError, FlowGraphStore, bound_agent_ids_of_stored, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc
+from agent_runtime.board.flow_graph import FlowGraphDocError, FlowGraphStore, bound_agent_ids_of_stored, chart_access, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc
 
 __layer__ = "stores"
 
@@ -30,19 +30,20 @@ def _stored_charts(store: FlowGraphStore) -> list[dict[str, Any]]:
     return [stored for graph_id in store.list_ids() if (stored := store.get(graph_id)) is not None]
 
 
-def read_flow_chart(graph_id: str) -> dict[str, Any]:
-    """One saved chart: ``{found: true, graph_id, owner_instance_id, doc, updated_at}``, the document as it
+def read_flow_chart(graph_id: str, *, reader=None) -> dict[str, Any]:
+    """One saved chart: ``{found: true, graph_id, owner_instance_id, revision, doc, updated_at}``, the document as it
     was applied; ``{found: false, graph_id}`` when none is stored under *graph_id*."""
 
-    try:
-        stored = FlowGraphStore().get(graph_id)
-    except FlowGraphDocError:
-        stored = None
+    stored = FlowGraphStore().get(graph_id)
+    owner = owner_instance_id_of(stored["graph_id"] if stored else graph_id)
+    if not chart_access(reader, {owner} | bound_agent_ids_of_stored(stored)):
+        return {"ok": False, "reason": "scope_denied"}
     if stored is None:
         return {"found": False, "graph_id": graph_id}
     stored_id = str(stored.get("graph_id") or graph_id)
     return {
         "found": True,
+        "revision": stored["revision"],
         "graph_id": stored_id,
         "owner_instance_id": owner_instance_id_of(stored_id),
         "doc": stored.get("doc"),
@@ -50,8 +51,8 @@ def read_flow_chart(graph_id: str) -> dict[str, Any]:
     }
 
 
-def read_flow_chart_list(*, instance_id: str | None = None) -> list[dict[str, Any]]:
-    """Lean chart rows ``{graph_id, owner_instance_id, updated_at}``, newest first. With *instance_id*: every
+def read_flow_chart_list(*, instance_id: str | None = None, reader=None) -> list[dict[str, Any]]:
+    """Lean chart rows ``{graph_id, owner_instance_id, revision, updated_at}``, newest first. With *instance_id*: every
     chart that binds that agent to a node or is that agent's own; without: the
     :data:`UNSCOPED_RECENT_FLOW_CHARTS` most recently saved."""
 
@@ -60,9 +61,13 @@ def read_flow_chart_list(*, instance_id: str | None = None) -> list[dict[str, An
         graph_id = str(stored.get("graph_id") or "")
         owner = owner_instance_id_of(graph_id)
         # MUTATION: drop this filter and test_a_scoped_chart_list_names_only_charts_holding_the_agent reddens.
-        if instance_id is not None and instance_id != owner and instance_id not in bound_agent_ids_of_stored(stored):
+        bound = bound_agent_ids_of_stored(stored)
+        if instance_id is not None and instance_id != owner and instance_id not in bound:
             continue
-        rows.append({"graph_id": graph_id, "owner_instance_id": owner, "updated_at": stored.get("updated_at")})
+        if not chart_access(reader, {owner} | bound):
+            continue
+        rows.append({"graph_id": graph_id, "owner_instance_id": owner, "updated_at": stored.get("updated_at"),
+                     "revision": stored["revision"]})
     rows.sort(key=lambda row: (str(row["updated_at"] or ""), row["graph_id"]), reverse=True)
     return rows if instance_id is not None else rows[:UNSCOPED_RECENT_FLOW_CHARTS]
 

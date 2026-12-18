@@ -10,7 +10,7 @@ The words and small helpers every other part uses: typed addresses and ids, erro
 - **events** (The event log's words): What an event is: the types the log accepts and the fields each carries, one line's record, and a cursor's text form.
 - **process** (Process helpers): Clocks, file locks, git and child-process pipes, the watch on a parent process and the requests a process sends its client, each with one owner.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 220; good 38 / 6,349; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 220; good 38 / 6,350; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `agent_runtime/__init__.py`: package root
@@ -22,7 +22,7 @@ Extraction: done (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIN
 - Waits on: upstream-doors.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, snapshot, speech, store, work, workspaces.
 - Uses (links): upstream-doors (1).
-- Used by (links): harness-cli (684), serve (597), agents (387), chats (309), realms (276), chat-turn (274), running-work (143), peer-calls (118), work (116), chat-tools (101), office (78), store (65), workspaces (62), devices (59), board (51), prompt-observability (48), console (43), lens (41), skills (39), discussions (35), install-roots (33), phone (24), providers (23), messaging (22), mcp (12), observability (10), install-and-update (3), plugin-doors (2), snapshot (1), speech (1).
+- Used by (links): harness-cli (684), serve (599), agents (387), chats (309), realms (276), chat-turn (274), running-work (143), peer-calls (118), work (116), chat-tools (101), office (78), store (65), workspaces (62), devices (59), board (53), prompt-observability (48), console (43), lens (41), skills (39), discussions (35), install-roots (33), phone (24), providers (23), messaging (22), mcp (12), observability (10), install-and-update (3), plugin-doors (2), snapshot (1), speech (1).
 
 ### Upward edges it owns
 
@@ -40,7 +40,7 @@ None.
 | `agent_runtime/vocabulary/client_requests.py` | process | 161 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |
 | `agent_runtime/vocabulary/clock.py` | process | 243 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/errors.py` | words | 285 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | agents |  |
-| `agent_runtime/vocabulary/event_contracts.py` | events | 467 | good | move whole | Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry. | harness-cli |  |
+| `agent_runtime/vocabulary/event_contracts.py` | events | 468 | good | move whole | Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry. | harness-cli |  |
 | `agent_runtime/vocabulary/event_model.py` | events | 58 | good | move whole | Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only. |  |  |
 | `agent_runtime/vocabulary/event_record.py` | events | 70 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. |  |  |
 | `agent_runtime/vocabulary/file_locks.py` | process | 187 | good | move whole | Small shared vocabulary leaves (address, clock, errors, states, locks, yaml door, git and host tool doors), each with one job and no upward import. | serve, store |  |

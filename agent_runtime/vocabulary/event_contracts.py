@@ -186,6 +186,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # summary fields are what every emission carries — ``reason`` is the typed
     # constant from board/flow_graph.py, never free text. No persona rides the Event
     # envelope: by construction the owner no longer resolves to a row.
+    "flow_graph.changed": EventContract("flow_graph.changed", "Chart committed", ("graph_id", "owner_instance_id", "revision")),
     "flow_graph.pruned": EventContract("flow_graph.pruned", "Owner-less runtime flow graph archived", ("graph_id", "owner_instance_id", "reason"), ("drawn_agent_count", "archived_to")),
     "steer.returned": EventContract("steer.returned", "Steer returned", ("action_id", "verb", "source_node_id", "target_node_id"), ("result", "stage_id", "persona_instance_id")),
     # S49 de-registered the three operator.takeover.* contracts with their SOLE

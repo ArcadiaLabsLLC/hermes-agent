@@ -177,8 +177,11 @@ class _Batch:
         if not workspace:
             return []
         if workspace not in self.steering:
+            coverage = read_persona_instance_steering(workspace)
+            if not coverage["complete"]:
+                raise TargetRefused(_Status.UNAVAILABLE, coverage["reason"])
             self.steering[workspace] = {
-                row["persona_instance_id"]: row["parents"] for row in read_persona_instance_steering(workspace)
+                row["persona_instance_id"]: row["parents"] for row in coverage["steering"]
             }
         return self.steering[workspace].get(canonical, [])
 

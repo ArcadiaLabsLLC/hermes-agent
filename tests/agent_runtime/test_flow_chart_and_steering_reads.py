@@ -43,7 +43,7 @@ def test_a_chart_applied_from_one_console_reads_back_whole(qa_persona, dev_perso
     _seed_workspace()
     lead, dev = _agent("qa", "Lead"), _agent("dev", "Dev")
     chart = _chart(lead, dev)
-    _result("runtime.flow.apply", {"graph": chart})
+    _result("runtime.flow.apply", {"expected_revision": None, "graph": chart})
 
     read = _result("runtime.flow.get", {"graph_id": f"runtime:{lead}"})
     assert read["found"] is True
@@ -60,12 +60,13 @@ def test_a_scoped_chart_list_names_only_charts_holding_the_agent(qa_persona, dev
     _seed_workspace()
     lead, other, dev, loner = (_agent("qa", "Lead"), _agent("qa", "Other Lead"), _agent("dev", "Dev"),
                                _agent("dev", "Loner"))
-    _result("runtime.flow.apply", {"graph": _chart(lead, dev)})
-    _result("runtime.flow.apply", {"graph": _chart(other, loner)})
+    _result("runtime.flow.apply", {"expected_revision": None, "graph": _chart(lead, dev)})
+    _result("runtime.flow.apply", {"expected_revision": None, "graph": _chart(other, loner)})
 
     rows = _result("runtime.flow.list", {"instance_id": dev})["flow_charts"]
     assert [(row["graph_id"], row["owner_instance_id"]) for row in rows] == [(f"runtime_{lead}", lead)]
-    assert set(rows[0]) == {"graph_id", "owner_instance_id", "updated_at"}
+    assert set(rows[0]) == {"graph_id", "owner_instance_id", "updated_at", "revision"}
+    assert rows[0]["revision"] == 1
     # The owner's own chart is one that holds it.
     assert [row["owner_instance_id"] for row in _result("runtime.flow.list", {"instance_id": other})["flow_charts"]] == [other]
     # Unscoped: the most recent charts, never more than five.
@@ -77,7 +78,7 @@ def test_an_unscoped_chart_list_is_the_five_newest(qa_persona, dev_persona):
     _seed_workspace()
     for index in range(6):
         owner = _agent("qa", f"Owner {index}")
-        _result("runtime.flow.apply", {"graph": _chart(owner)})
+        _result("runtime.flow.apply", {"expected_revision": None, "graph": _chart(owner)})
     assert len(_result("runtime.flow.list")["flow_charts"]) == 5
 
 
@@ -99,7 +100,7 @@ def test_steering_answers_each_agents_parents_as_the_frame_row_carries_them(qa_p
     _seed_workspace()
     lead, second, dev, qa = (_agent("qa", "Lead"), _agent("qa", "Second"), _agent("dev", "Dev"),
                              _agent("dev", "QA"))
-    _result("runtime.flow.apply", {"graph": _chart(lead, dev, qa)})
+    _result("runtime.flow.apply", {"expected_revision": None, "graph": _chart(lead, dev, qa)})
     # A second parent set by a steer, not a chart: fan-in order keeps the chart's lead first.
     PersonaInstanceStore().add_parent(dev, second)
 
