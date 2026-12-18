@@ -229,22 +229,18 @@ off the wire since RT-TASK-BOUND-WIRE-PRUNE (2026-11-02; contract 54 KEPT, see
 
 ## The agent graph — enforcement-free
 
-The graph is an **authored map that sets one field**. A launcher flow chart
-arrives whole as one JSON document (`hermes harness flow set --graph`), is
-stored verbatim, and its owner edges are applied to instances that **already
-exist**: "Ingest never creates, starts, or deletes an instance, and it never
-touches goal membership: a chart states who steers whom, nothing else"
-(`agent_runtime/board/flow_graph.py:9-17`). A parsed doc carries only node id →
-optional bound instance, plus an ordered edge list (`FlowGraphDoc`, `:82-93`).
-There is no node type in the runtime — a grep for `node_type` across
-`agent_runtime/` returns nothing.
+The graph is an **authored map that sets one field**. The console sends the
+whole document to `runtime.flow.apply` with a revision precondition. Hermes
+stores the layout verbatim. `FlowGraphDoc` binds each node to an optional
+instance and lists its edges in order. The map can steer existing instances
+without creating them or changing their goals. See the [revision 18 wire
+contract](03-transport-and-wire.md#agent-flow-at-rpc-revision-18).
 
-**Graph identity IS the owner instance's id** (`graph_id: runtime:<owner>`), so
-a map is that one instance's blueprint and may only set or clear *itself* as a
-parent in each referenced child. Parents set by another lead's map are
-preserved, so two leads' maps compose into fan-in instead of clobbering each
-other (`board/flow_graph.py:19-31`). Non-owner edges drawn on a lead's canvas are
-reported, never applied.
+**Graph identity is the owner instance's id** (`graph_id: runtime:<owner>`).
+Each map controls only its owner's outbound edges. A save takes the realm
+writer, then the chart lock, then the steering lock for each child. A realm
+pull holds the same chart lock from comparison through adoption. Steering
+travels separately through the persona-instance sync family.
 
 How the launcher renders and clicks that map is launcher truth, not this doc's.
 The archived rule set (single-click a node opens that agent's chat;
@@ -254,10 +250,11 @@ in-scope bound instance (`EterniaLauncher/lib/features/mission_control/flow/agen
 `_nodeGestures`), and an owner with no authored map gets an empty, unpersisted
 `runtime:<agent>` canvas (`_seedIfAbsent`).
 
-The persisted truth is `PersonaInstance.steered_by` — an ordered **set** of
-parent instance ids (`models.PersonaInstance`), written through the single
-declarative chokepoint `PersonaInstanceStore.set_parents` (in
-`persona_assignments.py`; an empty set detaches the child).
+`PersonaInstance.steered_by` stores the ordered set of parents. In
+`agents/identity/persona_assignments/steering.py`, `toggle_steering_owner`
+reads the current parents under the steering lock, toggles one owner and
+preserves the rest. Removing the last chart edge uses `clear_parents` so
+the child keeps its goal and task.
 `PersonaInstance.spawned_by` is PROVENANCE, not steering: two live writers
 outside the store stamp it with a principal — `agent_create` sets `"operator"`,
 and `_maybe_stamp_spawned_by` (`hermes_cli/harness_parts/persona/chat_coordinator.py`) stamps `coordinator_id or
@@ -274,11 +271,11 @@ itself gone stale: it said the comment at `models.py:330-332` still called
 already been rewritten to say the opposite. A rotted citation misdirects a
 reader; a rotted correction tells them the code is wrong when it is right.)
 
-Because graph identity is the owner's id, a stored doc outlives its owner. The
-persona-instance reconciler's last phase archives owner-less canvases into
-`flow_graphs_stale/` — never deletes — strictly on owner liveness, since an
-empty canvas whose owner is live is intended, not garbage
-(`board/flow_graph.py:33-39`, `:446`).
+The reconciler checks owner liveness under the chart lock and holds the
+drawing if inventory is incomplete. It archives an ownerless drawing under
+`flow_graphs_stale/` (`FlowGraphStore.archive_locked` in `board/flow_graph.py`).
+The last revision survives archival so an editor holding an old revision
+cannot overwrite a recreated chart. An empty drawing with a live owner stays.
 
 What the graph does *not* do: schedule, gate, or execute. It feeds the agent's
 `## Runtime Situation` block, whose declared field roster
