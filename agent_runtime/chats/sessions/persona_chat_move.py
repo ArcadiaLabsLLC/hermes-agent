@@ -73,12 +73,27 @@ class ChatMoved:
     moved_from: str | None
 
 
-def _write_owner(session_db: Any, session_id: str, config: dict[str, Any]) -> None:
+def _write_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -> dict[str, Any]:
+    """Set the move's own keys (*owner*: the holder and the move list; ``None`` removes a key) on the root's
+    CURRENT ``model_config`` under the root's config lock, and answer what they were before, for a rollback.
+    Taken inside the move's chat-root lease (lease -> config): every other key (the standing rule, the model
+    override) is the one stored now, never a copy read before another writer's change."""
     from persistence.conversation.sessions import ReplaceSessionConfig
 
+    from agent_runtime.store import chat_root_config_lock
     from agent_runtime.upstream_doors import session_store
 
-    session_store(session_db).sessions.replace_session_config(session_id, ReplaceSessionConfig(model_config=config))
+    with chat_root_config_lock(session_id):
+        config = chat_session_model_config(session_db, session_id)
+        before = {key: config.get(key) for key in owner}
+        for key, value in owner.items():
+            if value is None:
+                config.pop(key, None)
+            else:
+                config[key] = value
+        session_store(session_db).sessions.replace_session_config(
+            session_id, ReplaceSessionConfig(model_config=config))
+    return before
 
 
 def _holder_agent(store: PersonaInstanceStore, holder_id: str) -> str | None:
@@ -164,20 +179,21 @@ def move_chat(
 
     with persona_chat_root_lease(session, owner_id=requested_by, observer_kind="move"):
         config = chat_session_model_config(session_db, session)
-        before = dict(config)
         moves = list(config.get(_MOVES_CONFIG_KEY) or []) if isinstance(config.get(_MOVES_CONFIG_KEY), list) else []
         moves.append({"from": holder_id, "to": target.id, "at": now().isoformat()})
-        config.update({"persona_instance_id": target.id, _MOVES_CONFIG_KEY: moves})
         previous_entry = record_chat_move(session, target.id)
+        before = None
         try:
-            _write_owner(session_db, session, config)
+            # The lease keeps every other move of this chat out, so the move list read above is current.
+            before = _write_owner(session_db, session, {"persona_instance_id": target.id, _MOVES_CONFIG_KEY: moves})
             bound = store.open_chat(
                 persona_id=target.persona_id, persona_instance_id=target.id,
                 session_id=session, correlation_id=correlation_id,
             )
         except BaseException:
             try:
-                _write_owner(session_db, session, before)
+                if before is not None:
+                    _write_owner(session_db, session, before)
             finally:
                 restore_chat_move(session, previous_entry)
             raise

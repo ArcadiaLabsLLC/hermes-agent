@@ -43,11 +43,16 @@ def open_owned_session(turn: OperatorTurn) -> Any:
 
 
 def adopt_actor(turn: OperatorTurn, agent: Any) -> None:
-    """The engine's turn runs on ``agent``, the chat's actor: refresh it for this turn. The effort and
-    the speed are per TURN, not per actor."""
+    """The engine's turn runs on ``agent``, the chat's actor: refresh it for this turn. The effort, the
+    speed and the chat's standing rule are per TURN, not per actor: every turn converses through here, on a
+    newly built actor and on a reused (prewarmed or resident) one alike."""
+
+    from agent_runtime.chats import bind_standing_rule
 
     turn.agent = agent
     _prepare_resident_persona_chat_agent(agent, turn.turn_state)
+    # MUTATION: drop this call and the warm-agent rule rows redden.
+    bind_standing_rule(agent, turn.request.root_chat_session_id)
     agent.reasoning_config = turn.reasoning_kwargs.get("reasoning_config")
     apply_chat_speed(turn, agent)
     # A turn the engine started for this chat (an inline delivery) acquired nothing: it found the actor.

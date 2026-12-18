@@ -1103,6 +1103,7 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_move.py
       - agent_runtime/chats/sessions/persona_chat_session.py
       - agent_runtime/chats/sessions/chat_model_override.py
+      - agent_runtime/chats/sessions/chat_standing_rule.py
       - agent_runtime/chats/sessions/session_extensions.py
       - agent_runtime/chats/sessions/session_lineage_stamp.py
       - agent_runtime/chats/sessions/session_model_catalog.py

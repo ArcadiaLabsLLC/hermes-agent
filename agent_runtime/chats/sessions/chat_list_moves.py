@@ -31,10 +31,11 @@ __all__ = ["CHAT_LIST_MOVES", "announce_chat_deleted", "announce_chat_list_move"
 
 #: ``persona_chat.metadata_updated``'s ``change_kind`` -> the ``change`` word the chats list push says.
 #: ``created`` is the mint; ``auto_title_updated`` is the turn's automatic title (``chat_turn_commit.settle``); the
-#: rest are the saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``) and ``hermes sessions rename``.
+#: rest are the saved-chat verbs (``chat_verbs.archive``, ``chat_verbs.rename``) and ``hermes sessions rename``;
+#: ``standing_rule_changed`` is a set or clear of the chat's standing rule (``chat_standing_rule``).
 #: A delete is ``persona_chat.deleted``.
 CHAT_LIST_MOVES = {"created": "created", "archived": "archived", "unarchived": "unarchived", "renamed": "renamed",
-                   "auto_title_updated": "titled"}
+                   "auto_title_updated": "titled", "standing_rule_changed": "standing_rule_changed"}
 
 
 def announce_chat_list_move(*, session_id: str, persona_instance_id: str | None, persona_id: str | None,

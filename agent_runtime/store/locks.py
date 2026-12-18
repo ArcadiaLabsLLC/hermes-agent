@@ -214,6 +214,20 @@ def chat_root_send_queue_lock(root_session_id: str) -> Iterator[None]:
 
 
 @contextlib.contextmanager
+def chat_root_config_lock(root_session_id: str) -> Iterator[None]:
+    """Serialize every read-modify-write of one chat root's ``model_config`` (the standing rule's
+    compare-and-set, the chat model override, a move's owner rewrite, a resumed mint's meta), so no
+    writer replaces the config with a copy read before another writer's change.
+
+    Leaf lock, held for one row read and one write: never across a turn and never around anything
+    else. Taken inside the chat-root lease where a writer holds one (lease -> config), never the other
+    way round.
+    """
+    with _file_lock(lock_dir() / "chat_root_configs" / f"{paths.safe_path_token(root_session_id)}.lock"):
+        yield
+
+
+@contextlib.contextmanager
 def archive_lock() -> Iterator[None]:
     with _file_lock(lock_dir() / "archive.lock"):
         yield

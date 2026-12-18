@@ -52,6 +52,7 @@ __all__ = [
     "_runtime_persona_chat_unarchive",
     "_runtime_persona_instance_create",
     "rename_saved_chat",
+    "set_chat_standing_rule_method",
     "row_reply",
 ]
 
@@ -86,6 +87,12 @@ REFUSAL_CODES: dict[str, int] = {
     "mission_chat_door_unbound": ERR_HANDLER_FAILED,
     "chat_verb_payload_missing": ERR_HANDLER_FAILED,
     "clarify_store_unavailable": ERR_HANDLER_FAILED,
+    "invalid_params": ERR_INVALID_PARAMS,
+    "not_a_chat_root": ERR_INVALID_PARAMS,
+    "standing_rule_empty": ERR_INVALID_PARAMS,
+    "standing_rule_too_long": ERR_INVALID_PARAMS,
+    "standing_rule_revision_conflict": ERR_CONFLICT,
+    "standing_rule_unreadable": ERR_HANDLER_FAILED,
 }
 
 
@@ -302,6 +309,38 @@ def rename_saved_chat(rid: Any, params: dict, _context: RpcContext | None = None
     from agent_runtime.chats import rename_persona_chat
 
     return row_reply(rid, rename_persona_chat(_params(params)), "rename")
+
+
+_RULE_SET_KEYS = frozenset({"session_id", "text", "expected_revision", "client_scope"})
+
+
+@method("runtime.persona.chat.rule.set", tier=TIER_CONSOLE)
+def set_chat_standing_rule_method(rid: Any, params: dict, _context: RpcContext | None = None) -> dict:
+    """Set or clear a chat's standing rule (``agent_runtime.chats.set_chat_standing_rule``). Params, exactly:
+    ``session_id`` (the chat root), ``text`` (a string, or null to clear), ``expected_revision`` (int >= 0; 0 =
+    no rule set yet), ``client_scope`` (optional: a scoped caller sets its account's chat or an untagged one).
+    Answers ``{"ok", "session_id", "standing_rule": {"text", "revision"}}``."""
+    from agent_runtime.chats import ConversationOwnerError, StandingRuleRefused, request_client_scope, \
+        set_chat_standing_rule
+
+    params = _params(params)
+    session_id, expected = params.get("session_id"), params.get("expected_revision")
+    unknown = sorted(set(params) - _RULE_SET_KEYS)
+    if unknown or not isinstance(session_id, str) or not session_id.strip() or "text" not in params \
+            or isinstance(expected, bool) or not isinstance(expected, int) or expected < 0:
+        return row_reply(rid, {"ok": False, "error_kind": "invalid_params", "unknown_keys": unknown,
+                               "error": "session_id, text and expected_revision are required; no other keys."},
+                         "rule_set")
+    try:
+        answer = set_chat_standing_rule(session_id=session_id, text=params["text"], expected_revision=expected,
+                                        client_scope=request_client_scope(params))
+    except ConversationOwnerError as exc:
+        return row_reply(rid, {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."},
+                         "rule_set")
+    except StandingRuleRefused as exc:
+        return row_reply(rid, {"ok": False, "session_id": session_id, "error_kind": exc.reason, "error": str(exc),
+                               **exc.facts}, "rule_set")
+    return ok(rid, answer)
 
 
 @method("runtime.persona.chat.content", tier=TIER_CONSOLE)

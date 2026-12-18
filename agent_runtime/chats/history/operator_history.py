@@ -15,6 +15,7 @@ from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.history import history_controls
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chats.sessions.conversation_owner import require_session_owner
+from agent_runtime.chats.sessions.chat_standing_rule import STANDING_RULE_CONFIG_KEY
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
@@ -302,8 +303,11 @@ def _apply_native(db, params, plan, config, title, key, request_digest):
     if plan["action"] == HistoryAction.BRANCH:
         child = f"persona_chat_{params['persona_instance_id']}_{uuid.uuid4().hex[:12]}"
         result["result_session_id"] = child
-        # Explicit branch root: do not inherit compression/default-root/cache identity.
-        for name in ("mission_chat_root_id", "_reset_from", "_delegate_from", "cache_scope_id"):
+        # Explicit branch root: do not inherit compression/default-root/cache identity, nor the standing rule
+        # (a branch starts without it; a move and a rewind keep it).
+        # MUTATION: drop STANDING_RULE_CONFIG_KEY here and the branch-strips row reddens.
+        for name in ("mission_chat_root_id", "_reset_from", "_delegate_from", "cache_scope_id",
+                     STANDING_RULE_CONFIG_KEY):
             config.pop(name, None)
         config.update(_branched_from=params["session_id"], persona_id=params["persona_id"],
                       persona_instance_id=params["persona_instance_id"],

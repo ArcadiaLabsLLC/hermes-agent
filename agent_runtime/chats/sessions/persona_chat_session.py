@@ -179,7 +179,23 @@ def _persist_chat_model_override(
     session_id: str | None,
     override: dict[str, object] | None,
 ) -> dict[str, object]:
-    current = chat_session_model_config(session_db, session_id)
+    if session_db is None or not session_id:
+        return _apply_chat_model_override({}, override)
+    from agent_runtime.store import chat_root_config_lock
+    from persistence.conversation.sessions import ReplaceSessionConfig
+
+    # Read and replace under the root's config lock: a standing rule (or any key) written between the
+    # read and the replace would otherwise be overwritten by this stale copy.
+    # MUTATION: drop this lock and test_a_model_select_racing_a_rule_set_keeps_both reddens.
+    with chat_root_config_lock(session_id):
+        current = _apply_chat_model_override(chat_session_model_config(session_db, session_id), override)
+        session_db.sessions.replace_session_config(
+            session_id, ReplaceSessionConfig(model_config=current, model=(override or {}).get("model") or None)
+        )
+    return current
+
+
+def _apply_chat_model_override(current: dict[str, object], override: dict[str, object] | None) -> dict[str, object]:
     if override is not None:
         if override.get("clear") is True:
             current.pop(_CHAT_MODEL_OVERRIDE_CONFIG_KEY, None)
@@ -190,13 +206,6 @@ def _persist_chat_model_override(
                 kept = (_chat_model_override_from_config(current) or {}).get("reasoning_effort")
                 override = {**override, "reasoning_effort": kept} if kept else override
             current[_CHAT_MODEL_OVERRIDE_CONFIG_KEY] = override
-    if session_db is None or not session_id:
-        return current
-    from persistence.conversation.sessions import ReplaceSessionConfig
-
-    session_db.sessions.replace_session_config(
-        session_id, ReplaceSessionConfig(model_config=current, model=(override or {}).get("model") or None)
-    )
     return current
 
 

@@ -364,8 +364,18 @@ class ChatRootMint:
 
         from agent_runtime.upstream_doors import session_store
 
-        session_store(self.session_db).sessions.replace_session_config(
-            self.root, ReplaceSessionConfig(model_config=meta))
+        from agent_runtime.chats.sessions.chat_standing_rule import STANDING_RULE_CONFIG_KEY
+        from agent_runtime.chats.sessions.persona_chat_session import chat_session_model_config
+        from agent_runtime.store import chat_root_config_lock
+
+        # A resumed mint may meet a root whose standing rule was already set: the meta is the mint's,
+        # the rule is not, so it is carried over the replace, read under the root's config lock.
+        with chat_root_config_lock(self.root):
+            rule = chat_session_model_config(self.session_db, self.root).get(STANDING_RULE_CONFIG_KEY)
+            if rule is not None:
+                meta[STANDING_RULE_CONFIG_KEY] = rule
+            session_store(self.session_db).sessions.replace_session_config(
+                self.root, ReplaceSessionConfig(model_config=meta))
         return lineage
 
     def write_title(self) -> None:
