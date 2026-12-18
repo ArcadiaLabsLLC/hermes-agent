@@ -422,7 +422,7 @@ def add_mission_chat(subs) -> None:
     )
     mission_chat_resolve.add_argument("--session-id", required=True)
     mission_chat_resolve.add_argument("--client-message-id", required=True)
-    mission_chat_resolve.add_argument("--turn-id", required=True)
+    mission_chat_resolve.add_argument("--turn-id", default=None)
     mission_chat_resolve.add_argument("--persona-instance-id", default=None)
     from agent_runtime.chat_turn import TurnResolution
     mission_chat_resolve.add_argument("--action", choices=list(TurnResolution), required=True)

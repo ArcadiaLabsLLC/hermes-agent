@@ -73,9 +73,9 @@ Control. Runtime-state projections are observer-qualified: only the owning
 long-lived serve process may report `hot`, `busy`, `cold`, or `failed` from its
 resident registry; external CLI snapshots report `unknown`.
 
-If a turn returns `chat_turn_outcome_unknown`, do not retry it. Resolve the
-exact `(root, client_message_id, turn_id)` tuple with `turn-resolve ...
---action abandon`, then send the text as a new turn with a fresh client
+If a turn returns `chat_turn_outcome_unknown`, do not retry it. Resolve it by
+its root and `client_message_id` with `turn-resolve ... --action abandon`
+(`--turn-id` is optional; given, it must be the turn's own), then send the text as a new turn with a fresh client
 message ID.
 
 `chat_turn_provider_refused` is the OPPOSITE fault and takes the opposite

@@ -215,7 +215,10 @@ RPC_CONTRACT_VERSION = 1
 #  19 — Private discussion catalogs, paged runs, scoped change notices, room offers,
 #       replayable edits and guarded member model choices on the existing methods.
 #  20 — Agent status, profile facts, exact Resume targets, guarded edits and effective characters.
-RPC_REVISION = 20
+#  21 — runtime.chat.turn.resolve takes ``turn_id`` as optional: the sender's own
+#       ``client_message_id`` names the turn (2026-12-18,
+#       RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED).
+RPC_REVISION = 21
 
 
 JSONRPC_VERSION = "2.0"

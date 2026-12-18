@@ -2,10 +2,13 @@
 
 ``abandon`` confirms an ambiguous turn is dead; ``dismiss`` acknowledges an
 interruption without changing its recorded outcome. The caller must
-name the instance that OWNS the chat root, the turn must be in an
-operator-resolvable state with the exact ``turn_id``, and the write runs under
-the root's lease — a live turn on the same root refuses ``chat_busy`` rather
-than racing it.
+name the instance that OWNS the chat root, the turn is the journal record its
+sender's own ``client_message_id`` names and must be in an operator-resolvable
+state, and the write runs under the root's lease — a live turn on the same root
+refuses ``chat_busy`` rather than racing it. ``turn_id`` is optional: a sender
+whose accept never arrived never learned it
+(RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED); when
+given it must be the record's own.
 """
 
 from __future__ import annotations
@@ -45,7 +48,7 @@ def _owner_instance_id(session_id: str) -> str | None:
         return None
 
 
-def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: str, actor: str,
+def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: str | None, actor: str,
              reason: str, action: TurnResolution) -> dict:
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.chat_turn import resolve_mission_chat_turn
@@ -54,14 +57,20 @@ def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: str, a
     from agent_runtime.vocabulary import safe_assignment_token
 
     record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id)
-    # The resolvable set is the turn store's own table, never a literal here.
-    if (not record or record.get("state") not in action.states
-            or safe_assignment_token(record.get("turn_id")) != turn_id):
+    recorded_turn = safe_assignment_token(record.get("turn_id")) if record else ""
+    # The resolvable set is the turn store's own table, never a literal here. No journal record is
+    # no turn, an accept receipt alone included: status reads that one ``stopped``, nothing to resolve.
+    # MUTATION: drop the given-turn_id compare and a wrong turn_id resolves the sender's turn.
+    if (not recorded_turn or record.get("state") not in action.states
+            or (turn_id is not None and recorded_turn != turn_id)):
         return _refusal(ChatErrorKind.CHAT_TURN_RESOLUTION_MISMATCH,
                         "resolution requires an eligible state and the exact root/client/turn",
-                        session_id=session_id, client_message_id=client_message_id, turn_id=turn_id)
+                        session_id=session_id, client_message_id=client_message_id,
+                        **({"turn_id": turn_id} if turn_id is not None else {}))
+    # The store compares this record's own turn_id again under the session lock, so a record
+    # rewritten between this read and the write is refused, never resolved.
     outcome = resolve_mission_chat_turn(session_id=session_id, client_message_id=client_message_id,
-                                        turn_id=turn_id, action=action,
+                                        turn_id=recorded_turn, action=action,
                                         resolution_actor=actor, resolution_reason=reason)
     return {
         "ok": outcome is MissionChatTurnPersistOutcome.PERSISTED,
@@ -71,7 +80,7 @@ def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: str, a
         "root_chat_session_id": session_id,
         "session_id": session_id,
         "client_message_id": client_message_id,
-        "turn_id": turn_id,
+        "turn_id": recorded_turn,
         "next_expected": ("send again with a new client_message_id"
                           if action is TurnResolution.ABANDON else "interruption dismissed; recorded work retained"),
     }
@@ -100,10 +109,11 @@ def _scope_refusal(session: str, client_scope: Any) -> dict | None:
 
 
 def resolve_chat_turn(
-    *, session_id: Any, client_message_id: Any, turn_id: Any, action: Any,
-    persona_instance_id: Any, reason: Any = None, client_scope: Any = None,
+    *, session_id: Any, client_message_id: Any, action: Any, persona_instance_id: Any,
+    turn_id: Any = None, reason: Any = None, client_scope: Any = None,
 ) -> dict:
-    """The verb's row. Refusals (``error_kind``): ``invalid_request``,
+    """The verb's row; ``turn_id`` absent (``None``) means the record ``client_message_id`` names.
+    Refusals (``error_kind``): ``invalid_request``,
     ``foreign_chat_session`` (also for a chat another ``client_scope`` owns), ``chat_busy`` (with ``lease_owner``),
     ``chat_turn_resolution_mismatch``. A journal write that did not persist is
     ``ok: false`` on the success row's shape, as the argv verb has always said."""
@@ -113,7 +123,7 @@ def resolve_chat_turn(
 
     session = safe_assignment_text(session_id, limit=240)
     client_id = safe_assignment_text(client_message_id, limit=240)
-    turn = safe_assignment_token(turn_id)
+    turn = None if turn_id is None else safe_assignment_token(turn_id)
     instance = safe_assignment_token(persona_instance_id)
     try:
         resolution = TurnResolution(action)

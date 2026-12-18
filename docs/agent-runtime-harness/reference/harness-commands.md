@@ -3248,7 +3248,7 @@ options:
 ```text
 usage: hermes harness mission-chat turn-resolve [-h] --session-id SESSION_ID
                                                 --client-message-id CLIENT_MESSAGE_ID
-                                                --turn-id TURN_ID
+                                                [--turn-id TURN_ID]
                                                 [--persona-instance-id PERSONA_INSTANCE_ID]
                                                 --action {abandon,dismiss} [--json]
 

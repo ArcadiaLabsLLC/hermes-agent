@@ -77,6 +77,27 @@ interrupted turn owned by the requested persona instance. Dismissal uses the
 same root lease and journal writer as `abandon`; it records acknowledgement
 without changing the interrupted outcome. Its marker remains as terminal
 evidence for tool settlement and carries `resolution: dismiss` for presentation.
+The verb names the turn by what its sender holds: `session_id`, the
+`client_message_id` it minted (Eternia's `turn_request_id`, one value),
+`persona_instance_id` and `action`, plus `client_scope` for a scoped caller.
+`turn_id` is optional, because a sender whose accept never arrived never learned
+it; when given it must equal the record's own, else
+`chat_turn_resolution_mismatch` (revision 21,
+RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED). The
+verb hands the found record's `turn_id` to `resolve_mission_chat_turn`, which
+compares it again under the session lock, so a record rewritten between the read
+and the write is refused. No journal record is no turn: an id the runtime never
+saw, or one with only an accept receipt whose worker never wrote the journal
+(status reads that `stopped` after `repair_orphaned_chat_receipts`), refuses
+`chat_turn_resolution_mismatch` and touches nothing. The success row returns the
+record's own `turn_id`; ownership (`foreign_chat_session`), scope and
+`chat_busy` refusals are unchanged. Controls are the resolve tests in
+`tests/agent_runtime/test_chat_verbs_rpc.py`. Through a serve, a turn whose
+executor died is usually `interrupted`, not `outcome_unknown`: the boot sweep and
+the next-send repair (`mark_stale_inflight_turns_interrupted`) flip every
+in-flight record, `outcome_unknown` included, so its sender dismisses it; seen
+live 2026-12-18 and rowed as
+RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART.
 Retry availability depends on an actually available original message; the
 marker text does not promise one. Controls are in
 `tests/agent_runtime/test_transcript_recovery.py` and
