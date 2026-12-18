@@ -57,6 +57,7 @@ def session_model_facts(conversation_id: str, snapshot: dict, inventory: dict, *
     current = model_key(provider, model) if provider and model else None
     offered = choices(inventory)
     efforts = _choice_efforts(offered, inventory, instance, agent_provider)
+    releases = _choice_releases(offered)
     labels = {provider_id(row): row.get("name") or row["slug"]
               for row in inventory.get("providers", ()) if isinstance(row.get("slug"), str)}
     # A row may name its models (``model_labels``: the local llama presets, RT-LOCAL-LLAMA-PRESET-PICKABLE).
@@ -67,10 +68,34 @@ def session_model_facts(conversation_id: str, snapshot: dict, inventory: dict, *
     return {"session_id": conversation_id, "current_model_id": current,
             "model_selection_required": not model or provider not in connected,
             "models": [{"id": key, "label": model_labels.get(provider, {}).get(model, model), "provider_id": provider,
-                        "provider_label": labels[provider], "reasoning_capabilities": efforts[key]}
+                        "provider_label": labels[provider], "reasoning_capabilities": efforts[key], **releases[key]}
                        for key, (provider, model) in offered.items()],
             "usage": info.get("usage") or {},
             "provider_usage": provider_usage(inventory)}
+
+
+def _choice_releases(offered: dict) -> dict[str, dict]:
+    """Each choice's ``family`` and ``release_date`` (``YYYY-MM-DD``; a later date is a later release), as
+    upstream's models.dev catalogue knows them for that exact provider and model. Read from the held or disk
+    cache only (``get_model_info``'s ``allow_network=False``), so the picker never waits on the network.
+    What the catalogue does not know is None; nothing is guessed from the id."""
+    from datetime import datetime
+
+    from agent.models_dev import get_model_info
+    from hermes_cli.config import load_config_readonly
+
+    config = load_config_readonly() or {}
+    result = {}
+    for key, (provider, name) in offered.items():
+        info = get_model_info(provider, name, allow_network=False, config=config)
+        family = getattr(info, "family", None)
+        try:
+            released = datetime.strptime(getattr(info, "release_date", None) or "", "%Y-%m-%d").date().isoformat()
+        except (TypeError, ValueError):
+            released = None
+        result[key] = {"family": family if isinstance(family, str) and family else None,
+                       "release_date": released}
+    return result
 
 
 def _choice_efforts(offered: dict, inventory: dict, instance, agent_provider: str | None) -> dict:
