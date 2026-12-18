@@ -20,14 +20,15 @@ _CONTEXT_READS = {
     "capabilities": lambda s, p: {**contract_descriptor(), "accepting": s.accepting,
         "install_id": s.context.install_id, "execution_identity_guard": True},
     "workspaces": lambda s, p: {"workspaces": s.context.workspaces(), "install_id": s.context.install_id},
-    "roster": lambda s, p: {"agents": s.context.roster(p["workspace_id"]), "install_id": s.context.install_id},
+    "roster": lambda s, p: {"agents": s.context.roster(
+        p["workspace_id"], purpose=p["purpose"], claimed=s.runs.claimed_instances() if p["purpose"] == "table" else set()), "install_id": s.context.install_id},
 }
 
 
 def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: str,
             account_access: bool = True) -> dict[str, Any]:
     params = validate_params(operation, raw)
-    if "workspace_id" in params:
+    if "workspace_id" in params and operation != "run.list":
         service.context.workspace(params["workspace_id"])
     if operation in _CONTEXT_READS:
         return _CONTEXT_READS[operation](service, params)

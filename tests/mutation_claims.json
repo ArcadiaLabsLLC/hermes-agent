@@ -6303,6 +6303,171 @@
         "-q",
         "tests/agent_runtime/test_flow_contract.py::test_reap_holds_a_chart_on_incomplete_inventory"
       ]
+    },
+    {
+      "id": "discussions-h17-cancel-after-claim",
+      "path": "agent_runtime/discussions/attempt_store.py",
+      "symbol": "AttemptStore.update",
+      "operator": "cancel-after-claim",
+      "find": "AND stage=?\n                AND owner_pid IS ? AND owner_started IS ?",
+      "replace": "AND (? IS NOT NULL OR owner_pid IS ? OR owner_started IS ?)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_processes.py::test_cancel_cannot_erase_a_winning_claim"
+      ]
+    },
+    {
+      "id": "discussions-h17-erase-question",
+      "path": "agent_runtime/discussions/attempt_store.py",
+      "symbol": "AttemptStore.update",
+      "operator": "erase-question",
+      "find": "AND stage=?\n                AND owner_pid IS ?",
+      "replace": "AND ? IS NOT NULL AND owner_pid IS ?",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_processes.py::test_stale_worker_cannot_clear_a_question_or_cancel_a_continuation"
+      ]
+    },
+    {
+      "id": "discussions-h17-table-for-room",
+      "path": "agent_runtime/discussions/native_context.py",
+      "symbol": "NativeContext.roster",
+      "operator": "table-for-room",
+      "find": "table = purpose == \"table\"",
+      "replace": "table = True",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_roster_config_load.py::test_room_offers_match_admission_and_recheck_identity"
+      ]
+    },
+    {
+      "id": "discussions-h17-ignore-claim",
+      "path": "agent_runtime/discussions/native_context.py",
+      "symbol": "NativeContext.roster",
+      "operator": "ignore-claim",
+      "find": "if table and (ref.install_id, ref.instance_id) in claimed",
+      "replace": "if False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_roster_config_load.py::test_room_offers_match_admission_and_recheck_identity"
+      ]
+    },
+    {
+      "id": "discussions-h17-alias",
+      "path": "agent_runtime/discussions/native_context.py",
+      "symbol": "NativeContext._resolve_binding",
+      "operator": "alias",
+      "find": "if instance.id != ref.instance_id:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_roster_config_load.py::test_room_offers_match_admission_and_recheck_identity"
+      ]
+    },
+    {
+      "id": "discussions-h17-omit-moderator",
+      "path": "agent_runtime/discussions/room_display.py",
+      "symbol": "room_display",
+      "operator": "omit-moderator",
+      "find": "if identity == moderator",
+      "replace": "if False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_native_discussion_room.py::test_seated_moderator_is_bound_by_exact_instance"
+      ]
+    },
+    {
+      "id": "discussions-h17-cross-account",
+      "path": "agent_runtime/discussions/run_store.py",
+      "symbol": "RunStore.list",
+      "operator": "cross-account",
+      "find": "json_extract(r.initial_json,'$.client_scope')=?",
+      "replace": "? IS NOT NULL",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_account_pages.py::test_account_pages_are_stable_scoped_and_batched"
+      ]
+    },
+    {
+      "id": "discussions-h17-hidden-workspace",
+      "path": "agent_runtime/discussions/run_store.py",
+      "symbol": "RunStore.list",
+      "operator": "hidden-workspace",
+      "find": "r.workspace_id IN (SELECT key FROM json_each(?))",
+      "replace": "? IS NOT NULL",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_account_pages.py::test_account_pages_are_stable_scoped_and_batched"
+      ]
+    },
+    {
+      "id": "discussions-h17-admit-backdated",
+      "path": "agent_runtime/discussions/run_store.py",
+      "symbol": "RunStore.list",
+      "operator": "admit-backdated",
+      "find": "a.seq<=?",
+      "replace": "? IS NOT NULL",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_account_pages.py::test_account_pages_are_stable_scoped_and_batched"
+      ]
+    },
+    {
+      "id": "discussions-h17-no-tie-break",
+      "path": "agent_runtime/discussions/run_store.py",
+      "symbol": "RunStore.list",
+      "operator": "no-tie-break",
+      "find": "r.created_at DESC,r.run_id DESC LIMIT",
+      "replace": "r.created_at DESC,r.run_id ASC LIMIT",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_account_pages.py::test_account_pages_are_stable_scoped_and_batched"
+      ]
+    },
+    {
+      "id": "discussions-h17-phantom-tail",
+      "path": "agent_runtime/discussions/run_store.py",
+      "symbol": "RunStore.list",
+      "operator": "phantom-tail",
+      "find": "if len(rows) > limit else None",
+      "replace": "if len(rows) >= limit else None",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_account_pages.py::test_account_pages_are_stable_scoped_and_batched"
+      ]
     }
   ]
 }

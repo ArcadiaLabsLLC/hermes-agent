@@ -87,7 +87,6 @@ def project_permitted(workspace_id: str, reader, *, write: bool) -> bool:
     for a local realm with an allow-all sync stub, only the operator qualifies.
     Pull grants read access. A context write additionally requires publish.
     """
-    from agent_runtime.realms import load_realm_sync_credential, read_realm_revocation, select_membership_provider
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     if reader.operator:
@@ -99,15 +98,69 @@ def project_permitted(workspace_id: str, reader, *, write: bool) -> bool:
         if workspace.archived or not workspace.realm_id:
             return False
         realm = RealmStore().get(workspace.realm_id)
-        if (realm.archived or not realm.server_id or workspace.id not in realm.workspace_ids
-                or workspace.id in realm.deleted_workspace_ids or read_realm_revocation(realm.id) is not None):
+        return bool(realm.server_id and _in_realm(workspace, realm)
+                    and _realm_access(realm, reader.scope, write=write))
+    except Exception:
+        return False
+
+
+def _in_realm(workspace, realm):
+    return (not realm.archived and workspace.realm_id == realm.id and workspace.id in realm.workspace_ids
+            and workspace.id not in realm.deleted_workspace_ids)
+
+
+def _realm_access(realm, scope, *, write):
+    from agent_runtime.realms import load_realm_sync_credential, read_realm_revocation, select_membership_provider
+
+    try:
+        if read_realm_revocation(realm.id) is not None:
             return False
-        credential = load_realm_sync_credential(expected_scope=reader.scope)
+        if not realm.server_id:
+            return True
+        credential = load_realm_sync_credential(expected_scope=scope)
         provider = select_membership_provider(realm, credential)
         return provider.authorize(realm, "publish" if write else "pull").allowed
     except Exception:
         # Missing, expired, revoked, malformed or unreachable authority.
         return False
+
+
+def account_workspaces(scope, *, write=False, workspace_id=None):
+    """Active workspaces for a checked console operating on its own private records.
+
+    Local workspaces carry no server grant. Server workspaces share the project
+    membership decision, once per realm for the duration of this operation.
+    """
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.vocabulary import NotFound
+
+    if not scope:
+        return {}
+    if workspace_id is None:
+        candidates = WorkspaceStore().list_all()
+        realms = {r.id: r for r in RealmStore().list_all()}
+    else:
+        try:
+            workspace = WorkspaceStore().get(workspace_id)
+            candidates = [workspace]
+            realms = {workspace.realm_id: RealmStore().get(workspace.realm_id)} if workspace.realm_id else {}
+        except (FileNotFoundError, KeyError, NotFound):
+            return {}
+    allowed = {}
+    grants = {}
+    for workspace in candidates:
+        if workspace.archived:
+            continue
+        if workspace.realm_id:
+            realm = realms.get(workspace.realm_id)
+            if realm is None or not _in_realm(workspace, realm):
+                continue
+            if realm.id not in grants:
+                grants[realm.id] = _realm_access(realm, scope, write=write)
+            if not grants[realm.id]:
+                continue
+        allowed[workspace.id] = workspace
+    return allowed
 
 
 def context_project_roots(instance_id: str, reader, *, write: bool) -> tuple[str, ...]:

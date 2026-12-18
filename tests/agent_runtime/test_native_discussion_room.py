@@ -86,5 +86,15 @@ def test_a_store_written_before_schema_four_refuses_instead_of_upgrading(engine)
     with closing(service.runs.connect()) as db, db:
         db.execute("UPDATE mc_discussion_runs_schema SET version=3")
     with pytest.raises(DiscussionError) as refused:
-        service.runs.list("ws")
+        service.runs.owned()
     assert refused.value.reason == "unsupported_run_schema"
+
+
+def test_seated_moderator_is_bound_by_exact_instance(engine):
+    service, _ = engine
+    room = spec().to_dict()
+    room["settings"]["moderator"] = room["participants"][1]
+    run = service.begin_room("ws", RoomSpec.parse(room), key="roles", topic="", actor_id="operator")
+    wait_until(lambda: service.runs.get(run["run_id"])["phase"] == "open")
+    members = service.view("ws", run["run_id"])["members"]
+    assert [(m["seat"], m["role"]) for m in members] == [(0, "participant"), (1, "moderator")]

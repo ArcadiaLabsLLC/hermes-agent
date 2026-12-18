@@ -17,7 +17,7 @@ PREFIX = "runtime.discussion."
 METHODS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "capabilities": ("read", (), ()),
     "workspaces": ("read", (), ()),
-    "roster": ("read", ("workspace_id",), ()),
+    "roster": ("read", ("workspace_id", "purpose"), ()),
     "table.list": ("read", ("workspace_id",), ("limit", "after")),
     "table.get": ("read", ("workspace_id", "table_id"), ()),
     "table.save": ("console", ("workspace_id", "table_id", "expect_revision", "spec"), ()),
@@ -29,7 +29,7 @@ METHODS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "preset.get": ("read", ("workspace_id", "preset_id"), ()),
     "preset.save": ("console", ("workspace_id", "preset_id", "expect_revision", "spec"), ()),
     "preset.delete": ("console", ("workspace_id", "preset_id", "expect_revision"), ()),
-    "run.list": ("read", ("workspace_id",), ("limit", "after")),
+    "run.list": ("read", (), ("workspace_id", "limit", "after")),
     "run.active": ("read", ("workspace_id",), ()),
     # Watch the workspace's discussions: ``runtime.discussion.changed`` per change (serve_workspace_subscriptions).
     "subscribe": ("read", ("workspace_id",), ()),
@@ -60,7 +60,7 @@ def validate_params(method: str, value: Any) -> dict[str, Any]:
     if not isinstance(value, Mapping) or not required <= value.keys() or value.keys() - required - optional:
         raise DefinitionError("invalid_params", "params")
     result = dict(value)
-    _identities(result)
+    _identities(result, method)
     _values(method, result)
     for key, read in _FIELD_READERS.items():
         if key in result:
@@ -71,11 +71,11 @@ def validate_params(method: str, value: Any) -> dict[str, Any]:
     return result
 
 
-def _identities(result):
+def _identities(result, method):
     for key in ("workspace_id", "target_workspace_id", "table_id", "preset_id", "run_id", "idempotency_key", "member_id", "task_id", "native_id", "client_scope", "request_id", "source_id"):
         if key in result:
             result[key] = identifier(result[key], key)
-    if "after" in result and result["after"] is not None:
+    if method != "run.list" and "after" in result and result["after"] is not None:
         result["after"] = identifier(result["after"], "after")
     for key in ("expect_revision", "expect_preset_revision", "generation", "since_seq"):
         if key in result:
@@ -115,7 +115,13 @@ def _answer(value):
     return value
 
 
-_FIELD_READERS = {"participant": lambda v: ParticipantRef.parse(v).to_dict(),
+def _purpose(value):
+    if value not in ("room", "table"):
+        raise DefinitionError("invalid_purpose", "purpose")
+    return value
+
+
+_FIELD_READERS = {"purpose": _purpose, "participant": lambda v: ParticipantRef.parse(v).to_dict(),
                   "response": _response, "result": _answer}
 _SPEC_READERS = {"run.start_room": RoomSpec.parse}
 

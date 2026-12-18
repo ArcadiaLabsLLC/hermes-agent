@@ -24,8 +24,8 @@ def wire_cases(tmp_path):
                    idempotency_key="wire-start", topic="Review the architecture")["run"]
         wait_until(lambda: settled(service, run))
         cases = {"capabilities": call("capabilities"), "preset": preset, "table": table,
-                 "tables": call("table.list", workspace_id="ws"), "roster": call("roster", workspace_id="ws"),
-                 "runs": call("run.list", workspace_id="ws"), "presence": call("run.active", workspace_id="ws"),
+                 "tables": call("table.list", workspace_id="ws"), "roster": call("roster", workspace_id="ws", purpose="room"),
+                 "runs": call("run.list", workspace_id="ws", client_scope="a"*64), "presence": call("run.active", workspace_id="ws"),
                  "live": call("run.get", workspace_id="ws", run_id=run["run_id"])}
         call("run.end", workspace_id="ws", run_id=run["run_id"],
              expect_revision=cases["live"]["run"]["revision"], idempotency_key="wire-end")

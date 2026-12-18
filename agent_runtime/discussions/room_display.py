@@ -83,7 +83,7 @@ def _detail(activity, reason, waiting, failed):
     return f"Waiting · {waiting}" if waiting else "Public contributions appear when each turn finishes."
 
 
-def room_display(run, members, tasks, history, *, round_limit):
+def room_display(run, members, tasks, history, *, round_limit, moderator):
     """Use log evidence independent of the transcript page returned to the caller."""
     phase = run["phase"]
     failed = set(history.get("failed_member_ids", ()))
@@ -115,7 +115,9 @@ def room_display(run, members, tasks, history, *, round_limit):
                 code = "finished" if phase in {"ended", "failed"} else "listening" if working else "ready"
             else:
                 code = status if status in _PRESENT else "unknown"
-        projected.append({**member, "display": {"code": code, "label": _MEMBER_LABELS[code]}})
+        identity = {key: member[key] for key in ("install_id", "instance_id")}
+        role = "moderator" if identity == moderator else "participant"
+        projected.append({**member, "role": role, "display": {"code": code, "label": _MEMBER_LABELS[code]}})
 
     active = [m for m in members if m["member_id"] in states]
     waiting = [m for m in members if m["status"] in _PRESENT and m["member_id"] not in states]

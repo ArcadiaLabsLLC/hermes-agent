@@ -19,13 +19,14 @@ pytestmark = pytest.mark.timeout(90)
 @pytest.mark.parametrize("case", ["bound", "no_serve", "serve_not_bound_yet"])
 def test_discussion_calls_read_the_serves_bound_service_or_refuse(engine, case):
     service, _context = engine
-    run = begin(service)
+    from tests.agent_runtime.test_native_discussion_room import spec
+    run = service.begin_room("ws", spec(), key="door", actor_id="operator", topic="", client_scope="a"*64)
     context = {"bound": RpcContext(caller=STDIO_OWNER, discussions=lambda: service),
                "no_serve": RpcContext(caller=STDIO_OWNER),
                "serve_not_bound_yet": RpcContext(caller=STDIO_OWNER, discussions=lambda: None)}[case]
 
     reply = handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.discussion.run.list",
-                            "params": {"workspace_id": "ws"}}, context)
+                            "params": {"workspace_id": "ws", "client_scope": "a"*64}}, context)
 
     if case == "bound":
         assert [row["run_id"] for row in reply["result"]["runs"]] == [run["run_id"]]

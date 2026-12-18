@@ -40,6 +40,14 @@ class NativeContext:
             reset_hermes_head_home(head_token)
             reset_hermes_home_override(home_token)
 
+    def authorized_workspaces(self, owner, *, write=False, workspace_id=None):
+        from agent_runtime.workspaces import account_workspaces
+        with self.scope():
+            rows = account_workspaces(owner, write=write, workspace_id=workspace_id)
+            if len(rows) > 10000:
+                raise DiscussionError("workspace_catalog_limit")
+            return rows
+
     def workspaces(self) -> list[dict[str, str]]:
         from agent_runtime.store import WorkspaceStore
         with self.scope():
@@ -65,11 +73,6 @@ class NativeContext:
         """One member's live binding. ``personas`` (id -> persona) lets a caller that
         resolves many members load the runtime config ONCE (``roster``)."""
         from agent_runtime.agents import PersonaInstanceStore
-        from agent_runtime.agents import resolve_persona_profile
-        from agent_runtime.install_roots import active_profile_name
-        from agent_runtime.workspaces import effective_workspace_id
-        from agent_runtime.agents import is_runtime_persona
-
         if ref.install_id != self.install_id:
             raise DiscussionError("remote_members_not_supported")
         with self.scope():
@@ -79,21 +82,32 @@ class NativeContext:
                 instance = store.get(ref.instance_id)
             except (KeyError, FileNotFoundError, NotFound) as exc:
                 raise DiscussionError("instance_not_found", instance_id=ref.instance_id) from exc
-            if store.retired_instance_archive_path(ref.instance_id, persona_id=instance.persona_id) is not None:
-                raise DiscussionError("instance_retired", instance_id=ref.instance_id)
-            if require_placement and effective_workspace_id(instance, active_workspace_id=workspace_id) != workspace_id:
-                raise DiscussionError("foreign_workspace", instance_id=ref.instance_id)
-            if personas is None:
-                personas = self._personas()
-            persona = personas.get(instance.persona_id)
-            if persona is None or not is_runtime_persona(persona):
-                raise DiscussionError("persona_not_found", instance_id=ref.instance_id)
-            binding = resolve_persona_profile(persona)
-            if require_ready and binding.readiness != "ready":
-                raise DiscussionError("profile_unavailable", instance_id=ref.instance_id)
-            return {**ref.to_dict(), "persona_id": instance.persona_id,
-                    "profile": binding.hermes_profile or active_profile_name(),
-                    "display_name": instance.display_name}
+            return self._resolve_binding(store, instance, ref, workspace_id,
+                                         self._personas() if personas is None else personas,
+                                         require_placement=require_placement, require_ready=require_ready)
+
+    @staticmethod
+    def _resolve_binding(store, instance, ref, workspace_id, personas, *, require_placement, require_ready):
+        from agent_runtime.agents import resolve_persona_profile
+        from agent_runtime.install_roots import active_profile_name
+        from agent_runtime.workspaces import effective_workspace_id
+        from agent_runtime.agents import is_runtime_persona
+
+        if instance.id != ref.instance_id:
+            raise DiscussionError("instance_not_found", field="instance_id")
+        if require_placement and effective_workspace_id(instance, active_workspace_id=workspace_id) != workspace_id:
+            raise DiscussionError("foreign_workspace", field="instance_id")
+        if store.retired_instance_archive_path(ref.instance_id, persona_id=instance.persona_id) is not None:
+            raise DiscussionError("instance_retired", instance_id=ref.instance_id)
+        persona = personas.get(instance.persona_id)
+        if persona is None or not is_runtime_persona(persona):
+            raise DiscussionError("persona_not_found", instance_id=ref.instance_id)
+        binding = resolve_persona_profile(persona)
+        if require_ready and binding.readiness != "ready":
+            raise DiscussionError("profile_unavailable", field="instance_id")
+        return {**ref.to_dict(), "profile_ready": binding.readiness == "ready", "persona_id": instance.persona_id,
+                "profile": binding.hermes_profile or active_profile_name(),
+                "display_name": instance.display_name}
 
     def resolve_room(self, ref: ParticipantRef, workspace_id: str) -> dict[str, Any]:
         """Explicit room membership does not move an agent or require its profile online."""
@@ -110,30 +124,34 @@ class NativeContext:
 
         return {p.id: p for p in ensure_persisted_personas(load_agent_runtime_config())}
 
-    def roster(self, workspace_id: str) -> list[dict[str, Any]]:
+    def roster(self, workspace_id: str, *, purpose: str, claimed: set[tuple[str, str]]) -> list[dict[str, Any]]:
+        """Joining an independent room neither moves an agent nor reserves a table seat."""
         from agent_runtime.agents import PersonaInstanceStore
         with self.scope():
             self.workspace(workspace_id)
-            result = []
-            # Loaded once for the whole walk; ``roster`` is a polled read.
+            store = PersonaInstanceStore()
             personas = self._personas()
-            scan = PersonaInstanceStore().scan_all()
+            scan = store.scan_all()
             if scan.unreadable:
                 raise DiscussionError("roster_unreadable", count=scan.unreadable)
             if len(scan.instances) > 1024:
                 raise DiscussionError("roster_limit", count=len(scan.instances))
+            table = purpose == "table"
+            result = []
             for instance in scan.instances:
                 ref = ParticipantRef(self.install_id, instance.id)
                 try:
-                    row = self.resolve(ref, workspace_id, personas=personas)
-                    row.update(available=True, reason=None)
+                    row = self._resolve_binding(store, instance, ref, workspace_id, personas,
+                                                require_placement=table, require_ready=table)
+                    reason = "instance_busy" if table and (ref.install_id, ref.instance_id) in claimed else None
                 except DiscussionError as exc:
-                    if exc.reason == "foreign_workspace":
+                    if exc.reason in {"foreign_workspace", "instance_retired", "instance_not_found"}:
                         continue
+                    reason = exc.reason
                     row = {**ref.to_dict(), "display_name": instance.display_name,
                            "persona_id": instance.persona_id, "profile": instance.profile_id,
-                           "available": False, "reason": exc.reason}
-                result.append(row)
+                           "profile_ready": False}
+                result.append(dict(row, available=reason is None, reason=reason, seat=None, role=None))
             return result
 
     def ensure_session(self, run: Mapping[str, Any], member: Mapping[str, Any]) -> None:

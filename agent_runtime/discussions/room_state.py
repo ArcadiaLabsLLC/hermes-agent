@@ -209,8 +209,9 @@ class RoomState:
         tasks = self.task_rows(run, accepting=accepting, actions=not summary, live_only=summary)
         evidence = pins.discussion_display_evidence(
             self.store, placement=self.placement, room_id=run_id, through_seq=through_seq) if through_seq else {}
+        settings = execution_spec(run).settings
         members, progress = room_display(run, self.runs.members(run_id), tasks, evidence,
-                                         round_limit=execution_spec(run).settings["rounds"])
+                                         round_limit=settings["rounds"], moderator=settings["moderator"])
         if summary:
             tasks = [task for task in tasks if task["display"]["pending"]]
         return {"run": run, "members": members, "tasks": tasks, "progress": progress}

@@ -89,7 +89,8 @@
       "runtime.discussion.roster": {
         "tier": "read",
         "required": [
-          "workspace_id"
+          "workspace_id",
+          "purpose"
         ],
         "optional": [
           "client_scope"
@@ -176,10 +177,9 @@
       },
       "runtime.discussion.run.list": {
         "tier": "read",
-        "required": [
-          "workspace_id"
-        ],
+        "required": [],
         "optional": [
+          "workspace_id",
           "limit",
           "after",
           "client_scope"
@@ -645,7 +645,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -654,7 +657,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -663,7 +669,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -672,7 +681,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -681,7 +693,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -690,7 +705,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -699,7 +717,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -708,7 +729,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -717,7 +741,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -726,7 +753,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -735,7 +765,10 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       },
       {
         "install_id": "install_A",
@@ -744,111 +777,17 @@
         "profile": "shared",
         "display_name": "Same name",
         "available": true,
-        "reason": null
+        "reason": null,
+        "profile_ready": true,
+        "seat": null,
+        "role": null
       }
     ],
     "install_id": "install_A"
   },
   "runs": {
     "contract_version": 1,
-    "runs": [
-      {
-        "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
-        "workspace_id": "ws",
-        "table_id": "table",
-        "start_key": "wire-start",
-        "revision": 2,
-        "phase": "open",
-        "topic": "Review the architecture",
-        "actor_id": "operator",
-        "created_at": 1797024514.786561,
-        "updated_at": 1797024514.923615,
-        "error": null,
-        "initial": {
-          "seat_plan": {
-            "assignments": [
-              {
-                "participant": {
-                  "install_id": "install_A",
-                  "instance_id": "personainst_0"
-                },
-                "seat": 0
-              },
-              {
-                "participant": {
-                  "install_id": "install_A",
-                  "instance_id": "personainst_1"
-                },
-                "seat": 1
-              }
-            ],
-            "capacity": 2
-          },
-          "table": {
-            "definition_id": "table",
-            "kind": "table",
-            "preset_modified": false,
-            "preset_origin": {
-              "configuration": {
-                "participants": [
-                  {
-                    "install_id": "install_A",
-                    "instance_id": "personainst_0"
-                  },
-                  {
-                    "install_id": "install_A",
-                    "instance_id": "personainst_1"
-                  }
-                ],
-                "seat_preferences": [],
-                "settings": {
-                  "allow_invitations": true,
-                  "moderator": null,
-                  "rounds": 3,
-                  "user_participates": true
-                }
-              },
-              "preset_id": "engineering",
-              "revision": 1
-            },
-            "revision": 2,
-            "spec": {
-              "capacity": "auto",
-              "configuration": {
-                "participants": [
-                  {
-                    "install_id": "install_A",
-                    "instance_id": "personainst_0"
-                  },
-                  {
-                    "install_id": "install_A",
-                    "instance_id": "personainst_1"
-                  }
-                ],
-                "seat_preferences": [],
-                "settings": {
-                  "allow_invitations": true,
-                  "moderator": null,
-                  "rounds": 3,
-                  "user_participates": true
-                }
-              },
-              "name": "Engineering",
-              "style": "round",
-              "transform": {
-                "position": [
-                  120.0,
-                  240.0
-                ],
-                "rotation_radians": 0.0,
-                "scale": 1.0
-              }
-            },
-            "workspace_id": "ws"
-          }
-        }
-      }
-    ],
+    "runs": [],
     "next_cursor": null
   },
   "presence": {
@@ -864,8 +803,8 @@
           "phase": "open",
           "topic": "Review the architecture",
           "actor_id": "operator",
-          "created_at": 1797024514.786561,
-          "updated_at": 1797024514.923615,
+          "created_at": 1797626611.8550632,
+          "updated_at": 1797626611.982044,
           "error": null,
           "initial": {
             "seat_plan": {
@@ -965,6 +904,7 @@
             "session_id": "persona_chat_personainst_0_4f8bd7c0ad29",
             "seat": 0,
             "status": "active",
+            "role": "participant",
             "display": {
               "code": "ready",
               "label": "Ready"
@@ -983,6 +923,7 @@
             "session_id": "persona_chat_personainst_1_debfff376d92",
             "seat": 1,
             "status": "active",
+            "role": "participant",
             "display": {
               "code": "ready",
               "label": "Ready"
@@ -1019,8 +960,8 @@
       "phase": "open",
       "topic": "Review the architecture",
       "actor_id": "operator",
-      "created_at": 1797024514.786561,
-      "updated_at": 1797024514.923615,
+      "created_at": 1797626611.8550632,
+      "updated_at": 1797626611.982044,
       "error": null,
       "initial": {
         "seat_plan": {
@@ -1106,6 +1047,7 @@
         }
       }
     },
+    "commands": [],
     "members": [
       {
         "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
@@ -1120,6 +1062,7 @@
         "session_id": "persona_chat_personainst_0_4f8bd7c0ad29",
         "seat": 0,
         "status": "active",
+        "role": "participant",
         "display": {
           "code": "ready",
           "label": "Ready"
@@ -1138,6 +1081,7 @@
         "session_id": "persona_chat_personainst_1_debfff376d92",
         "seat": 1,
         "status": "active",
+        "role": "participant",
         "display": {
           "code": "ready",
           "label": "Ready"
@@ -1213,7 +1157,7 @@
             "text": "Review the architecture",
             "thread_id": "discussion"
           },
-          "created_at": 1797024514.9189591,
+          "created_at": 1797626611.9764237,
           "idempotent": false
         },
         {
@@ -1238,7 +1182,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797024515.341025,
+          "created_at": 1797626612.3037102,
           "idempotent": false
         },
         {
@@ -1263,7 +1207,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797024515.3433397,
+          "created_at": 1797626612.3059053,
           "idempotent": false
         },
         {
@@ -1288,7 +1232,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797024515.5403972,
+          "created_at": 1797626612.499671,
           "idempotent": false
         },
         {
@@ -1313,7 +1257,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797024515.5432227,
+          "created_at": 1797626612.501992,
           "idempotent": false
         },
         {
@@ -1332,7 +1276,7 @@
             "status": "settled",
             "thread_id": "discussion"
           },
-          "created_at": 1797024515.580307,
+          "created_at": 1797626612.5348027,
           "idempotent": false,
           "completion_detail": "No further contributions were scheduled. Send a message to continue."
         }
@@ -1345,7 +1289,6 @@
         "epoch": 1
       }
     },
-    "commands": [],
     "history_error": null
   },
   "ended": {
@@ -1359,8 +1302,8 @@
       "phase": "ended",
       "topic": "Review the architecture",
       "actor_id": "operator",
-      "created_at": 1797024514.786561,
-      "updated_at": 1797024515.7080774,
+      "created_at": 1797626611.8550632,
+      "updated_at": 1797626612.6368265,
       "error": null,
       "initial": {
         "seat_plan": {
@@ -1446,6 +1389,14 @@
         }
       }
     },
+    "commands": [
+      {
+        "command_key": "wire-end",
+        "operation": "end",
+        "state": "done",
+        "created_at": 1797626612.5978117
+      }
+    ],
     "members": [
       {
         "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
@@ -1460,6 +1411,7 @@
         "session_id": "persona_chat_personainst_0_4f8bd7c0ad29",
         "seat": 0,
         "status": "active",
+        "role": "participant",
         "display": {
           "code": "finished",
           "label": "Finished"
@@ -1478,6 +1430,7 @@
         "session_id": "persona_chat_personainst_1_debfff376d92",
         "seat": 1,
         "status": "active",
+        "role": "participant",
         "display": {
           "code": "finished",
           "label": "Finished"
@@ -1553,7 +1506,7 @@
             "text": "Review the architecture",
             "thread_id": "discussion"
           },
-          "created_at": 1797024514.9189591,
+          "created_at": 1797626611.9764237,
           "idempotent": false
         },
         {
@@ -1578,7 +1531,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797024515.341025,
+          "created_at": 1797626612.3037102,
           "idempotent": false
         },
         {
@@ -1603,7 +1556,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797024515.3433397,
+          "created_at": 1797626612.3059053,
           "idempotent": false
         },
         {
@@ -1628,7 +1581,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797024515.5403972,
+          "created_at": 1797626612.499671,
           "idempotent": false
         },
         {
@@ -1653,7 +1606,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797024515.5432227,
+          "created_at": 1797626612.501992,
           "idempotent": false
         },
         {
@@ -1672,7 +1625,7 @@
             "status": "settled",
             "thread_id": "discussion"
           },
-          "created_at": 1797024515.580307,
+          "created_at": 1797626612.5348027,
           "idempotent": false,
           "completion_detail": "No further contributions were scheduled. Send a message to continue."
         },
@@ -1689,7 +1642,7 @@
           "payload": {
             "cancel_id": "wire-end"
           },
-          "created_at": 1797024515.6750255,
+          "created_at": 1797626612.607536,
           "idempotent": false
         },
         {
@@ -1705,7 +1658,7 @@
           "payload": {
             "room_id": "discussion-f0ac8a8c4b29bfebb43d2085"
           },
-          "created_at": 1797024515.69729,
+          "created_at": 1797626612.627742,
           "idempotent": false
         }
       ],
@@ -1717,14 +1670,6 @@
         "epoch": 1
       }
     },
-    "commands": [
-      {
-        "command_key": "wire-end",
-        "operation": "end",
-        "state": "done",
-        "created_at": 1797024515.66385
-      }
-    ],
     "history_error": null
   },
   "room": {
@@ -1738,8 +1683,8 @@
       "phase": "open",
       "topic": "Review without furniture",
       "actor_id": "operator",
-      "created_at": 1797024515.7514637,
-      "updated_at": 1797024515.7917674,
+      "created_at": 1797626612.669655,
+      "updated_at": 1797626612.706007,
       "error": null,
       "initial": {
         "discussion": {
@@ -1763,6 +1708,7 @@
         }
       }
     },
+    "commands": [],
     "members": [
       {
         "run_id": "discussion-74ca5103035669cda9914d7b",
@@ -1777,6 +1723,7 @@
         "session_id": "persona_chat_personainst_0_bdd809a31735",
         "seat": 0,
         "status": "active",
+        "role": "participant",
         "display": {
           "code": "ready",
           "label": "Ready"
@@ -1795,6 +1742,7 @@
         "session_id": "persona_chat_personainst_1_9ac7334e4a29",
         "seat": 1,
         "status": "active",
+        "role": "participant",
         "display": {
           "code": "ready",
           "label": "Ready"
@@ -1870,7 +1818,7 @@
             "text": "Review without furniture",
             "thread_id": "discussion"
           },
-          "created_at": 1797024515.784818,
+          "created_at": 1797626612.6993477,
           "idempotent": false
         },
         {
@@ -1895,7 +1843,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797024515.9482589,
+          "created_at": 1797626612.8760579,
           "idempotent": false
         },
         {
@@ -1920,7 +1868,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797024515.9509516,
+          "created_at": 1797626612.8793967,
           "idempotent": false
         },
         {
@@ -1945,7 +1893,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797024516.134986,
+          "created_at": 1797626613.050106,
           "idempotent": false
         },
         {
@@ -1970,7 +1918,7 @@
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797024516.1383646,
+          "created_at": 1797626613.0521839,
           "idempotent": false
         },
         {
@@ -1989,7 +1937,7 @@
             "status": "settled",
             "thread_id": "discussion"
           },
-          "created_at": 1797024516.1776083,
+          "created_at": 1797626613.0908365,
           "idempotent": false,
           "completion_detail": "No further contributions were scheduled. Send a message to continue."
         }
@@ -2002,7 +1950,6 @@
         "epoch": 1
       }
     },
-    "commands": [],
     "history_error": null
   }
 }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from .contract import command_body
+from .run_values import DiscussionError
 from .member_models import member_models
 from .room_owner import require_room_owner
 
@@ -14,11 +15,21 @@ def _active(service, params, account_access):
 
 
 def _list(service, params, account_access):
-    limit = params.get("limit", 50)
-    rows = service.runs.list(params["workspace_id"], limit=limit, after=params.get("after") or "",
-                             client_scope=params.get("client_scope"), include_owned=account_access)
-    # A full page has a continuation even if the next page is empty.
-    return {"runs": rows, "next_cursor": rows[-1]["run_id"] if len(rows) == limit else None}
+    from agent_runtime.chats import client_scope, ConversationOwnerError
+
+    try:
+        owner = client_scope(params.get("client_scope"))
+    except ConversationOwnerError as exc:
+        raise DiscussionError("scope_denied") from exc
+    if not account_access or owner is None:
+        raise DiscussionError("scope_denied")
+    selector = params.get("workspace_id")
+    visible = service.context.authorized_workspaces(owner, workspace_id=selector)
+    if selector is not None and selector not in visible:
+        raise DiscussionError("scope_denied")
+    return service.runs.list(owner=owner, install_id=service.context.install_id,
+        workspaces={key: w.name for key, w in visible.items()}, workspace_id=selector,
+        limit=params.get("limit", 50), after=params.get("after"))
 
 
 def _start(service, params, actor_id):

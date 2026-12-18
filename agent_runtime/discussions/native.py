@@ -50,7 +50,7 @@ class NativeTurns:
         self._approval_ids: dict[str, set[str]] = {}
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="native-discussion")
         self._lock = threading.RLock()
-        self._live: dict[tuple[str, str, int], InterruptScope] = {}
+        self._live: dict[tuple[str, str, int, str], InterruptScope] = {}
         self._closed = False
         self.pid, self.started = this_process()
         if self.started is None:
@@ -59,8 +59,8 @@ class NativeTurns:
             # domain from persisted gateway fingerprints on every platform.
             self.started = -round(process_started(self.pid) * 100)
 
-    def _key(self, row: Mapping[str, Any]) -> tuple[str, str, int]:
-        return row["run_id"], row["task_id"], row["generation"]
+    def _key(self, row: Mapping[str, Any]) -> tuple[str, str, int, str]:
+        return row["run_id"], row["task_id"], row["generation"], row["native_id"]
 
     def is_live(self, row: Mapping[str, Any]) -> bool:
         with self._lock:
@@ -135,7 +135,9 @@ class NativeTurns:
         failed ``database is locked``). The write stays with the worker and the decision paths
         (``unresolved``, ``retry``, ``abandon``, ``interrupt``), which record before they decide, so a turn
         whose worker died is still recorded by the next decision."""
-        current = dict(row) if fresh else self.attempts.get(*self._key(row)) or dict(row)
+        current = dict(row) if fresh else self.attempts.get(*self._key(row)[:3]) or dict(row)
+        if current["native_id"] != row["native_id"]:
+            raise DiscussionError("stale_attempt")
         if current["stage"] in {"terminal", "waiting_input"}:
             return current
         answer = self._journal_answer(current, read_only=not record)
@@ -144,7 +146,10 @@ class NativeTurns:
         if not record:
             return {**current, **answer}
         self.attempts.update(current, **answer)
-        return self.attempts.get(*self._key(current)) or current
+        observed = self.attempts.get(*self._key(current)[:3]) or current
+        if observed["native_id"] != current["native_id"]:
+            raise DiscussionError("stale_attempt")
+        return observed
 
     def _journal_answer(self, current: Mapping[str, Any], *, read_only: bool) -> dict[str, Any] | None:
         """What the turn journal proves about ``current``: its next ``stage`` with its ``receipt`` or
@@ -170,6 +175,7 @@ class NativeTurns:
         try:
             if not self.attempts.claim(row, pid=self.pid, started=self.started):
                 return  # Another owner already accepted this exact native identity.
+            row = dict(row, stage="running", owner_pid=self.pid, owner_started=self.started)
             if self._activity_changed is not None:
                 self._activity_changed(run["run_id"])
             release = time.monotonic() + _qa_hold_seconds(row["prompt"])
@@ -201,6 +207,8 @@ class NativeTurns:
                 code = self.context.invoke(args)
             self._returned(row, scope, code, payloads[-1] if payloads else {})
         except DiscussionError as exc:
+            if exc.reason == "stale_attempt":
+                return
             self.attempts.update(row, stage="terminal", receipt={"status": "failed", "text": "", "error": exc.reason, "message_id": row["native_id"]})
         except Exception:
             # The call may have committed before raising. Never turn uncertainty
@@ -213,10 +221,11 @@ class NativeTurns:
             with self._lock:
                 self._live.pop(self._key(row), None)
                 self._approval_ids.pop(row["native_id"], None)
-            current = self.attempts.get(*self._key(row))
+            current = self.attempts.get(*self._key(row)[:3])
             if self._activity_changed is not None:
                 self._activity_changed(run["run_id"])
-            if callback is not None and current is not None and current["stage"] == "terminal":
+            if (callback is not None and current is not None and current["stage"] == "terminal"
+                    and current["native_id"] == row["native_id"] and row["stage"] == "running"):
                 callback(current["receipt"])
 
     def _returned(self, row, scope, code, payload):
@@ -253,8 +262,9 @@ class NativeTurns:
         """Operator-approved retirement of an unknown outcome, never a success."""
         if not self.execution_absent(row):
             raise DiscussionError("execution_still_live")
-        current = self.attempts.get(*self._key(row))
-        if current is None or current["stage"] == "terminal":
+        current = self.attempts.get(*self._key(row)[:3])
+        if (current is None or current["stage"] != row["stage"]
+                or current["native_id"] != row["native_id"] or current["stage"] == "terminal"):
             raise DiscussionError("recovery_action_unavailable")
         abandoned = self.attempts.update(current, stage="terminal", receipt={"status": "failed", "text": "",
             "error": "indeterminate_outcome_explicitly_abandoned", "message_id": current["native_id"]})
@@ -269,9 +279,11 @@ class NativeTurns:
             return False  # Request is not acknowledgement. Wait for actual exit.
         current = self.recover(row)
         if current["stage"] == "waiting_input" or current["stage"] == "pending":
-            self.attempts.update(current, stage="terminal", receipt={"status": "cancelled", "text": ""})
-            return True
-        return current["stage"] == "terminal"
+            if self.attempts.update(current, stage="terminal", receipt={"status": "cancelled", "text": ""}):
+                return True
+            current = self.attempts.get(*self._key(row)[:3])
+        return bool(current and current["native_id"] == row["native_id"] and current["stage"] == "terminal"
+                    and current["receipt"]["status"] == "cancelled")
 
     def close(self) -> None:
         with self._lock:

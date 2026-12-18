@@ -81,4 +81,4 @@ def test_definition_dispatch_preserves_reads_revisions_and_drain(engine):
     with pytest.raises(DiscussionError, match="runtime stopping"):
         call("table.save", table_id="other", expect_revision=0, spec=table)
     with pytest.raises(DiscussionError, match="workspace not found"):
-        execute(service, "roster", {"workspace_id": "foreign"}, actor_id="operator")
+        execute(service, "roster", {"workspace_id": "foreign", "purpose": "room"}, actor_id="operator")

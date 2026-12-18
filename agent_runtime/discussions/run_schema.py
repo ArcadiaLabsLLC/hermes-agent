@@ -66,3 +66,30 @@ _RUN_DDL = (
 #: Version 4 is the only schema read; an older store refuses (no upgrade path is kept).
 run_schema_ready, initialize_runs = versioned_schema(
     "mc_discussion_runs_schema", 4, _RUN_DDL, lambda: DiscussionError("unsupported_run_schema"))
+
+
+def index_admissions(conn: sqlite3.Connection) -> None:
+    """Index the existing run catalog without changing a run, its identity or schema.
+
+    Install the insert trigger and build its initial index under one writer.
+    The high water never moves backwards, even after removal or VACUUM.
+    """
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_admissions'").fetchone():
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_admissions'").fetchone():
+            conn.execute("""CREATE TABLE mc_discussion_admissions (
+                seq INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL UNIQUE)""")
+            conn.execute("""INSERT INTO mc_discussion_admissions(run_id)
+                SELECT run_id FROM mc_discussion_runs ORDER BY created_at,run_id""")
+            conn.execute("""CREATE TRIGGER mc_discussion_admitted AFTER INSERT ON mc_discussion_runs
+                BEGIN INSERT INTO mc_discussion_admissions(run_id) VALUES(NEW.run_id); END""")
+            conn.execute("""CREATE INDEX mc_discussion_account ON mc_discussion_runs(
+                json_extract(initial_json,'$.client_scope'), created_at DESC, run_id DESC)""")
+            conn.execute("""CREATE INDEX mc_discussion_account_workspace ON mc_discussion_runs(
+                json_extract(initial_json,'$.client_scope'), workspace_id, created_at DESC, run_id DESC)""")
+        conn.commit()
+    except BaseException:
+        conn.rollback()
+        raise

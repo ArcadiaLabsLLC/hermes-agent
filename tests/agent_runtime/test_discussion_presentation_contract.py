@@ -145,12 +145,17 @@ def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(c
         assert detail["progress"] == summary["progress"]
         assert summary["progress"]["working_member_ids"] == [row["member_id"]]
 
-        service.attempts.update(row, stage="waiting_input", question={"question": "Which one?", "choices": ["A", "B"]})
+        coords = run_id, row["task_id"], row["generation"]
+        row = service.attempts.get(*coords)
+        assert service.attempts.update(row, stage="waiting_input", question={"question": "Which one?", "choices": ["A", "B"]})
         service.runtime.wakeup()
         assert changes.get(timeout=5)["params"] == watermark
         assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "waiting_input"
 
-        service.attempts.update(row, stage="uncertain")
+        row = service.attempts.answer(*coords, expected_native_id=row["native_id"], key="resume", answer="A")
+        assert service.attempts.claim(row, pid=123456, started=owner_stamp)
+        row = service.attempts.get(*coords)
+        assert service.attempts.update(row, stage="uncertain")
         service.runtime.wakeup()
         assert changes.get(timeout=5)["params"] == watermark
         assert _read(service, "run.get", run_id)["tasks"][0]["display"]["code"] == "uncertain"

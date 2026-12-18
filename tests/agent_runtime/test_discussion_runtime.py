@@ -40,10 +40,13 @@ class ExecutionContext(NativeContext):
         self.profile = "shared"
         super().__init__(tmp_path / "runtime", tmp_path / "home", "install_A", invoke=self.model)
 
+    def authorized_workspaces(self, owner, *, write=False, workspace_id=None):
+        return {key: self.workspace(key) for key in ([workspace_id] if workspace_id else ["ws"])}
+
     def workspace(self, workspace_id):
         if workspace_id != "ws":
             raise DiscussionError("workspace_not_found")
-        return SimpleNamespace(id="ws", archived=False)
+        return SimpleNamespace(id="ws", name="Workspace", archived=False, realm_id=None, created_at=1)
 
     def resolve(self, ref, workspace_id, *, require_placement=True, require_ready=True):
         self.workspace(workspace_id)
@@ -53,8 +56,9 @@ class ExecutionContext(NativeContext):
             raise DiscussionError("remote_members_not_supported")
         return {**ref.to_dict(), "persona_id": "shared_persona", "profile": self.profile, "display_name": "Same name"}
 
-    def roster(self, workspace_id):
-        return [{**self.resolve(ParticipantRef("install_A", f"personainst_{i}"), workspace_id), "available": True, "reason": None} for i in range(12)]
+    def roster(self, workspace_id, *, purpose, claimed):
+        return [{**self.resolve(ParticipantRef("install_A", f"personainst_{i}"), workspace_id), "available": True,
+                 "reason": None, "profile_ready": True, "seat": None, "role": None} for i in range(12)]
 
     def model(self, args):
         assert is_auxiliary_chat(args.persona_instance_id, args.session_id)
@@ -239,8 +243,8 @@ def test_two_tables_cannot_claim_one_embodied_instance(engine):
     with ThreadPoolExecutor(2) as pool:
         result = list(pool.map(submit, ("left", "right")))
     assert result.count("instance_busy") == 1
-    assert len(service.runs.list("ws")) == 1
-    run = service.runs.list("ws")[0]
+    assert len(service.runs.owned()) == 1
+    run = service.runs.owned()[0]
     wait_until(lambda: settled(service, run))
 
 
@@ -302,7 +306,7 @@ def test_missing_member_refuses_start_without_claims_or_model_calls(engine):
     ctx.missing.add("personainst_1")
     with pytest.raises(DiscussionError, match="instance retired"):
         begin(service)
-    assert not service.runs.list("ws")
+    assert not service.runs.owned()
     assert not ctx.calls
     # Positive control: a retry with the same key works once admission is legal.
     ctx.missing.clear()

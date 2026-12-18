@@ -163,6 +163,22 @@ tail (no newline yet) ends a page for the next read to take whole. Plan: [launch
 
 ## Discussion presentation and change notifications
 
+`runtime.discussion.run.list` reads one account, optionally narrowed by `workspace_id`.
+The authenticated scope is required. Supply `limit` from 1 to 100 (default 50) and
+send the prior `next_cursor` as `after` until null. An invalid cursor requires a
+fresh first page. The snapshot excludes later admissions, including backdated ones.
+Rows carry workspace id and name, run id, table id, topic, creation time, phase,
+revision and the room watermark. See `agent_runtime/discussions/run_store.py::RunStore.list`.
+
+`runtime.discussion.roster` takes `workspace_id` and `purpose` (room or table).
+Each offer identifies an installation and instance. Its availability is for joining.
+An independent room can include an offline profile or an agent at another table.
+Readiness controls taking a turn. A table additionally requires effective placement,
+readiness and an unclaimed seat. Seat and role are null until assigned. A joined member
+has a seat and a moderator or participant role. Start checks the binding again.
+See `agent_runtime/discussions/native_context.py::NativeContext.roster`.
+
+
 `runtime.discussion.run.get` returns a run, its members, tasks, progress and one
 transcript page. Member `display` has a stable `code` and canonical `label`.
 Codes are `ready`, `finished`, `queued`, `working`, `listening`,

@@ -52,6 +52,15 @@ def native_id(run: str, task: str, generation: int, continuation: int) -> str:
 ATTEMPTS_FILE = "discussion_attempts.db"
 
 
+_TRANSITIONS = {
+    "pending": {"terminal"},
+    "running": {"waiting_input", "terminal", "uncertain"},
+    "waiting_input": {"terminal"},
+    "uncertain": {"waiting_input", "terminal"},
+    "terminal": set(),
+}
+
+
 class AttemptStore:
     """Turn receipts, in their own file beside ``state.db``.
 
@@ -98,14 +107,20 @@ class AttemptStore:
                 (pid, started, row["run_id"], row["task_id"], row["generation"], row["native_id"])).rowcount)
 
     def update(self, row: Mapping[str, Any], *, stage: str, receipt=None, question=None) -> bool:
-        if stage not in {"running", "waiting_input", "terminal", "uncertain"}:
+        if stage not in {"waiting_input", "terminal", "uncertain"}:
             raise DiscussionError("invalid_attempt_stage")
+        # A stop observed before claim cannot speak for a running worker.
+        # A stale worker cannot erase a question or settle its successor.
+        if stage not in _TRANSITIONS[row["stage"]]:
+            return False
         with transaction(self.connect(), immediate=True) as conn:
             changed = conn.execute("""UPDATE mc_discussion_attempts SET stage=?,receipt_json=?,question_json=?
-                WHERE run_id=? AND task_id=? AND generation=? AND native_id=? AND stage!='terminal'""",
+                WHERE run_id=? AND task_id=? AND generation=? AND native_id=? AND stage=?
+                AND owner_pid IS ? AND owner_started IS ?""",
                 (stage, encode(receipt) if receipt is not None else None,
                  encode(question) if question is not None else None,
-                 row["run_id"], row["task_id"], row["generation"], row["native_id"])).rowcount
+                 row["run_id"], row["task_id"], row["generation"], row["native_id"],
+                 row["stage"], row["owner_pid"], row["owner_started"])).rowcount
             return bool(changed)
 
     def answer(self, run: str, task: str, generation: int, *, expected_native_id: str, key: str, answer: str) -> dict[str, Any]:

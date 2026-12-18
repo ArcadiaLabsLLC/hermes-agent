@@ -7,7 +7,10 @@ not own model turns: hosted_room_driver and the native turn journal do.
 """
 from __future__ import annotations
 
+import base64
+import hmac
 import json
+import secrets
 import re
 import sqlite3
 import time
@@ -25,7 +28,7 @@ from agent_runtime.install_roots import get_hermes_head_home
 from .definition_store import DefinitionStore
 from .definitions import DefinitionError, ParticipantRef, identifier, revision
 from .run_values import DiscussionError, encode, text, digest, member_id
-from .run_schema import run_schema_ready, initialize_runs
+from .run_schema import run_schema_ready, initialize_runs, index_admissions
 from .run_records import read_run_record, advance_run, expect_run_revision, add_member, claim_table_member
 from .run_admission import admit, table_admission, room_admission
 from .room_definition import RoomSpec, execution_spec
@@ -106,17 +109,26 @@ def _command_result(row, key, revision):
 class RunStore:
     def __init__(self, definitions: DefinitionStore) -> None:
         self.definitions, self.db_path = definitions, definitions.db_path
-        self._definitions_ready = False
+        self._indexed = False
+        self._cursor_key = secrets.token_bytes(32)
 
     def connect(self) -> sqlite3.Connection:
         # The definition schema and run schema use separate version authorities; run queries join the
         # definition tables, so their schema is brought up first — once per store, not per op (a room
         # turn opened state.db ~10 extra times for it, FH-PREPUSH-TOUCHED-NAMED-HEAVY-OVER-BUDGET).
-        if not self._definitions_ready:
+        if not self._indexed:
             with closing(self.definitions._connect()):
                 pass
-            self._definitions_ready = True
-        return connect(self.db_path, db_label="native-discussions", ready=run_schema_ready, initialize=initialize_runs, lock_retries=4)
+        conn = connect(self.db_path, db_label="native-discussions", ready=run_schema_ready,
+                       initialize=initialize_runs, lock_retries=4)
+        if not self._indexed:
+            try:
+                index_admissions(conn)
+                self._indexed = True
+            except BaseException:
+                conn.close()
+                raise
+        return conn
 
     def keep_wal(self) -> sqlite3.Connection:
         """An idle connection the caller holds for the store's life (RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED).
@@ -139,19 +151,64 @@ class RunStore:
         with closing(self.connect()) as conn:
             return read_run_record(conn, run_id, workspace_id)
 
-    def list(self, workspace_id: str, *, limit: int = 50, after: str = "",
-             client_scope: str | None = None, include_owned: bool = True) -> list[dict[str, Any]]:
-        identifier(workspace_id, "workspace_id")
+    def _cursor(self, binding, high, row):
+        data = encode([binding, high, row["created_at"], row["run_id"]]).encode()
+        signed = hmac.digest(self._cursor_key, data, "sha256") + data
+        return base64.urlsafe_b64encode(signed).decode()
+
+    def _seek(self, binding, after):
+        if isinstance(after, str) and 0 < len(after) <= 1024:
+            try:
+                raw = base64.b64decode(after, altchars=b"-_", validate=True)
+                signature, data = raw[:32], raw[32:]
+                if (hmac.compare_digest(signature, hmac.digest(self._cursor_key, data, "sha256"))
+                        and base64.urlsafe_b64encode(raw).decode() == after):
+                    previous, high, created, last = json.loads(data)
+                    if previous == binding:
+                        return high, created, last
+            except ValueError:
+                pass
+        raise DefinitionError("invalid_cursor", "after")
+
+    def list(self, *, owner: str, install_id: str, workspaces: Mapping[str, str],
+             workspace_id: str | None, limit: int, after: str | None) -> dict[str, Any]:
+        """One indexed snapshot. Filter permissions before the visible lookahead."""
+        if not owner:
+            raise DiscussionError("scope_denied")
         if type(limit) is not int or not 1 <= limit <= 100:
             raise DefinitionError("invalid_limit", "limit")
-        if after:
-            identifier(after, "after")
+        binding = digest({"v": 1, "owner": owner, "install": install_id,
+                          "selector": workspace_id, "visible": sorted(workspaces)})
+        filters = ["json_extract(r.initial_json,'$.client_scope')=?",
+                   "r.workspace_id IN (SELECT key FROM json_each(?))", "a.seq<=?"]
         with closing(self.connect()) as conn:
-            ids = conn.execute("""SELECT run_id FROM mc_discussion_runs WHERE workspace_id=? AND run_id>?
-                AND (? OR json_extract(initial_json,'$.client_scope') IS NULL)
-                AND (? IS NULL OR json_extract(initial_json,'$.client_scope')=?) ORDER BY run_id LIMIT ?""",
-                               (workspace_id, after, include_owned, client_scope, client_scope, limit)).fetchall()
-            return [read_run_record(conn, row[0]) for row in ids]
+            conn.execute("BEGIN")
+            args = [owner, encode(workspaces)]
+            if after is None:
+                high = conn.execute("SELECT coalesce(max(seq),0) FROM mc_discussion_admissions").fetchone()[0]
+                args.append(high)
+            else:
+                high, created, last = self._seek(binding, after)
+                filters.append("(r.created_at,r.run_id)<(?,?)")
+                args.extend([high, created, last])
+            if workspace_id is not None:
+                filters.append("r.workspace_id=?")
+                args.append(workspace_id)
+            sql = """SELECT r.run_id,r.workspace_id,r.table_id,r.topic,r.created_at,r.revision,r.phase,
+                            h.next_seq-1 AS latest_seq
+                     FROM mc_discussion_runs r
+                     JOIN mc_discussion_admissions a ON a.run_id=r.run_id
+                     LEFT JOIN hosted_rooms h ON h.room_id=r.run_id
+                     WHERE """ + " AND ".join(filters) + " ORDER BY r.created_at DESC,r.run_id DESC LIMIT ?"
+            rows = conn.execute(sql, (*args, limit + 1)).fetchall()
+        cursor = self._cursor(binding, high, rows[limit-1]) if len(rows) > limit else None
+        return {"runs": [dict(row, workspace_name=workspaces[row["workspace_id"]]) for row in rows[:limit]],
+                "next_cursor": cursor}
+
+    def claimed_instances(self) -> set[tuple[str, str]]:
+        with closing(self.connect()) as conn:
+            return {(r[0], r[1]) for r in conn.execute(
+                "SELECT install_id,instance_id FROM mc_discussion_instance_claims")}
 
     def owned(self) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
