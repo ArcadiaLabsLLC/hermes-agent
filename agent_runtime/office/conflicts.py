@@ -7,7 +7,11 @@ method, so ``store.<name>(...)`` reads exactly as before).
 
 from __future__ import annotations
 
+import hashlib
+import json
+from pathlib import Path
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 from hermes_time import now
 
@@ -17,7 +21,7 @@ from agent_runtime.vocabulary import SyncConflict
 from agent_runtime.store import office_lock
 from agent_runtime.vocabulary import OfficeActor
 from agent_runtime.office.files import _write_actor
-from agent_runtime.office.models import ConflictScan, ConflictTeamSide, OfficeActorOutcome
+from agent_runtime.office.models import ConflictReviewChanged, ConflictScan, ConflictTeamSide, OfficeActorOutcome
 from agent_runtime.office.normalize import _safe_actor_ref
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
 from agent_runtime.store import archive_conflict_sidecar, guard_no_conflict, park_conflict_sidecar
@@ -36,6 +40,21 @@ __all__ = [
     "retire_hold",
     "scan_conflicts",
 ]
+
+
+def _review_version(workspace_id: str, key: str, path: Path, payload: dict) -> str | None:
+    """Bind the exact hold to its address. Diagnostics never authorize a removal."""
+    if (path != office_conflict_path(workspace_id, key)
+            or payload.get("actor_key") != key
+            or payload.get("workspace_id") != workspace_id
+            or "remote_actor" not in payload):
+        return None
+    remote = payload["remote_actor"]
+    if remote is not None and (not isinstance(remote, dict) or not remote.get("actor_key")):
+        return None
+    # Include the full payload, even when a publisher reuses the advertised hashes.
+    encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def scan_conflicts(store: OfficeStore, workspace_id: str) -> ConflictScan:
@@ -62,10 +81,11 @@ def scan_conflicts(store: OfficeStore, workspace_id: str) -> ConflictScan:
 
     conflicts_dir = office_conflicts_dir(workspace_id)
     if not conflicts_dir.exists():
-        return ConflictScan([], [])
+        return ConflictScan([], [], {}, {})
     keys: list[str] = []
     outcomes: list[OfficeActorOutcome] = []
     kinds: dict[str, ConflictTeamSide] = {}
+    versions: dict[str, str] = {}
     for path in sorted(conflicts_dir.glob("*.json")):
         if path.name.endswith(".resolved.json"):
             continue
@@ -95,8 +115,11 @@ def scan_conflicts(store: OfficeStore, workspace_id: str) -> ConflictScan:
         outcomes.append(OfficeActorOutcome.conflict_read(workspace_id, key))
         keys.append(key)
         # MUTATION: drop this line and test_a_held_desk_says_what_the_teammate_did reddens.
-        kinds[key] = ConflictTeamSide.of_sidecar(payload)
-    return ConflictScan(keys, outcomes, kinds)
+        version = _review_version(workspace_id, key, path, payload)
+        if version is not None:
+            kinds[key] = ConflictTeamSide.of_sidecar(payload)
+            versions[key] = version
+    return ConflictScan(keys, outcomes, kinds, versions)
 
 
 def park_hold(
@@ -113,7 +136,8 @@ def park_hold(
     with office_lock(workspace_id):
         written = park_conflict_sidecar(
             office_conflict_path(workspace_id, actor_key),
-            ids={"workspace_id": workspace_id, "actor_key": actor_key},
+            # A later hold with identical content must reject a retry of this one.
+            ids={"workspace_id": workspace_id, "actor_key": actor_key, "hold_id": uuid4().hex},
             kind=kind,
             remote_field="remote_actor",
             remote_body=to_jsonable(remote_actor),
@@ -131,6 +155,7 @@ def resolve_conflict(
     actor_key: str,
     *,
     take: str,
+    review_version: str,
     updated_by: str = "operator",
     correlation_id: str | None = None,
     dry_run: bool = False,
@@ -168,7 +193,13 @@ def resolve_conflict(
         sidecar_path = office_conflict_path(wsid, actor_key)
         if not sidecar_path.exists():
             raise SyncConflict(f"no_conflict:{actor_key}")
-        sidecar = read_json(sidecar_path)
+        try:
+            sidecar = read_json(sidecar_path)
+        except (OSError, ValueError) as exc:
+            raise ConflictReviewChanged(None) from exc
+        current = _review_version(wsid, actor_key, sidecar_path, sidecar) if isinstance(sidecar, dict) else None
+        if current is None or review_version != current:
+            raise ConflictReviewChanged(current)
         result_actor: OfficeActor | None = None
         if take is SyncTake.LOCAL:
             if store.actor_exists(wsid, actor_key):

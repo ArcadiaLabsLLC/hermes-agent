@@ -177,6 +177,7 @@ def _required_extras(path: str) -> list[str]:
         "harness office actor-remove": ["--actor", "personainst_qa"],
         "harness office actor-restore": ["--actor", "personainst_qa"],
         "harness office resolve-conflict": [
+            "--review-version", "review",
             "--actor",
             "personainst_qa",
             "--take",

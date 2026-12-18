@@ -1413,10 +1413,9 @@ positional arguments:
     pull                Pull and materialize realm sync artifacts
     publish             Publish allowlisted realm sync artifacts
     held                List what a pull HELD because BOTH sides changed: profile files (MEMORY.md /
-                        core context / persona prompts) and skill packages
-    resolve             Resolve one held profile file or skill package: --take local keeps the
-                        member's content (and leaves it to publish), --take remote adopts the
-                        realm's
+                        core context / persona prompts) and workspace or realm records
+    resolve             Resolve one held profile file or record: --take local keeps the member's
+                        content (and leaves it to publish), --take remote adopts the realm's
     revert              Revert drifted local store rows to the last-pulled upstream (local-only: no
                         git, no network, no credential — and never mints a realm-visible tombstone)
 
@@ -1504,8 +1503,9 @@ options:
 ## hermes harness realm sync history
 
 ```text
-usage: hermes harness realm sync history [-h] [--limit LIMIT] [-o {json,table,yaml,wide}] [--json]
-                                         [-q] [--no-color] [--fields FIELDS]
+usage: hermes harness realm sync history [-h] [--limit LIMIT] [--cursor CURSOR]
+                                         [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
+                                         [--fields FIELDS]
                                          realm_id
 
 positional arguments:
@@ -1513,7 +1513,8 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  --limit LIMIT         Newest N versions (1-500, default 50)
+  --limit LIMIT         Newest N versions (1-100, default 50)
+  --cursor CURSOR       Continuation from the last page
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet
@@ -1573,8 +1574,8 @@ options:
 ## hermes harness realm sync held
 
 ```text
-usage: hermes harness realm sync held [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                      [--fields FIELDS]
+usage: hermes harness realm sync held [-h] [--workspace-id WORKSPACE_ID] [-o {json,table,yaml,wide}]
+                                      [--json] [-q] [--no-color] [--fields FIELDS]
                                       realm_id
 
 positional arguments:
@@ -1582,6 +1583,7 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --workspace-id, --workspace WORKSPACE_ID
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet
@@ -1592,9 +1594,11 @@ options:
 ## hermes harness realm sync resolve
 
 ```text
-usage: hermes harness realm sync resolve [-h] --key KEY --take {local,remote}
-                                         [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                         [--fields FIELDS] [--dry-run] [--yes]
+usage: hermes harness realm sync resolve [-h] --expected-hold-revision EXPECTED_HOLD_REVISION
+                                         --family {record,profile_file}
+                                         [--workspace-id WORKSPACE_ID] --key KEY
+                                         --take {local,remote} [-o {json,table,yaml,wide}] [--json]
+                                         [-q] [--no-color] [--fields FIELDS] [--dry-run] [--yes]
                                          realm_id
 
 positional arguments:
@@ -1602,9 +1606,12 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --expected-hold-revision EXPECTED_HOLD_REVISION
+  --family {record,profile_file}
+  --workspace-id, --workspace WORKSPACE_ID
   --key KEY             Entity key from `realm sync held` — a profile file
-                        (alice:memories/MEMORY.md), a skill package (skill::launcher-mcp-operations)
-                        or a workspace or realm record (record::workspace:<id>)
+                        (alice:memories/MEMORY.md) or a workspace or realm record
+                        (record::workspace:<id>)
   --take {local,remote}
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
@@ -1666,7 +1673,7 @@ options:
 
 ```text
 usage: hermes harness realm agents show [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                        [--fields FIELDS]
+                                        [--fields FIELDS] [--credential-file CREDENTIAL_FILE]
                                         realm_id
 
 positional arguments:
@@ -1679,14 +1686,17 @@ options:
   -q, --quiet
   --no-color
   --fields FIELDS
+  --credential-file CREDENTIAL_FILE
 ```
 
 ## hermes harness realm agents set
 
 ```text
-usage: hermes harness realm agents set [-h] [--workspace] [--agents AGENTS] [--none]
-                                       [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
-                                       [--fields FIELDS] [--dry-run]
+usage: hermes harness realm agents set [-h]
+                                       --expected-selection-revision EXPECTED_SELECTION_REVISION
+                                       [--credential-file CREDENTIAL_FILE] [--workspace]
+                                       [--agents AGENTS] [--none] [-o {json,table,yaml,wide}]
+                                       [--json] [-q] [--no-color] [--fields FIELDS] [--dry-run]
                                        realm_id
 
 positional arguments:
@@ -1694,8 +1704,10 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
+  --expected-selection-revision EXPECTED_SELECTION_REVISION
+  --credential-file CREDENTIAL_FILE
   --workspace           Publish only definitions required by workspace rosters and Office placements
-  --agents AGENTS       Comma-separated persona ids to publish in addition to required references
+  --agents AGENTS       JSON list of reviewed definition references from agents show
   --none                Clear the explicit selection; required references remain pinned
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
@@ -2342,14 +2354,16 @@ options:
 
 ```text
 usage: hermes harness office resolve-conflict [-h] [--workspace WORKSPACE] --actor ACTOR
-                                              --take {local,remote} [-o {json,table,yaml,wide}]
-                                              [--json] [-q] [--no-color] [--fields FIELDS]
-                                              [--dry-run]
+                                              --review-version REVIEW_VERSION --take {local,remote}
+                                              [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
+                                              [--fields FIELDS] [--dry-run]
 
 options:
   -h, --help            show this help message and exit
   --workspace, --workspace-id WORKSPACE
   --actor ACTOR         Actor key
+  --review-version REVIEW_VERSION
+                        Version from office show --full
   --take {local,remote}
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
@@ -2803,7 +2817,7 @@ options:
 usage: hermes harness persona instance open-chat [-h] --persona PERSONA_ID
                                                  [--persona-instance-id PERSONA_INSTANCE_ID]
                                                  [--session-id SESSION_ID] [--new-session]
-                                                 [--idempotency-key IDEMPOTENCY_KEY] [--move]
+                                                 [--idempotency-key IDEMPOTENCY_KEY]
                                                  [--add-instance] [--requested-by REQUESTED_BY]
                                                  [--correlation-id CORRELATION_ID]
                                                  [--coordinator-id COORDINATOR_ID] [--json]
@@ -2817,9 +2831,6 @@ options:
   --new-session         Mint and select a fresh server-owned chat session for the target instance
   --idempotency-key IDEMPOTENCY_KEY
                         Stable retry key required with --new-session
-  --move                Move --session-id onto --persona-instance-id when another instance of the
-                        same agent holds it (its history moves with it); without it that chat is
-                        refused
   --add-instance        Retired: refused placing_door_moved; place with `persona instance create
                         --add-instance` (runtime.agent.place)
   --requested-by REQUESTED_BY

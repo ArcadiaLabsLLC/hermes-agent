@@ -80,7 +80,7 @@ def test_the_prefab_shelf_refuses_a_label_another_prefab_holds():
     assert shelf.read("second") is None
 
 
-# MUTATION: ``PrefabStore.save`` skips ``_require_expected`` -> a write based on a stale sha overwrites the
+# MUTATION: ``PrefabStore.save`` omits the expectation at the document store -> a write based on a stale sha overwrites the
 # newer prefab.
 def test_a_prefab_write_based_on_a_stale_sha_is_refused_and_names_the_current_one():
     import hashlib

@@ -190,6 +190,10 @@ def _sidecar_exists(workspace_id: str = WORKSPACE, actor_key: str = QA_INSTANCE)
 
 
 def _resolve(rid: str, params: dict) -> dict:
+    params = dict(params)
+    if "review_version" not in params:
+        versions = _store().scan_conflicts(params.get("workspace_id", WORKSPACE)).review_versions
+        params["review_version"] = versions.get(params.get("actor_key"), "already-consumed")
     return _reply(
         _run([_rpc(rid, "runtime.office.resolve_conflict", params), SHUTDOWN]), rid
     )

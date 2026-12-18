@@ -80,14 +80,15 @@ def _runtime_office_get(
 ) -> dict:
     """ONE workspace's office projection — canvas-shaped, and bounded.
 
-    Carries per item: ``item_id``, ``kind``, ``persona_id`` (the character-class
+    Carries per item: ``actor_key``, ``actor_kind``, ``item_id``, ``kind``, ``persona_id`` (the character-class
     POINTER), ``persona_instance_id`` (the owning actor's IDENTITY binding, or
     ``null`` when the actor is class-keyed), ``revision`` (the owning actor's,
     and the token ``runtime.office.upsert`` guards on), ``folder``, ``position``,
     ``scale``, ``display_name``, ``pet_slug``; plus surface-level ``folders``,
     ``revision``, ``updated_at``. The unresolved realm-sync holds are
     ``conflict_actor_keys``, the diagnostic-only ``conflict_guessed_keys``
-    subset, and ``conflict_kinds`` (the team's changed or removed disposition).
+    subset, ``conflict_kinds`` (the team's changed or removed disposition)
+    and ``conflict_review_versions`` keyed by actionable actor key.
     The wire keys are pinned in ``tests/agent_runtime/test_serve_rpc_office.py``.
 
     ``persona_instance_id`` is the actor's, not the item's — an actor file is
@@ -163,7 +164,7 @@ def _office_projection(workspace_id: str) -> dict | None:
     # The item shape lives in ``office_models`` and NOT here (plan S2). It is the
     # shape ``runtime.agent.create``'s ack now returns inside ``result.actor``,
     # and ``agent_create`` cannot import this module — that dependency is
-    # inverted on purpose. Two copies of these ten keys is the
+    # inverted on purpose. Two copies of these keys is the
     # silent-disagreement shape ``_office_projection`` itself was extracted to
     # end, one level down.
     items = [
@@ -179,6 +180,7 @@ def _office_projection(workspace_id: str) -> dict | None:
         "updated_at": to_jsonable(surface.updated_at),
         "items": items,
         "conflict_actor_keys": conflicts.keys,
+        "conflict_review_versions": conflicts.review_versions,
         "conflict_guessed_keys": conflicts.guessed_keys,
         "conflict_kinds": {key: str(kind) for key, kind in conflicts.kinds.items()},
         # Accounted, never silent. Zero on every real workspace today; a cut

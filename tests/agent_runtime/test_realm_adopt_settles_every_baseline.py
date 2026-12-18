@@ -109,7 +109,7 @@ def test_taking_the_teams_delete_of_a_desk_leaves_its_drawing_unpublished_too(te
 
     team.be("bob")
     assert [row["actor_key"] for row in pull_realm_sync(shared.id)["office_sync"]["held"]] == [AGENT]
-    OfficeStore().resolve_conflict(workspace.id, AGENT, take="remote")
+    OfficeStore().resolve_conflict(workspace.id, AGENT, review_version=OfficeStore().scan_conflicts(workspace.id).review_versions[AGENT], take="remote")
     assert _items(shared.id) == []
 
 

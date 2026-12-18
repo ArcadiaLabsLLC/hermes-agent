@@ -102,6 +102,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OFFICE_ARCHIVE_DIRNAME": "agent_runtime.office.locations",
     "office_archived_actor_path": "agent_runtime.office.locations",
     "office_archived_surface_dir": "agent_runtime.office.locations",
+    "ConflictReviewChanged": "agent_runtime.office.models",
     "office_conflict_path": "agent_runtime.office.locations",
     "office_conflicts_dir": "agent_runtime.office.locations",
     "office_content_hash": "agent_runtime.office.defaults",

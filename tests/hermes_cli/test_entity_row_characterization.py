@@ -458,6 +458,7 @@ def test_office_surface_row_key_sets_are_unchanged(fixture_store):
         # same reason the keys do: the skinny row hands over a COUNT, and only
         # this tier can hand an operator a token to type.
         "conflict_guessed_keys",
+        "conflict_review_versions",
         "conflicts",
         "folders",
         "revision",

@@ -53,6 +53,7 @@ def _payload(persona_id: str = "dev", **overrides) -> dict:
 def _remote_actor(ws: str, actor_key: str, *, x: float = 5.0) -> OfficeActor:
     return OfficeActor(
         actor_key=actor_key,
+        actor_kind="persona",
         workspace_id=ws,
         persona_id=actor_key,
         items=[OfficeItem(item_id=actor_key, persona_id=actor_key, kind="agent", position=[x, 1.0], folder="Agents")],
@@ -148,7 +149,7 @@ def test_same_actor_divergence_is_loud_conflict(tmp_path):
     # Local kept, never silently overwritten.
     assert store.get_actor(ws, "dev").items[0].position[0] == 7.0
     # take=remote adopts the sidecar copy.
-    resolved = store.resolve_conflict(ws, "dev", take="remote")
+    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="remote")
     assert resolved is not None and resolved.items[0].position[0] == 9.0
 
 

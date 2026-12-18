@@ -32,6 +32,8 @@ from agent_runtime.realms import prefab_baseline_path, prefab_conflicts_root, pr
 from agent_runtime.office.locations import prefab_shelves_root, prefabs_root, prefab_path
 from agent_runtime.realms import (
     DocumentError,
+    DocumentStore,
+    DocumentShaMismatch,
     DocumentFamily,
     DocumentPullSummary,
     apply_document_pull,
@@ -168,17 +170,6 @@ def stored_prefab_sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def prefab_expectation_matches(stored: bytes | None, expect_sha256: str | None, *, provided: bool) -> bool:
-    """The map family's three states: unconditional, "nothing stored", or the stored bytes' sha."""
-
-    if not provided:
-        return True
-    current = stored_prefab_sha256(stored) if stored is not None else None
-    if expect_sha256 is None:
-        return current is None
-    return current is not None and current.lower() == str(expect_sha256).lower()
-
-
 def prefab_document_row(profile: str, prefab_id: str, raw: bytes | None, *, full: bool = False) -> dict[str, Any]:
     """ONE prefab row for every verb; ``label`` / ``saved_at`` null when the bytes will not parse."""
 
@@ -227,43 +218,16 @@ class PrefabStore:
 
     def __init__(self, profile: str) -> None:
         self.profile = profile
+        self._documents = DocumentStore(PREFAB_FAMILY)
 
     def read(self, prefab_id: str) -> bytes | None:
-        path = prefab_path(self.profile, prefab_id)
-        try:
-            return path.read_bytes() if path.is_file() else None
-        except OSError:
-            return None
+        return self._documents.read(prefab_token(self.profile, prefab_id))
 
     def write(self, prefab_id: str, raw: bytes) -> dict[str, Any]:
-        """Store ``raw`` VERBATIM (bytes: no line-ending translation) after validating it."""
-
-        from utils import atomic_write_bytes
-
-        validate_prefab_document(raw)
-        path = prefab_path(self.profile, prefab_id)
-        if self.read(prefab_id) == raw:
-            return {"path": path, "changed": False}
-        atomic_write_bytes(path, raw)
-        return {"path": path, "changed": True}
+        return self._documents.write(prefab_token(self.profile, prefab_id), raw)
 
     def clear(self, prefab_id: str) -> dict[str, Any]:
-        """Delete one prefab; ``changed: False`` when none was there (idempotent for a retry)."""
-
-        path = prefab_path(self.profile, prefab_id)
-        existed = path.is_file()
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            if path.is_file():
-                raise
-            existed = False
-        return {"path": path, "changed": existed}
-
-    def _require_expected(self, prefab_id: str, expect_sha256: str | None, *, expect_provided: bool) -> None:
-        stored = self.read(prefab_id)
-        if not prefab_expectation_matches(stored, expect_sha256, provided=expect_provided):
-            raise PrefabShaMismatch(stored_prefab_sha256(stored) if stored is not None else None)
+        return self._documents.clear(prefab_token(self.profile, prefab_id))
 
     def save(
         self, prefab_id: str, raw: bytes, *, expect_sha256: str | None = None, expect_provided: bool = False
@@ -275,18 +239,25 @@ class PrefabStore:
         an ``OSError`` from the write passes through.
         """
 
-        validate_prefab_document(raw)
         holder = self.label_holder(prefab_id, raw)
         if holder is not None:
             raise PrefabLabelTaken(holder)
-        self._require_expected(prefab_id, expect_sha256, expect_provided=expect_provided)
-        return self.write(prefab_id, raw)
+        try:
+            return self._documents.write(
+                prefab_token(self.profile, prefab_id), raw, expect_sha256=expect_sha256, expect_provided=expect_provided
+            )
+        except DocumentShaMismatch as stale:
+            raise PrefabShaMismatch(stale.current_sha256) from stale
 
     def remove(self, prefab_id: str, *, expect_sha256: str | None = None, expect_provided: bool = False) -> dict[str, Any]:
         """``runtime.prefab.clear``'s write: compare-and-set when ``expect_provided``, then :meth:`clear`."""
 
-        self._require_expected(prefab_id, expect_sha256, expect_provided=expect_provided)
-        return self.clear(prefab_id)
+        try:
+            return self._documents.clear(
+                prefab_token(self.profile, prefab_id), expect_sha256=expect_sha256, expect_provided=expect_provided
+            )
+        except DocumentShaMismatch as stale:
+            raise PrefabShaMismatch(stale.current_sha256) from stale
 
     def list_prefab_tokens(self) -> list[str]:
         root = prefabs_root(self.profile)

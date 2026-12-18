@@ -54,7 +54,6 @@ from agent_runtime.realms.sync.realm_sync.document_family import (
     DocumentStore,
     apply_document_pull,
     document_hash,
-    expectation_matches,
     read_document_baseline,
     read_remote_documents,
     stored_sha256,
@@ -83,7 +82,6 @@ __all__ = [
     "level_baseline_key",
     "level_document_hash",
     "level_document_row",
-    "level_expectation_matches",
     "published_relative_path",
     "read_level_baseline",
     "read_remote_levels",
@@ -181,14 +179,6 @@ def stored_level_sha256(raw: bytes) -> str:
     """Hash of the STORED BYTES — the compare-and-set token, not the merge key."""
 
     return stored_sha256(raw)
-
-
-def level_expectation_matches(stored: bytes | None, expect_sha256: str | None, *, provided: bool) -> bool:
-    """Compare-and-set check (``document_family.expectation_matches``). The
-    ``None`` arm is how a first write says *I believe I am authoring this
-    workspace's level*."""
-
-    return expectation_matches(stored, expect_sha256, provided=provided)
 
 
 def level_document_row(

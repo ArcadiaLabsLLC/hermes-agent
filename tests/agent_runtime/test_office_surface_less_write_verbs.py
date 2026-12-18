@@ -140,11 +140,11 @@ def test_resolve_conflict_edit_vs_remove_completes_on_a_surface_less_workspace(
     # ``remote_actor: null`` with a live local actor IS the edit-vs-remove arm:
     # the remote removed the row, so ``take=remote`` archives the local one.
     sidecar.write_text(
-        json.dumps({"actor_key": "dev", "kind": "both_changed", "remote_actor": None}),
+        json.dumps({"workspace_id": ws, "actor_key": "dev", "remote_actor": None}),
         encoding="utf-8",
     )
 
-    resolved = store.resolve_conflict(ws, "dev", take="remote")
+    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="remote")
 
     assert resolved is None
     assert not store.actor_exists(ws, "dev")

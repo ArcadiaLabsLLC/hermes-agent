@@ -382,6 +382,7 @@ def _next_actor(
     base_revision = existing.revision if existing else (archived.revision if archived else 0)
     return OfficeActor(
         actor_key=request.actor_key,
+        actor_kind=request.actor_kind.value,
         workspace_id=request.workspace_id,
         persona_id=request.persona_id,
         persona_instance_id=request.persona_instance_id,

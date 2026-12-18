@@ -168,7 +168,7 @@ def _runtime_office_resolve_conflict(
 ) -> dict:
     """ONE realm-sync conflict, ADOPTED — the sync strip's resolve button.
 
-    Params: ``workspace_id`` and ``actor_key`` (required strings), ``take``
+    Params: ``workspace_id``, ``actor_key`` and ``review_version`` (required strings), ``take``
     (required, ``"local"`` or ``"remote"``), ``updated_by`` (optional string,
     defaulting to the argv lane's own ``operator``), and ``correlation_id``
     (optional gesture token — see ``runtime.office.upsert``).
@@ -187,7 +187,7 @@ def _runtime_office_resolve_conflict(
 
     The last office write verb to reach the wire, and the UNFINISHED MAIN PATH
     rather than a fallback deletion: ``harness office resolve-conflict`` stays
-    the operator's lane and keeps its flags; this method wraps the same
+    the operator's lane and requires the same review; this method wraps the same
     ``OfficeStore.resolve_conflict`` the CLI verb calls, adding envelope work
     and nothing else.
 
@@ -195,7 +195,7 @@ def _runtime_office_resolve_conflict(
     ``docs/agent-runtime-harness/history/serve_rpc.md`` § `runtime.office.resolve_conflict` (rule 7).
     """
 
-    from agent_runtime.office import OfficeStore
+    from agent_runtime.office import ConflictReviewChanged, OfficeStore
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:
@@ -240,14 +240,25 @@ def _runtime_office_resolve_conflict(
     if not store.surface_exists(workspace_id):
         return unknown_workspace(rid, workspace_id)
 
+    review_version = params.get("review_version")
+    if not isinstance(review_version, str) or not review_version.strip():
+        return err(rid, ERR_INVALID_PARAMS, "review_version must be a non-empty string",
+                   {"reason": "review_version_required", "actor_key": actor_key})
+
     try:
         actor = store.resolve_conflict(
             workspace_id,
             actor_key,
             take=take,
+            review_version=review_version,
             updated_by=updated_by or "operator",
             correlation_id=correlation_id,
         )
+    except ConflictReviewChanged as stale:
+        return err(rid, ERR_CONFLICT, str(stale), {
+            "reason": "stale_review_version", "workspace_id": workspace_id, "actor_key": actor_key,
+            "current_review_version": stale.current_review_version,
+        })
     except (AgentRuntimeError, ValueError) as exc:
         scope = OfficeWriteScope(rid, workspace_id, {"actor_key": actor_key, "take": take})
         return translate(exc, RESOLVE_CONFLICT_ERRORS, scope)

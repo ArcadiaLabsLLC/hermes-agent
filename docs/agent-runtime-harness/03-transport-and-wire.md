@@ -1408,6 +1408,29 @@ owner's verb and is refused on the socket, so `OPS_STDIO_ONLY` (`:289`) is
 unioned in only for stdio, and the block names the transport it describes so a
 cached copy cannot be mis-applied.
 
+#### Agent Map at revision 17
+
+`runtime.office.get`, the subscription baseline and the items in a
+`runtime.agent.create` receipt share `agent_runtime/office/defaults.py::office_item_wire_row`.
+Each item carries its owning `actor_key`, `actor_kind` and actor `revision`.
+An unknown stored kind reads as null. Never infer it from a desk or its address.
+
+For a held actor, read `conflict_review_versions[actor_key]` alongside
+`conflict_kinds[actor_key]`. Only keys with a version are actionable.
+Pass that opaque string as `review_version` to `runtime.office.resolve_conflict`.
+Missing or blank input is invalid. A changed hold returns 4090
+`stale_review_version` with `current_review_version` (null if unusable).
+Refresh and review again before deciding. An already consumed hold returns
+4001 `conflict_not_found`. See `agent_runtime/office/conflicts.py::resolve_conflict`.
+
+For level, map and prefab set and clear, omitted `expect_sha256` remains
+unconditional, null requires absence and a digest compares the exact stored
+bytes. A mismatch returns 4090 `sha256_mismatch` with `current_sha256`.
+`agent_runtime/realms/sync/realm_sync/document_family.py::DocumentStore` and
+`apply_document_pull` share one file lock per destination from local read through
+write, clear or conflict parking. Pull compares semantic hashes under that lock.
+Clearing is local. A later pull can restore a still-published document.
+
 #### Prompt accounting for one capture
 
 `runtime.prompt_context.chat` selects the latest capture for the holder and chat.

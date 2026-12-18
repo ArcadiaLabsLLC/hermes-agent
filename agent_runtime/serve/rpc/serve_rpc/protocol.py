@@ -209,7 +209,9 @@ RPC_CONTRACT_VERSION = 1
 #       retired; standing rule (runtime.persona.chat.rule.set), queued-sends read (runtime.persona.chat.queue),
 #       turn counts and span, catalogue family and release date, approval expires_at, Home's ready chat taken
 #       at accept.
-RPC_REVISION = 16
+#  17 — Office items carry actor identity and kind. Resolve requires the reviewed
+#       hold version. Level, map and prefab CAS serializes with realm adoption.
+RPC_REVISION = 17
 
 
 JSONRPC_VERSION = "2.0"

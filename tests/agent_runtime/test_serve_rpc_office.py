@@ -157,6 +157,7 @@ EXPECTED_RESULT_KEYS = {
     "conflict_actor_keys",
     "conflict_guessed_keys",
     "conflict_kinds",
+    "conflict_review_versions",
     "actors_truncated",
     # EG-1.5: the second way this projection can be short. ``actors_truncated``
     # counts a cut the runtime CHOSE; this one counts actor files that exist and
@@ -165,6 +166,8 @@ EXPECTED_RESULT_KEYS = {
     "actors_unreadable",
 }
 EXPECTED_ITEM_KEYS = {
+    "actor_key",
+    "actor_kind",
     "item_id",
     "kind",
     "persona_id",
@@ -223,6 +226,8 @@ def test_the_office_method_answers_one_workspace_with_the_canvas_projection():
         ("qa_desk", "desk"),
     ]
     assert result["items"][0] == {
+        "actor_key": "neko_supervisor",
+        "actor_kind": "persona",
         "item_id": "personainst_neko_agent",
         "kind": "agent",
         # The character-class POINTER (Stage 2b). Everything the launcher
@@ -278,7 +283,6 @@ def test_the_projection_carries_pointers_and_never_cosmetics_or_a_ledger():
         "created_at",
         "backing_profile",
         "qa_profile",
-        "actor_key",
         "schema_version",
         # Sidecar payloads and sync bookkeeping beyond the conflict summary.
         "remote_actor",
@@ -405,6 +409,9 @@ def test_the_binding_on_the_wire_is_the_canonical_id_and_equals_the_actor_key():
     assert [i["item_id"] for i in dev_items] == ["desk-dev"]
     assert dev_items[0]["persona_instance_id"] == "personainst_dev_agent_3ebfce41"
     assert dev_items[0]["persona_instance_id"] == actor.actor_key
+    assert dev_items[0]["persona_id"] != actor.actor_key
+    assert dev_items[0]["actor_key"] == actor.actor_key
+    assert dev_items[0]["actor_kind"] == "persona"
 
 
 def test_the_contract_integer_does_not_move_for_a_purely_additive_key():
@@ -527,7 +534,9 @@ def test_the_snapshot_office_item_row_is_pinned_byte_for_byte_and_its_gap_to_the
 
     for item, projected in zip(actor.items, row["items"]):
         shared = office_item_wire_row(actor, item)
-        assert sorted(set(shared) - set(projected)) == ["persona_instance_id", "revision"]
+        assert sorted(set(shared) - set(projected)) == [
+            "actor_key", "actor_kind", "persona_instance_id", "revision"
+        ]
         assert sorted(set(projected) - set(shared)) == []
         assert "minted_kind" not in shared and "minted_kind" not in projected
 

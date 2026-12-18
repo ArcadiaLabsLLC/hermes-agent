@@ -1598,6 +1598,8 @@ def test_ack_actor_matches_store(qa_persona, isolate_agent_runtime_root):
         if item["persona_instance_id"] == result["persona_instance_id"]
     ]
     assert mine, "runtime.office.get returned nothing for the actor just created"
+    assert actor["actor_key"] != mine[0]["persona_id"]
+    assert {(i["actor_key"], i["actor_kind"]) for i in mine} == {(actor["actor_key"], "persona")}
     assert json.loads(json.dumps(actor["items"])) == json.loads(json.dumps(mine))
 
 

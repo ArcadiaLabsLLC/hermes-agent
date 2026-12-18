@@ -145,6 +145,7 @@ def _office_surface_row(store, workspace_id: str, *, full: bool = False, surface
         row["actors_truncated"] = summary["actors_truncated"]
         row["actors_unreadable"] = summary["actors_unreadable"]
         row["archived_actor_keys"] = summary["archived_actor_keys"]
+        row["conflict_review_versions"] = conflicts.review_versions
         row["conflict_actor_keys"] = summary["conflict_actor_keys"]
         # Rides ``--full`` beside the keys it qualifies, and only there: the
         # skinny row hands over a COUNT and no tokens, so it cannot hand an
@@ -457,6 +458,7 @@ def _cmd_office_resolve_conflict(args) -> int:
         workspace,
         args.actor,
         take=args.take,
+        review_version=args.review_version,
         dry_run=dry_run,
     )
     row = (

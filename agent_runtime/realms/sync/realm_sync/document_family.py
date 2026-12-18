@@ -27,12 +27,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from agent_runtime.store import read_sync_baseline, write_sync_baseline
+from agent_runtime.store import _file_lock, lock_dir, read_sync_baseline, write_sync_baseline
 
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
 
@@ -47,6 +48,7 @@ __all__ = [
     "DocumentFamily",
     "DocumentPublishScan",
     "DocumentPullSummary",
+    "DocumentShaMismatch",
     "DocumentStore",
     "apply_document_pull",
     "document_hash",
@@ -219,6 +221,14 @@ def expectation_matches(stored: bytes | None, expect_sha256: str | None, *, prov
 # --- the store door -----------------------------------------------------------
 
 
+class DocumentShaMismatch(Exception):
+    """The hash observed inside the same critical section as the refused write."""
+
+    def __init__(self, current_sha256: str | None):
+        super().__init__("the stored document changed")
+        self.current_sha256 = current_sha256
+
+
 class DocumentStore:
     """Read, write, clear and list one family's documents — THE door. The verbs
     and the pull applier both write through it, so "hermes accepted this
@@ -239,39 +249,60 @@ class DocumentStore:
         except OSError:
             return None
 
-    def write(self, token: str, raw: bytes) -> dict[str, Any]:
-        """Store ``raw`` VERBATIM after validating it. BYTES, never text mode: a
-        text write translates ``\\n`` to the host's line ending, rewriting every
-        line of a document hermes promised not to touch."""
+    def _lock(self, token: str):
+        """One cross-process lock per destination, including sanitized aliases.
 
+        A realm writer may already be held. Never acquire it while holding
+        this leaf lock. Resolve the install and storage path on every call.
+        """
+        destination = os.path.normcase(self.family.document_path(token))
+        digest = hashlib.sha256(os.fsencode(destination)).hexdigest()
+        return _file_lock(lock_dir() / "documents" / f"{digest}.lock")
+
+    def _current(self, token: str) -> bytes | None:
+        """Only absence satisfies create-if-missing. An I/O failure must abort."""
+        try:
+            return self.family.document_path(token).read_bytes()
+        except FileNotFoundError:
+            return None
+
+    def _checked(self, token: str, expected: str | None, provided: bool) -> bytes | None:
+        stored = self._current(token)
+        if not expectation_matches(stored, expected, provided=provided):
+            raise DocumentShaMismatch(stored_sha256(stored) if stored is not None else None)
+        return stored
+
+    def write(
+        self, token: str, raw: bytes, *, expect_sha256: str | None = None, expect_provided: bool = False
+    ) -> dict[str, Any]:
+        """Validate before comparing. A stale no-op is still a conflict."""
+        validate_document(self.family, raw)
+        with self._lock(token):
+            before = self._checked(token, expect_sha256, expect_provided)
+            return self._write_locked(token, raw, before)
+
+    def _write_locked(self, token: str, raw: bytes, before: bytes | None) -> dict[str, Any]:
+        """Install validated bytes while holding the same lock as the decision."""
         from utils import atomic_write_bytes
 
-        validate_document(self.family, raw)
         path = self.family.document_path(token)
-        before = self.read(token)
         if before == raw:
             return {"path": path, "changed": False}
         atomic_write_bytes(path, raw)
         self._changed()
         return {"path": path, "changed": True}
 
-    def clear(self, token: str) -> dict[str, Any]:
-        """Delete one document; ``changed`` says whether one was there (an
-        idempotent clear). **Local only**: removes nothing from a realm and writes
-        no baseline, so a document the realm still publishes comes back on the
-        next pull — ``upstream_absent`` is never a delete."""
-
-        path = self.family.document_path(token)
-        existed = path.is_file()
-        try:
-            path.unlink(missing_ok=True)
-        except OSError:
-            if path.is_file():
-                raise
-            existed = False
-        if existed:
-            self._changed()
-        return {"path": path, "changed": existed}
+    def clear(
+        self, token: str, *, expect_sha256: str | None = None, expect_provided: bool = False
+    ) -> dict[str, Any]:
+        """Local only. A later pull can restore a still-published document."""
+        with self._lock(token):
+            stored = self._checked(token, expect_sha256, expect_provided)
+            path = self.family.document_path(token)
+            if stored is not None:
+                path.unlink()
+                self._changed()
+            return {"path": path, "changed": stored is not None}
 
     def _changed(self) -> None:
         if self.family.on_change is not None:
@@ -492,38 +523,40 @@ def apply_document_pull(
         # is right there and merely would not open.
         if remote_raw is None and any(row["key"] == token for row in refused):
             continue
-        try:
-            local_raw = store.read(token)
-            local_hash = document_hash(family, local_raw) if local_raw is not None else None
-        except family.error:
-            summary.refused.append(family.refusal(token, family.refusal_unreadable_local))
-            continue
-        if remote_raw is None:
-            summary.upstream_absent.append(token)
-            continue
-        remote_hash = document_hash(family, remote_raw)
-        decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(family.baseline_key(token)))
-        if decision.action is PullAction.NOOP:
-            summary.converged.append(token)
-            continue
-        if decision.action is PullAction.KEEP_LOCAL:
-            summary.kept_local.append(token)
-            continue
-        if decision.action is PullAction.CONFLICT:
-            summary.held.append(token)
-            _park_held_document(family, realm_id, token, remote_raw, local_hash, remote_hash)
-            continue
-        if decision.action is PullAction.ARCHIVE_LOCAL:
-            # Unreachable with ``remote_raw`` in hand — the classifier only
-            # answers ARCHIVE_LOCAL for an absent remote, which the arm above
-            # already took. Named rather than folded into the adopt arm so a
-            # future classifier change cannot silently start overwriting a
-            # document on a removal decision.
-            summary.upstream_absent.append(token)
-            continue
-        store.write(token, remote_raw)
-        baseline[family.baseline_key(token)] = remote_hash
-        summary.adopted.append(token)
+        # Keep classification, parking and adoption on the same local snapshot.
+        with store._lock(token):
+            try:
+                local_raw = store._current(token)
+                local_hash = document_hash(family, local_raw) if local_raw is not None else None
+            except (OSError, family.error):
+                summary.refused.append(family.refusal(token, family.refusal_unreadable_local))
+                continue
+            if remote_raw is None:
+                summary.upstream_absent.append(token)
+                continue
+            remote_hash = document_hash(family, remote_raw)
+            decision = classify_three_way_pull(local_hash, remote_hash, baseline.get(family.baseline_key(token)))
+            if decision.action is PullAction.NOOP:
+                summary.converged.append(token)
+                continue
+            if decision.action is PullAction.KEEP_LOCAL:
+                summary.kept_local.append(token)
+                continue
+            if decision.action is PullAction.CONFLICT:
+                summary.held.append(token)
+                _park_held_document(family, realm_id, token, remote_raw, local_hash, remote_hash)
+                continue
+            if decision.action is PullAction.ARCHIVE_LOCAL:
+                # Unreachable with ``remote_raw`` in hand — the classifier only
+                # answers ARCHIVE_LOCAL for an absent remote, which the arm above
+                # already took. Named rather than folded into the adopt arm so a
+                # future classifier change cannot silently start overwriting a
+                # document on a removal decision.
+                summary.upstream_absent.append(token)
+                continue
+            store._write_locked(token, remote_raw, local_raw)
+            baseline[family.baseline_key(token)] = remote_hash
+            summary.adopted.append(token)
     if summary.adopted:
         write_document_baseline(family, realm_id, baseline)
     return summary

@@ -8,6 +8,8 @@ tags: [program/mission-control, program]
 
 # Mission Control (runtime side)
 
+`agent_map_cursor::` 2026-12-18 — [RPC revision 17](../../docs/agent-runtime-harness/03-transport-and-wire.md#agent-map-at-revision-17) supplies item bindings, reviewed holds and document writes serialized with realm pull.
+
 `provider_connections_cursor::` 2026-12-16 — RPC revision 10 supplies connection facts,
 Check again and single-credential removal. See
 [Provider Connections](../../docs/agent-runtime-harness/runtime-provider-methods.md#provider-connections-rpc-revision-10).

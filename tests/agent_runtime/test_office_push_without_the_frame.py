@@ -108,7 +108,8 @@ def test_a_pull_wakes_only_its_office_watchers_and_keep_local_clears_the_hold(tm
     baseline = _subscribe(workspace_id, "conn-b", other)["result"]
     assert {key: baseline[key] for key in read} == read
 
-    result = _call("runtime.office.resolve_conflict", workspace_id, actor_key="dev", take="local")
+    result = _call("runtime.office.resolve_conflict", workspace_id, actor_key="dev", take="local",
+                   review_version=read["conflict_review_versions"]["dev"])
     assert result["take"] == "local"
     assert watched == [_notice(workspace_id), _notice(workspace_id)]
     assert other == [_notice(workspace_id)]
@@ -126,7 +127,8 @@ def test_the_baseline_marks_a_filename_guess_and_a_remote_removal(tmp_path):
     watched = []
     result = _subscribe(workspace_id, "conn-a", watched)["result"]
     assert _conflicts(result) == (["cannot-decode", "dev"], ["cannot-decode"], {"dev": "removed"})
-    assert _call("runtime.office.resolve_conflict", workspace_id, actor_key="dev", take="remote") == {
+    assert _call("runtime.office.resolve_conflict", workspace_id, actor_key="dev", take="remote",
+                   review_version=result["conflict_review_versions"]["dev"]) == {
         "actor_key": "dev", "take": "remote", "state": "archived",
     }
     assert watched and all(frame == _notice(workspace_id) for frame in watched)

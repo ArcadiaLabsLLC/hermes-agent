@@ -141,9 +141,7 @@ def _runtime_level_set(
         LevelDocumentError,
         LevelStore,
         level_document_row,
-        level_expectation_matches,
-        stored_level_sha256,
-        validate_level_document,
+        DocumentShaMismatch,
     )
 
     workspace_id, refusal = _level_workspace_id_or_error(rid, params)
@@ -171,12 +169,10 @@ def _runtime_level_set(
         return bad.frame(rid, workspace_id=workspace_id)
 
     raw = document.encode("utf-8")
-    # Validated BEFORE the expectation is checked: a document this runtime
-    # refuses is a client bug whatever the store holds, and reporting it as a
-    # conflict would send the launcher to re-read a level that was never the
-    # problem.
     try:
-        validate_level_document(raw)
+        outcome = LevelStore().write(
+            workspace_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided
+        )
     except LevelDocumentError as refused:
         return err(
             rid,
@@ -184,10 +180,7 @@ def _runtime_level_set(
             str(refused),
             {"reason": refused.code, "workspace_id": workspace_id},
         )
-
-    store = LevelStore()
-    stored = store.read(workspace_id)
-    if not level_expectation_matches(stored, expect_sha256, provided=expect_provided):
+    except DocumentShaMismatch as mismatch:
         return err(
             rid,
             ERR_CONFLICT,
@@ -195,12 +188,9 @@ def _runtime_level_set(
             {
                 "reason": LEVEL_SHA256_MISMATCH_REASON,
                 "workspace_id": workspace_id,
-                "current_sha256": stored_level_sha256(stored) if stored is not None else None,
+                "current_sha256": mismatch.current_sha256,
             },
         )
-
-    try:
-        outcome = store.write(workspace_id, raw)
     except OSError as failed:
         return err(
             rid,
@@ -248,8 +238,7 @@ def _runtime_level_clear(
 
     from agent_runtime.realms import (
         LevelStore,
-        level_expectation_matches,
-        stored_level_sha256,
+        DocumentShaMismatch,
     )
 
     workspace_id, refusal = _level_workspace_id_or_error(rid, params)
@@ -267,9 +256,11 @@ def _runtime_level_clear(
     except ParamRefused as bad:
         return bad.frame(rid, workspace_id=workspace_id)
 
-    store = LevelStore()
-    stored = store.read(workspace_id)
-    if not level_expectation_matches(stored, expect_sha256, provided=expect_provided):
+    try:
+        outcome = LevelStore().clear(
+            workspace_id, expect_sha256=expect_sha256, expect_provided=expect_provided
+        )
+    except DocumentShaMismatch as mismatch:
         return err(
             rid,
             ERR_CONFLICT,
@@ -277,12 +268,9 @@ def _runtime_level_clear(
             {
                 "reason": LEVEL_SHA256_MISMATCH_REASON,
                 "workspace_id": workspace_id,
-                "current_sha256": stored_level_sha256(stored) if stored is not None else None,
+                "current_sha256": mismatch.current_sha256,
             },
         )
-
-    try:
-        outcome = store.clear(workspace_id)
     except OSError as failed:
         return err(
             rid,

@@ -7080,6 +7080,14 @@
           "required": false,
           "type": null
         },
+        "--review-version": {
+          "action": "store",
+          "canonical": "--review-version",
+          "choices": null,
+          "nargs": 1,
+          "required": true,
+          "type": null
+        },
         "--take": {
           "action": "store",
           "canonical": "--take",

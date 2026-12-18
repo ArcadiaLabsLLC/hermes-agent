@@ -121,7 +121,7 @@ def test_a_held_desk_is_not_published_until_the_member_chooses(team):
     assert [row["actor_key"] for row in again["office_sync"]["held"]] == ["dev"]
     assert [actor.actor_key for actor in OfficeStore().scan_actors(workspace.id).actors] == ["dev"]
 
-    OfficeStore().resolve_conflict(workspace.id, "dev", take="remote")
+    OfficeStore().resolve_conflict(workspace.id, "dev", review_version=OfficeStore().scan_conflicts(workspace.id).review_versions["dev"], take="remote")
     assert OfficeStore().scan_actors(workspace.id).actors == []
     publish_realm_sync(shared.id)
     assert not _remote_files(team, shared, "/actors/")
@@ -164,7 +164,7 @@ def test_taking_the_teams_delete_of_a_held_desk_leaves_nothing_to_publish(team, 
     pulled = pull_realm_sync(shared.id)
     assert pulled["office_sync"]["held"] == [{"workspace_id": workspace.id, "actor_key": "dev", "kind": "edit_vs_remove"}]
 
-    OfficeStore().resolve_conflict(workspace.id, "dev", take="remote")
+    OfficeStore().resolve_conflict(workspace.id, "dev", review_version=OfficeStore().scan_conflicts(workspace.id).review_versions["dev"], take="remote")
     assert [actor.actor_key for actor in OfficeStore().scan_actors(workspace.id).actors] == ["ops"]
     drift = _office_drift(shared.id)
     assert (drift["offices_changed"], drift["actors_changed"], drift["actors_removed"]) == (0, 0, 0)
@@ -192,7 +192,7 @@ def test_taking_the_teams_edit_of_a_held_desk_leaves_nothing_to_publish(team):
     pulled = pull_realm_sync(shared.id)
     assert [row["actor_key"] for row in pulled["office_sync"]["held"]] == ["dev"]
 
-    taken = OfficeStore().resolve_conflict(workspace.id, "dev", take="remote")
+    taken = OfficeStore().resolve_conflict(workspace.id, "dev", review_version=OfficeStore().scan_conflicts(workspace.id).review_versions["dev"], take="remote")
     assert taken.items[0].position[0] == -4.0
     drift = _office_drift(shared.id)
     assert (drift["offices_changed"], drift["actors_changed"], drift["actors_removed"]) == (0, 0, 0)
@@ -213,7 +213,7 @@ def test_keeping_my_copy_of_a_held_desk_still_reads_as_mine_to_publish(team):
 
     team.be("bob")
     pull_realm_sync(shared.id)
-    OfficeStore().resolve_conflict(workspace.id, "dev", take="local")
+    OfficeStore().resolve_conflict(workspace.id, "dev", review_version=OfficeStore().scan_conflicts(workspace.id).review_versions["dev"], take="local")
     assert _office_drift(shared.id)["actors_changed"] == 1
 
 

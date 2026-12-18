@@ -25,8 +25,8 @@ examples until you intend that action. For help, append `--help` at any depth.
 
 Profile and runtime store are different: a profile chooses configuration and
 authentication; the runtime root chooses the world being inspected or changed.
-Check `snapshot.parity.resolution.store_root` and `snapshot.parity.profile` when
-CLI and Launcher disagree. Use an explicit workspace on writes. A successful
+Check the serve receipt for the runtime root and profile when CLI and Launcher
+disagree. Use an explicit workspace on writes. A successful
 write is followed by a read of the exact target; stored state alone is not proof
 that a running Launcher has rendered it. See [data ownership](02-runtime-data-and-shapes.md)
 and [transport](03-transport-and-wire.md).
@@ -35,25 +35,27 @@ and [transport](03-transport-and-wire.md).
 
 ```bash
 hermes harness workspace list --json
-hermes harness snapshot --json
+hermes harness level show --workspace WORKSPACE_ID --json
 hermes harness office show --workspace WORKSPACE_ID --full --json
 ```
 
 - `workspace list`: discover workspace IDs and realm membership.
-- `snapshot`: `active_workspace_id` / `active_realm_id` identify runtime selection;
-  they are not a direct read of a particular window's current UI selection.
-  `default_realm_id` is the account's default realm (`harness realm default <id>` sets it; `realm_default`
-  until then): `workspace create` with no `--realm` lands there.
-- `snapshot --only agents,boards --json`: print only those top-level keys instead of
-  the whole frame (~900 KB). An unknown key is refused (exit 2) with the frame's key
-  list; without `--only` the full frame is unchanged.
+- `level show` reads the selected workspace’s stored scene.
 - `office show --full`: placed actors, unlike `agent list` (definitions) or
   `persona list` (instances). Read `actor_defs[].persona_instance_id` and
   `actor_defs[].item_defs[]`; agent items have `kind: agent`, `display_name`, and
   `position: [x, y]`. Other items may be scenery, not agents. Without `--full`,
   `actors` is a count. An unauthored office can omit `actor_defs` entirely.
 - Do not report a complete inventory when `actors_truncated` or
-  `actors_unreadable` is nonzero. `conflict_actor_keys` identifies conflicted actors.
+  `actors_unreadable` is nonzero. Review the hold for the exact actor and use its
+  `conflict_review_versions` entry. A missing version means the hold cannot be resolved.
+
+Preview keeping the local copy with the reviewed key and version. Remove
+`--dry-run` to commit that choice. If the version has changed, review again.
+
+```bash
+hermes harness office resolve-conflict --workspace WORKSPACE_ID --actor ACTOR_KEY --review-version REVIEW_VERSION --take local --dry-run --json
+```
 
 **Launcher counterpart:** Mission Office scene. [Office contracts](06-office-and-board.md)
 own actor/item shapes and the `runtime.office.*` RPC family.

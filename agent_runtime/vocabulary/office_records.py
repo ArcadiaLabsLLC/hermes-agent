@@ -55,6 +55,8 @@ class OfficeActor:
     updated_at: datetime | None = None
     updated_by: str = "operator"
     schema_version: int = 1
+    # Only the author can say whether a desk belongs to a persona.
+    actor_kind: str | None = None
 
 
 @dataclass(slots=True)

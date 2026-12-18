@@ -66,7 +66,6 @@ from agent_runtime.realms.sync.realm_sync.document_family import (
     DocumentStore,
     apply_document_pull,
     document_hash,
-    expectation_matches,
     read_document_baseline,
     read_remote_documents,
     stored_sha256,
@@ -90,13 +89,13 @@ __all__ = [
     "REFUSAL_UNREADABLE_LOCAL",
     "REFUSAL_UNREADABLE_REMOTE",
     "MapDocumentError",
+    "MapNameTaken",
     "MapPullSummary",
     "MapStore",
     "apply_map_pull",
     "map_baseline_key",
     "map_document_hash",
     "map_document_row",
-    "map_expectation_matches",
     "map_name_holder",
     "published_relative_path",
     "read_map_baseline",
@@ -160,6 +159,14 @@ class MapDocumentError(DocumentError):
     messages = _REFUSAL_MESSAGES
 
 
+class MapNameTaken(MapDocumentError):
+    """An authored map cannot take another catalogue entry's caption."""
+
+    def __init__(self, held_by: str):
+        super().__init__(REFUSAL_NAME_TAKEN, f"another map already holds this name: {held_by}")
+        self.held_by = held_by
+
+
 class MapPullSummary(DocumentPullSummary):
     """The map pull's accounting, carried on a pull ack as ``result["map_sync"]``
     — :class:`DocumentPullSummary`'s arms. ``upstream_absent`` is never a delete,
@@ -220,13 +227,6 @@ def stored_map_sha256(raw: bytes) -> str:
     """Hash of the STORED BYTES — the compare-and-set token, not the merge key."""
 
     return stored_sha256(raw)
-
-
-def map_expectation_matches(stored: bytes | None, expect_sha256: str | None, *, provided: bool) -> bool:
-    """Compare-and-set check (``document_family.expectation_matches``); the
-    ``None`` arm catches two machines minting the same map id at once."""
-
-    return expectation_matches(stored, expect_sha256, provided=provided)
 
 
 def map_document_row(map_id: str, raw: bytes | None, *, full: bool = False) -> dict[str, Any]:
@@ -295,7 +295,7 @@ def map_name_holder(map_id: str, raw: bytes) -> str | None:
     stripped, case-folded name, because two captions that differ only in case or
     padding are the same caption to the operator reading them.
 
-    Assumes ``raw`` has been validated; an unparseable stored map is skipped
+    Validates ``raw``. An unparseable stored map is skipped
     rather than allowed to refuse somebody else's write.
     """
 
@@ -344,6 +344,15 @@ class MapStore(DocumentStore):
     here — a catalogue entry deleted on one machine is the reported defect."""
 
     family = MAP_FAMILY
+
+    def save(
+        self, map_id: str, raw: bytes, *, expect_sha256: str | None = None, expect_provided: bool = False
+    ) -> dict[str, Any]:
+        """Authoring validates the name. A pull preserves a peer's entry even on a name collision."""
+        holder = map_name_holder(map_id, raw)
+        if holder is not None:
+            raise MapNameTaken(holder)
+        return self.write(map_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided)
 
     def list_map_tokens(self) -> list[str]:
         """Every map token this store holds, sorted."""

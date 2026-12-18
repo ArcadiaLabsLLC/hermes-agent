@@ -12,7 +12,7 @@ from __future__ import annotations
 import hashlib
 
 from agent_runtime.vocabulary import OfficeActor, OfficeItem, OfficeSurface
-from agent_runtime.vocabulary import SYNC_HASH_EXCLUDE, sync_content_hash
+from agent_runtime.vocabulary import SYNC_HASH_EXCLUDE, sync_content_hash, to_jsonable
 
 __layer__ = "models"
 
@@ -168,6 +168,11 @@ def office_content_hash(entity: OfficeSurface | OfficeActor) -> str:
     change detection so that timestamp-only diffs are never conflicts and the
     deterministic default surface converges."""
 
+    if isinstance(entity, OfficeActor) and entity.actor_kind is None:
+        # An absent fact must not turn an untouched actor into a local edit.
+        payload = to_jsonable(entity)
+        del payload["actor_kind"]
+        return sync_content_hash(payload)
     return sync_content_hash(entity)
 
 
@@ -196,13 +201,13 @@ def office_item_wire_row(actor: OfficeActor, item: OfficeItem) -> dict:
     create's ack carries inside ``result.actor`` (plan D11). Lives here, in the
     pure module, because ``agent_create`` cannot import ``serve_rpc`` — that
     import is inverted by design, and the comment above ``ERR_INVALID_PARAMS``
-    in ``agent_create`` says so. A second copy of these ten keys is the
+    in ``agent_create`` says so. A second copy of these keys is the
     silent-disagreement shape this repo has already paid for once, in the
     ``get``-vs-``subscribe`` split that ``_office_projection`` was extracted to
     end; one function is the answer, not one function plus a test that they
     match.
 
-    ``persona_instance_id`` and ``revision`` are the ACTOR's, repeated onto each
+    The key, kind, ``persona_instance_id`` and ``revision`` are the ACTOR's, repeated onto each
     of its items because the wire shape is flat: an actor file is the binding
     unit, and ``revision`` is the token ``runtime.office.upsert``'s
     ``expect_revision`` is checked against — never the SURFACE's, which does not
@@ -210,6 +215,8 @@ def office_item_wire_row(actor: OfficeActor, item: OfficeItem) -> dict:
     """
 
     return {
+        "actor_key": actor.actor_key,
+        "actor_kind": actor.actor_kind,
         "item_id": item.item_id,
         "kind": item.kind,
         "persona_id": item.persona_id,

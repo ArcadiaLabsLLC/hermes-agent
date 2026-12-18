@@ -285,6 +285,7 @@ def add_office(subs) -> None:
     office_resolve = office_subs.add_parser("resolve-conflict", help="Resolve a realm-sync conflict on an actor placement")
     office_resolve.add_argument("--workspace", "--workspace-id", default=None)
     office_resolve.add_argument("--actor", required=True, help="Actor key")
+    office_resolve.add_argument("--review-version", required=True, help="Version from office show --full")
     office_resolve.add_argument("--take", required=True, choices=["local", "remote"])
     _add_stage42_global_args(
         office_resolve, controls=frozenset({"dry_run"})

@@ -7,6 +7,8 @@ Autouse conftest fixtures isolate the runtime root.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from agent_runtime.vocabulary import sync_merge
@@ -342,10 +344,10 @@ def test_conflict_sidecar_blocks_upsert_until_resolved():
     store.upsert_actor(ws, _actor_payload("dev"))
     sidecar = office_conflict_path(ws, "dev")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
-    sidecar.write_text('{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}', encoding="utf-8")
+    sidecar.write_text(json.dumps({"workspace_id": ws, "actor_key": "dev", "remote_actor": None}), encoding="utf-8")
     with pytest.raises(SyncConflict):
         store.upsert_actor(ws, _actor_payload("dev"))
-    resolved = store.resolve_conflict(ws, "dev", take="local")
+    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="local")
     assert resolved is not None and resolved.actor_key == "dev"
     assert "office.actor.conflict_resolved" in _event_types()
     # Resolution archives the sidecar; writes flow again.
@@ -829,12 +831,12 @@ def test_resolve_conflict_dry_run_leaves_sidecar_and_is_eventless():
     store.upsert_actor(ws, _actor_payload("dev"))
     sidecar = office_conflict_path(ws, "dev")
     sidecar.parent.mkdir(parents=True, exist_ok=True)
-    sidecar.write_text('{"actor_key": "dev", "kind": "both_changed", "remote_actor": null}', encoding="utf-8")
+    sidecar.write_text(json.dumps({"workspace_id": ws, "actor_key": "dev", "remote_actor": None}), encoding="utf-8")
     actor_path = office_actor_path(ws, "dev")
     before_actor_bytes = actor_path.read_bytes()
     before_events = _office_event_count()
 
-    would_be = store.resolve_conflict(ws, "dev", take="local", dry_run=True)
+    would_be = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="local", dry_run=True)
     assert would_be is not None and would_be.actor_key == "dev"
     assert sidecar.exists(), "dry-run archived the conflict sidecar for real"
     assert actor_path.read_bytes() == before_actor_bytes
@@ -843,7 +845,7 @@ def test_resolve_conflict_dry_run_leaves_sidecar_and_is_eventless():
     with pytest.raises(SyncConflict):
         store.upsert_actor(ws, _actor_payload("dev"))
 
-    resolved = store.resolve_conflict(ws, "dev", take="local")
+    resolved = store.resolve_conflict(ws, "dev", review_version=store.scan_conflicts(ws).review_versions["dev"], take="local")
     assert resolved is not None
     assert not sidecar.exists()
     assert _office_event_count() == before_events + 1
@@ -1394,7 +1396,7 @@ def test_a_resolved_sidecar_is_not_a_conflict_and_is_never_read():
     (office_conflicts_dir(ws) / "dev.resolved.json").write_text(
         "{not json", encoding="utf-8"
     )
-    assert store.scan_conflicts(ws) == ([], [], {})
+    assert store.scan_conflicts(ws) == ([], [], {}, {})
 
 
 def test_the_prunes_ack_is_derived_from_its_outcomes_and_cannot_disagree():

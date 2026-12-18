@@ -28,6 +28,7 @@ __all__ = [
     "ActorKindMismatch",
     "ActorScan",
     "ConflictScan",
+    "ConflictReviewChanged",
     "OfficeActorOutcome",
     "OfficePositionPolicy",
     "UnreadableActorFiles",
@@ -380,6 +381,14 @@ class ConflictTeamSide(StrEnum):
         return cls.CHANGED if isinstance(payload.get("remote_actor"), dict) else cls.REMOVED
 
 
+class ConflictReviewChanged(ValueError):
+    """The submitted review no longer describes an actionable hold."""
+
+    def __init__(self, current_review_version: str | None):
+        super().__init__("Office conflict changed. Review it again.")
+        self.current_review_version = current_review_version
+
+
 class ConflictScan(NamedTuple):
     """The conflict sidecars a workspace HAS, beside what they cost to read.
 
@@ -396,7 +405,8 @@ class ConflictScan(NamedTuple):
     outcomes: list[OfficeActorOutcome]
     #: What the team did to each held desk, for the keys READ out of a payload only: a sidecar that would not
     #: decode answers no kind (its key is a filename guess, and so would be the kind).
-    kinds: dict[str, ConflictTeamSide] = {}
+    kinds: dict[str, ConflictTeamSide]
+    review_versions: dict[str, str]
 
     @property
     def unreadable(self) -> int:

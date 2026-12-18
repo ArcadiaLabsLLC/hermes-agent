@@ -163,16 +163,7 @@ def _runtime_map_set(rid: Any, params: dict, context: RpcContext | None = None) 
     catalogue into a git repo, where the cost is permanent.
     """
 
-    from agent_runtime.realms import (
-        MapDocumentError,
-        MapStore,
-        map_document_row,
-        map_expectation_matches,
-        map_name_holder,
-        stored_map_sha256,
-        validate_map_document,
-    )
-    from agent_runtime.realms import REFUSAL_NAME_TAKEN
+    from agent_runtime.realms import DocumentShaMismatch, MapDocumentError, MapNameTaken, MapStore, map_document_row
 
     map_id, refusal = _map_id_or_error(rid, params)
     if refusal is not None:
@@ -199,38 +190,16 @@ def _runtime_map_set(rid: Any, params: dict, context: RpcContext | None = None) 
         return bad.frame(rid, map_id=map_id)
 
     raw = document.encode("utf-8")
-    # Validated BEFORE the expectation is checked, for the level lane's reason: a
-    # document this runtime refuses is a client bug whatever the store holds, and
-    # reporting it as a conflict would send the launcher to re-read a map that
-    # was never the problem.
     try:
-        validate_map_document(raw)
+        outcome = MapStore().save(
+            map_id, raw, expect_sha256=expect_sha256, expect_provided=expect_provided
+        )
+    except MapNameTaken as taken:
+        return err(rid, ERR_INVALID_PARAMS, str(taken),
+                   {"reason": taken.code, "map_id": map_id, "held_by": taken.held_by})
     except MapDocumentError as refused_doc:
-        return err(
-            rid,
-            ERR_INVALID_PARAMS,
-            str(refused_doc),
-            {"reason": refused_doc.code, "map_id": map_id},
-        )
-
-    # Uniqueness, asked HERE and nowhere near the pull applier. This is an
-    # AUTHORING door — the launcher's picker is naming a map — and two entries
-    # called "island" make the catalogue useless for the one job it has. The
-    # pull deliberately does not ask: refusing an arriving map over a label
-    # would delete a peer's catalogue entry, which is the defect this family
-    # exists to close. ``map_name_holder`` carries that argument in full.
-    holder = map_name_holder(map_id, raw)
-    if holder is not None:
-        return err(
-            rid,
-            ERR_INVALID_PARAMS,
-            f"another map already holds this name: {holder}",
-            {"reason": REFUSAL_NAME_TAKEN, "map_id": map_id, "held_by": holder},
-        )
-
-    store = MapStore()
-    stored = store.read(map_id)
-    if not map_expectation_matches(stored, expect_sha256, provided=expect_provided):
+        return err(rid, ERR_INVALID_PARAMS, str(refused_doc), {"reason": refused_doc.code, "map_id": map_id})
+    except DocumentShaMismatch as mismatch:
         return err(
             rid,
             ERR_CONFLICT,
@@ -238,12 +207,9 @@ def _runtime_map_set(rid: Any, params: dict, context: RpcContext | None = None) 
             {
                 "reason": MAP_SHA256_MISMATCH_REASON,
                 "map_id": map_id,
-                "current_sha256": stored_map_sha256(stored) if stored is not None else None,
+                "current_sha256": mismatch.current_sha256,
             },
         )
-
-    try:
-        outcome = store.write(map_id, raw)
     except OSError as failed:
         return err(
             rid,
@@ -289,7 +255,7 @@ def _runtime_map_clear(rid: Any, params: dict, context: RpcContext | None = None
     reported defect.
     """
 
-    from agent_runtime.realms import MapStore, map_expectation_matches, stored_map_sha256
+    from agent_runtime.realms import DocumentShaMismatch, MapStore
 
     map_id, refusal = _map_id_or_error(rid, params)
     if refusal is not None:
@@ -306,9 +272,11 @@ def _runtime_map_clear(rid: Any, params: dict, context: RpcContext | None = None
     except ParamRefused as bad:
         return bad.frame(rid, map_id=map_id)
 
-    store = MapStore()
-    stored = store.read(map_id)
-    if not map_expectation_matches(stored, expect_sha256, provided=expect_provided):
+    try:
+        outcome = MapStore().clear(
+            map_id, expect_sha256=expect_sha256, expect_provided=expect_provided
+        )
+    except DocumentShaMismatch as mismatch:
         return err(
             rid,
             ERR_CONFLICT,
@@ -316,12 +284,9 @@ def _runtime_map_clear(rid: Any, params: dict, context: RpcContext | None = None
             {
                 "reason": MAP_SHA256_MISMATCH_REASON,
                 "map_id": map_id,
-                "current_sha256": stored_map_sha256(stored) if stored is not None else None,
+                "current_sha256": mismatch.current_sha256,
             },
         )
-
-    try:
-        outcome = store.clear(map_id)
     except OSError as failed:
         return err(
             rid,
