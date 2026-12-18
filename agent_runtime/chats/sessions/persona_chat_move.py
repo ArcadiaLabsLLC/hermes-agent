@@ -73,7 +73,7 @@ class ChatMoved:
     moved_from: str | None
 
 
-def _write_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -> dict[str, Any]:
+def _write_move_owner(session_db: Any, session_id: str, owner: dict[str, Any]) -> dict[str, Any]:
     """Set the move's own keys (*owner*: the holder and the move list; ``None`` removes a key) on the root's
     CURRENT ``model_config`` under the root's config lock, and answer what they were before, for a rollback.
     Taken inside the move's chat-root lease (lease -> config): every other key (the standing rule, the model
@@ -185,7 +185,7 @@ def move_chat(
         before = None
         try:
             # The lease keeps every other move of this chat out, so the move list read above is current.
-            before = _write_owner(session_db, session, {"persona_instance_id": target.id, _MOVES_CONFIG_KEY: moves})
+            before = _write_move_owner(session_db, session, {"persona_instance_id": target.id, _MOVES_CONFIG_KEY: moves})
             bound = store.open_chat(
                 persona_id=target.persona_id, persona_instance_id=target.id,
                 session_id=session, correlation_id=correlation_id,
@@ -193,7 +193,7 @@ def move_chat(
         except BaseException:
             try:
                 if before is not None:
-                    _write_owner(session_db, session, before)
+                    _write_move_owner(session_db, session, before)
             finally:
                 restore_chat_move(session, previous_entry)
             raise
