@@ -292,7 +292,7 @@ _RECORDS = tuple(f"agent_runtime.vocabulary.{m}" for m in (
     "board_records", "event_model", "office_records", "persona_records", "place_records", "run_records"))
 
 TOMBSTONES: tuple[Tombstone, ...] = (
-    *rows("g14", "HEAD", Form.CODE,
+    *rows("s-g14", "6feb9fd8a6b", Form.CODE,
           "DocumentStore compares and writes under its own lock. No detached family checks.",
           "level_expectation_matches", "map_expectation_matches", "prefab_expectation_matches",
           scope=_AR),

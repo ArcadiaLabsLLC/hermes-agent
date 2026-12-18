@@ -5123,8 +5123,8 @@
       "path": "agent_runtime/office/prefabs.py",
       "symbol": "PrefabStore.save",
       "operator": "drop-guard",
-      "find": "        self._require_expected(prefab_id, expect_sha256, expect_provided=expect_provided)\n        return self.write(prefab_id, raw)\n",
-      "replace": "        return self.write(prefab_id, raw)\n",
+      "find": "prefab_token(self.profile, prefab_id), raw, expect_sha256=expect_sha256, expect_provided=expect_provided",
+      "replace": "prefab_token(self.profile, prefab_id), raw",
       "test": [
         "{python}",
         "-m",
@@ -5133,6 +5133,125 @@
         "-p",
         "no:cacheprovider",
         "tests/agent_runtime/test_board_and_office_doors.py::test_a_prefab_write_based_on_a_stale_sha_is_refused_and_names_the_current_one"
+      ]
+    },
+    {
+      "id": "g14-persona-as-key",
+      "path": "agent_runtime/office/defaults.py",
+      "symbol": "office_item_wire_row",
+      "operator": "persona-as-key",
+      "find": "\"actor_key\": actor.actor_key,",
+      "replace": "\"actor_key\": item.persona_id,",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_g14_office_review.py::test_cold_read_uses_the_actor_not_the_persona_or_desk_shape"
+      ]
+    },
+    {
+      "id": "g14-discard-kind",
+      "path": "agent_runtime/office/actor_writes.py",
+      "symbol": "_next_actor",
+      "operator": "discard-kind",
+      "find": "actor_kind=request.actor_kind.value,",
+      "replace": "actor_kind=\"persona\",",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_g14_office_review.py::test_cold_read_uses_the_actor_not_the_persona_or_desk_shape"
+      ]
+    },
+    {
+      "id": "g14-skip-review",
+      "path": "agent_runtime/office/conflicts.py",
+      "symbol": "resolve_conflict",
+      "operator": "skip-review",
+      "find": "current is None or review_version != current",
+      "replace": "current is None",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_g14_office_review.py::test_replaced_review_refuses_then_resolves_once"
+      ]
+    },
+    {
+      "id": "g14-reuse-hold",
+      "path": "agent_runtime/office/conflicts.py",
+      "symbol": "park_hold",
+      "operator": "reuse-hold",
+      "find": ", \"hold_id\": uuid4().hex",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_g14_office_review.py::test_reparking_an_identical_tombstone_rejects_the_consumed_version"
+      ]
+    },
+    {
+      "id": "g14-compare-before-write-lock",
+      "path": "agent_runtime/realms/sync/realm_sync/document_family.py",
+      "symbol": "DocumentStore.write",
+      "operator": "compare-before-write-lock",
+      "find": "        with self._lock(token):\n            before = self._checked(token, expect_sha256, expect_provided)",
+      "replace": "        before = self._checked(token, expect_sha256, expect_provided)\n        with self._lock(token):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_office_document_cas.py::test_one_winner_for_a_shared_base"
+      ]
+    },
+    {
+      "id": "g14-compare-before-clear-lock",
+      "path": "agent_runtime/realms/sync/realm_sync/document_family.py",
+      "symbol": "DocumentStore.clear",
+      "operator": "compare-before-clear-lock",
+      "find": "        with self._lock(token):\n            stored = self._checked(token, expect_sha256, expect_provided)",
+      "replace": "        stored = self._checked(token, expect_sha256, expect_provided)\n        with self._lock(token):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_office_document_cas.py::test_one_winner_for_a_shared_base"
+      ]
+    },
+    {
+      "id": "g14-unguarded-pull",
+      "path": "agent_runtime/realms/sync/realm_sync/document_family.py",
+      "symbol": "apply_document_pull",
+      "operator": "unguarded-pull",
+      "find": "with store._lock(token):",
+      "replace": "if True:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "-p",
+        "no:cacheprovider",
+        "tests/agent_runtime/test_office_document_cas.py::test_save_racing_pull_never_loses_an_accepted_save"
       ]
     },
     {
