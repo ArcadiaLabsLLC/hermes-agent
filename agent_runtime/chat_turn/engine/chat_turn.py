@@ -882,10 +882,17 @@ def _ready_on_first_message(params: dict) -> None:
     names no roster persona) leaves the readiness where it was.
     MUTATION: drop the call and test_readiness_demand's "an agent's first
     message readies it" reddens.
+
+    A send into Home's ready chat takes it off Home here, before the ack, so the
+    next ``runtime.home.next_chat.ensure`` mints a fresh chat and the sent chat is
+    already listed (RT-PKG-HANDING-OUT-HOMES-READY-CHAT-RESERVES-IT). MUTATION:
+    drop ``promote_on_send`` and test_home_ready_chat_taken_at_accept reddens.
     """
 
     from agent_runtime.chat_turn.warmup.persona_prewarm import request_persona_prewarm
+    from agent_runtime.chats import promote_on_send
 
+    promote_on_send(params.get("session_id"))
     try:
         request_persona_prewarm({"persona_id": params.get("persona_id")})
     except Exception:

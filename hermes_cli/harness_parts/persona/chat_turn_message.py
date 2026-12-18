@@ -98,8 +98,8 @@ def _cmd_mission_chat_message(args) -> int:
     turn_phases = TurnPhaseMarks()
     # h-prereq-window: the send_prep_receipt's join key, the one chat_turn_accept_to_anchor carries.
     turn_phases.receipt_turn = getattr(args, "client_message_id", None)
-    # Home's ready chat becomes a visible chat with its first message (RT-HOME-KEEPS-ONE-HIDDEN-CHAT-READY-...).
-    from agent_runtime.chats import current_chat_principal, promote_on_send, require_peer_chat
+    # Home's ready chat is taken at the send's accept, before the ack (chat_turn._ready_on_first_message).
+    from agent_runtime.chats import current_chat_principal, require_peer_chat
 
     principal = current_chat_principal()
     peer = principal.peer_install_id if principal else None
@@ -112,8 +112,6 @@ def _cmd_mission_chat_message(args) -> int:
         args.new_session = not args.session_id
         if args.session_id:
             require_peer_chat(args.session_id, peer)
-    else:
-        promote_on_send(getattr(args, "session_id", None))
     # Baseline for Stage 4's ``registry_probe_rounds``. The registry's counter
     # is cumulative and thread-local (serve reuses pooled threads across turns),
     # so the turn's number is a DELTA and the near end of it has to be sampled

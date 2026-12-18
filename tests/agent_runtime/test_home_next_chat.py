@@ -5,7 +5,7 @@ Owner 2026-11-23: a Home first message started a NEW chat and waited for that ch
 (``runtime.home.next_chat.ensure``); hermes mints it hidden, prewarms it, and the send promotes it.
 
 Read through the real path: the RPC dispatcher, the open-chat seam, the session store and the
-send's own ``promote_on_send`` hook; the prewarm request is recorded, not run.
+send's accept step (``promote_on_send`` before the ack); the prewarm request is recorded, not run.
 
 Killing mutations (recorded in the CHANGE commit): ``_chat_db`` opening the process store
 (``open_chat_session_db(access=...)`` without the conversation scope) -> the per-profile test
@@ -186,3 +186,23 @@ def test_the_boot_pass_reads_the_ready_chat_of_the_agent_it_names(placed_agent, 
     assert home_next_chat.ready_session_ids_for("some_other_agent") == []
     home_next_chat.promote_on_send(ready)
     assert home_next_chat.ready_session_ids_for(PERSONA) == []
+
+
+def test_home_ready_chat_taken_at_accept(placed_agent, prewarms, monkeypatch):
+    """A send into Home's ready chat takes it off Home before the ack: the chat is listed, and the
+    next ensure mints a fresh one (RT-PKG-HANDING-OUT-HOMES-READY-CHAT-RESERVES-IT)."""
+
+    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn
+
+    monkeypatch.setenv("HERMES_ALLOW_AMBIENT_CHAT_READS", "1")  # the test home publishes no head pointer
+
+    ready = _ensure(PERSONA, placed_agent["persona_instance_id"])["session_id"]
+    outcome = perform_chat_turn(
+        {"turn_request_id": "home-first", "persona_id": PERSONA, "message": "hi", "session_id": ready,
+         "persona_instance_id": placed_agent["persona_instance_id"], "client_scope": SCOPE},
+        verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
+
+    assert outcome.refusal is None, outcome.refusal
+    assert ready in _listed_ids(), "the sent chat is not listed at the ack"
+    assert _ensure(PERSONA, placed_agent["persona_instance_id"])["session_id"] != ready, \
+        "the next ask got the chat a send already took"
