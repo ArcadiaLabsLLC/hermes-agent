@@ -14,8 +14,8 @@ from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_RE
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, ModelRoute
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
-from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_journal_metadata
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, _LEGACY_TO_JOURNAL_STATE, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY, _safe_elements, _safe_journal_metadata
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, _LEGACY_TO_JOURNAL_STATE, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _migrate_legacy_if_present, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
 
 __layer__ = "stores"
@@ -357,6 +357,19 @@ def mark_stale_inflight_turns_interrupted(
     )
 
 
+def _stamp_endings(session: dict[str, Any], before: dict[str, str | None]) -> None:
+    """``ended_at``: the write that moves a record into a terminal state stamps it with that write's own
+    clock (its ``updated_at``), whichever of the five writes it was. A repeated terminal write never moves
+    it; a settled turn reopened by a proven reply (``budget_exhausted`` -> ``native_committed``) is stamped
+    again when it settles again."""
+
+    for key, record in session.items():
+        # MUTATION: drop the ``before`` check and test_turn_record_counts_and_span's stamp moves on a re-settle.
+        if (isinstance(record, dict) and _record_state(record) in TERMINAL_TURN_STATES
+                and before.get(key) not in TERMINAL_TURN_STATES):
+            record[TURN_ENDED_AT_KEY] = record.get("updated_at") or now_iso_micro()
+
+
 def _mutate_session(
     session_key: str,
     mutator: Callable[[dict[str, Any]], tuple[bool, _T]],
@@ -389,8 +402,10 @@ def _mutate_session(
             return timeout_result
         created = not path.exists()
         session = _read_session_map(path)
+        before = {key: _record_state(record) for key, record in session.items()}
         changed, result = mutator(session)
         if changed:
+            _stamp_endings(session, before)
             _apply_session_turn_cap(session, protected_message=protected_message)
             _write_session_file(path, session)
     # Bound the session-file count only when a new session file appeared — the

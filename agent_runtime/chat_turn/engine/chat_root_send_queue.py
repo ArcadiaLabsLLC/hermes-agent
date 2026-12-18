@@ -38,6 +38,8 @@ _SCHEMA_VERSION = 1
 STATE_QUEUED = "queued"
 STATE_RUNNING = "running"
 _VALID_STATES = frozenset({STATE_QUEUED, STATE_RUNNING})
+#: How much of a waiting send's text :func:`queued_send_listing` shows, the ``…`` included.
+QUEUED_PREVIEW_CHARS = 120
 
 #: Set on the argument namespace of a send the runner executes FROM the queue, so
 #: the turn's pre-lease gate lets the head through instead of answering "queued".
@@ -145,6 +147,30 @@ def entries(root_session_id: str) -> list[QueuedSend]:
     return _entries(str(root_session_id or "").strip())
 
 
+def queued_send_listing(root_session_id: str) -> list[dict[str, Any]]:
+    """What a reopened chat shows of its waiting sends: one row per entry, in the order they run.
+
+    Each row: ``position`` (1-based), ``client_message_id``, ``state`` (``queued`` | ``running``),
+    ``queued_at``, ``preview`` (the message text, whitespace collapsed, cut to
+    :data:`QUEUED_PREVIEW_CHARS` with ``…``; ``""`` when the send carries none, a dispatch delivery)
+    and ``attachments`` (how many files and images ride it). An empty queue is ``[]``.
+    """
+
+    return [
+        {
+            "position": index,
+            "client_message_id": entry.client_message_id,
+            "state": entry.state,
+            "queued_at": entry.queued_at,
+            "preview": _preview(entry.args.get("message")),
+            "attachments": sum(
+                len(value) for value in (entry.args.get("files"), entry.args.get("images")) if isinstance(value, list)
+            ),
+        }
+        for index, entry in enumerate(_entries(str(root_session_id or "").strip()), start=1)
+    ]
+
+
 def head(root_session_id: str) -> QueuedSend | None:
     """The entry that runs next on this root (the lowest ``seq``)."""
 
@@ -217,6 +243,11 @@ def remove(root_session_id: str, client_message_id: str) -> bool:
         except OSError:
             pass  # other entries remain
         return True
+
+
+def _preview(message: Any) -> str:
+    text = " ".join(message.split()) if isinstance(message, str) else ""
+    return text if len(text) <= QUEUED_PREVIEW_CHARS else text[: QUEUED_PREVIEW_CHARS - 1] + "\u2026"
 
 
 def _queued_send_key(root_session_id: str, client_message_id: str) -> tuple[str, str]:

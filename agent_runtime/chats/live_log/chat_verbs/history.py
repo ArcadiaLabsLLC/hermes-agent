@@ -16,6 +16,7 @@ __all__ = [
     "clamp_history_limit",
     "persona_chat_history_page",
     "persona_chat_history_search",
+    "persona_chat_send_queue",
     "persona_chat_tool_io",
 ]
 
@@ -61,6 +62,25 @@ def persona_chat_history_search(session_id: str, query: str, *, limit: Any = Non
                                     client_scope=client_scope),
         chat_scope=True,
     )
+
+
+def persona_chat_send_queue(session_id: str, *, client_scope: str | None = None) -> dict:
+    """``runtime.persona.chat.queue`` — the sends still waiting on this chat, in the order they run.
+
+    ``session_id`` is the chat root the sends were queued on, taken as given, as the page read above
+    takes it. The owner rule is the history page's (:func:`chat_owner_refusal`): a scoped caller
+    reads its account's chat or an untagged one and is refused another account's
+    (``conversation_owner_changed``). The row: ``ok``, ``session_id``, ``root_chat_session_id`` and
+    ``entries`` (``chat_turn.queued_send_listing``; ``[]`` when nothing waits).
+    """
+    from agent_runtime.chat_turn import queued_send_listing
+    from agent_runtime.chats.sessions.persona_chat_history.messages import chat_owner_refusal
+
+    # MUTATION: drop this refusal and test_queue_listing_refuses_another_accounts_chat answers a listing.
+    if (refusal := chat_owner_refusal(session_id, client_scope)) is not None:
+        return refusal
+    return {"ok": True, "session_id": session_id, "root_chat_session_id": session_id,
+            "entries": queued_send_listing(session_id)}
 
 
 def persona_chat_tool_io(session_id: str, tool_call_id: str, *, offset: Any = 0) -> dict:

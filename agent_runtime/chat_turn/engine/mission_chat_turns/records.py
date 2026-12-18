@@ -25,7 +25,7 @@ from agent_runtime.vocabulary import (
 
 from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
-    TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
+    TERMINAL_TURN_STATES, TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
 )
 from agent_runtime.vocabulary import has_secret_value, mask_local_paths
 from agent_runtime.running_work import bounded_operator_text
@@ -66,15 +66,23 @@ def _safe_record(
     if not turn_id:
         return None
     started_at = safe_assignment_text(record.get("started_at"), limit=80)
+    state = _record_state(record) or TURN_STATE_COMPLETED
+    elements = _safe_elements(record.get("elements"))
     safe = {
         "client_message_id": client_message_id,
         "turn_id": turn_id,
-        "state": _record_state(record) or TURN_STATE_COMPLETED,
+        "state": state,
         "updated_at": safe_assignment_text(record.get("updated_at"), limit=80),
         # C8 turn-start anchor (write-ahead stamp). Absent on pre-C8 records —
         # consumers fall back to `updated_at`, never fabricate a start.
         **({"started_at": started_at} if started_at else {}),
-        "elements": _safe_elements(record.get("elements")),
+        # The settle stamp the journal wrote when the record turned terminal (``journal._stamp_endings``); null
+        # while the turn runs. MUTATION: drop the state check and test_turn_record_counts_and_span's reopened
+        # record answers a stamp.
+        TURN_ENDED_AT_KEY: (safe_assignment_text(record.get(TURN_ENDED_AT_KEY), limit=80) or None)
+        if state in TERMINAL_TURN_STATES else None,
+        "elements": elements,
+        TURN_COUNTS_KEY: _counted(elements),
     }
     safe.update(_safe_journal_metadata(record))
     # The execution audience is private journal evidence. General projections never get it.
@@ -555,6 +563,30 @@ def _safe_journal_metadata(value: Any) -> dict[str, Any]:
 #: fork-wide (fork-hygiene row, lane R4 2026-09-25). ``_ELEMENT_FIELDS`` is its
 #: one reader.
 ELEMENT_KINDS = ("segment", "tool")
+
+
+#: When the turn settled: stamped by the journal write that moves the record into a terminal state.
+TURN_ENDED_AT_KEY = "ended_at"
+#: ``{tools, commands, failures, timeouts}``, counted off the record's own elements, so a live turn's
+#: ``turn.end`` and its reloaded record say the same numbers (:func:`turn_counts`).
+TURN_COUNTS_KEY = "counts"
+
+
+def turn_counts(elements: Any) -> dict[str, int]:
+    """The turn's tool calls (``tools``), those that ran a command (``commands``), and how many ended
+    ``failed`` (``failures``) and ``timed_out`` (``timeouts``), off its raw or stored elements."""
+
+    return _counted(_safe_elements(elements))
+
+
+def _counted(elements: list[dict[str, Any]]) -> dict[str, int]:
+    tools = [element for element in elements if element["kind"] == "tool"]
+    return {
+        "tools": len(tools),
+        "commands": sum(1 for tool in tools if tool.get("command")),
+        "failures": sum(1 for tool in tools if tool.get("outcome") == "failed"),
+        "timeouts": sum(1 for tool in tools if tool.get("outcome") == "timed_out"),
+    }
 
 
 def _safe_elements(value: Any) -> list[dict[str, Any]]:

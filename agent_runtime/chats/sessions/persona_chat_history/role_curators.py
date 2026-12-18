@@ -20,7 +20,7 @@ from agent_runtime.running_work import delivery_reader_parts
 from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
 from agent_runtime.chats.sessions.transcript_order import TURN_SEQ_OPERATOR, TURN_SEQ_TERMINAL
 from agent_runtime.chat_turn import persisted_row_is_reply, printable_reply_text
-from agent_runtime.chats.sessions.persona_chat_history.markers import _carry_run_budget, _carry_turn_outcome
+from agent_runtime.chats.sessions.persona_chat_history.markers import _carry_run_budget, _carry_turn_activity, _carry_turn_outcome
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
     MessageRole,
     PERSONA_HARNESS_DELIVERY_KIND,
@@ -287,6 +287,7 @@ class _AgentCurator:
         _carry_run_budget(row, turn_record)
         # What the turn left behind, copied off the same record (agent_runtime.chat_turn.record.turn_outcome).
         _carry_turn_outcome(row, turn_record)
+        _carry_turn_activity(row, turn_record)
         if persisted_row_is_reply(ctx.raw):
             _carry_redo(state, row, turn_record, str(ctx.logical_client_message_id or ""))
             _carry_cut_off(row, turn_record)

@@ -262,6 +262,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_history": "agent_runtime.chats.sessions.persona_chat_history",
     "persona_chat_history_page": "agent_runtime.chats.live_log.chat_verbs.history",
     "persona_chat_history_search": "agent_runtime.chats.live_log.chat_verbs.history",
+    "persona_chat_send_queue": "agent_runtime.chats.live_log.chat_verbs.history",
     "persona_chat_history_summary": "agent_runtime.chats.sessions.persona_chat_history.summary",
     "persona_chat_identity": "agent_runtime.chats.sessions.persona_chat_identity",
     "PERSONA_CHAT_LEASES_DIRNAME": "agent_runtime.chats.locations",

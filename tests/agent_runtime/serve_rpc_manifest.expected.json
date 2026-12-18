@@ -336,6 +336,7 @@
     "runtime.persona.chat.history",
     "runtime.persona.chat.history.search",
     "runtime.persona.chat.list",
+    "runtime.persona.chat.queue",
     "runtime.persona.chat.rename",
     "runtime.persona.chat.trace",
     "runtime.persona.chat.unarchive",
@@ -1209,6 +1210,10 @@
     "runtime.persona.chat.list": [
       "persona_instance_id",
       "client_scope"
+    ],
+    "runtime.persona.chat.queue": [
+      "client_scope",
+      "session_id"
     ],
     "runtime.persona.chat.rename": [
       "client_scope",
@@ -2119,6 +2124,7 @@
     "runtime.persona.chat.history": "console",
     "runtime.persona.chat.history.search": "console",
     "runtime.persona.chat.list": "read",
+    "runtime.persona.chat.queue": "console",
     "runtime.persona.chat.rename": "console",
     "runtime.persona.chat.trace": "read",
     "runtime.persona.chat.unarchive": "console",

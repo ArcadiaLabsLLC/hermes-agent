@@ -48,6 +48,7 @@ __all__ = [
     "_runtime_persona_chat_delete",
     "_runtime_persona_chat_history",
     "_runtime_persona_chat_history_search",
+    "_runtime_persona_chat_queue",
     "_runtime_persona_chat_unarchive",
     "_runtime_persona_instance_create",
     "rename_saved_chat",
@@ -143,6 +144,29 @@ def _runtime_persona_chat_history(rid: Any, params: dict, context: RpcContext | 
         return row_reply(rid, refused, "history")
     return row_reply(rid, persona_chat_history_page(session_id.strip(), limit=limit, before=before,
                                                     client_scope=asker), "history")
+
+
+@method("runtime.persona.chat.queue", tier=TIER_CONSOLE)
+def _runtime_persona_chat_queue(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
+    """The sends still waiting on a chat, so a reopened chat lists them in order. Params: ``session_id``
+    (required, the chat root), ``client_scope``; any other key is refused. Same tier and owner rule as the
+    history read. Answer: ``session_id``, ``root_chat_session_id`` and ``entries``, each ``{position,
+    client_message_id, state, queued_at, preview, attachments}`` (``chat_turn.queued_send_listing``)."""
+    from agent_runtime.chats import persona_chat_send_queue
+    from agent_runtime.serve.rpc.serve_rpc.twin_params import CHAT_VERB_METHOD_PARAMS
+
+    params = _params(params)
+    session_id = params.get("session_id")
+    if (
+        set(params) - set(CHAT_VERB_METHOD_PARAMS["runtime.persona.chat.queue"])
+        or not isinstance(session_id, str)
+        or not session_id.strip()
+    ):
+        return _invalid(rid, "queue", "session_id (string) is required; client_scope is the only other key")
+    asker, refused = _asker_scope(params)
+    if refused is not None:
+        return row_reply(rid, refused, "queue")
+    return row_reply(rid, persona_chat_send_queue(session_id.strip(), client_scope=asker), "queue")
 
 
 @method("runtime.persona.chat.history.search", tier=TIER_CONSOLE)

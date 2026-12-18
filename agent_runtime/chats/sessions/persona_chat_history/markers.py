@@ -11,6 +11,8 @@ from typing import Any
 from agent_runtime.chat_turn import (
     ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY,
     LOCAL_MODEL_NOT_READY_REASON,
+    TURN_COUNTS_KEY,
+    TURN_ENDED_AT_KEY,
     TURN_OUTCOME_KEY,
     TURN_VISIBILITY_KEY,
     classify_persisted_turn_row,
@@ -34,6 +36,7 @@ from agent_runtime.vocabulary import iso_timestamp, safe_assignment_text, safe_a
 __layer__ = "stores"
 __all__ = [
     "_carry_run_budget",
+    "_carry_turn_activity",
     "_carry_turn_outcome",
     "_ordered_message_rows",
     "_silent_turn_marker_row",
@@ -119,6 +122,19 @@ def _carry_turn_outcome(row: dict[str, Any], record: dict[str, Any] | None) -> N
     block = turn_outcome_block(record)
     if block is not None:
         row[TURN_OUTCOME_KEY] = block
+
+
+def _carry_turn_activity(row: dict[str, Any], record: dict[str, Any] | None) -> None:
+    """The turn record's counts and span onto its row, copied: ``turn_counts`` (``tools``, ``commands``,
+    ``failures``, ``timeouts``), ``turn_started_at`` and ``turn_ended_at`` (null while the turn runs).
+    A row with no record gains nothing."""
+
+    if not record:
+        return
+    # MUTATION: return here and test_turn_record_counts_and_span's history row loses its counts.
+    row["turn_counts"] = dict(record.get(TURN_COUNTS_KEY) or {})
+    row["turn_started_at"] = record.get("started_at")
+    row["turn_ended_at"] = record.get(TURN_ENDED_AT_KEY)
 
 
 def _silent_turn_marker_row(
@@ -280,6 +296,7 @@ def _terminal_turn_marker_rows(
             marker_row["retried_as"] = retried_as[client_message_id]
         _carry_run_budget(marker_row, record)
         _carry_turn_outcome(marker_row, record)
+        _carry_turn_activity(marker_row, record)
         rows.append(marker_row)
     return rows
 

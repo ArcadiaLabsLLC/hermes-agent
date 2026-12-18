@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import elapsed_ms, now_iso_micro
 from agent_runtime.observability import compaction_state
 from agent_runtime.store import EventLog
-from agent_runtime.chat_turn import safe_handler_anchor
+from agent_runtime.chat_turn import safe_handler_anchor, turn_counts
 from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_PROJECTED
@@ -631,6 +631,9 @@ class _ChatProtocolV2Emitter:
                     "input_tokens": input_tokens,
                     "output_tokens": output_tokens,
                     "total_tokens": total_tokens,
+                    # The record's own count (``chat_turn.turn_counts``) off the same elements the terminal
+                    # write stores, so the live turn and its reload say the same numbers.
+                    "counts": turn_counts(self.elements),
                     **(reasoning or {}),
                     **(row_ids or {}),
                     **({"origin": origin} if origin else {}),
