@@ -1,6 +1,6 @@
 """Exercise production discussion producers with a deterministic model boundary."""
 from agent_runtime.discussions import DISCUSSION_CONTRACT_VERSION as CONTRACT_VERSION
-from agent_runtime.discussions import execute_discussion as execute
+from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.discussions import DiscussionService
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_timings, wait_until, settled
@@ -11,6 +11,9 @@ def wire_cases(tmp_path):
     service = DiscussionService(context, **room_timings())
     service.start()
     def call(operation, **params):
+        params["client_scope"] = "a"*64
+        if operation in {"table.save", "preset.save", "table.load_preset"}:
+            params["idempotency_key"] = operation
         return {"contract_version": CONTRACT_VERSION, **execute(service, operation, params, actor_id="operator")}
     try:
         spec = table_value()
@@ -25,7 +28,7 @@ def wire_cases(tmp_path):
         wait_until(lambda: settled(service, run))
         cases = {"capabilities": call("capabilities"), "preset": preset, "table": table,
                  "tables": call("table.list", workspace_id="ws"), "roster": call("roster", workspace_id="ws", purpose="room"),
-                 "runs": call("run.list", workspace_id="ws", client_scope="a"*64), "presence": call("run.active", workspace_id="ws"),
+                 "runs": call("run.list", workspace_id="ws"), "presence": call("run.active", workspace_id="ws"),
                  "live": call("run.get", workspace_id="ws", run_id=run["run_id"])}
         call("run.end", workspace_id="ws", run_id=run["run_id"],
              expect_revision=cases["live"]["run"]["revision"], idempotency_key="wire-end")

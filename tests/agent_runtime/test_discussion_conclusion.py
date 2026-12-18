@@ -15,7 +15,7 @@ pytestmark = pytest.mark.timeout(90)
 def start(service, *, enabled=True, rounds=1):
     value = spec(2)
     settings = replace(value.settings, rounds=rounds, synthesize=enabled, moderator=value.participants[0])
-    return service.begin_room("ws", replace(value, settings=settings), key="conclude",
+    return service.begin_room("ws", replace(value, settings=settings), client_scope="a"*64, key="conclude",
                               topic="Review the design", actor_id="operator")
 
 

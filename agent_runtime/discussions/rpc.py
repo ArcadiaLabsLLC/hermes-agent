@@ -8,9 +8,9 @@ from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
 from .contract import contract_descriptor, validate_params
-from .definition_rpc import execute_definition
+from .definition_rpc import definition_access, execute_definition
 from .run_rpc import execute_run
-from .run_values import digest
+from .run_values import digest, DiscussionError
 from .service import DiscussionService
 
 __layer__ = "lanes"
@@ -19,23 +19,72 @@ __layer__ = "lanes"
 _CONTEXT_READS = {
     "capabilities": lambda s, p: {**contract_descriptor(), "accepting": s.accepting,
         "install_id": s.context.install_id, "execution_identity_guard": True},
-    "workspaces": lambda s, p: {"workspaces": s.context.workspaces(), "install_id": s.context.install_id},
-    "roster": lambda s, p: {"agents": s.context.roster(
-        p["workspace_id"], purpose=p["purpose"], claimed=s.runs.claimed_instances() if p["purpose"] == "table" else set()), "install_id": s.context.install_id},
+
 }
 
 
-def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: str,
-            account_access: bool = True) -> dict[str, Any]:
+def _principal_request(operation, raw, principal):
+    from agent_runtime.chats import ConversationOwnerError
+    if principal is None or principal.peer_install_id is not None:
+        raise DiscussionError("scope_denied")
+    try:
+        principal.require_live()
+    except ConversationOwnerError as exc:
+        raise DiscussionError("scope_denied") from exc
     params = validate_params(operation, raw)
-    if "workspace_id" in params and operation != "run.list":
-        service.context.workspace(params["workspace_id"])
+    if params.pop("client_scope", principal.client_scope) != principal.client_scope:
+        raise DiscussionError("scope_denied")
+    if principal.client_scope is not None:
+        params["client_scope"] = principal.client_scope
+    elif operation not in {"capabilities", "run.list", "run.get", "run.active", "run.stop"}:
+        raise DiscussionError("scope_denied")
+    return params
+
+
+def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: str,
+            principal=None, recheck=None) -> dict[str, Any]:
+    params = _principal_request(operation, raw, principal)
+
+    def granted():
+        return recheck is None or recheck()
+
+    if not granted():
+        raise DiscussionError("scope_denied")
+    if operation.startswith(("table.", "preset.")):
+        family, action = operation.split(".", 1)
+        return execute_definition(service, family, action, params, granted)
     if operation in _CONTEXT_READS:
         return _CONTEXT_READS[operation](service, params)
-    family, action = operation.split(".", 1)
-    if family in {"table", "preset"}:
-        return execute_definition(service, family, action, params)
-    return execute_run(service, action, params, actor_id, account_access=account_access)
+    if operation in {"roster", "workspaces"}:
+        return _catalog(service, operation, params, granted)
+    if operation not in {"run.list", "run.start", "run.start_room"}:
+        from .definition_rpc import workspace_access
+        write = operation not in {"run.active", "run.get", "run.member_models"}
+        workspace_access(service.context, params["workspace_id"], principal.client_scope, write=write)
+    return execute_run(service, operation.split(".", 1)[1], params, actor_id,
+                       account_access=True, granted=granted)
+
+
+def _catalog(service, operation, params, granted):
+    from agent_runtime.chats import client_scope, ConversationOwnerError
+
+    try:
+        owner = client_scope(params.get("client_scope"))
+    except ConversationOwnerError as exc:
+        raise DiscussionError("scope_denied") from exc
+    if not owner or not granted():
+        raise DiscussionError("scope_denied")
+    visible = {k: w for k, w in service.context.authorized_workspaces(owner).items() if not w.archived}
+    install = service.context.install_id
+    if operation == "workspaces":
+        return {"workspaces": [{"id": w.id, "name": w.name} for w in visible.values()], "install_id": install}
+    workspace = params["workspace_id"]
+    if workspace not in visible:
+        raise DiscussionError("workspace_not_found")
+    purpose = params["purpose"]
+    claimed = service.runs.claimed_instances() if purpose == "table" else set()
+    return {"agents": service.context.roster(workspace, purpose=purpose, claimed=claimed, visible=visible),
+            "install_id": install}
 
 
 def console_actor_id(caller: Any) -> str:
@@ -50,21 +99,36 @@ class DiscussionWatch:
 
     workspace_id: str
     accepts: Callable[[Mapping[str, Any]], bool]
-    runs: Callable[[], list[dict[str, Any]]]
+    baseline: Callable[[], dict[str, Any]]
 
 
-def subscription(service: DiscussionService, raw: Any, *, account_access: bool) -> DiscussionWatch:
-    """Watch one workspace's discussions. ``runs`` answers the runs live now in the shape each later
-    ``runtime.discussion.changed`` carries; the serve reads it after registering the watch, so "what is there"
-    and "tell me what moves" have no window between them. A run held to an account scope reaches only the
-    subscribers ``run.active`` would show it to."""
-    params = validate_params("subscribe", raw)
-    workspace_id, client_scope = params["workspace_id"], params.get("client_scope")
-    service.validate_scope(workspace_id)
+def subscription(service: DiscussionService, raw: Any, *, principal=None, granted) -> DiscussionWatch:
+    """Registration precedes this scoped snapshot. Reauthorize on every delivery."""
+    params = _principal_request("subscribe", raw, principal)
+    workspace, owner = params["workspace_id"], params.get("client_scope")
+
+    def authorize():
+        return definition_access(service.context, workspace, owner, granted)
+
+    initial = authorize()
+    covered = service.definitions.sequence(initial)
 
     def accepts(facts: Mapping[str, Any]) -> bool:
-        scope = facts.get("client_scope")
-        return (client_scope is None or scope == client_scope) and (account_access or scope is None)
+        if facts.get("client_scope") != owner:
+            return False
+        if facts.get("definition_seq", covered + 1) <= covered:
+            return False
+        try:
+            authorize().require(workspace)
+            return True
+        except DiscussionError:
+            return False
 
-    return DiscussionWatch(workspace_id, accepts, lambda: service.changes(
-        workspace_id, client_scope=client_scope, include_owned=account_access))
+    def baseline():
+        nonlocal covered
+        access = authorize()
+        runs = service.changes(workspace, client_scope=owner)
+        covered = service.definitions.sequence(access)
+        return {"runs": runs, "definition_seq": covered}
+
+    return DiscussionWatch(workspace, accepts, baseline)

@@ -20,6 +20,7 @@ def read_run_record(conn: sqlite3.Connection, run_id: str, workspace_id: str | N
     result["initial"] = json.loads(result.pop("initial_json"))
     if workspace_id is not None and workspace_id != result["workspace_id"]:
         raise DiscussionError("run_not_found")
+    result.pop("seq")
     result.pop("request_digest")
     return result
 

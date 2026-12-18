@@ -100,7 +100,7 @@ def test_an_agent_room_request_rides_the_admitting_connection_with_the_room_task
     laf.declare_answerer("other", True)
     assert laf.latest_answerer({"admitting", "other"}) == "other"
     with requesting_launcher(laf.LauncherLink(other, laf.ORIGIN_LOCAL).request):
-        second = service.begin_room("ws", spec(), key="second", topic="Elsewhere", actor_id="operator")
+        second = service.begin_room("ws", spec(), client_scope="a"*64, key="second", topic="Elsewhere", actor_id="operator")
     wait_until(lambda: settled(service, second))
     assert context.results == []
     context.release.set()

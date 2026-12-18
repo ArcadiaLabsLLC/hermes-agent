@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.chats import ChatPrincipal
 from agent_runtime.serve.rpc.serve_rpc import discussion as discussion_methods
 from gateway.hosted_room_discussion import DiscussionValidationError
 from tests.agent_runtime.test_discussion_runtime import (  # pytest fixture
@@ -24,7 +25,9 @@ from tests.agent_runtime.test_discussion_runtime import (  # pytest fixture
 pytestmark = pytest.mark.timeout(180)
 
 
-CONTEXT = SimpleNamespace(caller=SimpleNamespace(kind="console", device_id="device-1"), launcher_request=None)
+from agent_runtime.vocabulary import STDIO_OWNER
+
+CONTEXT = SimpleNamespace(principal=ChatPrincipal(client_scope="a"*64), caller=STDIO_OWNER, launcher_request=None)
 
 
 def _handlers(service, monkeypatch) -> dict:
@@ -56,7 +59,7 @@ def test_run_get_maps_a_hosted_room_refusal_to_a_typed_reason(engine, monkeypatc
     run = begin(service)
     view = wait_until(lambda: settled(service, run))
     handler = _handlers(service, monkeypatch)["runtime.discussion.run.get"]
-    params = {"workspace_id": "ws", "run_id": run["run_id"]}
+    params = {"workspace_id": "ws", "client_scope": "a"*64, "run_id": run["run_id"]}
 
     ahead = handler(1, {**params, "since_seq": view["log"]["latest_seq"] + 50}, CONTEXT)
 
@@ -73,7 +76,7 @@ def test_run_get_maps_a_policy_validation_refusal_to_a_typed_reason(engine, monk
     run = begin(service)
     wait_until(lambda: settled(service, run))
     handler = _handlers(service, monkeypatch)["runtime.discussion.run.get"]
-    params = {"workspace_id": "ws", "run_id": run["run_id"]}
+    params = {"workspace_id": "ws", "client_scope": "a"*64, "run_id": run["run_id"]}
     assert handler(1, params, CONTEXT)["result"]["run"]["run_id"] == run["run_id"]
 
     def malformed(*_args, **_kwargs):
@@ -92,9 +95,9 @@ def test_typed_definition_refusals_are_unchanged_by_the_new_arms(engine, monkeyp
     service, _ctx = engine
     handler = _handlers(service, monkeypatch)["runtime.discussion.table.get"]
 
-    missing = handler(1, {"workspace_id": "ws", "table_id": "absent"}, CONTEXT)
+    missing = handler(1, {"workspace_id": "ws", "client_scope": "a"*64, "table_id": "absent"}, CONTEXT)
 
-    assert missing["error"]["code"] == -32602
+    assert missing["error"]["code"] == 4001
     assert missing["error"]["data"]["reason"] == "definition_not_found"
 
 
@@ -121,7 +124,7 @@ def test_the_policy_base_and_the_driver_family_reach_the_wire_typed(engine, monk
     run = begin(service)
     wait_until(lambda: settled(service, run))
     handler = _handlers(service, monkeypatch)["runtime.discussion.run.get"]
-    params = {"workspace_id": "ws", "run_id": run["run_id"]}
+    params = {"workspace_id": "ws", "client_scope": "a"*64, "run_id": run["run_id"]}
 
     def refuse(*_args, **_kwargs):
         raise error("secret internal detail")

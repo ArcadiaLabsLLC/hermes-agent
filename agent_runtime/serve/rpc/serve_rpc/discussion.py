@@ -24,6 +24,7 @@ from agent_runtime.discussions import (
     DiscussionError,
     console_actor_id,
     discussion_subscription,
+    discussion_refusal,
     execute_discussion,
     requesting_launcher,
 )
@@ -34,8 +35,35 @@ __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
 
-#: A table edit that lost a race answers 4090 (reload and retry); any other definition refusal is bad params.
-_DEFINITION_CONFLICTS = frozenset({"stale_revision", "stale_preset_revision", "definition_deleted", "table_busy"})
+def _granted(context, params, operation):
+    from agent_runtime.chats import chat_principal_scope, ConversationOwnerError
+    from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
+
+    if not authorize_call(TIER_CONSOLE, context.caller, method=DISCUSSION_PREFIX + operation).ok:
+        return False
+    principal = getattr(context, "principal", None)
+    try:
+        if principal is None or principal.peer_install_id is not None:
+            return False
+        principal.require_live()
+        with chat_principal_scope(principal):
+            return caller_client_scope(params, context.caller) == principal.client_scope
+    except ConversationOwnerError:
+        return False
+
+
+def _subscribe_discussion(rid, params, context, granted, ok, err):
+    if context.connection_key is None or context.emit is None:
+        return err(rid, -32000, "A push channel is required.", {"reason": "no_push_channel"})
+    watch = discussion_subscription(_service(context), params, principal=context.principal, granted=granted)
+    DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit, watch.workspace_id, watch.accepts)
+    try:
+        snapshot = watch.baseline()
+    except Exception:
+        DISCUSSION_SUBSCRIPTIONS.unwatch(context.connection_key, watch.workspace_id, expected=watch.accepts)
+        raise
+    return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, "subscribed": True,
+                    "workspace_id": watch.workspace_id, **snapshot})
 
 
 def _service(context):
@@ -50,26 +78,21 @@ def register(method, ok, err) -> None:
     for operation, (tier, _required, _optional) in DISCUSSION_METHODS.items():
         def handler(rid, params, context, operation=operation):
             try:
-                account_access = authorize_call(TIER_CONSOLE, context.caller,
-                                                method=DISCUSSION_PREFIX + operation).ok
+                def granted():
+                    return _granted(context, params, operation)
+
+                if not granted():
+                    raise DiscussionError("scope_denied")
                 if operation == "subscribe":
-                    watch = discussion_subscription(_service(context), params, account_access=account_access)
-                    if not DISCUSSION_SUBSCRIPTIONS.register(context.connection_key, context.emit,
-                                                             watch.workspace_id, watch.accepts):
-                        return err(rid, -32000, "runtime.discussion.subscribe needs a connection that can be pushed "
-                                   "to; read runtime.discussion.run.active instead.", {"reason": "no_push_channel"})
-                    return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, "subscribed": True,
-                                    "workspace_id": watch.workspace_id, "runs": watch.runs()})
+                    return _subscribe_discussion(rid, params, context, granted, ok, err)
                 with requesting_launcher(context.launcher_request):
                     result = execute_discussion(_service(context), operation, params,
                                                 actor_id=console_actor_id(context.caller),
-                                                account_access=account_access)
+                                                principal=context.principal, recheck=granted)
                 return ok(rid, {"contract_version": DISCUSSION_CONTRACT_VERSION, **result})
-            except DefinitionError as exc:
-                code = 4090 if exc.reason in _DEFINITION_CONFLICTS else -32602
-                return err(rid, code, str(exc), {"reason": exc.reason, "field": exc.field, **exc.details})
-            except DiscussionError as exc:
-                return err(rid, 4090, str(exc), {"reason": exc.reason, **exc.details})
+            except (DefinitionError, DiscussionError) as exc:
+                code, data = discussion_refusal(exc, operation)
+                return err(rid, code, "The discussion request was refused.", data)
             except ConversationError as exc:
                 return err(rid, 4090, "The agent's response could not be confirmed. Check the pending request.",
                            {"reason": str(exc.reason)})

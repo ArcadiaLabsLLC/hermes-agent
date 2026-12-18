@@ -9,7 +9,7 @@ from agent_runtime.serve import RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.install_roots import paths
 from agent_runtime.discussions import NativeContext
-from agent_runtime.discussions import execute_discussion as execute
+from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.discussions import DiscussionService
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -54,10 +54,14 @@ def native_room(placed_agent, catalog):
 
 
 def model_call(service, run, member, *, owner=OWNER, **values):
-    return execute(service, "run.member_model" if values else "run.member_models",
-        dict(workspace_id=run["workspace_id"], run_id=run["run_id"],
-             member_id=member["member_id"], client_scope=owner, **values),
-        actor_id="operator")["facts"]
+    identity = dict(workspace_id=run["workspace_id"], run_id=run["run_id"],
+                    member_id=member["member_id"], client_scope=owner)
+    if values:
+        revision = service.runs.get(run["run_id"])["revision"]
+        result = execute(service, "run.member_model", dict(identity, expect_revision=revision,
+            idempotency_key=f"change-{revision}", **values), actor_id="operator")
+        assert result["command_result"]["state"] == "done"
+    return execute(service, "run.member_models", identity, actor_id="operator")["facts"]
 
 
 def test_native_member_model_changes_only_exact_room_session(native_room):
@@ -87,7 +91,7 @@ def test_native_member_model_changes_only_exact_room_session(native_room):
 def test_native_member_model_refuses_foreign_owner_and_unsettled_turn(native_room):
     service, run, (member, _) = native_room
     choice = dict(model_id=model_key(PROVIDER, "first"))
-    with pytest.raises(DiscussionError, match="conversation owner changed"):
+    with pytest.raises(DiscussionError, match="run not found"):
         model_call(service, run, member, owner=OTHER, **choice)
     with pytest.raises(DiscussionError, match="member not found"):
         model_call(service, run, {"member_id": "missing"}, **choice)
@@ -104,10 +108,15 @@ def test_member_model_answer_says_how_full_its_context_is(native_room):
     service, run, (first, second) = native_room
 
     def usage(member, **values):  # through runtime.discussion.run.member_model(s), as Eternia calls it
+        if values:
+            values.update(expect_revision=service.runs.get(run["run_id"])["revision"], idempotency_key="usage")
         reply = serve_rpc.handle_request(dict(jsonrpc="2.0", id="m", params=dict(
             workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=member["member_id"],
             client_scope=OWNER, **values), method="runtime.discussion.run.member_model" + ("" if values else "s")),
             RpcContext(caller=STDIO_OWNER, discussions=lambda: service))
+        if values:
+            assert reply["result"]["command_result"]["state"] == "done"
+            return usage(member)
         return {k: v for k, v in reply["result"]["facts"]["usage"].items() if k.startswith("context_")}
 
     assert usage(first) == {}
@@ -117,3 +126,92 @@ def test_member_model_answer_says_how_full_its_context_is(native_room):
     fill = {"context_used": 1200, "context_max": 200000}
     assert usage(first) == usage(first, model_id=model_key(PROVIDER, "first")) == fill
     assert usage(second) == {}
+
+
+def _selection(service, run, member, key, **values):
+    return dict(workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=member["member_id"],
+                client_scope=OWNER, expect_revision=service.runs.get(run["run_id"])["revision"],
+                idempotency_key=key, **values)
+
+
+def test_member_selection_b13_and_replay(native_room):
+    service, run, (member, _) = native_room
+    pick = _selection(service, run, member, "first", model_id=model_key(PROVIDER, "first"))
+
+    def change(**values):
+        return execute(service, "run.member_model", {**pick, **values}, actor_id="operator")
+
+    with pytest.raises(DiscussionError, match="model unavailable"):
+        change(model_id=model_key(PROVIDER, "not-offered"))
+    assert service.runs.commands(run["run_id"]) == []
+    result = change()
+    assert result["command_result"]["state"] == "done"
+    with pytest.raises(DiscussionError, match="idempotency conflict"):
+        change(model_id=model_key(PROVIDER, "second"))
+    with pytest.raises(DiscussionError, match="stale revision"):
+        change(idempotency_key="stale")
+    with pytest.raises(DiscussionError, match="reasoning"):
+        model_call(service, run, member, reasoning_effort="turbo")
+    assert len(service.runs.commands(run["run_id"])) == 1
+    saved = model_call(service, run, member, model_id=model_key(PROVIDER, "second"), save_default=True)
+    assert saved["current_model_id"] == saved["default_model_id"] == model_key(PROVIDER, "second")
+    assert change() == result
+    assert model_call(service, run, member)["current_model_id"] == saved["default_model_id"]
+    later = model_call(service, run, member, model_id=pick["model_id"])
+    assert later["current_model_id"] == pick["model_id"]
+
+
+@pytest.mark.parametrize("fault", ["before", "after"])
+@pytest.mark.timeout(150)
+def test_two_serves_atomic_default(native_room, fault):
+    from tests.agent_runtime.test_discussion_processes import _pair, _request
+
+    service, run, (member, _) = native_room
+    first, second = (model_key(PROVIDER, name) for name in ("first", "second"))
+    context = service.context
+    before = model_call(service, run, member, model_id=first)
+    params = _selection(service, run, member, "atomic", model_id=second, save_default=True)
+    rpc = dict(jsonrpc="2.0", id="rpc", method="runtime.discussion.run.member_model", params=params)
+    with _pair((context.root, context.home, context.install_id)) as (a, b, _, _):
+        invalid = _request(a, dict(rpc, params=dict(params, model_id=model_key(PROVIDER, "missing"))))
+        assert invalid.get("error", {}).get("data", {}).get("reason") == "model_unavailable", invalid
+        assert _request(a, fault)
+        failed = _request(a, rpc)
+        assert failed["error"]["data"]["reason"] == "operation_outcome_unknown", failed
+        retry = _request(b, rpc)
+        assert retry["result"]["command_result"]["state"] == "unknown", retry
+        read = dict(rpc, method=rpc["method"]+"s",
+                    params={k: params[k] for k in ("workspace_id", "run_id", "member_id", "client_scope")})
+        facts = _request(b, read)["result"]["facts"]
+        expected = (first, before["default_model_id"]) if fault == "before" else (second, second)
+        assert (facts["current_model_id"], facts["default_model_id"]) == expected
+    with closing(default_persona_session_db()) as db:
+        effective = _chat_model_override_from_config(chat_session_model_config(db, member["session_id"]))
+        assert (effective or {}).get("model") == ("first" if fault == "before" else None)
+
+
+def test_retained_effort_requires_positive_target_evidence(native_room, monkeypatch):
+    from agent_runtime.chats.console import operator_session_models as picker
+    service, run, (member, _) = native_room
+    first, second = (model_key(PROVIDER, name) for name in ("first", "second"))
+    model_call(service, run, member, model_id=first)
+    model_call(service, run, member, reasoning_effort="low")
+    revision = service.runs.get(run["run_id"])["revision"]
+    original = picker.operator_model_facts
+
+    def unavailable(params):
+        result = original(params)
+        for item in result["facts"]["models"]:
+            if item["id"] == second:
+                item["reasoning_capabilities"] = {"state": "unknown", "levels": None}
+        return result
+
+    with monkeypatch.context() as patch:
+        patch.setattr(picker, "operator_model_facts", unavailable)
+        with pytest.raises(DiscussionError, match="reasoning capabilities unavailable"):
+            model_call(service, run, member, model_id=second, save_default=True)
+    assert service.runs.get(run["run_id"])["revision"] == revision
+    assert model_call(service, run, member)["current_model_id"] == first
+    after = model_call(service, run, member, model_id=second, save_default=True)
+    assert after["current_model_id"] == after["default_model_id"] == second
+    assert after["reasoning_effort"] == "low"

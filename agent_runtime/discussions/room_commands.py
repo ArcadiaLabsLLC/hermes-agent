@@ -43,7 +43,8 @@ class RoomCommands:
         try:
             self._handlers[op](run, key, cmd["body"], op)
         except (DiscussionError, ValueError) as exc:
-            self.runs.finish_command(rid, key, error=getattr(exc, "reason", "operation_refused"))
+            self.runs.finish_command(rid, key, error=getattr(exc, "reason", "operation_refused"),
+                                     field=getattr(exc, "field", None) or getattr(exc, "details", {}).get("field"))
         except Exception:
             # A side effect may have committed. Reconcile the same command.
             self.runs.report_error(rid, "operation_outcome_unknown")
@@ -88,7 +89,11 @@ class RoomCommands:
         if not execution_spec(run).settings["allow_invitations"]:
             raise DiscussionError("invitations_disabled")
         participant = ParticipantRef.parse(body["participant"])
-        resolve = self.context.resolve if run["table_id"] is not None else self.context.resolve_room
+        from .room_owner import room_client_scope
+        owner = room_client_scope(run)
+        resolve = self.context.resolve
+        if run["table_id"] is None:
+            resolve = self.context.room_resolver(owner)
         live = resolve(participant, run["workspace_id"])
         member = self.runs.join(run["run_id"], live)
         self.context.ensure_session(run, member)

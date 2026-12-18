@@ -79,7 +79,37 @@ def _session_row(session_db, session_id: str | None) -> dict[str, object]:
     return dict(raw) if isinstance(raw, dict) else {}
 
 
+def chat_model_fingerprint(session_id, config):
+    override = config.get(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
+    if not session_id or not isinstance(override, dict) or not override.get("model"):
+        return None
+    encoded = json.dumps(override, sort_keys=True, separators=(",", ":")).encode()
+    return hashlib.sha256(session_id.encode()).hexdigest(), hashlib.sha256(encoded).hexdigest()
+
+
+def effective_chat_config(session_id, config):
+    """Resolve the exact override retired by an atomic agent default change.
+
+    The effort tier is independent. No session write follows the instance
+    commit, and the next explicit chat selection gets its own identity.
+    """
+    identity = chat_model_fingerprint(session_id, config)
+    instance = config.get("persona_instance_id")
+    if identity and instance and PersonaInstanceStore.chat_model_reset(instance, *identity):
+        override = config[_CHAT_MODEL_OVERRIDE_CONFIG_KEY]
+        config = dict(config)
+        if override.get("reasoning_effort"):
+            config[_CHAT_MODEL_OVERRIDE_CONFIG_KEY] = dict(override, provider=None, model=None)
+        else:
+            config.pop(_CHAT_MODEL_OVERRIDE_CONFIG_KEY)
+    return config
+
+
 def chat_session_model_config(session_db, session_id: str | None) -> dict[str, object]:
+    return effective_chat_config(session_id, _stored_model_config(session_db, session_id))
+
+
+def _stored_model_config(session_db, session_id):
     raw = _session_row(session_db, session_id)
     model_config = raw.get("model_config")
     if isinstance(model_config, dict):

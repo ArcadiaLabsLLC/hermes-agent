@@ -163,8 +163,63 @@ tail (no newline yet) ends a page for the next read to take whole. Plan: [launch
 
 ## Discussion presentation and change notifications
 
+The dispatcher binds the authenticated principal. Every private record belongs
+to one canonical Eternia account digest. A local console can assert that digest.
+Pairing or a computer grant binds remote calls. An active local workspace needs
+console authority. A server realm also requires live project membership and the
+matching account. Archived workspaces remain readable to an authorized owner.
+Writes there return `workspace_archived`. An inaccessible workspace looks missing.
+An inaccessible run or definition looks missing within the caller’s workspace.
+At the next turn boundary the worker checks the stored owner's permission and
+requests a hosted stop on revocation. See
+`agent_runtime/discussions/definition_rpc.py::workspace_access` and
+`agent_runtime/discussions/native.py::NativeTurns._execute`.
+
+The first open of a v1 development database discards discussion definitions,
+runs, edit receipts, claims, member links and commands. Each lost count is logged.
+The cutover in `agent_runtime/discussions/run_schema.py::initialize_runs` builds
+schema 2 under one immediate transaction in `state.db`. The run marker also
+advances to 5 to fence pinned clients. Future versions refuse to open. No owner
+is inferred. SessionDB, hosted rooms and native execution receipts survive.
+New run identities use a distinct namespace so an old start key cannot attach
+to an orphaned hosted room.
+
+Every table and preset mutation takes `expect_revision` and `idempotency_key`.
+Creation uses revision zero. Loading a preset also checks `expect_preset_revision`.
+Retry a lost reply with identical parameters. After authorization the original
+answer is replayed. Changed intent yields `idempotency_conflict`. A stale fresh
+write yields `stale_revision` with `current_revision`. Deletes return `deleted`
+with `kind`, `workspace_id`, `definition_id` and the committed `revision`.
+Branch on `error.data.reason` and, where supplied, `field`. See
+`agent_runtime/discussions/definition_store.py::DefinitionStore.edit` and
+`agent_runtime/discussions/run_values.py::discussion_refusal`.
+
+The subscription baseline and each definition list carry `definition_seq`.
+Subscribe before loading. Refresh both lists on reconnect or a sequence gap.
+A committed definition change emits `runtime.discussion.changed` with the
+same target fields as a delete, a boolean `deleted` and the new sequence.
+Delivery checks the account and workspace again. The committed journal also
+supplies changes to other serve processes. See
+`agent_runtime/discussions/rpc.py::subscription`.
+
+Read `run.member_models` for current facts and `run_revision`. Send that
+revision as `expect_revision` on `run.member_model`, with an idempotency key
+and either `model_id` (optional `save_default`) or `reasoning_effort`.
+The chat picker and its capability levels govern selection. A session choice
+has one session writer. A saved default atomically records the default and a
+fingerprint retiring just the reviewed model override in the agent record.
+The session's independent effort survives. A later explicit pick wins.
+The model claim and completion each use a full-sync journal transaction.
+The command receipt records `done` or `unknown`. A failure across the write
+boundary leaves the key reserved. Read the exact receipt and refresh facts.
+An uncertain change blocks additional edits while stop and end remain available.
+See `agent_runtime/discussions/member_models.py::member_models` and
+`agent_runtime/chats/console/operator_session_models.py::select_member_model`.
+
 `runtime.discussion.run.list` reads one account, optionally narrowed by `workspace_id`.
-The authenticated scope is required. Supply `limit` from 1 to 100 (default 50) and
+A scoped principal sees only its own rows. An unscoped machine operator can
+read across owners and stop a run. An unknown or unauthorized selector yields
+an empty page. Supply `limit` from 1 to 100 (default 50) and
 send the prior `next_cursor` as `after` until null. An invalid cursor requires a
 fresh first page. The snapshot excludes later admissions, including backdated ones.
 Rows carry workspace id and name, run id, table id, topic, creation time, phase,

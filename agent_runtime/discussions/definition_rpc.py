@@ -1,60 +1,56 @@
-"""Definition authoring handlers; live-run dispatch lives separately."""
+"""Account-bound table and preset reads, edits and commit notifications."""
 from __future__ import annotations
 
-from .definitions import plan_seats
-from .run_store import DiscussionError
+from .definition_store import DefinitionAccess, project_record
+from .run_values import DiscussionError
 
 __layer__ = "lanes"
 
 
-def _definition_record(record):
-    row = record.to_dict()
-    if record.kind == "table":
-        plan = plan_seats(record.spec)
-        row["seat_plan"] = {"capacity": record.spec.seat_count,
-            "assignments": [a.to_dict() for a in plan.assignments],
-            "remapped": [p.to_dict() for p in plan.remapped]}
-    return row
+def workspace_access(context, workspace, owner, *, write):
+    visible = context.authorized_workspaces(owner, workspace_id=workspace, write=write)
+    if workspace not in visible:
+        raise DiscussionError("workspace_not_found")
+    reviewed = visible[workspace]
+    if write and reviewed.archived:
+        raise DiscussionError("workspace_archived", field="workspace_id")
+    return reviewed
 
 
-def _save(store, family, params):
-    save = {"table": store.save_table, "preset": store.save_preset}[family]
-    return {"record": _definition_record(save(params["workspace_id"], params[family + "_id"],
-        params["spec"], expect_revision=params["expect_revision"]))}
+def definition_access(context, workspace, owner, granted, *, write=False, source=False):
+    from agent_runtime.chats import client_scope, ConversationOwnerError
+
+    try:
+        if not client_scope(owner) or not granted():
+            raise DiscussionError("scope_denied")
+    except ConversationOwnerError as exc:
+        raise DiscussionError("scope_denied") from exc
+    reviewed = workspace_access(context, workspace, owner, write=write)
+    if source:
+        workspace_access(context, workspace, owner, write=False)
+
+    def current():
+        return granted() and context.workspace_current(reviewed, write=write)
+
+    return DefinitionAccess(context.install_id, owner, workspace, write, current)
 
 
-def _delete(store, family, params):
-    return {"revision": store.delete(family, params["workspace_id"], params[family + "_id"],
-        expect_revision=params["expect_revision"])}
+def execute_definition(service, family, action, params, granted):
+    from agent_runtime.store import realm_write_lock
 
-
-def _load_preset(store, _family, params):
-    return {"record": _definition_record(store.load_preset(params["workspace_id"], params["table_id"],
-        params["preset_id"], expect_table_revision=params["expect_revision"],
-        expect_preset_revision=params["expect_preset_revision"]))}
-
-
-def _custom(store, _family, params):
-    return {"record": _definition_record(store.custom_table(params["workspace_id"], params["table_id"],
-        expect_revision=params["expect_revision"]))}
-
-
-def _revert(store, _family, params):
-    return {"record": _definition_record(store.revert_table(params["workspace_id"], params["table_id"],
-        expect_revision=params["expect_revision"]))}
-
-
-_WRITES = {"save": _save, "delete": _delete, "load_preset": _load_preset,
-           "custom": _custom, "revert": _revert}
-
-
-def execute_definition(service, family, action, params):
     store, workspace = service.definitions, params["workspace_id"]
+    access = definition_access(service.context, workspace, params.get("client_scope"), granted,
+                               write=action not in {"get", "list"}, source=action == "load_preset")
     if action == "list":
-        page = store.list(family, workspace, limit=params.get("limit", 50), after=params.get("after"))
-        return {"records": [_definition_record(r) for r in page.records], "next_cursor": page.next_cursor}
+        page = store.list(access, family, workspace, limit=params.get("limit", 50), after=params.get("after"))
+        return {"records": [project_record(r) for r in page.records], "next_cursor": page.next_cursor,
+                "definition_seq": page.definition_seq}
     if action == "get":
-        return {"record": _definition_record(store.get(family, workspace, params[family + "_id"]))}
-    if not service.accepting:
-        raise DiscussionError("runtime_stopping")
-    return _WRITES[action](store, family, params)
+        return {"record": project_record(store.get(access, family, workspace, params[family + "_id"]))}
+    with service._lock, service.context.scope(), realm_write_lock():
+        if not service.accepting:
+            raise DiscussionError("runtime_stopping")
+        result, notice = store.edit(access, family, action, params)
+    if notice is not None:
+        service.announce_definitions()
+    return result

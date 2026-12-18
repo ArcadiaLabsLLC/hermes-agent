@@ -44,7 +44,8 @@ def _qa_hold_seconds(prompt: str) -> float:
 class NativeTurns:
     """Process-local workers; accepted work and recovery coordinates live in SQLite."""
     def __init__(self, context: NativeContext, attempts: AttemptStore, *, max_seconds: float = 240,
-                 activity_changed=None) -> None:
+                 activity_changed=None, stop_revoked=None) -> None:
+        self._stop_revoked = stop_revoked
         self.context, self.attempts, self.max_seconds = context, attempts, max_seconds
         self._activity_changed = activity_changed
         self._approval_ids: dict[str, set[str]] = {}
@@ -187,7 +188,16 @@ class NativeTurns:
             def on_approval(session_id, request_id, pending):
                 self._observe_approval(run, row, session_id, request_id, pending)
 
-            with (self.context.scope(), auxiliary_chat(member["instance_id"], member["session_id"]),
+            from agent_runtime.chats import ChatPrincipal, chat_principal_scope
+
+            owner, workspace = run["owner_scope"], run["workspace_id"]
+            authorized = self.context.authorized_workspaces(owner, workspace_id=workspace, write=True)
+            if workspace not in authorized or authorized[workspace].archived:
+                if self._stop_revoked is not None:
+                    self._stop_revoked(run)
+                self.attempts.update(row, stage="terminal", receipt={"status": "cancelled", "text": ""})
+                return
+            with (self.context.scope(), chat_principal_scope(ChatPrincipal(client_scope=owner)), auxiliary_chat(member["instance_id"], member["session_id"]),
                   bind_interrupt_scope(scope), discussion_launcher(request), observe_turn_approvals(on_approval)):
                 live = self.context.resolve_member(run, member)
                 if any(live[k] != member[k] for k in ("persona_id", "profile")):
@@ -202,7 +212,7 @@ class NativeTurns:
                     provider=None, model=None, use_agent_default=False, surface_prompt="", intent_hint="chat",
                     requested_by="discussion:" + run["run_id"], client_message_id=row["native_id"],
                     stream=False, max_seconds=self.max_seconds, json=True, requested_by_session=None,
-                    workspace_id=run["workspace_id"], relay_chain=[], relay_deadline_epoch=None,
+                    workspace_id=workspace, client_scope=owner, relay_chain=[], relay_deadline_epoch=None,
                     payload_sink=payloads.append)
                 code = self.context.invoke(args)
             self._returned(row, scope, code, payloads[-1] if payloads else {})

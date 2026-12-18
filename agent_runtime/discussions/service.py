@@ -7,6 +7,7 @@ turn journal remain the authorities for conversation and execution respectively.
 from __future__ import annotations
 
 import logging
+import json
 import threading
 import time
 from contextlib import closing, contextmanager
@@ -68,13 +69,16 @@ class DiscussionService:
         # The checkpoint's DDL indexes hosted_room_events: open the room store (its schema) first.
         rooms.list_rooms(self.store, placement=PLACEMENT, limit=1)
         self.checkpoints = HostedRoomPolicyCheckpoint(self.store, placement=PLACEMENT, max_active_events=256)
-        self.executions = Executions(context, self.attempts, activity_changed=self._announce_activity)
+        self.executions = Executions(context, self.attempts, activity_changed=self._announce_activity,
+                                     stop_revoked=self._stop_revoked)
         self.turns = self.executions.instances.turns
         self.state = RoomState(self.store, context.install_id, self.runs,
             self.attempts, self.executions, self.checkpoints)
         self._lock = threading.RLock()
         self._started, self._closed, self._draining = False, False, False
         #: Run id -> last announced durable counters and attempt projection.
+        self._notice_lock = threading.Lock()
+        self._edit_position = self.definitions.watermark()
         self._announced: dict[str, tuple] = {}
         self.runtime = HostedRoomRuntime(
             store=self.store, placement=PLACEMENT, rooms=self.bindings, turn_lock=self._turn_lock,
@@ -156,29 +160,38 @@ class DiscussionService:
             active_member_ids=active, **self.state.policy_args(run))
 
     def begin(self, workspace_id: str, table_id: str, *, expect_revision: int,
-              key: str, topic: str, actor_id: str, client_scope: str | None = None) -> dict[str, Any]:
+              key: str, topic: str, actor_id: str, client_scope: str, granted=lambda: True) -> dict[str, Any]:
         if not self.accepting:
             raise DiscussionError("runtime_stopping")
-        self.context.workspace(workspace_id)
-        with self._lock:
+        from agent_runtime.store import realm_write_lock
+        from .definition_rpc import definition_access
+
+        access = definition_access(self.context, workspace_id, client_scope, granted, write=True)
+        with self._lock, self.context.scope(), realm_write_lock():
+            access.require(workspace_id, write=True)
             if not self.accepting:
                 raise DiscussionError("runtime_stopping")
             run = self.runs.begin(workspace_id, table_id, expect_revision=expect_revision,
-                key=key, topic=topic, actor_id=actor_id, resolve=self.context.resolve, client_scope=client_scope)
+                key=key, topic=topic, actor_id=actor_id, resolve=self.context.resolve, access=access)
             # Durable admission ACK; initialization runs on the existing worker.
             self.context.launcher.bind(run["run_id"], client_scope=client_scope)
             self.runtime.wakeup()
-            self.announce((run["run_id"],))
-            return self.runs.get(run["run_id"])
+        self.announce((run["run_id"],))
+        return self.runs.get(run["run_id"])
 
     def begin_room(self, workspace_id: str, spec: RoomSpec, *, key: str,
-                   topic: str, actor_id: str, client_scope: str | None = None) -> dict[str, Any]:
-        self.context.workspace(workspace_id)
-        with self._lock:
+                   topic: str, actor_id: str, client_scope: str, granted=lambda: True) -> dict[str, Any]:
+        from agent_runtime.store import realm_write_lock
+        from .definition_rpc import definition_access
+
+        access = definition_access(self.context, workspace_id, client_scope, granted, write=True)
+        resolve = self.context.room_resolver(client_scope)
+        with self._lock, self.context.scope(), realm_write_lock():
+            access.require(workspace_id, write=True)
             if not self.accepting:
                 raise DiscussionError("runtime_stopping")
             run = self.runs.begin_room(workspace_id, spec, key=key, topic=topic,
-                actor_id=actor_id, resolve=self.context.resolve_room, client_scope=client_scope)
+                actor_id=actor_id, resolve=resolve, client_scope=client_scope)
             self.context.launcher.bind(run["run_id"], client_scope=client_scope)
             self.runtime.wakeup()
             self.announce((run["run_id"],))
@@ -270,6 +283,14 @@ class DiscussionService:
         self.prepare(binding)
         self.runtime.wakeup()
 
+    def _stop_revoked(self, run):
+        # Establish the hosted cancellation before the worker delivers its
+        # terminal callback. The driver must recognize the cancel identity.
+        with self._lock:
+            self.runs.stop_revoked(run)
+            self.commands.process(self.runs.get(run["run_id"]))
+            self.runtime.wakeup()
+
     def command(self, workspace_id: str, run_id: str, operation: str, *, key: str,
                 expect_revision: int, body: Mapping[str, Any], actor_id: str,
                 client_scope: str | None = None, account_access: bool = True) -> dict[str, Any]:
@@ -293,10 +314,11 @@ class DiscussionService:
             self.runtime.wakeup()
             self.announce((run_id,))
             detail = self.view(workspace_id, run_id, client_scope=client_scope, account_access=account_access,
-                               command_key=key if operation == "respond" else None)
+                               command_key=key)
             receipt = detail.get("command_result")
             if receipt and receipt["state"] == "failed":
-                raise DiscussionError(receipt["reason"])
+                raise DiscussionError(receipt["reason"], **{k: receipt[k] for k in
+                    ("field", "current_revision") if k in receipt})
             return detail
 
     def announce(self, run_ids: Iterable[str]) -> None:
@@ -329,9 +351,24 @@ class DiscussionService:
                     self._announced[run_id] = mark
             feed.publish(run["workspace_id"], change, {"client_scope": room_client_scope(run)})
 
+    def announce_definitions(self):
+        """Each serve follows the committed feed in order. A replay never appends."""
+        if not self._feed or self._closed:
+            return
+        with self._notice_lock:
+            try:
+                for row in self.definitions.changes(self._edit_position):
+                    notice = json.loads(row["notice"])
+                    self._feed.publish(row["workspace_id"], notice,
+                                       {"client_scope": row["owner_scope"], "definition_seq": notice["definition_seq"]})
+                    self._edit_position = row["event_id"]
+            except Exception:
+                logger.warning("Definition notification deferred until reconciliation", exc_info=True)
+
     def _observe_attempt_changes(self) -> None:
         """HostedRoomRuntime's existing reconciliation tick also observes vanished workers."""
         if self._feed is not None and self._feed.has_subscribers():
+            self.announce_definitions()
             self.announce(run["run_id"] for run in self.runs.owned())
 
     def _announce_activity(self, run_id: str) -> None:
@@ -369,9 +406,8 @@ class DiscussionService:
                 for run in self._active_runs(workspace_id, client_scope, include_owned)]
 
     def _active_runs(self, workspace_id, client_scope, include_owned):
-        self.validate_scope(workspace_id)
         return [run for run in self.runs.owned() if run["workspace_id"] == workspace_id
-                and (include_owned or room_client_scope(run) is None)
+                and include_owned
                 and (client_scope is None or room_client_scope(run) == client_scope)]
 
 def bind(root: Path, home: Path, install_id: str, *, feed: WorkspaceSubscriptions | None = None,

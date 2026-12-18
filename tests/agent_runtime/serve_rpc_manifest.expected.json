@@ -843,6 +843,229 @@
       "persona_id",
       "title"
     ],
+    "runtime.discussion.capabilities": [
+      "client_scope"
+    ],
+    "runtime.discussion.preset.delete": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "preset_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.preset.get": [
+      "client_scope",
+      "preset_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.preset.list": [
+      "after",
+      "client_scope",
+      "limit",
+      "workspace_id"
+    ],
+    "runtime.discussion.preset.save": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "preset_id",
+      "spec",
+      "workspace_id"
+    ],
+    "runtime.discussion.roster": [
+      "client_scope",
+      "purpose",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.abandon": [
+      "client_scope",
+      "confirm",
+      "expect_revision",
+      "generation",
+      "idempotency_key",
+      "native_id",
+      "run_id",
+      "task_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.active": [
+      "client_scope",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.answer": [
+      "answer",
+      "client_scope",
+      "expect_revision",
+      "generation",
+      "idempotency_key",
+      "native_id",
+      "run_id",
+      "task_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.end": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.get": [
+      "client_scope",
+      "idempotency_key",
+      "limit",
+      "run_id",
+      "since_seq",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.invite": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "participant",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.list": [
+      "after",
+      "client_scope",
+      "limit",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.member_model": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "member_id",
+      "model_id",
+      "reasoning_effort",
+      "run_id",
+      "save_default",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.member_models": [
+      "client_scope",
+      "member_id",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.remove": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "member_id",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.respond": [
+      "client_scope",
+      "expect_revision",
+      "generation",
+      "idempotency_key",
+      "native_id",
+      "request_id",
+      "result",
+      "run_id",
+      "task_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.retry": [
+      "client_scope",
+      "confirm",
+      "expect_revision",
+      "generation",
+      "idempotency_key",
+      "run_id",
+      "task_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.send": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "message",
+      "response",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.start": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "topic",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.start_room": [
+      "client_scope",
+      "idempotency_key",
+      "spec",
+      "topic",
+      "workspace_id"
+    ],
+    "runtime.discussion.run.stop": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "run_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.subscribe": [
+      "client_scope",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.custom": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.delete": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.get": [
+      "client_scope",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.list": [
+      "after",
+      "client_scope",
+      "limit",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.load_preset": [
+      "client_scope",
+      "expect_preset_revision",
+      "expect_revision",
+      "idempotency_key",
+      "preset_id",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.revert": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.table.save": [
+      "client_scope",
+      "expect_revision",
+      "idempotency_key",
+      "spec",
+      "table_id",
+      "workspace_id"
+    ],
+    "runtime.discussion.workspaces": [
+      "client_scope"
+    ],
     "runtime.gateway.devices.list": [],
     "runtime.gateway.id": [],
     "runtime.gateway.introduce": [
@@ -1820,7 +2043,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 18,
+  "revision": 19,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",

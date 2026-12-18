@@ -20,22 +20,23 @@ METHODS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
     "roster": ("read", ("workspace_id", "purpose"), ()),
     "table.list": ("read", ("workspace_id",), ("limit", "after")),
     "table.get": ("read", ("workspace_id", "table_id"), ()),
-    "table.save": ("console", ("workspace_id", "table_id", "expect_revision", "spec"), ()),
-    "table.delete": ("console", ("workspace_id", "table_id", "expect_revision"), ()),
-    "table.load_preset": ("console", ("workspace_id", "table_id", "preset_id", "expect_revision", "expect_preset_revision"), ()),
-    "table.revert": ("console", ("workspace_id", "table_id", "expect_revision"), ()),
-    "table.custom": ("console", ("workspace_id", "table_id", "expect_revision"), ()),
+    "table.save": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision", "spec"), ()),
+    "table.delete": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
+    "table.load_preset": ("console", ("idempotency_key", "workspace_id", "table_id", "preset_id", "expect_revision", "expect_preset_revision"), ()),
+    "table.revert": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
+    "table.custom": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
     "preset.list": ("read", ("workspace_id",), ("limit", "after")),
     "preset.get": ("read", ("workspace_id", "preset_id"), ()),
-    "preset.save": ("console", ("workspace_id", "preset_id", "expect_revision", "spec"), ()),
-    "preset.delete": ("console", ("workspace_id", "preset_id", "expect_revision"), ()),
+    "preset.save": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision", "spec"), ()),
+    "preset.delete": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision"), ()),
     "run.list": ("read", (), ("workspace_id", "limit", "after")),
     "run.active": ("read", ("workspace_id",), ()),
     # Watch the workspace's discussions: ``runtime.discussion.changed`` per change (serve_workspace_subscriptions).
     "subscribe": ("read", ("workspace_id",), ()),
     "run.get": ("read", ("workspace_id", "run_id"), ("since_seq", "limit", "idempotency_key")),
     "run.member_models": ("console", ("workspace_id", "run_id", "member_id"), ()),
-    "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "model_id"), ("save_default",)),
+    "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "expect_revision", "idempotency_key"),
+                         ("model_id", "save_default", "reasoning_effort")),
     "run.start": ("console", ("workspace_id", "table_id", "expect_revision", "idempotency_key", "topic"), ()),
     "run.start_room": ("console", ("workspace_id", "spec", "idempotency_key", "topic"), ()),
 }
@@ -58,10 +59,13 @@ for _method, (_tier, _required, _optional) in tuple(METHODS.items()):
 def validate_params(method: str, value: Any) -> dict[str, Any]:
     required, optional = set(METHODS[method][1]), set(METHODS[method][2])
     if not isinstance(value, Mapping) or not required <= value.keys() or value.keys() - required - optional:
-        raise DefinitionError("invalid_params", "params")
+        missing = required - value.keys() if isinstance(value, Mapping) else set()
+        raise DefinitionError("invalid_params", min(missing) if missing else "params")
     result = dict(value)
     _identities(result, method)
     _values(method, result)
+    if method == "run.member_model":
+        _member_selection(result)
     for key, read in _FIELD_READERS.items():
         if key in result:
             result[key] = read(result[key])
@@ -80,6 +84,20 @@ def _identities(result, method):
     for key in ("expect_revision", "expect_preset_revision", "generation", "since_seq"):
         if key in result:
             result[key] = revision(result[key], key, minimum=1 if key in {"expect_preset_revision", "generation"} else 0)
+
+
+def _member_selection(result):
+    revision(result["expect_revision"], minimum=1)
+    if "reasoning_effort" in result:
+        effort = result["reasoning_effort"]
+        if ("model_id" in result or "save_default" in result or not isinstance(effort, str)
+                or len(effort) > 64 or (effort and not effort.strip())):
+            raise DefinitionError("invalid_model_selection", "reasoning_effort")
+        result["reasoning_effort"] = effort.strip().lower()
+    elif "model_id" in result:
+        result.setdefault("save_default", False)
+    else:
+        raise DefinitionError("invalid_model_selection", "model_id")
 
 
 def _values(method, result):

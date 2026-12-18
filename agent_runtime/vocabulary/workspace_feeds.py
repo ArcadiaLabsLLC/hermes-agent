@@ -41,7 +41,7 @@ class WorkspaceSubscriptions:
             self._subs[str(key)] = (emit, watched)
         return True
 
-    def unwatch(self, key: Any, workspace_id: str) -> bool:
+    def unwatch(self, key: Any, workspace_id: str, *, expected: Accepts | None = None) -> bool:
         """Stop watching one workspace on this connection; whether it was watching it."""
 
         if key is None:
@@ -51,6 +51,8 @@ class WorkspaceSubscriptions:
             if entry is None:
                 return False
             watched = entry[1]
+            if expected is not None and watched.get(workspace_id) is not expected:
+                return False
             was_watching = workspace_id in watched
             watched.pop(workspace_id, None)
             if not watched:
@@ -94,15 +96,22 @@ class WorkspaceSubscriptions:
         frame = {"jsonrpc": "2.0", "method": self.method, "params": params}
         delivered, dead = 0, []
         for key, emit, accepts in targets:
-            if accepts is not None and not accepts(facts or {}):
-                continue
             try:
+                if accepts is not None and not accepts(facts or {}):
+                    continue
+                with self._lock:
+                    current = self._subs.get(key)
+                    if (current is None or current[0] is not emit or workspace_id not in current[1]
+                            or current[1][workspace_id] is not accepts):
+                        continue
                 emit(frame)
                 delivered += 1
             except Exception:  # health: allow BLE001 -- a sink is any transport's writer; a failed one is dropped
-                dead.append(key)
+                dead.append((key, emit, accepts))
         if dead:
             with self._lock:
-                for key in dead:
-                    self._subs.pop(key, None)
+                for key, emit, accepts in dead:
+                    current = self._subs.get(key)
+                    if current and current[0] is emit and current[1].get(workspace_id) is accepts:
+                        self._subs.pop(key, None)
         return delivered

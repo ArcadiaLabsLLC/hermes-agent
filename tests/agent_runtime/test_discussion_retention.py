@@ -11,6 +11,7 @@ import time
 import pytest
 
 from gateway import hosted_rooms
+from tests.agent_runtime.test_discussion_definition_store import access, write_definition
 from tests.agent_runtime.test_discussion_runtime import (  # pytest fixture
     begin,
     command,
@@ -79,10 +80,10 @@ def test_end_completes_and_releases_claims_when_retention_is_full(engine, monkey
     assert ended["run"]["error"] == "history_retention_full"
     assert _pins(service.db_path) == set()
     # Positive control: both claims really were released by that End.
-    table = service.definitions.get("table", "ws", "table")
-    updated = service.definitions.save_table("ws", "table", table.spec, expect_revision=table.revision)
+    table = service.definitions.get(access('ws'), 'table', 'ws', 'table')
+    updated = write_definition(service.definitions, 'table', 'save', 'ws', 'table', expect_revision=table.revision, spec=table.spec)
     second = service.begin(
-        "ws", "table", expect_revision=updated.revision, key="after-full", topic="Again", actor_id="operator"
-    )
+        "ws", "table", expect_revision=updated.revision, key="after-full", topic="Again", actor_id="operator",
+        client_scope="a"*64)
     assert second["run_id"] != run["run_id"]
     wait_until(lambda: settled(service, second))

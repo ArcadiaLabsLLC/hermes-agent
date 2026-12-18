@@ -212,7 +212,9 @@ RPC_CONTRACT_VERSION = 1
 #  17 — Office items carry actor identity and kind. Resolve requires the reviewed
 #       hold version. Level, map and prefab CAS serializes with realm adoption.
 #  18 — Guarded chart saves, scoped revisions and change notices, replay, typed edges and steering coverage.
-RPC_REVISION = 18
+#  19 — Private discussion catalogs, paged runs, scoped change notices, room offers,
+#       replayable edits and guarded member model choices on the existing methods.
+RPC_REVISION = 19
 
 
 JSONRPC_VERSION = "2.0"

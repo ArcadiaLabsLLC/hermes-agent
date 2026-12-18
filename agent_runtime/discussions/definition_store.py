@@ -22,14 +22,13 @@ from hermes_cli.sqlite_util import transaction
 
 from .definitions import (
     MAX_REVISION, Configuration, DefinitionError, PresetSpec, TableSpec,
-    apply_preset, fields, identifier, revision,
+    apply_preset, fields, identifier, revision, plan_seats,
 )
-from .run_schema import versioned_schema
-from .run_values import encode
+from .run_schema import run_schema_ready, initialize_runs
+from .run_values import DiscussionError, digest, encode
 
 __layer__ = "stores"
 
-_SCHEMA_VERSION = 1
 _PARSERS = {"table": TableSpec.parse, "preset": PresetSpec.parse}
 
 
@@ -85,42 +84,50 @@ class DefinitionRecord:
 class DefinitionPage:
     records: tuple[DefinitionRecord, ...]
     next_cursor: str | None
+    definition_seq: int
 
 
-# No user_version: SessionDB and the upstream hosted-room store own their
-# own migrations in this same file. DDL + version are committed atomically.
-_schema_ready, _initialize = versioned_schema("mc_discussion_schema", _SCHEMA_VERSION, (
-    "CREATE TABLE mc_discussion_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1), version INTEGER NOT NULL)",
-    """CREATE TABLE mc_discussion_definitions (
-        kind TEXT NOT NULL CHECK(kind IN ('table','preset')),
-        workspace_id TEXT NOT NULL,
-        definition_id TEXT NOT NULL,
-        revision INTEGER NOT NULL CHECK(revision > 0 AND revision <= 9007199254740991),
-        document TEXT NOT NULL,
-        preset_origin TEXT,
-        deleted INTEGER NOT NULL DEFAULT 0 CHECK(deleted IN (0,1)),
-        PRIMARY KEY(kind, workspace_id, definition_id)
-    )""",
-), lambda: DefinitionError("unsupported_schema", "discussion_definitions"))
+@dataclass(frozen=True, slots=True)
+class DefinitionAccess:
+    """One admission by the authenticated console and workspace owners."""
+    install_id: str
+    owner: str
+    workspace_id: str
+    write: bool
+    current: Callable[[], bool]
+
+    def require(self, workspace, *, write=False):
+        from agent_runtime.chats import client_scope, ConversationOwnerError
+        try:
+            if (self.workspace_id == workspace and client_scope(self.owner) and self.install_id
+                    and (not write or self.write) and self.current()):
+                return
+        except ConversationOwnerError as exc:
+            raise DiscussionError("scope_denied") from exc
+        raise DiscussionError("scope_denied")
+
+    @property
+    def partition(self):
+        return self.owner, self.workspace_id
 
 
-def definition_key(kind: DefinitionKind | str, workspace_id: str, definition_id: str) -> tuple[str, str, str]:
+def definition_key(access, kind, workspace, target):
+    access.require(workspace)
     try:
-        normalized = DefinitionKind(kind).value
+        kind = DefinitionKind(kind)
     except (TypeError, ValueError) as exc:
         raise DefinitionError("invalid_kind", "kind") from exc
-    return normalized, identifier(workspace_id, "workspace_id"), identifier(definition_id, "definition_id")
+    return (kind.value, *access.partition, identifier(target, kind.value + "_id"))
 
 
-def _raw(conn: sqlite3.Connection, key: tuple[str, str, str]) -> sqlite3.Row | None:
-    return conn.execute(
-        "SELECT * FROM mc_discussion_definitions WHERE kind=? AND workspace_id=? AND definition_id=?", key,
-    ).fetchone()
+def _raw(conn, key):
+    return conn.execute("""SELECT * FROM mc_discussion_definitions
+        WHERE kind=? AND owner_scope=? AND workspace_id=? AND definition_id=?""", key).fetchone()
 
 
 def _record(row: sqlite3.Row) -> DefinitionRecord:
     if row["deleted"]:
-        raise DefinitionError("definition_deleted", "definition_id", current_revision=row["revision"])
+        raise DefinitionError("definition_deleted", row["kind"] + "_id", current_revision=row["revision"])
     try:
         kind = DefinitionKind(row["kind"])
         origin = PresetOrigin.parse(json.loads(row["preset_origin"])) if row["preset_origin"] is not None else None
@@ -135,10 +142,10 @@ def _record(row: sqlite3.Row) -> DefinitionRecord:
         raise DefinitionError("corrupt_definition", "definition_id") from exc
 
 
-def required_definition(conn: sqlite3.Connection, key: tuple[str, str, str]) -> DefinitionRecord:
+def required_definition(conn: sqlite3.Connection, key: tuple[str, ...]) -> DefinitionRecord:
     row = _raw(conn, key)
     if row is None:
-        raise DefinitionError("definition_not_found", "definition_id")
+        raise DefinitionError("definition_not_found", key[0] + "_id")
     return _record(row)
 
 
@@ -153,47 +160,90 @@ def _next_revision(current: int) -> int:
     return current + 1
 
 
-def _refuse_while_claimed(conn: sqlite3.Connection, key: tuple[str, str, str]) -> None:
-    # The optional run schema may not exist in a pure authoring-only client.
-    # Checking and writing are inside the SAME immediate transaction as Start.
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_table_claims'").fetchone():
-        if conn.execute("SELECT 1 FROM mc_discussion_table_claims WHERE workspace_id=? AND table_id=?", key[1:]).fetchone():
-            raise DefinitionError("table_busy", "definition_id")
+def project_record(record):
+    data = record.to_dict()
+    if record.kind == DefinitionKind.TABLE:
+        data["seat_plan"] = plan_seats(record.spec).to_dict()
+    return data
 
 
-#: Per kind, the fence an edit or delete passes first: a table is refused while a run claims it.
-_EDIT_FENCES: Mapping[DefinitionKind, Callable[[sqlite3.Connection, tuple[str, str, str]], None] | None] = {
-    DefinitionKind.TABLE: _refuse_while_claimed,
-    DefinitionKind.PRESET: None,
-}
+def _latest(conn, access):
+    return conn.execute("""SELECT coalesce(max(definition_seq),0) FROM mc_discussion_edits
+        WHERE owner_scope=? AND workspace_id=?""", access.partition).fetchone()[0]
 
 
-def _assert_table_editable(conn: sqlite3.Connection, key: tuple[str, str, str]) -> None:
-    fence = _EDIT_FENCES[DefinitionKind(key[0])]
-    if fence is not None:
-        fence(conn, key)
+def _save(conn, access, current, params):
+    return params["spec"], current.preset_origin if current else None
 
 
-def _write(conn: sqlite3.Connection, key: tuple[str, str, str], spec: TableSpec | PresetSpec,
-           *, expected: int, origin: PresetOrigin | None = None) -> DefinitionRecord:
-    _assert_table_editable(conn, key)
+def _custom(conn, access, current, params):
+    return current.spec, None
+
+
+def _revert_loaded_preset(conn, access, current, params):
+    origin = current.preset_origin
+    if origin is None:
+        raise DefinitionError("no_loaded_preset", "table_id")
+    return TableSpec.parse(replace(current.spec, configuration=origin.configuration).to_dict()), origin
+
+
+def _load_table_preset(conn, access, current, params):
+    key = definition_key(access, "preset", current.workspace_id, params["preset_id"])
+    preset = required_definition(conn, key)
+    if preset.revision != params["expect_preset_revision"]:
+        raise DefinitionError("stale_revision", "expect_preset_revision", current_revision=preset.revision)
+    return (apply_preset(current.spec, preset.spec),
+            PresetOrigin(preset.definition_id, preset.revision, preset.spec.configuration))
+
+
+_EDIT = {"save": _save, "custom": _custom, "revert": _revert_loaded_preset, "load_preset": _load_table_preset}
+
+
+def _prepare_definition_edit(kind, action, raw):
+    params = dict(raw)
+    params["expect_revision"] = revision(params["expect_revision"], minimum=0 if action == "save" else 1)
+    if action == "load_preset":
+        params["expect_preset_revision"] = revision(params["expect_preset_revision"], "expect_preset_revision", minimum=1)
+        identifier(params["preset_id"], "preset_id")
+    if action == "save":
+        spec = params["spec"]
+        params["spec"] = _PARSERS[kind](spec.to_dict() if isinstance(spec, (PresetSpec, TableSpec)) else spec)
+    return params
+
+
+def _commit_definition(conn, access, key, action, params):
+    kind, owner, workspace, target = key
+    expected = params["expect_revision"]
     row = _raw(conn, key)
-    if row is None:
-        if expected != 0:
-            raise DefinitionError("definition_not_found", "definition_id")
-        new_revision = 1
-        conn.execute(
-            "INSERT INTO mc_discussion_definitions(kind,workspace_id,definition_id,revision,document,preset_origin) VALUES(?,?,?,?,?,?)",
-            (*key, new_revision, encode(spec.to_dict()), encode(origin.to_dict()) if origin is not None else None),
-        )
+    if row is None and expected:
+        raise DefinitionError("definition_not_found", kind + "_id")
+    if row is not None and row["revision"] != expected:
+        raise DefinitionError("stale_revision", "expect_revision", current_revision=row["revision"])
+    current = _record(row) if row else None
+    if kind == DefinitionKind.TABLE and conn.execute(
+            "SELECT 1 FROM mc_discussion_table_claims WHERE owner_scope=? AND workspace_id=? AND table_id=?",
+            (owner, workspace, target)).fetchone():
+        raise DefinitionError("table_busy", "table_id")
+    new = _next_revision(expected)
+    identity = dict(kind=kind, definition_id=target, workspace_id=workspace, revision=new)
+    if action == "delete":
+        changed = conn.execute("""UPDATE mc_discussion_definitions SET deleted=1,revision=?
+            WHERE kind=? AND owner_scope=? AND workspace_id=? AND definition_id=? AND revision=? AND deleted=0""",
+            (new, *key, expected))
+        result = {"deleted": identity}
     else:
-        expect_definition_revision(_record(row), expected)
-        new_revision = _next_revision(expected)
-        conn.execute(
-            "UPDATE mc_discussion_definitions SET revision=?,document=?,preset_origin=? WHERE kind=? AND workspace_id=? AND definition_id=? AND revision=? AND deleted=0",
-            (new_revision, encode(spec.to_dict()), encode(origin.to_dict()) if origin is not None else None, *key, expected),
-        )
-    return DefinitionRecord(DefinitionKind(key[0]), key[1], key[2], new_revision, spec, origin)
+        spec, origin = _EDIT[action](conn, access, current, params)
+        document = encode(spec.to_dict())
+        baseline = encode(origin.to_dict()) if origin else None
+        changed = conn.execute("""INSERT INTO mc_discussion_definitions
+            (kind,owner_scope,workspace_id,definition_id,revision,document,preset_origin)
+            VALUES(?,?,?,?,?,?,?) ON CONFLICT(kind,owner_scope,workspace_id,definition_id)
+            DO UPDATE SET revision=excluded.revision,document=excluded.document,preset_origin=excluded.preset_origin
+            WHERE revision=? AND deleted=0""", (*key, new, document, baseline, expected))
+        result = {"record": project_record(DefinitionRecord(DefinitionKind(kind), workspace, target, new, spec, origin))}
+    if changed.rowcount != 1:
+        raise DiscussionError("storage_unavailable")
+    return result, dict(identity, deleted=action == "delete")
 
 
 class DefinitionStore:
@@ -215,102 +265,82 @@ class DefinitionStore:
         return self._db_path
 
     def _connect(self) -> sqlite3.Connection:
-        return connect(self._db_path, db_label="discussion-definitions", ready=_schema_ready,
-                       initialize=_initialize, lock_retries=4)
+        return connect(self._db_path, db_label="discussion-definitions", ready=run_schema_ready,
+                       initialize=initialize_runs, lock_retries=4)
 
-    def get(self, kind: DefinitionKind | str, workspace_id: str, definition_id: str) -> DefinitionRecord:
-        key = definition_key(kind, workspace_id, definition_id)
+    def get(self, access, kind, workspace_id, definition_id):
+        key = definition_key(access, kind, workspace_id, definition_id)
         with closing(self._connect()) as conn:
-            return required_definition(conn, key)
+            record = required_definition(conn, key)
+            access.require(workspace_id)
+            return record
 
-    def list(self, kind: DefinitionKind | str, workspace_id: str, *, limit: int = 50,
-             after: str | None = None) -> DefinitionPage:
-        # Keyset pagination remains bounded even if other consoles mutate rows.
-        kind_value, workspace, _ = definition_key(kind, workspace_id, "list")
+    def list(self, access, kind, workspace_id, *, limit=50, after=None):
+        prefix = definition_key(access, kind, workspace_id, "list")[:-1]
         if type(limit) is not int or not 1 <= limit <= 100:
             raise DefinitionError("invalid_limit", "limit")
         cursor = identifier(after, "after") if after is not None else ""
         with closing(self._connect()) as conn:
-            rows = conn.execute(
-                "SELECT * FROM mc_discussion_definitions WHERE kind=? AND workspace_id=? AND deleted=0 AND definition_id>? ORDER BY definition_id LIMIT ?",
-                (kind_value, workspace, cursor, limit + 1),
-            ).fetchall()
+            conn.execute("BEGIN")
+            rows = conn.execute("""SELECT * FROM mc_discussion_definitions
+                WHERE kind=? AND owner_scope=? AND workspace_id=? AND deleted=0 AND definition_id>?
+                ORDER BY definition_id LIMIT ?""", (*prefix, cursor, limit+1)).fetchall()
             records = tuple(_record(row) for row in rows[:limit])
-            return DefinitionPage(records, records[-1].definition_id if len(rows) > limit else None)
+            access.require(workspace_id)
+            return DefinitionPage(records, records[-1].definition_id if len(rows) > limit else None, _latest(conn, access))
 
-    def save_table(self, workspace_id: str, table_id: str, value: Mapping[str, Any] | TableSpec,
-                   *, expect_revision: int) -> DefinitionRecord:
-        key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
-        expected = revision(expect_revision)
-        spec = TableSpec.parse(value.to_dict() if isinstance(value, TableSpec) else value)
-        with transaction(self._connect(), immediate=True) as conn:
-            existing = _raw(conn, key)
-            # Ordinary edits retain the originally loaded recipe. Only load_preset
-            # may change that baseline; Update of the source cannot affect it.
-            origin = _record(existing).preset_origin if existing is not None else None
-            return _write(conn, key, spec, expected=expected, origin=origin)
+    def watermark(self):
+        with closing(self._connect()) as conn:
+            return conn.execute("SELECT coalesce(max(event_id),0) FROM mc_discussion_edits").fetchone()[0]
 
-    def save_preset(self, workspace_id: str, preset_id: str, value: Mapping[str, Any] | PresetSpec,
-                    *, expect_revision: int) -> DefinitionRecord:
-        key = definition_key(DefinitionKind.PRESET, workspace_id, preset_id)
-        expected = revision(expect_revision)
-        spec = PresetSpec.parse(value.to_dict() if isinstance(value, PresetSpec) else value)
-        with transaction(self._connect(), immediate=True) as conn:
-            existing = _raw(conn, key)
-            if existing is not None:
-                current = _record(existing)
-                # A lost save acknowledgement may replay this exact transition.
-                if current.revision == expected + 1 and current.spec == spec:
-                    return current
-            return _write(conn, key, spec, expected=expected)
+    def changes(self, after):
+        """Internal fan-out only. Owners are filter facts, never wire fields."""
+        with closing(self._connect()) as conn:
+            return conn.execute("""SELECT event_id,owner_scope,workspace_id,notice FROM mc_discussion_edits
+                WHERE event_id>? ORDER BY event_id LIMIT 128""", (after,)).fetchall()
 
-    def delete(self, kind: DefinitionKind | str, workspace_id: str, definition_id: str,
-               *, expect_revision: int) -> int:
-        key = definition_key(kind, workspace_id, definition_id)
-        expected = revision(expect_revision, minimum=1)
-        with transaction(self._connect(), immediate=True) as conn:
-            record = required_definition(conn, key)
-            expect_definition_revision(record, expected)
-            _assert_table_editable(conn, key)
-            new_revision = _next_revision(expected)
-            conn.execute(
-                "UPDATE mc_discussion_definitions SET revision=?,deleted=1 WHERE kind=? AND workspace_id=? AND definition_id=? AND revision=?",
-                (new_revision, *key, expected),
-            )
-            # Keep the tombstone: an old create retry cannot resurrect this ID.
-            return new_revision
+    def sequence(self, access):
+        access.require(access.workspace_id)
+        with closing(self._connect()) as conn:
+            return _latest(conn, access)
 
-    def load_preset(self, workspace_id: str, table_id: str, preset_id: str,
-                    *, expect_table_revision: int, expect_preset_revision: int) -> DefinitionRecord:
-        table_key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
-        preset_key = definition_key(DefinitionKind.PRESET, workspace_id, preset_id)
-        expected = revision(expect_table_revision, minimum=1)
-        preset_expected = revision(expect_preset_revision, "expect_preset_revision", minimum=1)
-        with transaction(self._connect(), immediate=True) as conn:
-            table, preset = required_definition(conn, table_key), required_definition(conn, preset_key)
-            expect_definition_revision(table, expected)
-            if preset.revision != preset_expected:
-                raise DefinitionError("stale_preset_revision", "expect_preset_revision", current_revision=preset.revision)
-            candidate = apply_preset(table.spec, preset.spec)
-            origin = PresetOrigin(preset_id, preset.revision, preset.spec.configuration)
-            return _write(conn, table_key, candidate, expected=expected, origin=origin)
+    def edit(self, access, kind, action, raw):
+        workspace = identifier(raw["workspace_id"], "workspace_id")
+        access.require(workspace, write=True)
+        key = definition_key(access, kind, workspace, raw[kind + "_id"])
+        edit_key = identifier(raw["idempotency_key"], "idempotency_key")
+        params = _prepare_definition_edit(kind, action, raw)
+        intent = digest({"key": key, "action": action, "expected": params["expect_revision"],
+                         "source": params.get("preset_id"), "source_revision": params.get("expect_preset_revision"),
+                         "spec": params["spec"].to_dict() if "spec" in params else None})
+        with closing(self._connect()) as conn:
+            # Only the edit receipt writer pays for WAL fsync.
+            conn.execute("PRAGMA synchronous=FULL")
+            return self._journal(conn, access, workspace, key, action, params, edit_key, intent)
 
-    def custom_table(self, workspace_id: str, table_id: str, *, expect_revision: int) -> DefinitionRecord:
-        """Detach the loaded recipe without changing the table or its team."""
-        key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
-        expected = revision(expect_revision, minimum=1)
-        with transaction(self._connect(), immediate=True) as conn:
-            current = required_definition(conn, key)
-            expect_definition_revision(current, expected)
-            return _write(conn, key, current.spec, expected=expected)
-
-    def revert_table(self, workspace_id: str, table_id: str, *, expect_revision: int) -> DefinitionRecord:
-        key = definition_key(DefinitionKind.TABLE, workspace_id, table_id)
-        expected = revision(expect_revision, minimum=1)
-        with transaction(self._connect(), immediate=True) as conn:
-            current = required_definition(conn, key)
-            expect_definition_revision(current, expected)
-            if current.preset_origin is None:
-                raise DefinitionError("no_loaded_preset", "preset_origin")
-            candidate = TableSpec.parse(replace(current.spec, configuration=current.preset_origin.configuration).to_dict())
-            return _write(conn, key, candidate, expected=expected, origin=current.preset_origin)
+    def _journal(self, conn, access, workspace, key, action, params, edit_key, intent):
+        with transaction(conn, immediate=True):
+            access.require(workspace, write=True)
+            prior = conn.execute("""SELECT intent,outcome FROM mc_discussion_edits
+                WHERE owner_scope=? AND workspace_id=? AND edit_key=?""",
+                (*access.partition, edit_key)).fetchone()
+            if prior is not None:
+                if prior["intent"] != intent:
+                    raise DefinitionError("idempotency_conflict", "idempotency_key")
+                return json.loads(prior["outcome"]), None
+            seq = _next_revision(_latest(conn, access))
+            # Reserve the intent before the effect. No incomplete receipt can commit.
+            conn.execute("INSERT INTO mc_discussion_edits VALUES(NULL,?,?,?,?,?,'','')",
+                         (*access.partition, edit_key, intent, seq))
+            result, notice = _commit_definition(conn, access, key, action, params)
+            notice["definition_seq"] = seq
+            outcome = encode(result)
+            if len(outcome.encode()) > 262144:
+                raise DiscussionError("response_too_large")
+            saved = conn.execute("""UPDATE mc_discussion_edits SET outcome=?,notice=?
+                WHERE owner_scope=? AND workspace_id=? AND edit_key=?""",
+                (outcome, encode(notice), *access.partition, edit_key))
+            if saved.rowcount != 1:
+                raise DiscussionError("storage_unavailable")
+            access.require(workspace, write=True)
+        return result, notice

@@ -17,11 +17,12 @@ from agent_runtime.discussions import NativeContext
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.discussions import DiscussionService
 from agent_runtime.discussions import DefinitionError, ParticipantRef
-from agent_runtime.discussions import execute_discussion as execute
+from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.chat_turn import transition_mission_chat_turn, MissionChatTurnPersistOutcome
 from gateway import hosted_rooms
 from agent_runtime.install_roots import get_hermes_head_home
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
+from tests.agent_runtime.test_discussion_definition_store import access, write_definition
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_discussion_definitions import table_value
 
@@ -43,12 +44,15 @@ class ExecutionContext(NativeContext):
     def authorized_workspaces(self, owner, *, write=False, workspace_id=None):
         return {key: self.workspace(key) for key in ([workspace_id] if workspace_id else ["ws"])}
 
+    def workspace_current(self, reviewed, *, write):
+        return reviewed == self.workspace(reviewed.id) and not (write and reviewed.archived)
+
     def workspace(self, workspace_id):
         if workspace_id != "ws":
             raise DiscussionError("workspace_not_found")
         return SimpleNamespace(id="ws", name="Workspace", archived=False, realm_id=None, created_at=1)
 
-    def resolve(self, ref, workspace_id, *, require_placement=True, require_ready=True):
+    def resolve(self, ref, workspace_id, *, require_placement=True, require_ready=True, visible=None):
         self.workspace(workspace_id)
         if ref.instance_id in self.missing:
             raise DiscussionError("instance_retired")
@@ -56,7 +60,7 @@ class ExecutionContext(NativeContext):
             raise DiscussionError("remote_members_not_supported")
         return {**ref.to_dict(), "persona_id": "shared_persona", "profile": self.profile, "display_name": "Same name"}
 
-    def roster(self, workspace_id, *, purpose, claimed):
+    def roster(self, workspace_id, *, purpose, claimed, visible):
         return [{**self.resolve(ParticipantRef("install_A", f"personainst_{i}"), workspace_id), "available": True,
                  "reason": None, "profile_ready": True, "seat": None, "role": None} for i in range(12)]
 
@@ -139,8 +143,8 @@ def wait_until(predicate, timeout=45):
 def begin(service, count=2, key="start", table="table"):
     value = table_value(count)
     value["configuration"]["settings"]["allow_invitations"] = True
-    saved = service.definitions.save_table("ws", table, value, expect_revision=0)
-    return service.begin("ws", table, expect_revision=saved.revision, key=key, topic="Review the design", actor_id="operator")
+    saved = write_definition(service.definitions, 'table', 'save', 'ws', table, expect_revision=0, spec=value)
+    return service.begin("ws", table, expect_revision=saved.revision, key=key, topic="Review the design", actor_id="operator", client_scope="a"*64)
 
 
 def command(service, run, op, **body):
@@ -180,9 +184,9 @@ def test_twelve_same_profile_instances_run_distinct_sessions_and_end_retains_his
     hosted_rooms.prune_disbanded_rooms(service.store, placement=service.state.placement, now=time.time() + 365 * 86400)
     assert len([e for e in service.view("ws", run["run_id"])["log"]["events"] if e["kind"] == "message.member"]) == 12
     # End released both definition edit and embodied-instance claims.
-    table = service.definitions.get("table", "ws", "table")
-    updated = service.definitions.save_table("ws", "table", table.spec, expect_revision=table.revision)
-    second = service.begin("ws", "table", expect_revision=updated.revision, key="new-topic", topic="New topic", actor_id="operator")
+    table = service.definitions.get(access('ws'), 'table', 'ws', 'table')
+    updated = write_definition(service.definitions, 'table', 'save', 'ws', 'table', expect_revision=table.revision, spec=table.spec)
+    second = service.begin("ws", "table", expect_revision=updated.revision, key="new-topic", topic="New topic", actor_id="operator", client_scope="a"*64)
     assert second["run_id"] != run["run_id"]
     wait_until(lambda: settled(service, second), _TWELVE_SETTLE_SECONDS)
     assert len(ctx.calls) == 24
@@ -219,14 +223,14 @@ def test_a_room_view_reads_every_attempt_on_one_connection(engine, monkeypatch):
 def test_start_replay_and_busy_edit_are_transactional(engine):
     service, ctx = engine
     run = begin(service)
-    replay = service.begin("ws", "table", expect_revision=1, key="start", topic="Review the design", actor_id="operator")
+    replay = service.begin("ws", "table", expect_revision=1, key="start", topic="Review the design", actor_id="operator", client_scope="a"*64)
     assert replay["run_id"] == run["run_id"]
     with pytest.raises(DiscussionError, match="idempotency conflict"):
-        service.begin("ws", "table", expect_revision=1, key="start", topic="DIFFERENT", actor_id="operator")
+        service.begin("ws", "table", expect_revision=1, key="start", topic="DIFFERENT", actor_id="operator", client_scope="a"*64)
     with pytest.raises(DefinitionError, match="table_busy"):
-        service.definitions.save_table("ws", "table", table_value(), expect_revision=1)
+        write_definition(service.definitions, 'table', 'save', 'ws', 'table', expect_revision=1, spec=table_value())
     with pytest.raises(DefinitionError, match="table_busy"):
-        service.definitions.delete("table", "ws", "table", expect_revision=1)
+        write_definition(service.definitions, 'table', 'delete', 'ws', 'table', expect_revision=1)
     wait_until(lambda: settled(service, run))
     assert len(ctx.calls) == 2
 
@@ -234,10 +238,10 @@ def test_start_replay_and_busy_edit_are_transactional(engine):
 def test_two_tables_cannot_claim_one_embodied_instance(engine):
     service, _ctx = engine
     for name in ("left", "right"):
-        service.definitions.save_table("ws", name, table_value(), expect_revision=0)
+        write_definition(service.definitions, 'table', 'save', 'ws', name, expect_revision=0, spec=table_value())
     def submit(name):
         try:
-            return service.begin("ws", name, expect_revision=1, key=name, topic="Go", actor_id="operator")["run_id"]
+            return service.begin("ws", name, expect_revision=1, key=name, topic="Go", actor_id="operator", client_scope="a"*64)["run_id"]
         except DiscussionError as exc:
             return exc.reason
     with ThreadPoolExecutor(2) as pool:
@@ -289,7 +293,7 @@ def test_waiting_question_pushes_without_a_room_journal_change(engine):
         run = begin(service)
         view = wait_until(lambda: next((view for view in (service.view("ws", run["run_id"]),)
             if any(task["question"] for task in view["tasks"])), None), timeout=15)
-        same_watermark = lambda frame: (frame["params"]["run_id"] == run["run_id"]
+        same_watermark = lambda frame: (frame["params"].get("run_id") == run["run_id"]
             and frame["params"]["latest_seq"] == view["log"]["latest_seq"])
         wait_until(lambda: sum(same_watermark(frame) for frame in frames) >= 2, timeout=15)
         frame = next(frame for frame in frames if same_watermark(frame))
@@ -310,7 +314,7 @@ def test_missing_member_refuses_start_without_claims_or_model_calls(engine):
     assert not ctx.calls
     # Positive control: a retry with the same key works once admission is legal.
     ctx.missing.clear()
-    run = service.begin("ws", "table", expect_revision=1, key="start", topic="Review the design", actor_id="operator")
+    run = service.begin("ws", "table", expect_revision=1, key="start", topic="Review the design", actor_id="operator", client_scope="a"*64)
     wait_until(lambda: settled(service, run))
 
 
@@ -328,7 +332,7 @@ def test_stop_is_exact_and_end_waits_for_turn_exit(engine):
 
 def test_wire_shapes_validate_and_produce_real_authoring_response(engine):
     service, _ctx = engine
-    record = execute(service, "table.save", {"workspace_id": "ws", "table_id": "table", "expect_revision": 0, "spec": table_value()}, actor_id="operator")["record"]
+    record = execute(service, "table.save", {"client_scope": "a"*64, "idempotency_key": "save", "workspace_id": "ws", "table_id": "table", "expect_revision": 0, "spec": table_value()}, actor_id="operator")["record"]
     assert record["seat_plan"]["capacity"] == 2
     assert len(record["seat_plan"]["assignments"]) == 2
     for payload in ({"workspace_id": "ws", "caller": "admin"}, {"workspace_id": "ws", "limit": True}):
@@ -383,7 +387,7 @@ def test_room_settles_only_its_live_native_approval(engine):
         assert request["method"] == "approval" and request["params"]["command"] == "fixture command"
         response = {**{key: task[key] for key in ("task_id", "generation", "native_id")},
                     "workspace_id": "ws", "run_id": run_id, "expect_revision": run["revision"],
-                    "idempotency_key": "room-approval", "request_id": request["id"], "result": {"choice": "deny"}}
+                    "client_scope": "a"*64, "idempotency_key": "room-approval", "request_id": request["id"], "result": {"choice": "deny"}}
         for patch, reason in (({"native_id": "wrong-turn"}, "stale_attempt"),
                               ({"request_id": "wrong-request"}, "approval_expired")):
             with pytest.raises(DiscussionError) as err:

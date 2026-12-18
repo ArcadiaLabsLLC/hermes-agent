@@ -9,7 +9,7 @@ __layer__ = "stores"
 
 
 def room_client_scope(run):
-    return run["initial"].get("client_scope")
+    return run["owner_scope"]
 
 
 def scoped_room_key(key, owner):
@@ -18,13 +18,15 @@ def scoped_room_key(key, owner):
         owner = client_scope(owner)
     except ConversationOwnerError as exc:
         raise DiscussionError(exc.reason) from exc
-    return key if owner is None else "account-" + digest({"owner": owner, "key": key})
+    if not owner:
+        raise DiscussionError("scope_denied")
+    return "account-v2-" + digest({"owner": owner, "key": key})
 
 
 def require_room_owner(run, expected, *, account_access=True):
     owner = room_client_scope(run)
-    if owner is not None and not account_access:
+    if not account_access:
         raise DiscussionError("console_required")
     # The console tier retains its native all-owner view when no scope is sent.
     if expected is not None and owner != expected:
-        raise DiscussionError("conversation_owner_changed")
+        raise DiscussionError("run_not_found")

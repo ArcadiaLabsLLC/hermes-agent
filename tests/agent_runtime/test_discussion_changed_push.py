@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from agent_runtime.chats import ChatPrincipal
+from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve.rpc.serve_rpc import discussion as discussion_methods
 from agent_runtime.serve import DISCUSSION_CHANGED_METHOD, DISCUSSION_SUBSCRIPTIONS
 from agent_runtime.discussions import DiscussionService
@@ -43,12 +45,12 @@ def _serve(service, ctx, monkeypatch) -> None:
     import agent_runtime.discussions as discussions_door
     monkeypatch.setattr(discussions_door, "bind_discussions", lambda *_a, **_k: service, raising=False)
     known = ctx.workspace
-    monkeypatch.setattr(ctx, "workspace", lambda w: SimpleNamespace(id=w, archived=False) if w == "other" else known(w))
+    monkeypatch.setattr(ctx, "workspace", lambda w: SimpleNamespace(id=w, archived=False, realm_id=None, created_at=1) if w == "other" else known(w))
 
 
 def _subscribe(connection, rid: str, workspace_id: str) -> dict:
     connection.send({"jsonrpc": "2.0", "id": rid, "method": "runtime.discussion.subscribe",
-                     "params": {"workspace_id": workspace_id}})
+                     "params": {"workspace_id": workspace_id, "client_scope": "a"*64}})
     return _read_rpc(connection, rid)
 
 
@@ -59,6 +61,9 @@ def _changes(connection, run_id: str, *, until) -> list[dict]:
         frame = connection.read_frame()
         assert frame is not None, "connection closed"
         if frame.get("method") != DISCUSSION_CHANGED_METHOD:
+            continue
+        if "definition_seq" in frame["params"]:
+            assert frame["params"]["kind"] == "table"
             continue
         assert frame["params"]["run_id"] == run_id
         seen.append(frame["params"])
@@ -129,9 +134,9 @@ def test_a_caller_with_no_push_channel_is_refused(engine, monkeypatch):
 
     discussion_methods.register(method, lambda rid, result: {"result": result},
                  lambda rid, code, message, data: {"error": {"code": code, "data": data}})
-    context = SimpleNamespace(caller=SimpleNamespace(kind="console", device_id="d"), launcher_request=None,
+    context = SimpleNamespace(principal=ChatPrincipal(client_scope="a"*64), caller=STDIO_OWNER, launcher_request=None,
                               connection_key=None, emit=None, discussions=lambda: service)
 
-    reply = registered["runtime.discussion.subscribe"](1, {"workspace_id": "ws"}, context)
+    reply = registered["runtime.discussion.subscribe"](1, {"workspace_id": "ws", "client_scope": "a"*64}, context)
 
     assert reply["error"]["data"] == {"reason": "no_push_channel"}

@@ -1,64 +1,107 @@
-"""Room model controls delegate to each exact session's existing owner."""
+"""Exact member controls. Chats owns validation, the session lease and the one model write."""
 from __future__ import annotations
 
-from .run_values import DiscussionError
+from .run_values import DiscussionError, digest
 from .room_owner import room_client_scope
+from .run_records import expect_run_revision
 
 __layer__ = "lanes"
 
 
-def member_models(service, params, *, select=False):
-    run = service.runs.get(params["run_id"], params["workspace_id"])
-    if not service.accepting or run["phase"] not in {"open", "paused"}:
-        raise DiscussionError("runtime_stopping")
-    member = next((m for m in service.runs.members(run["run_id"])
-                   if m["member_id"] == params["member_id"] and m["status"] == "active"), None)
-    if member is None:
-        raise DiscussionError("member_not_found")
-    return {"member_id": member["member_id"],
-            "facts": _instance_models(service, run, member, params, select=select)}
+class _Replayed(Exception):
+    """A concurrent request already won the G9 command key."""
 
 
-def _instance_models(service, run, member, params, *, select):
-    from agent_runtime.chats import OperatorConversationRefused
-    from agent_runtime.chats import operator_model_facts, select_operator_model
+def _member_model_binding(service, run, member):
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.workspaces import effective_workspace_id
 
-    # A non-spatial room does not move its members. The operator model API names
-    # the member's actual placement, while room authorization has already checked
-    # the room's own workspace and account. Neither read nor choice opens a chat.
+    live = service.context.resolve_member(run, member)
+    if any(live[k] != member[k] for k in ("persona_id", "profile", "instance_id", "install_id")):
+        raise DiscussionError("profile_binding_changed")
+    instance = PersonaInstanceStore().get(member["instance_id"])
+    placement = effective_workspace_id(instance, active_workspace_id=None)
+    owner = room_client_scope(run)
+    if placement and placement not in service.context.authorized_workspaces(owner, workspace_id=placement):
+        raise DiscussionError("scope_denied")
+    return dict(install_id=member["install_id"], persona_id=member["persona_id"],
+                persona_instance_id=member["instance_id"], session_id=member["session_id"],
+                workspace_id=placement, client_scope=owner)
+
+
+def member_models(service, params, actor, *, select=False, granted):
+    from agent_runtime.chats import OperatorConversationRefused, operator_model_facts
+
+    rid, mid = params["run_id"], params["member_id"]
+    run = service.runs.get(rid, params["workspace_id"])
+    signature = digest({"operation": "member_model", "actor": actor, "params": params})
+    if select:
+        prior = service.runs.model_receipt(rid, params["idempotency_key"], signature)
+        if prior:
+            return {"member_id": mid, "command_result": prior}
+        expect_run_revision(run, params["expect_revision"])
+    if not service.accepting:
+        raise DiscussionError("runtime_stopping")
+    if run["phase"] not in {"open", "paused"}:
+        raise DiscussionError("run_not_editable")
+    member = next((m for m in service.runs.members(rid)
+                   if m["member_id"] == mid and m["status"] == "active"), None)
+    if member is None:
+        raise DiscussionError("member_not_found")
     with service.context.scope():
-        live = service.context.resolve_member(run, member)
-        if any(live[k] != member[k] for k in ("persona_id", "profile")):
-            raise DiscussionError("profile_binding_changed")
-        instance = PersonaInstanceStore().get(member["instance_id"])
-        target = dict(install_id=member["install_id"], persona_id=member["persona_id"],
-            persona_instance_id=member["instance_id"], session_id=member["session_id"],
-            workspace_id=effective_workspace_id(instance, active_workspace_id=None),
-            client_scope=room_client_scope(run))
+        target = _member_model_binding(service, run, member)
         try:
-            if not select:
-                return _with_context_fill(service, operator_model_facts(target)["facts"], member)
-            # Share the room's admission lock and queued/uncertain-task guard;
-            # the model owner additionally fences the native session lease.
-            with service._lock:
-                if not service.accepting:
-                    raise DiscussionError("runtime_stopping")
-                current = service.runs.get(run["run_id"], run["workspace_id"])
-                if current["phase"] not in {"open", "paused"}:
-                    raise DiscussionError("runtime_stopping")
-                if not any(m["member_id"] == member["member_id"] and m["status"] == "active"
-                           for m in service.runs.members(run["run_id"])):
-                    raise DiscussionError("member_not_found")
-                if service.runs.pending(run["run_id"]) or service.state.unresolved(run["run_id"], member["member_id"]):
-                    raise DiscussionError("conversation_busy")
-                return _with_context_fill(service, select_operator_model({**target, "model_id": params["model_id"],
-                    "scope": "agent_default" if params.get("save_default", False) else "conversation"})["facts"],
-                    member)
+            if select:
+                receipt = _select(service, params, signature, run, member, target, granted)
+                return {"member_id": mid, "command_result": receipt}
+            result = operator_model_facts(target)
+            current = service.runs.get(rid, params["workspace_id"])
+            expect_run_revision(current, run["revision"])
+            if not granted() or _member_model_binding(service, current, member) != target:
+                raise DiscussionError("scope_denied")
+            return {"member_id": mid, "run_revision": run["revision"], "read_revision": result["read_revision"],
+                    "facts": _with_context_fill(service, result["facts"], member)}
         except OperatorConversationRefused as exc:
             raise DiscussionError(exc.reason) from exc
 
+
+def _select(service, params, signature, run, member, target, granted):
+    from agent_runtime.chats import select_member_model
+
+    rid, key = run["run_id"], params["idempotency_key"]
+    claimed = False
+
+    def claim():
+        nonlocal claimed
+        from .definition_rpc import workspace_access
+        workspace_access(service.context, run["workspace_id"], run["owner_scope"], write=True)
+        if _member_model_binding(service, run, member) != target:
+            raise DiscussionError("profile_binding_changed")
+        with service._lock:
+            if not service.accepting:
+                raise DiscussionError("runtime_stopping")
+            if not granted():
+                raise DiscussionError("scope_denied")
+            if service.state.unresolved(rid, member["member_id"]):
+                raise DiscussionError("conversation_busy")
+            if service.runs.claim_model(params, member, signature, target["workspace_id"]):
+                raise _Replayed
+            claimed = True
+
+    choice = {k: params[k] for k in ("model_id", "reasoning_effort") if k in params}
+    scope = "agent_default" if params.get("save_default") else "conversation"
+    try:
+        select_member_model(dict(target, scope=scope, **choice), claim=claim)
+        return service.runs.finish_model(rid, key, signature)
+    except _Replayed:
+        return service.runs.model_receipt(rid, key, signature)
+    except Exception as exc:
+        if claimed:
+            raise DiscussionError("operation_outcome_unknown") from exc
+        raise
+    finally:
+        if claimed:
+            service.announce((rid,))
 
 
 def _with_context_fill(service, facts, member):

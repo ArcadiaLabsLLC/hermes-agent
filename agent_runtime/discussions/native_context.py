@@ -18,6 +18,11 @@ from .app_functions import DiscussionAppFunctions
 __layer__ = "stores"
 
 
+def _placement_visible(instance, workspace, visible):
+    from agent_runtime.workspaces import effective_workspace_id
+    return effective_workspace_id(instance, active_workspace_id=workspace) in visible
+
+
 class NativeContext:
     """Captured by the socket-owning serve, never from client parameters."""
     def __init__(self, root: Path, home: Path, install_id: str,
@@ -48,13 +53,9 @@ class NativeContext:
                 raise DiscussionError("workspace_catalog_limit")
             return rows
 
-    def workspaces(self) -> list[dict[str, str]]:
-        from agent_runtime.store import WorkspaceStore
+    def workspace_current(self, reviewed, *, write):
         with self.scope():
-            rows = WorkspaceStore().list_all()
-            if len(rows) > 10000:
-                raise DiscussionError("workspace_catalog_limit")
-            return [{"id": row.id, "name": row.name} for row in rows]
+            return reviewed.current(write=write)
 
     def workspace(self, workspace_id: str):
         from agent_runtime.store import WorkspaceStore
@@ -69,9 +70,8 @@ class NativeContext:
 
     def resolve(self, ref: ParticipantRef, workspace_id: str, *,
                 require_placement: bool = True, require_ready: bool = True,
-                personas: Mapping[str, Any] | None = None) -> dict[str, Any]:
-        """One member's live binding. ``personas`` (id -> persona) lets a caller that
-        resolves many members load the runtime config ONCE (``roster``)."""
+                visible=None) -> dict[str, Any]:
+        """One member's live binding at admission or execution."""
         from agent_runtime.agents import PersonaInstanceStore
         if ref.install_id != self.install_id:
             raise DiscussionError("remote_members_not_supported")
@@ -82,8 +82,9 @@ class NativeContext:
                 instance = store.get(ref.instance_id)
             except (KeyError, FileNotFoundError, NotFound) as exc:
                 raise DiscussionError("instance_not_found", instance_id=ref.instance_id) from exc
-            return self._resolve_binding(store, instance, ref, workspace_id,
-                                         self._personas() if personas is None else personas,
+            if visible is not None and not _placement_visible(instance, workspace_id, visible):
+                raise DiscussionError("scope_denied")
+            return self._resolve_binding(store, instance, ref, workspace_id, self._personas(),
                                          require_placement=require_placement, require_ready=require_ready)
 
     @staticmethod
@@ -109,9 +110,16 @@ class NativeContext:
                 "profile": binding.hermes_profile or active_profile_name(),
                 "display_name": instance.display_name}
 
-    def resolve_room(self, ref: ParticipantRef, workspace_id: str) -> dict[str, Any]:
+    def room_resolver(self, owner):
+        visible = {k: w for k, w in self.authorized_workspaces(owner).items() if not w.archived}
+
+        def resolve(ref, workspace_id):
+            return self.resolve_room(ref, workspace_id, visible=visible)
+        return resolve
+
+    def resolve_room(self, ref: ParticipantRef, workspace_id: str, *, visible=None) -> dict[str, Any]:
         """Explicit room membership does not move an agent or require its profile online."""
-        return self.resolve(ref, workspace_id, require_placement=False, require_ready=False)
+        return self.resolve(ref, workspace_id, require_placement=False, require_ready=False, visible=visible)
 
     def resolve_member(self, run: Mapping[str, Any], member: Mapping[str, Any]) -> dict[str, Any]:
         return self.resolve(ParticipantRef(member["install_id"], member["instance_id"]),
@@ -124,7 +132,7 @@ class NativeContext:
 
         return {p.id: p for p in ensure_persisted_personas(load_agent_runtime_config())}
 
-    def roster(self, workspace_id: str, *, purpose: str, claimed: set[tuple[str, str]]) -> list[dict[str, Any]]:
+    def roster(self, workspace_id: str, *, purpose: str, claimed: set[tuple[str, str]], visible) -> list[dict[str, Any]]:
         """Joining an independent room neither moves an agent nor reserves a table seat."""
         from agent_runtime.agents import PersonaInstanceStore
         with self.scope():
@@ -139,6 +147,8 @@ class NativeContext:
             table = purpose == "table"
             result = []
             for instance in scan.instances:
+                if not _placement_visible(instance, workspace_id, visible):
+                    continue
                 ref = ParticipantRef(self.install_id, instance.id)
                 try:
                     row = self._resolve_binding(store, instance, ref, workspace_id, personas,
@@ -191,7 +201,7 @@ class NativeContext:
                         raise DiscussionError("session_owner_conflict")
                 ensure_persona_chat_session(session_db=db, session_id=member["session_id"],
                     persona_id=member["persona_id"], title=f"Discussion {run['run_id'][-8:]} · {member['handle']}",
-                    required=True, client_scope=run["initial"].get("client_scope"))
+                    required=True, client_scope=run["owner_scope"])
                 session_store(db).sessions.set_hidden(member["session_id"], True)
             finally:
                 db.close()

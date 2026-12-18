@@ -253,8 +253,7 @@ def _history_row(
         # what stops an empty ``messages`` list reading as an empty chat.
         **({"messages_unavailable": messages_unread} if messages_unread else {}),
         **_token_usage_fields({**raw, **lineage_aggregate}),
-        **_chat_model_fields(raw),
-        **_cache_policy_fields(raw),
+        **_history_model_fields(raw, session_id),
         "messages": messages,
         "root_chat_session_id": session_id,
         "active_session_id": lineage["active_session_id"],
@@ -333,7 +332,18 @@ def _lineage_aggregate(
     return result
 
 
-def _cache_policy_fields(raw: dict[str, Any]) -> dict[str, Any]:
+def _history_model_fields(raw, session_id):
+    from agent_runtime.chats.sessions.persona_chat_session import effective_chat_config
+
+    config = _model_config(raw.get("model_config"))
+    effective = effective_chat_config(session_id, config)
+    if effective is not config:
+        raw = dict(raw, model_config=effective, provider=None, model=None)
+    fields = _chat_model_fields(raw)
+    return {**fields, **_cache_policy_fields(raw, fields)}
+
+
+def _cache_policy_fields(raw: dict[str, Any], model_fields=None) -> dict[str, Any]:
     """Emit the session's prompt-cache policy so the Launcher can render an
     honest freshness/expiry indicator (see agent_runtime.providers.cache_policy).
 
@@ -342,7 +352,8 @@ def _cache_policy_fields(raw: dict[str, Any]) -> dict[str, Any]:
     """
     from agent_runtime.providers import resolve_cache_policy
 
-    model_fields = _chat_model_fields(raw)
+    if model_fields is None:
+        model_fields = _chat_model_fields(raw)
     provider = model_fields.get("effective_provider") or safe_assignment_text(
         raw.get("provider"), limit=220
     ) or None

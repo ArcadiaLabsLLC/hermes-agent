@@ -28,7 +28,7 @@ from agent_runtime.install_roots import get_hermes_head_home
 from .definition_store import DefinitionStore
 from .definitions import DefinitionError, ParticipantRef, identifier, revision
 from .run_values import DiscussionError, encode, text, digest, member_id
-from .run_schema import run_schema_ready, initialize_runs, index_admissions
+from .run_schema import run_schema_ready, initialize_runs
 from .run_records import read_run_record, advance_run, expect_run_revision, add_member, claim_table_member
 from .run_admission import admit, table_admission, room_admission
 from .room_definition import RoomSpec, execution_spec
@@ -55,7 +55,7 @@ def running_room_seats(install_id: str, *, home: Path | None = None) -> frozense
     if not db.exists():
         return None
     with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True, timeout=5.0)) as conn:
-        if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mc_discussion_runs_schema'").fetchone() is None:
+        if not run_schema_ready(conn):
             return None
         return frozenset(row[0] for row in conn.execute(_SEATED, (install_id,)))
 COMMANDS = frozenset({"send", "stop", "end", "invite", "remove", "answer", "retry", "abandon", "respond"})
@@ -93,7 +93,9 @@ _COMMAND_MOVES: Mapping[str, _CommandMove] = {
 
 
 def _command_result(row, key, revision):
-    operation, state = (None, "not_recorded") if row is None else row
+    if row is not None and row[0] == "member_model":
+        return json.loads(row[3])
+    operation, state, field = (None, "not_recorded", None) if row is None else row[:3]
     reason = None
     if state.startswith("failed:"):
         reason = state.removeprefix("failed:")
@@ -103,32 +105,17 @@ def _command_result(row, key, revision):
     elif row is not None and state not in {"pending", "done", "cancelled_by_stop"}:
         state = "unknown"
     return {"command_key": key, "operation": operation, "state": state,
-            "reason": reason, "run_revision": revision}
+            "reason": reason, "run_revision": revision, **({"field": field} if field else {})}
 
 
 class RunStore:
     def __init__(self, definitions: DefinitionStore) -> None:
         self.definitions, self.db_path = definitions, definitions.db_path
-        self._indexed = False
         self._cursor_key = secrets.token_bytes(32)
 
     def connect(self) -> sqlite3.Connection:
-        # The definition schema and run schema use separate version authorities; run queries join the
-        # definition tables, so their schema is brought up first — once per store, not per op (a room
-        # turn opened state.db ~10 extra times for it, FH-PREPUSH-TOUCHED-NAMED-HEAVY-OVER-BUDGET).
-        if not self._indexed:
-            with closing(self.definitions._connect()):
-                pass
-        conn = connect(self.db_path, db_label="native-discussions", ready=run_schema_ready,
+        return connect(self.db_path, db_label="native-discussions", ready=run_schema_ready,
                        initialize=initialize_runs, lock_retries=4)
-        if not self._indexed:
-            try:
-                index_admissions(conn)
-                self._indexed = True
-            except BaseException:
-                conn.close()
-                raise
-        return conn
 
     def keep_wal(self) -> sqlite3.Connection:
         """An idle connection the caller holds for the store's life (RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED).
@@ -170,22 +157,22 @@ class RunStore:
                 pass
         raise DefinitionError("invalid_cursor", "after")
 
-    def list(self, *, owner: str, install_id: str, workspaces: Mapping[str, str],
+    def list(self, *, owner: str | None, install_id: str, workspaces: Mapping[str, str],
              workspace_id: str | None, limit: int, after: str | None) -> dict[str, Any]:
         """One indexed snapshot. Filter permissions before the visible lookahead."""
-        if not owner:
-            raise DiscussionError("scope_denied")
         if type(limit) is not int or not 1 <= limit <= 100:
             raise DefinitionError("invalid_limit", "limit")
         binding = digest({"v": 1, "owner": owner, "install": install_id,
                           "selector": workspace_id, "visible": sorted(workspaces)})
-        filters = ["json_extract(r.initial_json,'$.client_scope')=?",
-                   "r.workspace_id IN (SELECT key FROM json_each(?))", "a.seq<=?"]
+        filters = ["r.workspace_id IN (SELECT key FROM json_each(?))", "r.seq<=?"]
+        args = [encode(workspaces)]
+        if owner is not None:
+            filters.insert(0, "r.owner_scope=?")
+            args.insert(0, owner)
         with closing(self.connect()) as conn:
             conn.execute("BEGIN")
-            args = [owner, encode(workspaces)]
             if after is None:
-                high = conn.execute("SELECT coalesce(max(seq),0) FROM mc_discussion_admissions").fetchone()[0]
+                high = conn.execute("SELECT coalesce((SELECT seq FROM sqlite_sequence WHERE name='mc_discussion_runs'),0)").fetchone()[0]
                 args.append(high)
             else:
                 high, created, last = self._seek(binding, after)
@@ -197,7 +184,6 @@ class RunStore:
             sql = """SELECT r.run_id,r.workspace_id,r.table_id,r.topic,r.created_at,r.revision,r.phase,
                             h.next_seq-1 AS latest_seq
                      FROM mc_discussion_runs r
-                     JOIN mc_discussion_admissions a ON a.run_id=r.run_id
                      LEFT JOIN hosted_rooms h ON h.room_id=r.run_id
                      WHERE """ + " AND ".join(filters) + " ORDER BY r.created_at DESC,r.run_id DESC LIMIT ?"
             rows = conn.execute(sql, (*args, limit + 1)).fetchall()
@@ -217,19 +203,21 @@ class RunStore:
 
     def begin(self, workspace_id: str, table_id: str, *, expect_revision: int, key: str, topic: str,
               actor_id: str, resolve: Callable[[ParticipantRef, str], Mapping[str, Any]],
-              client_scope: str | None = None) -> dict[str, Any]:
+              access) -> dict[str, Any]:
+        access.require(workspace_id, write=True)
+        client_scope = access.owner
         expected = revision(expect_revision, minimum=1)
         key = scoped_room_key(key, client_scope)
-        return admit(self.connect, workspace_id, key=key, topic=topic, actor_id=actor_id,
+        return admit(self.connect, workspace_id, owner=client_scope, key=key, topic=topic, actor_id=actor_id,
             identity={"table_id": table_id, "expect_revision": expected},
-            load=lambda conn: table_admission(conn, workspace_id, table_id, expected, client_scope), resolve=resolve)
+            load=lambda conn: table_admission(conn, workspace_id, table_id, expected, access), resolve=resolve)
 
     def begin_room(self, workspace_id: str, spec: RoomSpec, *, key: str, topic: str,
                    actor_id: str, resolve: Callable[[ParticipantRef, str], Mapping[str, Any]],
-                   client_scope: str | None = None) -> dict[str, Any]:
+                   client_scope: str) -> dict[str, Any]:
         key = scoped_room_key(key, client_scope)
-        admission = room_admission(spec, client_scope=client_scope)
-        return admit(self.connect, workspace_id, key=key, topic=topic, actor_id=actor_id,
+        admission = room_admission(spec)
+        return admit(self.connect, workspace_id, owner=client_scope, key=key, topic=topic, actor_id=actor_id,
             identity=admission.initial, load=lambda _conn: admission, resolve=resolve, allow_empty_topic=True)
 
     def activate(self, run_id: str) -> None:
@@ -260,6 +248,8 @@ class RunStore:
                     raise DiscussionError("idempotency_conflict")
                 return False
             expect_run_revision(run, expect_revision)
+            if operation not in {"stop", "end"} and self._model_busy(conn, run_id):
+                raise DiscussionError("conversation_busy")
             fence = _PHASE_FENCES.get(run["phase"])
             if fence is not None and operation not in fence.allows:
                 raise DiscussionError(fence.reason, **({"phase": run["phase"]} if fence.names_phase else {}))
@@ -277,6 +267,20 @@ class RunStore:
             advance_run(conn, run, phase=move.phase)
             return True
 
+    def stop_revoked(self, run):
+        """Stop under the writer even when the user command queue is full."""
+        rid = run["run_id"]
+        with transaction(self.connect(), immediate=True) as conn:
+            live = read_run_record(conn, rid, run["workspace_id"])
+            require_room_owner(live, run["owner_scope"])
+            if live["phase"] != "open":
+                return
+            conn.execute("""UPDATE mc_discussion_commands SET state='cancelled_by_stop'
+                WHERE run_id=? AND state='pending' AND operation IN ('send','invite','answer','retry','respond')""", (rid,))
+            conn.execute("""INSERT INTO mc_discussion_commands VALUES(?,?,'stop',?,'{}','pending',?)""",
+                         (rid, "revoked-" + secrets.token_hex(16), digest({"revoked": True}), time.time()))
+            advance_run(conn, live, phase="stopping")
+
     def pending(self, run_id: str) -> list[dict[str, Any]]:
         with closing(self.connect()) as conn:
             result = []
@@ -285,6 +289,72 @@ class RunStore:
                 item["body"] = json.loads(item["body"])
                 result.append(item)
             return result
+
+    @staticmethod
+    def _model_receipt(conn, run_id, key, signature):
+        row = conn.execute("""SELECT operation,digest,state,body FROM mc_discussion_commands
+            WHERE run_id=? AND command_key=?""", (run_id, key)).fetchone()
+        if row is None:
+            return None
+        if row["operation"] != "member_model" or row["digest"] != signature:
+            raise DiscussionError("idempotency_conflict")
+        return json.loads(row["body"])["receipt"]
+
+    def model_receipt(self, run_id, key, signature):
+        with closing(self.connect()) as conn:
+            return self._model_receipt(conn, run_id, key, signature)
+
+    @staticmethod
+    def _model_busy(conn, run_id):
+        return conn.execute("""SELECT 1 FROM mc_discussion_commands WHERE run_id=?
+            AND operation='member_model' AND state='unknown' LIMIT 1""", (run_id,)).fetchone() is not None
+
+    def _model_writer(self):
+        # A durable claim must precede the independent model effect. Only
+        # these two short G9 transactions opt into the receipt durability floor.
+        return connect(self.db_path, db_label="discussion-model-claim", ready=run_schema_ready,
+                       initialize=initialize_runs, lock_retries=4, synchronous="FULL")
+
+    def claim_model(self, params, member, signature, placement):
+        """Reserve the G9 key before crossing the effect boundary. Never enqueue a model write."""
+        rid, key = params["run_id"], params["idempotency_key"]
+        with transaction(self._model_writer(), immediate=True) as conn:
+            run = read_run_record(conn, rid, params["workspace_id"])
+            require_room_owner(run, params["client_scope"])
+            prior = self._model_receipt(conn, rid, key, signature)
+            if prior:
+                return prior
+            expect_run_revision(run, params["expect_revision"])
+            if run["phase"] not in {"open", "paused"}:
+                raise DiscussionError("run_not_editable")
+            current = conn.execute("""SELECT * FROM mc_discussion_members
+                WHERE run_id=? AND member_id=? AND status='active'""", (rid, member["member_id"])).fetchone()
+            if current is None or member_record(current) != member:
+                raise DiscussionError("member_not_found")
+            if self._model_busy(conn, rid) or conn.execute(
+                    "SELECT 1 FROM mc_discussion_commands WHERE run_id=? AND state='pending'", (rid,)).fetchone():
+                raise DiscussionError("conversation_busy")
+            if conn.execute("SELECT count(*) FROM mc_discussion_commands WHERE run_id=?", (rid,)).fetchone()[0] >= 10000:
+                raise DiscussionError("command_history_limit")
+            receipt = dict(operation="member_model", command_key=key, state="unknown", reason=None,
+                           run_revision=run["revision"]+1)
+            advance_run(conn, run)
+            conn.execute("INSERT INTO mc_discussion_commands VALUES(?,?,'member_model',?,?,'unknown',?)",
+                         (rid, key, signature, encode(dict(member=member, placement=placement, receipt=receipt)), time.time()))
+        return None
+
+    def finish_model(self, run_id, key, signature):
+        with transaction(self._model_writer(), immediate=True) as conn:
+            run = read_run_record(conn, run_id)
+            receipt = self._model_receipt(conn, run_id, key, signature)
+            receipt.update(state="done", run_revision=run["revision"]+1)
+            updated = conn.execute("""UPDATE mc_discussion_commands SET state='done',
+                body=json_set(body,'$.receipt',json(?)) WHERE run_id=? AND command_key=? AND state='unknown'""",
+                (encode(receipt), run_id, key))
+            if updated.rowcount != 1:
+                raise DiscussionError("operation_outcome_unknown")
+            advance_run(conn, run)
+        return receipt
 
     def claim_response(self, run_id: str, key: str) -> bool:
         """Only the winner may touch the volatile approval. A crash leaves no replayable work."""
@@ -298,14 +368,17 @@ class RunStore:
             return bool(changed)
 
     def finish_command(self, run_id: str, key: str, *, phase: str | None = None, error: str | None = None,
-                       attempted: bool = False) -> None:
+                       attempted: bool = False, field: str | None = None) -> None:
         with transaction(self.connect(), immediate=True) as conn:
             run = read_run_record(conn, run_id)
             changed = conn.execute("UPDATE mc_discussion_commands SET state=? WHERE run_id=? AND command_key=? AND state=?",
                                    ("failed:" + error if error else "done", run_id, key,
                                     "unknown" if attempted else "pending")).rowcount
             if changed:
-                advance_run(conn, run, phase=phase if run["phase"] != "ending" else None)
+                if field:
+                    conn.execute("""UPDATE mc_discussion_commands SET body=json_set(body,'$.refused_field',?)
+                        WHERE run_id=? AND command_key=?""", (field, run_id, key))
+                advance_run(conn, run, phase=phase if run["phase"] not in {"ending", "ended", "failed"} else None)
                 conn.execute("UPDATE mc_discussion_runs SET error=? WHERE run_id=?", (error, run_id))
 
     def join(self, run_id: str, item: Mapping[str, Any]) -> dict[str, Any]:
@@ -383,7 +456,7 @@ class RunStore:
             require_room_owner(run, client_scope, account_access=account_access)
             detail = {"run": run, "commands": self._recent(conn, run_id)}
             if command_key is not None:
-                row = conn.execute("""SELECT operation,state FROM mc_discussion_commands
+                row = conn.execute("""SELECT operation,state,json_extract(body,'$.refused_field'),json_extract(body,'$.receipt') FROM mc_discussion_commands
                     WHERE run_id=? AND command_key=?""", (run_id, command_key)).fetchone()
                 detail["command_result"] = _command_result(row, command_key, run["revision"])
             return detail

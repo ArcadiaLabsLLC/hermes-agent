@@ -8,16 +8,18 @@ from __future__ import annotations
 
 import pytest
 
+from tests.agent_runtime.discussion_principal import call as discussion_call
 from agent_runtime.chat_turn.engine import qa_turn_overrides
 from agent_runtime.discussions import DiscussionService, rpc
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
+from tests.agent_runtime.test_discussion_definition_store import write_definition
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_timings, wait_until
 
 pytestmark = pytest.mark.timeout(180)
 
 def _offers(service, run_id):
-    view = rpc.execute(service, "run.get", {"workspace_id": "ws", "run_id": run_id}, actor_id="console")
+    view = discussion_call(service, "run.get", {"workspace_id": "ws", "run_id": run_id, "client_scope": "a"*64}, actor_id="console")
     return [(offer["operation"], offer["label"]) for task in view["tasks"] for offer in task["recovery_actions"]]
 
 
@@ -37,9 +39,9 @@ def test_a_held_turn_whose_serve_dies_offers_retry_and_leave_unresolved(tmp_path
     second = None
     try:
         first.start()
-        saved = first.definitions.save_table("ws", "table", table_value(2), expect_revision=0)
+        saved = write_definition(first.definitions, 'table', 'save', 'ws', 'table', expect_revision=0, spec=table_value(2))
         run = first.begin("ws", "table", expect_revision=saved.revision, key="start",
-                          topic="Review the design [[qa:hold_before_turn 120]]", actor_id="operator")
+                          topic="Review the design [[qa:hold_before_turn 120]]", actor_id="operator", client_scope="a"*64)
         run_id = run["run_id"]
         if not qa:
             wait_until(lambda: [r for r in first.attempts.rows(run_id)

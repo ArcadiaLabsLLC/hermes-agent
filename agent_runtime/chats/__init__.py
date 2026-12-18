@@ -399,6 +399,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "safe_native_history": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
     "safe_native_message": "agent_runtime.chats.sessions.persona_chat_continuity.wire",
     "select_model_and_rewarm": "agent_runtime.chats.sessions.home_next_chat",
+    "select_member_model": "agent_runtime.chats.console.operator_session_models",
     "select_operator_model": "agent_runtime.chats.console.operator_session_models",
     "session_approval_scope": "agent_runtime.chats.console.session_controls",
     "session_client_scope": "agent_runtime.chats.sessions.conversation_owner",

@@ -6399,7 +6399,7 @@
       "path": "agent_runtime/discussions/run_store.py",
       "symbol": "RunStore.list",
       "operator": "cross-account",
-      "find": "json_extract(r.initial_json,'$.client_scope')=?",
+      "find": "r.owner_scope=?",
       "replace": "? IS NOT NULL",
       "test": [
         "{python}",
@@ -6429,7 +6429,7 @@
       "path": "agent_runtime/discussions/run_store.py",
       "symbol": "RunStore.list",
       "operator": "admit-backdated",
-      "find": "a.seq<=?",
+      "find": "r.seq<=?",
       "replace": "? IS NOT NULL",
       "test": [
         "{python}",
@@ -6467,6 +6467,291 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_discussion_account_pages.py::test_account_pages_are_stable_scoped_and_batched"
+      ]
+    },
+    {
+      "id": "discussions-h17-definition-owner",
+      "path": "agent_runtime/discussions/definition_store.py",
+      "symbol": "_raw",
+      "operator": "definition-owner",
+      "find": "AND owner_scope=?",
+      "replace": "AND ? IS NOT NULL",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_private_definitions_do_not_cross_an_account_or_admission"
+      ]
+    },
+    {
+      "id": "discussions-h17-unlocked-edit",
+      "path": "agent_runtime/discussions/definition_store.py",
+      "symbol": "DefinitionStore._journal",
+      "operator": "unlocked-edit",
+      "find": "transaction(conn, immediate=True)",
+      "replace": "transaction(conn, immediate=False)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_edit_reserves_under_immediate_writer"
+      ]
+    },
+    {
+      "id": "discussions-h17-stale-edit",
+      "path": "agent_runtime/discussions/definition_store.py",
+      "symbol": "_commit_definition",
+      "operator": "stale-edit",
+      "find": "if row is not None and row[\"revision\"] != expected:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_every_edit_replays_the_frozen_result_and_only_commits_notify"
+      ]
+    },
+    {
+      "id": "discussions-h17-duplicate-edit",
+      "path": "agent_runtime/discussions/definition_store.py",
+      "symbol": "DefinitionStore._journal",
+      "operator": "duplicate-edit",
+      "find": "if prior is not None:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_every_edit_replays_the_frozen_result_and_only_commits_notify"
+      ]
+    },
+    {
+      "id": "discussions-h17-changed-intent",
+      "path": "agent_runtime/discussions/definition_store.py",
+      "symbol": "DefinitionStore._journal",
+      "operator": "changed-intent",
+      "find": "if prior[\"intent\"] != intent:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_every_edit_replays_the_frozen_result_and_only_commits_notify"
+      ]
+    },
+    {
+      "id": "discussions-h17-revoked-replay",
+      "path": "agent_runtime/serve/rpc/serve_rpc/discussion.py",
+      "symbol": "_granted",
+      "operator": "revoked-replay",
+      "find": "if not authorize_call(",
+      "replace": "if operation != \"table.save\" and not authorize_call(",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_revocation_stops_replay_and_delivery"
+      ]
+    },
+    {
+      "id": "discussions-h17-missing-notice",
+      "path": "agent_runtime/discussions/definition_rpc.py",
+      "symbol": "execute_definition",
+      "operator": "missing-notice",
+      "find": "if notice is not None:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_every_edit_replays_the_frozen_result_and_only_commits_notify"
+      ]
+    },
+    {
+      "id": "discussions-h17-refused-notice",
+      "path": "agent_runtime/discussions/definition_rpc.py",
+      "symbol": "execute_definition",
+      "operator": "refused-notice",
+      "find": "result, notice = store.edit(",
+      "replace": "service._feed.publish(workspace, {\"revision\": 0}, {\"client_scope\": access.owner})\n        result, notice = store.edit(",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_every_edit_replays_the_frozen_result_and_only_commits_notify"
+      ]
+    },
+    {
+      "id": "discussions-h17-delivery-auth",
+      "path": "agent_runtime/discussions/rpc.py",
+      "symbol": "subscription",
+      "operator": "delivery-auth",
+      "find": "authorize().require(workspace)",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_revocation_stops_replay_and_delivery"
+      ]
+    },
+    {
+      "id": "discussions-h17-untyped-delete",
+      "path": "agent_runtime/discussions/definition_store.py",
+      "symbol": "_commit_definition",
+      "operator": "untyped-delete",
+      "find": "{\"deleted\": identity}",
+      "replace": "{\"deleted\": True}",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_every_edit_replays_the_frozen_result_and_only_commits_notify"
+      ]
+    },
+    {
+      "id": "discussions-h17-untyped-refusal",
+      "path": "agent_runtime/discussions/run_values.py",
+      "symbol": "discussion_refusal",
+      "operator": "untyped-refusal",
+      "find": "code = 4001",
+      "replace": "code = 4090",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_private_definitions_do_not_cross_an_account_or_admission"
+      ]
+    },
+    {
+      "id": "discussions-h17-no-field",
+      "path": "agent_runtime/discussions/run_values.py",
+      "symbol": "discussion_refusal",
+      "operator": "no-field",
+      "find": "data[\"field\"] = field",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_every_edit_replays_the_frozen_result_and_only_commits_notify"
+      ]
+    },
+    {
+      "id": "discussions-h17-partial-default",
+      "path": "agent_runtime/agents/identity/persona_assignments/store.py",
+      "symbol": "PersonaInstanceStore._write",
+      "operator": "partial-default",
+      "find": "resets[session] = choice",
+      "replace": "resets[session] = \"\"",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_instance_models.py::test_member_selection_b13_and_replay"
+      ]
+    },
+    {
+      "id": "discussions-h17-unlisted-model",
+      "path": "agent_runtime/chats/console/operator_session_models.py",
+      "symbol": "select_member_model",
+      "operator": "unlisted-model",
+      "find": "_selected_model(instance, params[\"model_id\"])",
+      "replace": "(\"custom:test-endpoint\", \"first\", None)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_instance_models.py::test_member_selection_b13_and_replay"
+      ]
+    },
+    {
+      "id": "discussions-h17-effort-bypass",
+      "path": "agent_runtime/chats/console/operator_session_models.py",
+      "symbol": "select_member_model",
+      "operator": "effort-bypass",
+      "find": "_member_effort(params, config, effort)",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_instance_models.py::test_member_selection_b13_and_replay"
+      ]
+    },
+    {
+      "id": "discussions-h17-principal-bypass",
+      "path": "agent_runtime/discussions/rpc.py",
+      "symbol": "_principal_request",
+      "operator": "principal-bypass",
+      "find": "if params.pop(\"client_scope\", principal.client_scope) != principal.client_scope:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_principal_and_archival_are_enforced"
+      ]
+    },
+    {
+      "id": "discussions-h17-revoked-turn",
+      "path": "agent_runtime/discussions/native.py",
+      "symbol": "NativeTurns._execute",
+      "operator": "revoked-turn",
+      "find": "if workspace not in authorized or authorized[workspace].archived:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_edits.py::test_revocation_cancels_before_next_native_turn"
+      ]
+    },
+    {
+      "id": "discussions-h17-unknown-effort",
+      "path": "agent_runtime/chats/console/operator_session_models.py",
+      "symbol": "_validate_effort",
+      "operator": "unknown-effort",
+      "find": "elif strict:",
+      "replace": "elif False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_instance_models.py::test_retained_effort_requires_positive_target_evidence"
+      ]
+    },
+    {
+      "id": "discussions-h17-weak-model-claim",
+      "path": "agent_runtime/discussions/run_store.py",
+      "symbol": "RunStore._model_writer",
+      "operator": "weak-model-claim",
+      "find": "synchronous=\"FULL\"",
+      "replace": "synchronous=\"NORMAL\"",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_store_synchronous.py::test_model_claim_has_its_own_full_sync_writer"
       ]
     }
   ]

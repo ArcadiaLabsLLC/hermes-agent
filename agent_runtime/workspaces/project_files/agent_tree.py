@@ -125,8 +125,39 @@ def _realm_access(realm, scope, *, write):
         return False
 
 
+@dataclass(frozen=True, slots=True)
+class AccountWorkspace:
+    """The local identity reviewed by the live workspace membership check."""
+
+    id: str
+    name: str
+    archived: bool
+    created_at: object
+    realm_id: str | None
+    server_id: str | None
+
+    def current(self, *, write):
+        """Check local adoption and revocation under the writer without a network request."""
+        from agent_runtime.store import WorkspaceStore, RealmStore
+        from agent_runtime.realms import read_realm_revocation
+
+        try:
+            live = WorkspaceStore().get(self.id)
+            if live.id != self.id or live.created_at != self.created_at or live.realm_id != self.realm_id:
+                return False
+            if write and live.archived:
+                return False
+            if self.realm_id is None:
+                return True
+            realm = RealmStore().get(self.realm_id)
+            return (realm.server_id == self.server_id and _in_realm(live, realm)
+                    and read_realm_revocation(realm.id) is None)
+        except Exception:
+            return False
+
+
 def account_workspaces(scope, *, write=False, workspace_id=None):
-    """Active workspaces for a checked console operating on its own private records.
+    """Workspaces readable by a checked console. Archived rows still need authorization.
 
     Local workspaces carry no server grant. Server workspaces share the project
     membership decision, once per realm for the duration of this operation.
@@ -134,10 +165,8 @@ def account_workspaces(scope, *, write=False, workspace_id=None):
     from agent_runtime.store import RealmStore, WorkspaceStore
     from agent_runtime.vocabulary import NotFound
 
-    if not scope:
-        return {}
     if workspace_id is None:
-        candidates = WorkspaceStore().list_all()
+        candidates = WorkspaceStore().list_all(include_archived=True)
         realms = {r.id: r for r in RealmStore().list_all()}
     else:
         try:
@@ -149,17 +178,18 @@ def account_workspaces(scope, *, write=False, workspace_id=None):
     allowed = {}
     grants = {}
     for workspace in candidates:
-        if workspace.archived:
-            continue
-        if workspace.realm_id:
-            realm = realms.get(workspace.realm_id)
+        realm = realms.get(workspace.realm_id)
+        if workspace.realm_id and scope is not None:
             if realm is None or not _in_realm(workspace, realm):
                 continue
-            if realm.id not in grants:
-                grants[realm.id] = _realm_access(realm, scope, write=write)
-            if not grants[realm.id]:
+            grant = (realm.id, write and not workspace.archived)
+            if grant not in grants:
+                grants[grant] = _realm_access(realm, scope, write=grant[1])
+            if not grants[grant]:
                 continue
-        allowed[workspace.id] = workspace
+        allowed[workspace.id] = AccountWorkspace(
+            workspace.id, workspace.name, workspace.archived, workspace.created_at,
+            workspace.realm_id, realm.server_id if realm is not None else None)
     return allowed
 
 

@@ -258,15 +258,30 @@ def _apply_skills_lane(
     return True
 
 
+def save_chat_default(store, reviewed, selection, *, reset):
+    """Commit the default and retirement of this exact chat override in one row replacement."""
+    from dataclasses import replace
+
+    updated = replace(reviewed)
+    provider, model, api_mode = selection
+    _apply_model_lane(updated, provider=provider, model=model, api_mode=api_mode,
+                      reasoning_effort=None, clear_model_override=False, model_issued_at=None)
+    _commit_profile_update(store, updated, requested_by="operator", chat_default=(reviewed, reset))
+
+
 def _commit_profile_update(
     store: PersonaInstanceStore,
     instance: PersonaInstance,
     *,
     requested_by: str | None,
+    chat_default=None,
 ) -> None:
     """Write the row and append ``persona_instance.profile_updated``."""
     instance.updated_at = now()
-    store._write(instance)
+    if chat_default is None:
+        store._write(instance)
+    else:
+        store._write(instance, chat_default=chat_default)
     payload: dict[str, Any] = {
         "display_name": instance.display_name,
         "current_chat_goal": instance.current_chat_goal,

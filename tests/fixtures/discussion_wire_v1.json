@@ -45,6 +45,7 @@
       "runtime.discussion.preset.delete": {
         "tier": "console",
         "required": [
+          "idempotency_key",
           "workspace_id",
           "preset_id",
           "expect_revision"
@@ -77,6 +78,7 @@
       "runtime.discussion.preset.save": {
         "tier": "console",
         "required": [
+          "idempotency_key",
           "workspace_id",
           "preset_id",
           "expect_revision",
@@ -191,10 +193,13 @@
           "workspace_id",
           "run_id",
           "member_id",
-          "model_id"
+          "expect_revision",
+          "idempotency_key"
         ],
         "optional": [
+          "model_id",
           "save_default",
+          "reasoning_effort",
           "client_scope"
         ]
       },
@@ -317,6 +322,7 @@
       "runtime.discussion.table.custom": {
         "tier": "console",
         "required": [
+          "idempotency_key",
           "workspace_id",
           "table_id",
           "expect_revision"
@@ -328,6 +334,7 @@
       "runtime.discussion.table.delete": {
         "tier": "console",
         "required": [
+          "idempotency_key",
           "workspace_id",
           "table_id",
           "expect_revision"
@@ -360,6 +367,7 @@
       "runtime.discussion.table.load_preset": {
         "tier": "console",
         "required": [
+          "idempotency_key",
           "workspace_id",
           "table_id",
           "preset_id",
@@ -373,6 +381,7 @@
       "runtime.discussion.table.revert": {
         "tier": "console",
         "required": [
+          "idempotency_key",
           "workspace_id",
           "table_id",
           "expect_revision"
@@ -384,6 +393,7 @@
       "runtime.discussion.table.save": {
         "tier": "console",
         "required": [
+          "idempotency_key",
           "workspace_id",
           "table_id",
           "expect_revision",
@@ -633,7 +643,8 @@
         }
       }
     ],
-    "next_cursor": null
+    "next_cursor": null,
+    "definition_seq": 3
   },
   "roster": {
     "contract_version": 1,
@@ -787,7 +798,19 @@
   },
   "runs": {
     "contract_version": 1,
-    "runs": [],
+    "runs": [
+      {
+        "run_id": "discussion-479d7ca597e7af88dcbba160",
+        "workspace_id": "ws",
+        "table_id": "table",
+        "topic": "Review the architecture",
+        "created_at": 1797628286.8772614,
+        "revision": 2,
+        "phase": "open",
+        "latest_seq": 6,
+        "workspace_name": "Workspace"
+      }
+    ],
     "next_cursor": null
   },
   "presence": {
@@ -795,16 +818,17 @@
     "rooms": [
       {
         "run": {
-          "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "run_id": "discussion-479d7ca597e7af88dcbba160",
+          "owner_scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           "workspace_id": "ws",
           "table_id": "table",
-          "start_key": "wire-start",
+          "start_key": "account-v2-3d867712f1152e517ccb455ae63a7769a158ae425f06b27624c9756eadcb20e7",
           "revision": 2,
           "phase": "open",
           "topic": "Review the architecture",
           "actor_id": "operator",
-          "created_at": 1797626611.8550632,
-          "updated_at": 1797626611.982044,
+          "created_at": 1797628286.8772614,
+          "updated_at": 1797628287.0367675,
           "error": null,
           "initial": {
             "seat_plan": {
@@ -892,7 +916,7 @@
         },
         "members": [
           {
-            "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+            "run_id": "discussion-479d7ca597e7af88dcbba160",
             "member_id": "m-807a12b0dcec4f0689b5d7c4",
             "ordinal": 0,
             "install_id": "install_A",
@@ -901,7 +925,7 @@
             "profile": "shared",
             "display_name": "Same name",
             "handle": "agent-807a12b0dcec",
-            "session_id": "persona_chat_personainst_0_4f8bd7c0ad29",
+            "session_id": "persona_chat_personainst_0_b12b46b061ca",
             "seat": 0,
             "status": "active",
             "role": "participant",
@@ -911,7 +935,7 @@
             }
           },
           {
-            "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+            "run_id": "discussion-479d7ca597e7af88dcbba160",
             "member_id": "m-46b307e1b192610cfaffc022",
             "ordinal": 1,
             "install_id": "install_A",
@@ -920,7 +944,7 @@
             "profile": "shared",
             "display_name": "Same name",
             "handle": "agent-46b307e1b192",
-            "session_id": "persona_chat_personainst_1_debfff376d92",
+            "session_id": "persona_chat_personainst_1_4c5775746a4e",
             "seat": 1,
             "status": "active",
             "role": "participant",
@@ -952,16 +976,17 @@
   "live": {
     "contract_version": 1,
     "run": {
-      "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+      "run_id": "discussion-479d7ca597e7af88dcbba160",
+      "owner_scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "workspace_id": "ws",
       "table_id": "table",
-      "start_key": "wire-start",
+      "start_key": "account-v2-3d867712f1152e517ccb455ae63a7769a158ae425f06b27624c9756eadcb20e7",
       "revision": 2,
       "phase": "open",
       "topic": "Review the architecture",
       "actor_id": "operator",
-      "created_at": 1797626611.8550632,
-      "updated_at": 1797626611.982044,
+      "created_at": 1797628286.8772614,
+      "updated_at": 1797628287.0367675,
       "error": null,
       "initial": {
         "seat_plan": {
@@ -1050,7 +1075,7 @@
     "commands": [],
     "members": [
       {
-        "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+        "run_id": "discussion-479d7ca597e7af88dcbba160",
         "member_id": "m-807a12b0dcec4f0689b5d7c4",
         "ordinal": 0,
         "install_id": "install_A",
@@ -1059,7 +1084,7 @@
         "profile": "shared",
         "display_name": "Same name",
         "handle": "agent-807a12b0dcec",
-        "session_id": "persona_chat_personainst_0_4f8bd7c0ad29",
+        "session_id": "persona_chat_personainst_0_b12b46b061ca",
         "seat": 0,
         "status": "active",
         "role": "participant",
@@ -1069,7 +1094,7 @@
         }
       },
       {
-        "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+        "run_id": "discussion-479d7ca597e7af88dcbba160",
         "member_id": "m-46b307e1b192610cfaffc022",
         "ordinal": 1,
         "install_id": "install_A",
@@ -1078,7 +1103,7 @@
         "profile": "shared",
         "display_name": "Same name",
         "handle": "agent-46b307e1b192",
-        "session_id": "persona_chat_personainst_1_debfff376d92",
+        "session_id": "persona_chat_personainst_1_4c5775746a4e",
         "seat": 1,
         "status": "active",
         "role": "participant",
@@ -1090,14 +1115,14 @@
     ],
     "tasks": [
       {
-        "task_id": "dtask:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+        "task_id": "dtask:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
         "member_id": "m-807a12b0dcec4f0689b5d7c4",
         "round_index": 0,
         "source_event_seq": 1,
         "generation": 1,
         "status": "settled",
         "attempt_stage": "terminal",
-        "native_id": "room-turn-1aabbb1fa3ff44e0ae839729b2525b2b6f53aa7f",
+        "native_id": "room-turn-d69e5270fbe57ce3bac3d54de73e4e778040c9b0",
         "question": null,
         "error": null,
         "display": {
@@ -1108,14 +1133,14 @@
         "recovery_actions": []
       },
       {
-        "task_id": "dtask:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+        "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
         "member_id": "m-46b307e1b192610cfaffc022",
         "round_index": 0,
         "source_event_seq": 1,
         "generation": 1,
         "status": "settled",
         "attempt_stage": "terminal",
-        "native_id": "room-turn-3a9984483e5066c8586df64b9cfd79f930e8b9f8",
+        "native_id": "room-turn-e462ce786e9e26735f003827ef12ce68784b6b4a",
         "question": null,
         "error": null,
         "display": {
@@ -1144,7 +1169,7 @@
     "log": {
       "events": [
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 1,
           "event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
           "kind": "message.user",
@@ -1157,13 +1182,13 @@
             "text": "Review the architecture",
             "thread_id": "discussion"
           },
-          "created_at": 1797626611.9764237,
+          "created_at": 1797628287.0311468,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 2,
-          "event_id": "dmessage:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+          "event_id": "dmessage:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
           "kind": "message.member",
           "actor": {
             "display_name": "Same name",
@@ -1177,18 +1202,18 @@
             "member_id": "m-807a12b0dcec4f0689b5d7c4",
             "member_index": 0,
             "round_index": 0,
-            "task_id": "dtask:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+            "task_id": "dtask:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
             "text": "A considered reply.",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797626612.3037102,
+          "created_at": 1797628287.4484015,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 3,
-          "event_id": "dterminal:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+          "event_id": "dterminal:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
           "kind": "turn.settled",
           "actor": {
             "id": "install_A",
@@ -1199,21 +1224,21 @@
             "discussion_event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
             "member_id": "m-807a12b0dcec4f0689b5d7c4",
             "member_index": 0,
-            "message_event_id": "dmessage:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+            "message_event_id": "dmessage:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
             "passed": false,
             "round_index": 0,
             "seen_through_seq": 1,
-            "task_id": "dtask:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+            "task_id": "dtask:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797626612.3059053,
+          "created_at": 1797628287.4506364,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 4,
-          "event_id": "dmessage:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+          "event_id": "dmessage:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
           "kind": "message.member",
           "actor": {
             "display_name": "Same name",
@@ -1227,18 +1252,18 @@
             "member_id": "m-46b307e1b192610cfaffc022",
             "member_index": 1,
             "round_index": 0,
-            "task_id": "dtask:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+            "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
             "text": "A considered reply.",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797626612.499671,
+          "created_at": 1797628287.6345756,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 5,
-          "event_id": "dterminal:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+          "event_id": "dterminal:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
           "kind": "turn.settled",
           "actor": {
             "id": "install_A",
@@ -1249,19 +1274,19 @@
             "discussion_event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
             "member_id": "m-46b307e1b192610cfaffc022",
             "member_index": 1,
-            "message_event_id": "dmessage:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+            "message_event_id": "dmessage:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
             "passed": false,
             "round_index": 0,
             "seen_through_seq": 2,
-            "task_id": "dtask:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+            "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797626612.501992,
+          "created_at": 1797628287.636555,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 6,
           "event_id": "dactivity:user:8ebf66cb9878ee386638fea46d006108151a8230:silent_round",
           "kind": "room.activity",
@@ -1276,7 +1301,7 @@
             "status": "settled",
             "thread_id": "discussion"
           },
-          "created_at": 1797626612.5348027,
+          "created_at": 1797628287.6735423,
           "idempotent": false,
           "completion_detail": "No further contributions were scheduled. Send a message to continue."
         }
@@ -1294,16 +1319,17 @@
   "ended": {
     "contract_version": 1,
     "run": {
-      "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+      "run_id": "discussion-479d7ca597e7af88dcbba160",
+      "owner_scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "workspace_id": "ws",
       "table_id": "table",
-      "start_key": "wire-start",
+      "start_key": "account-v2-3d867712f1152e517ccb455ae63a7769a158ae425f06b27624c9756eadcb20e7",
       "revision": 5,
       "phase": "ended",
       "topic": "Review the architecture",
       "actor_id": "operator",
-      "created_at": 1797626611.8550632,
-      "updated_at": 1797626612.6368265,
+      "created_at": 1797628286.8772614,
+      "updated_at": 1797628287.7973843,
       "error": null,
       "initial": {
         "seat_plan": {
@@ -1394,12 +1420,12 @@
         "command_key": "wire-end",
         "operation": "end",
         "state": "done",
-        "created_at": 1797626612.5978117
+        "created_at": 1797628287.7501438
       }
     ],
     "members": [
       {
-        "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+        "run_id": "discussion-479d7ca597e7af88dcbba160",
         "member_id": "m-807a12b0dcec4f0689b5d7c4",
         "ordinal": 0,
         "install_id": "install_A",
@@ -1408,7 +1434,7 @@
         "profile": "shared",
         "display_name": "Same name",
         "handle": "agent-807a12b0dcec",
-        "session_id": "persona_chat_personainst_0_4f8bd7c0ad29",
+        "session_id": "persona_chat_personainst_0_b12b46b061ca",
         "seat": 0,
         "status": "active",
         "role": "participant",
@@ -1418,7 +1444,7 @@
         }
       },
       {
-        "run_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+        "run_id": "discussion-479d7ca597e7af88dcbba160",
         "member_id": "m-46b307e1b192610cfaffc022",
         "ordinal": 1,
         "install_id": "install_A",
@@ -1427,7 +1453,7 @@
         "profile": "shared",
         "display_name": "Same name",
         "handle": "agent-46b307e1b192",
-        "session_id": "persona_chat_personainst_1_debfff376d92",
+        "session_id": "persona_chat_personainst_1_4c5775746a4e",
         "seat": 1,
         "status": "active",
         "role": "participant",
@@ -1439,14 +1465,14 @@
     ],
     "tasks": [
       {
-        "task_id": "dtask:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+        "task_id": "dtask:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
         "member_id": "m-807a12b0dcec4f0689b5d7c4",
         "round_index": 0,
         "source_event_seq": 1,
         "generation": 1,
         "status": "settled",
         "attempt_stage": "terminal",
-        "native_id": "room-turn-1aabbb1fa3ff44e0ae839729b2525b2b6f53aa7f",
+        "native_id": "room-turn-d69e5270fbe57ce3bac3d54de73e4e778040c9b0",
         "question": null,
         "error": null,
         "display": {
@@ -1457,14 +1483,14 @@
         "recovery_actions": []
       },
       {
-        "task_id": "dtask:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+        "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
         "member_id": "m-46b307e1b192610cfaffc022",
         "round_index": 0,
         "source_event_seq": 1,
         "generation": 1,
         "status": "settled",
         "attempt_stage": "terminal",
-        "native_id": "room-turn-3a9984483e5066c8586df64b9cfd79f930e8b9f8",
+        "native_id": "room-turn-e462ce786e9e26735f003827ef12ce68784b6b4a",
         "question": null,
         "error": null,
         "display": {
@@ -1493,7 +1519,7 @@
     "log": {
       "events": [
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 1,
           "event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
           "kind": "message.user",
@@ -1506,13 +1532,13 @@
             "text": "Review the architecture",
             "thread_id": "discussion"
           },
-          "created_at": 1797626611.9764237,
+          "created_at": 1797628287.0311468,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 2,
-          "event_id": "dmessage:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+          "event_id": "dmessage:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
           "kind": "message.member",
           "actor": {
             "display_name": "Same name",
@@ -1526,18 +1552,18 @@
             "member_id": "m-807a12b0dcec4f0689b5d7c4",
             "member_index": 0,
             "round_index": 0,
-            "task_id": "dtask:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+            "task_id": "dtask:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
             "text": "A considered reply.",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797626612.3037102,
+          "created_at": 1797628287.4484015,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 3,
-          "event_id": "dterminal:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+          "event_id": "dterminal:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
           "kind": "turn.settled",
           "actor": {
             "id": "install_A",
@@ -1548,21 +1574,21 @@
             "discussion_event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
             "member_id": "m-807a12b0dcec4f0689b5d7c4",
             "member_index": 0,
-            "message_event_id": "dmessage:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+            "message_event_id": "dmessage:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
             "passed": false,
             "round_index": 0,
             "seen_through_seq": 1,
-            "task_id": "dtask:cbfe8d72a6bf7c70c85791e23035f085856f5915ceea85a9",
+            "task_id": "dtask:613669cab31eae2698353a299ff3da7755c98ba60ddafd20",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797626612.3059053,
+          "created_at": 1797628287.4506364,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 4,
-          "event_id": "dmessage:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+          "event_id": "dmessage:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
           "kind": "message.member",
           "actor": {
             "display_name": "Same name",
@@ -1576,18 +1602,18 @@
             "member_id": "m-46b307e1b192610cfaffc022",
             "member_index": 1,
             "round_index": 0,
-            "task_id": "dtask:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+            "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
             "text": "A considered reply.",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797626612.499671,
+          "created_at": 1797628287.6345756,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 5,
-          "event_id": "dterminal:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+          "event_id": "dterminal:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
           "kind": "turn.settled",
           "actor": {
             "id": "install_A",
@@ -1598,19 +1624,19 @@
             "discussion_event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
             "member_id": "m-46b307e1b192610cfaffc022",
             "member_index": 1,
-            "message_event_id": "dmessage:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+            "message_event_id": "dmessage:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
             "passed": false,
             "round_index": 0,
             "seen_through_seq": 2,
-            "task_id": "dtask:f7c4f65b0feecc400508b7ea59395d042c33da0b509065e5",
+            "task_id": "dtask:f88fcd06636d4a1cf6a97fff109f6c016264ba65d3d888b9",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797626612.501992,
+          "created_at": 1797628287.636555,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 6,
           "event_id": "dactivity:user:8ebf66cb9878ee386638fea46d006108151a8230:silent_round",
           "kind": "room.activity",
@@ -1625,12 +1651,12 @@
             "status": "settled",
             "thread_id": "discussion"
           },
-          "created_at": 1797626612.5348027,
+          "created_at": 1797628287.6735423,
           "idempotent": false,
           "completion_detail": "No further contributions were scheduled. Send a message to continue."
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 7,
           "event_id": "room-stop:bdb11e60185bcae3b245b60cd2acd4ea",
           "kind": "room.stop_requested",
@@ -1642,11 +1668,11 @@
           "payload": {
             "cancel_id": "wire-end"
           },
-          "created_at": 1797626612.607536,
+          "created_at": 1797628287.7603526,
           "idempotent": false
         },
         {
-          "room_id": "discussion-f0ac8a8c4b29bfebb43d2085",
+          "room_id": "discussion-479d7ca597e7af88dcbba160",
           "seq": 8,
           "event_id": "system:room-disbanded",
           "kind": "room.disbanded",
@@ -1656,9 +1682,9 @@
           },
           "authority_epoch": 1,
           "payload": {
-            "room_id": "discussion-f0ac8a8c4b29bfebb43d2085"
+            "room_id": "discussion-479d7ca597e7af88dcbba160"
           },
-          "created_at": 1797626612.627742,
+          "created_at": 1797628287.7834196,
           "idempotent": false
         }
       ],
@@ -1675,16 +1701,17 @@
   "room": {
     "contract_version": 1,
     "run": {
-      "run_id": "discussion-74ca5103035669cda9914d7b",
+      "run_id": "discussion-321fb4ecf83159e57d6e7940",
+      "owner_scope": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "workspace_id": "ws",
       "table_id": null,
-      "start_key": "wire-room",
+      "start_key": "account-v2-712fd8d5fc7b00dd03220d2db5df332a6f7b5a5eff115ca6778e4a3646d3b770",
       "revision": 2,
       "phase": "open",
       "topic": "Review without furniture",
       "actor_id": "operator",
-      "created_at": 1797626612.669655,
-      "updated_at": 1797626612.706007,
+      "created_at": 1797628287.8352103,
+      "updated_at": 1797628287.8799644,
       "error": null,
       "initial": {
         "discussion": {
@@ -1711,7 +1738,7 @@
     "commands": [],
     "members": [
       {
-        "run_id": "discussion-74ca5103035669cda9914d7b",
+        "run_id": "discussion-321fb4ecf83159e57d6e7940",
         "member_id": "m-807a12b0dcec4f0689b5d7c4",
         "ordinal": 0,
         "install_id": "install_A",
@@ -1720,7 +1747,7 @@
         "profile": "shared",
         "display_name": "Same name",
         "handle": "agent-807a12b0dcec",
-        "session_id": "persona_chat_personainst_0_bdd809a31735",
+        "session_id": "persona_chat_personainst_0_d7096801a955",
         "seat": 0,
         "status": "active",
         "role": "participant",
@@ -1730,7 +1757,7 @@
         }
       },
       {
-        "run_id": "discussion-74ca5103035669cda9914d7b",
+        "run_id": "discussion-321fb4ecf83159e57d6e7940",
         "member_id": "m-46b307e1b192610cfaffc022",
         "ordinal": 1,
         "install_id": "install_A",
@@ -1739,7 +1766,7 @@
         "profile": "shared",
         "display_name": "Same name",
         "handle": "agent-46b307e1b192",
-        "session_id": "persona_chat_personainst_1_9ac7334e4a29",
+        "session_id": "persona_chat_personainst_1_0d2a5c34a200",
         "seat": 1,
         "status": "active",
         "role": "participant",
@@ -1751,14 +1778,14 @@
     ],
     "tasks": [
       {
-        "task_id": "dtask:9c11ecc903eaf20597f0f746ba6ae1dcac3ea411e182a07e",
+        "task_id": "dtask:ffdd71a7fe3545fbe4d52be84b5cd31489ef8156ddf4b340",
         "member_id": "m-807a12b0dcec4f0689b5d7c4",
         "round_index": 0,
         "source_event_seq": 1,
         "generation": 1,
         "status": "settled",
         "attempt_stage": "terminal",
-        "native_id": "room-turn-ac531069b94412227a2e8fe5547d45d584efac7e",
+        "native_id": "room-turn-24b7fb620108d00b26c4e50806566d359ae71d3c",
         "question": null,
         "error": null,
         "display": {
@@ -1769,14 +1796,14 @@
         "recovery_actions": []
       },
       {
-        "task_id": "dtask:5a83fad77222ed7a30939eebe7c6699f5a06c491422aceb3",
+        "task_id": "dtask:29dfda667fe43ac2ab1324799cb077afe4eeae92cd8645d0",
         "member_id": "m-46b307e1b192610cfaffc022",
         "round_index": 0,
         "source_event_seq": 1,
         "generation": 1,
         "status": "settled",
         "attempt_stage": "terminal",
-        "native_id": "room-turn-40798c118263872defaa1ecb151c74806e23a710",
+        "native_id": "room-turn-06e81a8f6489136d0e8b83c6a8e4dcc8f0722be4",
         "question": null,
         "error": null,
         "display": {
@@ -1805,7 +1832,7 @@
     "log": {
       "events": [
         {
-          "room_id": "discussion-74ca5103035669cda9914d7b",
+          "room_id": "discussion-321fb4ecf83159e57d6e7940",
           "seq": 1,
           "event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
           "kind": "message.user",
@@ -1818,13 +1845,13 @@
             "text": "Review without furniture",
             "thread_id": "discussion"
           },
-          "created_at": 1797626612.6993477,
+          "created_at": 1797628287.8716767,
           "idempotent": false
         },
         {
-          "room_id": "discussion-74ca5103035669cda9914d7b",
+          "room_id": "discussion-321fb4ecf83159e57d6e7940",
           "seq": 2,
-          "event_id": "dmessage:9c11ecc903eaf20597f0f746ba6ae1dcac3ea411e182a07e",
+          "event_id": "dmessage:ffdd71a7fe3545fbe4d52be84b5cd31489ef8156ddf4b340",
           "kind": "message.member",
           "actor": {
             "display_name": "Same name",
@@ -1838,18 +1865,18 @@
             "member_id": "m-807a12b0dcec4f0689b5d7c4",
             "member_index": 0,
             "round_index": 0,
-            "task_id": "dtask:9c11ecc903eaf20597f0f746ba6ae1dcac3ea411e182a07e",
+            "task_id": "dtask:ffdd71a7fe3545fbe4d52be84b5cd31489ef8156ddf4b340",
             "text": "A considered reply.",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797626612.8760579,
+          "created_at": 1797628288.064833,
           "idempotent": false
         },
         {
-          "room_id": "discussion-74ca5103035669cda9914d7b",
+          "room_id": "discussion-321fb4ecf83159e57d6e7940",
           "seq": 3,
-          "event_id": "dterminal:9c11ecc903eaf20597f0f746ba6ae1dcac3ea411e182a07e",
+          "event_id": "dterminal:ffdd71a7fe3545fbe4d52be84b5cd31489ef8156ddf4b340",
           "kind": "turn.settled",
           "actor": {
             "id": "install_A",
@@ -1860,21 +1887,21 @@
             "discussion_event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
             "member_id": "m-807a12b0dcec4f0689b5d7c4",
             "member_index": 0,
-            "message_event_id": "dmessage:9c11ecc903eaf20597f0f746ba6ae1dcac3ea411e182a07e",
+            "message_event_id": "dmessage:ffdd71a7fe3545fbe4d52be84b5cd31489ef8156ddf4b340",
             "passed": false,
             "round_index": 0,
             "seen_through_seq": 1,
-            "task_id": "dtask:9c11ecc903eaf20597f0f746ba6ae1dcac3ea411e182a07e",
+            "task_id": "dtask:ffdd71a7fe3545fbe4d52be84b5cd31489ef8156ddf4b340",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p0.s1.ma18e1fd3264f1d4760133588"
           },
-          "created_at": 1797626612.8793967,
+          "created_at": 1797628288.067369,
           "idempotent": false
         },
         {
-          "room_id": "discussion-74ca5103035669cda9914d7b",
+          "room_id": "discussion-321fb4ecf83159e57d6e7940",
           "seq": 4,
-          "event_id": "dmessage:5a83fad77222ed7a30939eebe7c6699f5a06c491422aceb3",
+          "event_id": "dmessage:29dfda667fe43ac2ab1324799cb077afe4eeae92cd8645d0",
           "kind": "message.member",
           "actor": {
             "display_name": "Same name",
@@ -1888,18 +1915,18 @@
             "member_id": "m-46b307e1b192610cfaffc022",
             "member_index": 1,
             "round_index": 0,
-            "task_id": "dtask:5a83fad77222ed7a30939eebe7c6699f5a06c491422aceb3",
+            "task_id": "dtask:29dfda667fe43ac2ab1324799cb077afe4eeae92cd8645d0",
             "text": "A considered reply.",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797626613.050106,
+          "created_at": 1797628288.2800653,
           "idempotent": false
         },
         {
-          "room_id": "discussion-74ca5103035669cda9914d7b",
+          "room_id": "discussion-321fb4ecf83159e57d6e7940",
           "seq": 5,
-          "event_id": "dterminal:5a83fad77222ed7a30939eebe7c6699f5a06c491422aceb3",
+          "event_id": "dterminal:29dfda667fe43ac2ab1324799cb077afe4eeae92cd8645d0",
           "kind": "turn.settled",
           "actor": {
             "id": "install_A",
@@ -1910,19 +1937,19 @@
             "discussion_event_id": "user:8ebf66cb9878ee386638fea46d006108151a8230",
             "member_id": "m-46b307e1b192610cfaffc022",
             "member_index": 1,
-            "message_event_id": "dmessage:5a83fad77222ed7a30939eebe7c6699f5a06c491422aceb3",
+            "message_event_id": "dmessage:29dfda667fe43ac2ab1324799cb077afe4eeae92cd8645d0",
             "passed": false,
             "round_index": 0,
             "seen_through_seq": 2,
-            "task_id": "dtask:5a83fad77222ed7a30939eebe7c6699f5a06c491422aceb3",
+            "task_id": "dtask:29dfda667fe43ac2ab1324799cb077afe4eeae92cd8645d0",
             "thread_id": "discussion",
             "turn_id": "d1.r0.p1.s2.mfb15c69a51aeba29f7f58510"
           },
-          "created_at": 1797626613.0521839,
+          "created_at": 1797628288.282905,
           "idempotent": false
         },
         {
-          "room_id": "discussion-74ca5103035669cda9914d7b",
+          "room_id": "discussion-321fb4ecf83159e57d6e7940",
           "seq": 6,
           "event_id": "dactivity:user:8ebf66cb9878ee386638fea46d006108151a8230:silent_round",
           "kind": "room.activity",
@@ -1937,7 +1964,7 @@
             "status": "settled",
             "thread_id": "discussion"
           },
-          "created_at": 1797626613.0908365,
+          "created_at": 1797628288.3227482,
           "idempotent": false,
           "completion_detail": "No further contributions were scheduled. Send a message to continue."
         }

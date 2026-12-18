@@ -53,3 +53,9 @@ def test_macos_keeps_full_on_the_room_stores(tmp_path, monkeypatch):
 
     monkeypatch.setattr(sys, "platform", "darwin")
     assert _level(hosted_rooms._connect(tmp_path / "state.db")) == FULL
+
+
+def test_model_claim_has_its_own_full_sync_writer(tmp_path):
+    runs = RunStore(DefinitionStore(tmp_path / "state.db"))
+    assert _level(runs._model_writer()) == FULL
+    assert _level(runs.connect()) == NORMAL

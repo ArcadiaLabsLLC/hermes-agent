@@ -9,6 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.agent_runtime.discussion_principal import call as discussion_call
+from agent_runtime.chats import ChatPrincipal
 from agent_runtime.discussions import rpc
 from agent_runtime.serve.rpc.serve_rpc import discussion as discussion_methods
 from agent_runtime.discussions import DiscussionService
@@ -34,10 +36,10 @@ def controlled_room(tmp_path, monkeypatch):
 
 
 def _read(service, operation, run_id, **extra):
-    args = {"workspace_id": "ws", **extra}
+    args = {"client_scope": "a"*64, "workspace_id": "ws", **extra}
     if operation == "run.get":
         args["run_id"] = run_id
-    response = rpc.execute(service, operation, args, actor_id="console")
+    response = discussion_call(service, operation, args, actor_id="console")
     return response["rooms"][0] if operation == "run.active" else response
 
 
@@ -113,10 +115,11 @@ def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(c
     discussion_methods.register(method, lambda _rid, result: result, lambda *args: pytest.fail(str(args)))
     changes = Queue()
     key = object()
-    peer = SimpleNamespace(caller=SimpleNamespace(kind="console", device_id="operator"),
+    from agent_runtime.vocabulary import STDIO_OWNER
+    peer = SimpleNamespace(principal=ChatPrincipal(client_scope="a"*64), caller=STDIO_OWNER,
                            connection_key=key, emit=changes.put, discussions=lambda: service)
     try:
-        subscribed = handlers["runtime.discussion.subscribe"]("watch", {"workspace_id": "ws"}, peer)
+        subscribed = handlers["runtime.discussion.subscribe"]("watch", {"client_scope": "a"*64, "workspace_id": "ws"}, peer)
         watermark, = subscribed["runs"]
         service.announce((run_id,))
         assert changes.get(timeout=2)["params"] == watermark
@@ -181,15 +184,19 @@ def test_subscribed_discussion_hears_attempt_changes_at_an_unchanged_watermark(c
 
         def abandon(key, generation, native_id):
             view = _read(service, "run.get", run_id)
-            params = {"workspace_id": "ws", "run_id": run_id, "expect_revision": view["run"]["revision"],
+            params = {"client_scope": "a"*64, "workspace_id": "ws", "run_id": run_id, "expect_revision": view["run"]["revision"],
                       "idempotency_key": key, "task_id": row["task_id"], "generation": generation,
                       "native_id": native_id, "confirm": True}
-            return rpc.execute(service, "run.abandon", params, actor_id="console")
+            return discussion_call(service, "run.abandon", params, actor_id="console")
 
         for key, generation, native_id in (
                 ("old-generation", row["generation"] + 1, row["native_id"]),
                 ("old-native-id", row["generation"], "some-other-attempt")):
-            refused = abandon(key, generation, native_id)
+            from agent_runtime.discussions import DiscussionError
+            with pytest.raises(DiscussionError, match="stale attempt"):
+                abandon(key, generation, native_id)
+            refused = _read(service, "run.get", run_id, idempotency_key=key)
+            assert refused["command_result"]["reason"] == "stale_attempt"
             assert next(c["state"] for c in refused["commands"] if c["command_key"] == key) == "failed:stale_attempt"
             assert refused["tasks"][0]["recovery_actions"] == offers
         abandon("confirmed-abandon", row["generation"], row["native_id"])

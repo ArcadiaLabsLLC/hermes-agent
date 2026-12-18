@@ -67,6 +67,7 @@ def test_native_room_turn_preserves_operator_pointer_and_concurrent_row_fields(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", Provider)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **kwargs: None)
     args = _mission_chat_test_args("aux-" + outcome)
+    args.persona_instance_id = instance.id
     args.session_id = ROOM
     with auxiliary_chat(instance.id, ROOM):
         code = chat_turn_message._cmd_mission_chat_message(args)

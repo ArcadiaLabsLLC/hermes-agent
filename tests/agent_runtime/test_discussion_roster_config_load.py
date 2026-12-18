@@ -50,7 +50,7 @@ def _walk(monkeypatch, count: int) -> tuple[list[dict], list[int]]:
     monkeypatch.setattr(profile_mod, "resolve_persona_profile",
                         lambda _p: SimpleNamespace(readiness="ready", hermes_profile="default"))
     monkeypatch.setattr(scope_mod, "effective_workspace_id", lambda _i, active_workspace_id: active_workspace_id)
-    return _context().roster("ws", purpose="room", claimed=set()), loads
+    return _context().roster("ws", visible={"ws", "other"}, purpose="room", claimed=set()), loads
 
 
 def test_the_roster_loads_the_runtime_config_once_for_every_instance(monkeypatch):
@@ -97,7 +97,7 @@ def test_room_offers_match_admission_and_recheck_identity(monkeypatch):
         readiness="offline" if i == "3" else "ready", hermes_profile="p"))
     ctx._personas = lambda: {i.persona_id: i.persona_id for i in instances}
     busy = {(ctx.install_id, instances[1].id)}
-    offers = ctx.roster("ws", purpose="room", claimed=busy)
+    offers = ctx.roster("ws", visible={"ws", "other"}, purpose="room", claimed=busy)
     assert [o["instance_id"] for o in offers] == [i.id for i in instances]
     assert [o["profile_ready"] for o in offers] == [True, True, True, False]
     for offer in offers:
@@ -105,7 +105,9 @@ def test_room_offers_match_admission_and_recheck_identity(monkeypatch):
         assert offer["seat"] is offer["role"] is None
         ref = ParticipantRef(offer["install_id"], offer["instance_id"])
         assert ctx.resolve_room(ref, "ws")["instance_id"] == ref.instance_id
-    table = ctx.roster("ws", purpose="table", claimed=busy)
+    assert instances[2].id not in {o["instance_id"] for o in ctx.roster(
+        "ws", visible={"ws"}, purpose="room", claimed=set())}
+    table = ctx.roster("ws", visible={"ws", "other"}, purpose="table", claimed=busy)
     assert [(o["instance_id"], o["reason"]) for o in table] == [
         (instances[0].id, None), (instances[1].id, "instance_busy"), (instances[3].id, "profile_unavailable")]
     retired.add(instances[0].id)

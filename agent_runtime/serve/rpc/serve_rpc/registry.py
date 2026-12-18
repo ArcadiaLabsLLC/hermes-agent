@@ -280,6 +280,7 @@ def manifest() -> dict[str, Any]:
     from agent_runtime.chat_turn import operator_text_admission
     from agent_runtime.chats import (OPEN_CHAT_METHOD, OPEN_CHAT_METHOD_PARAMS,
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
+    from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.serve.rpc.serve_rpc.board import BOARD_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.reads import READ_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.home import ENSURE_PARAMS as HOME_ENSURE_PARAMS, GET_PARAMS as HOME_GET_PARAMS
@@ -311,6 +312,8 @@ def manifest() -> dict[str, Any]:
         "params": {
             name: list(keys) for name, keys in sorted({
                 **CHAT_TURN_METHOD_PARAMS,
+                **{DISCUSSION_PREFIX + op: tuple(sorted((*required, *optional)))
+                   for op, (_, required, optional) in DISCUSSION_METHODS.items()},
                 "runtime.agent.create": AGENT_CREATE_METHOD_PARAMS,
                 "runtime.agent.place": AGENT_PLACE_METHOD_PARAMS,
                 OPEN_CHAT_METHOD: OPEN_CHAT_METHOD_PARAMS,

@@ -4,7 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.discussions import DefinitionError, DiscussionError, DiscussionService, execute_discussion
+from tests.agent_runtime.discussion_principal import call as execute_discussion
+from agent_runtime.discussions import DefinitionError, DiscussionError, DiscussionService
 from tests.agent_runtime.test_discussion_runtime import ExecutionContext
 from tests.agent_runtime.test_native_discussion_room import spec
 
@@ -62,9 +63,8 @@ def test_account_pages_are_stable_scoped_and_batched(tmp_path, monkeypatch):
         visible.pop("second")
         with pytest.raises(DefinitionError, match="invalid_cursor"):
             page(after=cursor)
-        with pytest.raises(DiscussionError, match="scope denied"):
-            page(workspace_id="second")
-        with pytest.raises(DiscussionError, match="scope denied"):
-            execute_discussion(service, "run.list", {}, actor_id="operator")
+        assert page(workspace_id="second")["runs"] == []
+        operator = execute_discussion(service, "run.list", {}, actor_id="operator")
+        assert {row["topic"] for row in operator["runs"]} == {"one", "three", "backdated", "private"}
     finally:
         service.close()

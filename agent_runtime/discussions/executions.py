@@ -66,8 +66,8 @@ class SessionExecution:
 
 
 class InstanceExecution(SessionExecution):
-    def __init__(self, context, attempts, *, activity_changed=None):
-        super().__init__(context, attempts, NativeTurns(context, attempts, activity_changed=activity_changed))
+    def __init__(self, context, attempts, *, activity_changed=None, stop_revoked=None):
+        super().__init__(context, attempts, NativeTurns(context, attempts, activity_changed=activity_changed, stop_revoked=stop_revoked))
 
     def approval_question(self, row):
         return self.turns.approval_question(row)
@@ -87,8 +87,8 @@ class InstanceExecution(SessionExecution):
 
 
 class Executions:
-    def __init__(self, context, attempts, *, activity_changed=None):
-        self.instances = InstanceExecution(context, attempts, activity_changed=activity_changed)
+    def __init__(self, context, attempts, *, activity_changed=None, stop_revoked=None):
+        self.instances = InstanceExecution(context, attempts, activity_changed=activity_changed, stop_revoked=stop_revoked)
 
     def for_run(self, run):
         return self.instances

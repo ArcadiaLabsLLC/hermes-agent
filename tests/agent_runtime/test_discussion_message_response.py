@@ -3,7 +3,7 @@ import pytest
 
 from agent_runtime.discussions import validate_discussion_params as validate_params
 from agent_runtime.discussions import DefinitionError
-from agent_runtime.discussions import execute_discussion as execute
+from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.discussions import DiscussionError
 from agent_runtime.discussions import RoomSpec
 from tests.agent_runtime.test_discussion_definitions import table_value
@@ -14,7 +14,7 @@ pytestmark = pytest.mark.timeout(90)
 
 def send(service, run, key, *, response=None):
     current = service.runs.get(run["run_id"])
-    params = {"workspace_id": "ws", "run_id": run["run_id"],
+    params = {"client_scope": "a"*64, "workspace_id": "ws", "run_id": run["run_id"],
         "expect_revision": current["revision"], "idempotency_key": key, "message": "Develop this idea"}
     if response is not None:
         params["response"] = response
@@ -70,7 +70,7 @@ def test_stop_confirms_all_independent_members_without_stopping_another_room(eng
     config = table_value(4)["configuration"]
     other = service.begin_room("ws", RoomSpec.parse({"name": "Other",
         "participants": config["participants"][2:], "settings": config["settings"]}),
-        key="other", topic="Other topic", actor_id="operator")
+        key="other", topic="Other topic", actor_id="operator", client_scope="a"*64)
     wait_until(lambda: settled(service, other))
     before = len(context.calls)
     context.hold.set()

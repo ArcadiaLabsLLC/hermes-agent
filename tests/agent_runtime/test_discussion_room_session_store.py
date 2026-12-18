@@ -50,7 +50,7 @@ def _member(kind: str, home) -> dict:
 
 def _ensure(homes, member) -> None:
     context = NativeContext(paths.store_root(), homes["head"], "install")
-    context.ensure_session({"run_id": "discussion-0011223344556677", "initial": {}}, member)
+    context.ensure_session({"run_id": "discussion-0011223344556677", "initial": {}, "owner_scope": "a"*64}, member)
 
 
 def _has(db_path, session_id) -> bool:

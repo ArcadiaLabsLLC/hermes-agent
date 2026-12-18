@@ -5,14 +5,15 @@ from threading import Barrier
 
 import pytest
 
-from agent_runtime.discussions import DiscussionError, execute_discussion
+from tests.agent_runtime.discussion_principal import call as execute_discussion
+from agent_runtime.discussions import DiscussionError
 from tests.agent_runtime.test_discussion_runtime import begin, engine, wait_until
 
 pytestmark = pytest.mark.timeout(120)
 
 
 def _get(service, rid, **params):
-    return execute_discussion(service, "run.get", {"workspace_id": "ws", "run_id": rid, **params},
+    return execute_discussion(service, "run.get", {"client_scope": "a"*64, "workspace_id": "ws", "run_id": rid, **params},
                               actor_id="operator")
 
 
@@ -32,8 +33,8 @@ def test_lookup_is_independent_of_page_and_recent_window(engine):
     missing = _get(service, rid, idempotency_key="key-00")
     assert missing["command_result"] == {"command_key": "key-00", "operation": None, "state": "not_recorded",
         "reason": None, "run_revision": missing["run"]["revision"]}
-    with pytest.raises(DiscussionError, match="conversation owner changed"):
-        _get(service, rid, client_scope="foreign", idempotency_key="key-0")
+    with pytest.raises(DiscussionError, match="run not found"):
+        _get(service, rid, client_scope="b"*64, idempotency_key="key-0")
 
 
 def test_stop_cancels_unclaimed_response_and_only_one_claim_wins(engine):
@@ -75,7 +76,7 @@ def test_lost_native_ack_never_retries_after_the_attempt_boundary(engine, monkey
     try:
         assert context.entered.wait(timeout=20)
         task = wait_until(lambda: next((row for row in _get(service, rid)["tasks"] if row.get("native_id")), None))
-        params = {"workspace_id": "ws", "run_id": rid, "expect_revision": service.runs.get(rid)["revision"],
+        params = {"client_scope": "a"*64, "workspace_id": "ws", "run_id": rid, "expect_revision": service.runs.get(rid)["revision"],
                   "idempotency_key": "lost", "request_id": "card", "result": {"choice": "deny"},
                   **{k: task[k] for k in ("task_id", "native_id", "generation")}}
         for _ in range(2):

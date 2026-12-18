@@ -2,21 +2,15 @@
 from __future__ import annotations
 
 import sqlite3
+import logging
+
+from .definitions import DefinitionError
 from collections.abc import Callable, Sequence
 
 from .run_values import DiscussionError
 from .member_schema import MEMBER_COLUMNS
 
 __layer__ = "stores"
-
-_RUN_COLUMNS = """(
-    run_id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, table_id TEXT,
-    start_key TEXT NOT NULL, request_digest TEXT NOT NULL, revision INTEGER NOT NULL,
-    phase TEXT NOT NULL CHECK(phase IN ('initializing','open','stopping','paused','ending','ended','failed')),
-    initial_json TEXT NOT NULL, topic TEXT NOT NULL, actor_id TEXT NOT NULL,
-    created_at REAL NOT NULL, updated_at REAL NOT NULL, error TEXT,
-    UNIQUE(workspace_id,start_key))"""
-
 
 def versioned_schema(version_table: str, version: int, ddl: Sequence[str], refusal: Callable[[], Exception],
                      ) -> tuple[Callable[[sqlite3.Connection], bool], Callable[[sqlite3.Connection], None]]:
@@ -43,16 +37,37 @@ def versioned_schema(version_table: str, version: int, ddl: Sequence[str], refus
     return ready, initialize
 
 
-_INDEX = "CREATE INDEX mc_discussion_runs_workspace ON mc_discussion_runs(workspace_id,created_at,run_id)"
-
-
-_RUN_DDL = (
-    "CREATE TABLE mc_discussion_runs_schema (singleton INTEGER PRIMARY KEY CHECK(singleton=1), version INTEGER NOT NULL)",
-    "CREATE TABLE mc_discussion_runs " + _RUN_COLUMNS,
-    _INDEX,
-    """CREATE TABLE mc_discussion_table_claims (
-        workspace_id TEXT NOT NULL, table_id TEXT NOT NULL, run_id TEXT NOT NULL UNIQUE,
-        PRIMARY KEY(workspace_id,table_id))""",
+# One migration owner. The run marker also fences older pinned harnesses.
+_OWNER = "owner_scope TEXT NOT NULL CHECK(length(owner_scope) > 0 AND owner_scope = trim(owner_scope))"
+_SCHEMA = "mc_discussion_schema"
+_RUNS = "mc_discussion_runs_schema"
+_DDL = (
+    f"""CREATE TABLE mc_discussion_definitions (
+        kind TEXT NOT NULL CHECK(kind IN ('table','preset')),
+        {_OWNER}, workspace_id TEXT NOT NULL, definition_id TEXT NOT NULL,
+        revision INTEGER NOT NULL CHECK(revision BETWEEN 1 AND 9007199254740991),
+        document TEXT NOT NULL, preset_origin TEXT, deleted INTEGER NOT NULL DEFAULT 0 CHECK(deleted IN (0,1)),
+        PRIMARY KEY(kind,owner_scope,workspace_id,definition_id))""",
+    f"""CREATE TABLE mc_discussion_edits (
+        event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+        {_OWNER}, workspace_id TEXT NOT NULL,
+        edit_key TEXT NOT NULL, intent TEXT NOT NULL, definition_seq INTEGER NOT NULL,
+        outcome TEXT NOT NULL, notice TEXT NOT NULL,
+        UNIQUE(owner_scope,workspace_id,edit_key), UNIQUE(owner_scope,workspace_id,definition_seq))""",
+    f"""CREATE TABLE mc_discussion_runs (
+        seq INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL UNIQUE,
+        {_OWNER}, workspace_id TEXT NOT NULL, table_id TEXT,
+        start_key TEXT NOT NULL, request_digest TEXT NOT NULL, revision INTEGER NOT NULL,
+        phase TEXT NOT NULL CHECK(phase IN ('initializing','open','stopping','paused','ending','ended','failed')),
+        initial_json TEXT NOT NULL, topic TEXT NOT NULL, actor_id TEXT NOT NULL,
+        created_at REAL NOT NULL, updated_at REAL NOT NULL, error TEXT,
+        UNIQUE(owner_scope,workspace_id,start_key))""",
+    "CREATE INDEX mc_discussion_account ON mc_discussion_runs(owner_scope,created_at DESC,run_id DESC)",
+    "CREATE INDEX mc_discussion_account_workspace ON mc_discussion_runs(owner_scope,workspace_id,created_at DESC,run_id DESC)",
+    "CREATE INDEX mc_discussion_operator ON mc_discussion_runs(created_at DESC,run_id DESC)",
+    f"""CREATE TABLE mc_discussion_table_claims (
+        {_OWNER}, workspace_id TEXT NOT NULL, table_id TEXT NOT NULL, run_id TEXT NOT NULL UNIQUE,
+        PRIMARY KEY(owner_scope,workspace_id,table_id))""",
     """CREATE TABLE mc_discussion_instance_claims (
         install_id TEXT NOT NULL, instance_id TEXT NOT NULL, run_id TEXT NOT NULL,
         PRIMARY KEY(install_id,instance_id))""",
@@ -62,34 +77,60 @@ _RUN_DDL = (
         digest TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending',
         created_at REAL NOT NULL, PRIMARY KEY(run_id,command_key))""",
 )
+_CATALOG = ("mc_discussion_definitions", "mc_discussion_runs", "mc_discussion_edits",
+            "mc_discussion_table_claims", "mc_discussion_instance_claims",
+            "mc_discussion_members", "mc_discussion_commands")
 
-#: Version 4 is the only schema read; an older store refuses (no upgrade path is kept).
-run_schema_ready, initialize_runs = versioned_schema(
-    "mc_discussion_runs_schema", 4, _RUN_DDL, lambda: DiscussionError("unsupported_run_schema"))
+
+def _version(conn, table):
+    versions = conn.execute(f"SELECT version FROM {table}").fetchall()
+    return versions[0][0] if len(versions) == 1 else -1
 
 
-def index_admissions(conn: sqlite3.Connection) -> None:
-    """Index the existing run catalog without changing a run, its identity or schema.
+def run_schema_ready(conn):
+    # See both markers in a single snapshot, even across a competing first open.
+    if not conn.in_transaction:
+        conn.execute("BEGIN")
+        try:
+            return run_schema_ready(conn)
+        finally:
+            conn.rollback()
+    tables = {row[0] for row in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'mc_discussion_%'")}
+    if "mc_discussion_attempts_schema" in tables and _version(conn, "mc_discussion_attempts_schema") != 1:
+        raise DiscussionError("unsupported_attempt_schema")
+    version = _version(conn, _SCHEMA) if _SCHEMA in tables else 0
+    runs = _version(conn, _RUNS) if _RUNS in tables else 0
+    if version not in (0, 1, 2) or (version == 0 and (_SCHEMA in tables or tables.intersection(_CATALOG))):
+        raise DefinitionError("unsupported_schema", "discussion_definitions")
+    if runs != (5 if version == 2 else 4) and not (version < 2 and _RUNS not in tables and
+                                                  "mc_discussion_runs" not in tables):
+        raise DiscussionError("unsupported_run_schema")
+    if version == 2 and not tables.issuperset(_CATALOG):
+        raise DiscussionError("unsupported_run_schema")
+    return version == 2
 
-    Install the insert trigger and build its initial index under one writer.
-    The high water never moves backwards, even after removal or VACUUM.
-    """
-    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_admissions'").fetchone():
+
+def initialize_runs(conn):
+    """Called under connect's BEGIN IMMEDIATE. No implicit commit via executescript."""
+    if not conn.in_transaction:
+        raise RuntimeError("discussion migration requires the writer lock")
+    if run_schema_ready(conn):
         return
-    conn.execute("BEGIN IMMEDIATE")
-    try:
-        if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='mc_discussion_admissions'").fetchone():
-            conn.execute("""CREATE TABLE mc_discussion_admissions (
-                seq INTEGER PRIMARY KEY AUTOINCREMENT, run_id TEXT NOT NULL UNIQUE)""")
-            conn.execute("""INSERT INTO mc_discussion_admissions(run_id)
-                SELECT run_id FROM mc_discussion_runs ORDER BY created_at,run_id""")
-            conn.execute("""CREATE TRIGGER mc_discussion_admitted AFTER INSERT ON mc_discussion_runs
-                BEGIN INSERT INTO mc_discussion_admissions(run_id) VALUES(NEW.run_id); END""")
-            conn.execute("""CREATE INDEX mc_discussion_account ON mc_discussion_runs(
-                json_extract(initial_json,'$.client_scope'), created_at DESC, run_id DESC)""")
-            conn.execute("""CREATE INDEX mc_discussion_account_workspace ON mc_discussion_runs(
-                json_extract(initial_json,'$.client_scope'), workspace_id, created_at DESC, run_id DESC)""")
-        conn.commit()
-    except BaseException:
-        conn.rollback()
-        raise
+    tables = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    losses = {}
+    if _SCHEMA in tables:
+        # v1 accepted unscoped rooms. Their owner cannot be reconstructed.
+        for table in _CATALOG:
+            losses[table] = conn.execute(f"SELECT count(*) FROM {table}").fetchone()[0] if table in tables else 0
+            conn.execute(f"DROP TABLE IF EXISTS {table}")
+    for statement in _DDL:
+        conn.execute(statement)
+    for table, version in ((_RUNS, 5), (_SCHEMA, 2)):
+        if table in tables:
+            conn.execute(f"UPDATE {table} SET version=?", (version,))
+        else:
+            conn.execute(f"CREATE TABLE {table} (singleton INTEGER PRIMARY KEY CHECK(singleton=1), version INTEGER NOT NULL)")
+            conn.execute(f"INSERT INTO {table} VALUES(1,?)", (version,))
+    for table, count in losses.items():
+        logging.getLogger(__name__).warning("Discussion v2 cutover dropping %d rows from %s", count, table)

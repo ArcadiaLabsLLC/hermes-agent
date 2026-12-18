@@ -528,7 +528,7 @@ class PersonaInstanceStore:
                 pass
         return False
 
-    def _write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False) -> PersonaInstance:
+    def _write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False, chat_default=None) -> PersonaInstance:
         if self.preparation_epoch is not None:
             self.preparation_epoch.invalidate()
         path = persona_instance_path(instance.id)
@@ -571,6 +571,18 @@ class PersonaInstanceStore:
                     raise ValueError("Instance already exists.")
                 self.before_insert(instance)
             written = to_jsonable(instance)
+            # Local-only fingerprints live beside the default. Carry them from
+            # disk under the record lock, never from stale callers or replication.
+            resets = stored.get("chat_model_resets", {})
+            if chat_default is not None:
+                reviewed, reset = chat_default
+                if not stored or decode_stored_instance(stored) != reviewed:
+                    raise ValueError("Agent binding changed during selection")
+                if reset is not None:
+                    session, choice = reset
+                    resets[session] = choice
+            if resets:
+                written["chat_model_resets"] = resets
             atomic_json_write(path, written, indent=2, sort_keys=True)
         if _working_fields(stored) != _working_fields(written):
             # MUTATION: drop this and test_a_state_write_pushes_the_agents_change reddens.
@@ -627,7 +639,18 @@ class PersonaInstanceStore:
     create_operator_chat = chat_binding_lane.create_operator_chat
 
     # profile_writes
+    save_chat_default = profile_writes_lane.save_chat_default
     update_profile = profile_writes_lane.update_profile
+
+    @staticmethod
+    def chat_model_reset(instance_id, session, choice):
+        """Only the exact saved session version inherits. A newer pick stands."""
+        path = persona_instance_path(instance_id)
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return False
+        return raw.get("id") == instance_id and raw.get("chat_model_resets", {}).get(session) == choice
     set_backing_profile = profile_writes_lane.set_backing_profile
 
     # retire

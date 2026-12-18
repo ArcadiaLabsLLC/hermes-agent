@@ -65,7 +65,7 @@ def test_seated_instances_follow_a_room_from_open_to_end(engine):
     """Mutations (run, red): drop the run-phase rule from ``running_room_seats`` (``WHERE 1=1``) -> the after-end
     assert reds; void the ``install_id`` match (``OR 1``) -> the other-install assert reds."""
     service, _context = engine
-    room = service.begin_room("ws", spec(), key="room", topic="Review", actor_id="operator")
+    room = service.begin_room("ws", spec(), client_scope="a"*64, key="room", topic="Review", actor_id="operator")
     wait_until(lambda: settled(service, room))
     assert service.runs.get(room["run_id"])["phase"] == "open"
     home = service.db_path.parent
@@ -90,7 +90,7 @@ def test_directory_says_seated_only_while_the_room_runs(placed_agent):
     other = "personainst_elsewhere"
     room = RoomSpec.parse({"name": "Review", "settings": spec().settings.to_dict(), "participants": [
         {"install_id": install_id, "instance_id": placed}, {"install_id": install_id, "instance_id": other}]})
-    run = runs.begin_room("ws", room, key="room", topic="Review", actor_id="operator", resolve=lambda ref, _ws: {
+    run = runs.begin_room("ws", room, client_scope="a"*64, key="room", topic="Review", actor_id="operator", resolve=lambda ref, _ws: {
         "install_id": ref.install_id, "instance_id": ref.instance_id, "persona_id": PERSONA,
         "profile": "default", "display_name": ref.instance_id})
     runs.activate(run["run_id"])
