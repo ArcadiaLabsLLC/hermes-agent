@@ -5,7 +5,7 @@ from agent_runtime.chats import (
     OperatorConversationRefused, read_operator_conversation,
     operator_conversation_status, validate_operator_conversation,
 )
-from agent_runtime.chat_turn import stop_operator_execution
+from agent_runtime.chat_turn import start_status, stop_operator_execution
 from agent_runtime.chat_turn import ChatTurnReservationError
 from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext, defer_read, err, ok
 from agent_runtime.serve.rpc.serve_rpc.registry import method
@@ -38,6 +38,9 @@ def message(rid, params: dict, context: RpcContext | None = None) -> dict:
     # Never accept a request to replace the conversation behind the attachment.
     if params.get("new_session") or params.get("kill_active"):
         return err(rid, -32602, "An attachment cannot replace its conversation.", {"reason": "replace_not_allowed"})
+    # A first send's ``start`` picks a chat; an attachment already has one.
+    if "start" in params:
+        return err(rid, -32602, "An attachment already names its conversation.", {"reason": "start_not_allowed"})
     outcome = perform_chat_turn(params, verb=CHAT_MESSAGE_METHOD,
                                 spawn=None if context is None else context.spawn_chat_turn)
     if outcome.refusal is not None:
@@ -61,8 +64,13 @@ def stop(rid, params: dict, context: RpcContext | None = None) -> dict:
 
 @method("runtime.operator.conversation.status", tier=TIER_CONSOLE)
 def status(rid, params: dict, context: RpcContext | None = None) -> dict:
-    """Read the named execution receipt without loading its transcript or stopping it."""
+    """Read the named execution receipt without loading its transcript or stopping it.
+
+    Without ``session_id``: a first send's status by ``turn_request_id`` alone, before its client knows
+    the chat (``chat_turn.start_status``: ``{turn_request_id, install_id?, client_scope}``)."""
     try:
+        if not params.get("session_id"):
+            return ok(rid, start_status(params))
         return ok(rid, operator_conversation_status(params))
     except (OperatorConversationRefused, ChatTurnReservationError) as exc:
         reason = exc.reason if isinstance(exc, OperatorConversationRefused) else exc.code

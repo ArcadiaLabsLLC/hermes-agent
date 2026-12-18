@@ -177,8 +177,10 @@ def _cmd_persona_instance_open_chat(args) -> int:
                     return placed
                 move_to = placed
             else:
-                move_to = _move_target(args, owner_instance, persona_ok,
-                                       target_instance_id, session_owner)
+                move_to = _move_target(args, session_db, owner_instance, persona_ok,
+                                       target_instance_id, session_owner, persona_id)
+                if isinstance(move_to, int):
+                    return move_to
             if move_to is None and (
                 owner_instance is None
                 or not persona_ok
@@ -194,7 +196,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
                 }
                 _emit_persona_verb_payload(args, data)
                 return 2
-            target_instance_id = move_to or session_owner
+            target_instance_id = getattr(getattr(move_to, "instance", None), "id", move_to) or session_owner
         if move_to is None:
             # The bind would land on the agent's bare id (no instance named, or its old hidden copy named
             # with no row under it): the door places first, by the one reuse-or-place rule, so the store's
@@ -302,7 +304,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
             "instance_updated_at": instance_updated_at,
         },
         "chat_busy": False,
-        # The instance a ``--move`` took this chat from; null when nothing moved.
+        # The instance a move took this chat from; null when nothing moved.
         "moved_from_persona_instance_id": moved_from,
         "add_instance": False,
         "display_name": instance.display_name,
@@ -318,20 +320,67 @@ def _cmd_persona_instance_open_chat(args) -> int:
     return 0
 
 
-def _move_target(args, owner_instance, persona_ok, target_instance_id, session_owner) -> str | None:
-    """``--move`` (owner 2026-11-19, "Reuse idle, else new"): the instance a saved
-    chat of ANOTHER instance of the same agent moves onto, or ``None`` (no move;
-    the ownership fence then refuses a foreign chat as before). A different
-    agent's chat never moves: here (``persona_ok``) and in the move lane."""
+def _move_target(args, session_db, owner_instance, persona_ok, target_instance_id, session_owner, persona_id):
+    """Owner 2026-11-19, "Reuse idle, else new"; automatic since lane decision D1 of
+    RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE (no ``move`` flag): the instance a saved chat of
+    ANOTHER instance of the same agent moves onto, or ``None`` (no move; the ownership fence then refuses a
+    foreign chat as before). A different agent's chat never moves: here (``persona_ok``) and in the move lane.
 
-    if not (bool(getattr(args, "move", False)) and owner_instance is not None and persona_ok):
+    With no instance named and a busy or retired holder, the open itself picks: under the holder's staffing
+    fence, the agent's idle instance other than the holder, else one placed under a key derived from the
+    open's ``idempotency_key``, and moves the chat there before the fence is let go. That arm answers the
+    move's own result (``ChatMoved``) or a printed refusal's exit code."""
+
+    if owner_instance is None or not persona_ok:
         return None
-    return target_instance_id if target_instance_id and target_instance_id != session_owner else None
+    if target_instance_id:
+        return target_instance_id if target_instance_id != session_owner else None
+    # MUTATION: return None here and test_open_chat_moves_a_same_agent_chat_on_its_own reddens.
+    return _move_off_a_busy_holder(args, session_db, owner_instance, persona_id)
+
+
+def _move_off_a_busy_holder(args, session_db, holder, persona_id):
+    """``ChatMoved`` onto an idle (else newly placed) instance when ``holder`` is busy or retired, else ``None``."""
+
+    import hashlib
+
+    from agent_runtime.agents import StaffRefused, idle_instances, install_id, reuse_idle_or_place
+    from agent_runtime.chat_turn import has_entries
+    from agent_runtime.chats import chat_root_is_busy
+    from agent_runtime.store import agent_staffing_lock
+
+    workspace_id = getattr(holder, "workspace_id", None)
+    # A chat with a turn in it stays where the turn runs: opening it is watching it.
+    if not workspace_id or has_entries(args.session_id) or chat_root_is_busy(args.session_id, probe_owner="open-chat"):
+        return None
+    key = hashlib.sha256(str(getattr(args, "idempotency_key", None) or args.session_id).encode()).hexdigest()
+    with agent_staffing_lock(install_id(), holder.persona_id, workspace_id):
+        live = _live_instance(holder.id)
+        if live is not None and live.id in {i.id for i in idle_instances(holder.persona_id, workspace_id)}:
+            return None
+        try:
+            target, _placed = reuse_idle_or_place(
+                holder.persona_id, workspace_id, place_key=f"open-place:{key}", exclude=frozenset({holder.id}),
+                client_scope=getattr(args, "client_scope", None))
+        except StaffRefused as exc:
+            return _emit_persona_open_chat_error(args, error_kind=exc.reason, error=str(exc), persona_id=persona_id)
+        return _move_chat_for_open(args, session_db, target, persona_id, staffing_held=True)
+
+
+def _live_instance(instance_id: str):
+    try:
+        return PersonaInstanceStore().get(instance_id)
+    except Exception:
+        return None
 
 
 def _bind_for_open(args, session_db, move_to, persona_id, target_instance_id):
     """``(bound instance, the instance a move took the chat from)``, or a printed refusal's exit code."""
 
+    from agent_runtime.chats import ChatMoved
+
+    if isinstance(move_to, ChatMoved):  # the open already moved it, under the holder's fence
+        return move_to.instance, move_to.moved_from
     if move_to is None:
         instance = PersonaInstanceStore().open_chat(
             persona_id=persona_id,
@@ -344,8 +393,8 @@ def _bind_for_open(args, session_db, move_to, persona_id, target_instance_id):
     return moved if isinstance(moved, int) else (moved.instance, moved.moved_from)
 
 
-def _move_chat_for_open(args, session_db, move_to: str, persona_id: str):
-    """``--move``: the move lane's answer, or the exit code of the refusal it printed."""
+def _move_chat_for_open(args, session_db, move_to: str, persona_id: str, *, staffing_held: bool = False):
+    """The move lane's answer, or the exit code of the refusal it printed."""
 
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.chats import PersonaChatBusyError
@@ -358,6 +407,7 @@ def _move_chat_for_open(args, session_db, move_to: str, persona_id: str):
             to_instance_id=move_to,
             requested_by=getattr(args, "requested_by", None),
             correlation_id=getattr(args, "correlation_id", None),
+            staffing_held=staffing_held,
         )
     except ChatMoveRefused as exc:
         return _emit_persona_open_chat_error(

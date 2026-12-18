@@ -8,7 +8,7 @@ import contextlib
 import hashlib
 import threading
 from pathlib import Path
-from typing import Iterator
+from typing import Iterable, Iterator
 
 from agent_runtime.vocabulary.file_locks import hold_file_lock
 from agent_runtime.install_roots import paths
@@ -120,6 +120,32 @@ def agent_create_lock(key_digest: str) -> Iterator[None]:
         / f"{paths.safe_path_token(key_digest)}.lock"
     ):
         yield
+
+
+def _staffing_digest(key: tuple[str, str, str]) -> str:
+    return hashlib.sha256("\0".join(key).encode("utf-8")).hexdigest()
+
+
+@contextlib.contextmanager
+def agent_staffing_locks(keys: Iterable[tuple[str, str, str]]) -> Iterator[None]:
+    """The staffing fence of one or more agents: each ``(install_id, persona_id, workspace_id)`` key held
+    in sorted digest order, so two holders of overlapping sets never wait on each other in a cycle
+    (RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE).
+
+    Held from a "reuse idle, else place" read through the write that acts on it: the first send's
+    allocation, a chat move and the add-instance tool. No client scope in the key: every account of the
+    install shares one fence per agent and workspace. Taken inside a turn's accept receipt lock and
+    outside the place, mint and move locks, never the other way round.
+    """
+    with contextlib.ExitStack() as held:
+        for digest in sorted({_staffing_digest(tuple(str(part) for part in key)) for key in keys}):
+            held.enter_context(_file_lock(lock_dir() / "agent_staffing" / f"{digest}.lock"))
+        yield
+
+
+def agent_staffing_lock(install_id: str, persona_id: str, workspace_id: str):
+    """:func:`agent_staffing_locks` for one agent in one workspace."""
+    return agent_staffing_locks([(install_id, persona_id, workspace_id)])
 
 
 @contextlib.contextmanager

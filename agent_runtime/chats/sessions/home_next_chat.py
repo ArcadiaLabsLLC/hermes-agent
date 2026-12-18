@@ -221,7 +221,7 @@ def ensure_ready_chat(params: dict, *, caller: Any = None, launcher_link: Any = 
         if record is not None and record.get("persona_id") == persona_id:
             if instance_id and instance_id != record.get("persona_instance_id"):
                 moved = _open_chat({"persona_id": persona_id, "persona_instance_id": instance_id,
-                                    "session_id": record["session_id"], "move": True,
+                                    "session_id": record["session_id"],
                                     "client_scope": scope, "install_id": _text(params, "install_id")},
                                    caller=caller)
                 record = {**record, "persona_instance_id": moved.get("persona_instance_id") or instance_id}

@@ -32,6 +32,7 @@ __all__ = [
     "StaffRefused",
     "coordinator_scope",
     "idle_instances",
+    "reuse_idle_or_place",
     "reuse_or_place",
     "running_group_chat_seats",
     "spawn_refusal",
@@ -99,6 +100,7 @@ def _instance_busy(store: Any, instance: Any, seated: frozenset[str]) -> bool:
     from agent_runtime.agents.profiles.instance_busy import instance_busy_reason
     from agent_runtime.vocabulary import to_jsonable
 
+    # ``seated``: a running room's seats, and every instance a first send has chosen and not finished with.
     if instance.id in seated:
         return True
     try:
@@ -119,14 +121,16 @@ def idle_instances(
     """The agent's idle instances seated in ``workspace_id``, the most recently used first.
 
     The ONE reuse rule: newest ``last_used_at`` first, an instance never used last, the store's
-    order breaking ties; a busy instance is never returned. The ``agent_add_instance`` tool reads
-    it here, and Eternia asks it over ``runtime.agent.idle_instances`` (row
-    ``RT-ETERNIA-ASKS-THE-RUNTIME-WHICH-IDLE-INSTANCE-A-NEW-CHAT-REUSES``) instead of keeping a copy.
+    order breaking ties; a busy instance is never returned. Busy includes an instance a first send has
+    chosen and not finished with (``chat_turn.start_claimed_instances``), so two competing sends never
+    both reuse one. The ``agent_add_instance`` tool, the first send's start
+    (``runtime.chat.message`` ``start``) and a chat open whose holder is busy read it here; each holds
+    the agent's staffing fence (``store.agent_staffing_lock``) from this read through the write.
     """
 
     from agent_runtime.install_roots import paths
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.chat_turn import last_turn_started_by_instance
+    from agent_runtime.chat_turn import last_turn_started_by_instance, start_claimed_instances
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
     store = PersonaInstanceStore()
@@ -138,7 +142,8 @@ def idle_instances(
     if not candidates:
         return []
     install_id = read_install_identity(paths.store_root()).install_id or ""
-    seats = (seated or running_group_chat_seats)(install_id) or frozenset()
+    # MUTATION: drop the claims and test_competing_sends_across_processes_choose_once reddens.
+    seats = ((seated or running_group_chat_seats)(install_id) or frozenset()) | start_claimed_instances()
     last_used = last_turn_started_by_instance()
     # The journal's stamps order lexically; a stable sort keeps the store's order among equals.
     used = sorted((i for i in candidates if last_used.get(i.id)), key=lambda i: last_used[i.id], reverse=True)
@@ -175,6 +180,30 @@ def reuse_or_place(
             "message": str(outcome.refusal.message),
         }
     return outcome.result["persona_instance_id"], None
+
+
+def reuse_idle_or_place(
+    persona_id: str, workspace_id: str, *, place_key: str, exclude: frozenset[str] = frozenset(),
+    client_scope: str | None = None, requested_by: str = "operator",
+) -> tuple[str, bool]:
+    """``(instance id, placed)``: the agent's idle instance in ``workspace_id`` other than ``exclude``,
+    else one placed under ``place_key`` (a retry with the same key finds the same seat). The caller
+    holds the agent's staffing fence. Raises :class:`StaffRefused` with the placement's own reason."""
+
+    idle = [instance for instance in idle_instances(persona_id, workspace_id) if instance.id not in exclude]
+    if idle:
+        return idle[0].id, False
+    from agent_runtime.agents.create.agent_create.perform import perform_agent_place
+
+    outcome = perform_agent_place(
+        {"persona_id": persona_id, "workspace_id": workspace_id, "idempotency_key": place_key,
+         **({"client_scope": client_scope} if client_scope else {})},
+        requested_by=requested_by,
+    )
+    if outcome.refusal is not None:
+        reason = (outcome.refusal.data or {}).get("reason") or "place_refused"
+        raise StaffRefused(reason, str(outcome.refusal.message))
+    return outcome.result["persona_instance_id"], True
 
 
 def _resolve_agent(agent: str) -> Any:
@@ -347,6 +376,16 @@ def staff_agent_instances(
         raise StaffRefused("count_invalid", f"count must be a whole number from 1 to {MAX_STAFF_COUNT}.")
     persona = _resolve_agent(agent)
     workspace_id = _resolve_workspace(workspace, asking_session=asking_session)
+    from agent_runtime.agents.identity.targets import install_id
+    from agent_runtime.store import agent_staffing_lock
+
+    with agent_staffing_lock(install_id() or "", persona.id, workspace_id):
+        return _staff(persona, workspace_id, count=count, requested_by=requested_by, seated=seated)
+
+
+def _staff(persona: Any, workspace_id: str, *, count: int, requested_by: str, seated: Any) -> dict[str, Any]:
+    """:func:`staff_agent_instances` under the agent's staffing fence."""
+
     staffing = _Staffing(persona.id, persona.display_name, workspace_id, requested_by)
     for instance in idle_instances(persona.id, workspace_id, seated=seated)[:count]:
         staffing.instances.append(_row(instance, reused=True))

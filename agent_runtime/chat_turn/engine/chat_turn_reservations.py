@@ -89,8 +89,11 @@ _SCHEMA_VERSION = 1
 STATE_ACCEPTED = "accepted"
 #: The worker's terminal exit was observed.
 STATE_SETTLED = "settled"
+#: A first send's instance choice, frozen before its effects (place or mint) run, so a retry resumes the
+#: same choice and never chooses again (``first_send_start``). Never spawned; a retry carries it to ``accepted``.
+STATE_ALLOCATING = "allocating"
 
-_VALID_STATES = frozenset({STATE_ACCEPTED, STATE_SETTLED})
+_VALID_STATES = frozenset({STATE_ACCEPTED, STATE_SETTLED, STATE_ALLOCATING})
 
 #: The cap ``client_message_id`` is already normalised to by
 #: ``safe_assignment_text(..., limit=200)`` in the chat handler. Repeated here
@@ -128,6 +131,8 @@ class ChatTurnRecord:
     peer_root: str | None = None
     owner_pid: int | None = None
     owner_started: float | None = None
+    #: A first send's start block (``first_send_start``): the frozen choice, then the instance and chat.
+    start: dict[str, Any] | None = None
 
     @property
     def is_new(self) -> bool:
@@ -162,19 +167,15 @@ class ChatTurnReservation:
         this lane takes the over-claim.
         """
 
-        owner_started = _process_started(os.getpid())
-        if owner_started is None:
-            raise ChatTurnReservationError("accept_owner_unavailable", "The runtime could not record its process identity. No turn was accepted.")
-        self.record = replace(
-            self.record,
-            state=STATE_ACCEPTED,
-            request_id=str(request_id),
-            peer_root=peer_root,
-            ack=dict(ack),
-            updated_at=_timestamp(),
-            owner_pid=os.getpid(),
-            owner_started=owner_started,
-        )
+        self.record = replace(self.record, state=STATE_ACCEPTED, request_id=str(request_id),
+                              peer_root=peer_root, ack=dict(ack), **_owner_fields())
+        _write(self.record)
+        return self.record
+
+    def mark_allocating(self, start: dict[str, Any]) -> ChatTurnRecord:
+        """Freeze a first send's start block (W1, then W3) before and after its effects run."""
+
+        self.record = replace(self.record, state=STATE_ALLOCATING, start=dict(start), **_owner_fields())
         _write(self.record)
         return self.record
 
@@ -265,6 +266,33 @@ def unsettled_chat_receipts(session_scope: str | set[str], *, peer_prefix: str |
             if record.state == STATE_ACCEPTED and (record.session_scope in scopes or
                 (peer_prefix and record.session_scope.startswith(peer_prefix)
                  and record.session_scope.partition('/')[2] in scopes))]
+
+
+def _owner_fields() -> dict[str, Any]:
+    owner_started = _process_started(os.getpid())
+    if owner_started is None:
+        raise ChatTurnReservationError("accept_owner_unavailable", "The runtime could not record its process identity. No turn was accepted.")
+    return {"owner_pid": os.getpid(), "owner_started": owner_started, "updated_at": _timestamp()}
+
+
+def start_claimed_instances() -> frozenset[str]:
+    """The instances a first send has chosen and not yet finished with: a start receipt still
+    ``allocating``, or ``accepted`` and not settled. One scan of the receipts per call.
+
+    The shared staffing predicate (``agents.idle_instances``) reads these as busy, so two competing
+    sends never both reuse one instance in the gap before its worker takes the chat's lease. An
+    unreadable receipt claims nothing.
+    """
+    claimed: set[str] = set()
+    for path in chat_turn_reservations_dir().glob("*.json"):
+        try:
+            record = _read_turn_record(path, digest=path.stem)
+        except ChatTurnReservationError:
+            continue
+        instance = (record.start or {}).get("persona_instance_id") or (record.start or {}).get("reused_instance_id")
+        if instance and record.state in (STATE_ALLOCATING, STATE_ACCEPTED):
+            claimed.add(str(instance))
+    return frozenset(claimed)
 
 
 def _process_started(pid: int) -> float | None:
@@ -484,6 +512,7 @@ def _read_turn_record(path, *, digest: str) -> ChatTurnRecord:
             peer_root=raw.get("peer_root"),
             owner_pid=raw.get("owner_pid"),
             owner_started=raw.get("owner_started"),
+            start=dict(raw["start"]) if isinstance(raw.get("start"), dict) else None,
             created_at=str(raw["created_at"]),
             updated_at=str(raw["updated_at"]),
         )
@@ -526,6 +555,7 @@ def _write(record: ChatTurnRecord) -> None:
             "payload_fingerprint": record.payload_fingerprint,
             "owner_pid": record.owner_pid,
             "owner_started": record.owner_started,
+            "start": record.start,
             "created_at": record.created_at,
             "updated_at": record.updated_at,
         },

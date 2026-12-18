@@ -204,7 +204,12 @@ RPC_CONTRACT_VERSION = 1
 #  13 — Exact agent targets, action offers, reviewed edits and single-create map drops.
 #  14 — Scoped Realms, reviewed changes, last-taken pulls and bounded sync history.
 #  15 — Root chat missions, live phase, exact membership and reader-scoped notices.
-RPC_REVISION = 15
+#  16 — G9 chat: first send reuses or places one instance once (start on runtime.chat.message, status by
+#       turn_request_id before the chat is known), open_chat moves on its own, runtime.agent.idle_instances
+#       retired; standing rule (runtime.persona.chat.rule.set), queued-sends read (runtime.persona.chat.queue),
+#       turn counts and span, catalogue family and release date, approval expires_at, Home's ready chat taken
+#       at accept.
+RPC_REVISION = 16
 
 
 JSONRPC_VERSION = "2.0"

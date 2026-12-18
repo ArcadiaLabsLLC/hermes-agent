@@ -466,6 +466,26 @@ def _memoised_provider_issue(provider, model) -> ReadinessIssue | None:
     return issue
 
 
+def cached_provider_readiness(persona) -> dict[str, str | None]:
+    """The provider verdict the last readiness walk left in the memo, read and never probed.
+
+    ``{"provider": "ready" | "not_ready" | "unknown", "reason": ...}``: ``unknown`` when no current memo
+    entry exists (no walk ran inside the TTL, or a persona with nothing to check); ``reason`` is
+    ``auth_failed`` for a refused sign-in, the memo's own issue code otherwise. The first send's accept
+    reads this instead of walking a cold profile (RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE, D3).
+    """
+    import time
+
+    provider, model = getattr(persona, "provider", None), getattr(persona, "model", None)
+    entry = _provider_issue_memo.get(_provider_issue_key(provider, model)) if provider or model else None
+    if entry is None or time.monotonic() - entry.at >= _PROVIDER_ISSUE_TTL_SECONDS:
+        return {"provider": "unknown", "reason": None}
+    if entry.issue is None:
+        return {"provider": "ready", "reason": None}
+    reason = "auth_failed" if entry.issue.code == READINESS_AUTH_ATTENTION else entry.issue.code
+    return {"provider": "not_ready", "reason": reason}
+
+
 def _compute_provider_issue(resolver, provider, model) -> ReadinessIssue | None:
     if resolver is _RUNTIME_PROVIDER_RESOLVER:
         if provider == "openai-codex":

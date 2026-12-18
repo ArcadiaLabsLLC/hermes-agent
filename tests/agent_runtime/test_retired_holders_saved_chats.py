@@ -78,7 +78,7 @@ def test_it_opens_onto_a_placement_with_its_turns(qa_workspace):
     _, chat = _retired_chat("hist-d")
     target = _place("qa", "hist-e")
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target["persona_instance_id"],
-                                    "session_id": chat, "move": True})
+                                    "session_id": chat})
     assert "result" in reply, reply
     row = _history(chat)
     assert row["persona_instance_id"] == target["persona_instance_id"]
@@ -322,7 +322,7 @@ def test_a_retired_holders_chat_in_its_own_profile_moves_onto_a_live_instance_of
     target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)
 
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target,
-                                    "session_id": PROFILE_CHAT, "move": True})
+                                    "session_id": PROFILE_CHAT})
 
     assert "result" in reply, reply
     assert (reply["result"]["persona_instance_id"], reply["result"]["moved_from_persona_instance_id"]) == (
@@ -351,7 +351,7 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_to_a_different_ag
 
     for persona in ("qa", "qb"):
         reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": persona, "persona_instance_id": other,
-                                        "session_id": PROFILE_CHAT, "move": True})
+                                        "session_id": PROFILE_CHAT})
         expected = "foreign_chat_session" if persona == "qb" else "target_mismatch"
         assert reply["error"]["data"]["reason"] == expected, reply
     assert _moved_events() == []
@@ -370,14 +370,14 @@ def test_a_retired_holders_chat_in_its_own_profile_never_moves_for_another_accou
     target = _live_profile_instance(profile_heads, "qa", "personainst_qa_agent_2", TARGET_CHAT)
 
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target, "session_id": PROFILE_CHAT,
-                                    "move": True, "client_scope": OTHER_SCOPE})
+                                    "client_scope": OTHER_SCOPE})
 
     assert reply["error"]["data"]["reason"] == "conversation_owner_changed", reply
     assert _moved_events() == []
     with closing(_alice_db(profile_heads)) as db:
         assert persona_chat_session_owner(db, PROFILE_CHAT) == holder
     owned = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": target, "session_id": PROFILE_CHAT,
-                                    "move": True, "client_scope": OWNER_SCOPE})
+                                    "client_scope": OWNER_SCOPE})
     assert "result" in owned, owned
 
 

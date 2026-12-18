@@ -100,7 +100,7 @@ def test_a_moved_chat_keeps_its_rule(two_qa_instances):  # noqa: F811
     set_reply = _set(root, "Stay terse.", 0)
     assert "result" in set_reply, set_reply
     moved = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
-                                    "session_id": root, "move": True})
+                                    "session_id": root})
     assert moved["result"]["moved_from_persona_instance_id"] == first["persona_instance_id"], moved
     assert _rule_of(_db(root), root) == {"text": "Stay terse.", "revision": 1}
 

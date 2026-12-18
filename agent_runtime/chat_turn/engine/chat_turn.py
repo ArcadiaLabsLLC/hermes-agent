@@ -71,7 +71,7 @@ from typing import Any, Callable, Mapping
 
 import agent_runtime.chat_turn.engine.turn_secrets as turn_secrets
 
-from agent_runtime.chat_turn.engine.chat_turn_reservations import STATE_ACCEPTED, ChatTurnReservationError, forget_chat_turn as _forget, reserve_chat_turn
+from agent_runtime.chat_turn.engine.chat_turn_reservations import STATE_ACCEPTED, STATE_ALLOCATING, ChatTurnReservationError, forget_chat_turn as _forget, reserve_chat_turn
 
 from agent_runtime.chat_turn.engine.chat_observation_policy import chat_observation_guidance
 from agent_runtime.vocabulary import read_flag, read_text
@@ -181,6 +181,7 @@ CHAT_MESSAGE_PARAMS: tuple[str, ...] = (
     "retry_of",
     "session_id",
     "skills",
+    "start",
     "stream",
     "surface_prompt",
     "title",
@@ -293,6 +294,8 @@ class ChatTurnRequest:
     #: in the fingerprint, the accept receipt or a replay ack. ``course_credential`` is
     #: the parsed ``RealmSyncCredential`` the Launcher brokered.
     secrets: Mapping[str, Any] = field(default_factory=dict, repr=False, compare=False)
+    #: A first send's ``start`` (``first_send_start.StartRequest``): the accept picks its instance and chat.
+    start: Any = None
 
     @property
     def spawn_argv(self) -> list[str]:
@@ -459,6 +462,9 @@ def normalize_chat_message(params: dict) -> ChatTurnRequest:
             or " ".join(turn_request_id.split()) != turn_request_id):
         raise _invalid("turn_request_id", "turn_request_id must survive journal encoding unchanged")
     persona_id = _required_text(params, "persona_id", limit=200)
+    from agent_runtime.chat_turn.engine.first_send_start import parse_start
+
+    start = parse_start(params, turn_request_id, persona_id)
     message = _operator_message(params)
     session_id = _text(params, "session_id", limit=200)
     persona_instance_id = _text(params, "persona_instance_id", limit=200)
@@ -583,6 +589,7 @@ def normalize_chat_message(params: dict) -> ChatTurnRequest:
         delivery_flags=delivery,
         client_scope=owner,
         secrets=_course_secrets(params),
+        start=start,
     )
 
 
@@ -991,7 +998,8 @@ def _perform_chat_turn(
         if request.client_scope is not None:
             validate_conversation_access({"client_scope": request.client_scope,
                                          "session_id": params.get("session_id"),
-                                         "new_session": params.get("new_session") is True})
+                                         # A start picks (or makes) a chat this account owns, like a mint.
+                                         "new_session": params.get("new_session") is True or request.start is not None})
     except ConversationOwnerError as exc:
         return ChatTurnOutcome(refusal=ChatTurnRefusal(
             kind=REFUSED_CONFLICT, message="This conversation is unavailable for this account.",
@@ -1027,10 +1035,11 @@ def _perform_chat_turn(
             verb=request.verb,
             session_scope=request.session_scope,
             admission_scope=(principal.peer_session_id if principal else None)
-            or chat_verb.admission_scope(request.session_scope),
+            or getattr(request.start, "admission_scope", None) or chat_verb.admission_scope(request.session_scope),
         ) as reservation:
-            reservation.verify_payload(request.argv)
-            if reservation.replayed and reservation.state is not None:
+            reservation.verify_payload([*request.argv, *getattr(request.start, "tokens", ())])
+            # An ``allocating`` receipt is a first send's frozen choice: it resumes, never replays.
+            if reservation.replayed and reservation.state not in (None, STATE_ALLOCATING):
                 if verb == PEER_CHAT_EXECUTE_METHOD:
                     original = reservation.record.peer_root
                     if original:
@@ -1050,6 +1059,12 @@ def _perform_chat_turn(
             }
             if request.correlation_id is not None:
                 ack["correlation_id"] = request.correlation_id
+            spawn_argv = request.spawn_argv
+            if request.start is not None:
+                from agent_runtime.chat_turn.engine.first_send_start import admit_start
+
+                start_ack, spawn_argv = admit_start(reservation, request)
+                ack.update(start_ack)
             # The request id is minted HERE, before the durable write, which is
             # what lets the receipt record the very stream a reconnecting client
             # must re-attach to. A seam that minted it inside the submit and
@@ -1066,7 +1081,7 @@ def _perform_chat_turn(
             turn_secrets.put(request.turn_request_id, request.secrets)
             try:
                 with chat_principal_scope(principal):
-                    spawn(request_id, request.spawn_argv, request.turn_request_id)
+                    spawn(request_id, spawn_argv, request.turn_request_id)
             except BaseException as exc:
                 turn_secrets.drop(request.turn_request_id)
                 if not isinstance(exc, ChatTurnSpawnRefused):
@@ -1077,7 +1092,8 @@ def _perform_chat_turn(
                 # that never ran — the over-claim ``mark_accepted`` accepts for
                 # a CRASH is not one to keep for a decision this process made
                 # deliberately and can still undo.
-                _forget(request.turn_request_id)
+                # A start's effects already stand: its receipt goes back to its frozen choice instead.
+                _forget(request.turn_request_id) if request.start is None else reservation.mark_allocating(reservation.record.start)
                 return ChatTurnOutcome(
                     refusal=ChatTurnRefusal(
                         kind=REFUSED_CONFLICT,

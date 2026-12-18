@@ -1216,6 +1216,7 @@ sorts:
       - agent_runtime/chat_turn/engine/chat_turn_reservations.py
       - agent_runtime/chat_turn/engine/chat_turn_settles.py
       - agent_runtime/chat_turn/engine/clarify_waiting.py
+      - agent_runtime/chat_turn/engine/first_send_start.py
       - agent_runtime/chat_turn/warmup/first_turn_warmup.py
       - agent_runtime/chat_turn/warmup/launcher_link_prewarm.py
       - agent_runtime/chat_turn/engine/mission_chat_clarify.py

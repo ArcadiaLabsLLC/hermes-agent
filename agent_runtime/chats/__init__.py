@@ -88,6 +88,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ChatHeadSource": "agent_runtime.chats.sessions.chat_scope_model",
     "ChatHome": "agent_runtime.chats.workspace_shared.workspace_chat_export",
     "ChatMoveRefused": "agent_runtime.chats.sessions.persona_chat_move",
+    "ChatMoved": "agent_runtime.chats.sessions.persona_chat_move",
     "ChatRootMint": "agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts",
     "ChatSessionScope": "agent_runtime.chats.sessions.chat_scope_model",
     "ChatSessionWriterLease": "agent_runtime.chats.sessions.chat_session_writer",

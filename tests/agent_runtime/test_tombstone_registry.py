@@ -4288,6 +4288,15 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "agent_runtime.project_migration",
     ),
     *rows(
+        "s-w1218u-hmchat",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE: the first send picks its instance itself "
+        "(runtime.chat.message start), so the idle-instances read Eternia asked first is retired",
+        "_runtime_agent_idle_instances",
+        scope=("agent_runtime.serve.rpc.serve_rpc.agent",),
+    ),
+    *rows(
         "s-w1104a-wsabsorb2",
         "HEAD",
         Form.MODULE,

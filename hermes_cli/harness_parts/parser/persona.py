@@ -267,7 +267,6 @@ def _add_persona_instance_lifecycle_verbs(persona_instance_subs) -> None:
     persona_instance_open.add_argument("--session-id", default=None)
     persona_instance_open.add_argument("--new-session", action="store_true", help="Mint and select a fresh server-owned chat session for the target instance")
     persona_instance_open.add_argument("--idempotency-key", default=None, help="Stable retry key required with --new-session")
-    persona_instance_open.add_argument("--move", action="store_true", help="Move --session-id onto --persona-instance-id when another instance of the same agent holds it (its history moves with it); without it that chat is refused")
     # RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT: opening a chat no longer places an
     # agent; the flag stays so a caller hears the typed refusal naming the place, not an argparse
     # error. Its four companions (placement, workspace, realm, display name) went with the arm.

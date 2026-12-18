@@ -2,18 +2,19 @@
 
 Row ``RT-A-SAVED-CHAT-CAN-MOVE-TO-ANOTHER-INSTANCE-OF-ITS-AGENT`` (owner
 2026-11-19, "Reuse idle, else new"). Driven through the entry point Eternia
-uses, ``runtime.persona.instance.open_chat`` with ``move: true``:
+uses, ``runtime.persona.instance.open_chat`` naming the other instance (the move needs no flag since
+lane decision D1 of RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE):
 
 * a chat of instance A opens on instance B of the same agent, B holds it, A lets
   it go, and it is the SAME transcript row with its history (never copied);
-* after the move B opens and resolves it as its own without ``move``
+* after the move B opens and resolves it as its own
   (``assert_bindable``, ``persona_chat_session_owner``,
   ``resolve_default_chat_session_id_for_instance``);
 * a chat of a DIFFERENT agent is still refused, and nothing moves;
 * a chat with a turn running in it (its root lease held) does not move;
 * a relay sent from a moved chat names the instance holding it.
 
-UNCOVERED SEAM: the ``hermes harness persona instance open-chat --move`` argv
+UNCOVERED SEAM: the ``hermes harness persona instance open-chat`` argv
 door is the same handler (``chat_open._cmd_persona_instance_open_chat``) and is
 not driven separately here.
 """
@@ -109,7 +110,7 @@ def test_a_saved_chat_moves_to_another_instance_of_its_agent_with_its_history(tw
     sessions_before = len(db.sessions.list_sessions(SessionQuery(), SessionWindow(limit=100)))
 
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
-                                    "session_id": chat, "move": True})
+                                    "session_id": chat})
 
     assert "result" in reply, reply
     result = reply["result"]
@@ -130,7 +131,7 @@ def test_after_the_move_the_new_instance_opens_the_chat_as_its_own(two_qa_instan
     first, second = two_qa_instances
     chat = first["default_chat_session_id"]
     _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
-                            "session_id": chat, "move": True})
+                            "session_id": chat})
 
     again = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
                                     "session_id": chat})
@@ -138,10 +139,10 @@ def test_after_the_move_the_new_instance_opens_the_chat_as_its_own(two_qa_instan
     assert resolve_default_chat_session_id_for_instance(
         PersonaInstanceStore(), persona_id="qa", persona_instance_id=second["persona_instance_id"]
     ) == chat
-    # The instance it left no longer holds it.
-    refused = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": first["persona_instance_id"],
-                                      "session_id": chat})
-    assert refused["error"]["data"]["reason"] == ChatErrorKind.FOREIGN_CHAT_SESSION
+    # The instance it left no longer holds it: opening it there moves it back.
+    back = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": first["persona_instance_id"],
+                                   "session_id": chat})
+    assert back["result"]["moved_from_persona_instance_id"] == second["persona_instance_id"]
 
 
 def test_a_chat_of_a_different_agent_is_still_refused_and_nothing_moves(two_qa_instances):
@@ -152,7 +153,7 @@ def test_a_chat_of_a_different_agent_is_still_refused_and_nothing_moves(two_qa_i
 
     for persona in ("qa", "qb"):
         reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": persona, "persona_instance_id": first["persona_instance_id"],
-                                        "session_id": chat, "move": True})
+                                        "session_id": chat})
         assert reply["error"]["code"] == ERR_CONFLICT
         # A mismatched persona/seat pair is refused at Identity, before opening any chat.
         expected = ChatErrorKind.FOREIGN_CHAT_SESSION if persona == "qa" else "target_mismatch"
@@ -168,7 +169,7 @@ def test_a_chat_with_a_turn_running_in_it_does_not_move(two_qa_instances):
 
     with persona_chat_root_lease(chat, owner_id="running-turn", observer_kind="turn"):
         reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
-                                        "session_id": chat, "move": True})
+                                        "session_id": chat})
 
     assert reply["error"]["code"] == ERR_CONFLICT
     assert reply["error"]["data"]["reason"] == ChatErrorKind.CHAT_BUSY
@@ -177,12 +178,14 @@ def test_a_chat_with_a_turn_running_in_it_does_not_move(two_qa_instances):
     assert PersonaInstanceStore().get(first["persona_instance_id"]).default_chat_session_id == chat
 
 
-def test_without_move_a_sibling_chat_is_refused_as_before(two_qa_instances):
+def test_a_sibling_chat_moves_with_no_flag(two_qa_instances):
+    """D1: a same-agent chat held by another instance moves on its own. Mutation: ``_move_target`` answering
+    ``None`` for a named sibling -> the open is refused ``foreign_chat_session`` and nothing moves."""
     first, second = two_qa_instances
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
                                     "session_id": first["default_chat_session_id"]})
-    assert reply["error"]["data"]["reason"] == ChatErrorKind.FOREIGN_CHAT_SESSION
-    assert load_chat_moves() == {}
+    assert reply["result"]["persona_instance_id"] == second["persona_instance_id"], reply
+    assert load_chat_moves() == {first["default_chat_session_id"]: second["persona_instance_id"]}
 
 
 def test_a_relay_sent_from_a_moved_chat_names_the_instance_that_holds_it(two_qa_instances):
@@ -191,7 +194,7 @@ def test_a_relay_sent_from_a_moved_chat_names_the_instance_that_holds_it(two_qa_
     first, second = two_qa_instances
     chat = first["default_chat_session_id"]
     _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
-                            "session_id": chat, "move": True})
+                            "session_id": chat})
 
     marker = _resolve_relay_sender_marker(
         f"agent:{chat}", instance_store=PersonaInstanceStore(), relay_chain_in=None
@@ -213,7 +216,7 @@ def test_an_old_chat_of_a_retired_instance_opens_on_another_instance_of_its_agen
     assert store.retired_instance_row(first["persona_instance_id"]).persona_id == "qa"
 
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
-                                    "session_id": chat, "move": True})
+                                    "session_id": chat})
 
     assert "result" in reply, reply
     assert reply["result"]["persona_instance_id"] == second["persona_instance_id"]
@@ -238,16 +241,15 @@ def test_a_retired_instances_chat_never_moves_to_a_different_agent(two_qa_instan
 
     for persona in ("qa", "qb"):
         reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": persona, "persona_instance_id": other["persona_instance_id"],
-                                        "session_id": chat, "move": True})
+                                        "session_id": chat})
         expected = ChatErrorKind.FOREIGN_CHAT_SESSION if persona == "qb" else "target_mismatch"
         assert reply["error"]["data"]["reason"] == expected, reply
     assert load_chat_moves() == {}
 
 
-def test_a_retired_instances_chat_without_move_is_still_refused(two_qa_instances):
+def test_a_retired_instances_chat_opens_on_the_named_instance_with_no_flag(two_qa_instances):
     first, second = two_qa_instances
     PersonaInstanceStore().retire(first["persona_instance_id"], reason="chat panel x")
     reply = _rpc(OPEN_CHAT_METHOD, {"persona_id": "qa", "persona_instance_id": second["persona_instance_id"],
                                     "session_id": first["default_chat_session_id"]})
-    assert "error" in reply, reply
-    assert load_chat_moves() == {}
+    assert reply["result"]["persona_instance_id"] == second["persona_instance_id"], reply

@@ -30,6 +30,7 @@ field back, so a half move never strands the chat.
 
 from __future__ import annotations
 
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from typing import Any
 
@@ -120,6 +121,30 @@ def _holder_agent(store: PersonaInstanceStore, holder_id: str) -> str | None:
     return None
 
 
+@contextmanager
+def _move_locks(store: PersonaInstanceStore, holder_id: str, target: PersonaInstance, *, staffing_held: bool):
+    """Source and destination fences, then source and destination instance locks, each pair sorted."""
+
+    from agent_runtime.agents import install_id
+    from agent_runtime.store import agent_staffing_locks, persona_chat_instance_lock
+
+    holder = store.retired_instance_row(holder_id) if _row(store, holder_id) is None else _row(store, holder_id)
+    keys = [] if staffing_held else [(install_id() or "", target.persona_id, row.workspace_id or "")
+                                     for row in (holder, target) if row is not None]
+    with ExitStack() as held:
+        held.enter_context(agent_staffing_locks(keys))
+        for instance_id in sorted({holder_id, target.id}):
+            held.enter_context(persona_chat_instance_lock(instance_id))
+        yield
+
+
+def _row(store: PersonaInstanceStore, instance_id: str) -> PersonaInstance | None:
+    try:
+        return store.get(instance_id)
+    except Exception:
+        return None
+
+
 def move_chat(
     *,
     session_db: Any,
@@ -128,12 +153,18 @@ def move_chat(
     requested_by: str | None = None,
     correlation_id: str | None = None,
     store: PersonaInstanceStore | None = None,
+    staffing_held: bool = False,
 ) -> ChatMoved:
     """Bind the saved chat *session_id* onto *to_instance_id*, moving it off its holder.
 
     *session_db* is the transcript's own store (the caller resolved its chat
     scope). Raises :class:`ChatMoveRefused`, ``PersonaChatBusyError`` (a turn is
     running in the chat) or ``RetiredPersonaInstanceError`` (the target retired).
+
+    A move off one instance onto another holds both agents' staffing fences (``store.agent_staffing_locks``,
+    sorted) and then both instances' chat locks (sorted), so it never races a first send's choice or mint on
+    either (RT-PKG-THE-FIRST-SEND-REUSES-OR-PLACES-ONE-INSTANCE-ONCE). *staffing_held*: the caller (a first
+    send, an open that chose the target) already holds the fences.
     """
 
     from agent_runtime.chat_turn import ChatErrorKind
@@ -177,7 +208,8 @@ def move_chat(
         )
         return ChatMoved(instance=bound, moved_from=None)
 
-    with persona_chat_root_lease(session, owner_id=requested_by, observer_kind="move"):
+    with _move_locks(store, holder_id, target, staffing_held=staffing_held), \
+            persona_chat_root_lease(session, owner_id=requested_by, observer_kind="move"):
         config = chat_session_model_config(session_db, session)
         moves = list(config.get(_MOVES_CONFIG_KEY) or []) if isinstance(config.get(_MOVES_CONFIG_KEY), list) else []
         moves.append({"from": holder_id, "to": target.id, "at": now().isoformat()})

@@ -115,6 +115,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "add_store_event_listener": "agent_runtime.store.store_events",
     "agent_create_lock": "agent_runtime.store.locks",
     "agent_record_write_lock": "agent_runtime.store.locks",
+    "agent_staffing_lock": "agent_runtime.store.locks",
+    "agent_staffing_locks": "agent_runtime.store.locks",
     "AgentRuntimeConfig": "agent_runtime.store.config.schema",
     "ALLOWED": "agent_runtime.store.config.schema",
     "ALLOWED_EVENT_TYPES": "agent_runtime.store.events",

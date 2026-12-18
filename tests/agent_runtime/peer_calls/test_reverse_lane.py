@@ -364,12 +364,13 @@ def test_the_computer_is_handed_a_picture_from_the_phones_chats_by_handle(phone,
 
 def test_the_computer_reaches_the_attach_read_and_new_chat_by_agent(phone, computer):
     """Hermes row RT-FU-A-COMPUTER-GIVEN-RUN-CHATS-OPENS-THE-CHAT-IT-STARTED-AND-STARTS-ONE-BY-AGENT, at the
-    account level: ``runtime.agent.idle_instances`` and the attach read are answered over the real lane."""
+    account level: the first send (``runtime.chat.message``, which starts a chat by agent) and the attach read
+    are answered over the real lane."""
 
     attach = {"install_id": "i", "persona_id": "p", "persona_instance_id": "personainst_p", "session_id": "s"}
     with _driven(phone, computer) as (client, *_):
-        idle = _rpc(client, "runtime.agent.idle_instances", {})
-        assert not _scope_denied(idle), idle
+        first_send = _rpc(client, "runtime.chat.message", {})
+        assert not _scope_denied(first_send), first_send
         for named in ({}, {"client_scope": "c" * 64}):
             read = _rpc(client, "runtime.operator.conversation.read", {**attach, **named})
             assert not _scope_denied(read), read

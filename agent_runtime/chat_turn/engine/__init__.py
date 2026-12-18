@@ -19,6 +19,8 @@ budgets it, and pushes when it settles. Its modules:
   STILL-WAITS-FOR-YOUR-ANSWER).
 - ``default_scope``: The default workspace scope (``ensure_default_scope``): the fixed-id realm and workspace, made where missing, and the pointer park
   (no module docstring).
+- ``first_send_start``: The first send's start: ``runtime.chat.message`` with ``start`` reuses or places ONE
+  instance, once.
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's
   interrupt seam.
