@@ -17,7 +17,7 @@ Killing mutations (watched red, recorded in the landing commit):
   (``test_a_first_send_places_one_instance_and_its_retry_is_the_same_ack``);
 - ``chat_open._move_target`` without the busy-holder arm -> the open stays on the busy holder
   (``test_open_chat_moves_a_same_agent_chat_on_its_own``);
-- ``parse_start`` taking any target, or ``_admit`` passing a cached refused sign-in -> the start is accepted
+- ``parse_start`` taking any target, or ``_start_admit`` passing a cached refused sign-in -> the start is accepted
   (``test_a_refused_start_creates_nothing``);
 - ``move_chat`` skipping its own staffing fences -> the move does not wait for the start
   (``test_a_move_waits_for_a_start_holding_the_agents_fence``);
@@ -195,7 +195,7 @@ def test_a_retire_between_choice_and_mint_refuses_and_leaves_nothing(workspace, 
 
 def test_a_resumed_start_follows_a_move_landed_since(workspace, monkeypatch):
     from agent_runtime.chats import move_chat
-    from agent_runtime.chat_turn.engine.first_send_start import _chat_db
+    from agent_runtime.chat_turn.engine.first_send_start import _start_chat_db
 
     first, second = _seat("seat-a"), _seat("seat-b")
 
@@ -208,7 +208,7 @@ def test_a_resumed_start_follows_a_move_landed_since(workspace, monkeypatch):
         _send("t-moved")
     frozen = read_chat_turn_receipt("t-moved").start
     other = second if frozen["persona_instance_id"] == first else first
-    with _chat_db(session_id=frozen["session_id"]) as db:
+    with _start_chat_db(session_id=frozen["session_id"]) as db:
         move_chat(session_db=db, session_id=frozen["session_id"], to_instance_id=other)
     monkeypatch.setattr(first_send_start, "_after_write", lambda _step: None)
 

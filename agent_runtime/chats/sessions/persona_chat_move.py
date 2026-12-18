@@ -128,7 +128,7 @@ def _move_locks(store: PersonaInstanceStore, holder_id: str, target: PersonaInst
     from agent_runtime.agents import install_id
     from agent_runtime.store import agent_staffing_locks, persona_chat_instance_lock
 
-    holder = store.retired_instance_row(holder_id) if _row(store, holder_id) is None else _row(store, holder_id)
+    holder = store.retired_instance_row(holder_id) if _live_instance_row(store, holder_id) is None else _live_instance_row(store, holder_id)
     keys = [] if staffing_held else [(install_id() or "", target.persona_id, row.workspace_id or "")
                                      for row in (holder, target) if row is not None]
     with ExitStack() as held:
@@ -138,7 +138,7 @@ def _move_locks(store: PersonaInstanceStore, holder_id: str, target: PersonaInst
         yield
 
 
-def _row(store: PersonaInstanceStore, instance_id: str) -> PersonaInstance | None:
+def _live_instance_row(store: PersonaInstanceStore, instance_id: str) -> PersonaInstance | None:
     try:
         return store.get(instance_id)
     except Exception:

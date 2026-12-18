@@ -128,7 +128,7 @@ def admit_start(reservation: Any, request: Any) -> tuple[dict[str, Any], list[st
     frozen = reservation.record.start if reservation.record.state == STATE_ALLOCATING else None
     readiness = _readiness(start.persona_id)
     if frozen is None:
-        _admit(start, readiness)
+        _start_admit(start, readiness)
     keys = _fence_keys(start, frozen)
     from agent_runtime.store import agent_staffing_locks
 
@@ -150,7 +150,7 @@ def public_start(frozen: dict[str, Any]) -> dict[str, Any]:
     return {key: frozen.get(key) for key in _PUBLIC}
 
 
-def _admit(start: StartRequest, readiness: dict[str, Any]) -> None:
+def _start_admit(start: StartRequest, readiness: dict[str, Any]) -> None:
     """W0: every check that refuses with nothing written."""
 
     from agent_runtime.agents import authorize_action_ids, install_id
@@ -217,7 +217,7 @@ def _home_record(start: StartRequest) -> dict[str, Any] | None:
     return record if record.get("session_id") and record.get("persona_id") == start.persona_id else None
 
 
-def _instance(instance_id: str | None) -> Any:
+def _start_instance(instance_id: str | None) -> Any:
     from agent_runtime.agents import PersonaInstanceStore
 
     try:
@@ -228,7 +228,7 @@ def _instance(instance_id: str | None) -> Any:
 
 def _home_holder_workspace(start: StartRequest) -> str | None:
     record = _home_record(start)
-    instance = _instance(record.get("persona_instance_id")) if record else None
+    instance = _start_instance(record.get("persona_instance_id")) if record else None
     return getattr(instance, "workspace_id", None) or None
 
 
@@ -249,7 +249,7 @@ def _choose(start: StartRequest, keys: set[tuple[str, str, str]]) -> dict[str, A
     }
     home = _home_record(start)
     if home is not None:
-        holder = _instance(home.get("persona_instance_id"))
+        holder = _start_instance(home.get("persona_instance_id"))
         holder_ws = getattr(holder, "workspace_id", None)
         if holder_ws and (start.install_id, start.persona_id, holder_ws) not in keys:
             raise StartRefused(REASON_UNCERTAIN, "Home's ready chat moved while it was read. Retry with the same id.")
@@ -295,7 +295,7 @@ def _effect(frozen: dict[str, Any]) -> tuple[str, str, str]:
     choice = frozen["choice"]
     if choice == CHOICE_REUSED:
         instance_id = frozen["reused_instance_id"]
-        return instance_id, _mint(frozen, instance_id), ROOT_MINTED
+        return instance_id, _start_mint(frozen, instance_id), ROOT_MINTED
     if choice == CHOICE_PLACED:
         instance_id, session_id = _place(frozen)
         return instance_id, session_id, ROOT_ADOPTED
@@ -303,7 +303,7 @@ def _effect(frozen: dict[str, Any]) -> tuple[str, str, str]:
     action = frozen["home_action"]
     target = frozen.get("reused_instance_id") if action != HOME_PLACE else _place(frozen)[0]
     if action != HOME_KEEP:
-        _move(session_id, target)
+        _start_move(session_id, target)
     from agent_runtime.chats import promote_on_send
 
     promote_on_send(session_id)
@@ -311,7 +311,7 @@ def _effect(frozen: dict[str, Any]) -> tuple[str, str, str]:
 
 
 @contextmanager
-def _chat_db(*, session_id: str | None = None, persona_instance_id: str | None = None,
+def _start_chat_db(*, session_id: str | None = None, persona_instance_id: str | None = None,
              persona_id: str | None = None) -> Iterator[Any]:
     from agent_runtime.chats import SessionDbAccess, open_chat_session_db, resolve_conversation_chat_scope
 
@@ -324,7 +324,7 @@ def _chat_db(*, session_id: str | None = None, persona_instance_id: str | None =
         yield db
 
 
-def _mint(frozen: dict[str, Any], instance_id: str) -> str:
+def _start_mint(frozen: dict[str, Any], instance_id: str) -> str:
     """A fresh root on the reused instance, idempotent on ``send:<turn_request_id>``."""
 
     from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError
@@ -332,7 +332,7 @@ def _mint(frozen: dict[str, Any], instance_id: str) -> str:
     from agent_runtime.chats import mint_chat_root
 
     try:
-        with _chat_db(persona_instance_id=instance_id, persona_id=frozen["persona_id"]) as db:
+        with _start_chat_db(persona_instance_id=instance_id, persona_id=frozen["persona_id"]) as db:
             minted = mint_chat_root(instance_store=PersonaInstanceStore(), session_db=db,
                                     persona_id=frozen["persona_id"], persona_instance_id=instance_id,
                                     idempotency_key=frozen["mint_key"], select=True,
@@ -366,14 +366,14 @@ def _place(frozen: dict[str, Any]) -> tuple[str, str]:
     return outcome.result["persona_instance_id"], outcome.result["default_chat_session_id"]
 
 
-def _move(session_id: str, target: str) -> None:
+def _start_move(session_id: str, target: str) -> None:
     """Home's ready chat onto ``target``; the caller already holds both agents' staffing fences."""
 
     from agent_runtime.agents import RetiredPersonaInstanceError
     from agent_runtime.chats import ChatMoveRefused, PersonaChatBusyError, move_chat
 
     try:
-        with _chat_db(session_id=session_id) as db:
+        with _start_chat_db(session_id=session_id) as db:
             move_chat(session_db=db, session_id=session_id, to_instance_id=target, requested_by="first_send",
                       staffing_held=True)
     except RetiredPersonaInstanceError as exc:
@@ -390,7 +390,7 @@ def _holder_of(session_id: str) -> str | None:
     from agent_runtime.chats import persona_chat_session_owner
 
     try:
-        with _chat_db(session_id=session_id) as db:
+        with _start_chat_db(session_id=session_id) as db:
             return persona_chat_session_owner(db, session_id)
     except Exception:
         return None
