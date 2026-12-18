@@ -65,6 +65,7 @@ def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = 
                                              client_scope=params.get("client_scope"))
     if not history.get("ok"):
         raise OperatorConversationRefused(str(history.get("error_kind") or "history_unavailable"))
+    origin_for = _reader(params, history)
     turns = mission_chat_turn_records(session_id=session)
     active = [turn for turn in turns if turn["state"] in INFLIGHT_TURN_STATES | SETTLING_TURN_STATES]
     ticket = waiting_clarify_ticket(session)
@@ -93,16 +94,34 @@ def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = 
         "delivery_observed": recorded or receipt == "settled",
         "delivery_pending": receipt == "accepted" and not recorded,
         "executions": [execution_status(session, key) for key in execution_ids],
-        "requested_execution": execution_status(session, requested) if requested else None,
+        "requested_execution": execution_status(session, requested, origin_for=origin_for) if requested else None,
         "can_interrupt": can_interrupt,
         "capabilities": {"skills": True, "settings": True, "models": True},
     }
 
 
-def validate_operator_conversation(params: dict[str, Any]) -> None:
+def _reader(params, history):
+    scope = params.get("client_scope")
+    if scope and scope == history.get("client_scope"):
+        return params["install_id"], scope, params["session_id"]
+    return None
+
+
+def operator_conversation_status(params):
+    from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
+
+    revision = reserve_chat_read_revision()
+    history = validate_operator_conversation(params)
+    status = execution_status(params["session_id"], params.get("turn_request_id"),
+                              origin_for=_reader(params, history))
+    return {**status, "read_revision": revision}
+
+
+def validate_operator_conversation(params: dict[str, Any]) -> dict:
     """Control-path validation must not scan transcript or admission history."""
     exact_operator_target(params)
     history = existing_persona_chat_messages(session_id=params["session_id"], check_only=True,
                                              client_scope=params.get("client_scope"))
     if not history.get("ok"):
         raise OperatorConversationRefused(str(history.get("error_kind") or "history_unavailable"))
+    return history

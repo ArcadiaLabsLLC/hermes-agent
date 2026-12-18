@@ -116,7 +116,7 @@ class LauncherLink:
         params["_meta"] = {"origin": self.origin}
         from agent_runtime.console.app_functions.launcher_invocation import current_invocation
         invocation = current_invocation()
-        if invocation is not None:
+        if invocation and (invocation["channel"] != "operator" or "turn_request_id" in invocation):
             params["_meta"]["invocation"] = dict(invocation)
         return CLIENT_REQUESTS.request(self.sink, method, params,
             timeout=LIST_TIMEOUT_SECONDS if method == LIST_METHOD else CALL_TIMEOUT_SECONDS)

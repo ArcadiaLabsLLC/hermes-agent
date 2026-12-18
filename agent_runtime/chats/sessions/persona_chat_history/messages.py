@@ -215,7 +215,7 @@ def existing_persona_chat_messages(*, session_id: str, before: str | None = None
                 return {"ok": True, "session_id": session_id, **evidence}
             return {**_with_chat_scope(persona_chat_session_messages(
                 session_id=session_id, before=before, limit=_bounded_message_tail(40),
-                session_db=session.db), session.scope), **evidence}
+                session_db=session.db, client_scope=client_scope), session.scope), **evidence}
     except ChatSessionReadRefused as exc:
         return exc.envelope
 
@@ -272,7 +272,8 @@ def persona_chat_session_messages(
                 scope,
             )
         return _with_chat_scope(
-            {**_page(messages, session_id=session_id, bounded=bounded, before=before, status=status, db=db),
+            {**_page(messages, session_id=session_id, bounded=bounded, before=before, status=status, db=db,
+                     client_scope=client_scope),
              "read_revision": revision},
             scope,
         )
@@ -371,9 +372,9 @@ class _RetryDecision:
 class RetryAdmission:
     """One journal snapshot per page or lease-held send. Never cache attachment availability."""
 
-    def __init__(self, session_id, db, *, current=None, messages=None):
+    def __init__(self, session_id, db, *, current=None, messages=None, origin_for=None):
         visible = _read_raw_messages(db, session_id) if messages is None else messages
-        records = history_turn_records(db, session_id, visible)
+        records = history_turn_records(db, session_id, visible, origin_for=origin_for)
         self.current = current
         self.by_id = {r["client_message_id"]: r for r in records}
         own = [r for r in records if not r.get("_history_source_session")]
@@ -432,7 +433,15 @@ def _retry_media(record, action):
     return _RetryDecision(action, images=tuple(map(str, images)), files=tuple(files))
 
 
-def _with_retry_offers(messages, start, end, db, session_id):
+def _origin_reader(db, session_id, client_scope):
+    if client_scope and recorded_client_scope(session_record_row(db, session_id) or {}) == client_scope:
+        from agent_runtime.agents import install_id
+
+        return install_id(), client_scope, session_id
+    return None
+
+
+def _page_with_evidence(messages, start, end, db, session_id, client_scope):
     """Choose a single boundary per logical turn before slicing. Keep the memo and digest pristine."""
     page = messages[start:end]
     if not page:
@@ -447,14 +456,26 @@ def _with_retry_offers(messages, start, end, db, session_id):
             boundary[target] = index
         elif row.get("turn_seq") == TURN_SEQ_OPERATOR:
             boundary.setdefault(raw, index)
-    decisions = RetryAdmission(session_id, db, messages=messages)
+    decisions = RetryAdmission(session_id, db, messages=messages,
+                               origin_for=_origin_reader(db, session_id, client_scope))
+    for index, row in enumerate(page):
+        # Display ordering can renumber even a final row when tokens collide.
+        # Only the recorded native row and the raw request key establish membership.
+        if row["role"] != MessageRole.AGENT:
+            continue
+        key = logical_persona_chat_client_message_id(row.get("client_message_id"))
+        record = decisions.by_id.get(key, {})
+        if (record.get("origin") and not record.get("_history_source_session")
+                and row.get("turn_id") == record["turn_id"]
+                and row.get("id") == record.get("native_assistant_message_id")):
+            page[index] = {**row, "origin": record["origin"]}
     for target, index in boundary.items():
         if start <= index < end:
             row = messages[index]
             choice = decisions.decide(target)
             if row.get("turn_seq") != TURN_SEQ_TERMINAL and choice.action != "none":
                 choice = _RetryDecision(reason="evidence_missing")
-            page[index - start] = {**row, "retry_offer": choice.wire(target)}
+            page[index - start] = {**page[index - start], "retry_offer": choice.wire(target)}
     return page
 
 
@@ -466,6 +487,7 @@ def _page(
     before: str | None,
     status: str,
     db: Any,
+    client_scope: str | None,
 ) -> dict[str, Any]:
     """One page ending before the ``before`` cursor's row (or at the newest), as the read's envelope."""
 
@@ -485,7 +507,7 @@ def _page(
             return _cursor_refusal("history cursor no longer resolves in this session", session_id)
         end = match
     start = max(0, end - bounded)
-    page = _with_retry_offers(messages, start, end, db, session_id)
+    page = _page_with_evidence(messages, start, end, db, session_id, client_scope)
     has_more = start > 0
     return {
         "ok": True,

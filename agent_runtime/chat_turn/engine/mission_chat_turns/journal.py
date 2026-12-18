@@ -15,7 +15,7 @@ from agent_runtime.providers import ACTIVE_MODEL_ROUTE, ModelRoute
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_journal_metadata
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, _LEGACY_TO_JOURNAL_STATE, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, _LEGACY_TO_JOURNAL_STATE, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _migrate_legacy_if_present, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
 
 __layer__ = "stores"
@@ -118,6 +118,7 @@ def transition_mission_chat_turn(
     metadata: dict[str, Any] | None = None,
     elements: list[dict[str, Any]] | None = None,
     started_at: str | None = None,
+    origin: dict[str, str] | None = None,
 ) -> MissionChatTurnPersistOutcome:
     """Durably advance the exactly-once persona-chat journal.
 
@@ -148,6 +149,17 @@ def transition_mission_chat_turn(
             return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
         now_iso = now_iso_micro()
         record = {**stamps, **existing} if isinstance(existing, dict) else dict(stamps)
+        # Only admission may supply sender evidence. Never backfill from a replaying reader.
+        if origin is not None:
+            from agent_runtime.chat_turn.engine.mission_chat_turns.records import operator_origin
+
+            installation, account = origin.get("install_id"), origin.get("client_scope")
+            prior = record.get("execution_install"), record.get("execution_account")
+            if (requested != TURN_STATE_PENDING
+                    or origin != operator_origin(installation, account, session_key, turn_id, message_key)
+                    or (existing and prior != (installation, account))):
+                return False, MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
+            record.update(execution_install=installation, execution_account=account)
         if not record.get("started_at"):
             # MUTATION: stamp ``now_iso`` here regardless and test_turn_record's journal case reddens.
             record["started_at"] = safe_assignment_text(started_at, limit=80) or now_iso

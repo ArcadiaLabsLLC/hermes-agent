@@ -51,6 +51,7 @@ def mission_chat_turn_record(
     session_id: str | None,
     client_message_id: str | None,
     read_only: bool = False,
+    origin_for=None,
 ) -> dict[str, Any] | None:
     session_key = safe_assignment_text(session_id, limit=240)
     message_key = safe_assignment_text(client_message_id, limit=240)
@@ -59,11 +60,13 @@ def mission_chat_turn_record(
     record = _read_session(session_key, read_only=read_only).get(message_key)
     if not isinstance(record, dict):
         return None
-    return _safe_record(record, client_message_id=message_key)
+    return _safe_record(record, client_message_id=message_key,
+                        origin_for=origin_for if message_key == client_message_id else None)
 
 
 def mission_chat_turn_records(
     *,
+    origin_for=None,
     session_id: str | None,
 ) -> list[dict[str, Any]]:
     session_key = safe_assignment_text(session_id, limit=240)
@@ -79,7 +82,8 @@ def mission_chat_turn_records(
         safe_key = safe_assignment_text(message_key, limit=240)
         if not safe_key:
             continue
-        safe_record = _safe_record(record, client_message_id=safe_key)
+        safe_record = _safe_record(record, client_message_id=safe_key,
+                                   origin_for=origin_for if message_key == safe_key else None)
         if safe_record is not None:
             records.append(safe_record)
     # C8 replay order: turn START, not `updated_at` settle time — a long turn

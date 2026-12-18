@@ -48,14 +48,16 @@ def operator_execution_reservation(session_id: str, turn_id: str):
         yield reservation
 
 
-def execution_status(session_id: str, turn_id: str, *, stop: bool = False) -> dict:
+def execution_status(session_id: str, turn_id: str, *, stop: bool = False, origin_for=None) -> dict:
     with operator_execution_reservation(session_id, turn_id) as reservation:
         if stop and reservation.record.is_new:
             raise ChatTurnReservationError("execution_not_admitted", "This turn has no admission receipt.")
         if stop:
             reservation.request_stop()
         receipt = reservation.record
-    journal = mission_chat_turn_record(session_id=session_id, client_message_id=turn_id)
+    journal = mission_chat_turn_record(session_id=session_id, client_message_id=turn_id,
+                                       **({"origin_for": origin_for} if origin_for else {}))
+    exact = journal if journal and journal.get("client_message_id") == turn_id else None
     if journal is None and receipt.is_new:
         journal = _journal_by_turn_id(session_id, turn_id)
     state = (journal or {}).get("state")
@@ -75,6 +77,10 @@ def execution_status(session_id: str, turn_id: str, *, stop: bool = False) -> di
         )
         left_behind = turn_outcome_block(journal)
     return {"turn_request_id": turn_id, "outcome": outcome,
+            "receipt_state": "not_recorded" if receipt.is_new else receipt.state,
+            "journal_state": exact.get("state") if exact else None,
+            **({"origin": exact["origin"], "reply_row_id": exact["native_assistant_message_id"]}
+               if exact and exact.get("origin") and not receipt.is_new else {}),
             **({"timing": timing} if timing is not None else {}),
             **({"left_behind": left_behind} if left_behind is not None else {}),
             "admitted": not receipt.is_new, "stop_requested": receipt.stop_requested,
@@ -100,8 +106,13 @@ def _journal_by_turn_id(session_id: str, turn_id: str) -> dict | None:
     token = safe_assignment_token(turn_id)
     if not token:
         return None
-    return next((record for record in mission_chat_turn_records(session_id=session_id)
-                 if record.get("turn_id") == token), None)
+    matches = [record for record in mission_chat_turn_records(session_id=session_id)
+               if record.get("turn_id") == token]
+    # A runtime-started helper may have only a running-work token. An admitted
+    # send has an exact key and must never answer a different key's status.
+    if len(matches) == 1 and not read_chat_turn_receipt(matches[0]["client_message_id"]):
+        return matches[0]
+    return None
 
 
 def stop_operator_execution(session_id: str, turn_id: str) -> dict:

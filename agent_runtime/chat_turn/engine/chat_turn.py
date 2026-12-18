@@ -455,6 +455,9 @@ def normalize_chat_message(params: dict) -> ChatTurnRequest:
     turn_request_id = _required_text(
         params, "turn_request_id", limit=MAX_TURN_REQUEST_ID_LENGTH
     )
+    if (turn_request_id != params.get("turn_request_id") or "\0" in turn_request_id
+            or " ".join(turn_request_id.split()) != turn_request_id):
+        raise _invalid("turn_request_id", "turn_request_id must survive journal encoding unchanged")
     persona_id = _required_text(params, "persona_id", limit=200)
     message = _operator_message(params)
     session_id = _text(params, "session_id", limit=200)

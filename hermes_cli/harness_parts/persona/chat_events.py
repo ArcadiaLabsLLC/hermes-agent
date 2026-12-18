@@ -290,6 +290,7 @@ class _ChatProtocolV2Emitter:
         prepare_spoken_reply: bool = False,
         clock=time.monotonic,
         turn_phases=None,
+        defer_start=False,
     ):
         import contextvars as _contextvars
         import threading as _threading
@@ -358,6 +359,10 @@ class _ChatProtocolV2Emitter:
         self.elements: list[dict[str, object]] = []
         # RW3: `tool.progress` beats while a tool runs — streamed turns only.
         self._heartbeat = ToolHeartbeat(self) if self._emit_frames else None
+        if not defer_start:
+            self.start()
+
+    def start(self, origin=None):
         anchored_at = safe_handler_anchor(
             getattr(self._turn_phases, "anchored_at", None)
         )
@@ -367,6 +372,7 @@ class _ChatProtocolV2Emitter:
                 "protocol_version": 2,
                 "turn_id": self.turn_id,
                 "client_message_id": self.client_message_id,
+                **({"origin": origin} if origin else {}),
                 **({"anchored_at": anchored_at} if anchored_at is not None else {}),
             }
         )
@@ -588,6 +594,7 @@ class _ChatProtocolV2Emitter:
         total_tokens: object = None,
         reasoning: dict[str, int] | None = None,
         row_ids: dict[str, str] | None = None,
+        origin: dict[str, str] | None = None,
     ) -> None:
         # ``row_ids`` names the turn's stored rows as the history read keys them (``person_row_id``,
         # ``reply_row_id``; RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES), absent when not stored.
@@ -626,6 +633,7 @@ class _ChatProtocolV2Emitter:
                     "total_tokens": total_tokens,
                     **(reasoning or {}),
                     **(row_ids or {}),
+                    **({"origin": origin} if origin else {}),
                 }
             )
         finally:

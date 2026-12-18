@@ -3,9 +3,9 @@ from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn
 from agent_runtime.chats import (
     OperatorConversationRefused, read_operator_conversation,
-    validate_operator_conversation,
+    operator_conversation_status, validate_operator_conversation,
 )
-from agent_runtime.chat_turn import execution_status, stop_operator_execution
+from agent_runtime.chat_turn import stop_operator_execution
 from agent_runtime.chat_turn import ChatTurnReservationError
 from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext, defer_read, err, ok
 from agent_runtime.serve.rpc.serve_rpc.registry import method
@@ -63,8 +63,7 @@ def stop(rid, params: dict, context: RpcContext | None = None) -> dict:
 def status(rid, params: dict, context: RpcContext | None = None) -> dict:
     """Read the named execution receipt without loading its transcript or stopping it."""
     try:
-        validate_operator_conversation(params)
-        return ok(rid, execution_status(params["session_id"], params.get("turn_request_id")))
+        return ok(rid, operator_conversation_status(params))
     except (OperatorConversationRefused, ChatTurnReservationError) as exc:
         reason = exc.reason if isinstance(exc, OperatorConversationRefused) else exc.code
         return err(rid, 4090, "This turn's status could not be read.", {"reason": reason})

@@ -163,7 +163,7 @@ class GPTPersonaRuntime:
 
         workdir = lane.workdir
         with attended_turn(turn.attended), slot_env_scope(turn.slot_bindings, workdir.path if workdir.grounded else None), launcher_invocation(
-                "operator", turn.chat_root, turn.turn_id,
+                "operator", turn.chat_root, turn.turn_id, origin=turn.operator_origin,
                 persona_instance_id=turn.persona_instance_id, profile=lane.binding.hermes_profile):
             return self._runner.run(AgentRunRequest(
                 **self._model_fields(turn, lane),

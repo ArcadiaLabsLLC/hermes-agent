@@ -24,7 +24,9 @@ from agent_runtime.vocabulary import (
 )
 
 from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TURN_STATE_COMPLETED, _record_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+    TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
+)
 from agent_runtime.vocabulary import has_secret_value, mask_local_paths
 from agent_runtime.running_work import bounded_operator_text
 from agent_runtime.chat_turn.record.turn_outcome import FILE_OPS as _TURN_OUTCOME_FILE_OPS, SHA_RE as _TURN_OUTCOME_SHA_RE, TEST_VERDICTS as _TURN_OUTCOME_VERDICTS, TURN_OUTCOME_KEY, TURN_OUTCOME_MAX_COMMITS, TURN_OUTCOME_MAX_FILES, TURN_OUTCOME_MAX_TESTS, TURN_OUTCOME_SCHEMA, TURN_OUTCOME_TEXT_LIMIT
@@ -42,10 +44,23 @@ _MAX_TEXT = 20000
 # ---------------------------------------------------------------------------
 
 
+def operator_origin(installation, account, session_id, turn_id, request_id):
+    """The stream token is lossy. Only the complete execution address identifies a send."""
+    if (not all(isinstance(part, str) and part and part == part.strip()
+                for part in (installation, account, session_id, turn_id, request_id))
+            or len(account) != 64 or not set(account) <= _HEX
+            or request_id != safe_assignment_text(request_id, limit=200)
+            or turn_id != safe_assignment_token(request_id)):
+        return None
+    return {"install_id": installation, "client_scope": account, "channel": "operator",
+            "session_id": session_id, "turn_id": turn_id, "turn_request_id": request_id}
+
+
 def _safe_record(
     record: dict[str, Any],
     *,
     client_message_id: str,
+    origin_for=None,
 ) -> dict[str, Any] | None:
     turn_id = safe_assignment_token(record.get("turn_id")) or safe_assignment_token(client_message_id)
     if not turn_id:
@@ -62,6 +77,17 @@ def _safe_record(
         "elements": _safe_elements(record.get("elements")),
     }
     safe.update(_safe_journal_metadata(record))
+    # The execution audience is private journal evidence. General projections never get it.
+    if (origin_for and record.get("native_committed") is True
+            and record.get("state") in (TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED)
+            and safe.get("native_assistant_message_id")
+            and safe["native_assistant_message_id"] == record.get("native_assistant_message_id")):
+        installation, account, root = origin_for
+        if (record.get("execution_install") == installation and record.get("execution_account") == account
+                and record.get("root_chat_session_id") == root):
+            origin = operator_origin(installation, account, root, record.get("turn_id"), client_message_id)
+            if origin:
+                safe["origin"] = origin
     return safe
 
 

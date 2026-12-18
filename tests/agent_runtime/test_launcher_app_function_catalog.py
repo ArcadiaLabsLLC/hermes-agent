@@ -539,15 +539,17 @@ def test_the_invocation_carries_persona_instance_and_profile_when_the_lane_knows
     launcher = _Launcher()
     link = laf.LauncherLink(launcher, laf.ORIGIN_LOCAL)
     laf.refresh_app_function_tools(link)
-    with launcher_invocation("operator", "chat-1", "turn-1", persona_instance_id="pi-7", profile="base"):
+    from agent_runtime.chat_turn import operator_origin
+    origin = operator_origin("install", "a" * 64, "chat-1", "turn-1", "turn-1")
+    with launcher_invocation("operator", "chat-1", "turn-1", origin=origin, persona_instance_id="pi-7", profile="base"):
         _call("launcher_library_list", {}, link)
     stamped = launcher.sent[-1]["params"]["_meta"]
     assert stamped["origin"] == laf.ORIGIN_LOCAL
-    assert stamped["invocation"] == {"channel": "operator", "session_id": "chat-1", "turn_id": "turn-1",
+    assert stamped["invocation"] == {**origin,
                                      "persona_instance_id": "pi-7", "profile": "base"}
     with launcher_invocation("operator", "chat-1", "turn-2"):
         _call("launcher_library_list", {}, link)
-    assert set(launcher.sent[-1]["params"]["_meta"]["invocation"]) == {"channel", "session_id", "turn_id"}
+    assert "invocation" not in launcher.sent[-1]["params"]["_meta"]
 
 
 def test_invalid_arguments_is_not_read_to_the_model_as_a_schema_failure():

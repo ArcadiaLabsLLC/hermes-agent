@@ -13,6 +13,8 @@ The Hermes-native runtime serving Mission Control and Intelligence: operator roo
 independent conversations, discussions, personas, workspaces, office and board.
 Shared service authority does not mean a shared conversation identity.
 
+`origin_cursor::` 2026-12-17 — [G11](../../docs/agent-runtime-harness/03-transport-and-wire.md#launcher-generated-output-invocation-identity) binds a generated page to one verified request and native reply. The stream token alone can collide.
+
 `prompt_cursor::` 2026-12-17 — [B16](../../docs/agent-runtime-harness/03-transport-and-wire.md#prompt-accounting-for-one-capture) separates first publication from late metering. Use the chat pointer to select a capture and its revision to compare updates.
 
 `inventory_cursor::` 2026-12-16 — [RPC revision 12](../../docs/agent-runtime-harness/03-transport-and-wire.md#lean-scoped-lists-and-their-detail-calls) supplies gateway liveness, archive and move decisions and complete workspace inventory. Eternia can replace its disk scan and B19 archive rule.

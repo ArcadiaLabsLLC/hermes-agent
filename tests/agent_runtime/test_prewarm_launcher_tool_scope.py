@@ -116,7 +116,9 @@ def test_first_turn_reuses_an_actor_with_callable_launcher_tools(worker, monkeyp
 
     token = app.bind_launcher_link(link)
     try:
-        with launcher_invocation("operator", "chat_root_1", "turn_1", client_scope="account-a"):
+        from agent_runtime.chat_turn import operator_origin
+        origin = operator_origin("install", "a" * 64, "chat_root_1", "turn_1", "turn:1")
+        with launcher_invocation("operator", "chat_root_1", "turn_1", origin=origin):
             signature = json.dumps(contract.tool_contract(), sort_keys=True)
             assert signature == prewarm_signatures[0]
             assert signature != boot_signature, "a connection-less boot actor must not be reused"
@@ -126,10 +128,7 @@ def test_first_turn_reuses_an_actor_with_callable_launcher_tools(worker, monkeyp
 
     assert len(actors) == 1, "fixing tool availability must not throw the prewarm away"
     assert result.profile_timing["resident_actor_reused"] == 1
-    assert actors[0].answer["data"]["echo"]["_meta"]["invocation"] == {
-        "channel": "operator", "session_id": "chat_root_1", "turn_id": "turn_1",
-        "client_scope": "account-a",
-    }
+    assert actors[0].answer["data"]["echo"]["_meta"]["invocation"] == origin
     assert [frame["method"] for frame in launcher.sent] == [app.LIST_METHOD, _CREATE["method"]]
 
 

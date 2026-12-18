@@ -374,6 +374,7 @@ class _RunPhases:
             turn_id=safe_assignment_token(client_message_id),
             client_message_id=client_message_id,
             emit_frames=self.stream,
+            defer_start=True,
             prepare_spoken_reply=getattr(self.args, "prepare_spoken_reply", False),
             on_update=lambda emitter: persist_mission_chat_turn(
                 session_id=session_id,
@@ -465,6 +466,15 @@ class _RunPhases:
             self.provider_request_started = True
             turn_phases.mark("provider_request_started")
 
+    def _operator_origin(self, account):
+        from agent_runtime.agents import install_id
+        from agent_runtime.chat_turn import operator_origin
+
+        if not account or not account[0] or getattr(self.args, "client_scope", None) != account[0]:
+            return None
+        return operator_origin(install_id(), account[0], self.session_id,
+                               self.stream_emitter.turn_id, self.client_message_id)
+
     def _write_ahead(self) -> None:
         """The turn's first durable record, its START, and the live-log mirror. Marks ``write_ahead``."""
 
@@ -481,7 +491,10 @@ class _RunPhases:
         # taken at the moment the persist is issued, so the block a record
         # carries is always complete as of that record.
         self.turn_phases.mark("write_ahead")
+        self.turn_account = verified_turn_account(self.session_db, session_id, self.args)
+        self.origin = self._operator_origin(self.turn_account)
         self.write_ahead_outcome = transition_mission_chat_turn(
+            origin=self.origin,
             session_id=session_id,
             client_message_id=client_message_id,
             turn_id=stream_emitter.turn_id,
@@ -523,7 +536,11 @@ class _RunPhases:
         # ``executing`` transition has no ``pending`` record to advance and
         # fails it.) An append that FAILS is retried at the provider boundary.
         if self.write_ahead_outcome is MissionChatTurnPersistOutcome.PERSISTED:
+            stream_emitter.start(self.origin)
             self._publish_start()
+        else:
+            self.origin = None
+            stream_emitter.start()
         # h-chatperf: the pre-admit window closes once the start row is REAL and
         # published, so the core build that stood aside for it starts now and
         # carries the row in one build instead of being followed by a second.
@@ -676,7 +693,8 @@ class _RunPhases:
                 relay_sender_marker=self.relay_sender_marker,
                 attended=attended_for_requester(self.turn_record.requested_by),
                 root_chat_session_id=self.session_id,
-                turn_account=verified_turn_account(self.session_db, self.session_id, args),
+                turn_account=self.turn_account,
+                operator_origin=self.origin,
                 client_message_id=self.client_message_id,
                 # Whose approval policy governs this turn (an agent request's target follows its lead's).
                 requested_by_session=self.requested_by_session,
@@ -733,7 +751,7 @@ class _RunPhases:
                 workdir=turn_context.workdir,
                 slot_bindings=turn_context.slot_bindings,
                 situational_hud_content=self.situational_hud_content,
-                turn_id=safe_assignment_token(self.client_message_id),
+                turn_id=self.stream_emitter.turn_id,
             )
         finally:
             relay_policy.RELAY_CHAIN.reset(_relay_chain_token)

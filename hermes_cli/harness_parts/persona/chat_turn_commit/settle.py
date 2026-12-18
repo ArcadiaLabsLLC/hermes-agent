@@ -335,7 +335,10 @@ class _SettlePhases:
         self.active_session_id = active_session_id
         self.native_revision = native_revision
         # MUTATION: leave this unset and test_a_turns_end_frames_name_the_rows_the_history_read_draws reddens.
-        self.stored_row_ids = stored_turn_row_ids(native_history, self.client_message_id)
+        self.stored_row_ids = stored_turn_row_ids(
+            native_history, self.client_message_id, session_db=session_db if self.origin else None,
+            session_id=session_id,
+        )
         run_budget_block = self._budget_metadata()
         if runtime_registry is not None:
             runtime_registry.finish(
@@ -366,6 +369,8 @@ class _SettlePhases:
                 ),
                 "native_revision": native_revision,
                 "native_committed": True,
+                **({"native_assistant_message_id": row_id}
+                   if reply_text and (row_id := self.stored_row_ids.get("reply_row_id")) else {}),
                 **({MODEL_ROUTE: route} if route and reply_text else {}),
                 # Persist with the native receipt, before the external owner receives
                 # a callback. A crash must not lose a committed clarify question.
@@ -396,6 +401,14 @@ class _SettlePhases:
             },
         )
         self._route_turn_write(_settled, step="native_commit")
+        self.output_origin = None
+        if (self.origin and reply_text and self.stored_row_ids.get("reply_row_id")
+                and _settled is MissionChatTurnPersistOutcome.PERSISTED):
+            from agent_runtime.chats import verified_turn_account
+
+            account = verified_turn_account(session_db, session_id, self.args)
+            if self.origin == self._operator_origin(account):
+                self.output_origin = self.origin
         # The reply is durable in SessionDB (the runtime persisted it natively) and
         # in the turn journal — so mirror it now, at the one point on this lane that
         # KNOWS a real recorded reply exists. Deduped on (role, client_message_id),
@@ -636,6 +649,8 @@ class _SettlePhases:
         _stamp_reply_media(data, reply_text, self.args)
         self._stamp_finalization(data)
         stream_emitter = self.stream_emitter
+        if self.output_origin and TurnVisibility.from_payload(data).is_visible:
+            data["origin"] = self.output_origin
         stream_emitter.finish(
             state="completed",
             visible_reply=reply_text if TurnVisibility.from_payload(data).is_visible else "",
@@ -644,6 +659,7 @@ class _SettlePhases:
             total_tokens=data.get("total_tokens"),
             reasoning=dict(getattr(self.chat_result, "reasoning_window", None) or {}),
             row_ids=self.stored_row_ids,
+            origin=data.get("origin"),
         )
         self.turn_phases.mark("projected")
         # What the turn left behind (agent_runtime.chat_turn.record.turn_outcome), on the terminal

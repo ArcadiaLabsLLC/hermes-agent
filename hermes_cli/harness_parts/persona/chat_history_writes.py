@@ -7,7 +7,7 @@ Separate because every chat message persists through ``_persist_persona_chat_row
 from __future__ import annotations
 
 from agent_runtime.upstream_doors import transcript_rows
-from persistence.conversation.messages import NewMessage, TranscriptRead
+from persistence.conversation.messages import NewMessage, TranscriptRead, TranscriptView
 
 import json
 import logging
@@ -19,7 +19,7 @@ from agent_runtime.agents import chat_session_held_by
 from agent_runtime.chats import (
     persona_chat_persistence_failed as _persona_chat_persistence_failed,
 )
-from agent_runtime.chats import persona_chat_native_history, persona_chat_native_tip
+from agent_runtime.chats import persona_chat_native_tip
 
 __layer__ = "lanes"
 __all__ = [
@@ -84,7 +84,10 @@ def _persona_chat_existing_turn(
         return {}
     try:
         active_session_id = persona_chat_native_tip(session_db, session_id)
-        messages = persona_chat_native_history(session_db, active_session_id)
+        # Model replay repairs adjacent assistant rows. That can conceal a second
+        # reply or collapse two requests. Read stored display identities instead.
+        messages = transcript_rows(session_db, active_session_id,
+                                   TranscriptRead(view=TranscriptView.DISPLAY, include_lineage=True))
     except Exception:
         return {}
     return _turn_rows_in(messages, client_message_id)
@@ -93,26 +96,26 @@ def _persona_chat_existing_turn(
 def _turn_rows_in(messages, client_message_id: str) -> dict[str, object]:
     """:func:`_persona_chat_existing_turn`'s answer over rows already read: ``operator`` and ``assistant``."""
 
+    from agent_runtime.chats import logical_persona_chat_client_message_id
+
     result: dict[str, object] = {}
     for item in messages or []:
         if not isinstance(item, dict):
             continue
-        message_id = safe_assignment_text(
-            item.get("platform_message_id") or item.get("message_id"), limit=200
-        )
-        if message_id != client_message_id and not message_id.startswith(
-            f"{client_message_id}:"
-        ):
-            continue
+        message_id = item.get("platform_message_id") or item.get("message_id")
         role = str(item.get("role") or "").strip().lower()
-        if role == "user" and "operator" not in result:
-            result["operator"] = item
-        elif role == "assistant" and not _is_tool_step(item) and not _is_failed_turn_boundary(item):
+        if role == "user" and message_id == client_message_id:
+            result.setdefault("operator", item)
+        elif (role == "assistant" and not _is_tool_step(item) and not _is_failed_turn_boundary(item)
+              and logical_persona_chat_client_message_id(message_id) == client_message_id):
+            if "assistant" in result:
+                # Recovery must still see that the provider answered. Never infer placement by order.
+                result["ambiguous"] = True
             result["assistant"] = item
     return result
 
 
-def stored_turn_row_ids(messages, client_message_id: str | None) -> dict[str, str]:
+def stored_turn_row_ids(messages, client_message_id: str | None, *, session_db=None, session_id=None) -> dict[str, str]:
     """The ids the history read gives this turn's stored rows (``curation_state.stored_row_id``), as
     ``{person_row_id, reply_row_id}``, each absent when its row is not stored
     (RT-FU-EVERY-LIVE-CHAT-EVENT-NAMES-THE-STORED-ROW-IT-BECOMES): the live frames name the rows a reload draws."""
@@ -121,8 +124,11 @@ def stored_turn_row_ids(messages, client_message_id: str | None) -> dict[str, st
 
     if not client_message_id:
         return {}
-    rows = _turn_rows_in(messages, client_message_id)
-    named = (("person_row_id", rows.get("operator")), ("reply_row_id", rows.get("assistant")))
+    rows = (_persona_chat_existing_turn(session_db=session_db, session_id=session_id,
+                                       client_message_id=client_message_id)
+            if session_db is not None else _turn_rows_in(messages, client_message_id))
+    reply = None if rows.get("ambiguous") else rows.get("assistant")
+    named = (("person_row_id", rows.get("operator")), ("reply_row_id", reply))
     return {key: row_id for key, row in named if isinstance(row, dict) and (row_id := stored_row_id(row))}
 
 

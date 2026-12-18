@@ -12,9 +12,9 @@ from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical
 __layer__ = "stores"
 
 
-def history_turn_records(db, session_id, raw_messages):
+def history_turn_records(db, session_id, raw_messages, *, origin_for=None):
     visible = {_logical(row) for row in raw_messages if isinstance(row, dict)} - {None}
-    records = mission_chat_turn_records(session_id=session_id)
+    records = mission_chat_turn_records(session_id=session_id, **({"origin_for": origin_for} if origin_for else {}))
     if not history_controls.is_store(db):
         return records
     tip = history_controls.resume_tip(db, session_id)

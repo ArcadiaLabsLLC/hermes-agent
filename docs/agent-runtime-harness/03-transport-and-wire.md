@@ -252,13 +252,32 @@ or default is required. [Verification](../downstream/reasoning-capabilities-2026
 
 `agent_runtime/console/app_functions/launcher_invocation.py` binds runtime-owned placement coordinates;
 `LauncherLink.request` in `agent_runtime/console/app_functions/launcher_app_functions.py` stamps them
-as `params._meta.invocation`, after stripping model-supplied metadata. Fields are
-`channel`, `session_id`, `turn_id` and optional `client_scope`,
-`persona_instance_id` and `profile` (the operator lane stamps the last two; the
-Launcher's `InvocationOrigin.fromJson` reads the first four and ignores the rest
-until it needs them). `params._meta.origin` is a separate word — `local` or
-`paired_device`, who started the turn — and never carries ids: the Launcher's
-reach check fails closed on anything else.
+as `params._meta.invocation`, after stripping model-supplied metadata. For an operator turn the
+invocation contains all six origin fields below and may also include `persona_instance_id` and
+`profile`. Without verified execution evidence the operator invocation is omitted. Internal tool
+context still knows the session. `params._meta.origin` remains the separate reach classification
+`local` or `paired_device`.
+
+`agent_runtime.chat_turn.operator_origin` binds `{install_id, client_scope, channel: "operator",
+session_id, turn_id, turn_request_id}`. The session is the stable root. The journal key is the raw
+request ID. A token such as `k_0` can describe both `k:0` and `k_0`, so neither it nor the transport
+request ID identifies a reply. Send rejects a request ID that journal encoding would change.
+
+- `_RunPhases._write_ahead` records only the executing install and verified account alongside the
+  existing root, turn and request key. A successful write precedes `turn.start`. Deltas belong
+  to that stream. The verified object travels as `origin` on start, on the visible bound output
+  in `turn.end`, `chat.final` and buffered delivery, and on a matching projected replay.
+- `_SettlePhases._commit_native` pins `native_assistant_message_id` to one stored reply. A tool step,
+  a failed boundary, an unrelated prefix or ambiguous outputs cannot supply that pin.
+  `persona_chat_history.messages._page_with_evidence` decorates only the matching row after
+  paging on `runtime.persona.chat.history` and `runtime.operator.conversation.read`. It leaves
+  curation, history revisions and cursors alone. A branch inherits no source placement.
+- `runtime.operator.conversation.status` returns `read_revision`, `receipt_state` (accepted,
+  settled or not_recorded) and `journal_state` (null without exact evidence). Only the exact
+  admission and journal can supply `origin` and `reply_row_id`. An admitted or finished turn
+  alone does not prove delivery. Status reads no transcript. Reader projections require
+  current ownership, matching execution audience and install. They never infer the sender
+  from a viewer or confer write authority through a share.
 
 The wire lane itself (`agent_runtime/vocabulary/client_requests.py`) asks
 `launcher.app_functions.list` ONCE per admitted connection: the catalog is
@@ -274,8 +293,7 @@ session held at `read_only` blocks every entry the Launcher marks
 `requires_confirmation` through the same `permission_options_for_chat`
 chokepoint that blocks `READ_ONLY_BLOCKS`.
 
-- `operator`: `GPTPersonaRuntime.mission_chat_reply` binds the root chat session
-  and runtime turn, never the caller's request ID.
+- `operator` uses the verified address above in `GPTPersonaRuntime._execute`.
 - `discussion`: `discussions/app_functions.py` binds the admitted Launcher
   connection; `room_commands.py` activates a queued message's connection only
   after preceding work settles. `profile_turns.py` and `native.py` stamp the run

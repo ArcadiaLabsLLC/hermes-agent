@@ -151,6 +151,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "EVENT_TURN_STARTED": "agent_runtime.chat_turn.engine.chat_turn_presence",
     "exact_interrupt_reply": "agent_runtime.chat_turn.engine.gateway.session_execution",
     "execute": "agent_runtime.chat_turn.engine.chat_goal",
+    "operator_origin": "agent_runtime.chat_turn.engine.mission_chat_turns.records",
     "execution_status": "agent_runtime.chat_turn.engine.operator_execution",
     "ExecutionState": "agent_runtime.chat_turn.engine.mission_chat_outcome",
     "FAILURE_EXECUTION_STATES": "agent_runtime.chat_turn.engine.mission_chat_outcome",

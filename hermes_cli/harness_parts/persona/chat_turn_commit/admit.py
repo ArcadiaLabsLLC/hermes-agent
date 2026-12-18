@@ -417,6 +417,9 @@ class _AdmitPhases:
         # transition table), never a literal spelled here — the wall-budget state
         # was invisible to exactly this kind of inline set until 2026-07-26.
         if journal_state in REPLY_RECOVERABLE_TURN_STATES and replay.get("assistant"):
+            from agent_runtime.chats import stored_row_id
+
+            reply_id = None if replay.get("ambiguous") else stored_row_id(replay["assistant"])
             recovered_reply = _redact_persona_chat_text(
                 replay["assistant"].get("content")
             )
@@ -435,6 +438,7 @@ class _AdmitPhases:
                     ),
                     "native_committed": True,
                     "stored_reply": recovered_reply,
+                    **({"native_assistant_message_id": reply_id} if reply_id and recovered_reply else {}),
                 },
                 elements=journal.get("elements") or [],
             )
@@ -578,6 +582,18 @@ class _AdmitPhases:
         normalized_persona = self.normalized_persona
         instance = self.instance
         journal = self.journal
+        from agent_runtime.agents import install_id
+        from agent_runtime.chats import stored_row_id, verified_turn_account
+
+        account = verified_turn_account(session_db, session_id, args)
+        output = {}
+        if (account and account[0] and account[0] == getattr(args, "client_scope", None)
+                and self.replay.get("assistant") and not self.replay.get("ambiguous")):
+            record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id,
+                                              origin_for=(install_id(), account[0], session_id)) or {}
+            row_id = stored_row_id(self.replay["assistant"])
+            if row_id and record.get("native_assistant_message_id") == row_id and record.get("origin"):
+                output = {"origin": record["origin"], "reply_row_id": row_id}
         _publish_persona_chat_projection_event(
             session_id=session_id,
             client_message_id=client_message_id,
@@ -614,6 +630,7 @@ class _AdmitPhases:
             "reply": reply_text,
             "idempotent_replay": True,
             "journal_state": TURN_STATE_PROJECTED,
+            **output,
         }
         _stamp_turn_visibility(data, reply_text)
         _stamp_reply_media(data, reply_text, args)
