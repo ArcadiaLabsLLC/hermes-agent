@@ -204,6 +204,10 @@ def test_a_room_view_reads_every_attempt_on_one_connection(engine, monkeypatch):
     # room reads as settled (since v0.23.6 its store reads take long enough to straddle the count): stop it, so
     # only the view's and the check's own reads are counted.
     assert service.runtime.stop(timeout=5.0)
+    # Native terminal callbacks run on a different executor. A callback may
+    # still read its final receipt after the room scheduler sees settlement.
+    # Drain those callbacks before installing the per-store connection spies.
+    service.turns._pool.shutdown(wait=True)
     opens = {"attempts": 0, "definitions": 0}
     attempt_connect, definition_connect = service.attempts.connect, service.definitions._connect
     def counted(name, real):
