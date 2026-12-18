@@ -58,7 +58,6 @@ class ApprovalNotifiers:
 
 
 approval_notifiers = ApprovalNotifiers()
-register_process_state(__name__, approval_notifiers.reset, holds=("approval_notifiers",))
 
 
 def register_approval_notifier(session_id: str, cb: Callable[[dict], None]) -> None:
@@ -70,7 +69,60 @@ def unregister_approval_notifier(session_id: str, cb: Callable[[dict], None] | N
     approval_notifiers.unregister(session_id, cb)
 
 
-def _notify_root(session_id: str, data: dict) -> None:
+#: ``(chat root, approval id)`` -> the ISO-8601 UTC deadline its wait enforces, or None for a person-wait
+#: with no expiry (a dispatched turn). Written by :func:`_notify_root` when upstream raises the approval,
+#: dropped by the queue entry's settle observer, so a deadline lives exactly as long as its pending row.
+_approval_deadlines: dict[tuple[str, str], str | None] = {}
+_deadlines_lock = threading.Lock()
+
+
+def _reset_approval_state() -> None:
+    approval_notifiers.reset()
+    with _deadlines_lock:
+        _approval_deadlines.clear()
+
+
+register_process_state(__name__, _reset_approval_state, holds=("approval_notifiers", "_approval_deadlines"))
+
+
+def _record_approval_deadline(session_id: str, data: dict, *, expires: bool) -> None:
+    """Note when the raised approval's wait ends: the raise time plus the ``timeout_s`` upstream's gateway wait
+    stamped on the entry before publishing it (``approval.gateway_wait``) and then waits out — the effective
+    ``approvals.timeout`` of this turn, already clamped. Never raises."""
+    from datetime import UTC, datetime, timedelta
+
+    from approval.gate import observe_gateway_settle
+
+    try:
+        request_id = data.get("request_id")
+        timeout_s = data.get("timeout_s")
+        if not isinstance(request_id, str) or not request_id:
+            return
+        if expires and (isinstance(timeout_s, bool) or not isinstance(timeout_s, (int, float))):
+            return
+        deadline = (datetime.now(UTC) + timedelta(seconds=max(timeout_s, 0))).isoformat(
+            timespec="seconds").replace("+00:00", "Z") if expires else None
+        key = (session_id, request_id)
+        with _deadlines_lock:
+            _approval_deadlines[key] = deadline
+
+        def settled(_reason) -> None:
+            with _deadlines_lock:
+                _approval_deadlines.pop(key, None)
+
+        # Recorded first, so a settle that lands at once still drops it; a request already gone drops it here.
+        if not observe_gateway_settle(session_id, request_id, settled):
+            settled(None)
+    except Exception:
+        logger.warning("the approval deadline of %s was not recorded", session_id, exc_info=True)
+
+
+def approval_expires_at(session_id: str, request_id: str) -> str | None:
+    with _deadlines_lock:
+        return _approval_deadlines.get((session_id, request_id))
+
+
+def _notify_root(session_id: str, data: dict, *, expires: bool = True) -> None:
     """The gateway notify callback of a root's turn: the root's notifier, if any. Never raises: a
     raising notify would make upstream deny the approval for every surface (``notify_failed``).
 
@@ -84,6 +136,8 @@ def _notify_root(session_id: str, data: dict) -> None:
     (RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE)."""
     from agent_runtime.running_work import approval_raised
 
+    # Before the raise is published: a client reading on its change notice sees the deadline.
+    _record_approval_deadline(session_id, data, expires=expires)
     # MUTATION: drop this call and test_a_turns_approval_reaches_the_running_work_section reddens.
     approval_raised(session_id, data)
     cb = approval_notifiers.get(session_id)
@@ -204,6 +258,7 @@ def pending_session_approvals(session_id: str) -> list[dict]:
     return [{"id": row["request_id"],
              "command": redact_sensitive_text(str(row.get("command") or ""), force=True),
              "description": redact_sensitive_text(str(row.get("description") or "Approval required"), force=True),
+             "expires_at": approval_expires_at(session_id, row["request_id"]),
              "choices": [{"id": choice, "label": _CHOICE_LABELS[choice]} for choice in APPROVAL_CHOICES]}
             for row in rows]
 
@@ -344,7 +399,7 @@ def session_approval_scope(session_id: str | None, *, requested_by_session: str 
     token = set_current_session_key(session_id)
     # The existing queue is the replay authority, read by the attached console; a registered
     # notifier (approval cards, M4) is told as well.
-    register_gateway_notify(session_id, lambda data: _notify_root(session_id, data))
+    register_gateway_notify(session_id, lambda data: _notify_root(session_id, data, expires=not policy.dispatched))
     key = str(turn_key or "") if policy.dispatched else ""
     try:
         with scoped_approval_policy(policy.mode, gateway_session=True, wait_without_expiry=policy.dispatched,
