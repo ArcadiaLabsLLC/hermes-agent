@@ -83,7 +83,13 @@ def test_resolved_stop_requires_exact_journal_evidence(tmp_path, monkeypatch, ev
     send = {**target, "turn_request_id": "guarded", "message": "Work"}
     send.pop("session_id")
     if evidence == "explicit-other-root":
+        from contextlib import closing
+        from persistence.conversation.sessions import NewSession
+        from tests._downstream.state_db_scope import open_test_store
+
         send["session_id"] = "different-root"
+        with closing(open_test_store(db_path=tmp_path / "home" / "state.db")) as db:
+            db.sessions.create(NewSession(session_id=send["session_id"], source="mission_chat"))
     lane = OperatorLane(tmp_path / "home", lambda _: pytest.fail("Refusal must not dispatch"))
     assert lane.rpc(SEND, send)["result"]["accepted"]
     if evidence != "missing":

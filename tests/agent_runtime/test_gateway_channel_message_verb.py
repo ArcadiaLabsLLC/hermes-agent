@@ -39,6 +39,9 @@ from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_person
 
 @pytest.fixture(autouse=True)
 def switch_on(monkeypatch):
+    from hermes_constants import get_hermes_home
+
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
     monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: True)
 
 

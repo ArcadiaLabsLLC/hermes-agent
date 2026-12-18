@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import multiprocessing
 import os
+import shutil
 import threading
 
 import pytest
@@ -144,6 +145,26 @@ def test_an_idle_instance_is_reused_once_and_a_room_seat_never(workspace, monkey
     monkeypatch.setattr(staff, "running_group_chat_seats", lambda _install: frozenset({idle, claimed["persona_instance_id"]}))
     roomed = _send("t-room").result["start"]
     assert roomed["choice"] == "placed" and roomed["persona_instance_id"] not in {idle, claimed["persona_instance_id"]}
+
+
+def test_restoring_a_frozen_start_cannot_spawn_it_again(workspace, monkeypatch, tmp_path):
+    from agent_runtime.chat_turn import chat_turn_reservations_dir
+
+    spawned = []
+    folder = chat_turn_reservations_dir()
+    backup = tmp_path / "frozen"
+
+    def snapshot(step):
+        if step == "W3":
+            shutil.copytree(folder, backup)
+
+    monkeypatch.setattr(first_send_start, "_after_write", snapshot)
+    assert _send("t-restore", spawned).refusal is None
+    shutil.rmtree(folder)
+    shutil.copytree(backup, folder)
+    refused = _send("t-restore", spawned)
+    assert refused.refusal.data["reason"] == "chat_turn_continuity_lost"
+    assert len(spawned) == 1
 
 
 @pytest.mark.parametrize("crash_at", ["W1", "W2", "W3", "spawn"])

@@ -967,6 +967,7 @@ def _perform_chat_turn(
     lose.
     """
 
+    from agent_runtime.chat_turn.engine.message_admission import require_new_message
     from agent_runtime.chats import (
         ChatPrincipal, chat_principal_scope, current_chat_principal, peer_chat_selection,
         require_peer_chat, validate_conversation_access,
@@ -1050,6 +1051,8 @@ def _perform_chat_turn(
                                                and not reservation.record.exit_code):
                         raise ConversationOwnerError("foreign_session")
                 return ChatTurnOutcome(result=reservation.replay_ack())
+            if verb == CHAT_MESSAGE_METHOD and params.get("session_id"):
+                require_new_message(request.session_scope, request.turn_request_id, request.client_scope)
             ack: dict[str, Any] = {
                 "turn_request_id": request.turn_request_id,
                 "accepted": True,

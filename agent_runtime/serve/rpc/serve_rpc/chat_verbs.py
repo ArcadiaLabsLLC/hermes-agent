@@ -224,7 +224,7 @@ def _runtime_chat_turn_resolve(rid: Any, params: dict, context: RpcContext | Non
     row = resolve_chat_turn(
         session_id=params.get("session_id"),
         client_message_id=params.get("client_message_id"),
-        turn_id=params.get("turn_id"),
+        **({"turn_id": params["turn_id"]} if "turn_id" in params else {}),
         action=params.get("action"),
         persona_instance_id=params.get("persona_instance_id"),
         reason=params.get("reason"),

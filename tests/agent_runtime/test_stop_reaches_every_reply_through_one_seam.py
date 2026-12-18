@@ -124,8 +124,16 @@ def _goal_turn(chat):
 def _lens_episode(chat):
     from types import SimpleNamespace
 
+    from agent_runtime.chats import perform_persona_instance_open_chat
     from agent_runtime.lens.trigger import forge_episode_turn
+    from tests.agent_runtime.lens.test_lens_episode_chat_owner import _created
 
+    # A follow-up can only run in its monitor's own chat.
+    _created("mon1", owner=OWNER)
+    opened = perform_persona_instance_open_chat(
+        dict(persona_id=PERSONA, persona_instance_id=chat.instance, new_session=True,
+             idempotency_key="episode-1", client_scope=OWNER), select_session=False, lens_monitor_id="mon1")
+    chat.root = opened.result["session_id"]
     cmid = "lens-episode-ep1"
     episode = SimpleNamespace(id="ep1", monitor_id="mon1")
     return cmid, Running(lambda: forge_episode_turn(

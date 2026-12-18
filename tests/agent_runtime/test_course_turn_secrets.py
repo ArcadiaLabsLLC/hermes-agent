@@ -80,8 +80,10 @@ def test_the_serve_wrapper_binds_the_turn_and_drops_its_secrets_however_it_ends(
         seen.append(turn_secrets.get("course_credential"))
         raise RuntimeError("the turn failed")
 
+    from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+
     with pytest.raises(RuntimeError):
-        _run_with_turn_secrets(run, "turn-course-2", object())
+        _run_with_turn_secrets(run, "turn-course-2", _ArgvRequest("r", ["harness", "mission-chat", "message"]))
     assert seen == ["held"]
     with turn_secrets.bound("turn-course-2"):
         assert turn_secrets.get("course_credential") is None, "a finished turn leaves nothing behind"

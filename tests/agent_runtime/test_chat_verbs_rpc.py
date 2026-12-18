@@ -202,9 +202,7 @@ def test_turn_resolve_argv_and_method_reach_one_implementation(monkeypatch, caps
 # RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED: a sender whose accept never
 # arrived knows the chat, the instance and the id it minted, never ``turn_id``. Each turn here carries a
 # turn_id unlike its client_message_id, so an answer that merely echoed the caller's id would be caught.
-# Killing mutations (reds recorded in the landing commit): drop the given-turn_id compare in
-# ``turn_resolve._resolve_exact_turn`` (the wrong-turn_id case resolves); drop its state check (the
-# non-resolvable case resolves); answer a missing record (the unknown and receipt-only cases do).
+# The journal alone decides state eligibility. See the chat21 claims in tests/mutation_claims.json.
 
 
 def _turn(db, client: str, states: tuple[str, ...], *, stop: bool = False):
@@ -275,7 +273,7 @@ def test_an_id_with_no_journal_record_refuses_and_touches_nothing(chat_db):
 
 def test_a_given_turn_id_must_still_be_the_turns_own(chat_db):
     owner, _, session = _turn(chat_db, "c6", ("pending", "executing", "outcome_unknown"))
-    for wrong in ("c6", "run-c1", ""):
+    for wrong in ("c6", "run-c1", "", None, "run-c6 ", ".run-c6", ["run-c6"]):
         error = _rpc("runtime.chat.turn.resolve", _by_sender(session, owner.id, "c6", turn_id=wrong))["error"]
         assert error["data"]["reason"] == "chat_turn_resolution_mismatch", wrong
     assert _state(session, "c6") == "outcome_unknown"
@@ -288,6 +286,17 @@ def test_a_foreign_instance_without_turn_id_is_still_fenced(chat_db):
     error = _rpc("runtime.chat.turn.resolve", _by_sender(session, foreign.id, "c7"))["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "foreign_chat_session"
     assert _state(session, "c7") == "outcome_unknown"
+
+
+def test_a_busy_chat_refuses_resolution_by_sender_id(chat_db):
+    from agent_runtime.chats import persona_chat_root_lease
+
+    owner, _ = _ambiguous_turn(chat_db)
+    session = owner.default_chat_session_id
+    with persona_chat_root_lease(session, owner_id=owner.id):
+        error = _rpc("runtime.chat.turn.resolve", _by_sender(session, owner.id, "c1"))["error"]
+    assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "chat_busy"
+    assert _state(session, "c1") == "outcome_unknown"
 
 
 def test_the_argv_twin_resolves_by_the_senders_id_alone(chat_db, capsys):

@@ -277,7 +277,7 @@ def _cmd_mission_chat_turn_resolve(args) -> int:
     data = resolve_chat_turn(
         session_id=getattr(args, "session_id", None),
         client_message_id=getattr(args, "client_message_id", None),
-        turn_id=getattr(args, "turn_id", None),
+        **({"turn_id": args.turn_id} if getattr(args, "turn_id", None) is not None else {}),
         action=getattr(args, "action", None),
         persona_instance_id=getattr(args, "persona_instance_id", None),
         reason=getattr(args, "reason", None),
@@ -285,7 +285,7 @@ def _cmd_mission_chat_turn_resolve(args) -> int:
     if "resolution" not in data:
         print(emit_json(data) if args.json else data["error"])
         return 2
-    print(emit_json(data) if args.json else "abandoned ambiguous chat turn")
+    print(emit_json(data) if args.json else data["next_expected"])
     return 0 if data["ok"] else 2
 
 

@@ -52,6 +52,13 @@ def test_full_size_pictures_reach_the_turn_and_one_byte_over_gets_a_typed_refusa
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
     (home / "config.yaml").write_text("agent:\n  image_input_mode: native\n", encoding="utf-8")
+    from contextlib import closing
+    from persistence.conversation.sessions import NewSession
+    from tests._downstream.state_db_scope import open_test_store
+
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
+    with closing(open_test_store(db_path=home / "state.db")) as db:
+        db.sessions.create(NewSession(session_id=_SESSION_ID, source="mission_chat"))
     _seed(monkeypatch, FixtureModel)
 
     def send(connection, rid, images):

@@ -81,8 +81,8 @@ The verb names the turn by what its sender holds: `session_id`, the
 `client_message_id` it minted (Eternia's `turn_request_id`, one value),
 `persona_instance_id` and `action`, plus `client_scope` for a scoped caller.
 `turn_id` is optional, because a sender whose accept never arrived never learned
-it; when given it must equal the record's own, else
-`chat_turn_resolution_mismatch` (revision 21,
+it. Only omission selects the recorded ID. An explicit null, a padded value,
+or any other unequal ID returns `chat_turn_resolution_mismatch` (revision 21,
 RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED). The
 verb hands the found record's `turn_id` to `resolve_mission_chat_turn`, which
 compares it again under the session lock, so a record rewritten between the read
@@ -302,6 +302,56 @@ model history keeps its native representation. `test_operator_attachment_history
 covers multiple uploads, canonical media lines and ordinary prose.
 
 ## 1. Send admission — the turn's identity and its thread
+
+### A resend after trim or restore (revision 21)
+
+Eternia retries the same message under the same `turn_request_id`. Hermes passes
+it through as `client_message_id`. The durable reservation owns worker handoff.
+The journal owns the outcome. Under the request lock, a matching accepted or
+settled receipt replays the original request ID with `idempotent_replay: true`,
+even after the 100-turn journal cap. Conflicting payloads, verbs or roots still
+refuse. An unreadable receipt refuses with `reservation_corrupt`. A crash between
+acceptance and spawn can strand an acknowledgement. The guarantee is **at most
+one worker handoff**, with no promise that a provider finished the turn.
+
+Without a replay, `runtime.chat.message` checks a named chat through the existing
+scope-checked, read-only session reader. It looks for the exact ID in the
+journal and the indexed native `platform_message_id` across the resumed lineage,
+independent of the display tail. No admission failure creates a replacement root.
+
+| Conflict reason | What the service could establish |
+| --- | --- |
+| `chat_turn_receipt_missing` | History or the journal already has the ID, but the accept receipt is absent. |
+| `chat_turn_history_unavailable` | The named root, lineage or journal could not be verified. Scoped access can refuse earlier. |
+| `chat_turn_continuity_lost` | Receipt membership or the store epoch cannot be verified. Restore the matching receipt set before admitting more work. Intact accepted receipts still replay. |
+| `chat_turn_lock_unavailable` | The reservation or epoch lock was busy. Retry with the same ID. |
+
+The reservation writer seals the sorted JSON filenames and a fresh random
+`chat_turn_reservations/.epoch` in one fixed-size digest **beside** the store
+(`.<store-name>.chat-turn-epoch`). It contains no individual IDs or outcomes.
+The request lock precedes the epoch lock. The writer verifies the old set,
+prepares the three possible crash snapshots in that witness (before the
+receipt change, after it, after the epoch change), then writes the receipt
+and marker. It narrows the witness to the final digest before spawn. This
+lets another send recover an interrupted commit without trusting a rollback. A resumed
+first send checks continuity before placement. Fresh epochs distinguish
+an older `allocating` snapshot even when the filenames match. Settlement
+replaces an existing file. A refused spawn can undo its own handoff. Realm
+rekey parks the receipt directory with the chats. Replays use one receipt,
+while admission enumerates filenames without opening every receipt.
+
+**Restore boundary.** Keep the sibling witness outside store backups. Restore
+a consistent snapshot with writers stopped. A missing side, damaged seal or
+older snapshot blocks new admissions across the store. Never delete evidence
+to clear a refusal. With both markers absent the first write seals the existing
+set. No local test can distinguish a fresh installation from one whose store
+and independent witness were both erased or rolled back together. Nor can
+the seal reconstruct evidence already lost before its first write or detect
+arbitrary in-place edits to receipt contents. Controls live in
+`tests/agent_runtime/test_chat_turn_continuity.py` and
+`tests/agent_runtime/test_first_send_start.py`.
+
+### Admission and attachments
 
 **Attachments are admitted before the turn runs.** `chat_turn_commit/admit.py` resolves
 `--image` refs (`_admit_images`: `image_invalid`, or `vision_unsupported` for a model without

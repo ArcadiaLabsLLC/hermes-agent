@@ -38,6 +38,7 @@ from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, reserve_chat_
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.test_serve_socket_lane import (
     WAIT,
+    _local_owner,
     client,
     running_serve,
 )
@@ -277,7 +278,14 @@ def test_a_transport_with_no_worker_lane_refuses_instead_of_running_inline():
     assert outcome.refusal.data["reason"] == "chat_turn_lane_unavailable"
 
 
-def test_a_turn_request_id_reused_against_another_root_is_refused():
+@pytest.fixture
+def saved_chat(tmp_path, monkeypatch):
+    from tests.agent_runtime.test_operator_conversation_attachment import fixture
+
+    return fixture(tmp_path / "neko", monkeypatch, "Neko", persona_id="neko")["session_id"]
+
+
+def test_a_turn_request_id_reused_against_another_root_is_refused(saved_chat):
     """A key names ONE turn. Answering the second one with the first one's ack
     would hand a client somebody else's turn."""
 
@@ -288,7 +296,7 @@ def test_a_turn_request_id_reused_against_another_root_is_refused():
 
     base = {"turn_request_id": "shared", "persona_id": "neko", "message": "hi"}
     first = perform_chat_turn(
-        {**base, "session_id": "root-a"}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn
+        {**base, "session_id": saved_chat}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn
     )
     assert first.result["accepted"] is True
 
@@ -392,7 +400,7 @@ def _await_exit(connection, request_id: str) -> dict:
     raise AssertionError("no exit frame for the turn")
 
 
-def test_the_same_turn_request_id_twice_runs_one_turn_and_replays_the_ack():
+def test_the_same_turn_request_id_twice_runs_one_turn_and_replays_the_ack(saved_chat):
     """THE acceptance, server-side.
 
     A client that lost its ack — a dropped link, a killed app, an outbox
@@ -414,7 +422,7 @@ def test_the_same_turn_request_id_twice_runs_one_turn_and_replays_the_ack():
                 "turn_request_id": "outbox-42",
                 "persona_id": "neko",
                 "message": "status?",
-                "session_id": "root-1",
+                "session_id": saved_chat,
                 "correlation_id": "mc.chat.7",
             }
             first = _rpc(connection, "c1", CHAT_MESSAGE_METHOD, params)["result"]
@@ -446,7 +454,7 @@ def test_the_same_turn_request_id_twice_runs_one_turn_and_replays_the_ack():
     assert dispatched[0][dispatched[0].index("--client-message-id") + 1] == "outbox-42"
 
 
-def test_a_retry_that_arrives_while_the_first_turn_is_still_running_is_a_replay():
+def test_a_retry_that_arrives_while_the_first_turn_is_still_running_is_a_replay(saved_chat):
     """The window the acceptance actually lands in.
 
     A link that dies mid-send dies while the turn is running, so the retry
@@ -472,7 +480,7 @@ def test_a_retry_that_arrives_while_the_first_turn_is_still_running_is_a_replay(
                 "turn_request_id": "mid-flight",
                 "persona_id": "neko",
                 "message": "hi",
-                "session_id": "root-1",
+                "session_id": saved_chat,
             }
             first = _rpc(connection, "m1", CHAT_MESSAGE_METHOD, params)["result"]
             assert started.wait(WAIT)
@@ -491,7 +499,7 @@ def test_a_retry_that_arrives_while_the_first_turn_is_still_running_is_a_replay(
 # ── the chat-turn safety ledger ─────────────────────────────────────────────
 
 
-def test_an_rpc_chat_turn_holds_the_drain_open_exactly_as_a_local_one_does():
+def test_an_rpc_chat_turn_holds_the_drain_open_exactly_as_a_local_one_does(saved_chat):
     """The load-bearing test of this stage.
 
     ``serve``'s own contract: a supervisor must never recycle this process
@@ -531,7 +539,7 @@ def test_an_rpc_chat_turn_holds_the_drain_open_exactly_as_a_local_one_does():
                     "turn_request_id": "held-1",
                     "persona_id": "neko",
                     "message": "long one",
-                    "session_id": "root-1",
+                    "session_id": saved_chat,
                 },
             )["result"]
             request_id = accepted["request_id"]
@@ -547,7 +555,8 @@ def test_an_rpc_chat_turn_holds_the_drain_open_exactly_as_a_local_one_does():
             held = _read_event(connection, "drain_timeout")
             assert held["terminal"] is False
             assert held["held_by_chat_turns"] == 1
-            assert held["chat_turn_request_ids"] == [f"conn-1:{request_id}"]
+            owner = _local_owner(_hello["connection"])
+            assert held["chat_turn_request_ids"] == [f"{owner}:{request_id}"]
 
             # Nothing was killed while it was held — the whole point.
             assert exits == []
@@ -562,7 +571,7 @@ def test_an_rpc_chat_turn_holds_the_drain_open_exactly_as_a_local_one_does():
             assert exits == []
 
 
-def test_a_draining_serve_refuses_a_new_chat_turn_and_accounts_for_it():
+def test_a_draining_serve_refuses_a_new_chat_turn_and_accounts_for_it(saved_chat):
     """The method lane keeps answering during a drain, deliberately, on the
     argued grounds that an inline handler cannot be cut off half-done. A chat
     turn is the counter-example that argument itself names — it is the work the
@@ -601,7 +610,7 @@ def test_a_draining_serve_refuses_a_new_chat_turn_and_accounts_for_it():
                     "turn_request_id": "too-late",
                     "persona_id": "neko",
                     "message": "hi",
-                    "session_id": "root-1",
+                    "session_id": saved_chat,
                 },
             )
             assert reply["error"]["code"] == serve_rpc.ERR_CONFLICT

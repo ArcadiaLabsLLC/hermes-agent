@@ -199,12 +199,9 @@ def realm_repo_folders_lock() -> Iterator[None]:
 def chat_turn_reservation_lock(key_digest: str) -> Iterator[None]:
     """Serialize one ``turn_request_id``'s ACCEPT decision across processes.
 
-    Held for microseconds and around no other lock. The chat-root lease — the
-    one a turn actually contends on — is taken later, on the WORKER, long after
-    this has been released, so this cannot participate in a lock order at all.
-    That is deliberate: an accept that waited on the chat lease would turn the
-    reader loop's fast ack into a blocking call for the exact duration of the
-    turn already running, which is the property the RPC lane exists to avoid.
+    Admissions take the request digest before the reserved "epoch" lock.
+    The latter protects receipt membership and its restore witness only.
+    The worker takes the chat-root lease independently of both.
     """
     with _file_lock(
         lock_dir()

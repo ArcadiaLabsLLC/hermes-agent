@@ -24,6 +24,7 @@ budgets it, and pushes when it settles. Its modules:
 - ``gateway/``: The turn engine's native-gateway modules, out of upstream's ``tui_gateway/``.
 - ``live_turns``: Live chat turns in THIS process: who is executing, what tool call is in flight, and the turn's
   interrupt seam.
+- ``message_admission``: Check a named chat for an earlier send before accepting a message without a receipt.
 - ``mission_chat_actor_reuse_key``: The resident actor's reuse key: one turn's identity inputs composed once, then
   folded into one digest.
 - ``mission_chat_clarify``: Non-blocking ``clarify`` bridge for the Mission Control operator/relay lane.

@@ -335,6 +335,11 @@ def _read_session(session_key: str, *, read_only: bool = False) -> dict[str, Any
     return _read_session_map(_session_file_path(session_key))
 
 
+def journal_has_message(session_key: str, message_key: str) -> bool:
+    """Admission needs membership, including malformed records. Never project a damaged file as empty."""
+    return message_key in _read_session_map(_session_file_path(session_key), strict=True)
+
+
 def session_journal_bytes(session_key: str) -> bytes:
     """One session's journal file as stored (migrate first), ``b""`` when absent or unreadable.
 

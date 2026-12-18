@@ -6873,6 +6873,294 @@
         "-q",
         "tests/agent_runtime/test_identity_facts.py::test_effective_character_follows_then_overrides_then_clears"
       ]
+    },
+    {
+      "id": "chat21-require-server-id",
+      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "symbol": "_resolve_exact_turn",
+      "operator": "require-server-id",
+      "find": "turn_id is not _OMITTED",
+      "replace": "True",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_an_unsure_turn_is_abandoned_by_the_senders_id_alone",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_an_interrupted_turn_is_dismissed_by_the_senders_id_alone",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_the_argv_twin_resolves_by_the_senders_id_alone"
+      ]
+    },
+    {
+      "id": "chat21-ignore-wrong-turn",
+      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "symbol": "_resolve_exact_turn",
+      "operator": "ignore-wrong-turn",
+      "find": "recorded_turn != turn_id",
+      "replace": "False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_a_given_turn_id_must_still_be_the_turns_own"
+      ]
+    },
+    {
+      "id": "chat21-treat-null-as-omitted",
+      "path": "agent_runtime/serve/rpc/serve_rpc/chat_verbs.py",
+      "symbol": "_runtime_chat_turn_resolve",
+      "operator": "treat-null-as-omitted",
+      "find": "if \"turn_id\" in params else {}",
+      "replace": "if params.get(\"turn_id\") is not None else {}",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_a_given_turn_id_must_still_be_the_turns_own"
+      ]
+    },
+    {
+      "id": "chat21-resolve-unknown",
+      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "symbol": "_resolve_exact_turn",
+      "operator": "resolve-unknown",
+      "find": "if not recorded_turn or (",
+      "replace": "if not recorded_turn:\n        return {\"ok\": True}\n    if (",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_an_id_with_no_journal_record_refuses_and_touches_nothing"
+      ]
+    },
+    {
+      "id": "chat21-report-ineligible-success",
+      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "symbol": "_resolve_exact_turn",
+      "operator": "report-ineligible-success",
+      "find": "if outcome is not MissionChatTurnPersistOutcome.PERSISTED:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_a_turn_in_a_non_resolvable_state_refuses_without_turn_id"
+      ]
+    },
+    {
+      "id": "chat21-trust-foreign-owner",
+      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "symbol": "resolve_chat_turn",
+      "operator": "trust-foreign-owner",
+      "find": "instance = safe_assignment_token(persona_instance_id)",
+      "replace": "instance = _owner_instance_id(session)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_a_foreign_instance_without_turn_id_is_still_fenced"
+      ]
+    },
+    {
+      "id": "chat21-ignore-scope",
+      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "symbol": "resolve_chat_turn",
+      "operator": "ignore-scope",
+      "find": "if (refused := _scope_refusal(session, client_scope)) is not None:",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_resolve_scope.py::test_a_scoped_resolve_in_a_chat_another_scope_owns_is_refused"
+      ]
+    },
+    {
+      "id": "chat21-misreport-busy",
+      "path": "agent_runtime/chats/live_log/chat_verbs/turn_resolve.py",
+      "symbol": "resolve_chat_turn",
+      "operator": "misreport-busy",
+      "find": "ChatErrorKind.CHAT_BUSY",
+      "replace": "ChatErrorKind.CHAT_TURN_RESOLUTION_MISMATCH",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_a_busy_chat_refuses_resolution_by_sender_id"
+      ]
+    },
+    {
+      "id": "chat21-drop-settled-replay",
+      "path": "agent_runtime/chat_turn/engine/chat_turn.py",
+      "symbol": "_perform_chat_turn",
+      "operator": "drop-settled-replay",
+      "find": "if reservation.replayed and reservation.state not in (None, STATE_ALLOCATING):",
+      "replace": "if reservation.replayed and reservation.state == STATE_ACCEPTED:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_trim_replays_then_native_history_alone_prevents_redispatch"
+      ]
+    },
+    {
+      "id": "chat21-redispatch-accepted",
+      "path": "agent_runtime/chat_turn/engine/chat_turn.py",
+      "symbol": "_perform_chat_turn",
+      "operator": "redispatch-accepted",
+      "find": "if reservation.replayed and reservation.state not in (None, STATE_ALLOCATING):",
+      "replace": "if reservation.replayed and reservation.state not in (None, STATE_ALLOCATING, STATE_ACCEPTED):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_competing_resends_share_one_accept"
+      ]
+    },
+    {
+      "id": "chat21-ignore-native-id",
+      "path": "agent_runtime/chat_turn/engine/message_admission.py",
+      "symbol": "require_new_message",
+      "operator": "ignore-native-id",
+      "find": "chat.db.messages.has_platform_message_id(session, key)",
+      "replace": "False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_trim_replays_then_native_history_alone_prevents_redispatch"
+      ]
+    },
+    {
+      "id": "chat21-ignore-journal",
+      "path": "agent_runtime/chat_turn/engine/mission_chat_turns/storage.py",
+      "symbol": "journal_has_message",
+      "operator": "ignore-journal",
+      "find": "return message_key in _read_session_map(_session_file_path(session_key), strict=True)",
+      "replace": "return False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_journal_alone_blocks_a_lost_receipt"
+      ]
+    },
+    {
+      "id": "chat21-allow-deleted-chat",
+      "path": "agent_runtime/chat_turn/engine/chat_turn.py",
+      "symbol": "_perform_chat_turn",
+      "operator": "allow-deleted-chat",
+      "find": "if verb == CHAT_MESSAGE_METHOD and params.get(\"session_id\"):",
+      "replace": "if False:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_deleted_chat_is_never_created_by_resend"
+      ]
+    },
+    {
+      "id": "chat21-reset-on-folder-loss",
+      "path": "agent_runtime/chat_turn/engine/chat_turn_reservations.py",
+      "symbol": "_receipt_change",
+      "operator": "reset-on-folder-loss",
+      "find": "if (expected and before not in expected) or (epoch and not expected):",
+      "replace": "if epoch and before not in expected:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_restore_never_resets_acceptance[folder]",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_restore_never_resets_acceptance[empty-backup]"
+      ]
+    },
+    {
+      "id": "chat21-trust-stale-epoch",
+      "path": "agent_runtime/chat_turn/engine/chat_turn_reservations.py",
+      "symbol": "_receipt_change",
+      "operator": "trust-stale-epoch",
+      "find": "if (expected and before not in expected) or (epoch and not expected):",
+      "replace": "if bool(expected) != bool(epoch):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_restore_never_resets_acceptance[older-backup]"
+      ]
+    },
+    {
+      "id": "chat21-ignore-membership",
+      "path": "agent_runtime/chat_turn/engine/chat_turn_reservations.py",
+      "symbol": "_seal",
+      "operator": "ignore-membership",
+      "find": "(epoch + \"\\0\".join(names)).encode()",
+      "replace": "epoch.encode()",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_restore_never_resets_acceptance[single]"
+      ]
+    },
+    {
+      "id": "chat21-reuse-start-epoch",
+      "path": "agent_runtime/chat_turn/engine/chat_turn_reservations.py",
+      "symbol": "_receipt_change",
+      "operator": "reuse-start-epoch",
+      "find": "next_epoch = secrets.token_hex(32)",
+      "replace": "next_epoch = epoch or secrets.token_hex(32)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_first_send_start.py::test_restoring_a_frozen_start_cannot_spawn_it_again"
+      ]
+    },
+    {
+      "id": "chat21-lose-crash-recovery",
+      "path": "agent_runtime/chat_turn/engine/chat_turn_reservations.py",
+      "symbol": "_receipt_change",
+      "operator": "lose-crash-recovery",
+      "find": "[before, _seal(epoch, names), after]",
+      "replace": "[before, before, after]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_a_torn_accept_does_not_strand_other_sends[receipt]"
+      ]
+    },
+    {
+      "id": "chat21-leave-previous-snapshot-valid",
+      "path": "agent_runtime/chat_turn/engine/chat_turn_reservations.py",
+      "symbol": "_receipt_change",
+      "operator": "leave-previous-snapshot-valid",
+      "find": "atomic_json_write(witness, [after], fsync_dir=True)",
+      "replace": "pass",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_restore_never_resets_acceptance[older-backup]"
+      ]
     }
   ]
 }

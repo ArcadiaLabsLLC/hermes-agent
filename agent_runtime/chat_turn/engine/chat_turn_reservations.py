@@ -1,83 +1,27 @@
-"""ACCEPT-side exactly-once for the REMOTE chat-turn methods (gateway Stage 3).
+"""One durable accept decision per sender id, shared by every chat-turn RPC.
 
-The shape is ``agent_create_reservations``' — digest-keyed atomic receipt under
-its own cross-process lock, durable BEFORE the work begins, typed error class,
-``idempotent_replay`` on the second presentation. What is deliberately NOT
-copied is the CLAIM: that module is the authority on whether a create happened.
-This one is not the authority on whether a chat turn happened, and saying so is
-the whole point of the file.
-
-The finding this module is built around
----------------------------------------
-The gateway plan's Stage 3 (and its 2026-08-27 re-verification) records that
-mission-chat send has no server-side dedupe — "no ``turn_request_id`` anywhere".
-The grep was accurate and the conclusion was wrong. Mission-chat send has
-carried exactly-once semantics for months under a different name:
-``client_message_id`` plus the per-session TURN JOURNAL
-(``persona_commands._mission_chat_busy_outcome``,
-``mission_chat_turn_record``). Present the same ``client_message_id`` twice and
-the second presentation is answered from the journal — ``idempotent_replay:
-True`` with the committed reply once the turn settles,
-``chat_turn_duplicate_in_flight`` while it is still running,
-``chat_turn_outcome_unknown`` when the provider outcome cannot be proven. That
-machinery was built by the 2026-08-24 incident and is richer than anything this
-stage would have re-derived.
-
-So ``turn_request_id`` is **not a second key.** The RPC door takes the gateway
-plan's word for it and passes the bytes to ``--client-message-id`` unchanged —
-no hash, no prefix, no re-mint — so the journal that already owns mission
-chat's exactly-once keys on exactly what a remote device sent. One value, one
-authority, two spellings across a lane boundary, and the reason for the second
-spelling is only that the plan named it before the discovery.
-
-What is genuinely missing, and is all this file adds
-----------------------------------------------------
-The journal's first write happens INSIDE the chat-root lease, i.e. after a
-worker is already executing the turn. The RPC lane cannot execute inline —
-``serve.py``'s method lane is answered on the reader loop and a chat turn runs
-for seconds to minutes — so it must ACCEPT and hand off. Between the accept and
-the journal's first write there is a window in which a duplicate accept sees an
-empty journal and spawns a second worker. The second worker is not a second
-turn (it loses the lease and is answered ``chat_turn_duplicate_in_flight``), so
-correctness was never at risk — but a remote client that lost its ack and
-retried would get a fresh ``accepted`` ack and no replay marker, which is the
-one fact the outbox on the other end has to branch on.
-
-This receipt closes exactly that window and nothing else. It records the ACCEPT
-decision — "this runtime already handed this id to a worker, and here is the
-ack it was given" — and replays that ack. It never records a reply, never
-records a turn outcome, and never answers a question the journal can answer:
-
-``accepted``
-    Spawned. A replay returns the recorded ack with ``idempotent_replay: True``
-    and spawns nothing. Whether the turn is still running, has committed, or
-    died is the journal's question, and a client asks it by re-presenting the
-    same id on the argv/stream lane exactly as a local client does.
-``settled``
-    The worker's terminal exit was observed and its code is recorded. A replay
-    still returns the recorded ack with ``idempotent_replay: True`` — the ack
-    is the same ack; the exit code is here so an operator reading the receipt
-    directory can tell a turn that ended from one whose serve was killed
-    mid-flight, which is the state the acceptance test deliberately produces.
-
-An unknown state is ``reservation_corrupt`` and refuses loudly, on
-``agent_create_reservations``' own reasoning: a downgrade must never re-spawn.
+The journal owns outcomes. This receipt owns handoff to the worker, including
+the pre-journal window and turns whose settled journal entries have expired.
+A missing receipt permits work only with intact store continuity. See doc 05.
 """
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import os
+import secrets
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any, Iterator
 
 from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.chat_turn.locations import chat_turn_reservations_dir, chat_turn_reservation_path
-from agent_runtime.vocabulary import read_versioned_receipt
+from agent_runtime.vocabulary import is_hex, read_versioned_receipt
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_turn_reservation_lock
 
@@ -152,31 +96,20 @@ class ChatTurnReservation:
         return self.record.state
 
     def mark_accepted(self, ack: dict[str, Any], *, request_id: str, peer_root: str | None = None) -> ChatTurnRecord:
-        """Durable BEFORE the worker is submitted.
-
-        The ordering is the whole design and it is the pessimistic direction on
-        purpose: a crash between this write and the submit leaves a receipt for
-        a turn that never ran, and the retry is answered ``idempotent_replay``
-        for work that did not happen. That is a HUNG turn, which the client can
-        see and resolve (the journal has no record, so the id is re-presentable
-        on the argv lane and ``turn-resolve`` exists for the unprovable case).
-        The other ordering loses the opposite way — a crash after the submit and
-        before the write lets a retry spawn a SECOND execution of an operator's
-        message — and a duplicated agent turn is not something a client can
-        undo. Between an ack that over-claims and an execution that duplicates,
-        this lane takes the over-claim.
-        """
+        """Commit before handoff. A crash can strand an ack, never authorize another worker."""
 
         self.record = replace(self.record, state=STATE_ACCEPTED, request_id=str(request_id),
                               peer_root=peer_root, ack=dict(ack), **_owner_fields())
-        _write(self.record)
+        with _receipt_change(self.record.key_digest):
+            _write(self.record)
         return self.record
 
     def mark_allocating(self, start: dict[str, Any]) -> ChatTurnRecord:
         """Freeze a first send's start block (W1, then W3) before and after its effects run."""
 
         self.record = replace(self.record, state=STATE_ALLOCATING, start=dict(start), **_owner_fields())
-        _write(self.record)
+        with _receipt_change(self.record.key_digest):
+            _write(self.record)
         return self.record
 
     def replay_ack(self) -> dict[str, Any]:
@@ -241,6 +174,70 @@ class ChatTurnReservation:
             self.record = replace(self.record, payload_fingerprint=fingerprint)
         elif self.record.payload_fingerprint not in (None, fingerprint):
             raise ChatTurnReservationError("turn_payload_conflict", "This turn id already names a different message.")
+
+
+def _read_seals(path: Path, *, lengths: tuple[int, ...]) -> list[str]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return []
+    if (not isinstance(value, list) or len(value) not in lengths
+            or not all(isinstance(item, str) and is_hex(item, 64) for item in value)):
+        raise ValueError("invalid receipt epoch")
+    return value
+
+
+def _seal(epoch: str, names: list[str]) -> str:
+    """One fixed-size witness. No receipt bodies, ids, outcomes or replay lookup outside the store."""
+    return hashlib.sha256((epoch + "\0".join(names)).encode()).hexdigest()
+
+
+@contextmanager
+def _receipt_change(digest: str | None, *, remove: bool = False) -> Iterator[None]:
+    """Fence membership changes and transitions to accepted, including a resumed start.
+
+    The lock order is always request digest then epoch. Settlement and owner updates
+    replace existing files without changing membership. Never hold this across spawn.
+    """
+    folder = chat_turn_reservations_dir()
+    root = folder.parent
+    marker = folder / ".epoch"
+    witness = root.with_name(f".{root.name}.chat-turn-epoch")
+    try:
+        with chat_turn_reservation_lock("epoch"):
+            epoch = "".join(_read_seals(marker, lengths=(1,)))
+            expected = _read_seals(witness, lengths=(1, 3))
+            try:
+                names = sorted(name for name in os.listdir(folder) if name.endswith(".json"))
+            except FileNotFoundError:
+                names = []
+            before = _seal(epoch, names)
+            if (expected and before not in expected) or (epoch and not expected):
+                raise ValueError("receipt set incomplete or rolled back")
+            if digest is None:  # Check a frozen start before resuming any placement effects.
+                yield
+                return
+            name = f"{digest}.json"
+            index = bisect.bisect_left(names, name)
+            if remove:
+                names.remove(name)
+            elif index == len(names) or names[index] != name:
+                names.insert(index, name)
+            # Before spawn, a crash can leave exactly three safe snapshots. Prepare
+            # only those seals, then narrow back to one before a worker can start.
+            # Derive the delta here so no unrelated loss can be sealed by a rescan.
+            next_epoch = secrets.token_hex(32)
+            after = _seal(next_epoch, names)
+            atomic_json_write(witness, [before, _seal(epoch, names), after], fsync_dir=True)
+            yield
+            atomic_json_write(marker, [next_epoch], fsync_dir=True)
+            atomic_json_write(witness, [after], fsync_dir=True)
+    except HarnessLockUnavailable as exc:
+        raise ChatTurnReservationError("chat_turn_lock_unavailable", "Chat acceptance is busy.") from exc
+    except (OSError, ValueError, RecursionError) as exc:
+        raise ChatTurnReservationError(
+            "chat_turn_continuity_lost", "Cannot verify chat accept history. No worker was started."
+        ) from exc
 
 
 def turn_request_digest(turn_request_id: str) -> str:
@@ -393,9 +390,19 @@ def reserve_chat_turn(
             raise ChatTurnReservationError("chat_turn_lock_unavailable",
                 "another accept for this turn_request_id is still in progress; retry with the same id") from exc
         path = chat_turn_reservation_path(digest)
-        if path.exists():
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            record = None
+        except OSError as exc:
+            raise ChatTurnReservationError("reservation_corrupt", "Cannot inspect chat receipt.") from exc
+        else:
             record = _read_turn_record(path, digest=digest)
             _validate_scope(record, verb=verb, session_scope=session_scope)
+        if record is not None:
+            if accepting and record.state == STATE_ALLOCATING:
+                with _receipt_change(None):
+                    pass
             yield ChatTurnReservation(record, replayed=True)
         else:
             timestamp = _timestamp()
@@ -476,7 +483,8 @@ def forget_chat_turn(turn_request_id: str) -> bool:
 
     try:
         digest = turn_request_digest(str(turn_request_id or "").strip())
-        chat_turn_reservation_path(digest).unlink(missing_ok=True)
+        with _receipt_change(digest, remove=True):
+            chat_turn_reservation_path(digest).unlink(missing_ok=True)
         return True
     except Exception:
         return False
@@ -561,6 +569,7 @@ def _write(record: ChatTurnRecord) -> None:
         },
         indent=2,
         sort_keys=True,
+        fsync_dir=True,
     )
 
 

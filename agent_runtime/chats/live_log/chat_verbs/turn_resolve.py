@@ -25,6 +25,7 @@ __layer__ = "lanes"
 __all__ = ["TURN_RESOLVE_CAPABILITY", "resolve_chat_turn"]
 
 TURN_RESOLVE_CAPABILITY = "mission.chat.turn.resolve"
+_OMITTED = object()
 _DEFAULT_REASON = "operator requested turn resolution"
 
 
@@ -48,32 +49,33 @@ def _owner_instance_id(session_id: str) -> str | None:
         return None
 
 
-def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: str | None, actor: str,
+def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: Any, actor: str,
              reason: str, action: TurnResolution) -> dict:
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.chat_turn import resolve_mission_chat_turn
     from agent_runtime.chat_turn import mission_chat_turn_record
     from agent_runtime.chat_turn import MissionChatTurnPersistOutcome
-    from agent_runtime.vocabulary import safe_assignment_token
 
-    record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id)
-    recorded_turn = safe_assignment_token(record.get("turn_id")) if record else ""
-    # The resolvable set is the turn store's own table, never a literal here. No journal record is
-    # no turn, an accept receipt alone included: status reads that one ``stopped``, nothing to resolve.
-    # MUTATION: drop the given-turn_id compare and a wrong turn_id resolves the sender's turn.
-    if (not recorded_turn or record.get("state") not in action.states
-            or (turn_id is not None and recorded_turn != turn_id)):
+    record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id, read_only=True)
+    recorded_turn = record.get("turn_id") if record else None
+    # Only omission selects the stored id. Tokenizing an assertion can turn a different id into a match.
+    if not recorded_turn or (turn_id is not _OMITTED and recorded_turn != turn_id):
         return _refusal(ChatErrorKind.CHAT_TURN_RESOLUTION_MISMATCH,
                         "resolution requires an eligible state and the exact root/client/turn",
                         session_id=session_id, client_message_id=client_message_id,
-                        **({"turn_id": turn_id} if turn_id is not None else {}))
+                        **({"turn_id": turn_id} if isinstance(turn_id, str) else {}))
     # The store compares this record's own turn_id again under the session lock, so a record
     # rewritten between this read and the write is refused, never resolved.
     outcome = resolve_mission_chat_turn(session_id=session_id, client_message_id=client_message_id,
                                         turn_id=recorded_turn, action=action,
                                         resolution_actor=actor, resolution_reason=reason)
+    if outcome is MissionChatTurnPersistOutcome.SKIPPED_LOCK_TIMEOUT:
+        return _refusal(ChatErrorKind.CHAT_BUSY, "turn journal is busy", session_id=session_id)
+    if outcome is not MissionChatTurnPersistOutcome.PERSISTED:
+        return _refusal(ChatErrorKind.CHAT_TURN_RESOLUTION_MISMATCH, "turn is no longer resolvable",
+                        session_id=session_id, client_message_id=client_message_id)
     return {
-        "ok": outcome is MissionChatTurnPersistOutcome.PERSISTED,
+        "ok": True,
         "capability_id": TURN_RESOLVE_CAPABILITY,
         "resolution": action.value,
         "journal_state": action.result_state,
@@ -110,20 +112,18 @@ def _scope_refusal(session: str, client_scope: Any) -> dict | None:
 
 def resolve_chat_turn(
     *, session_id: Any, client_message_id: Any, action: Any, persona_instance_id: Any,
-    turn_id: Any = None, reason: Any = None, client_scope: Any = None,
+    turn_id: Any = _OMITTED, reason: Any = None, client_scope: Any = None,
 ) -> dict:
-    """The verb's row; ``turn_id`` absent (``None``) means the record ``client_message_id`` names.
+    """The verb's row; ``turn_id`` absent means the record ``client_message_id`` names.
     Refusals (``error_kind``): ``invalid_request``,
     ``foreign_chat_session`` (also for a chat another ``client_scope`` owns), ``chat_busy`` (with ``lease_owner``),
-    ``chat_turn_resolution_mismatch``. A journal write that did not persist is
-    ``ok: false`` on the success row's shape, as the argv verb has always said."""
+    ``chat_turn_resolution_mismatch``. The journal decides eligibility under its session lock."""
     from agent_runtime.chat_turn import ChatErrorKind
     from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
     from agent_runtime.chats.sessions.persona_chat_continuity import PersonaChatBusyError, persona_chat_root_lease
 
     session = safe_assignment_text(session_id, limit=240)
     client_id = safe_assignment_text(client_message_id, limit=240)
-    turn = None if turn_id is None else safe_assignment_token(turn_id)
     instance = safe_assignment_token(persona_instance_id)
     try:
         resolution = TurnResolution(action)
@@ -144,7 +144,7 @@ def resolve_chat_turn(
                 return _refusal(ChatErrorKind.FOREIGN_CHAT_SESSION,
                                 "chat root is not owned by the requested persona instance",
                                 session_id=session, persona_instance_id=instance)
-            return _resolve_exact_turn(session, client_id, turn, instance,
+            return _resolve_exact_turn(session, client_id, turn_id, instance,
                             safe_assignment_text(reason, limit=320) or _DEFAULT_REASON, resolution)
     except PersonaChatBusyError as exc:
         return _refusal(ChatErrorKind.CHAT_BUSY, str(exc), session_id=session, lease_owner=exc.owner)

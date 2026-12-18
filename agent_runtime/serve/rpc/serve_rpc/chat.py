@@ -353,10 +353,9 @@ def _runtime_chat_message(
     ``chat_turn_outcome_unknown`` when the provider outcome cannot be proven.
     ``turn_request_id`` is therefore not a second key — it is passed to
     ``--client-message-id`` unchanged, so the journal that already owns this
-    keys on exactly what the device sent. What the reservation
-    (``chat_turn_reservations``) adds is only the ACCEPT window the journal
-    cannot cover, because the journal's first write happens inside the chat-root
-    lease, after a worker is already running. See that module's docstring.
+    keys on exactly what the device sent. The durable acceptance receipt
+    covers both the window before the journal's first write and resends
+    after the journal trims settled turns. See doc 05 for the restore boundary.
 
     A TRANSLATION SHIM, exactly like ``_runtime_agent_create`` — with the shim
     landing one step lower. Mission chat's service is an argparse handler, not a
