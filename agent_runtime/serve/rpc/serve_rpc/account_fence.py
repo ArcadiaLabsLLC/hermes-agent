@@ -208,7 +208,7 @@ def readable_placements(result: Any, check) -> Any:
 
     from agent_runtime.workspaces import Access, WorkspaceAccessUnknown
 
-    if not isinstance(result, dict) or check.reader.operator:
+    if not isinstance(result, dict) or check.reader.unbounded:
         return result
     unknown: list[str] = []
 
@@ -252,7 +252,7 @@ def list_notice_readable(facts: dict, params: dict, context: RpcContext) -> bool
     if hears is None:
         return True
     check = access_check(params, context)
-    return check.reader.operator or hears(check, facts)
+    return check.reader.unbounded or hears(check, facts)
 
 
 def _hears_workspace(check, facts: dict) -> bool:

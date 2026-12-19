@@ -87,7 +87,7 @@ def prompt_observability_for_instance(instance_id: str, *, reader, event_log=Non
     # reddens (an unknown id answers ``found: true`` with an empty section).
     if not any(str(getattr(instance, "id", "") or "") == token for instance in roster):
         return None
-    if not reader.operator:
+    if not reader.unbounded:
         # The operator section merges global catalogs, profile settings and eviction
         # counts. A device gets only the selected chat's persisted projection.
         from .context_store import load_chat_latest_context_row

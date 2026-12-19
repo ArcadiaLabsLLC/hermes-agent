@@ -7213,8 +7213,8 @@
       "path": "agent_runtime/workspaces/access.py",
       "symbol": "AccessCheck.placed",
       "operator": "deny-unplaced-to-accounts",
-      "find": "            # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.\n            return Access.ALLOWED if self.reader.operator or self.reader.scope else Access.DENIED",
-      "replace": "            return Access.ALLOWED if self.reader.operator else Access.DENIED",
+      "find": "            # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.\n            return Access.ALLOWED if self.reader.scope and not self.write else Access.DENIED",
+      "replace": "            return Access.DENIED",
       "test": [
         "{python}",
         "-m",
@@ -7318,8 +7318,8 @@
       "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
       "symbol": "_delivery_emit",
       "operator": "push-every-delivery",
-      "find": "        if check.reader.operator or InstancePlaces(check).answer(",
-      "replace": "        if True or InstancePlaces(check).answer(",
+      "find": "        if InstancePlaces(check).answer(delivered.get(\"persona_instance_id\")) is not Access.ALLOWED:\n            return\n",
+      "replace": "",
       "test": [
         "{python}",
         "-m",
@@ -7671,6 +7671,321 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_read_accounts.py::test_a_stranger_hears_no_notice_of_another_accounts_workspace"
+      ]
+    },
+    {
+      "id": "acctwrites-channel-owner-rule-dropped",
+      "path": "agent_runtime/chats/console/operator_channels/listing.py",
+      "symbol": "_as_read_by",
+      "operator": "carry-every-chat",
+      "find": "    if client_scope is None:\n        return instances\n    from agent_runtime.chats.sessions.chat_owners import readable_chat_ids\n",
+      "replace": "    return instances\n    from agent_runtime.chats.sessions.chat_owners import readable_chat_ids\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_channel_owner.py::test_another_accounts_chat_never_rides_the_agents_channel"
+      ]
+    },
+    {
+      "id": "acctwrites-channel-delivery-owner-dropped",
+      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "symbol": "_delivery_emit",
+      "operator": "push-into-any-chat",
+      "find": "        if delivered.get(\"session_id\") in readable_chat_ids([delivered.get(\"session_id\")], client_scope=check.reader.scope):\n",
+      "replace": "        if True:\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_channel_owner.py::test_a_delivery_is_pushed_only_to_an_account_that_reads_its_chat"
+      ]
+    },
+    {
+      "id": "acctwrites-account-writes-local",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.workspace",
+      "operator": "allow-account-local-writes",
+      "find": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_only_local_writes.py::test_an_account_changes_no_local_agents_chart_or_files_and_is_told_so_as_of_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctwrites-account-writes-unplaced",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.placed",
+      "operator": "allow-account-unplaced-writes",
+      "find": "            return Access.ALLOWED if self.reader.scope and not self.write else Access.DENIED",
+      "replace": "            return Access.ALLOWED if self.reader.scope else Access.DENIED",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_only_local_writes.py::test_an_account_changes_no_local_agents_chart_or_files_and_is_told_so_as_of_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctwrites-operator-denied",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.workspace",
+      "operator": "deny-the-operator",
+      "find": "        archived = bool(getattr(workspace, \"archived\", False))\n        if not self.reader.unbounded:\n",
+      "replace": "        archived = bool(getattr(workspace, \"archived\", False))\n        if not self.reader.unbounded or self.write:\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_only_local_writes.py::test_the_operators_local_write_applies_signed_in_or_not"
+      ]
+    },
+    {
+      "id": "acctwrites-denied-told-apart",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.workspace",
+      "operator": "tell-denied-write-from-missing",
+      "find": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
+      "replace": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.ARCHIVED\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_only_local_writes.py::test_an_account_changes_no_local_agents_chart_or_files_and_is_told_so_as_of_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctwrites-desktop-denied-local",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.workspace",
+      "operator": "deny-the-signed-in-operator",
+      "find": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n",
+      "replace": "            if self.write and self._owned_by_no_account(workspace):\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_only_local_writes.py::test_the_operators_local_write_applies_signed_in_or_not"
+      ]
+    },
+    {
+      "id": "acctwrites-reader-operator-unscoped-only",
+      "path": "agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py",
+      "symbol": "artifact_reader",
+      "operator": "operator-only-unscoped",
+      "find": "    return ArtifactReader(scope, local)\n",
+      "replace": "    return ArtifactReader(scope, local and scope is None)\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_only_local_writes.py::test_the_operators_local_write_applies_signed_in_or_not"
+      ]
+    },
+    {
+      "id": "acctwrites-reader-missing-scope-is-operator",
+      "path": "agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py",
+      "symbol": "artifact_reader",
+      "operator": "missing-scope-makes-operator",
+      "find": "    return ArtifactReader(scope, local)\n",
+      "replace": "    return ArtifactReader(scope, local or scope is None)\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_only_local_writes.py::test_a_paired_device_is_never_the_operator_and_no_parameter_makes_one"
+      ]
+    },
+    {
+      "id": "acctwrites-admits-the-connection",
+      "path": "agent_runtime/chats/sessions/persona_chat_history/messages.py",
+      "symbol": "ArtifactReader.admits",
+      "operator": "admit-the-operators-connection",
+      "find": "        if self.unbounded:\n            return True\n        if not self.scope or not isinstance(session_id, str)",
+      "replace": "        if self.operator:\n            return True\n        if not self.scope or not isinstance(session_id, str)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_channel_owner.py::test_the_signed_in_desktop_carries_only_its_accounts_chat"
+      ]
+    },
+    {
+      "id": "acctwrites-channel-chats-on-the-connection",
+      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "symbol": "_chat_reader",
+      "operator": "key-chats-on-the-connection",
+      "find": "    return None if check.reader.unbounded else check.reader.scope\n",
+      "replace": "    return None if check.reader.operator else check.reader.scope\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_channel_owner.py::test_the_signed_in_desktop_carries_only_its_accounts_chat"
+      ]
+    },
+    {
+      "id": "acctwrites-delivery-to-the-connection",
+      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "symbol": "_delivery_emit",
+      "operator": "push-to-the-operators-connection",
+      "find": "        if check.reader.unbounded:\n            context.emit(frame)\n",
+      "replace": "        if check.reader.operator:\n            context.emit(frame)\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_operator_channel_owner.py::test_a_delivery_is_pushed_only_to_an_account_that_reads_its_chat"
+      ]
+    },
+    {
+      "id": "acctwrites-discussion-write-intent",
+      "path": "agent_runtime/discussions/definition_rpc.py",
+      "symbol": "workspace_access",
+      "operator": "ask-write-intent-for-placement",
+      "find": "    visible = context.authorized_workspaces(reader, workspace_id=workspace)\n",
+      "replace": "    visible = context.authorized_workspaces(reader, workspace_id=workspace, write=write)\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_instance_models.py::test_an_account_starts_a_room_locally_and_changes_no_local_agent"
+      ]
+    },
+    {
+      "id": "acctwrites-discussion-agent-default",
+      "path": "agent_runtime/discussions/member_models.py",
+      "symbol": "_select",
+      "operator": "skip-the-content-write-check",
+      "find": "        if scope == \"agent_default\" and not service.context.agent_writable(",
+      "replace": "        if False and not service.context.agent_writable(",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_instance_models.py::test_an_account_starts_a_room_locally_and_changes_no_local_agent"
+      ]
+    },
+    {
+      "id": "acctwrites-discussion-unscoped-operator",
+      "path": "agent_runtime/discussions/rpc.py",
+      "symbol": "_principal_request",
+      "operator": "missing-scope-makes-operator",
+      "find": "    elif not principal.operator or operation not in {",
+      "replace": "    elif operation not in {",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_instance_models.py::test_an_account_starts_a_room_locally_and_changes_no_local_agent"
+      ]
+    },
+    {
+      "id": "acctwrites-review-visible-to-the-connection",
+      "path": "agent_runtime/skills/review_changes.py",
+      "symbol": "review_visible",
+      "operator": "admit-the-operators-connection",
+      "find": "def review_visible(turn, reader) -> bool:\n    if reader.unbounded:\n",
+      "replace": "def review_visible(turn, reader) -> bool:\n    if reader.operator:\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_review_skill_changes.py::test_the_signed_in_desktop_reviews_only_its_accounts_chats"
+      ]
+    },
+    {
+      "id": "acctwrites-review-scan-for-the-connection",
+      "path": "agent_runtime/skills/review_changes.py",
+      "symbol": "list_changes",
+      "operator": "scan-for-the-operators-connection",
+      "find": "        if rows or waiting or reader.unbounded:\n",
+      "replace": "        if rows or waiting or reader.operator:\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_review_skill_changes.py::test_the_signed_in_desktop_reviews_only_its_accounts_chats"
+      ]
+    },
+    {
+      "id": "acctwrites-pending-scan-for-the-connection",
+      "path": "agent_runtime/skills/review_pending.py",
+      "symbol": "list_staged",
+      "operator": "scan-for-the-operators-connection",
+      "find": "        if visible or reader.unbounded:\n",
+      "replace": "        if visible or reader.operator:\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_review_skill_changes.py::test_the_signed_in_desktop_reviews_only_its_accounts_chats"
+      ]
+    },
+    {
+      "id": "acctwrites-agent-section-for-the-connection",
+      "path": "agent_runtime/prompt_observability/agent_section.py",
+      "symbol": "prompt_observability_for_instance",
+      "operator": "operator-section-for-the-connection",
+      "find": "    if not reader.unbounded:\n",
+      "replace": "    if not reader.operator:\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_artifact_authority.py::test_the_signed_in_desktop_reads_a_chats_evidence_as_its_account"
+      ]
+    },
+    {
+      "id": "acctwrites-catalog-for-the-connection",
+      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "symbol": "skills_catalog",
+      "operator": "materialize-for-the-connection",
+      "find": "        if reader.unbounded:\n            result = skills_catalog_by_hash(",
+      "replace": "        if reader.operator:\n            result = skills_catalog_by_hash(",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_artifact_authority.py::test_the_signed_in_desktop_reads_a_chats_evidence_as_its_account"
+      ]
+    },
+    {
+      "id": "acctwrites-dispatch-local-not-operator",
+      "path": "agent_runtime/serve/rpc/serve_rpc/dispatch.py",
+      "symbol": "_authenticated_request",
+      "operator": "unmark-the-local-connection",
+      "find": "                                                        operator=True)), params",
+      "replace": "                                                        operator=False)), params",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_authority.py::test_operator_reads_and_stops_but_cannot_create"
       ]
     }
   ]

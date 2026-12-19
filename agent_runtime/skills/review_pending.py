@@ -139,7 +139,7 @@ def list_staged(*, profile: str | None = None, reader) -> dict[str, Any]:
                 turn = turn_of_pending(str(record.get("id") or ""))
                 if review_visible(turn, reader):
                     visible.append(_pending_skill_row(name, record, turn))
-        if visible or reader.operator:
+        if visible or reader.unbounded:
             scanned.append(name)
         rows.extend(visible)
     return {"pending": rows, "count": len(rows), "profiles_scanned": scanned}
@@ -147,7 +147,7 @@ def list_staged(*, profile: str | None = None, reader) -> dict[str, Any]:
 
 def review_homes(profile, reader):
     """An empty selection and an inaccessible profile have the same scoped answer."""
-    if reader.operator:
+    if reader.unbounded:
         return profile_homes(profile)
     return [(name, home) for name, home in _profile_homes() if not profile or name == profile]
 

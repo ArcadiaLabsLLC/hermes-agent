@@ -210,7 +210,8 @@ def _authenticated_request(context: RpcContext, name: str, params: dict) -> tupl
     kind = getattr(caller, "kind", None)
     from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER
     if name.startswith("runtime.discussion.") and kind in {CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER}:
-        return replace(context, principal=ChatPrincipal(client_scope=caller_client_scope(params, caller))), params
+        return replace(context, principal=ChatPrincipal(client_scope=caller_client_scope(params, caller),
+                                                        operator=True)), params
     if kind == CALLER_PEER:
         if not caller.peer_install_id:
             raise ConversationOwnerError("peer_install_unknown")

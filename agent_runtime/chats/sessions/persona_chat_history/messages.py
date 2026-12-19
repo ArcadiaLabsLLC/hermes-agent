@@ -26,6 +26,7 @@ from agent_runtime.chats.sessions import chat_session_policy
 from agent_runtime.chats.sessions import chat_session_scope
 from agent_runtime.upstream_doors import session_record_row
 from agent_runtime.vocabulary import safe_assignment_text
+from agent_runtime.workspaces import AccessReader
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, recorded_client_scope, require_episode_owner, require_session_owner,
 )
@@ -99,16 +100,18 @@ def existing_chat_session(*, session_id: str, client_scope: str | None = None) -
 
 
 @dataclass(frozen=True, slots=True)
-class ArtifactReader:
-    """One authenticated reader. Only an unscoped machine owner may read orphan evidence."""
+class ArtifactReader(AccessReader):
+    """One authenticated reader (``workspaces.AccessReader``'s two facts). A chat answers by the account the
+    reader names, the operator's connection included; only the operator naming no account reads every chat and
+    orphan evidence."""
 
-    scope: str | None
-    operator: bool
     # Only this one dispatcher call. Each GET and save gets a new reader.
     _sessions: dict[str, bool] = field(default_factory=dict, init=False, compare=False, repr=False)
 
     def admits(self, session_id: Any) -> bool:
-        if self.operator:
+        # MUTATION: admit the operator's connection here and test_operator_channel_owner's desktop signed in as
+        # another account reads the chat.
+        if self.unbounded:
             return True
         if not self.scope or not isinstance(session_id, str) or not session_id.strip():
             return False

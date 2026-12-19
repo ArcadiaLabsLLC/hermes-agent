@@ -3,8 +3,10 @@
 Each answers only what THE workspace access rule lets the asking reader read (``account_fence``; row
 ``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE``): a workspace, realm, board or
 channel it may not read is answered as a missing one, and a membership that could not be checked is
-``membership_unavailable`` (a list: ``complete: false``). ``reads.py``'s module doc and
-:data:`READ_METHOD_PARAMS` describe and publish them.
+``membership_unavailable`` (a list: ``complete: false``). An operator channel it may read carries only the chats
+the chats' one owner rule opens to its account (``operator_channels.listing``; row
+``RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT``), and a delivery is pushed only about
+such a chat. ``reads.py``'s module doc and :data:`READ_METHOD_PARAMS` describe and publish them.
 """
 
 from __future__ import annotations
@@ -80,7 +82,7 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
         check = access_check(params, context)
         if realm_id is not None:
             _fence(rid, check.realm(realm_id), "realm_id", realm_id)
-        readable = None if check.reader.operator else check.readable()
+        readable = None if check.reader.unbounded else check.readable()
         return read_workspace_list(realm_id=realm_id, limit=limit, readable=readable)
 
     if realm_id is None:
@@ -118,7 +120,7 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
         from agent_runtime.workspaces import read_realm_list
 
         check = access_check(params, context)
-        return read_realm_list(limit=limit, readable=None if check.reader.operator else check.readable_realms())
+        return read_realm_list(limit=limit, readable=None if check.reader.unbounded else check.readable_realms())
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -171,7 +173,7 @@ def _runtime_board_list(rid: Any, params: dict, context: RpcContext | None = Non
         check = access_check(params, context)
         if workspace_id is not None:
             _fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
-        readable = None if check.reader.operator or workspace_id is not None else check.readable()
+        readable = None if check.reader.unbounded or workspace_id is not None else check.readable()
         listing = read_board_list(workspace_id=workspace_id, admits=None if readable is None else readable.admits)
         answer = {"boards": listing.boards, "boards_unreadable": listing.unreadable}
         if readable is not None:
@@ -198,7 +200,7 @@ def _runtime_board_get(rid: Any, params: dict, context: RpcContext | None = None
 
         row = read_board(board_id)
         check = access_check(params, context)
-        if row is not None and not check.reader.operator:
+        if row is not None and not check.reader.unbounded:
             # MUTATION: skip this fence and test_read_accounts' stranger reads another account's board.
             _fence(rid, check.placed(row.get("workspace_id") or None), "board_id", board_id)
         return row
@@ -219,9 +221,9 @@ def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext |
         from agent_runtime.chats import read_operator_channel_list
         from agent_runtime.workspaces import Access
 
-        channels = read_operator_channel_list()
         check = access_check(params, context)
-        if check.reader.operator:
+        channels = read_operator_channel_list(client_scope=_chat_reader(check))
+        if check.reader.unbounded:
             return {"channels": channels}
         places = InstancePlaces(check)
         answers = [places.answer(row.get("persona_instance_id")) for row in channels]
@@ -246,9 +248,10 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
     def read() -> dict | None:
         from agent_runtime.chats import read_operator_channel
 
-        row = read_operator_channel(channel_id)
+        check = access_check(params, context)
+        row = read_operator_channel(channel_id, client_scope=_chat_reader(check))
         if row is not None:
-            answer = InstancePlaces(access_check(params, context)).answer(row.get("persona_instance_id"))
+            answer = InstancePlaces(check).answer(row.get("persona_instance_id"))
             _fence(rid, answer, "channel_id", channel_id)
         return row
 
@@ -282,16 +285,29 @@ def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, conte
     return ok(rid, {"subscribed": True})
 
 
+def _chat_reader(check) -> str | None:
+    """The account whose chats a channel read carries (``None``: the operator's, every chat)."""
+
+    return None if check.reader.unbounded else check.reader.scope
+
+
 def _delivery_emit(params: dict, context: RpcContext):
-    """The connection's sink, rechecking at delivery that its reader may read the delivered agent."""
+    """The connection's sink, rechecking at delivery that its reader may read the delivered agent and, under the
+    chats' one owner rule, the chat it was delivered into."""
 
     def emit(frame: dict) -> None:
+        from agent_runtime.chats import readable_chat_ids
         from agent_runtime.workspaces import Access
 
-        check = access_check(params, context)
+        check, delivered = access_check(params, context), frame["params"]
+        if check.reader.unbounded:
+            context.emit(frame)
+            return
         # MUTATION: send every delivery and test_read_accounts' stranger hears another account's delivery.
-        if check.reader.operator or InstancePlaces(check).answer(
-                frame["params"].get("persona_instance_id")) is Access.ALLOWED:
+        if InstancePlaces(check).answer(delivered.get("persona_instance_id")) is not Access.ALLOWED:
+            return
+        # MUTATION: drop this arm and test_operator_channel_owner's other account hears a delivery into a chat not its own.
+        if delivered.get("session_id") in readable_chat_ids([delivered.get("session_id")], client_scope=check.reader.scope):
             context.emit(frame)
 
     return emit

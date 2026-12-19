@@ -2,13 +2,19 @@
 from __future__ import annotations
 
 from .definition_store import DefinitionAccess, project_record
+from .native_context import owner_reader
 from .run_values import DiscussionError
 
 __layer__ = "lanes"
 
 
-def workspace_access(context, workspace, owner, *, write):
-    visible = context.authorized_workspaces(owner, workspace_id=workspace, write=write)
+def workspace_access(context, workspace, reader, *, write):
+    """The workspace a discussion operation sits in, by THE rule with read intent (owner ruling 2026-12-18,
+    revision 24): a discussion's tables, presets, runs and member models are its owner's records, not the
+    workspace's own content, so an account starts one in a workspace no account owns. *write* refuses an archived
+    workspace. A write to the workspace's own content asks the rule with write intent (``agent_writable``)."""
+    # MUTATION: ask ``write=write`` here and test_discussion_instance_models' account never starts a room locally.
+    visible = context.authorized_workspaces(reader, workspace_id=workspace)
     if workspace not in visible:
         raise DiscussionError("workspace_not_found")
     reviewed = visible[workspace]
@@ -17,7 +23,7 @@ def workspace_access(context, workspace, owner, *, write):
     return reviewed
 
 
-def definition_access(context, workspace, owner, granted, *, write=False, source=False):
+def definition_access(context, workspace, owner, granted, *, write=False):
     from agent_runtime.chats import client_scope, ConversationOwnerError
 
     try:
@@ -25,9 +31,7 @@ def definition_access(context, workspace, owner, granted, *, write=False, source
             raise DiscussionError("scope_denied")
     except ConversationOwnerError as exc:
         raise DiscussionError("scope_denied") from exc
-    reviewed = workspace_access(context, workspace, owner, write=write)
-    if source:
-        workspace_access(context, workspace, owner, write=False)
+    reviewed = workspace_access(context, workspace, owner_reader(owner), write=write)
 
     def current():
         return granted() and context.workspace_current(reviewed, write=write)
@@ -40,7 +44,7 @@ def execute_definition(service, family, action, params, granted):
 
     store, workspace = service.definitions, params["workspace_id"]
     access = definition_access(service.context, workspace, params.get("client_scope"), granted,
-                               write=action not in {"get", "list"}, source=action == "load_preset")
+                               write=action not in {"get", "list"})
     if action == "list":
         page = store.list(access, family, workspace, limit=params.get("limit", 50), after=params.get("after"))
         return {"records": [project_record(r) for r in page.records], "next_cursor": page.next_cursor,

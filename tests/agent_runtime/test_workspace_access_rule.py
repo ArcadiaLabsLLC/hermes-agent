@@ -88,13 +88,39 @@ def test_who_may_read_each_kind_of_workspace(world):
 
 def test_a_write_needs_publish_and_an_archived_workspace_refuses_it_to_whoever_may_read_it(world):
     member, stranger = AccessReader(MEMBER, False), AccessReader(STRANGER, False)
+    # MUTATION: deny the operator a local workspace and the first line reddens.
     assert _answers(OPERATOR, write=True) == dict(local=A, local_old=R, shared=A, shared_old=R, removed=A, home=A,
                                                   shelved=A, nowhere=M)
     # The member pulls but may not publish; the archived row is ARCHIVED (read was allowed), never "denied".
-    assert _answers(member, write=True) == dict(local=A, local_old=R, shared=D, shared_old=R, removed=D, home=A,
+    # A workspace no account owns (``local``, ``local_old``, ``home`` in a realm with no server) is the operator's
+    # to change: an account's write is DENIED, as a missing one is (row
+    # RT-PKG-ONLY-THIS-COMPUTERS-OPERATOR-CHANGES-A-WORKSPACE-NO-ACCOUNT-OWNS).
+    assert _answers(member, write=True) == dict(local=D, local_old=D, shared=D, shared_old=R, removed=D, home=D,
                                                 shelved=D, nowhere=M)
-    # A stranger never learns a realm workspace is archived.
-    assert _answers(stranger, write=True)["shared_old"] is D
+    assert _answers(stranger, write=True) == dict(local=D, local_old=D, shared=D, shared_old=D, removed=D, home=D,
+                                                  shelved=D, nowhere=M)
+
+
+def test_the_operator_naming_an_account_answers_by_it_and_changes_what_no_account_owns(world):
+    """The operator is a connection fact (revision 24): this computer's console signed in as an account reads and
+    publishes by that account's membership, and still changes the workspaces no account owns."""
+
+    desktop = AccessReader(MEMBER, True)
+    assert _answers(desktop) == _answers(AccessReader(MEMBER, False))
+    # MUTATION: leave ``not self.reader.operator`` out of the no-account-owns arm and local/home read DENIED here.
+    assert _answers(desktop, write=True) == dict(local=A, local_old=R, shared=D, shared_old=R, removed=D, home=A,
+                                                 shelved=D, nowhere=M)
+    assert _answers(AccessReader(STRANGER, True)) == _answers(AccessReader(STRANGER, False))
+    assert [AccessCheck(desktop, write=True).placed(key) for key in (None, "nowhere")] == [A, A]
+    assert AccessCheck(desktop).realm("r") is A and AccessCheck(AccessReader(STRANGER, True)).realm("r") is D
+
+
+def test_a_thing_placed_nowhere_is_read_by_every_account_and_changed_by_the_operator(world):
+    member = AccessReader(MEMBER, False)
+    assert [AccessCheck(member).placed(key) for key in (None, "nowhere", "local")] == [A, A, A]
+    # MUTATION: answer ALLOWED to an account's write in ``placed`` and these read allowed.
+    assert [AccessCheck(member, write=True).placed(key) for key in (None, "nowhere", "local")] == [D, D, D]
+    assert [AccessCheck(OPERATOR, write=True).placed(key) for key in (None, "nowhere", "local_old")] == [A, A, R]
 
 
 def test_revocation_and_an_unreachable_backend(world):
@@ -129,15 +155,18 @@ def test_realms_follow_the_same_membership(world):
 
 
 def test_the_listing_form_keeps_archived_rows_and_never_hides_an_unknown(world):
-    visible = account_workspaces(MEMBER)
+    member, stranger = AccessReader(MEMBER, False), AccessReader(STRANGER, False)
+    visible = account_workspaces(member)
     assert set(visible) == {"local", "local_old", "shared", "shared_old", "home"}
     assert visible["shared"].server_id == "server" and visible["shared"].current(write=False)
-    assert set(account_workspaces(STRANGER)) == {"local", "local_old", "home"}
-    assert set(account_workspaces(MEMBER, workspace_id="shared_old", write=True)) == {"shared_old"}
-    assert account_workspaces(STRANGER, workspace_id="shared") == {}
-    assert account_workspaces(MEMBER, workspace_id="nowhere") == {}
-    assert len(account_workspaces(None)) == 7
+    assert set(account_workspaces(stranger)) == {"local", "local_old", "home"}
+    assert set(account_workspaces(member, workspace_id="shared_old", write=True)) == {"shared_old"}
+    assert account_workspaces(stranger, workspace_id="shared") == {}
+    assert account_workspaces(member, workspace_id="nowhere") == {}
+    assert len(account_workspaces(OPERATOR)) == 7
+    # No account and no operator's connection reads nothing (no missing scope makes a caller the operator).
+    assert account_workspaces(AccessReader(None, False)) == {}
     world.backend = "down"
     # MUTATION: drop account_workspaces' raise and the discussions list silently loses "shared" here.
     with pytest.raises(WorkspaceAccessUnknown):
-        account_workspaces(MEMBER)
+        account_workspaces(member)

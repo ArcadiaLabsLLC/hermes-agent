@@ -518,7 +518,8 @@ def reconcile_departed_agents(
 def chart_access(reader, ids: Iterable[str], *, write: bool = False):
     """THE workspace access rule (``workspaces.AccessCheck.instance``) over every charted agent:
     ``Access.ALLOWED`` only when each is allowed, else the first answer that is not (an agent that will not read
-    is ``DENIED``). No reader is this install's own code (the CLI), the operator."""
+    is ``DENIED``). A write over an agent in a workspace no account owns, or placed nowhere, is the operator's
+    alone (revision 24). No reader is this install's own code (the CLI), the operator."""
     from agent_runtime.workspaces import OPERATOR, Access, AccessCheck
 
     check = AccessCheck(reader or OPERATOR, write=write)
@@ -533,7 +534,7 @@ def chart_access(reader, ids: Iterable[str], *, write: bool = False):
             seat = store.get(key)
         except Exception:
             # The operator charts an agent gone from the runtime; an account is never shown one it cannot place.
-            if check.reader.operator:
+            if check.reader.unbounded:
                 continue
             return Access.DENIED
         seats.append(seat)

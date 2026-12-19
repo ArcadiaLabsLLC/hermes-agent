@@ -215,3 +215,52 @@ def test_retained_effort_requires_positive_target_evidence(native_room, monkeypa
     after = model_call(service, run, member, model_id=second, save_default=True)
     assert after["current_model_id"] == after["default_model_id"] == second
     assert after["reasoning_effort"] == "low"
+
+
+def _device(service, operation, params):
+    """A paired device signed in as ``params["client_scope"]`` (none: it names no account): never the operator."""
+    from agent_runtime.chats import ChatPrincipal
+    from agent_runtime.discussions import execute_discussion
+    return execute_discussion(service, operation, params, actor_id="device",
+                              principal=ChatPrincipal(client_scope=params.get("client_scope")))
+
+
+def test_an_account_starts_a_room_locally_and_changes_no_local_agent(native_room):
+    """Owner ruling 2026-12-18: a discussion is its owner's record in the workspace it reads, so any account starts
+    one in a workspace no account owns; the agent's own record is that workspace's content, the operator's alone.
+
+    MUTATION (``definition_rpc.workspace_access``): ask write intent there and the device's room is refused.
+    MUTATION (``member_models._select``): drop the agent-default arm and the device saves the local agent's default.
+    MUTATION (``discussions.rpc._principal_request``): let no ``client_scope`` read as the operator and the
+    unscoped device lists every account's rooms."""
+    service, run, members = native_room
+    first = members[0]
+    store = PersonaInstanceStore()
+    room = _device(service, "run.start_room", dict(workspace_id="ws_conversations", idempotency_key="device-room",
+        topic="", client_scope=OWNER, spec=dict(name="Device room", participants=[
+            dict(install_id=service.context.install_id, instance_id=member["instance_id"]) for member in members],
+            settings=dict(rounds=1, user_participates=True, allow_invitations=True, moderator=None))))["run"]
+    assert room["workspace_id"] == "ws_conversations"
+    before = store.get(first["instance_id"])
+    identity = dict(workspace_id=run["workspace_id"], run_id=run["run_id"], member_id=first["member_id"],
+                    client_scope=OWNER)
+    revision = service.runs.get(run["run_id"])["revision"]
+    with pytest.raises(DiscussionError, match="scope denied"):
+        _device(service, "run.member_model", dict(identity, expect_revision=revision, idempotency_key="device-default",
+                                                  model_id=model_key(PROVIDER, "second"), save_default=True))
+    assert store.get(first["instance_id"]) == before
+    # The room's own chat is the discussion's record: the device changes its model.
+    chosen = _device(service, "run.member_model", dict(identity, expect_revision=revision,
+                                                       idempotency_key="device-chat",
+                                                       model_id=model_key(PROVIDER, "first")))
+    assert chosen["command_result"]["state"] == "done" and store.get(first["instance_id"]) == before
+    # Another account reads neither room, and naming no account makes no caller the operator.
+    for key in (run["run_id"], room["run_id"]):
+        with pytest.raises(DiscussionError, match="run not found"):
+            _device(service, "run.get", dict(workspace_id="ws_conversations", run_id=key, client_scope=OTHER))
+    assert _device(service, "run.list", dict(client_scope=OTHER))["runs"] == []
+    with pytest.raises(DiscussionError, match="scope denied"):
+        _device(service, "run.list", {})
+    # This computer's console naming no account lists every room.
+    everyone = execute(service, "run.list", {}, actor_id="operator")["runs"]
+    assert {run["run_id"], room["run_id"]} <= {row["run_id"] for row in everyone}

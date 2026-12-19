@@ -9,12 +9,12 @@ from .room_owner import require_room_owner
 __layer__ = "lanes"
 
 
-def _active(service, params, account_access):
+def _active(service, params, account_access, _reader):
     return {"rooms": service.active(params["workspace_id"], client_scope=params.get("client_scope"),
                                      include_owned=account_access)}
 
 
-def _list(service, params, account_access):
+def _list(service, params, account_access, reader):
     from agent_runtime.chats import client_scope, ConversationOwnerError
 
     try:
@@ -24,7 +24,7 @@ def _list(service, params, account_access):
     if not account_access:
         raise DiscussionError("scope_denied")
     selector = params.get("workspace_id")
-    visible = service.context.authorized_workspaces(owner, workspace_id=selector)
+    visible = service.context.authorized_workspaces(reader, workspace_id=selector)
     return service.runs.list(owner=owner, install_id=service.context.install_id,
         workspaces={key: w.name for key, w in visible.items()}, workspace_id=selector,
         limit=params.get("limit", 50), after=params.get("after"))
@@ -46,7 +46,7 @@ _CATALOG_READS = {"active": _active, "list": _list}
 _STARTS = {"start_room": _start_room, "start": _start}
 
 
-def execute_run(service, action, params, actor_id, *, account_access, granted):
+def execute_run(service, action, params, actor_id, *, account_access, granted, reader):
     if start := _STARTS.get(action):
         return start(service, params, actor_id, granted)
     if action == "get":
@@ -58,9 +58,10 @@ def execute_run(service, action, params, actor_id, *, account_access, granted):
         require_room_owner(service.runs.get(params["run_id"], params["workspace_id"]), params.get("client_scope"),
                            account_access=account_access)
     if action in {"member_models", "member_model"}:
-        return member_models(service, params, actor_id, select=action == "member_model", granted=granted)
+        return member_models(service, params, actor_id, select=action == "member_model", granted=granted,
+                             reader=reader)
     if catalog := _CATALOG_READS.get(action):
-        return catalog(service, params, account_access)
+        return catalog(service, params, account_access, reader)
     return service.command(params["workspace_id"], params["run_id"], action,
         key=params["idempotency_key"], expect_revision=params["expect_revision"],
         body=command_body(action, params), actor_id=actor_id,

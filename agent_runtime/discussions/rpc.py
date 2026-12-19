@@ -36,14 +36,18 @@ def _principal_request(operation, raw, principal):
         raise DiscussionError("scope_denied")
     if principal.client_scope is not None:
         params["client_scope"] = principal.client_scope
-    elif operation not in {"capabilities", "run.list", "run.get", "run.active", "run.stop"}:
+    # MUTATION: drop ``not principal.operator`` and test_discussion_instance_models' device naming no account lists
+    # every account's rooms.
+    elif not principal.operator or operation not in {"capabilities", "run.list", "run.get", "run.active", "run.stop"}:
         raise DiscussionError("scope_denied")
     return params
 
 
 def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: str,
             principal=None, recheck=None) -> dict[str, Any]:
+    from agent_runtime.workspaces import AccessReader
     params = _principal_request(operation, raw, principal)
+    reader = AccessReader(principal.client_scope, principal.operator)
 
     def granted():
         return recheck is None or recheck()
@@ -60,9 +64,9 @@ def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: s
     if operation not in {"run.list", "run.start", "run.start_room"}:
         from .definition_rpc import workspace_access
         write = operation not in {"run.active", "run.get", "run.member_models"}
-        workspace_access(service.context, params["workspace_id"], principal.client_scope, write=write)
+        workspace_access(service.context, params["workspace_id"], reader, write=write)
     return execute_run(service, operation.split(".", 1)[1], params, actor_id,
-                       account_access=True, granted=granted)
+                       account_access=True, granted=granted, reader=reader)
 
 
 def _catalog(service, operation, params, granted):
@@ -74,7 +78,8 @@ def _catalog(service, operation, params, granted):
         raise DiscussionError("scope_denied") from exc
     if not owner or not granted():
         raise DiscussionError("scope_denied")
-    visible = {k: w for k, w in service.context.authorized_workspaces(owner).items() if not w.archived}
+    from .native_context import owner_reader
+    visible = {k: w for k, w in service.context.authorized_workspaces(owner_reader(owner)).items() if not w.archived}
     install = service.context.install_id
     if operation == "workspaces":
         return {"workspaces": [{"id": w.id, "name": w.name} for w in visible.values()], "install_id": install}

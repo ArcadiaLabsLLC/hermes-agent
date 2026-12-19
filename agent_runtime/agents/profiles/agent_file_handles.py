@@ -120,15 +120,15 @@ def _context_file(frame: dict, row: dict, reader, project_roots) -> AgentFile | 
             return None
     except (OSError, ValueError, RuntimeError):
         return None
-    writable = reader.operator
-    if not reader.operator and (path.name == "AGENTS.md" or row.get("kind") == "workspace_context"):
+    writable = reader.unbounded
+    if not reader.unbounded and (path.name == "AGENTS.md" or row.get("kind") == "workspace_context"):
         instance = frame.get("persona_instance_id")
         if not isinstance(instance, str) or not any(
             path.is_relative_to(root) for root in project_roots(instance, False)
         ):
             return None
         writable = any(path.is_relative_to(root) for root in project_roots(instance, True))
-    elif not reader.operator:
+    elif not reader.unbounded:
         from agent_runtime.agents.profiles.profile_context import profile_home_for_token
 
         profile = frame.get("profile")

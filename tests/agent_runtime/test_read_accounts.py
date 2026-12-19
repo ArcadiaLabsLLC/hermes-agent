@@ -231,6 +231,15 @@ def test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries(world):
     assert not PERSONA_INSTANCE_SUBSCRIPTIONS.watches(STRANGER, TEAM)
     assert result(MEMBER, "runtime.persona.instance.subscribe", emit=heard[MEMBER].append, workspace_id=TEAM)
     PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(MEMBER, TEAM)
+    # The delivery's chat is stored and untagged, so the chats' owner rule opens it to both: the workspace decides.
+    from contextlib import closing
+
+    from hermes_constants import get_hermes_home
+    from persistence.conversation.sessions import NewSession
+    from tests._downstream.state_db_scope import open_test_store
+
+    with closing(open_test_store(db_path=get_hermes_home() / "state.db")) as db:
+        db.sessions.create(NewSession(session_id="sess_team", source="mission_chat"))
     for account, sink in heard.items():
         assert result(account, "runtime.operator.channel.deliveries.subscribe", emit=sink.append)["subscribed"]
     try:

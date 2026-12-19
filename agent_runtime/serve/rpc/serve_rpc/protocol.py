@@ -228,7 +228,18 @@ RPC_CONTRACT_VERSION = 1
 #       ``membership_unavailable`` (a list: ``complete: false``); an account's ``runtime.workspace.list`` scope is
 #       ``account``; every such read publishes ``client_scope`` (2026-12-18,
 #       RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE).
-RPC_REVISION = 23
+#  24 — An operator channel read by an account carries only its own and untagged chats (another account's chat
+#       answers as no chat: no ``session_id``, conversation, trace or deliveries; the channel id is then the
+#       agent's), and a delivery is pushed only about such a chat; only this install's operator changes a
+#       workspace no account owns (local, or an agent or chart placed nowhere): an account's flow chart or
+#       agent file write there is refused as for a missing one. The operator is this computer's own console or
+#       pipe whether or not it names an account, never a paired device; naming one, its chats and an
+#       account-owned workspace answer by that account. A discussion sits in its workspace with read intent:
+#       any account starts one in a local workspace; saving a member's agent default stays a content write
+#       (2026-12-18,
+#       RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT,
+#       RT-PKG-ONLY-THIS-COMPUTERS-OPERATOR-CHANGES-A-WORKSPACE-NO-ACCOUNT-OWNS).
+RPC_REVISION = 24
 
 
 JSONRPC_VERSION = "2.0"

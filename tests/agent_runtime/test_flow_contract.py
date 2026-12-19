@@ -24,7 +24,7 @@ def _grant(monkeypatch, decide):
     """Stand in for the workspace access rule's answer (``workspaces.AccessCheck``): *decide(reader, write)*."""
 
     def answer(self, _subject):
-        return Access.ALLOWED if self.reader.operator or decide(self.reader, self.write) else Access.DENIED
+        return Access.ALLOWED if self.reader.unbounded or decide(self.reader, self.write) else Access.DENIED
 
     monkeypatch.setattr(AccessCheck, "workspace", answer)
     monkeypatch.setattr(AccessCheck, "instance", answer)

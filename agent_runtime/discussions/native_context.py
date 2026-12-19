@@ -18,6 +18,13 @@ from .app_functions import DiscussionAppFunctions
 __layer__ = "stores"
 
 
+def owner_reader(owner):
+    """The workspace rule's reader for a discussion's records: the account that owns them, never the operator. A
+    discussion sits in a workspace (read intent) and is its owner's, not the workspace's own content."""
+    from agent_runtime.workspaces import AccessReader
+    return AccessReader(owner, False)
+
+
 def _placement_visible(instance, workspace, visible):
     from agent_runtime.workspaces import effective_workspace_id
     return effective_workspace_id(instance, active_workspace_id=workspace) in visible
@@ -45,17 +52,26 @@ class NativeContext:
             reset_hermes_head_home(head_token)
             reset_hermes_home_override(home_token)
 
-    def authorized_workspaces(self, owner, *, write=False, workspace_id=None):
+    def authorized_workspaces(self, reader, *, write=False, workspace_id=None):
         from agent_runtime.workspaces import WorkspaceAccessUnknown, account_workspaces
         with self.scope():
             try:
-                rows = account_workspaces(owner, write=write, workspace_id=workspace_id)
+                rows = account_workspaces(reader, write=write, workspace_id=workspace_id)
             except WorkspaceAccessUnknown as exc:
                 # The rule could not check membership: never read as "not yours" (owner ruling 2026-12-18).
                 raise DiscussionError("membership_unavailable") from exc
             if len(rows) > 10000:
                 raise DiscussionError("workspace_catalog_limit")
             return rows
+
+    def agent_writable(self, reader, workspace_id):
+        """Whether *reader* may change an agent placed in *workspace_id* (``None``: nowhere): THE rule, write intent."""
+        from agent_runtime.workspaces import Access, AccessCheck
+        with self.scope():
+            answer = AccessCheck(reader, write=True).placed(workspace_id)
+        if answer is Access.UNKNOWN:
+            raise DiscussionError("membership_unavailable")
+        return answer is Access.ALLOWED
 
     def workspace_current(self, reviewed, *, write):
         with self.scope():
@@ -115,7 +131,7 @@ class NativeContext:
                 "display_name": instance.display_name}
 
     def room_resolver(self, owner):
-        visible = {k: w for k, w in self.authorized_workspaces(owner).items() if not w.archived}
+        visible = {k: w for k, w in self.authorized_workspaces(owner_reader(owner)).items() if not w.archived}
 
         def resolve(ref, workspace_id):
             return self.resolve_room(ref, workspace_id, visible=visible)

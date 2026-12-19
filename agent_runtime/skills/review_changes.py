@@ -257,7 +257,7 @@ def _entry_diff(entry: dict[str, Any]) -> str:
 
 
 def review_visible(turn, reader) -> bool:
-    if reader.operator:
+    if reader.unbounded:
         return True
     return isinstance(turn, dict) and reader.admits(turn.get("chat_session_id"))
 
@@ -335,7 +335,7 @@ def list_changes(*, profile: str | None = None, skill: str | None = None, chat_s
         with process_home_scope(home):
             rows, waiting = _profile_changes(name, skill=skill or None, chat_session_id=chat_session_id or None,
                                              turn_id=turn_id or None, limit=count, reader=reader)
-        if rows or waiting or reader.operator:
+        if rows or waiting or reader.unbounded:
             scanned.append(name)
         changes.extend(rows)
         staged.extend(waiting)

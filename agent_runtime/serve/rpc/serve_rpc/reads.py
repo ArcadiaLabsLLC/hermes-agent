@@ -136,7 +136,8 @@ reader read (``account_fence``, which declares every read-tier method): one it m
 missing one, a membership the backend could not answer is ``membership_unavailable``, and a list built for an
 account filters before its cut and says ``complete`` (false when a membership was unknown). A paired device is
 the account its pairing bound, named or not. The operator's answers are unchanged, except that a missing
-``workspace_id`` is ``not_found`` for it too.
+``workspace_id`` is ``not_found`` for it too. An operator channel read by an account carries only the chats the
+chats' one owner rule opens to it (revision 24, ``operator_channels.listing``).
 
 ``limit`` (1-200) cuts a list to its first rows. An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` / ``instance_id`` (the prompt revision) is
 ``not_found`` (4001). The honoured params
@@ -246,7 +247,7 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
         elif workspace_id is not None:
             _fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
         rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker,
-                                          admits=None if check.reader.operator else check.readable().admits)
+                                          admits=None if check.reader.unbounded else check.readable().admits)
         return enrich_agent_read({"persona_instances": rows}, caller=getattr(context, "caller", None),
                                  client_scope=asker, workspace_id=workspace_id, realm_id=realm_id)
 
@@ -631,7 +632,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
                 with runtime_resolution_scope():
                     check = access_check(params, context)
                     result = resolve_agent_targets(params, caller=context.caller if context else None,
-                                                   check=None if check.reader.operator else check)
+                                                   check=None if check.reader.unbounded else check)
             except ValueError:
                 return _bad_param(rid, "targets")
             return ok(rid, to_jsonable(result))
@@ -649,7 +650,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
 
         canonical = resolve_persona_instance_ids(ids)
         check = access_check(params, context)
-        if check.reader.operator:
+        if check.reader.unbounded:
             return {"canonical": canonical}
         places = InstancePlaces(check)
         # An agent the reader may not read has no alias it may learn: the asked id is answered as itself. One

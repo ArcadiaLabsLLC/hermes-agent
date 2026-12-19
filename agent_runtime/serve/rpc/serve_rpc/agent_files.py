@@ -35,8 +35,10 @@ prefixed by its root's name. A refusal carries the spec's code as ``data.reason`
 (``invalid_path``, ``outside_root``, ``not_found``, ``ignored``, ``not_a_file``, ``too_large``,
 ``binary``, ``not_text``, ``bad_argument``, ``file_changed``, ``search_timeout``) or ``instance_not_found``.
 
-The console tier admits the method. Workspaces checks the current membership
-of the authenticated account before it enumerates a root. The virtual link
+The console tier admits the method. THE workspace access rule (``workspaces.AccessCheck``) checks the
+authenticated account before a root is enumerated: every paired account reads a local workspace's roots, a realm
+workspace's only its members; only this install's operator writes one no account owns (revision 24, the
+context-file save's ``context_project_roots(..., write=True)``). The virtual link
 carries no trusted workspace binding and is local-operator-only.
 """
 
@@ -218,7 +220,7 @@ def _ask_virtual(rid: Any, params: Any, context: RpcContext | None, name: str, v
     if not isinstance(args, dict):
         return err(rid, ERR_INVALID_PARAMS, "args must be an object", {"reason": "bad_argument", "detail": "args"})
     # No trusted document-to-workspace binding exists on the device-local link.
-    if not artifact_reader(params, context).operator:
+    if not artifact_reader(params, context).unbounded:
         return err(rid, ERR_NOT_FOUND, "Document unavailable.", {"reason": "not_found"})
     link = device_local_launcher_link(ORIGIN_LOCAL)
     if link is None:

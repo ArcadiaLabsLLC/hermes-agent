@@ -5,7 +5,11 @@ which merged the two rules that disagreed here (``account_workspaces`` for discu
 for agent files and flow charts):
 
 * A **local** workspace (no realm, or a realm with no server) is readable by this install's operator and by
-  every authenticated account paired to this install.
+  every authenticated account paired to this install. No account owns it, so only the operator changes it
+  (owner ruling 2026-12-18, row ``RT-PKG-ONLY-THIS-COMPUTERS-OPERATOR-CHANGES-A-WORKSPACE-NO-ACCOUNT-OWNS``): an
+  account's write to it is :attr:`Access.DENIED`, answered exactly as a missing workspace is, archived or not. A
+  thing placed in no workspace, or in one since deleted, is in a local workspace's place: every paired account
+  reads it, only the operator changes it.
 * An **archived** workspace stays readable to those callers; a write to it is :attr:`Access.ARCHIVED`
   (``workspace_archived``), for the operator too. ARCHIVED is answered only to a caller that may read the
   workspace, so it never tells a stranger the workspace exists.
@@ -14,15 +18,19 @@ for agent files and flow charts):
   :attr:`Access.ALLOWED`, :attr:`Access.DENIED` or :attr:`Access.UNKNOWN` (the backend could not be asked), and
   UNKNOWN is never folded into DENIED: a list says it is incomplete, a single read says membership is
   unavailable.
-* A workspace in an **archived realm**, and the archived realm itself, stay the operator's alone, as before
-  the merge.
+* A workspace in an **archived realm**, and the archived realm itself, stay the unscoped operator's alone, as
+  before the merge.
 * Chats and discussions keep their own owner rule for their RECORDS (``chats.owner_admits``); this rule is
   only about the workspace they sit in.
 
-A **reader** is anything with ``scope`` (the account it acts as, ``None`` for none) and ``operator`` (this
-install's own unscoped machine owner): ``chats.ArtifactReader`` as the serve builds it
-(``serve_rpc/chat_prompt_context.py::artifact_reader``), or :data:`OPERATOR` / :func:`account_reader`. A
-reader that is neither the operator nor scoped may read nothing.
+A **reader** carries two facts (:class:`AccessReader`): ``operator``, a fact about the caller's authenticated
+connection (this computer's own console or pipe; never a paired device, never a parameter), and ``scope``, the
+account it names (``None`` for none). The operator naming no account is :attr:`AccessReader.unbounded`: it
+reads and changes every workspace. Naming an account, it answers by that account, as any account does, and
+keeps one power of its own: it changes what no account owns (revision 24). ``chats.ArtifactReader`` is the
+reader the serve builds (``serve_rpc/chat_prompt_context.py::artifact_reader``); this install's own code (the
+CLI) passes :data:`OPERATOR` from its own entry. A reader that is neither the operator nor scoped may read
+nothing.
 
 :class:`AccessCheck` holds one operation's answers, so each realm's membership is asked at most once per
 operation, however many workspaces it reads.
@@ -44,7 +52,6 @@ __all__ = [
     "AccountWorkspace",
     "Readable",
     "WorkspaceAccessUnknown",
-    "account_reader",
     "account_workspaces",
     "workspace_permitted",
 ]
@@ -69,20 +76,19 @@ class WorkspaceAccessUnknown(LookupError):
 
 @dataclass(frozen=True, slots=True)
 class AccessReader:
-    """A reader built here, for a caller that names only an account (``None``: the unscoped operator)."""
+    """Who asks: the account it names (*scope*) and whether its connection is this computer's operator."""
 
     scope: str | None
     operator: bool
 
+    @property
+    def unbounded(self) -> bool:
+        """The operator naming no account: every workspace, realm and chat is its to read."""
+
+        return self.operator and not self.scope
+
 
 OPERATOR = AccessReader(None, True)
-
-
-def account_reader(scope: str | None) -> AccessReader:
-    """The reader for a caller that acts as *scope*, where no scope is this install's own operator (the
-    discussions' and the CLI's spelling)."""
-
-    return OPERATOR if scope is None else AccessReader(scope, False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,11 +142,14 @@ class AccessCheck:
         if workspace is None:
             return Access.MISSING
         archived = bool(getattr(workspace, "archived", False))
-        if not self.reader.operator:
+        if not self.reader.unbounded:
             # MUTATION: return ALLOWED here and test_workspace_access_rule's member matrix reddens.
             read = self._scoped(workspace, write=self.write and not archived)
             if read is not Access.ALLOWED:
                 return read
+            # MUTATION: drop this arm and test_workspace_access_rule's account writes a local workspace.
+            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):
+                return Access.DENIED
         # MUTATION: drop this arm and test_workspace_access_rule's archived write is answered allowed.
         if self.write and archived:
             return Access.ARCHIVED
@@ -156,34 +165,34 @@ class AccessCheck:
                 return Access.MISSING
             if realm is _UNREADABLE:
                 return Access.UNKNOWN
-        if self.reader.operator:
+        if self.reader.unbounded:
             return Access.ALLOWED
         if not self.reader.scope or realm.archived:
             return Access.DENIED
         return self._member(realm, write=self.write)
 
     def instance(self, seat: Any) -> Access:
-        """The rule for one agent: its workspace's answer (``None``: no such agent). An agent placed in no
-        workspace, or in one since deleted, is in no server realm: like a local workspace, the operator's and
-        every paired account's."""
+        """The rule for one agent: its workspace's answer (``None``: no such agent), as :meth:`placed` answers it."""
 
         return Access.MISSING if seat is None else self.placed(getattr(seat, "workspace_id", None))
 
     def placed(self, workspace_id: str | None) -> Access:
         """The rule for a thing placed in a workspace (an agent, a board): that workspace's answer. Placed in none,
-        or in one since deleted, it is in no server realm: like a local workspace's, the operator's and every
-        paired account's."""
+        or in one since deleted, it is in no server realm: like a local workspace's, every account reads it and
+        only the operator changes it."""
 
         answer = self.workspace(workspace_id) if workspace_id else Access.MISSING
         if answer is Access.MISSING:
+            if self.reader.operator:
+                return Access.ALLOWED
             # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.
-            return Access.ALLOWED if self.reader.operator or self.reader.scope else Access.DENIED
+            return Access.ALLOWED if self.reader.scope and not self.write else Access.DENIED
         return answer
 
     def readable(self) -> Readable:
         """Every workspace this reader may read (archived ones too), with whether any was unknown."""
 
-        if self.reader.operator:
+        if self.reader.unbounded:
             return Readable(None, False)
         if self._readable is None:
             from agent_runtime.store import WorkspaceStore
@@ -200,7 +209,7 @@ class AccessCheck:
     def readable_realms(self) -> Readable:
         """Every realm this reader may read, with whether any was unknown."""
 
-        if self.reader.operator:
+        if self.reader.unbounded:
             return Readable(None, False)
         try:
             self._load_realms()
@@ -213,6 +222,12 @@ class AccessCheck:
 
         for realm in RealmStore().list_all(include_archived=True):
             self._realms[realm.id] = realm
+
+    def _owned_by_no_account(self, workspace: Any) -> bool:
+        """No account owns the workspace: it sits in no realm, or in one with no server (asked once the realm read)."""
+
+        realm = self._realm(workspace.realm_id) if workspace.realm_id else None
+        return realm is None or not realm.server_id
 
     def _scoped(self, workspace: Any, *, write: bool) -> Access:
         if not self.reader.scope:
@@ -323,13 +338,13 @@ class AccountWorkspace:
             return False
 
 
-def account_workspaces(scope, *, write=False, workspace_id=None):
-    """The workspaces an account (``None``: the operator) may read or, with *write*, change, by id; archived
-    rows are kept (their writer refuses ``workspace_archived``). Raises :class:`WorkspaceAccessUnknown` when any
-    asked workspace's membership could not be checked."""
+def account_workspaces(reader, *, write=False, workspace_id=None):
+    """The workspaces *reader* may read or, with *write*, change, by id; archived rows are kept (their writer
+    refuses ``workspace_archived``). Raises :class:`WorkspaceAccessUnknown` when any asked workspace's
+    membership could not be checked."""
     from agent_runtime.store import RealmStore, WorkspaceStore
 
-    check = AccessCheck(account_reader(scope), write=write)
+    check = AccessCheck(reader, write=write)
     if workspace_id is None:
         candidates = WorkspaceStore().list_all(include_archived=True)
         check._realms.update({realm.id: realm for realm in RealmStore().list_all(include_archived=True)})

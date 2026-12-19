@@ -42,7 +42,11 @@ _REPLY_CAP_BYTES = 900 * 1024
 
 
 def artifact_reader(params: dict, context: RpcContext | None):
-    """Bind sensitive reads to dispatcher identity. Absence of an account is never a grant."""
+    """Bind sensitive reads to dispatcher identity. Absence of an account is never a grant.
+
+    The reader's two facts: ``operator`` is the connection's alone (this computer's own console or pipe,
+    ``is_machine_owner``), whether or not it names an account, and never a paired device's or a computer's;
+    ``scope`` is the account it names, so its chats and an account-owned workspace still answer by account."""
     from agent_runtime.chat_tools import is_machine_owner
     from agent_runtime.chats import ArtifactReader, ConversationOwnerError, request_client_scope
     from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE
@@ -61,7 +65,9 @@ def artifact_reader(params: dict, context: RpcContext | None):
         return ArtifactReader(None, False)
     if not local and getattr(caller, "kind", None) != CALLER_DEVICE:
         return ArtifactReader(None, False)
-    return ArtifactReader(scope, local and scope is None)
+    # MUTATION: answer ``local and scope is None`` here and test_operator_only_local_writes' signed-in desktop is
+    # refused its local chart; ``local or scope is None`` and its device naming no account reads as the operator.
+    return ArtifactReader(scope, local)
 
 
 def _refuse(key: str, sentence: str) -> ValueError:

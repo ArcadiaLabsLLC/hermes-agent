@@ -1675,6 +1675,35 @@ The method manifest and `agent_runtime/realms/membership/requests.py` enumerate 
   at adoption. Read `outcomes.flow_graph_sync.binding_scan.complete` before interpreting any
   unbound node triples. A failed scan leaves bindings unknown, including in Agent Flow.
 
+#### Account chats on a channel, and operator-only local writes, at revision 24
+
+Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
+
+* `operator.channel.list`, `.get` and `.deliveries.changed`, read by an account, carry only the chats the chats'
+  one owner rule opens to it (its own and untagged ones, as `persona.chat.list`). An agent whose bound chat is
+  another account's answers with no chat: `session_id` null, a conversation with no chat's title, no `history`,
+  `trace` or `dispatch_deliveries`, and the channel id `<persona>::<instance>` instead of
+  `<persona>::<session>`. Take the channel id from the list the reader was answered, never from another
+  account's. A delivery into another account's chat is not pushed. The operator's channels are unchanged.
+* Owner ruling 2026-12-18: a workspace no account owns (no realm, or a realm with no server) and an agent or
+  chart placed in no workspace are changed only by this install's operator. A write by an account on any
+  other connection is refused exactly as for a missing one: an agent's context file in such a workspace is
+  served read-only (`writable: false`), and the in-process chart write answers `scope_denied`. Reads are
+  unchanged: every paired account reads it. An archived workspace still answers `workspace_archived` to the
+  operator. A realm member's write to its realm's workspace is unchanged.
+* The operator is a fact about the connection, never a parameter: this computer's own console (the serve-token
+  hello) and pipe, whether or not the call names `client_scope`. A paired device and a granted computer are
+  never the operator, and naming no `client_scope` makes no caller one. The console signed in as an account
+  is the operator for the workspaces no account owns (`flow.apply` over a local agent applies), and otherwise
+  answers by that account: its chats, a realm workspace's membership and its channels' chats are that
+  account's. Only the console naming no account reads every chat.
+* A discussion sits in its workspace with read intent: its tables, presets, rooms and runs are its owner's
+  records, so any account starts one in a workspace it reads, a local one included (and a realm member who
+  may only pull). Its records keep their owner rule: no account reads another's. Saving a member's model as
+  the agent's default writes the agent's own record, so in a workspace no account owns only the operator may
+  (`scope_denied`). `run.list`, `run.get`, `run.active` and `run.stop` without `client_scope` are the
+  operator's alone; from any other connection they answer `scope_denied`.
+
 #### Account-scoped workspace reads at revision 23
 
 Contract 1 keeps the same 473 methods. The names here omit `runtime.`. Owner ruling 2026-12-18: a local

@@ -80,7 +80,7 @@ def _runtime_skills_pending_approve(rid: Any, params: dict, context: RpcContext 
     from agent_runtime.skills import approve_staged
 
     params = params or {}
-    admin = artifact_reader(params, context).operator
+    admin = artifact_reader(params, context).unbounded
     return _pending_call(rid, lambda: approve_staged(
         admin=admin, profile=params.get("profile"), pending_id=params.get("id"),
     ))
@@ -91,7 +91,7 @@ def _runtime_skills_pending_reject(rid: Any, params: dict, context: RpcContext |
     from agent_runtime.skills import reject_staged
 
     params = params or {}
-    admin = artifact_reader(params, context).operator
+    admin = artifact_reader(params, context).unbounded
     return _pending_call(rid, lambda: reject_staged(
         admin=admin, profile=params.get("profile"), pending_id=params.get("id"),
     ))

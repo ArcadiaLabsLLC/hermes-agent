@@ -201,7 +201,7 @@ class _SteeringFence:
 
     def __init__(self, check: Any, instances: Any):
         self.check, self.unknown = check, False
-        self._open = check is None or check.reader.operator
+        self._open = check is None or check.reader.unbounded
         self._seats = {} if self._open else dict(instances_by_identity(instances))
 
     def parent(self, agent_id: str) -> bool:

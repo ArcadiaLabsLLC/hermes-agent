@@ -2061,7 +2061,7 @@
     "read_only",
     "unbounded"
   ],
-  "revision": 23,
+  "revision": 24,
   "tiers": {
     "peer.agent_chat.cancel": "console",
     "peer.agent_chat.execute": "console",

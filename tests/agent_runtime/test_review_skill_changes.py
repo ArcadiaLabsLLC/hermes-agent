@@ -118,6 +118,30 @@ def test_a_staged_write_carries_its_turn_and_status(home):
     assert changes.list_changes(reader=ArtifactReader(None, True), skill="git")["staged"][0]["status"] == "rejected"
 
 
+def test_the_signed_in_desktop_reviews_only_its_accounts_chats(home):
+    """This computer's console is the operator by its connection, yet naming an account it reads that account's
+    chats alone (revision 24): a review from a chat the account does not own is not its to see.
+
+    MUTATION (``review_changes.review_visible``): admit the operator's connection and the desktop sees both.
+    MUTATION (``review_changes.list_changes``): scan for the connection and it names a profile it read nothing in.
+    MUTATION (``review_pending.list_staged``): the same for the pending list."""
+    from approval import write_approval as wa
+
+    with bind_persona_turn_agent(_agent(**TURN)):
+        _review_call(home)
+    with process_home_scope(home):
+        record = wa.stage_write(wa.SKILLS, {"action": "patch", "name": "git", "old_string": "a", "new_string": "b"},
+                                summary="[shared] demo", origin="background_review")
+        with bind_persona_turn_agent(_agent(**TURN)):
+            changes.record_staged(record["id"], ["git"], "patch")
+    desktop = ArtifactReader("a" * 64, True)
+    assert changes.list_changes(reader=desktop, skill="git") == {
+        "changes": [], "staged": [], "truncated": False, "profiles_scanned": []}
+    assert list_staged(reader=desktop)["pending"] == [] and list_staged(reader=desktop)["profiles_scanned"] == []
+    console = ArtifactReader(None, True)
+    assert changes.list_changes(reader=console, skill="git")["changes"] and list_staged(reader=console)["pending"]
+
+
 def test_the_method_lane_reads_and_refuses_typed(home):
     with bind_persona_turn_agent(_agent(**TURN)):
         _review_call(home)

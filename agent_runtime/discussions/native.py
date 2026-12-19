@@ -191,7 +191,8 @@ class NativeTurns:
             from agent_runtime.chats import ChatPrincipal, chat_principal_scope
 
             owner, workspace = run["owner_scope"], run["workspace_id"]
-            authorized = self.context.authorized_workspaces(owner, workspace_id=workspace, write=True)
+            from .native_context import owner_reader
+            authorized = self.context.authorized_workspaces(owner_reader(owner), workspace_id=workspace)
             if workspace not in authorized or authorized[workspace].archived:
                 if self._stop_revoked is not None:
                     self._stop_revoked(run)

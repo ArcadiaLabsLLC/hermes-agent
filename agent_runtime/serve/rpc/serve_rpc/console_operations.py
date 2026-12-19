@@ -186,7 +186,7 @@ def skills_catalog(rid, params, context=None):
         from agent_runtime.prompt_observability import materialize_prompt_skills_catalogs, skills_catalog_by_hash
         _console_text(p, "content_hash", required=True)
         reader = artifact_reader(p, context)
-        if reader.operator:
+        if reader.unbounded:
             result = skills_catalog_by_hash(p["content_hash"], materialize=materialize_prompt_skills_catalogs)
         else:
             result = skills_catalog_by_hash(p["content_hash"], admits=reader.admits)

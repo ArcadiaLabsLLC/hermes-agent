@@ -76,12 +76,14 @@ def require_episode_owner(row: Mapping[str, Any], monitor_id: str, expected: str
 
 @dataclass(frozen=True, slots=True)
 class ChatPrincipal:
-    """Authenticated request facts. The worker receives this value separately from its argv."""
+    """Authenticated request facts. The worker receives this value separately from its argv. ``operator``: the
+    dispatcher found the connection to be this computer's own console or pipe (never a parameter's say)."""
 
     peer_install_id: str | None = None
     client_scope: str | None = None
     computer_grant_current: Callable[[], bool] | None = None
     peer_session_id: str | None = None
+    operator: bool = False
 
     def require_live(self) -> None:
         if self.computer_grant_current is not None and not self.computer_grant_current():

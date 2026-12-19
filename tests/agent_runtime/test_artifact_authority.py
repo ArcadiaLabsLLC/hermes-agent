@@ -25,7 +25,7 @@ from agent_runtime.serve.rpc.serve_rpc import channel
 from agent_runtime.skills import review_changes
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.upstream_doors import session_store
-from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller, bind_persona_turn_agent
+from agent_runtime.vocabulary import CALLER_DEVICE, LOCAL_CONSOLE, RpcCaller, bind_persona_turn_agent
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime import test_agent_files as project
@@ -349,6 +349,33 @@ def test_catalog_requires_visible_context_and_valid_bytes(shared):
     path = prompt_observability.prompt_observability_catalogs_dir() / f"{digest}.json"
     path.write_bytes(b"[]")
     assert not call(A, method, content_hash=digest)["result"]["found"]
+
+
+def test_the_signed_in_desktop_reads_a_chats_evidence_as_its_account(shared):
+    """This computer's console is the operator by its connection; naming an account, a chat's evidence answers by
+    that account (revision 24), and only the console naming none reads every chat's.
+
+    MUTATION (``agent_section.prompt_observability_for_instance``): give the operator's connection the operator's section and the
+    desktop signed in as B reads A's context.
+    MUTATION (``console_operations.skills_catalog``): materialize for the connection and B reads A's catalog."""
+    a, _, _ = shared
+
+    def desktop(account, method, **params):
+        request = dict(jsonrpc="2.0", id=1, method=method, params=dict(params, client_scope=account))
+        return serve_rpc.handle_request(request, RpcContext(caller=LOCAL_CONSOLE))
+
+    prompt_observability.persist_prompt_observability_context({
+        "session_id": a, "persona_instance_id": "personainst_builder", "context_id": "private",
+        "accessible_skills": [{"name": "private-skill"}],
+    })
+    agent = "runtime.prompt_observability.agent"
+    assert "private" in str(desktop(A, agent, instance_id="personainst_builder"))
+    refused = desktop(B, agent, instance_id="personainst_builder")
+    assert a not in str(refused) and "private" not in str(refused), refused
+    digest = desktop(A, "runtime.prompt_context.show", context_id="private")["result"]["accessible_skills_ref"]
+    catalog = "runtime.skills.catalog"
+    assert desktop(A, catalog, content_hash=digest)["result"]["skills"] == [{"name": "private-skill"}]
+    assert desktop(B, catalog, content_hash=digest)["result"] == {"hash": digest, "found": False, "skills": []}
 
 
 def test_unattributed_and_unrelated_profile_files_are_never_remote(shared, tmp_path):
