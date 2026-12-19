@@ -561,10 +561,9 @@ sorts:
     by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/devices/gateway_endpoints/candidates.py
-    kind: needs rewrite
-    why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
-      transport and discovery layer.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: 'Re-read 2026-12-19 (w1219ak-hmdomain2): no serve import remains; it reads the serve ownership sidecar through the install_roots door, config through store and liveness through upstream_doors, every edge pointing down.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/devices/gateway_announce.py
       - agent_runtime/devices/gateway_targets.py
@@ -2052,14 +2051,14 @@ sorts:
   # prompt-observability
   - paths:
       - agent_runtime/prompt_observability/skills_resolver.py
-    kind: needs rewrite
-    why: "Keeps _TURN_SHARED_CATALOG and _catalog_refresh as module-level mutable globals (allowlist, reason owed), so per-profile catalog state is shared in one process; 542 lines."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Its process state is declared and owned: the installed-catalog memo with its one in-flight refresh, and a shared-catalog memo object keyed by the shared skills root every profile of one root shares; one declared reset clears both (2026-12-19).'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/prompt_observability/context_store.py
-    kind: needs rewrite
-    why: "667 lines that persist rows in two shapes (inline field plus legacy alias) and keep a legacy glob read path beside the index, so one fact is stored and read two ways."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'One shape stored and read: canonical lists persist as refs only, and reads go through the latest-pointer index alone, so an absent or corrupt index or a dangling pointer is a typed absence healed at the next persist (2026-12-19).'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/prompt_observability/__init__.py
       - agent_runtime/prompt_observability/catalog_store.py

@@ -9,13 +9,9 @@ row is built once per turn (post-turn PATCHES the pre-turn object).
 
 C2 — the live dir is bounded (newest K per (instance, session) lane, older
 rows MOVED to the archive — never deleted, always accounted) and frame reads
-are roster-keyed through a latest-pointer index (a cache, never authority:
-misses/corruption fall back to the glob path with typed accounting; the READ
+are roster-keyed through a latest-pointer index (an absent/corrupt index reads
+as no rows, a dangling pointer as that lane's absence, both typed; the READ
 path never writes — heal happens at the persist chokepoint, the one owner).
-
-The byte-parity golden pins the load-bearing invariant: the emitted frame
-``chat_contexts`` section is IDENTICAL whether the persisted store holds
-old-shape (inline + alias) rows or new-shape (ref) rows.
 """
 
 from __future__ import annotations
@@ -221,9 +217,9 @@ def test_persist_never_mutates_the_callers_row(isolate_agent_runtime_root):
     assert row == before
 
 
-def test_persist_normalizes_alias_only_legacy_input(isolate_agent_runtime_root):
-    # A legacy-shaped input carrying ONLY the alias keys loses no data: the
-    # aliases fold into the canonical refs (one shape on disk, ruling 0).
+def test_persist_reads_no_alias_keys(isolate_agent_runtime_root):
+    # The retired alias keys are not read: an input carrying only them gets no
+    # skill refs (no fold into the canonical lists).
     accessible = _accessible(3)
     catalog = _catalog(5)
     po.persist_prompt_observability_context(
@@ -239,10 +235,7 @@ def test_persist_normalizes_alias_only_legacy_input(isolate_agent_runtime_root):
     persisted = json.loads(
         (prompt_observability_dir() / "ctx_alias_only.json").read_text(encoding="utf-8")
     )
-    assert persisted["accessible_skills_ref"] == po.hoist._skills_list_content_hash(accessible)
-    assert persisted["available_skills_ref"] == po.hoist._skills_list_content_hash(catalog)
-    assert "skills" not in persisted and "skills_catalog" not in persisted
-    assert po.skills_catalog_by_hash(persisted["accessible_skills_ref"]) == accessible
+    assert "accessible_skills_ref" not in persisted and "available_skills_ref" not in persisted
 
 
 def test_skills_catalog_by_hash_is_an_o1_store_read(isolate_agent_runtime_root):
@@ -439,78 +432,6 @@ def test_persisted_row_size_shrinks(isolate_agent_runtime_root):
 
 
 # --------------------------------------------------------------------------- #
-# THE byte-parity golden: frame chat_contexts identical over old/new stores.
-# --------------------------------------------------------------------------- #
-def _seed_store(*, legacy_shape: bool) -> None:
-    """Three lanes: (a) live instance's CURRENT session (built-row overlap),
-    (b) same live instance's OLDER console session (no built match — the
-    historical-session eviction lane), (c) a departed instance (evicted)."""
-
-    rows = [
-        (
-            _canonical_row(
-                "ctx_live_current",
-                instance_id="personainst_live",
-                session_id="sess_current",
-            ),
-            1_700_000_300.0,
-        ),
-        (
-            _canonical_row(
-                "ctx_live_older",
-                instance_id="personainst_live",
-                session_id="sess_older",
-                accessible=_accessible(2),
-            ),
-            1_700_000_200.0,
-        ),
-        (
-            _canonical_row(
-                "ctx_departed",
-                instance_id="personainst_departed",
-                session_id="sess_departed",
-            ),
-            1_700_000_100.0,
-        ),
-    ]
-    for row, mtime in rows:
-        if legacy_shape:
-            _write_legacy_file(_legacy_row(row), mtime)
-        else:
-            _persist_new(row, mtime)
-
-
-def _build_frame_section() -> dict:
-    return prompt_observability_section(
-        personas=[_persona()],
-        persona_instances=[_instance("personainst_live", "sess_current")],
-    )
-
-
-def test_frame_chat_contexts_byte_parity_old_vs_new_store(tmp_path, monkeypatch):
-    # Old-shape store (pre-C1 files, no index → legacy glob read mode).
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "old-root"))
-    _seed_store(legacy_shape=True)
-    old_section = _build_frame_section()
-
-    # New-shape store (C1 refs + C2 index → roster-keyed read mode).
-    monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "new-root"))
-    _seed_store(legacy_shape=False)
-    new_section = _build_frame_section()
-
-    old_bytes = json.dumps(old_section["chat_contexts"], ensure_ascii=False, sort_keys=True)
-    new_bytes = json.dumps(new_section["chat_contexts"], ensure_ascii=False, sort_keys=True)
-    assert old_bytes == new_bytes, "frame chat_contexts must be byte-identical across store shapes"
-    # The catalog pointer accounting holds across shapes too.
-    assert old_section["skills_catalogs_ref"]["hashes"] == new_section["skills_catalogs_ref"]["hashes"]
-    # Both modes evict the departed lane and the live instance's stale session.
-    assert old_section["chat_contexts_ref"]["count"] == new_section["chat_contexts_ref"]["count"] == 2
-    # And the new store actually took the index lane, not the fallback.
-    assert new_section["chat_contexts_ref"]["read"]["source"] == "index"
-    assert old_section["chat_contexts_ref"]["read"]["source"] == "glob_fallback"
-
-
-# --------------------------------------------------------------------------- #
 # C2 — retention at the persist chokepoint.
 # --------------------------------------------------------------------------- #
 def test_retention_keeps_newest_k_live_and_archives_older(isolate_agent_runtime_root):
@@ -582,7 +503,7 @@ def test_first_indexed_persist_sweeps_legacy_lanes(isolate_agent_runtime_root):
 
 
 # --------------------------------------------------------------------------- #
-# C2 — roster-keyed reads: I/O is O(live roster), typed fallbacks, heal.
+# C2 — roster-keyed reads: I/O is O(live roster), typed misses, heal.
 # --------------------------------------------------------------------------- #
 def _seed_many_lanes(lane_count: int = 6, rows_per_lane: int = 2) -> None:
     for lane in range(lane_count):
@@ -611,7 +532,6 @@ def test_frame_read_is_roster_sized(isolate_agent_runtime_root):
         ],
     )
     read = section["chat_contexts_ref"]["read"]
-    assert read["source"] == "index"
     assert read["index_misses"] == 0
     # The measured before/after: the legacy path parsed min(dir, 50) files per
     # full core (12 here, 50/4.51MB live); the roster-keyed path reads exactly
@@ -651,7 +571,6 @@ def test_frame_read_excludes_old_sessions_for_live_instance(isolate_agent_runtim
     )
 
     read = section["chat_contexts_ref"]["read"]
-    assert read["source"] == "index"
     assert read["files_read"] == 1
     assert {row["context_id"] for row in section["chat_contexts"]} <= {
         "ctx_current_session"
@@ -659,23 +578,20 @@ def test_frame_read_excludes_old_sessions_for_live_instance(isolate_agent_runtim
     assert section["chat_contexts_ref"]["count"] == 1
 
 
-def test_deleted_indexed_file_typed_miss_fallback_then_heal(isolate_agent_runtime_root):
+def test_deleted_indexed_file_typed_miss_then_heal(isolate_agent_runtime_root):
     _seed_many_lanes(lane_count=2, rows_per_lane=2)
     # Sabotage: delete lane 0's newest row OUTSIDE the chokepoint.
     (prompt_observability_dir() / "ctx_l0_r1.json").unlink()
 
-    # Phase 1 — typed miss, correct output via the glob fallback (read-only).
+    # Phase 1 — typed miss; the lane reads as absent, no glob (read-only).
     section = prompt_observability_section(
         personas=[_persona()],
         persona_instances=[_instance("personainst_l0", "sess_l0")],
     )
     read = section["chat_contexts_ref"]["read"]
-    assert read["index_misses"] == 1
-    assert read["source"] == "glob_fallback"
-    assert read["index_status"] == "miss"
-    # The fallback even recovers the lane's PREVIOUS row — correct, not empty.
-    ids = {row["context_id"] for row in section["chat_contexts"]}
-    assert "ctx_l0_r0" in ids
+    assert (read["index_misses"], read["index_status"]) == (1, "miss")
+    ids = {row.get("context_id") for row in section["chat_contexts"]}
+    assert not ids & {"ctx_l0_r0", "ctx_l0_r1"}
 
     # Phase 2 — the heal happens at the NEXT persist (the index's one owner;
     # the read path never writes).
@@ -697,23 +613,21 @@ def test_deleted_indexed_file_typed_miss_fallback_then_heal(isolate_agent_runtim
         persona_instances=[_instance("personainst_l0", "sess_l0")],
     )
     read = section["chat_contexts_ref"]["read"]
-    assert read["source"] == "index"
     assert read["index_misses"] == 0
 
 
-def test_corrupt_index_falls_back_then_heals_at_next_persist(isolate_agent_runtime_root):
+def test_corrupt_index_reads_no_rows_then_heals_at_next_persist(isolate_agent_runtime_root):
     _seed_many_lanes(lane_count=1, rows_per_lane=1)
     prompt_observability_index_path().write_text("{corrupt", encoding="utf-8")
 
-    # Read: typed fallback, correct output, NO write (the read path never heals).
+    # Read: typed absence, no glob, NO write (the read path never heals).
     section = prompt_observability_section(
         personas=[_persona()],
         persona_instances=[_instance("personainst_l0", "sess_l0")],
     )
     read = section["chat_contexts_ref"]["read"]
-    assert read["source"] == "glob_fallback"
     assert read["index_status"] == "absent_or_corrupt"
-    assert {row["context_id"] for row in section["chat_contexts"]} >= {"ctx_l0_r0"}
+    assert "ctx_l0_r0" not in {row.get("context_id") for row in section["chat_contexts"]}
     assert prompt_observability_index_path().read_text(encoding="utf-8") == "{corrupt"
 
     # Persist: the chokepoint rebuilds (heals) the index from the live dir.

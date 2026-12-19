@@ -62,7 +62,7 @@ def test_skill_catalog_memo_expires_after_ttl(monkeypatch):
 
     first = po.skills_context.available_skills_context()
     second = po.skills_context.available_skills_context()
-    refresh = po.skills_resolver._catalog_refresh["thread"]
+    refresh = po.skills_resolver._skill_catalog_memo["refresh"]
     if refresh is not None:
         refresh.join(5)
 

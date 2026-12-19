@@ -326,7 +326,7 @@ class SectionBuild:
             if session
         }
         # C2: roster-keyed read — the latest-pointer index resolves the live lanes
-        # and the build reads exactly those rows (typed glob fallback on index
+        # and the build reads exactly those rows (a typed miss on index
         # miss/corruption; the read never writes).
         disk_rows, ctx_read = load_live_prompt_observability_contexts(
             built_keys=built_keys,
@@ -343,9 +343,8 @@ class SectionBuild:
             live_instance_ids=live_instance_ids,
             live_session_ids=live_session_ids,
         )
-        # Index-mode reads never load the stale lanes at all — fold them into the
-        # same eviction count the post-merge filter feeds (one accounting, both
-        # read modes).
+        # The index read never loads the stale lanes at all — fold them into the
+        # same eviction count the post-merge filter feeds (one accounting).
         chat_contexts_evicted += int(ctx_read.get("stale_lanes") or 0)
         return chat_contexts, chat_contexts_evicted, ctx_read
 
@@ -406,7 +405,7 @@ class SectionBuild:
             # from the frame — their persisted files remain on disk and are fetched
             # on demand (never a silent absence). C2 adds the retention accounting
             # (``archived_count``: rows MOVED to the archive dir, still fetchable)
-            # and the typed read receipt (index hit vs glob fallback — a degraded
+            # and the typed read receipt (index hit, miss or absent — a degraded
             # read is visible, never silent).
             "chat_contexts_ref": {
                 "evicted": True,
@@ -415,7 +414,6 @@ class SectionBuild:
                 "archived_count": int(ctx_read.get("archived_count") or 0),
                 "fetch": "harness prompt-context show --context-id <id> --json",
                 "read": {
-                    "source": ctx_read.get("source"),
                     "index_status": ctx_read.get("index_status"),
                     "files_read": int(ctx_read.get("files_read") or 0),
                     "index_misses": int(ctx_read.get("index_misses") or 0),
