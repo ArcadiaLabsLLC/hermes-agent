@@ -1,5 +1,7 @@
-"""``config_switch``: the one boolean reader behind the switches a distribution turns off, and
-``with_install_switches``: the seam that holds a bundled install's shipped switches on every read."""
+"""``with_install_switches``: the seam that holds a bundled install's shipped switches on every read.
+
+The plain switch reader, ``config_switch``, lives below every reader in ``agent_runtime.install_roots``;
+this module keeps the install-only scopes that need ``chat_tools``."""
 
 from __future__ import annotations
 
@@ -37,38 +39,17 @@ _overlays: dict[int, tuple[dict, dict]] = {}
 _OVERLAYS_MAX = 16
 
 
-def config_switch(*keys: str, default: bool = True) -> bool:
-    """A boolean feature switch at ``keys`` in the cached merged config (``load_config_readonly``).
-
-    The one reader behind the switches a distribution turns off (``mcp.client``,
-    ``mcp.stdio_servers``, ``terminal.external_backends``, ``gateway.platform_adapters``,
-    ``voice.mode_enabled``, ``sessions.git_probe``): absent, ``null`` or an unreadable config is
-    ``default`` (today's behaviour), a truthy word is on, anything else is off. Never raises.
-    On a bundled install an install-only key reads the shipped profile's value under any profile
-    (:func:`with_install_switches`, applied by ``load_config_readonly``)."""
-    from hermes_cli import config as _config
-    from utils import is_truthy_value
-
-    try:
-        value = _config.cfg_get(_config.load_config_readonly(), *keys, default=default)
-    except Exception:  # health: allow BLE001 -- a switch never raises; an unreadable config is the default
-        logger.debug("config_switch %s: config unreadable; using default=%s", ".".join(keys), default,
-                     exc_info=True)
-        return default
-    return is_truthy_value(value, default=default)
-
-
 def _installed_profile_config() -> Mapping[str, Any] | None:
     """The installed bundle profile's ``config`` block, or ``None`` on a developer install.
 
     A bundled install is a phone (CPython's mobile platforms run only the embedded phone profile) or a
     desktop whose build stamp says ``bundled`` (``agent_runtime.install_roots.installed_profile.install_is_bundled``)."""
     from agent_runtime.install_roots import installed_profile
-    from agent_runtime.chat_tools import bundled_toolsets
+    from agent_runtime.chat_tools import bundled_profile
 
     if not installed_profile.install_is_bundled():
         return None
-    return bundled_toolsets.bundled_profile().config
+    return bundled_profile().config
 
 
 def install_switches() -> tuple[tuple[tuple[str, ...], Any], ...]:

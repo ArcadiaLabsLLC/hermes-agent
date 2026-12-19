@@ -228,6 +228,7 @@ features:
           - agent_runtime/install_roots/run_provenance.py
           - agent_runtime/install_roots/execution_id.py
           - agent_runtime/install_roots/installed_profile.py
+          - agent_runtime/install_roots/distribution_switch.py
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py
@@ -1000,8 +1001,8 @@ features:
       - id: messaging.upstream_gateway
         name: Upstream's messaging gateway, fork side
         does: >-
-          What an external gateway's channel credential may reach and when, the /queue-status
-          command, which home a gateway booted under, and the hermes gateway command's fork half.
+          What an external gateway's channel credential may reach and when, which home a gateway
+          booted under, and the hermes gateway command's fork half.
         paths:
           - agent_runtime/messaging/upstream_gateway/
 

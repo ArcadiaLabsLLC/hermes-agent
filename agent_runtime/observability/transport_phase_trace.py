@@ -43,7 +43,7 @@ from agent_runtime.observability.conversation import TRANSPORT_CLIENT_BUILT_STEP
 from agent_runtime.observability.send_window_receipt import SendWindow
 from agent_runtime.observability.transport_dispatch_evidence import AttemptFact, note_attempt
 from agent_runtime.observability.stream_gap_receipt import begin_send_window, begin_stream_gap_receipt, observe_anthropic_stream_events
-from agent_runtime.vocabulary.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "policy"
 

@@ -11,7 +11,7 @@ Connects agents to model providers: sign-in, keys and credentials, usage, health
 - **models** (Model choice): Which model and reasoning effort a chat runs on, and the choices a client may offer.
 - **local** (Models on this device): Runs and admits local models (llama, embeddings, image tags) within this device's budget.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 384; good 74 / 13,119; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 384; good 74 / 13,113; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.default_model.get`: agent-chat.model, hermes-connection.per-call-reads
@@ -74,13 +74,13 @@ Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, phone, serve, speech.
-- Uses (links): upstream-doors (46), vocabulary (17), install-roots (14), install-and-update (11, up), store (11), agents (6), chat-turn (5), observability (2), devices (1).
+- Uses (links): upstream-doors (46), vocabulary (17), install-roots (15), store (11), install-and-update (10, up), agents (6), chat-turn (5), observability (2), devices (1).
 - Used by (links): chat-turn (35), serve (30), harness-cli (21), chats (19), agents (17), phone (6), speech (4), running-work (2).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-and-update** (L5, 11): `agent_runtime/providers/configuration.py` 33; `agent_runtime/providers/dependencies.py` 55, 56, 75, 85, 93, 166; `agent_runtime/providers/health.py` 7; `agent_runtime/providers/sdk_free/client.py` 222
+- to **install-and-update** (L5, 10): `agent_runtime/providers/configuration.py` 27; `agent_runtime/providers/dependencies.py` 55, 56, 75, 85, 93, 166; `agent_runtime/providers/health.py` 7
 
 ## Files
 
@@ -102,7 +102,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/providers/cache_policy.py` | models | 137 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/cache_routing.py` | connections | 229 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/challenge.py` | accounts | 88 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
-| `agent_runtime/providers/configuration.py` | accounts | 41 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
+| `agent_runtime/providers/configuration.py` | accounts | 35 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |
 | `agent_runtime/providers/connection_target.py` | connections | 240 | good | move whole | Rebuilt 2026-12-11: one typed ConnectionTarget (connection_target) feeds three one-job modules: the pre-connect, its keep-warm chain, and the idle keeper, whose table is weakly keyed by the actor object (never id(agent)) and reset through process_state. |  |  |
 | `agent_runtime/providers/credential_source.py` | accounts | 386 | good | move whole | Rebuilt 2026-12-11: credential_source is the provider-generic choice, bench, fence and block, reaching a provider's families through one table (_FAMILY_READERS); anthropic_source holds Anthropic's families, stored-source reads, unset ladder and the chosen-token resolver; the bound home's config is read through credentials.bound_provider_config. |  |  |
 | `agent_runtime/providers/credentials.py` | accounts | 101 | good | move whole | Used, no copy, no design fault found: the provider accounts, connections, model choice and local-model files each do one job behind typed or table-driven seams (model_admission and the local_llama binding hold machine- or store-root-wide state, not per-account state). |  |  |

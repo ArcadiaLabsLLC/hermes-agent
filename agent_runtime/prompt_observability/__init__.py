@@ -46,6 +46,7 @@ from .context_store import (
     load_latest_prompt_observability_contexts,
     load_persisted_context_row,
 )
+from .installed_skills import read_installed_skill, read_installed_skill_list
 from .locations import (
     prompt_observability_archive_dir,
     prompt_observability_catalogs_dir,
@@ -81,6 +82,8 @@ __all__ = [
     "prompt_observability_dir",
     "prompt_observability_for_instance",
     "prompt_observability_index_path",
+    "read_installed_skill",
+    "read_installed_skill_list",
     "read_prompt_revision",
     "skills_catalog_by_hash",
     "slim_chat_final_observability",

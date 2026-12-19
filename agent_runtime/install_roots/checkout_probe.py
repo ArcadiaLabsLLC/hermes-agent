@@ -64,10 +64,8 @@ def checkout_bound_enabled() -> bool:
     ITSELF or the repos it works in (git build stamp, repo dirty state)? A distribution that ships
     as a wheel (the bundled desktop profile) turns it off and is identified by its baked stamp.
     An unreadable config keeps today's behaviour (on); never raises."""
-    try:
-        from hermes_cli.fork_install import config_switch
-    except Exception:  # pragma: no cover - a stamp must never raise
-        return True
+    from .distribution_switch import config_switch
+
     return config_switch("updates", "checkout_bound")
 
 

@@ -396,13 +396,6 @@ def record_turn_outcome(**kwargs):
     finish_tool_call(kwargs.get("tool_call_id"), kwargs.get("status"))  # a Lens act call's receipt: ran | failed
 
 
-async def answer_queue_status(**kwargs):
-    """``pre_gateway_dispatch`` hook: answer ``/queue-status`` (``/qstatus``), busy path included."""
-    from agent_runtime.plugin_doors.harness import answer_queue_status as _answer
-
-    return await _answer(**kwargs)
-
-
 # Process-env defaults (kanban claim TTL, lazy installs) are NOT written here: plugin code
 # writes no process env, because discovery runs at unpredictable points in any process.
 # The serve and the conversation-worker composer apply
@@ -449,7 +442,6 @@ def register(ctx) -> None:
     ctx.register_hook("transform_tool_result", terminal_block_result)
     ctx.register_hook("transform_tool_result", terminal_timeout_result)
     ctx.register_hook("transform_tool_result", generated_tree_result)
-    ctx.register_hook("pre_gateway_dispatch", answer_queue_status)
     # Joins the built-in `skills` toolset by registry membership: a platform bundle reaches it through
     # `skills` (hermes_cli.tools_config._get_platform_tools maps a bundle onto its member toolsets), and
     # stays in the direct tool list through the never-defer set in agent_runtime/chat_tools/never_defer.py.

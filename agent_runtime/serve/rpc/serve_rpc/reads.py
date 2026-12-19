@@ -668,7 +668,7 @@ def _runtime_skills_installed_list(rid: Any, params: dict, context: RpcContext |
     """Every installed skill as a lean row, by name (install-wide, so unscoped)."""
 
     def read() -> dict:
-        from agent_runtime.prompt_observability.installed_skills import read_installed_skill_list
+        from agent_runtime.prompt_observability import read_installed_skill_list
 
         return {"skills": read_installed_skill_list()}
 
@@ -680,7 +680,7 @@ def _runtime_skills_installed_get(rid: Any, params: dict, context: RpcContext | 
     """One installed skill's detail: the catalog row an agent's ``available_skills`` carries for it."""
 
     def read(skill: str) -> dict | None:
-        from agent_runtime.prompt_observability.installed_skills import read_installed_skill
+        from agent_runtime.prompt_observability import read_installed_skill
 
         return read_installed_skill(skill)
 

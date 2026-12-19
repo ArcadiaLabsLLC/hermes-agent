@@ -113,6 +113,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bump_check_fn_epoch": "agent_runtime.chat_tools.registry_probe_accounting",
     "bump_tool_defs_counter": "agent_runtime.chat_tools.tool_defs_observability",
     "bundle_builds_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
+    "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "CallAuthorization": "agent_runtime.chat_tools.call_authorization",
     "caller_for_connection": "agent_runtime.chat_tools.call_authorization",
     "chat_container_scope": "agent_runtime.chat_tools.terminal_policy",

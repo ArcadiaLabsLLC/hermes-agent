@@ -13,7 +13,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Protocol
 
-from agent_runtime.vocabulary.process_state import register_process_state
+from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
 

@@ -19,8 +19,7 @@ Modules:
   plugin, and their ``parent``-aware command key.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
-- ``config_switches``: the distribution's config switches (``config_switch``) and the install-only
-  switches applied after the context-local projection on every read (``project_readonly_config``).
+- ``config_switches``: the install-only switches of a bundled install, applied after the context-local projection on every read (``project_readonly_config``).
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
   ``HERMES_HOME`` untouched (stdlib-only at import: ``hermes_constants`` reads it).
 - ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
@@ -81,7 +80,6 @@ _EXPORTS: dict[str, str] = {
     "child_python_argv": "child_interpreter",
     "cli_command_key": "plugins_declared_cli",
     "cmd_postinstall": "downstream_cli",
-    "config_switch": "config_switches",
     "declared_cli_command_argv": "main_plugin_cli",
     "declared_cli_manifest_fingerprint": "plugins_declared_cli_cache",
     "declared_command_parser": "main_declared_parser",
