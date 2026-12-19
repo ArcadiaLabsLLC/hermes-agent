@@ -161,6 +161,13 @@ groups:
     keeps: hermes_cli/home_layout.py (HomeLayout.for_profile)
     goes: []
     rec: Done (w1219aq-hmjobs) - install_roots/namespace_layout.py's Layout.home asks HomeLayout.for_profile for the path under the namespace root; the namespace rules (ids, base-root, budget, classify) stay the fork's.
+  - id: other-home-config-read
+    side: upstream
+    sort: twice
+    job: Read another profile home's effective config with its secrets expanded.
+    keeps: hermes_cli/config_store.py (ConfigStore.for_home(home).read(EFFECTIVE, on_error=RAISE))
+    goes: []
+    rec: Done (w1219aq-hmjobs) - providers/configuration.py's configuration_at is one ConfigStore read; the store binds the home with hydrate_secrets=False, so configuration_at hydrates the home's external secret sources (hydrate_profile_secret_sources) first. The ~42 calls on the old readers can follow later.
   - id: token-estimate
     side: eternia
     sort: twice

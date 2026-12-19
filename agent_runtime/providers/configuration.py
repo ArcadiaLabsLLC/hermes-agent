@@ -8,21 +8,15 @@ _CONNECTION_KEYS = ("providers", "custom_providers", "model_catalog")
 
 
 def configuration_at(home: Path) -> dict:
-    from agent.secret_scope import build_profile_secret_scope, reset_secret_scope, set_secret_scope
-    from hermes_cli.config_effective import load_user_config_effective
+    """*home*'s effective config, ``${VAR}`` expanded against *home*'s own secrets: upstream's
+    ``ConfigStore.for_home`` read, fail-closed. The store binds *home*'s scope without hydrating its
+    external secret sources (``hydrate_secrets=False``), so they are hydrated first: a provider key an
+    owner home takes from a source still expands here."""
+    from hermes_cli.config_store import ConfigLayer, ConfigStore, OnReadError
     from hermes_cli.env_loader import hydrate_profile_secret_sources
-    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-    home_token = set_hermes_home_override(home)
-    secret_token = None
-    try:
-        hydrate_profile_secret_sources(home)
-        secret_token = set_secret_scope(build_profile_secret_scope(home), profile_home=str(home))
-        return load_user_config_effective(home / "config.yaml", fail_closed=True)
-    finally:
-        if secret_token is not None:
-            reset_secret_scope(secret_token)
-        reset_hermes_home_override(home_token)
+    hydrate_profile_secret_sources(home)
+    return ConfigStore.for_home(home).read(ConfigLayer.EFFECTIVE, on_error=OnReadError.RAISE)
 
 
 def provider_configuration(profile: dict) -> dict:
