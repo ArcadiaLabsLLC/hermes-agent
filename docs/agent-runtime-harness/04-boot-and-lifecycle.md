@@ -29,7 +29,7 @@ so the gateway binds that profile's home, secrets and SessionDB. No `worker_entr
 The profile-scoped conversation owner the serve used to bind beside the discussion service
 (`ConversationService` and its binding) is retired with its turn path (owner 2026-11-21
 "yea retire the old path"); the serve binds only the discussion service
-(`boot_phases._bind_discussion_owner`), and neither the drain, the idle claim nor the `busy` frame
+(`boot_sockets._bind_discussion_owner`), and neither the drain, the idle claim nor the `busy` frame
 counts a conversation owner any more. The discussions feature keeps no code for saved profile-group
 rooms (no-legacy rule, 2026-12-10/12-12): such a room just stops working, and a discussion store
 older than run schema 4 refuses to open (`unsupported_run_schema`) rather than upgrade.
@@ -425,7 +425,7 @@ would be inherited by every subprocess a handler spawns, which is a different qu
 
 ## Stage 5 — the hygiene sweeps
 
-**Default scope** (`default_scope_ms`, `hermes_cli/harness_parts/serve/boot_phases.py` →
+**Default scope** (`default_scope_ms`, `hermes_cli/harness_parts/serve/boot_sweeps.py` →
 `agent_runtime/chat_turn/engine/default_scope.py::ensure_default_scope`). The Default realm and workspace
 (`realm_default` / `ws_default`) for the namespace being served. `harness init` runs once against
 the base root, so a namespace created later had none until this phase; it is idempotent and

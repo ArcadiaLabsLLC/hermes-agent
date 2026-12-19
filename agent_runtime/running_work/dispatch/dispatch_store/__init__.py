@@ -13,7 +13,7 @@ Entry points and the modules to open, at most three:
   chat send queue (``writes.queue_delivery``); ``begin_delivery_attempt`` …
   ``mark_delivered`` (the queue's dispatch lane, ``dispatch_delivery.drain``) →
   ``delivery`` → ``db``; ``rearm_delivery`` (the CLI repair verb) re-queues it.
-* ``restore_undelivered_dispatches`` (``serve/boot_phases``) → ``delivery`` →
+* ``restore_undelivered_dispatches`` (``serve/boot_sweeps``) → ``delivery`` →
   ``writes`` (the settle) → ``db``.
 * ``running_dispatches`` / ``settled_dispatches`` / ``remote_media_completions`` (``running_work``,
   ``media_handles``) → ``db``; ``dispatch_that_asked`` (``agent_chat_send``'s clarify check) → ``db``.

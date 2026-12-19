@@ -109,7 +109,7 @@ class EmbeddedShell:
         return baked_build_stamp().payload()
 
     def auth_block(self, store_root: Path) -> dict[str, Any]:
-        # The root token guards the call door (``boot_phases._open_call_door``): the phone's
+        # The root token guards the call door (``boot_sockets._open_call_door``): the phone's
         # Eternia proves it in the hello like a computer's does on its loopback lane.
         from agent_runtime.serve import ensure_token
 
