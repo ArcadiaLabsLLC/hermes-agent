@@ -14,6 +14,7 @@ from agent_runtime.providers import ACTIVE_MODEL_ROUTE, MODEL_ROUTE, read_model_
 from agent_runtime.chat_turn.engine.mission_chat_workdir_words import MISSION_CHAT_WORKDIR_UNRESOLVED, TURN_WORKDIR_KEY, WORKDIR_REASONS, WORKDIR_SOURCES
 from agent_runtime.chat_turn.engine.run_budget import ACCOUNTING_KEY as RUN_BUDGET_ACCOUNTING_KEY, safe_accounting_block as safe_run_budget_accounting
 from agent_runtime.vocabulary import (
+    HEX_DIGITS,
     number_or_bounded_text,
     safe_assignment_text,
     safe_assignment_token,
@@ -25,7 +26,6 @@ from agent_runtime.chat_turn.record.turn_usage import TURN_USAGE_KEY, safe_turn_
 __layer__ = "policy"
 
 __all__ = [
-    "HEX",
     "STEER_OF_FIELD",
     "TURN_PROFILE_TIMING_KEY",
     "TURN_RAN_BY_KEY",
@@ -76,7 +76,6 @@ _JOURNAL_TEXT_FIELDS = {
 #: segment (naming map ruling 9), so they ride here, beside it.
 TURN_RAN_BY_KEY = "ran_by"
 _RAN_BY_EDITIONS = frozenset({"developer", "bundled"})
-HEX = frozenset("0123456789abcdef")
 
 
 def safe_ran_by(value: Any) -> dict[str, Any] | None:
@@ -86,7 +85,7 @@ def safe_ran_by(value: Any) -> dict[str, Any] | None:
         return None
     edition = value.get("edition") if value.get("edition") in _RAN_BY_EDITIONS else None
     hexes = {key: text for key, cap in (("commit", 40), ("code_tree", 64))
-             if isinstance(text := value.get(key), str) and 0 < len(text) <= cap and set(text) <= HEX}
+             if isinstance(text := value.get(key), str) and 0 < len(text) <= cap and set(text) <= HEX_DIGITS}
     if edition is None and not hexes:
         return None
     return {"edition": edition, "commit": hexes.get("commit"), "code_tree": hexes.get("code_tree")}

@@ -176,21 +176,9 @@ def _scan(offset: int, wanted: Callable[[Event], bool], *, limit: int,
 
 
 def _whole_line_at(offset: int) -> tuple[int, int] | None:
-    """The logical span of the first non-blank line at or after ``offset``, or ``None`` when that
-    line has no terminating newline yet (a torn tail) or there is none."""
+    """The logical span of the first committed non-blank line at or after ``offset``, or ``None``
+    when there is none yet (only a torn tail, still being appended, or the end)."""
 
-    for slice_path, slice_start, seek_within in event_rotation.offset_reads(offset):
-        try:
-            handle = open(slice_path, "rb")
-        except FileNotFoundError:
-            continue
-        with handle:
-            handle.seek(seek_within)
-            for raw in handle:
-                if not raw.strip():
-                    continue
-                end = slice_start + handle.tell()
-                if not raw.endswith(b"\n"):
-                    return None
-                return end - len(raw), end
+    for end, raw in event_rotation.committed_lines(offset):
+        return end - len(raw), end
     return None

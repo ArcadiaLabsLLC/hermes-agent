@@ -49,14 +49,16 @@ def release_mcp_admission(
     # waiting for it here keeps its late bind from landing after this release.
     held = _ADMISSION_LOCK.acquire(timeout=max(0.0, float(lock_timeout_seconds)))
     if not held:
-        failures.append(_in_flight_denial(names))
+        failures.append(_in_flight_denial(
+            names, verb="released",
+            consequence="a late registration may bind its budget after the release."))
     try:
         # Only a scope that no longer stands is deregistered (session gone or
         # replaced, a tool lost); a valid one is kept with its slot cleared.
         removed = RESIDENT_SCOPES.release_slots(names, budget=budget)
     except Exception as exc:  # pragma: no cover - defensive
         logger.warning("MCP admission release failed: %s", exc, exc_info=True)
-        failures.append(_registry_fault_denial(", ".join(names), exc))
+        failures.append(_registry_fault_denial(", ".join(names), "scope could not be released", exc))
     finally:
         if held:
             _ADMISSION_LOCK.release()
@@ -83,13 +85,15 @@ def drop_resident_scopes(
     return teardown_mcp_admission(names, lock_timeout_seconds=lock_timeout_seconds)
 
 
-def _in_flight_denial(names: Sequence[str]) -> McpAdmissionDenial:
+def _in_flight_denial(names: Sequence[str], *, verb: str, consequence: str) -> McpAdmissionDenial:
+    """An admission still held the mutex when the scope was ``verb`` (released or torn down)."""
+
     return McpAdmissionDenial(
         server=", ".join(names),
         code=MCP_ADMISSION_TEARDOWN_FAILED,
         summary=(
-            "An MCP admission was still in flight when this run's scope was released; "
-            "a late registration may bind its budget after the release."
+            f"An MCP admission was still in flight when this run's scope was {verb}; "
+            f"{consequence}"
         ),
         fix_hint=(
             "Bounded by agent_runtime.mcp.admission.connect_timeout_seconds. The "
@@ -99,13 +103,15 @@ def _in_flight_denial(names: Sequence[str]) -> McpAdmissionDenial:
     )
 
 
-def _registry_fault_denial(server: str, exc: BaseException) -> McpAdmissionDenial:
+def _registry_fault_denial(server: str, what: str, exc: BaseException) -> McpAdmissionDenial:
+    """The registry refused ``server``'s release or teardown (``what`` could not happen)."""
+
     return McpAdmissionDenial(
         server=server,
         code=MCP_ADMISSION_TEARDOWN_FAILED,
         summary=(
-            f"'{server}' scope could not be released after the run "
-            f"({type(exc).__name__}), so its registry scope outlived it unchanged."
+            f"'{server}' {what} after the run "
+            f"({type(exc).__name__}), so its registry scope outlived it."
         ),
         fix_hint=(
             "Isolation falls back to the per-run toolset scope until the process "
@@ -155,22 +161,9 @@ def teardown_mcp_admission(
     # exactly the residue it exists to remove.
     held = _ADMISSION_LOCK.acquire(timeout=max(0.0, float(lock_timeout_seconds)))
     if not held:
-        failures.append(
-            McpAdmissionDenial(
-                server=", ".join(names),
-                code=MCP_ADMISSION_TEARDOWN_FAILED,
-                summary=(
-                    "An MCP admission was still in flight when this run's scope was torn "
-                    "down; the scope was removed anyway and a late registration may have "
-                    "re-added tools."
-                ),
-                fix_hint=(
-                    "Bounded by agent_runtime.mcp.admission.connect_timeout_seconds. The "
-                    "next run's toolset scope still refuses any MCP toolset it was not "
-                    "admitted, so this is residue, not exposure."
-                ),
-            )
-        )
+        failures.append(_in_flight_denial(
+            names, verb="torn down",
+            consequence="the scope was removed anyway and a late registration may have re-added tools."))
     try:
         RESIDENT_SCOPES.forget(names)
         removed = _deregister_toolset_scopes(names, failures)
@@ -210,18 +203,5 @@ def _deregister_toolset_scopes(
             removed.extend(deregister_server_tools(name, registry))
         except Exception as exc:
             logger.warning("MCP admission teardown failed for %r: %s", name, exc, exc_info=True)
-            failures.append(
-                McpAdmissionDenial(
-                    server=name,
-                    code=MCP_ADMISSION_TEARDOWN_FAILED,
-                    summary=(
-                        f"'{name}' tools could not be deregistered after the run "
-                        f"({type(exc).__name__}), so its registry scope outlived it."
-                    ),
-                    fix_hint=(
-                        "Isolation falls back to the per-run toolset scope until the process "
-                        "recycles. Check tools/registry.py deregister for this toolset."
-                    ),
-                )
-            )
+            failures.append(_registry_fault_denial(name, "tools could not be deregistered", exc))
     return removed

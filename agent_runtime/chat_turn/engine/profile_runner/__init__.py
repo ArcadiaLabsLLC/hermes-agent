@@ -65,7 +65,7 @@ from agent_runtime.chat_turn.engine.profile_runner.workdir import WORKDIR_LOCK, 
 from agent_runtime.chat_turn.engine.profile_runner.status import _binding_for_profile, _profile_status_callback
 from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
-from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _TODO_STATE_MAX_CONTENT, _TODO_STATE_MAX_ITEMS, _todo_items_from, _todo_state_payload, _tool_finished_payload, _tool_started_payload
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _todo_items_from, _todo_state_payload, _tool_finished_payload, _tool_started_payload
 from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _is_error_result
 from agent_runtime.chat_turn.engine.profile_runner.chat_compaction_receipt import _apply_chat_compaction_threshold
 from agent_runtime.chat_turn.engine.profile_runner.prompt_surface_accounting import _rendered_skills_prompt_chars
@@ -74,8 +74,6 @@ from agent_runtime.chat_turn.engine.profile_runner.system_prompt_sections import
 __layer__ = "lanes"
 
 __all__ = [
-    "_TODO_STATE_MAX_CONTENT",
-    "_TODO_STATE_MAX_ITEMS",
     "WORKDIR_LOCK",
     "AgentRunRequest",
     "AgentRunResult",

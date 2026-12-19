@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import (
     scrub_secret_values,
 )
 from agent_runtime.vocabulary import strict_int
-from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import TODO_STATUSES
+from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import todo_state_items
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_dispatch_fields, _agent_chat_target_label
 from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _attach_tool_io, _patch_paths_from_invocation, _safe_operator_command, safe_operator_output, _safe_operator_target, _safe_tool_result_detail
 
@@ -28,11 +28,7 @@ __all__ = [
     "TOOL_OUTCOME_STOPPED",
     "TOOL_OUTCOME_TIMED_OUT",
     "_PATCH_MODES",
-    "_TODO_STATE_MAX_CONTENT",
-    "_TODO_STATE_MAX_ID",
-    "_TODO_STATE_MAX_ITEMS",
     "_candidate_file_values",
-    "_collapse_todo_ws",
     "_dev_work_payload",
     "_duration_ms",
     "_patch_diff_fields",
@@ -45,7 +41,6 @@ __all__ = [
     "_terminal_timeout_seconds",
     "_todo_items_from",
     "todo_plan_progress",
-    "todo_state_items",
     "_todo_state_payload",
     "_tool_finished_payload",
     "_tool_started_payload",
@@ -370,34 +365,6 @@ def _safe_skill_identifier_from_value(value: Any) -> str | None:
     return None
 
 
-# Bounds for the todo checklist mirrored onto the trace/turn-store lane. The
-# store itself caps content at MAX_TODO_CONTENT_CHARS (4000) / MAX_TODO_ITEMS
-# (256); the operator-console projection is a COMPACT checklist, so the wire
-# copy is tighter — a checklist row is a short line, and the frame must stay
-# minimal (T7: smallest honest emit, no snapshot-frame growth beyond a bounded
-# payload).
-#
-# Over-cap content is marked with an ellipsis, never dropped silently.
-#
-# T9c: id/content are whitespace-collapsed to the SAME shape the persist
-# re-bound (`mission_chat_turns.safe_todo_state`, via `safe_assignment_text`)
-# produces — whitespace runs collapsed to single spaces. The persist lane
-# re-runs `safe_assignment_text` over THIS output, and that function is
-# idempotent on an already-collapsed string (including the over-cap
-# `…`-terminated form), so the live `tool.finished` frame and the reloaded
-# turn-store element carry byte-identical text. (Before T9c the producer only
-# `.strip()`ped, so multi-line/multi-space content diverged: the live lane kept
-# the internal whitespace the persist lane collapsed.)
-_TODO_STATE_MAX_ITEMS = 64
-
-
-_TODO_STATE_MAX_CONTENT = 240
-
-
-_TODO_STATE_MAX_ID = 120
-
-
-
 def _todo_state_payload(tool_name: str | None, result: Any, invocation: Any) -> list[dict[str, str]] | None:
     """Minimal structured todo-checklist state for the operator console (T7).
 
@@ -433,43 +400,6 @@ def _todo_state_payload(tool_name: str | None, result: Any, invocation: Any) -> 
     # T9d: return ``items`` directly (NOT ``items or None``) so a recovered but
     # empty list stays an explicit ``[]`` — the cleared-checklist signal. ``None``
     # is reserved for non-todo tools / unrecoverable payloads (handled above).
-    return items
-
-
-def todo_state_items(todos: list[Any]) -> list[dict[str, str]]:
-    """The bounded ``{id, content, status, parent?}`` checklist of a raw todo list.
-
-    RT-TODO-STATE-KEEPS-STEP-PARENT: ``parent`` (the todo tool's subtask link) is kept
-    when it names ANOTHER item inside the same capped list, and dropped otherwise — a
-    parent cut off by the item cap or naming nothing would nest a step under a row the
-    client never receives. The persist re-bound (``mission_chat_turns.safe_todo_state``)
-    applies the same rule, so live and saved stay byte-identical; a client that ignores
-    the key sees today's flat list."""
-
-    items: list[dict[str, str]] = []
-    parents: list[str] = []
-    for raw in todos[:_TODO_STATE_MAX_ITEMS]:
-        if not isinstance(raw, dict):
-            continue
-        # T9c: collapse whitespace to the persisted `safe_assignment_text` shape
-        # (id is a straight cap; content keeps the over-cap ellipsis, which the
-        # persist re-run preserves because it operates on this already-collapsed
-        # output). See the note on the bound constants above.
-        item_id = _collapse_todo_ws(raw.get("id"))[:_TODO_STATE_MAX_ID] or "?"
-        content = _collapse_todo_ws(raw.get("content"))
-        status = str(raw.get("status", "")).strip().lower()
-        if status not in TODO_STATUSES:
-            status = "pending"
-        if not content:
-            content = "(no description)"
-        elif len(content) > _TODO_STATE_MAX_CONTENT:
-            content = content[: _TODO_STATE_MAX_CONTENT - 1] + "…"
-        items.append({"id": item_id, "content": content, "status": status})
-        parents.append(_collapse_todo_ws(raw.get("parent"))[:_TODO_STATE_MAX_ID])
-    ids = {item["id"] for item in items}
-    for item, parent in zip(items, parents):
-        if parent and parent != item["id"] and parent in ids:
-            item["parent"] = parent
     return items
 
 
@@ -535,18 +465,6 @@ def todo_plan_progress(todos: Any) -> dict[str, Any] | None:
         "current": None if at is None else outline[at]["content"],
         "current_index": None if at is None else at + 1,
     }
-
-
-def _collapse_todo_ws(value: Any) -> str:
-    """Collapse whitespace runs to single spaces, mirroring the normalization in
-    ``persona_assignments.safe_assignment_text`` (minus its length cap).
-
-    The persist re-bound (``mission_chat_turns.safe_todo_state``) runs
-    ``safe_assignment_text`` over THIS output; that function is idempotent on an
-    already-collapsed string, so the live ``tool.finished`` frame and the
-    reloaded turn-store element carry byte-identical todo text (T9c)."""
-
-    return " ".join(str(value or "").replace("\x00", " ").split())
 
 
 def _todo_write_rejected(result: Any) -> bool:

@@ -10,7 +10,8 @@ otherwise; a client that ignores the key reads the same flat list as before.
 from __future__ import annotations
 
 from agent_runtime.chat_turn import safe_todo_state
-from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _TODO_STATE_MAX_ITEMS, _tool_finished_payload
+from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import _TODO_STATE_MAX_ITEMS
+from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
 from tools.todo_tool import TodoStore, todo_tool
 
 

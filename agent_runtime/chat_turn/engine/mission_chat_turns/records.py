@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any, Callable, Mapping
 
 from agent_runtime.vocabulary import (
+    HEX_DIGITS,
     non_negative_int,
     safe_assignment_text,
     safe_assignment_token,
@@ -19,7 +20,7 @@ from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcom
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
     TERMINAL_TURN_STATES, TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
 )
-from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import HEX, safe_journal_metadata
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
 from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import safe_exit_code, safe_file_label, safe_plan_progress, safe_todo_state
 from agent_runtime.vocabulary import (
     OPERATOR_COMMAND_MAX,
@@ -49,7 +50,7 @@ def operator_origin(installation, account, session_id, turn_id, request_id):
     """The stream token is lossy. Only the complete execution address identifies a send."""
     if (not all(isinstance(part, str) and part and part == part.strip()
                 for part in (installation, account, session_id, turn_id, request_id))
-            or len(account) != 64 or not set(account) <= HEX
+            or len(account) != 64 or not set(account) <= HEX_DIGITS
             or request_id != safe_assignment_text(request_id, limit=200)
             or turn_id != safe_assignment_token(request_id)):
         return None

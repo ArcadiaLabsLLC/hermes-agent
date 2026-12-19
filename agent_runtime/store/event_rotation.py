@@ -49,6 +49,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -259,6 +260,27 @@ def offset_reads(start: int) -> list[tuple[Path, int, int]]:
             seek = 0 if start <= sl.start_offset else (start - sl.start_offset)
             reads.append((sl.path, sl.start_offset, seek))
     return reads
+
+
+def committed_lines(start: int) -> Iterator[tuple[int, bytes]]:
+    """Each non-blank, newline-terminated line from logical ``start`` on, as ``(logical end, raw)``.
+
+    A line with no newline yet (an append in progress) ends its slice's read: it has no committed
+    boundary, so it is neither yielded nor stepped over within that slice.
+    """
+    for slice_path, slice_start, seek_within in offset_reads(start):
+        try:
+            handle = open(slice_path, "rb")
+        except FileNotFoundError:
+            continue
+        with handle:
+            handle.seek(seek_within)
+            for raw in handle:
+                if not raw.endswith(b"\n"):
+                    break
+                if not raw.strip():
+                    continue
+                yield slice_start + handle.tell(), raw
 
 
 def ordered_line_sources() -> list[Path]:
