@@ -9,24 +9,24 @@ Where each agent sits on the office floor and its surfaces, workspace levels and
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 17 / 4,020; not sorted yet 1 / 128.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.level.clear`: hermes-scenes.maps
-- `runtime.level.get`: hermes-scenes.maps
-- `runtime.level.set`: hermes-scenes.maps
-- `runtime.map.clear`: hermes-scenes.maps
-- `runtime.map.get`: hermes-scenes.maps
-- `runtime.map.list`: hermes-scenes.maps
-- `runtime.map.set`: hermes-scenes.maps
-- `runtime.office.get`: hermes-connection.rpc-clients, hermes-scenes
-- `runtime.office.remove`: hermes-connection.rpc-clients, hermes-scenes
-- `runtime.office.resolve_conflict`: hermes-connection.rpc-clients
-- `runtime.office.subscribe`: hermes-connection.rpc-clients, hermes-scenes
-- `runtime.office.surface.update`: hermes-connection.rpc-clients, hermes-scenes
-- `runtime.office.unsubscribe`: no Eternia caller
-- `runtime.office.upsert`: hermes-connection.rpc-clients, hermes-scenes
-- `runtime.prefab.clear`: hermes-scenes.maps
-- `runtime.prefab.get`: hermes-scenes.maps
-- `runtime.prefab.list`: hermes-scenes.maps
-- `runtime.prefab.set`: hermes-scenes.maps
+- `runtime.level.clear`: agent-map.level
+- `runtime.level.get`: agent-map.level
+- `runtime.level.set`: agent-map.level
+- `runtime.map.clear`: agent-map.level
+- `runtime.map.get`: agent-map.level
+- `runtime.map.list`: agent-map.level
+- `runtime.map.set`: agent-map.level
+- `runtime.office.get`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.office.remove`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.office.resolve_conflict`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.office.subscribe`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.office.surface.update`: agent-map.layout
+- `runtime.office.unsubscribe`: agent-map.layout
+- `runtime.office.upsert`: agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.prefab.clear`: agent-map.level
+- `runtime.prefab.get`: agent-map.level
+- `runtime.prefab.list`: agent-map.level
+- `runtime.prefab.set`: agent-map.level
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness level show`: no Eternia caller

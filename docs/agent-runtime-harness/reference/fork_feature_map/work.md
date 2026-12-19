@@ -15,43 +15,43 @@ Fixed homes (outside the home for good, read as home for the done state):
 - `tools/course_tool.py`: upstream discovery path
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.batch.approve`: hermes-connection.rpc-clients
-- `runtime.batch.land`: hermes-connection.rpc-clients
-- `runtime.batch.plan`: hermes-connection.rpc-clients, work-board
-- `runtime.batch.release`: no Eternia caller
-- `runtime.batch.start`: hermes-connection.rpc-clients, work-board
-- `runtime.batch.status`: hermes-connection.rpc-clients, work-board
-- `runtime.batch.stop`: hermes-connection.rpc-clients
+- `runtime.batch.approve`: hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.batch.land`: hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.batch.plan`: hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.batch.release`: hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.batch.start`: hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.batch.status`: hermes-connection.rpc-clients, hermes-connection.work, work-board.batches
+- `runtime.batch.stop`: hermes-connection.rpc-clients, hermes-connection.work
 - `runtime.course.checkout`: no Eternia caller
 - `runtime.course.commit`: no Eternia caller
 - `runtime.course.pull_request`: no Eternia caller
-- `runtime.operator.conversation.targets`: hermes-connection.operator-conversation
-- `runtime.schedule.arm`: hermes-connection.rpc-clients, hermes-connection.work, parked/lib/app
-- `runtime.schedule.disarm`: hermes-connection.rpc-clients, hermes-connection.work, parked/lib/app
-- `runtime.schedule.list`: agent-schedules, agent-schedules.calendar, hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.schedule.pause`: hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.schedule.resume`: hermes-connection.rpc-clients, hermes-connection.work
-- `runtime.work.answer`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.assign`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.board_links`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.capabilities`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.claim`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.close`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.context`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.copy_spec`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.create_brain`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues, workspace-slots.declare
-- `runtime.work.done`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.edit`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.inspect`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.lend_skills`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.link_board`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.list`: agent-context, hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.move`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.pull`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.release`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.set_status`: hermes-connection, hermes-connection.work, qa-tools, work-board.queues
-- `runtime.work.start`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.unlink_board`: hermes-connection, hermes-connection.work, qa-tools
+- `runtime.operator.conversation.targets`: hermes-connection.operator-conversation, hermes-connection.work
+- `runtime.schedule.arm`: hermes-connection.feeds, hermes-connection.rpc-clients, hermes-connection.work, parked/lib/app
+- `runtime.schedule.disarm`: hermes-connection.feeds, hermes-connection.rpc-clients, hermes-connection.work, parked/lib/app
+- `runtime.schedule.list`: hermes-connection.feeds, hermes-connection.rpc-clients, hermes-connection.work, work-board.schedules-calendar
+- `runtime.schedule.pause`: hermes-connection.feeds, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.schedule.resume`: hermes-connection.feeds, hermes-connection.rpc-clients, hermes-connection.work
+- `runtime.work.answer`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.assign`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.board_links`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks, workspaces.sharing
+- `runtime.work.capabilities`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.claim`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.close`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.context`: boot.qa-tools, hermes-connection.work, work-board.tasks
+- `runtime.work.copy_spec`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.create_brain`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks, workspaces.slots
+- `runtime.work.done`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.edit`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.inspect`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.lend_skills`: boot.qa-tools, hermes-connection.work, work-board.tasks
+- `runtime.work.link_board`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.list`: boot.qa-tools, hermes-connection, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.move`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.pull`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.release`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.set_status`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.start`: boot.qa-tools, hermes-connection, hermes-connection.feeds, hermes-connection.work, work-board.tasks
+- `runtime.work.unlink_board`: boot.qa-tools, hermes-connection.feeds, hermes-connection.work, work-board.tasks
 
 ## Dependencies
 

@@ -12,15 +12,15 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 - `hermes harness`: no Eternia caller
 - `hermes harness config show`: no Eternia caller
 - `hermes harness contracts dump`: no Eternia caller
-- `hermes harness execution-identity`: no Eternia caller
-- `hermes harness health`: no Eternia caller
-- `hermes harness init`: no Eternia caller
-- `hermes harness install-harness-skills`: no Eternia caller
+- `hermes harness execution-identity`: hermes-connection.installation
+- `hermes harness health`: hermes-connection.installation
+- `hermes harness init`: hermes-connection.runtime-setup
+- `hermes harness install-harness-skills`: hermes-connection.runtime-setup
 - `hermes harness migrate`: no Eternia caller
 - `hermes harness query`: no Eternia caller
-- `hermes harness status`: no Eternia caller
-- `hermes harness update apply`: no Eternia caller
-- `hermes harness update check`: no Eternia caller
+- `hermes harness status`: hermes-connection.runtime-setup
+- `hermes harness update apply`: hermes-connection.code-updates
+- `hermes harness update check`: hermes-connection.code-updates
 - `hermes harness verify`: no Eternia caller
 
 ## Dependencies

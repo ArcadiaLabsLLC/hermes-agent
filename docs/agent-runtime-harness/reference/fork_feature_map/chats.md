@@ -16,44 +16,44 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 125 /
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
-- `runtime.home.next_chat.ensure`: hermes-connection
-- `runtime.home.next_chat.get`: hermes-connection
+- `runtime.home.next_chat.ensure`: hermes-connection.conversations
+- `runtime.home.next_chat.get`: hermes-connection.conversations
 - `runtime.mission.list`: no Eternia caller
-- `runtime.operator.channel.deliveries.subscribe`: hermes-connection
+- `runtime.operator.channel.deliveries.subscribe`: hermes-connection, hermes-connection.per-call-reads
 - `runtime.operator.channel.get`: hermes-connection
 - `runtime.operator.channel.list`: hermes-connection
 - `runtime.operator.conversation.approval.respond`: hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.approvals`: agent-tool-access, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.approvals.subscribe`: agent-tool-access, agent-tool-access.service, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.checkpoint.preview`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.checkpoint.recover`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.checkpoint.restore`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.checkpoint.status`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.checkpoints`: agent-chat.session, hermes-connection.operator-conversation
+- `runtime.operator.conversation.approvals`: agent-chat.tool-access, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.approvals.subscribe`: agent-chat.tool-access, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.checkpoint.preview`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.checkpoint.recover`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.checkpoint.restore`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.checkpoint.status`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.checkpoints`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.control.set`: hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.controls`: hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.history.apply`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.history.cancel_unapplied`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.history.origin`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.history.pending`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.history.preview`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.history.status`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.list`: hermes-connection.agents, hermes-connection.conversations, hermes-connection.operator-conversation, parked/lib/app
+- `runtime.operator.conversation.controls`: hermes-connection.chat-sending, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.history.apply`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.history.cancel_unapplied`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.history.origin`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.history.pending`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.history.preview`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.history.status`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.list`: hermes-connection.agents, hermes-connection.operator-conversation, parked/lib/app
 - `runtime.operator.conversation.memory`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.message`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.model.facts`: hermes-connection.operator-conversation
-- `runtime.operator.conversation.model.select`: agent-model.doors, agent-model.service, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.models`: agent-model.doors, hermes-connection.operator-conversation, hermes-connection.per-call-reads, parked/lib/app
+- `runtime.operator.conversation.model.select`: agent-chat.model, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.models`: agent-chat.model, hermes-connection.operator-conversation, hermes-connection.per-call-reads, parked/lib/app
 - `runtime.operator.conversation.permissions`: hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.read`: agent-chat, hermes-connection.operator-conversation, parked/lib/app
+- `runtime.operator.conversation.read`: agent-chat.chat, hermes-connection.operator-conversation, parked/lib/app
 - `runtime.operator.conversation.redo.apply`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.redo.available`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.redo.preview`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.settings`: hermes-connection.operator-conversation
-- `runtime.operator.conversation.skills`: agent-context, agent-context.service, agent-skills, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.status`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.stop`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.subagents.capabilities`: agent-skills, hermes-connection.operator-conversation
+- `runtime.operator.conversation.skills`: agent-chat.context, agent-chat.skills, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.status`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.stop`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.subagents.capabilities`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.operator.conversation.subagents.history`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.subagents.list`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.subagents.receipt`: hermes-connection.operator-conversation
@@ -66,31 +66,31 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.operator.conversation.subagents.stop`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.subagents.tail`: hermes-connection.operator-conversation
 - `runtime.operator.conversation.subagents.tree`: hermes-connection.operator-conversation
-- `runtime.operator.conversation.suggestions.dismiss`: agent-suggestions.service, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.suggestions.read`: agent-suggestions.service, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.suggestions.request`: agent-suggestions.service, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.suggestions.subscribe`: agent-suggestions.service, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.suggestions.unsubscribe`: agent-suggestions.service, hermes-connection.operator-conversation, hermes-connection.per-call-reads
-- `runtime.operator.conversation.turn.changes`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.undo.apply`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.undo.preview`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.undo.recover`: agent-chat.session, hermes-connection.operator-conversation
-- `runtime.operator.conversation.undo.status`: agent-chat.session, hermes-connection.operator-conversation
+- `runtime.operator.conversation.suggestions.dismiss`: agent-chat.suggestions, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.suggestions.read`: agent-chat.suggestions, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.suggestions.request`: agent-chat.suggestions, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.suggestions.subscribe`: agent-chat.suggestions, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.suggestions.unsubscribe`: agent-chat.suggestions, hermes-connection.operator-conversation, hermes-connection.per-call-reads
+- `runtime.operator.conversation.turn.changes`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.undo.apply`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.undo.preview`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.undo.recover`: agent-chat.chat, hermes-connection.operator-conversation
+- `runtime.operator.conversation.undo.status`: agent-chat.chat, hermes-connection.operator-conversation
 - `runtime.persona.chat.archive`: hermes-connection.operator-conversation
-- `runtime.persona.chat.content`: agent-chat.older-messages
-- `runtime.persona.chat.delete`: hermes-connection.action-relay, hermes-connection.agent-doors
-- `runtime.persona.chat.get`: no Eternia caller
-- `runtime.persona.chat.history`: agent-chat.older-messages
-- `runtime.persona.chat.history.search`: agent-chat.older-messages
+- `runtime.persona.chat.content`: agent-chat.chat
+- `runtime.persona.chat.delete`: hermes-connection.operator-conversation
+- `runtime.persona.chat.get`: hermes-connection.agents
+- `runtime.persona.chat.history`: agent-chat.chat
+- `runtime.persona.chat.history.search`: agent-chat.chat
 - `runtime.persona.chat.list`: no Eternia caller
-- `runtime.persona.chat.queue`: no Eternia caller
+- `runtime.persona.chat.queue`: agent-chat.chat
 - `runtime.persona.chat.rename`: hermes-connection.operator-conversation
-- `runtime.persona.chat.rule.set`: no Eternia caller
+- `runtime.persona.chat.rule.set`: hermes-connection.chat-sending
 - `runtime.persona.chat.trace`: hermes-connection
 - `runtime.persona.chat.unarchive`: hermes-connection.operator-conversation
-- `runtime.persona.instance.open_chat`: hermes-connection.agent-doors, hermes-connection.chat-sending, hermes-connection.operator-conversation, hermes-connection.serve-session
+- `runtime.persona.instance.open_chat`: hermes-connection.operator-conversation, hermes-connection.serve-session
 - `runtime.workspace.chat.fold`: no Eternia caller
-- `runtime.workspace.chat.share`: hermes-connection.projects, workspace-sharing
+- `runtime.workspace.chat.share`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
 - `runtime.workspace.conversations`: hermes-connection.agents
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):

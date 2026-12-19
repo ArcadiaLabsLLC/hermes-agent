@@ -16,33 +16,33 @@ Fixed homes (outside the home for good, read as home for the done state):
 - `crates/project_files_match/`: native crate
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.persona.instance.slots.set`: workspace-slots
-- `runtime.persona.instance.slots.show`: workspace-slots
-- `runtime.workspace.archive`: workspaces.add
-- `runtime.workspace.artifacts.list`: hermes-connection.projects, workspace-sharing
+- `runtime.persona.instance.slots.set`: hermes-connection.rpc-clients, workspaces.slots
+- `runtime.persona.instance.slots.show`: hermes-connection.rpc-clients, workspaces.slots
+- `runtime.workspace.archive`: workspaces.edits
+- `runtime.workspace.artifacts.list`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
 - `runtime.workspace.assign_realm`: no Eternia caller
-- `runtime.workspace.category.set`: hermes-connection.projects, workspace-sharing
-- `runtime.workspace.create`: hermes-connection.agents, workspaces.add
-- `runtime.workspace.delete`: workspaces.add
+- `runtime.workspace.category.set`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.sharing
+- `runtime.workspace.create`: workspaces.edits
+- `runtime.workspace.delete`: workspaces.edits
 - `runtime.workspace.get`: hermes-connection.per-call-reads
 - `runtime.workspace.guidance.set`: no Eternia caller
-- `runtime.workspace.list`: hermes-connection.per-call-reads, workspace-slots
-- `runtime.workspace.move_realm`: workspaces.add
-- `runtime.workspace.recipe.run_step`: workspace-slots
-- `runtime.workspace.recipe.script`: workspace-slots
+- `runtime.workspace.list`: hermes-connection.per-call-reads, workspaces.slots
+- `runtime.workspace.move_realm`: workspaces.edits
+- `runtime.workspace.recipe.run_step`: hermes-connection.rpc-clients
+- `runtime.workspace.recipe.script`: hermes-connection.rpc-clients
 - `runtime.workspace.recipe.set`: no Eternia caller
-- `runtime.workspace.recipe.show`: workspace-slots
-- `runtime.workspace.rename`: workspaces.add
-- `runtime.workspace.slot.bind`: workspace-slots
-- `runtime.workspace.slot.clone`: workspace-slots
-- `runtime.workspace.slot.create`: workspace-slots
-- `runtime.workspace.slot.env.set`: workspace-slots
-- `runtime.workspace.slot.unbind`: workspace-slots
-- `runtime.workspace.slots.declare`: workspace-slots
-- `runtime.workspace.slots.report`: workspace-slots
-- `runtime.workspace.slots.show`: workspace-slots
-- `runtime.workspace.unarchive`: workspaces.add
-- `runtime.workspace.use`: workspaces.add
+- `runtime.workspace.recipe.show`: hermes-connection.rpc-clients
+- `runtime.workspace.rename`: workspaces.edits
+- `runtime.workspace.slot.bind`: hermes-connection.rpc-clients
+- `runtime.workspace.slot.clone`: hermes-connection.rpc-clients
+- `runtime.workspace.slot.create`: hermes-connection.rpc-clients
+- `runtime.workspace.slot.env.set`: hermes-connection.rpc-clients
+- `runtime.workspace.slot.unbind`: hermes-connection.rpc-clients, workspaces.slots
+- `runtime.workspace.slots.declare`: hermes-connection.rpc-clients
+- `runtime.workspace.slots.report`: hermes-connection.rpc-clients
+- `runtime.workspace.slots.show`: hermes-connection.rpc-clients, workspaces.sharing, workspaces.slots
+- `runtime.workspace.unarchive`: workspaces.edits
+- `runtime.workspace.use`: workspaces.edits
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness persona slots set`: no Eternia caller

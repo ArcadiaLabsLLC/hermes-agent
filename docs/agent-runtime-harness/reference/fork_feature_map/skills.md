@@ -9,21 +9,21 @@ Finds, installs, searches and keeps skills fresh for every agent, resolves each 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 28 / 5,120; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.chat.queue_skill`: hermes-connection.action-relay, hermes-connection.agent-doors
-- `runtime.harness.skills.sync`: hermes-connection.agent-doors
-- `runtime.persona.set_skills`: hermes-connection.action-relay, hermes-connection.agent-doors
-- `runtime.realm.skills.list`: no Eternia caller
-- `runtime.realm.skills.share`: no Eternia caller
-- `runtime.skills.catalog`: agent-skills, hermes-connection, hermes-connection.action-relay, hermes-connection.per-call-reads
-- `runtime.skills.changes.list`: agent-skills, agent-skills.service, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.chat.queue_skill`: no Eternia caller
+- `runtime.harness.skills.sync`: hermes-connection.agents
+- `runtime.persona.set_skills`: hermes-connection.per-call-reads
+- `runtime.realm.skills.list`: realms.sync
+- `runtime.realm.skills.share`: realms.sync
+- `runtime.skills.catalog`: agent-chat.skills, hermes-connection.per-call-reads
+- `runtime.skills.changes.list`: agent-chat.skills, hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.skills.installed.get`: no Eternia caller
-- `runtime.skills.installed.list`: agent-skills, hermes-connection.per-call-reads
-- `runtime.skills.pending.approve`: agent-skills, agent-skills.service, hermes-connection.rpc-clients
-- `runtime.skills.pending.list`: agent-skills, agent-skills.service, hermes-connection.per-call-reads, hermes-connection.rpc-clients
-- `runtime.skills.pending.reject`: agent-skills, agent-skills.service, hermes-connection.rpc-clients
-- `runtime.workspace.skills.add`: no Eternia caller
-- `runtime.workspace.skills.list`: no Eternia caller
-- `runtime.workspace.skills.remove`: no Eternia caller
+- `runtime.skills.installed.list`: agent-chat.skills, hermes-connection.per-call-reads
+- `runtime.skills.pending.approve`: agent-chat.skills, hermes-connection.rpc-clients
+- `runtime.skills.pending.list`: agent-chat.skills, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.skills.pending.reject`: agent-chat.skills, hermes-connection.rpc-clients
+- `runtime.workspace.skills.add`: agent-chat.skills
+- `runtime.workspace.skills.list`: agent-chat.skills
+- `runtime.workspace.skills.remove`: agent-chat.skills
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness mission-chat queue-skill`: no Eternia caller

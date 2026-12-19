@@ -13,19 +13,19 @@ Knows where this Hermes install keeps its files on this machine: the runtime roo
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 163; good 48 / 8,494; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.build.status`: no Eternia caller
-- `runtime.profile.identity.get`: agent-model.default-model, agent-model.doors, hermes-connection.per-call-reads
+- `runtime.build.status`: hermes-connection.serve-session, hermes-connection.serve-status
+- `runtime.profile.identity.get`: agent-chat.model, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness roots list`: no Eternia caller
 - `hermes harness roots set`: no Eternia caller
 - `hermes harness roots unset`: no Eternia caller
-- `hermes namespace delete`: no Eternia caller
+- `hermes namespace delete`: hermes-connection.account-folders
 - `hermes namespace list`: no Eternia caller
 - `hermes namespace move`: no Eternia caller
-- `hermes namespace probe`: no Eternia caller
+- `hermes namespace probe`: hermes-connection.serve-session
 - `hermes namespace reset`: no Eternia caller
-- `hermes namespace seed`: no Eternia caller
+- `hermes namespace seed`: hermes-connection.installation
 
 ## Dependencies
 

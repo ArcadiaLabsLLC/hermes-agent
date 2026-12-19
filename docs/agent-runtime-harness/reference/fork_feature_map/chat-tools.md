@@ -14,10 +14,10 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 860; good 56 / 11,973; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
-- `runtime.persona.permission.set`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
-- `runtime.persona.toolset.approve`: agent-tool-access, hermes-connection.rpc-clients
-- `runtime.persona.toolset.list`: agent-tool-access, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.persona.permission.preview`: hermes-connection.per-call-reads
+- `runtime.persona.permission.set`: hermes-connection.per-call-reads
+- `runtime.persona.toolset.approve`: agent-chat.tool-access, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.persona.toolset.list`: agent-chat.tool-access, hermes-connection.per-call-reads, hermes-connection.rpc-clients
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness persona permission set`: no Eternia caller

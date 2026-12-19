@@ -601,27 +601,27 @@ Jobs the fork does twice (fork), does again beside upstream (upstream) or that H
 
 ## Eternia's calls
 
-From [`eternia-callers.json`](eternia-callers.json), the copy of Eternia's calls export (Eternia's capability map, `EterniaLauncher/docs/architecture/capability_map/hermes_calls.json`): Eternia makes 332 calls by name and 7 built at run time from a head (`x.*`); 413 of the 473 served calls are made by Eternia. Each feature's table lists its calls with the Eternia entries that make them. RPC methods are the wiring ([runbook](fork-extraction-runbook.md#what-differs-in-hermes)).
+From [`eternia-callers.json`](eternia-callers.json), the copy of Eternia's calls export (Eternia's capability map, `EterniaLauncher/docs/architecture/capability_map/hermes_calls.json`): Eternia makes 350 calls by name and 10 built at run time from a head (`x.*`); 431 of the 473 served calls are made by Eternia. Each feature's table lists its calls with the Eternia entries that make them. RPC methods are the wiring ([runbook](fork-extraction-runbook.md#what-differs-in-hermes)).
 
 ## Calls Eternia uses that no feature serves
 
 Made by Eternia (or listened for), registered as no serve-RPC method. *Named in Hermes* means the name is in Hermes's Python, most often an event Hermes pushes; *named nowhere* is a retired call, an upstream one or a typo. Each with the Eternia entries that make it.
 
-- `runtime.agent.idle_instances` (named nowhere): hermes-connection
+- `runtime.agent.idle_instances` (named nowhere): hermes-connection.agents
 - `runtime.discussion.changed` (named in Hermes): hermes-connection.discussions
-- `runtime.gateway.peers.changed` (named in Hermes): device-pairing.pairing
+- `runtime.gateway.listen.changed` (named in Hermes): device-pairing.allow-access
+- `runtime.gateway.peers.changed` (named in Hermes): hermes-connection.feeds
 - `runtime.lens.changed` (named in Hermes): hermes-connection
+- `runtime.lists.changed` (named in Hermes): hermes-connection.per-call-reads
 - `runtime.messaging.lane.changed` (named in Hermes): hermes-connection
-- `runtime.office.patch` (named in Hermes): hermes-connection.rpc-clients, hermes-scenes
-- `runtime.office.resync` (named nowhere): hermes-connection.rpc-clients, hermes-scenes
-- `runtime.operator.channel.deliveries.changed` (named in Hermes): hermes-connection
+- `runtime.office.patch` (named in Hermes): agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.office.resync` (named nowhere): agent-map.layout, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.operator.channel.deliveries.changed` (named in Hermes): hermes-connection, hermes-connection.per-call-reads
 - `runtime.operator.conversation.approvals.changed` (named in Hermes): hermes-connection.per-call-reads
 - `runtime.persona.instance.changed` (named in Hermes): hermes-connection.per-call-reads
-- `runtime.realm.skills.set` (named nowhere): realms
-- `runtime.realm.skills.show` (named nowhere): realms
-- `runtime.speech.recognize.final` (named in Hermes): speech.client
-- `runtime.speech.recognize.partial` (named in Hermes): speech.client
-- `runtime.speech.synthesize.chunk` (named in Hermes): speech.client
+- `runtime.speech.recognize.final` (named in Hermes): agent-chat.speech-client
+- `runtime.speech.recognize.partial` (named in Hermes): agent-chat.speech-client
+- `runtime.speech.synthesize.chunk` (named in Hermes): agent-chat.speech-client
 
 ## Commands Eternia runs that the fork does not have
 
@@ -635,10 +635,8 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 
 - `runtime.admission.release` (agents.identity)
 - `runtime.admission.reserve` (agents.identity)
-- `runtime.agent.edit.preview` (agents.create)
 - `runtime.agent.files.virtual` (agents.create)
 - `runtime.agent.files.virtual.write` (agents.create)
-- `runtime.batch.release` (work.boards)
 - `runtime.board.card.add` (board.cards)
 - `runtime.board.card.archive` (board.cards)
 - `runtime.board.card.edit` (board.cards)
@@ -647,45 +645,29 @@ Registered here, made by no Eternia entry, by name or by a head. Not dead by tha
 - `runtime.board.get` (board.cards)
 - `runtime.board.list` (board.cards)
 - `runtime.board.resolve_conflict` (board.cards)
-- `runtime.build.status` (install-roots.edition)
 - `runtime.channel.message` (chats.console)
+- `runtime.character.assignment.get` (agents.characters)
+- `runtime.chat.queue_skill` (skills)
 - `runtime.course.checkout` (work.course)
 - `runtime.course.commit` (work.course)
 - `runtime.course.pull_request` (work.course)
 - `runtime.gateway.listen.get` (serve.lifecycle)
-- `runtime.gateway.listen.subscribe` (serve.lifecycle)
 - `runtime.gateway.peers.revoke` (devices.peers)
 - `runtime.gateway.reverse.dial` (peer-calls)
 - `runtime.gateway.reverse.hangup` (peer-calls)
 - `runtime.gateway.reverse.held` (peer-calls)
 - `runtime.gateway.reverse.offer` (peer-calls)
 - `runtime.gateway.reverse.withdraw` (peer-calls)
-- `runtime.lens.episodes` (lens)
-- `runtime.lists.subscribe` (serve)
 - `runtime.mission.list` (chats.sessions)
-- `runtime.office.unsubscribe` (office)
-- `runtime.persona.chat.get` (chats.sessions)
 - `runtime.persona.chat.list` (chats.sessions)
-- `runtime.persona.chat.queue` (chats.sessions)
-- `runtime.persona.chat.rule.set` (chats.sessions)
 - `runtime.persona.instance.create` (agents.create)
-- `runtime.persona.update_profile` (agents.identity)
 - `runtime.prompt_observability.revision` (prompt-observability)
-- `runtime.provider.credential.remove` (providers.accounts)
-- `runtime.provider.reset` (providers.accounts)
-- `runtime.realm.agent_rekeys.resolve` (realms.rekey)
-- `runtime.realm.skills.list` (skills)
-- `runtime.realm.skills.share` (skills)
 - `runtime.skills.installed.get` (skills)
-- `runtime.speech.unload` (speech)
 - `runtime.vision.tag` (providers.local)
 - `runtime.workspace.assign_realm` (workspaces.manage)
 - `runtime.workspace.chat.fold` (chats.workspace-shared)
 - `runtime.workspace.guidance.set` (workspaces.manage)
 - `runtime.workspace.recipe.set` (workspaces.slots)
-- `runtime.workspace.skills.add` (skills)
-- `runtime.workspace.skills.list` (skills)
-- `runtime.workspace.skills.remove` (skills)
 
 ## Calls no feature claims
 

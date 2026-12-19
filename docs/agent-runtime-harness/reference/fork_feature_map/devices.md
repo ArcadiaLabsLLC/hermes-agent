@@ -19,14 +19,14 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `peer.roster.list`: no Eternia caller
 - `peer.thread.read`: no Eternia caller
 - `runtime.gateway.access.set`: device-pairing.allow-access
-- `runtime.gateway.devices.list`: device-pairing.allow-access, device-pairing.channel-gateways, device-pairing.pairing
-- `runtime.gateway.id`: device-pairing.allow-access, device-pairing.pairing
-- `runtime.gateway.introduce`: device-pairing.allow-access, device-pairing.pairing
-- `runtime.gateway.peers.join`: device-pairing.allow-access, device-pairing.pairing
-- `runtime.gateway.peers.list`: device-pairing.pairing
+- `runtime.gateway.devices.list`: device-pairing.devices-list
+- `runtime.gateway.id`: device-pairing.allow-access
+- `runtime.gateway.introduce`: device-pairing.pairing
+- `runtime.gateway.peers.join`: device-pairing.pairing
+- `runtime.gateway.peers.list`: hermes-connection.feeds
 - `runtime.gateway.peers.revoke`: no Eternia caller
-- `runtime.gateway.peers.roster`: device-pairing.pairing
-- `runtime.gateway.peers.subscribe`: device-pairing.pairing
+- `runtime.gateway.peers.roster`: hermes-connection.feeds
+- `runtime.gateway.peers.subscribe`: hermes-connection.feeds
 - `runtime.media.context_file.write`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.media.get`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
 - `runtime.media.index`: hermes-connection.per-call-reads, hermes-connection.rpc-clients
@@ -36,7 +36,7 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 - `hermes harness gateway devices revoke`: no Eternia caller
 - `hermes harness gateway id`: no Eternia caller
 - `hermes harness gateway introduce`: no Eternia caller
-- `hermes harness gateway pair`: no Eternia caller
+- `hermes harness gateway pair`: parked/lib/app
 - `hermes harness gateway peers join`: no Eternia caller
 - `hermes harness gateway peers list`: no Eternia caller
 - `hermes harness gateway peers pair`: no Eternia caller

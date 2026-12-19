@@ -9,7 +9,7 @@ The fork's additions to how Hermes installs, boots, updates and restarts itself:
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 675; good 41 / 4,920; not sorted yet 0 / 0.
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
-- `hermes postinstall`: no Eternia caller
+- `hermes postinstall`: hermes-connection.runtime-setup
 
 ## Dependencies
 

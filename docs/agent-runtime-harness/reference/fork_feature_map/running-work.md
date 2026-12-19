@@ -17,13 +17,13 @@ Fixed homes (outside the home for good, read as home for the done state):
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.agent_chat.cancel`: no Eternia caller
 - `peer.agent_chat.execute`: no Eternia caller
-- `runtime.work.background.promote`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
-- `runtime.work.cancel`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
-- `runtime.work.dispatches.settled`: hermes-connection, hermes-connection.work, qa-tools
-- `runtime.work.restart`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
-- `runtime.work.running.list`: hermes-connection, hermes-connection.per-call-reads, hermes-connection.work, qa-tools
-- `runtime.work.running.peek`: hermes-connection, hermes-connection.work, qa-tools, running-work, running-work.service, running-work.test-stand-ins
-- `runtime.work.running.scoped`: hermes-connection, hermes-connection.per-call-reads, hermes-connection.work, qa-tools, running-work, running-work.test-stand-ins
+- `runtime.work.background.promote`: boot.qa-tools, hermes-connection.route, hermes-connection.work, running-work.stop-restart, work-board.tasks
+- `runtime.work.cancel`: boot.qa-tools, hermes-connection.feeds, hermes-connection.route, hermes-connection.work, running-work.stop-restart, work-board.tasks
+- `runtime.work.dispatches.settled`: boot.qa-tools, hermes-connection, hermes-connection.per-call-reads, hermes-connection.work, work-board.tasks
+- `runtime.work.restart`: boot.qa-tools, hermes-connection.feeds, hermes-connection.route, hermes-connection.work, running-work.stop-restart, work-board.tasks
+- `runtime.work.running.list`: boot.qa-tools, hermes-connection.per-call-reads, hermes-connection.work, work-board.tasks
+- `runtime.work.running.peek`: boot.qa-tools, hermes-connection.route, hermes-connection.work, running-work.service, work-board.tasks
+- `runtime.work.running.scoped`: boot.qa-tools, hermes-connection, hermes-connection.per-call-reads, hermes-connection.route, hermes-connection.work, work-board.tasks
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness builds registry-path`: no Eternia caller

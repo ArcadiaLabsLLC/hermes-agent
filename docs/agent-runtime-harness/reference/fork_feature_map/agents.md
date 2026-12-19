@@ -17,25 +17,25 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 660; good 164 /
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.admission.release`: no Eternia caller
 - `runtime.admission.reserve`: no Eternia caller
-- `runtime.admission.status`: speech, speech.client
+- `runtime.admission.status`: agent-chat.speech, agent-chat.speech-client
 - `runtime.agent.conversation.create`: hermes-connection.agents, parked/lib/app
-- `runtime.agent.create`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.agents, hermes-connection.rpc-clients
-- `runtime.agent.delete`: hermes-connection.agents
+- `runtime.agent.create`: hermes-connection.per-call-reads
+- `runtime.agent.delete`: hermes-connection.per-call-reads
 - `runtime.agent.directory`: hermes-connection.agents, parked/lib/app
-- `runtime.agent.duplicate`: hermes-connection.agents
-- `runtime.agent.edit.preview`: no Eternia caller
-- `runtime.agent.files.grep`: agent-files.calls
-- `runtime.agent.files.read`: agent-files.calls
-- `runtime.agent.files.tree`: agent-files.calls
+- `runtime.agent.duplicate`: hermes-connection.per-call-reads
+- `runtime.agent.edit.preview`: hermes-connection.per-call-reads
+- `runtime.agent.files.grep`: hermes-connection.per-call-reads
+- `runtime.agent.files.read`: hermes-connection.per-call-reads
+- `runtime.agent.files.tree`: hermes-connection.per-call-reads
 - `runtime.agent.files.virtual`: no Eternia caller
 - `runtime.agent.files.virtual.write`: no Eternia caller
-- `runtime.agent.place`: hermes-connection.rpc-clients
-- `runtime.agent.retire`: hermes-connection.agents, hermes-connection.rpc-clients
-- `runtime.agent.templates`: hermes-connection.agents
-- `runtime.character.appearance.set`: hermes-connection.rpc-clients
-- `runtime.character.assignment.get`: hermes-connection.rpc-clients
-- `runtime.character.assignment.restore_previous`: hermes-connection.rpc-clients
-- `runtime.character.assignment.set`: hermes-connection.rpc-clients
+- `runtime.agent.place`: hermes-connection.per-call-reads
+- `runtime.agent.retire`: hermes-connection.agents, hermes-connection.route, hermes-connection.rpc-clients
+- `runtime.agent.templates`: hermes-connection.per-call-reads
+- `runtime.character.appearance.set`: hermes-connection.per-call-reads
+- `runtime.character.assignment.get`: no Eternia caller
+- `runtime.character.assignment.restore_previous`: hermes-connection.per-call-reads
+- `runtime.character.assignment.set`: hermes-connection.per-call-reads
 - `runtime.character.portrait`: hermes-connection.per-call-reads
 - `runtime.characters.add_state`: hermes-connection.characters
 - `runtime.characters.approve_direction`: hermes-connection.characters
@@ -49,49 +49,49 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.characters.reroll_direction`: hermes-connection.characters
 - `runtime.characters.reroll_row`: hermes-connection.characters
 - `runtime.characters.rows`: hermes-connection.characters
-- `runtime.characters.sprite`: hermes-connection.characters
+- `runtime.characters.sprite`: characters, hermes-connection.characters
 - `runtime.characters.status`: hermes-connection.characters
 - `runtime.characters.thumb`: hermes-connection.characters
 - `runtime.characters.turnaround`: hermes-connection.characters
-- `runtime.files.diff`: hermes-connection, workspace-folders
-- `runtime.files.status`: hermes-connection, workspace-folders
-- `runtime.persona.get`: agent-identity.reads, hermes-connection.per-call-reads
+- `runtime.files.diff`: hermes-connection.rpc-clients
+- `runtime.files.status`: hermes-connection.rpc-clients
+- `runtime.persona.get`: agent-identity.agents, hermes-connection.per-call-reads
 - `runtime.persona.instance.create`: no Eternia caller
-- `runtime.persona.instance.detail`: agent-identity.reads, agent-model.doors, hermes-connection, hermes-connection.action-relay, hermes-connection.per-call-reads
-- `runtime.persona.instance.list`: agent-identity.reads, agent-model.doors, hermes-connection.per-call-reads
-- `runtime.persona.instance.recall.set`: hermes-connection.projects, workspace-slots
+- `runtime.persona.instance.detail`: agent-chat.model, agent-identity.agents, hermes-connection.action-relay, hermes-connection.per-call-reads
+- `runtime.persona.instance.list`: agent-chat.model, agent-identity.agents, hermes-connection.per-call-reads
+- `runtime.persona.instance.recall.set`: hermes-connection.projects, hermes-connection.rpc-clients, workspaces.slots
 - `runtime.persona.instance.resolve`: hermes-connection.per-call-reads
-- `runtime.persona.instance.steering`: hermes-connection
-- `runtime.persona.instance.subscribe`: hermes-connection.per-call-reads
-- `runtime.persona.instance.update_profile`: hermes-connection.action-relay, hermes-connection.agent-doors
-- `runtime.persona.list`: agent-identity.reads, hermes-connection.per-call-reads
-- `runtime.persona.update_profile`: no Eternia caller
+- `runtime.persona.instance.steering`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
+- `runtime.persona.instance.subscribe`: agent-identity.agents, hermes-connection.per-call-reads
+- `runtime.persona.instance.update_profile`: hermes-connection.per-call-reads
+- `runtime.persona.list`: agent-identity.agents, hermes-connection.per-call-reads
+- `runtime.persona.update_profile`: hermes-connection.per-call-reads
 - `runtime.pets.gallery`: parked/lib/shared
 - `runtime.pets.install`: parked/lib/shared
 - `runtime.pets.sprite`: parked/lib/shared
-- `runtime.pets.thumb`: hermes-connection.per-call-reads, parked/lib/shared, remote-media
-- `runtime.profiles.avatar`: hermes-connection.per-call-reads, remote-media
-- `runtime.profiles.avatar.set`: hermes-connection.per-call-reads, remote-media
+- `runtime.pets.thumb`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads, parked/lib/shared
+- `runtime.profiles.avatar`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
+- `runtime.profiles.avatar.set`: agent-chat.media-remote-portraits, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness agent list`: no Eternia caller
 - `hermes harness agent set-profile`: no Eternia caller
 - `hermes harness characters add-state`: no Eternia caller
 - `hermes harness characters approve-direction`: no Eternia caller
-- `hermes harness characters auto`: no Eternia caller
+- `hermes harness characters auto`: parked/lib/app
 - `hermes harness characters backfill-home`: no Eternia caller
 - `hermes harness characters base`: no Eternia caller
 - `hermes harness characters cells`: no Eternia caller
 - `hermes harness characters compose`: no Eternia caller
-- `hermes harness characters list`: no Eternia caller
+- `hermes harness characters list`: parked/lib/app
 - `hermes harness characters payload-contract`: no Eternia caller
 - `hermes harness characters recolour`: no Eternia caller
-- `hermes harness characters reopen`: no Eternia caller
+- `hermes harness characters reopen`: parked/lib/app
 - `hermes harness characters reroll-direction`: no Eternia caller
 - `hermes harness characters reroll-row`: no Eternia caller
 - `hermes harness characters rows`: no Eternia caller
 - `hermes harness characters sprite`: no Eternia caller
-- `hermes harness characters start`: no Eternia caller
+- `hermes harness characters start`: parked/lib/app
 - `hermes harness characters status`: no Eternia caller
 - `hermes harness characters thumb`: no Eternia caller
 - `hermes harness characters turnaround`: no Eternia caller
