@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, normalize_persona_id
+from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, display_name_for_profile, normalize_persona_id
 from agent_runtime.agents.identity.personas import profile_persona_resolution
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, AutonomyLevel, safe_assignment_token
@@ -108,10 +108,6 @@ def persona_by_id(cfg, persona_id: str):
             readiness=default_readiness,
         )
     return None
-
-
-def display_name_for_profile(profile_id: str) -> str:
-    return " ".join(part.capitalize() for part in profile_id.replace("_", "-").split("-") if part) or "Profile"
 
 
 def resolve_persona(persona_id: str) -> Any | None:

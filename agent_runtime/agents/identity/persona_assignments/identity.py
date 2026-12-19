@@ -22,7 +22,6 @@ __all__ = [
     "_MISSING_TRAVEL_FIELD",
     "_PERSONA_CHAT_SESSION_PREFIX",
     "_coerce_travel_value",
-    "_display_name_for_template",
     "_normalize_instance_source_persona",
     "_profile_id_for_persona_or_template",
     "_role_for_persona_or_template",
@@ -30,6 +29,7 @@ __all__ = [
     "canonical_persona_instance_id",
     "chat_session_is_foreign_to_instance",
     "chat_session_owner_instance_id",
+    "display_name_for_profile",
     "is_machine_local_instance",
     "is_reserved_channel",
     "normalize_persona_id",
@@ -183,8 +183,10 @@ def canonical_chat_instance_id(persona_id: str, persona_instance_id: str | None 
     return None
 
 
-def _display_name_for_template(profile: str) -> str:
-    return " ".join(part.capitalize() for part in profile.replace("_", "-").split("-") if part) or "Profile"
+def display_name_for_profile(profile_id: str) -> str:
+    """The one display name for a profile token: its ``-``/``_`` words, each capitalized (``"Profile"`` when empty)."""
+
+    return " ".join(part.capitalize() for part in profile_id.replace("_", "-").split("-") if part) or "Profile"
 
 
 def _normalize_instance_source_persona(persona_or_template_id: str) -> str:

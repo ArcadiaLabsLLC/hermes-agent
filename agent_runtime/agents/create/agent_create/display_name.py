@@ -9,7 +9,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona
+from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.agents.create.agent_create.roster import persona_roster, resolve_persona
 
@@ -49,7 +49,7 @@ def honest_default_display_name(persona_id: str, persona: Any | None = None) -> 
     return (
         _configured_display_name(persona)
         or _configured_display_name(resolve_persona(persona_id))
-        or _display_name_for_template(str(persona_id or ""))
+        or display_name_for_profile(str(persona_id or ""))
     )
 
 

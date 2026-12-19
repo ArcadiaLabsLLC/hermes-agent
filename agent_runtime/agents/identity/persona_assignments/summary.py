@@ -12,7 +12,7 @@ from typing import Any
 from agent_runtime.install_roots import persona_instance_address_field
 from agent_runtime.agents.characters.character_assignment import resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template
+from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile
 from agent_runtime.agents.profiles.persona_profiles import declared_lane_toolsets, effective_toolsets
 from agent_runtime.vocabulary import safe_assignment_token, skill_pointer_row
 from agent_runtime.skills import skill_pointers
@@ -479,7 +479,7 @@ def profile_visibility_persona(
     if not profile_id and persona_id.lower().startswith("profile_"):
         profile_id = persona_id[len("profile_"):].strip()
     resolved_persona_id = persona_id or (f"profile_{profile_id}" if profile_id else "profile_unknown")
-    display_name = instance.display_name or _display_name_for_template(profile_id or resolved_persona_id)
+    display_name = instance.display_name or display_name_for_profile(profile_id or resolved_persona_id)
     try:
         persisted_personas = list(roster()) if roster is not None else []
     except Exception:
