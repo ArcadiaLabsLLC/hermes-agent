@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from hermes_cli.auth import AuthError
-from agent_runtime.providers import missing_runtime_packages, probe_runtime_provider
+from agent_runtime.providers import probe_runtime_provider
 
 from agent_runtime.agents.profiles.readiness_words import (
     READINESS_AUTH_ATTENTION,
@@ -234,15 +234,10 @@ def _codex_provider_issue() -> ReadinessIssue | None:
 
 
 def runtime_dependency_issue(persona) -> ReadinessIssue | None:
-    from agent_runtime.providers import packages_this_build_needs
+    """The persona's runtime-package verdict: the turn preflight's own answer (``providers.health``)."""
+    from agent_runtime.providers import missing_packages_for_persona
 
-    # MUTATION: skip packages_this_build_needs and a phone persona on openai reads "Missing runtime
-    # packages: openai" (tests/agent_runtime/test_provider_packages_one_answer.py).
-    missing = packages_this_build_needs(missing_runtime_packages(
-        provider=getattr(persona, "provider", None),
-        api_mode=getattr(persona, "api_mode", None),
-        model=getattr(persona, "model", None),
-    ))
+    missing = missing_packages_for_persona(persona)
     if not missing:
         return None
     return ReadinessIssue(READINESS_RUNTIME_DEPENDENCY_MISSING, f"Missing runtime packages: {', '.join(missing)}")

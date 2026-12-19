@@ -14,14 +14,8 @@ from agent_runtime.providers.dependency_error import ProviderDependencyError
 __layer__ = "stores"
 
 
-def provider_health_for_personas(personas: list[AgentPersona]) -> dict[str, Any]:
-    """Return compact redaction-safe runtime/provider dependency health.
-
-    This proves the exact interpreter running Harness can import the provider
-    client dependencies before a live persona tick spends tokens. It intentionally
-    reports paths to local interpreter/runtime roots, but never env dumps,
-    credentials, provider config bodies, or tokens.
-    """
+def _packages_this_build_needs_for(personas) -> list[str]:
+    """The provider client packages these personas need, less the SDKs this build's SDK-free clients replace."""
     packages: list[str] = []
     for persona in personas:
         for package in required_packages_for(
@@ -35,7 +29,25 @@ def provider_health_for_personas(personas: list[AgentPersona]) -> dict[str, Any]
     # the one answer lives beside that client.
     from agent_runtime.providers.sdk_free.client import packages_this_build_needs
 
-    packages = packages_this_build_needs(packages)
+    return packages_this_build_needs(packages)
+
+
+def missing_packages_for_persona(persona) -> list[str]:
+    """The packages a persona's turn needs on this build that are missing or broken here: the package of each
+    issue the health block would name for it, without resolving the roots that block also reports."""
+    issues = runtime_environment_status(_packages_this_build_needs_for([persona])).issues
+    return list(dict.fromkeys(issue["package"] for issue in issues))
+
+
+def provider_health_for_personas(personas: list[AgentPersona]) -> dict[str, Any]:
+    """Return compact redaction-safe runtime/provider dependency health.
+
+    This proves the exact interpreter running Harness can import the provider
+    client dependencies before a live persona tick spends tokens. It intentionally
+    reports paths to local interpreter/runtime roots, but never env dumps,
+    credentials, provider config bodies, or tokens.
+    """
+    packages = _packages_this_build_needs_for(personas)
     env = runtime_environment_status(packages)
     issues = list(env.issues)
     return {
