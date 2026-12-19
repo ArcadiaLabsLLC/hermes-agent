@@ -22,12 +22,14 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from hermes_cli.fork_install import (
+    DIR_ENV,
     ENV,
     MANIFEST_NAME,
     Layout,
     NamespaceRefused,
     Reason,
     base_root,
+    is_inside,
     layout,
     namespace_kind,
     namespace_origin,
@@ -196,6 +198,70 @@ def delete(ns_id: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[
     origin = namespace_origin(_namespace_manifest(item), item.id)
     _rm(item.root)
     return {"ok": True, "verb": "delete", "id": item.id, "origin": origin, "root": str(item.root)}
+
+
+def _move_destination(item: Layout, to_dir: str, env: Mapping[str, str]) -> Layout:
+    """The namespace's layout under *to_dir*, or a typed refusal: an absolute folder outside the install (the
+    base root and this code), outside every namespace (the source's own included) and not a symlink, where
+    the namespace's folder does not exist yet or is empty."""
+    folder = Path(to_dir).expanduser()
+    if not folder.is_absolute():
+        raise NamespaceRefused(Reason.CONTAINMENT, f"--to must be an absolute folder, got {to_dir!r}")
+    code = Path(__file__).resolve().parents[2]
+    # MUTATION: drop the namespaces-dir arm and test_a_move_is_fenced reddens (a move into another namespace lands).
+    if is_inside(folder, item.namespaces_dir) or is_inside(item.namespaces_dir, folder) or is_inside(folder, code):
+        raise NamespaceRefused(Reason.CONTAINMENT,
+                               f"{folder} lies inside a namespace, the namespaces dir or the install; nothing moved")
+    probe = folder
+    while not probe.exists() and probe != probe.parent:
+        probe = probe.parent
+    if folder.is_symlink() or probe.is_symlink() or probe.resolve() != probe.absolute():
+        raise NamespaceRefused(Reason.DESTINATION_UNUSABLE, f"{folder} is or lies under a symlink; nothing moved")
+    target = layout(item.id, {**env, DIR_ENV: str(folder)})  # the base-root containment and path budget rules
+    if target.root.is_symlink() or (target.root.exists() and (not target.root.is_dir() or any(target.root.iterdir()))):
+        raise NamespaceRefused(Reason.DESTINATION_UNUSABLE, f"{target.root} exists and is not empty; nothing moved")
+    return target
+
+
+def _tree(root: Path, skip: Path | None) -> dict[str, int]:
+    """Every file under *root* (symlinks as links) by relative path, with its size; *skip* left out."""
+    found: dict[str, int] = {}
+    for path in root.rglob("*"):
+        if skip is not None and path == skip:
+            continue
+        if path.is_symlink() or path.is_file():
+            found[path.relative_to(root).as_posix()] = path.lstat().st_size
+    return found
+
+
+def move(ns_id: str, to_dir: str, env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str, Any]:
+    """Move a namespace's folder into another namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF):
+    under the namespace's exclusive hold (refused ``namespace_busy`` while a serve holds it), copy, verify
+    every file and its size, then delete the source. Hermes keeps no per-namespace pointer (a namespace is the
+    namespaces dir plus its id), so the answer names the new root and the caller saves its own namespaces dir
+    (``HERMES_NAMESPACES_DIR``). Refused for this process's own namespace and ``base``."""
+    import shutil
+
+    _refuse_own(validate_id(ns_id), env)
+    item = existing_namespace(ns_id, env)
+    target = _move_destination(item, to_dir, env)
+    with _exclusive(item, serve):
+        lock = serve.lock_path(item.store_root)
+        try:
+            target.root.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(item.root, target.root, symlinks=True, dirs_exist_ok=True,
+                            ignore=lambda folder, names: [n for n in names if lock is not None and Path(folder) / n == lock])
+            # MUTATION: skip the verify and test_a_move_that_copies_short_leaves_the_source reddens.
+            if _tree(target.root, None) != _tree(item.root, lock):
+                raise OSError("copy differs from its source")
+        except OSError as exc:
+            _rm(target.root)
+            raise NamespaceRefused(Reason.MOVE_FAILED, f"copying {item.root} failed ({type(exc).__name__}); "
+                                                       "the namespace stays where it was") from None
+        _empty_keeping_lock(item, serve)
+    _rm(item.root)
+    return {"ok": True, "verb": "move", "id": item.id, "from": str(item.root), "root": str(target.root),
+            "namespaces_dir": str(target.namespaces_dir)}
 
 
 def _namespace_bytes(root: Path) -> int:

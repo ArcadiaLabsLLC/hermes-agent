@@ -23,7 +23,7 @@ Roots and homes
 
 Namespaces
 - ``namespace``: the store-root isolation assertion.
-- ``namespace_admin``: the ``hermes namespace list | reset | delete`` verbs.
+- ``namespace_admin``: the ``hermes namespace list | reset | delete | move`` verbs.
 - ``namespace_manifest``: the namespace manifest's store shape version and writer stamp; an older build refuses a
   newer shape.
 - ``namespace_config_guard``: on a bundled install, an agent's file tools never write a config that steers another

@@ -17,6 +17,10 @@ when it ran — a refusal of the asked id rides its ``refusal`` field); exit 2: 
   borrows, and the persona instances carried rebased. A sandbox ``acct-<hex>-dev`` seeds only
   ``--from acct-<the same hex>`` (the sanctioned copy, RT-NAMESPACE-SANDBOX-KIND). ``--dry-run`` prints that plan, refuses as
   the real seed would, and writes nothing.
+* ``move <id> --to <namespaces-dir>`` — copy, verify and delete under the namespace's hold, answering the new
+  ``root``; the caller then saves its own namespaces dir (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF).
+  Refused like ``delete``, and for a destination inside a namespace, the namespaces dir or the install, a
+  symlink, or a non-empty folder.
 * ``reset <id>`` / ``delete <id>`` — refused while a serve holds the namespace, for ``base`` and for
   this process's own namespace. ``reset`` also takes a lane folder hermes never made a namespace of (no
   ``namespace.json``, directly under the namespaces dir), empties it and writes a fresh manifest
@@ -128,6 +132,7 @@ _RUNNERS = {
                                          dry_run=args.dry_run, with_memories=args.with_memories),
     "reset": lambda args: _admin().reset(args.id, os.environ, serve=serve_evidence()),
     "delete": lambda args: _admin().delete(args.id, os.environ, serve=serve_evidence()),
+    "move": lambda args: _admin().move(args.id, args.to, os.environ, serve=serve_evidence()),
 }
 
 
@@ -146,6 +151,9 @@ def _namespace_parser() -> argparse.ArgumentParser:
                       help="also copy each home's memories/ (the owner's own reseed; acct- namespaces only)")
     for verb in ("reset", "delete"):
         verbs.add_parser(verb, help=f"{verb} a namespace (refused while a serve holds it)").add_argument("id")
+    move = verbs.add_parser("move", help="move a namespace into another namespaces dir (refused while a serve holds it)")
+    move.add_argument("id")
+    move.add_argument("--to", required=True, help="the absolute namespaces dir to move it into")
     return parser
 
 

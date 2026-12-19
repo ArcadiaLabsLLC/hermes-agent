@@ -174,6 +174,8 @@ class Reason(StrEnum):
     INVALID_ORIGIN = "namespace_invalid_origin"
     EPOCH_NEWER = "namespace_epoch_newer"
     QA_POOL_REFUSED = "namespace_qa_pool_refused"
+    DESTINATION_UNUSABLE = "namespace_destination_unusable"
+    MOVE_FAILED = "namespace_move_failed"
 
 
 class NamespaceRefused(RuntimeError):

@@ -374,3 +374,73 @@ def test_list_backfills_the_marker_for_a_seed_that_predates_it(base: Path):
     assert admin.list_namespaces(env, serve=SERVE)["base_root_marked_seeded_into"] == [ACCT]
     assert admin.list_namespaces(env, serve=SERVE)["base_root_marked_seeded_into"] == []
     assert [row["namespace"] for row in superseded.read_marker(base)["seeded_into"]] == [ACCT]
+
+
+# --- move (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF) ---------------------------------------
+
+
+def test_a_move_lands_and_a_held_namespace_is_refused(base: Path, tmp_path: Path):
+    """Under a serve's hold the move is refused ``namespace_busy`` and nothing moves; idle, every file lands under
+    the new namespaces dir, the source is gone and the answer names the new root."""
+    env = _env(base)
+    seeding.seed(QA, "base", env, serve=SERVE)
+    item = ns.layout(QA, env)
+    elsewhere = tmp_path / "moved-namespaces"
+    handle = _hold_lock(item)
+    before = _files(item.root)
+    try:
+        assert _refused(partial(admin.move, serve=SERVE), QA, str(elsewhere), env) == "namespace_busy"
+    finally:
+        unlock(handle)
+        handle.close()
+    assert _files(item.root) == before and not elsewhere.exists()
+
+    answer = admin.move(QA, str(elsewhere), env, serve=SERVE)
+
+    assert answer["root"] == str(elsewhere / QA) and answer["namespaces_dir"] == str(elsewhere)
+    lock_rel = socket_lock_path(item.store_root).relative_to(item.root).as_posix()
+    assert _files(elsewhere / QA) == before - {lock_rel}
+    assert not item.root.exists()
+    assert admin.existing_namespace(QA, {**env, "HERMES_NAMESPACES_DIR": str(elsewhere)}).root == elsewhere / QA
+
+
+def test_a_move_is_fenced(base: Path, tmp_path: Path):
+    """KILLING MUTATION: drop the namespaces-dir arm in ``_move_destination`` -> a move into another namespace lands."""
+    env = _env(base)
+    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(ACCT, "base", env, serve=SERVE)
+    item = ns.layout(QA, env)
+    move = partial(admin.move, serve=SERVE)
+    assert _refused(move, QA, str(ns.layout(ACCT, env).root), env) == "namespace_containment"
+    assert _refused(move, QA, "relative/dir", env) == "namespace_containment"
+    real = tmp_path / "real"
+    real.mkdir()
+    (tmp_path / "link").symlink_to(real, target_is_directory=True)
+    assert _refused(move, QA, str(tmp_path / "link"), env) == "namespace_destination_unusable"
+    full = tmp_path / "full"
+    (full / QA / "something").parent.mkdir(parents=True)
+    (full / QA / "something").write_text("x", encoding="utf-8")
+    assert _refused(move, QA, str(full), env) == "namespace_destination_unusable"
+    assert _refused(move, QA, str(tmp_path / "x"), {**env, "HERMES_NAMESPACE": QA}) == "namespace_in_use_by_this_process"
+    assert (item.root / "config.yaml").is_file()
+
+
+def test_a_move_that_copies_short_leaves_the_source(base: Path, tmp_path: Path, monkeypatch):
+    """A copy that differs from its source is undone and refused; the namespace stays where it was.
+    KILLING MUTATION: skip the verify in ``move`` -> the short copy lands and the source is deleted."""
+    import shutil
+
+    env = _env(base)
+    seeding.seed(QA, "base", env, serve=SERVE)
+    item = ns.layout(QA, env)
+    real_copy = shutil.copytree
+
+    def short_copy(src, dst, *args, **kwargs):
+        out = real_copy(src, dst, *args, **kwargs)
+        if Path(src) == item.root:  # the top-level call; copytree recurses through itself
+            (Path(dst) / "config.yaml").unlink()
+        return out
+
+    monkeypatch.setattr(shutil, "copytree", short_copy)
+    assert _refused(partial(admin.move, serve=SERVE), QA, str(tmp_path / "dest"), env) == "namespace_move_failed"
+    assert (item.root / "config.yaml").is_file() and not (tmp_path / "dest" / QA).exists()
