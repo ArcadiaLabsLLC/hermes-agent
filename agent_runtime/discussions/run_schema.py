@@ -7,6 +7,8 @@ import logging
 from .definitions import DefinitionError
 from collections.abc import Callable, Sequence
 
+from gateway.hosted_rooms_common import connect
+
 from .run_values import DiscussionError
 from .member_schema import MEMBER_COLUMNS
 
@@ -134,3 +136,12 @@ def initialize_runs(conn):
             conn.execute(f"INSERT INTO {table} VALUES(1,?)", (version,))
     for table, count in losses.items():
         logging.getLogger(__name__).warning("Discussion v2 cutover dropping %d rows from %s", count, table)
+
+
+def open_runs(db_path, db_label: str, *, synchronous: str | None = "NORMAL") -> sqlite3.Connection:
+    """One connection to the shared definition/run tables, the schema brought up under the writer lock.
+
+    The definition and run stores (and the run store's FULL-durability model-claim writer) open through here,
+    so the schema pair, the lock retries and the default durability are spelled once."""
+    return connect(db_path, db_label=db_label, ready=run_schema_ready, initialize=initialize_runs,
+                   lock_retries=4, synchronous=synchronous)

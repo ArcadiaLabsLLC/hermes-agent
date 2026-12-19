@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 from .definitions import CAPACITIES, TableStyle, DefinitionError, ParticipantRef, identifier, revision
-from .run_store import text
+from .run_values import text
 from .room_definition import RoomSpec, ROOM_MEMBER_LIMIT
 import json
 from .hosted_room_message_intent import MessageResponse

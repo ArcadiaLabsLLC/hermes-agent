@@ -14,9 +14,8 @@ from typing import Any, Mapping
 
 from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
-from .run_store import DiscussionError, digest, text
 from .run_schema import versioned_schema
-from .run_values import encode
+from .run_values import DiscussionError, digest, encode, text
 
 __layer__ = "stores"
 
