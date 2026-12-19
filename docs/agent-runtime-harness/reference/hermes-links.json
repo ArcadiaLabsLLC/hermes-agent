@@ -793,6 +793,7 @@
     "harness gateway rename"
    ],
    "pushes": [
+    "peer.peer_code",
     "runtime.gateway.peers.changed",
     "runtime.office.patch"
    ]
@@ -997,9 +998,7 @@
     "harness update check",
     "harness verify"
    ],
-   "pushes": [
-    "peer.peer_code"
-   ]
+   "pushes": []
   },
   "install-and-update": {
    "package": "hermes_cli",
