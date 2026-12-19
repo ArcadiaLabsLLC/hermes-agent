@@ -281,6 +281,15 @@ def _absent_features(wheel: str) -> dict:
     return out
 
 
+def _store_the_phone_agent() -> None:
+    """The stored agent the chat turn addresses: only a stored persona takes a turn, so the app's own
+    (default) profile is given its persona row before the serve starts."""
+    from agent_runtime.agents import AgentStore
+    from agent_runtime.vocabulary import AgentPersona
+
+    AgentStore().save(AgentPersona("profile_default", "Default", "profile", None, None, None, hermes_profile="default"))
+
+
 def phone_turn(app: Path, wheel: str = "phone") -> dict:
     """Sign in and run one chat turn over ``EmbeddedServe`` frames; report what the turn left.
 
@@ -298,6 +307,7 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
     threading.Thread(target=provider.serve_forever, daemon=True).start()
     _phone_config(home, provider.server_port)
+    _store_the_phone_agent()
     wire._DRIVERS[PROVIDER] = _sign_in_driver
     store = FakeHostSecureStore()
     store.bind(profile="phone-e2e", store_root=app)
