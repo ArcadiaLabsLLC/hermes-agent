@@ -23,7 +23,7 @@ class LivenessPump:
     """The liveness half of :class:`~hermes_cli.harness_parts.serve.session.ServeSession`."""
 
     def _busy_frame(self) -> dict[str, Any]:
-        from .idle_drain import native_pending_count
+        from agent_runtime.serve.lifecycle.serve_idle import native_pending_count
 
         with self.inflight_lock:
             pending = len(self.inflight)

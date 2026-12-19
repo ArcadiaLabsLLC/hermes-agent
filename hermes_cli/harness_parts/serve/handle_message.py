@@ -34,7 +34,7 @@ from hermes_cli.harness_parts.serve.constants import (
 )
 from hermes_cli.harness_parts.serve.drain import _drain_deadline_seconds, _DrainState
 from hermes_cli.harness_parts.serve.manifest import _access_block, _is_gateway, _pairing_block, ops_manifest, refuse_gateway_denied_op
-from hermes_cli.harness_parts.serve.idle_drain import claim_idle_drain, serve_drain, serve_drain_if_idle, serve_drain_for_restart
+from agent_runtime.serve.lifecycle.serve_idle import claim_idle_drain, serve_drain, serve_drain_if_idle, serve_drain_for_restart
 from hermes_cli.harness_parts.serve.launcher_supervision import LauncherSupervision
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 

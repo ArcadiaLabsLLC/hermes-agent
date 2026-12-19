@@ -17,7 +17,7 @@ from agent_runtime.serve import ProcessProbe, list_serve_instances, read_serve_e
 from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
 from agent_runtime.serve.registry import prune as prune_module
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling
-from hermes_cli.harness_parts.serve.idle_drain import serve_drain_for_restart
+from agent_runtime.serve.lifecycle.serve_idle import serve_drain_for_restart
 from hermes_cli.harness_parts.serve.recover_command import _replacement_prefix
 from tests.waiting import wait_until
 
