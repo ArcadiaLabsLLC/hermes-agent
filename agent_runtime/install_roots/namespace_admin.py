@@ -63,8 +63,16 @@ class ServeEvidence(NamedTuple):
 
     lock_path: Callable[[Path], Path | None]
     owner_path: Callable[[Path], Path | None]
-    busy_rows: Callable[[Path], list[dict[str, Any]]]
+    #: Every registry row in a store root, each with the serve's ``classification``; which rows hold the namespace
+    #: is decided here (:data:`BUSY_CLASSIFICATIONS`), never by the caller.
+    rows: Callable[[Path], list[dict[str, Any]]]
     instances_dir: Callable[[Path], Path | None]
+
+
+#: A registry row holds its namespace while its serve is live, or while it cannot be classified (the unknown counts
+#: as busy, so a verb never removes a store a serve may still be writing). The words are the serve registry's
+#: ``classification`` values; only a row proven stale lets a verb run.
+BUSY_CLASSIFICATIONS = frozenset({"live", "unknown"})
 
 
 NO_SEPARATE_SERVE = ServeEvidence(lambda _root: None, lambda _root: None, lambda _root: [], lambda _root: None)
@@ -127,8 +135,10 @@ def _exclusive(item: Layout, serve: ServeEvidence) -> Iterator[None]:
 
 
 def _rows_busy(item: Layout, serve: ServeEvidence) -> str | None:
-    for row in serve.busy_rows(item.store_root):
-        return f"serve_instance_{row.get('classification')}:{row.get('pid')}"
+    # MUTATION: drop "unknown" from BUSY_CLASSIFICATIONS and test_an_unclassifiable_serve_row_holds_its_namespace reddens.
+    for row in serve.rows(item.store_root):
+        if row.get("classification") in BUSY_CLASSIFICATIONS:
+            return f"serve_instance_{row.get('classification')}:{row.get('pid')}"
     return None
 
 

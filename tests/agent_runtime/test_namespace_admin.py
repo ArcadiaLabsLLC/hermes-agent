@@ -252,6 +252,25 @@ def test_an_ended_serve_s_row_frees_the_namespace_without_the_dependency_environ
         assert _refused(partial(admin.reset, serve=SERVE), QA, env) == "namespace_busy"  # a live one still holds it
 
 
+def test_an_unclassifiable_serve_row_holds_its_namespace(base: Path):
+    """Which registry rows hold a namespace is the namespace verbs' rule: live or unclassifiable holds it, proven
+    stale frees it, whatever the caller's evidence hands in; the words are the serve registry's own."""
+    from agent_runtime.serve import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
+
+    env = _env(base)
+    seeding.seed(QA, "base", env, serve=SERVE)
+    item = ns.layout(QA, env)
+
+    def evidence(classification: str) -> admin.ServeEvidence:
+        row = {"pid": 4242, "classification": classification}
+        return admin.NO_SEPARATE_SERVE._replace(rows=lambda _root: [row])
+
+    assert admin.busy_reason(item, serve=evidence("unknown")) == "serve_instance_unknown:4242"
+    assert admin.busy_reason(item, serve=evidence("live")) == "serve_instance_live:4242"
+    assert admin.busy_reason(item, serve=evidence("stale_dead_pid")) is None
+    assert admin.BUSY_CLASSIFICATIONS == {CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN}
+
+
 def test_delete_refuses_base_and_this_process_s_own_namespace(base: Path):
     env = _env(base)
     seeding.seed(QA, "base", env, serve=SERVE)

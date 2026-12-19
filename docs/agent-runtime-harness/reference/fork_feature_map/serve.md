@@ -31,7 +31,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, install-roots, lens, messaging, office, phone, prompt-observability, providers, realms, running-work, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli, peer-calls.
 - Uses (links): vocabulary (190), chats (136), lens (81), workspaces (72), devices (71), agents (70), chat-turn (43), realms (42), install-roots (36), providers (30), chat-tools (28), work (26), office (23), skills (17), running-work (16), peer-calls (15), prompt-observability (15), store (15), discussions (13), board (11), messaging (9), console (6), harness-cli (5, up), install-and-update (1, up), phone (1), snapshot (1, up), speech (1), upstream-doors (1).
-- Used by (links): harness-cli (79), peer-calls (38), chats (5, up), chat-turn (1, up).
+- Used by (links): harness-cli (77), peer-calls (38), chats (5, up), chat-turn (1, up).
 
 ### Upward edges it owns
 

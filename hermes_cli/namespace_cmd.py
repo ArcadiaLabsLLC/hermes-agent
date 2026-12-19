@@ -106,22 +106,13 @@ def _admin():
 
 
 def serve_evidence():
-    """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and the
-    registry rows that count as busy (live or unclassifiable). The CLI hands this to the namespace verbs,
-    which never import the serve themselves; the desktop always ships both modules."""
+    """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and its
+    registry rows. The CLI hands this to the namespace verbs, which never import the serve themselves and
+    decide which rows hold a namespace; the desktop always ships both modules."""
     from agent_runtime.install_roots import ServeEvidence
-    from agent_runtime.serve import (
-        CLASSIFICATION_LIVE,
-        CLASSIFICATION_UNKNOWN,
-        serve_instances_dir,
-        serve_rows_in,
-    )
-    from agent_runtime.serve import socket_lock_path, socket_owner_path
+    from agent_runtime.serve import list_serve_instances, serve_instances_dir, socket_lock_path, socket_owner_path
 
-    def busy_rows(store_root: Path) -> list[dict]:
-        return serve_rows_in(store_root, (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN))
-
-    return ServeEvidence(socket_lock_path, socket_owner_path, busy_rows, serve_instances_dir)
+    return ServeEvidence(socket_lock_path, socket_owner_path, list_serve_instances, serve_instances_dir)
 
 
 #: verb -> its runner (argparse's ``set_defaults(run=…)``: a table, not a ladder).
