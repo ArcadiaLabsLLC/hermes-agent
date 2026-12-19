@@ -24,7 +24,7 @@ call. **CARRY**: cannot be adopted; the reason and the retiring event are named.
 | 3 | `agent/skill_utils.py:418` `get_all_skills_dirs`, `:22` `EXCLUDED_SKILL_DIRS`, `:603` `normalize_skill_lookup_name` | same file, +9/-4, `profile_home.get_shared_skills_dir` | one writable shared root after the home dir; two excluded dir names; lookup walks all dirs, posix-spelled | 4 | PR-C |
 | 4 | `agent/session_persistence.py:190` `_db_flush_row` | same file +5/-2; `agent_runtime/native_persistence.py` (24 lines) | persona chat-root rows projected before flush (`msg_idx` added to the signature) | 2 | PR-B |
 | 5 | `agent/turn_context.py:620` `_stage_turn_user_message`, `:980` `build_turn_context` | same file +18/-8 | `reuse_current_user_message`: an already-persisted native user row is neither re-appended nor re-stamped | 8 | PR-B |
-| 6 | `tools/mcp_tool_config.py:111` `_build_safe_env`, `:384` `_load_mcp_config` | same file +41/-1; `agent_runtime/mcp_environment.py` (64), `machine_roots.resolve_mcp_servers` | child `HERMES_HOME` injected; per-server env + `runtime_env`; machine-root tokens; servers DROPPED by platform | 1 | PR-B |
+| 6 | `tools/mcp_tool_config.py:111` `_build_safe_env`, `:384` `_load_mcp_config` | same file +41/-1; `agent_runtime/mcp_environment.py` (64), `root_tokens.resolve_mcp_servers` | child `HERMES_HOME` injected; per-server env + `runtime_env`; machine-root tokens; servers DROPPED by platform | 1 | PR-B |
 | 7a | `tools/tool_search.py:150` `is_deferrable_tool_name`, `:40` `ToolSearchConfig` | same file (part of +117/-16): `never_defer_tool_names`, config key `never_defer` | names that never defer (`agent_chat_*`) | (16) | PR-D |
 | 7b | `tools/tool_search.py:489` `dispatch_tool_describe`, search top hits | same file: `ensure_tool_describe_present`, `tool_describe_schema`, `parameters` in top hits | describe always registered, serves every tool; top hits carry schemas | (16) | PR-D |
 | 7c | `tools/tool_search.py:494` `names` list arg (and `queries`) | same file: legacy single `query` / `name` args | a second spelling of upstream's list door | (16) | RESOLVER |
@@ -147,7 +147,7 @@ Exec lanes, sized by raw lines (fork lines touched; PR-gated lanes wait on the m
 |---|---|---|---|
 | PAR-1 | 7c, 14 | nothing — runs now | `tool_search.py` legacy-arg lines (~25) + `yaml_io.py` (111) + migration script (~80) + artifacts under the realm publish roots + tests ≈ 0.4k |
 | PAR-2 | 1, 2 | `store-home-override` | `profile_home.py` (314), `profile_context.py` (474), two diff rows, 5 tests ≈ 1.1k |
-| PAR-3 | 4, 5, 6 | `persisted-row-hooks` | `native_persistence.py` (24), `mcp_environment.py` (64), `machine_roots.py` resolve half (~200), three diff rows, tests ≈ 0.9k |
+| PAR-3 | 4, 5, 6 | `persisted-row-hooks` | `native_persistence.py` (24), `mcp_environment.py` (64), `root_tokens.py` (the resolve half of the old `machine_roots.py`, ~200), three diff rows, tests ≈ 0.9k |
 | PAR-4 | 3, 7a, 7b | `skills-extra-dirs`, `tool-search-never-defer` | two diff rows (+126), plugin config seed, tests ≈ 0.6k |
 | PAR-5 | 8, 13 | `credential-pool-pick-and-rotate`, `public-drain-fd` | `pool_rotation.py` (218), `subprocess_pumps.py` (226; deleted 2026-12-10), one diff row, tests ≈ 0.7k |
 | PAR-6 | 10, 11, 12 | `local-runtime-knobs` | `engine.py` (298), adapter config, tests ≈ 0.5k |

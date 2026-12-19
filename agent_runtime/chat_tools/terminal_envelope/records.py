@@ -172,7 +172,7 @@ class TerminalEnvelopeDecision:
 
     def row(self) -> dict[str, Any]:
         """``{code, subject, entry_point_lane, summary, fix_hint}`` — the same
-        typed-row shape ``mcp_lane`` / ``mcp_admission`` / ``machine_roots``
+        typed-row shape ``mcp_lane`` / ``mcp_admission`` / ``root_issues``
         already emit, so operator surfaces need no new case."""
 
         return {

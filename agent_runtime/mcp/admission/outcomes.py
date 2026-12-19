@@ -17,7 +17,7 @@ __layer__ = "models"
 class McpAdmissionDenial:
     """One typed reason a declared MCP server is not available for this run.
 
-    ``row()`` is deliberately the same shape as ``machine_roots.PathTokenIssue.row()``
+    ``row()`` is deliberately the same shape as ``root_issues.PathTokenIssue.row()``
     and the R0 ``mcp_not_registered_on_lane`` row, so operator surfaces that
     already render typed issue rows need no new case.
     """

@@ -149,7 +149,7 @@ def test_tool_row_survives_a_registry_fault():
 
 
 def test_row_shape_matches_the_typed_issue_contract():
-    # Same contract as mcp_lane's row (and machine_roots.PathTokenIssue.row()),
+    # Same contract as mcp_lane's row (and root_issues.PathTokenIssue.row()),
     # so operator surfaces that already render typed issue rows need no new case.
     mcp_row = mcp_lane_requirement_failures(
         declared_servers=["launcher_qa"], lane=HARNESS_LANE, registered_servers=[]

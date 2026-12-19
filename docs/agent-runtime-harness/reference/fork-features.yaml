@@ -194,6 +194,9 @@ features:
           # feature's job, not a shared word.
           - agent_runtime/install_roots/runtime_resolution.py
           - agent_runtime/install_roots/machine_roots.py
+          - agent_runtime/install_roots/root_issues.py
+          - agent_runtime/install_roots/root_platforms.py
+          - agent_runtime/install_roots/root_tokens.py
           - agent_runtime/install_roots/docs/machine_roots_path_portability.md
           - agent_runtime/install_roots/machine_identity.py
           - agent_runtime/install_roots/this_address.py

@@ -86,8 +86,10 @@ would carry it fails closed with `sync_secret_excluded` — same treatment as
 
 ## Resolution chokepoint
 
-Everything goes through `agent_runtime/install_roots/machine_roots.py`. There is one private
-walker; the public surface is two views of it:
+Everything goes through `agent_runtime/install_roots/root_tokens.py`, which reads the bindings
+from the registry in `machine_roots.py`, the platform words from `root_platforms.py` and types
+each failure as a `root_issues.PathTokenIssue`. There is one private walker; the public surface
+is two views of it:
 
 * `expand_config_paths(value, ...)` — raises `MachineRootError` (strict; use
   where a dead path must never reach a spawn or a workdir).

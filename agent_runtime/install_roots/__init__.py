@@ -7,8 +7,12 @@ Roots and homes
 - ``roots``: the runtime root, its isolation gates and the safe path-name helpers.
 - ``runtime_resolution``: which runtime root this process resolved (env, config or default), with the
   probe-isolation check.
-- ``machine_roots``: the machine-local root registry and the one chokepoint for config path tokens
+- ``machine_roots``: the machine-local root registry, which absolute path each logical root names here
   (``docs/machine_roots_path_portability.md``).
+- ``root_tokens``: the one chokepoint expanding config path tokens (``${roots.<name>}``, ``${exe_suffix}``) and the
+  MCP server gate over it.
+- ``root_issues``: the typed reason a config path field could not be resolved, and its codes.
+- ``root_platforms``: the platform words a config entry declares, and whether this machine is one of them.
 - ``machine_identity``: one machine id per PC, kept with the shared namespaces folder.
 - ``this_address``: where this process lives as a typed address (``machine:…/namespace:…``), and the
   persona-instance and turn addresses under it.
@@ -86,12 +90,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "FORCED_TREE_DIR": "agent_runtime.install_roots.bundle_profiles.forced_tree",
     "HEAD_HOME_KEY": "agent_runtime.install_roots.root_anchor",
     "HeadAnchorReport": "agent_runtime.install_roots.root_anchor",
-    "ISSUE_INVALID_ROOT_TOKEN": "agent_runtime.install_roots.machine_roots",
-    "ISSUE_MCP_TEMPLATE_DRIFT": "agent_runtime.install_roots.machine_roots",
-    "ISSUE_PLATFORM_UNSUPPORTED": "agent_runtime.install_roots.machine_roots",
-    "ISSUE_ROOT_AMBIGUOUS": "agent_runtime.install_roots.machine_roots",
-    "ISSUE_ROOT_TARGET_MISSING": "agent_runtime.install_roots.machine_roots",
-    "ISSUE_UNBOUND_ROOT": "agent_runtime.install_roots.machine_roots",
+    "ISSUE_INVALID_ROOT_TOKEN": "agent_runtime.install_roots.root_issues",
+    "ISSUE_MCP_TEMPLATE_DRIFT": "agent_runtime.install_roots.root_issues",
+    "ISSUE_PLATFORM_UNSUPPORTED": "agent_runtime.install_roots.root_issues",
+    "ISSUE_ROOT_AMBIGUOUS": "agent_runtime.install_roots.root_issues",
+    "ISSUE_ROOT_TARGET_MISSING": "agent_runtime.install_roots.root_issues",
+    "ISSUE_UNBOUND_ROOT": "agent_runtime.install_roots.root_issues",
     "KEYS_READ_OUTSIDE_DEFAULTS": "agent_runtime.install_roots.bundle_profiles.manifest",
     "MACHINE_ID_PREFIX": "agent_runtime.install_roots.machine_identity",
     "MACHINE_ROOTS_FILENAME": "agent_runtime.install_roots.machine_roots",
@@ -110,7 +114,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PROBE_ISOLATION_ENV": "agent_runtime.install_roots.runtime_resolution",
     "PROBE_ROOT_PREFIX": "agent_runtime.install_roots.runtime_resolution",
     "process_home_scope": "agent_runtime.install_roots.profile_home",
-    "PathTokenIssue": "agent_runtime.install_roots.machine_roots",
+    "PathTokenIssue": "agent_runtime.install_roots.root_issues",
     "PersonaProfileBinding": "agent_runtime.install_roots.profile_home",
     "ServeEvidence": "agent_runtime.install_roots.namespace_admin",
     "PoolScope": "agent_runtime.install_roots.bundle_profiles.manifest",
@@ -153,12 +157,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "code_tree_unchanged": "agent_runtime.install_roots.build_identity",
     "config_switch": "agent_runtime.install_roots.distribution_switch",
     "configured_head_home": "agent_runtime.install_roots.profile_home",
-    "contains_path_tokens": "agent_runtime.install_roots.machine_roots",
+    "contains_path_tokens": "agent_runtime.install_roots.root_tokens",
     "current_claude_code_version": "agent_runtime.install_roots.claude_code_release",
     "ensure_machine_id": "agent_runtime.install_roots.machine_identity",
     "epoch_admitted": "agent_runtime.install_roots.namespace_manifest",
     "execution_identity": "agent_runtime.install_roots.execution_id",
-    "expand_config_paths": "agent_runtime.install_roots.machine_roots",
+    "expand_config_paths": "agent_runtime.install_roots.root_tokens",
     "gate_model_download_routes": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "get_hermes_auth_home": "agent_runtime.install_roots.profile_home",
     "get_hermes_auth_home_override": "agent_runtime.install_roots.profile_home",
@@ -185,6 +189,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "load_profile": "agent_runtime.install_roots.bundle_profiles.manifest",
     "machine_identity": "agent_runtime.install_roots.machine_identity",
     "machine_roots": "agent_runtime.install_roots.machine_roots",
+    "root_issues": "agent_runtime.install_roots.root_issues",
+    "root_platforms": "agent_runtime.install_roots.root_platforms",
+    "root_tokens": "agent_runtime.install_roots.root_tokens",
     "machine_roots_cache_clear": "agent_runtime.install_roots.machine_roots",
     "machine_roots_registry_paths": "agent_runtime.install_roots.machine_roots",
     "model_downloads": "agent_runtime.install_roots.bundle_profiles.model_downloads",
@@ -201,7 +208,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
     "parse_tree_list": "agent_runtime.install_roots.build_identity",
     "path_exists_safe": "agent_runtime.install_roots.roots",
-    "path_token_issues": "agent_runtime.install_roots.machine_roots",
+    "path_token_issues": "agent_runtime.install_roots.root_tokens",
     "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_files",
     "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.serve_files",
     "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.serve_files",
@@ -233,7 +240,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_instance_address": "agent_runtime.install_roots.this_address",
     "persona_instance_address_field": "agent_runtime.install_roots.this_address",
     "phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
-    "platform_supported": "agent_runtime.install_roots.machine_roots",
+    "platform_supported": "agent_runtime.install_roots.root_platforms",
     "prefetch_build_stamp": "agent_runtime.install_roots.process_stamp",
     "probe_isolation_required": "agent_runtime.install_roots.runtime_resolution",
     "process_checkpoint_path": "agent_runtime.install_roots.profile_home",
@@ -255,7 +262,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "reset_hermes_head_home": "agent_runtime.install_roots.profile_home",
     "resolution_payload": "agent_runtime.install_roots.runtime_resolution",
     "resolution_table": "agent_runtime.install_roots.runtime_resolution",
-    "resolve_mcp_servers": "agent_runtime.install_roots.machine_roots",
+    "resolve_mcp_servers": "agent_runtime.install_roots.root_tokens",
     "resolve_runtime": "agent_runtime.install_roots.runtime_resolution",
     "root_anchor": "agent_runtime.install_roots.root_anchor",
     "run_provenance": "agent_runtime.install_roots.run_provenance",

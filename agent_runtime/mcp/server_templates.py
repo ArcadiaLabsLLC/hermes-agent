@@ -2,7 +2,7 @@
 
 This module states what a correct block looks like and joins it with the binding half of
 readiness (token expansion and the platform gate, owned by
-:func:`~agent_runtime.install_roots.machine_roots.resolve_mcp_servers`) into :func:`mcp_server_issues`.
+:func:`~agent_runtime.install_roots.root_tokens.resolve_mcp_servers`) into :func:`mcp_server_issues`.
 It is report-only: nothing here writes a config.
 
 Each walk over a config value is one typed dispatch (``functools.singledispatch``): one

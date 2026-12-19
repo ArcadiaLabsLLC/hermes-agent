@@ -308,7 +308,7 @@ _DEFAULT_MAX_TOOL_CALLS_PER_RUN = 120
 #: Every denial code this package writes, spelled ONCE (program rule 14): the
 #: eight above plus mcp_lane's ``MCP_NOT_REGISTERED_ON_LANE``, reused rather than
 #: re-spelled. ``McpAdmissionDenial`` refuses a code outside this tuple or the
-#: machine_roots taxonomy (:func:`machine_root_issue_codes`) at construction — the
+#: root_issues taxonomy (:func:`machine_root_issue_codes`) at construction — the
 #: ``mission_chat_outcome._guard_turn_outcome_vocabulary`` model. Plain words, not a
 #: ``StrEnum``: the tests and the launcher's issue contract read them by name.
 MCP_DENIAL_CODES: tuple[str, ...] = (
@@ -327,14 +327,14 @@ MCP_DENIAL_CODES: tuple[str, ...] = (
 
 @cache
 def machine_root_issue_codes() -> frozenset[str]:
-    """The machine_roots issue taxonomy resolution reuses verbatim (``unbound_root``,
+    """The root_issues taxonomy resolution reuses verbatim (``unbound_root``,
     ``root_target_missing``, …), enumerated from that module's own ``ISSUE_*``
     constants — never re-typed here. Imported lazily, as resolution imports it."""
 
-    from agent_runtime.install_roots import machine_roots
+    from agent_runtime.install_roots import root_issues
 
     return frozenset(
         value
-        for name, value in vars(machine_roots).items()
+        for name, value in vars(root_issues).items()
         if name.startswith("ISSUE_") and isinstance(value, str)
     )

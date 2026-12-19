@@ -12,7 +12,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import machine_roots
+from agent_runtime.install_roots import root_platforms
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME, machine_roots_cache_clear
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import profile_readiness_for_persona
@@ -135,7 +135,7 @@ def test_readiness_reports_a_root_bound_to_a_vanished_checkout(tmp_path, monkeyp
 
 
 def test_readiness_reports_a_windows_only_capability_off_windows(tmp_path, monkeypatch):
-    monkeypatch.setattr(machine_roots, "current_platform_key", lambda: "linux")
+    monkeypatch.setattr(root_platforms, "current_platform_key", lambda: "linux")
     _bind_profile(
         tmp_path,
         monkeypatch,

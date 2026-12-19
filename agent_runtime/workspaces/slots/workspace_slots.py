@@ -16,7 +16,7 @@ never a path.
 workspaces that both declare ``brain`` bind two paths. A binding never writes a config root:
 ``${roots.launcher}`` expands to the slot folder of the config's own workspace, or — read with no
 workspace — the one folder every binding agrees on, else a typed ``root_ambiguous``
-(``machine_roots._resolve_root``). A slot the first report finds already bound here is marked
+(``root_tokens._resolve_root``). A slot the first report finds already bound here is marked
 ``adopted_existing_root`` (call 8g).
 
 **No hard limits anywhere** (owner refinement 2026-10-04): no cap on slots, keys, tools or

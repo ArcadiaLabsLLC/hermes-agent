@@ -552,6 +552,9 @@ sorts:
     by: w1127m-hmdoors-vocabulary-2
   - paths:
       - agent_runtime/install_roots/machine_roots.py
+      - agent_runtime/install_roots/root_issues.py
+      - agent_runtime/install_roots/root_platforms.py
+      - agent_runtime/install_roots/root_tokens.py
     kind: good
     why: "Its config walk is one typed dispatch (lane w1127m-hmdoors-install-roots-2), and the registry has one shape, config_roots plus slot_folders, with an older-shape file refused and no mirror written (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS, lane w1127m-hminstall4)."
     by: lane w1127m-hminstall4

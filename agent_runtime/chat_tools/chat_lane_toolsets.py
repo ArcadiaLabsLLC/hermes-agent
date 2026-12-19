@@ -73,7 +73,7 @@ So every dropper below returns **what it removed**, not only what remains:
 :func:`chat_lane_toolset_drops` and :func:`chat_lane_tool_drops` produce typed
 :class:`ChatLaneDrop` values and :meth:`ChatLaneDrop.row` renders the SAME
 ``requirement_failures`` row shape ``mcp_lane`` /
-``mcp_admission.McpAdmissionDenial.row()`` / ``machine_roots.PathTokenIssue.row()``
+``mcp_admission.McpAdmissionDenial.row()`` / ``root_issues.PathTokenIssue.row()``
 already emit (``{code, <subject>, entry_point_lane, summary, fix_hint}``), so
 operator surfaces that already render typed issue rows need no new case.
 

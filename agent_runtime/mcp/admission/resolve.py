@@ -71,7 +71,7 @@ class Resolution:
 
     ``run`` = :meth:`gate_denials` (the config gate) → the requested set (taken at
     construction) → :meth:`configured` (declared but unspawnable ⇒ typed denial)
-    → :meth:`resolve_roots` (the machine_roots taxonomy, reused verbatim) →
+    → :meth:`resolve_roots` (the root_issues taxonomy, reused verbatim) →
     :meth:`admission` (the permission mode, per server). Every phase appends to
     ONE denial list; :meth:`empty` is the early answer for the two gates. Nothing
     here imports ``transport``: resolution stays pure (invariant 2).
@@ -183,7 +183,7 @@ class Resolution:
             resolvable, on_issue=lambda name, issue: issues.append((name, issue))
         )
         for name, issue in issues:
-            # Reuse the EXISTING machine_roots taxonomy verbatim (unbound_root,
+            # Reuse the EXISTING root_issues taxonomy verbatim (unbound_root,
             # root_target_missing, platform_unsupported, …) rather than minting a
             # parallel one — proving reuse is part of the R1 test plan.
             self.denials.append(

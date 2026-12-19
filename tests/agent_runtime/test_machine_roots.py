@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import machine_roots
+from agent_runtime.install_roots import root_issues, root_platforms
 from agent_runtime.install_roots import (
     ISSUE_INVALID_ROOT_TOKEN,
     ISSUE_MCP_TEMPLATE_DRIFT,
@@ -193,7 +193,7 @@ def test_missing_target_check_can_be_waived_for_pure_text_verification(tmp_path)
 
 
 def test_exe_suffix_is_dot_exe_on_windows(tmp_path, monkeypatch):
-    monkeypatch.setattr(machine_roots, "current_platform_key", lambda: "windows")
+    monkeypatch.setattr(root_platforms, "current_platform_key", lambda: "windows")
     roots, repo = _roots(tmp_path)
     assert expand_config_paths(
         "${roots.eternia_launcher}/build/server${exe_suffix}", roots=roots
@@ -202,7 +202,7 @@ def test_exe_suffix_is_dot_exe_on_windows(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("platform", ["linux", "macos"])
 def test_exe_suffix_is_bare_off_windows(tmp_path, monkeypatch, platform):
-    monkeypatch.setattr(machine_roots, "current_platform_key", lambda: platform)
+    monkeypatch.setattr(root_platforms, "current_platform_key", lambda: platform)
     roots, repo = _roots(tmp_path)
     assert expand_config_paths(
         "${roots.eternia_launcher}/build/server${exe_suffix}", roots=roots
@@ -214,13 +214,13 @@ def test_exe_suffix_is_bare_off_windows(tmp_path, monkeypatch, platform):
 
 def test_undeclared_platforms_means_supported_everywhere(monkeypatch):
     for platform in ("windows", "macos", "linux"):
-        monkeypatch.setattr(machine_roots, "current_platform_key", lambda p=platform: p)
+        monkeypatch.setattr(root_platforms, "current_platform_key", lambda p=platform: p)
         assert platform_supported(None) is True
         assert platform_supported([]) is True
 
 
 def test_windows_only_server_is_dropped_with_a_typed_reason_off_windows(tmp_path, monkeypatch):
-    monkeypatch.setattr(machine_roots, "current_platform_key", lambda: "linux")
+    monkeypatch.setattr(root_platforms, "current_platform_key", lambda: "linux")
     roots, _repo = _roots(tmp_path)
     servers = {
         "launcher_qa": {
@@ -239,7 +239,7 @@ def test_windows_only_server_is_dropped_with_a_typed_reason_off_windows(tmp_path
 
 
 def test_windows_only_server_survives_on_windows_and_drops_the_gate_key(tmp_path, monkeypatch):
-    monkeypatch.setattr(machine_roots, "current_platform_key", lambda: "windows")
+    monkeypatch.setattr(root_platforms, "current_platform_key", lambda: "windows")
     roots, repo = _roots(tmp_path)
     servers = {
         "launcher_qa": {
@@ -254,7 +254,7 @@ def test_windows_only_server_survives_on_windows_and_drops_the_gate_key(tmp_path
 
 
 def test_platform_aliases_normalize(monkeypatch):
-    monkeypatch.setattr(machine_roots, "current_platform_key", lambda: "macos")
+    monkeypatch.setattr(root_platforms, "current_platform_key", lambda: "macos")
     assert platform_supported(["darwin"]) is True
     assert platform_supported("Windows") is False
 
@@ -448,7 +448,7 @@ def test_a_slot_bound_to_one_folder_answers_its_token_and_two_folders_answer_non
     assert expand_config_paths("${roots.brain}", roots=single) == str(one)
     split = MachineRoots(roots={}, workspace_roots={"ws_one": {"brain": str(one)}, "ws_two": {"brain": str(two)}})
     [issue] = path_token_issues("${roots.brain}/x", roots=split)
-    assert issue.code == machine_roots.ISSUE_ROOT_AMBIGUOUS and issue.root_name == "brain"
+    assert issue.code == root_issues.ISSUE_ROOT_AMBIGUOUS and issue.root_name == "brain"
     assert "ws_one=" in issue.summary and "ws_two=" in issue.summary
     with pytest.raises(MachineRootError):
         expand_config_paths("${roots.brain}", roots=split)
