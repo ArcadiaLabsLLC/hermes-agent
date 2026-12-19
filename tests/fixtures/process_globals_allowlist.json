@@ -16,7 +16,7 @@
   "agent_runtime/providers/model_admission.py|_admission": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/providers/pool_rotation.py|_rotation_persist_warned": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/chats/sessions/conversations/process_index.py|_RECORDED": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/agents/profiles/profile_readiness.py|_provider_issue_memo": "seeded 2026-10-16 from the census; reason owed",
+  "agent_runtime/agents/profiles/provider_readiness.py|_provider_issue_memo": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/serve/rpc/serve_rpc/registry.py|_METHODS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/serve/rpc/serve_rpc/registry.py|_METHOD_TIERS": "seeded 2026-10-16 from the census; reason owed",
   "agent_runtime/agents/subagents/model.py|REQUIRED_PARAMS": "seeded 2026-10-16 from the census; reason owed",

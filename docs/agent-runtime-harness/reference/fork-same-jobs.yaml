@@ -380,7 +380,7 @@ groups:
     job: Read a profile's config.yaml raw, cached by file stamp.
     keeps: hermes_cli/config_store.py (ConfigStore readonly RAW read, which keeps backend routing and its stamp cache)
     goes:
-      - "agent_runtime/store/parse_cache.py: cached_yaml_file for its config.yaml callers (store/config loader and knobs, lens/settings, persona_profiles, profile_readiness, mcp/admission/resolve, runtime_resolution, chat_head_records)"
+      - "agent_runtime/store/parse_cache.py: cached_yaml_file for its config.yaml callers (store/config loader and knobs, lens/settings, persona_profiles, profile_readiness, mcp_declarations, mcp/admission/resolve, runtime_resolution, chat_head_records)"
     rec: The config.yaml readers move to the readonly RAW read; cached_by_mtime and the skill-frontmatter tier stay.
   - id: lenient-json-object-read
     side: upstream

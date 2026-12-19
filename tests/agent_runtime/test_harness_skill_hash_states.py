@@ -119,8 +119,8 @@ def _readiness_row(monkeypatch, home):
         ),
     )
     monkeypatch.setattr(profile_readiness, "persona_profile_context", _null_scope)
-    monkeypatch.setattr(profile_readiness, "_runtime_dependency_issue", lambda _p: None)
-    monkeypatch.setattr(profile_readiness, "_provider_issue", lambda _p: None)
+    monkeypatch.setattr(profile_readiness, "runtime_dependency_issue", lambda _p: None)
+    monkeypatch.setattr(profile_readiness, "provider_issue", lambda _p: None)
     return profile_readiness.profile_readiness_for_persona(
         SimpleNamespace(id="hh7", hermes_profile="base", skills=[f"local/{SKILL}"], required_mcp_servers=[])
     )
@@ -195,8 +195,8 @@ def _bind_ready(monkeypatch, home):
         ),
     )
     monkeypatch.setattr(profile_readiness, "persona_profile_context", _null_scope)
-    monkeypatch.setattr(profile_readiness, "_runtime_dependency_issue", lambda _p: None)
-    monkeypatch.setattr(profile_readiness, "_provider_issue", lambda _p: None)
+    monkeypatch.setattr(profile_readiness, "runtime_dependency_issue", lambda _p: None)
+    monkeypatch.setattr(profile_readiness, "provider_issue", lambda _p: None)
 
 
 def test_the_snapshot_persona_row_projects_the_absent_half(

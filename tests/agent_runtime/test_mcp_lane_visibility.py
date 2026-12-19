@@ -255,11 +255,11 @@ def test_unknown_lane_still_reports_the_drop():
 
 
 def _bind_profile(monkeypatch, profile_home):
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agents.profiles import mcp_declarations
     from agent_runtime.install_roots import PersonaProfileBinding
 
     monkeypatch.setattr(
-        profile_readiness,
+        mcp_declarations,
         "resolve_persona_profile",
         lambda persona: PersonaProfileBinding(
             persona_id=persona.id,
@@ -269,7 +269,7 @@ def _bind_profile(monkeypatch, profile_home):
             summary="profile exists",
         ),
     )
-    return profile_readiness
+    return mcp_declarations
 
 
 def test_profile_configured_mcp_servers_count_as_declared(tmp_path, monkeypatch):
@@ -281,9 +281,9 @@ def test_profile_configured_mcp_servers_count_as_declared(tmp_path, monkeypatch)
     (home / "config.yaml").write_text(
         "mcp_servers:\n  launcher_qa:\n    command: noop\n", encoding="utf-8"
     )
-    profile_readiness = _bind_profile(monkeypatch, home)
+    mcp_declarations = _bind_profile(monkeypatch, home)
 
-    assert profile_readiness.declared_mcp_server_names(_persona("qa")) == ["launcher_qa"]
+    assert mcp_declarations.declared_mcp_server_names(_persona("qa")) == ["launcher_qa"]
 
 
 def test_declared_servers_union_required_and_configured(tmp_path, monkeypatch):
@@ -292,9 +292,9 @@ def test_declared_servers_union_required_and_configured(tmp_path, monkeypatch):
     (home / "config.yaml").write_text(
         "mcp_servers:\n  playwright:\n    command: noop\n", encoding="utf-8"
     )
-    profile_readiness = _bind_profile(monkeypatch, home)
+    mcp_declarations = _bind_profile(monkeypatch, home)
 
-    assert profile_readiness.declared_mcp_server_names(
+    assert mcp_declarations.declared_mcp_server_names(
         _mcp_declaring_persona("launcher_qa")
     ) == ["launcher_qa", "playwright"]
 
@@ -303,23 +303,23 @@ def test_unbound_persona_does_not_inherit_the_ambient_config(tmp_path, monkeypat
     # A persona with no bound profile must answer the same regardless of which
     # HERMES_HOME the probe happens to run under — an ambient-config read is the
     # exact class of lie this feature retires.
-    profile_readiness = _bind_profile(monkeypatch, None)
+    mcp_declarations = _bind_profile(monkeypatch, None)
 
-    assert profile_readiness.declared_mcp_server_names(_persona("qa")) == []
-    assert profile_readiness.declared_mcp_server_names(
+    assert mcp_declarations.declared_mcp_server_names(_persona("qa")) == []
+    assert mcp_declarations.declared_mcp_server_names(
         _mcp_declaring_persona("launcher_qa")
     ) == ["launcher_qa"]
 
 
 def test_declaration_probe_never_raises(monkeypatch):
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agents.profiles import mcp_declarations
 
     def _boom(_persona):
         raise RuntimeError("profile resolution exploded")
 
-    monkeypatch.setattr(profile_readiness, "resolve_persona_profile", _boom)
+    monkeypatch.setattr(mcp_declarations, "resolve_persona_profile", _boom)
 
-    assert profile_readiness.declared_mcp_server_names(
+    assert mcp_declarations.declared_mcp_server_names(
         _mcp_declaring_persona("launcher_qa")
     ) == ["launcher_qa"]
 

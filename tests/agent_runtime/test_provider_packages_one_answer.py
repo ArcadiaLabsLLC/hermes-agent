@@ -6,7 +6,7 @@ preflight passed an openai-mode persona while its readiness read "Missing runtim
 Both now ask ``agent_runtime.providers.sdk_free.client.packages_this_build_needs``, the one answer.
 
 Killing mutation (applied, red recorded, reverted — see the commit message): skip
-``packages_this_build_needs`` in ``profile_readiness._runtime_dependency_issue`` → the first case reddens.
+``packages_this_build_needs`` in ``provider_readiness.runtime_dependency_issue`` → the first case reddens.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.agents import profile_readiness
+from agent_runtime.agents.profiles import provider_readiness
 from agent_runtime.providers import health as provider_health
 
 
@@ -40,11 +40,11 @@ def _sdks(monkeypatch, enabled: bool) -> None:
 
 def test_sdk_free_readiness_names_no_replaced_sdk_but_keeps_the_rest(monkeypatch, nothing_installed):
     _sdks(monkeypatch, False)
-    assert profile_readiness._runtime_dependency_issue(_persona("openai-api", "codex_responses")) is None
-    assert profile_readiness._runtime_dependency_issue(_persona("anthropic", "anthropic_messages")) is None
-    issue = profile_readiness._runtime_dependency_issue(_persona("bedrock", "bedrock_converse"))
+    assert provider_readiness.runtime_dependency_issue(_persona("openai-api", "codex_responses")) is None
+    assert provider_readiness.runtime_dependency_issue(_persona("anthropic", "anthropic_messages")) is None
+    issue = provider_readiness.runtime_dependency_issue(_persona("bedrock", "bedrock_converse"))
     assert issue is not None and "boto3" in issue[1], issue
-    issue = profile_readiness._runtime_dependency_issue(_persona("vertex", ""))
+    issue = provider_readiness.runtime_dependency_issue(_persona("vertex", ""))
     assert issue is not None and "google-auth" in issue[1], issue
 
 
@@ -53,11 +53,11 @@ def test_readiness_and_the_turn_preflight_give_one_answer(monkeypatch, nothing_i
         _sdks(monkeypatch, enabled)
         for persona in (_persona("openai-api", "codex_responses"), _persona("anthropic", "anthropic_messages"),
                         _persona("bedrock", "bedrock_converse")):
-            ready = profile_readiness._runtime_dependency_issue(persona) is None
+            ready = provider_readiness.runtime_dependency_issue(persona) is None
             assert ready == provider_health.provider_health_for_personas([persona])["ok"], (enabled, persona)
 
 
 def test_sdks_on_readiness_still_names_the_sdk(monkeypatch, nothing_installed):
     _sdks(monkeypatch, True)  # the desktop: the SDK is how the turn talks to the provider
-    issue = profile_readiness._runtime_dependency_issue(_persona("openai-api", "codex_responses"))
+    issue = provider_readiness.runtime_dependency_issue(_persona("openai-api", "codex_responses"))
     assert issue is not None and "openai" in issue[1], issue

@@ -26,7 +26,7 @@ last call misses its memo:
 * ``chat_tools.tool_names.cached_tool_names_for_toolsets`` — ``lru_cache(128)``,
   process lifetime;
 * ``chat_tools.profile_readiness_memo.PROFILE_READINESS`` — 15 s TTL;
-* ``profile_readiness._provider_issue`` — 60 s TTL;
+* ``provider_readiness.provider_issue`` — 60 s TTL;
 * ~~``tools.registry._check_fn_cached`` — 30 s TTL per ``check_fn``, and the
   sweep behind ``all_registered_toolsets()`` runs one probe ROUND per
   toolset.~~ **GONE from this path 2026-09-02.** ``all_registered_toolsets``

@@ -266,7 +266,7 @@ def test_a_broken_declaration_import_is_heard_not_read_as_no_declaration(
     nothing is logged, so the warning arm cannot pass by always logging.
     """
 
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agents.profiles import mcp_declarations
 
     with caplog.at_level("WARNING", logger="agent_runtime.mcp.lane"):
         assert MCP_NOT_REGISTERED_ON_LANE in mission_chat_mcp_lane_line(
@@ -274,7 +274,7 @@ def test_a_broken_declaration_import_is_heard_not_read_as_no_declaration(
         )
     assert "mcp_lane_line" not in caplog.text
 
-    monkeypatch.delattr(profile_readiness, "effective_required_mcp_servers")
+    monkeypatch.delattr(mcp_declarations, "effective_required_mcp_servers")
     caplog.clear()
     with caplog.at_level("WARNING", logger="agent_runtime.mcp.lane"):
         assert mission_chat_mcp_lane_line(_qa_declaring("launcher_qa")) == ""

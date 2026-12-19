@@ -698,13 +698,13 @@ def test_either_provider_id_resolves_through_the_adapter(provider_id, monkeypatc
 
 @pytest.mark.parametrize("provider_id", [PROVIDER_ID])
 def test_either_provider_id_is_ready_on_the_local_catalog_not_a_credential(provider_id, monkeypatch):
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agents.profiles import provider_readiness
     monkeypatch.setattr(provider, "catalog_visibility",
                         lambda: {"models": [{"model_id": "preset-id", "selectable": True}]})
     persona = SimpleNamespace(provider=provider_id, model="preset-id")
-    assert profile_readiness._provider_issue(persona) is None
+    assert provider_readiness.provider_issue(persona) is None
     missing = SimpleNamespace(provider=provider_id, model="other-id")
-    assert profile_readiness._provider_issue(missing)[0] == profile_readiness.READINESS_CONFIG_ERROR
+    assert provider_readiness.provider_issue(missing)[0] == provider_readiness.READINESS_CONFIG_ERROR
 
 
 @pytest.mark.parametrize("budget, vram", [

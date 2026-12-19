@@ -188,11 +188,11 @@ def _persona() -> AgentPersona:
 
 @pytest.fixture(autouse=True)
 def _clear_provider_issue_memo():
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agents.profiles import provider_readiness
 
-    profile_readiness._provider_issue_cache_clear()
+    provider_readiness._provider_issue_cache_clear()
     yield
-    profile_readiness._provider_issue_cache_clear()
+    provider_readiness._provider_issue_cache_clear()
 
 
 # ── Gate 1 ──────────────────────────────────────────────────────────────────

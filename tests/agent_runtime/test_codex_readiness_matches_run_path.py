@@ -156,11 +156,11 @@ def _digest(path: Path) -> str:
 
 @pytest.fixture(autouse=True)
 def _clear_provider_issue_memo():
-    from agent_runtime.agents import profile_readiness
+    from agent_runtime.agents.profiles import provider_readiness
 
-    profile_readiness._provider_issue_cache_clear()
+    provider_readiness._provider_issue_cache_clear()
     yield
-    profile_readiness._provider_issue_cache_clear()
+    provider_readiness._provider_issue_cache_clear()
 
 
 def _count_auth_store_reads(monkeypatch) -> dict[str, int]:
@@ -193,19 +193,19 @@ def test_a_cooling_pool_entry_does_not_flag_an_agent_whose_singleton_can_serve(
     """The reproduced field state reports READY.
 
     Killing mutation: restore the pool-only answer — in
-    ``profile_readiness._codex_provider_issue`` replace the call with
+    ``provider_readiness._codex_provider_issue`` replace the call with
     ``load_pool("openai-codex").peek()`` and its emptiness check (i.e. the
     body this change removed) — and the amber line comes back on a fixture
     whose singleton can serve the turn.
     """
 
     from agent.credential_pool import load_pool
-    from agent_runtime.agents import _provider_issue
+    from agent_runtime.agents import provider_issue
 
     _seed(pool=[_cooling_pool_entry()], singleton=_singleton())
     counts = _count_auth_store_reads(monkeypatch)
 
-    issue = _provider_issue(_persona())
+    issue = provider_issue(_persona())
 
     assert issue is None, (
         "readiness flagged an agent whose credential resolves: the card and the "
@@ -237,12 +237,12 @@ def test_the_same_fixture_without_a_singleton_still_reports_attention(monkeypatc
     credential at all.
     """
 
-    from agent_runtime.agents import READINESS_AUTH_ATTENTION, _provider_issue
+    from agent_runtime.agents import READINESS_AUTH_ATTENTION, provider_issue
 
     _seed(pool=[_cooling_pool_entry()], singleton=None)
     counts = _count_auth_store_reads(monkeypatch)
 
-    issue = _provider_issue(_persona())
+    issue = provider_issue(_persona())
 
     assert issue == (READINESS_AUTH_ATTENTION, ATTENTION_SUMMARY), (
         "the fix swallowed the TRUE positive: a cooling pool entry with no "
@@ -263,12 +263,12 @@ def test_a_lane_with_no_credential_anywhere_still_reports_attention(monkeypatch)
     the shape a careless fix for the false positive would take.
     """
 
-    from agent_runtime.agents import READINESS_AUTH_ATTENTION, _provider_issue
+    from agent_runtime.agents import READINESS_AUTH_ATTENTION, provider_issue
 
     _seed(pool=[], singleton=None)
     counts = _count_auth_store_reads(monkeypatch)
 
-    issue = _provider_issue(_persona())
+    issue = provider_issue(_persona())
 
     assert issue == (READINESS_AUTH_ATTENTION, ATTENTION_SUMMARY), (
         "a codex lane holding no credential in the pool, the profile singleton "
@@ -293,7 +293,7 @@ def test_a_servable_pool_entry_answers_alone(monkeypatch):
     count below becomes 1.
     """
 
-    from agent_runtime.agents import _provider_issue
+    from agent_runtime.agents import provider_issue
 
     healthy = _cooling_pool_entry()
     healthy["last_status"] = None
@@ -301,7 +301,7 @@ def test_a_servable_pool_entry_answers_alone(monkeypatch):
     _seed(pool=[healthy], singleton=None)
     counts = _count_auth_store_reads(monkeypatch)
 
-    assert _provider_issue(_persona()) is None, (
+    assert provider_issue(_persona()) is None, (
         "a pool entry the pool itself calls available was reported as needing "
         "attention"
     )
@@ -326,13 +326,13 @@ def test_codex_readiness_leaves_the_credential_store_byte_identical(monkeypatch)
     ``suppress_credential_source`` call) — the digest moves.
     """
 
-    from agent_runtime.agents import _provider_issue
+    from agent_runtime.agents import provider_issue
 
     auth_path = _seed(pool=[_cooling_pool_entry()], singleton=_singleton())
     counts = _count_auth_store_reads(monkeypatch)
     before = _digest(auth_path)
 
-    issue = _provider_issue(_persona())
+    issue = provider_issue(_persona())
 
     assert _digest(auth_path) == before, (
         "the codex readiness pass rewrote the credential store: the snapshot is "

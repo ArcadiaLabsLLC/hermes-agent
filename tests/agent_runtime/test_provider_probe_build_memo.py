@@ -1,6 +1,6 @@
 """D1.05 CF-3 — a readiness build probes the Codex credential stores once, not once per persona.
 
-``profile_readiness._provider_issue`` memoises per ``(hermes_home, auth_home,
+``provider_readiness.provider_issue`` memoises per ``(hermes_home, auth_home,
 provider, model)``, so a build over 11 persona homes that share one auth home
 asked ``codex_credentials_resolvable_read_only`` 11 times, and ``load_pool``
 rebuilt the pool from ``auth.json`` on each (~2.7 s on the operator's store,
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import profile_readiness
+from agent_runtime.agents.profiles import provider_readiness
 from agent_runtime.providers import probes as provider_probes
 from agent_runtime.vocabulary import AgentPersona
 
@@ -73,9 +73,9 @@ def pool_loads(tmp_path, monkeypatch) -> dict[str, int]:
         return real(provider)
 
     monkeypatch.setattr(credential_pool, "load_pool", counted)
-    profile_readiness._provider_issue_cache_clear()
+    provider_readiness._provider_issue_cache_clear()
     yield counts
-    profile_readiness._provider_issue_cache_clear()
+    provider_readiness._provider_issue_cache_clear()
 
 
 def _readiness_over_personas(tmp_path: Path, monkeypatch) -> list:
@@ -84,7 +84,7 @@ def _readiness_over_personas(tmp_path: Path, monkeypatch) -> list:
         home = tmp_path / "homes" / f"persona-{index:02d}"
         home.mkdir(parents=True, exist_ok=True)
         monkeypatch.setenv("HERMES_HOME", str(home))
-        issues.append(profile_readiness._provider_issue(_persona(index)))
+        issues.append(provider_readiness.provider_issue(_persona(index)))
     return issues
 
 

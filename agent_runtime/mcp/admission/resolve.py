@@ -235,7 +235,7 @@ def _requested_servers(persona) -> list[str]:
     """What the persona DECLARES — required ∪ profile-configured.
 
     Reuses the two existing declaration surfaces rather than writing a third:
-    ``profile_readiness.declared_mcp_server_names`` (required ∪ the profile's
+    ``mcp_declarations.declared_mcp_server_names`` (required ∪ the profile's
     ``mcp_servers`` block, and deliberately NOT the ambient operator config for
     an unbound persona) unioned with ``effective_required_mcp_servers``.
 

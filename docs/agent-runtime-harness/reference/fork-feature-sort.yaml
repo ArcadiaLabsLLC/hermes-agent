@@ -2585,6 +2585,10 @@ sorts:
       - agent_runtime/agents/create/agent_create/request.py
       - agent_runtime/agents/identity/persona_runtime.py
       - agent_runtime/agents/profiles/profile_readiness.py
+      - agent_runtime/agents/profiles/readiness_words.py
+      - agent_runtime/agents/profiles/provider_readiness.py
+      - agent_runtime/agents/profiles/skill_readiness.py
+      - agent_runtime/agents/profiles/mcp_declarations.py
       - agent_runtime/agents/identity/persona_assignments/independent.py
       - agent_runtime/agents/create/agent_create/roster.py
       - agent_runtime/agents/create/agent_create/display_name.py

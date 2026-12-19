@@ -178,7 +178,7 @@ def test_the_context_local_scope_resolves_the_SAME_shared_auth_store(
     """The reader that decided whether this mode was shippable at all.
 
     ``hermes_cli.auth._auth_file_path`` is reached by the readiness walk's
-    provider probe on EVERY walk (``_provider_issue`` → ``load_pool`` /
+    provider probe on EVERY walk (``provider_issue`` → ``load_pool`` /
     ``probe_runtime_provider`` → ``read_credential_pool``), and it reads
     ``HERMES_AUTH_HOME`` through ``get_hermes_auth_home()``. A context-local
     binding writes no env variable, so without the ContextVar channel this
