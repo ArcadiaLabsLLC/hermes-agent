@@ -2010,7 +2010,7 @@
       "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
       "symbol": "valid_persona_instance_id",
       "operator": "drop-the-safe-path-token-round-trip",
-      "find": "    if paths.safe_path_token(text) != text:\n        return False\n",
+      "find": "    if roots.safe_path_token(text) != text:\n        return False\n",
       "replace": "",
       "test": [
         "{python}",
