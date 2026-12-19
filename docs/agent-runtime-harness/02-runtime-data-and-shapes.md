@@ -237,7 +237,7 @@ projection's displayable tail — `MAX_PERSONA_CHAT_MESSAGE_TAIL = 40` in
 `turn_elements` (`agent_runtime/chats/sessions/persona_chat_history/curation_state.py`, which joins them through
 `mission_chat_turn_elements` once per logical turn and attaches the list only to that turn's LAST
 visible agent row — its earlier `:assistant:<n>` step rows carry text only); plus an opportunistic session-file GC under
-`mission_chat_turns.gc.lock`. `_MAX_ELEMENTS = 80` (`mission_chat_turns/records.py:47`) is a DIFFERENT bound:
+`mission_chat_turns.gc.lock`. `_MAX_ELEMENTS = 80` (`mission_chat_turns/records.py:40`) is a DIFFERENT bound:
 it caps the `elements` list inside ONE turn record (`_safe_elements`, `:601`),
 not the turns a session keeps. Live counts (2026-08-22): 50
 session files, 234 locks, beside 18 persona instances and 19 prompt contexts.
