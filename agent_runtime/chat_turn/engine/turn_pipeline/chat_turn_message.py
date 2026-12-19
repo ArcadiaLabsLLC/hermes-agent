@@ -3,8 +3,8 @@
 Separate because it resolves and admits a turn and hands the run to
 ``chat_turn_commit._mission_chat_commit_turn``.
 
-``_cmd_mission_chat_message`` reads as its steps. Each step returns its result, or an ``int`` exit
-code once it has emitted a refusal; the entry returns that code as is.
+``_cmd_mission_chat_message`` reads as its steps. Each step returns its result, or raises
+``_TurnRefused`` once it has emitted a refusal; the entry returns that refusal's exit code.
 """
 
 from __future__ import annotations
@@ -117,24 +117,23 @@ class _ResolvedTurn:
 @with_chat_session_writer_owner
 def _cmd_mission_chat_message(args) -> int:
     anchor = _anchor_turn(args)
-    turn = _resolve_turn_target(args, anchor)
-    if isinstance(turn, int):
-        return turn
-    opened = _open_turn_session_db(args, turn)
-    if isinstance(opened, int):
-        return opened
-    session_db, session_db_open_ms = opened
-    turn = _check_explicit_root(args, turn, session_db, anchor)
-    if isinstance(turn, int):
-        return turn
-    turn = _bind_turn_relay(args, turn)
-    if isinstance(turn, int):
-        return turn
-    if not turn.session_id:
-        turn = _establish_omitted_session(args, turn, session_db, anchor.peer)
-        if isinstance(turn, int):
-            return turn
+    try:
+        turn = _resolve_turn_target(args, anchor)
+        session_db, session_db_open_ms = _open_turn_session_db(args, turn)
+        turn = _bind_turn_relay(args, _check_explicit_root(args, turn, session_db, anchor))
+        if not turn.session_id:
+            turn = _establish_omitted_session(args, turn, session_db, anchor.peer)
+    except _TurnRefused as refused:
+        return refused.exit_code
     return _run_turn_plan(args, turn, session_db, session_db_open_ms, anchor)
+
+
+class _TurnRefused(Exception):
+    """A step refused the send and already emitted its refusal; ``exit_code`` is the verb's exit."""
+
+    def __init__(self, exit_code: int) -> None:
+        super().__init__(exit_code)
+        self.exit_code = exit_code
 
 
 def _anchor_turn(args) -> _TurnAnchor:
@@ -183,7 +182,7 @@ def _anchor_turn(args) -> _TurnAnchor:
     return _TurnAnchor(phases=turn_phases, principal=principal, peer=peer, bundle_cursor=bundle_cursor)
 
 
-def _resolve_turn_target(args, anchor: _TurnAnchor) -> _ResolvedTurn | int:
+def _resolve_turn_target(args, anchor: _TurnAnchor) -> _ResolvedTurn:
     """The turn's persona, instance and caller-named thread: ONE instance identity for the turn.
 
     Steps 1-3 are ``chat_turn_target``'s, the ONE resolver ``agent_chat_send``'s admission asks too
@@ -219,7 +218,7 @@ def _resolve_turn_target(args, anchor: _TurnAnchor) -> _ResolvedTurn | int:
     turn_target, refusal = resolve_turn_persona(args, cfg)
     if refusal is not None:
         mission_chat_emit(args, refusal)
-        return 2
+        raise _TurnRefused(2)
     normalized_persona, persona = turn_target.normalized_persona, turn_target.persona
     relay_chain_in, turn_relay_chain = turn_target.relay_chain_in, turn_target.turn_relay_chain
     instance_read_epoch = InstanceReadEpoch()
@@ -269,7 +268,7 @@ def _resolve_turn_target(args, anchor: _TurnAnchor) -> _ResolvedTurn | int:
     instance_read_epoch.close()
     if refusal is not None:
         mission_chat_emit(args, refusal)
-        return 2
+        raise _TurnRefused(2)
     return _ResolvedTurn(
         cfg=cfg, persona=persona, normalized_persona=normalized_persona,
         relay_chain_in=relay_chain_in, turn_relay_chain=turn_relay_chain,
@@ -282,7 +281,7 @@ def _resolve_turn_target(args, anchor: _TurnAnchor) -> _ResolvedTurn | int:
 
 
 def _open_turn_session_db(args, turn: _ResolvedTurn):
-    """The timed SessionDB open: ``(session_db, open_ms)``, or 2 after a ``chat_session_db_unavailable`` refusal.
+    """The timed SessionDB open: ``(session_db, open_ms)``; refused after a ``chat_session_db_unavailable`` refusal.
 
     It runs once the target instance is known: the instance's chat head (its own profile for a
     ``per_profile`` record, the process head otherwise) names the store this turn writes.
@@ -318,14 +317,14 @@ def _open_turn_session_db(args, turn: _ResolvedTurn):
             "next_expected": "restore canonical persona chat transcript storage and retry the message",
         }
         mission_chat_emit(args, data)
-        return 2
+        raise _TurnRefused(2)
     _session_db_open_ms = max(
         0, int((time.monotonic() - _session_db_open_started) * 1000)
     )
     return session_db, _session_db_open_ms
 
 
-def _check_explicit_root(args, turn: _ResolvedTurn, session_db, anchor: _TurnAnchor) -> _ResolvedTurn | int:
+def _check_explicit_root(args, turn: _ResolvedTurn, session_db, anchor: _TurnAnchor) -> _ResolvedTurn:
     """An explicitly named root must exist, belong to the peer that named it and be owned by the target.
 
     Unknown and foreign roots are pre-lease refusals, durably recorded the same way ``chat_busy``
@@ -352,7 +351,7 @@ def _check_explicit_root(args, turn: _ResolvedTurn, session_db, anchor: _TurnAnc
         }
         _publish_pre_lease_refusal(turn, session_id, ChatErrorKind.UNKNOWN_CHAT_SESSION)
         mission_chat_emit(args, data)
-        return 2
+        raise _TurnRefused(2)
     if peer and session_id:
         from agent_runtime.chats import require_peer_owner
 
@@ -378,7 +377,7 @@ def _check_explicit_root(args, turn: _ResolvedTurn, session_db, anchor: _TurnAnc
         }
         _publish_pre_lease_refusal(turn, session_id, ChatErrorKind.FOREIGN_CHAT_SESSION)
         mission_chat_emit(args, data)
-        return 2
+        raise _TurnRefused(2)
     return replace(turn, persona_instance_id=owner)
 
 
@@ -392,19 +391,19 @@ def _publish_pre_lease_refusal(turn: _ResolvedTurn, session_id, error_kind) -> N
     )
 
 
-def _bind_turn_relay(args, turn: _ResolvedTurn) -> _ResolvedTurn | int:
-    """``bind_turn``'s relay chain for the resolved instance, or 2 after its refusal."""
+def _bind_turn_relay(args, turn: _ResolvedTurn) -> _ResolvedTurn:
+    """``bind_turn``'s relay chain for the resolved instance; refused after its refusal."""
     turn_relay_chain, refusal = bind_turn(
         relay_chain_in=turn.relay_chain_in, turn_relay_chain=turn.turn_relay_chain,
         persona_instance_id=turn.persona_instance_id, normalized_persona=turn.normalized_persona,
     )
     if refusal is not None:
         mission_chat_emit(args, refusal)
-        return 2
+        raise _TurnRefused(2)
     return replace(turn, turn_relay_chain=turn_relay_chain)
 
 
-def _establish_omitted_session(args, turn: _ResolvedTurn, session_db, peer) -> _ResolvedTurn | int:
+def _establish_omitted_session(args, turn: _ResolvedTurn, session_db, peer) -> _ResolvedTurn:
     """The thread of a turn that named no session: the target's current root, or a fresh mint.
 
     The target is decided by policy, through the canonical resolve-or-mint chokepoint, never a new
@@ -465,7 +464,7 @@ def _establish_omitted_session(args, turn: _ResolvedTurn, session_db, peer) -> _
             if premint_refusal.get("error_kind") == ChatErrorKind.RETIRED_PERSONA_INSTANCE:
                 _publish_pre_lease_refusal(turn, turn.session_id, ChatErrorKind.RETIRED_PERSONA_INSTANCE)
             mission_chat_emit(args, premint_refusal)
-            return 2
+            raise _TurnRefused(2)
         minted, refused = _mint_send_root(
             args, instance_store=turn.instance_store, session_db=session_db,
             normalized_persona=normalized_persona, persona_instance_id=persona_instance_id,
@@ -474,7 +473,7 @@ def _establish_omitted_session(args, turn: _ResolvedTurn, session_db, peer) -> _
             existing_root=existing_root, requested_by_session=turn.requested_by_session, peer=peer,
         )
         if refused is not None:
-            return refused
+            raise _TurnRefused(refused)
         session_id = minted.session_id
         if peer:
             from agent_runtime.chat_turn.engine.chat_turn_reservations import bind_peer_turn_root
