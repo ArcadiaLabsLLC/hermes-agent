@@ -192,7 +192,7 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     """Mutation: drop the ``run_owed_rekeys`` call from ``BootPhases._run_boot_sweeps`` -> the realm still
     holds its old id after the boot sweeps, red."""
     from agent_runtime.running_work import sweep
-    from hermes_cli.harness_parts.serve.boot_phases import BootPhases
+    from hermes_cli.harness_parts.serve.boot_sockets import BootPhases
 
     realm, _first, _second, _extra, _head = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")

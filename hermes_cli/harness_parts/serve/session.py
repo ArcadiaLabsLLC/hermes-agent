@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Any, Callable, TextIO
 
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest, dispatch_argv
-from hermes_cli.harness_parts.serve.boot_phases import BootPhases
+from hermes_cli.harness_parts.serve.boot_sockets import BootPhases
 from hermes_cli.harness_parts.serve.boot import _annotate_import_tax, _runtime_state_fingerprint
 from hermes_cli.harness_parts.serve.constants import (
     _DRAIN_ABANDON_GRACE_SECONDS,

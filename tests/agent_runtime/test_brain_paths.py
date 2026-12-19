@@ -197,7 +197,7 @@ def test_a_slot_document_write_rewrites_the_list(monkeypatch):
 
 def test_the_list_is_written_once_at_serve_boot_before_the_heavy_steps(monkeypatch):
     """Mutation: drop the call in ``BootPhases._boot_store_and_identity`` -> red."""
-    from hermes_cli.harness_parts.serve.boot_phases import BootPhases
+    from hermes_cli.harness_parts.serve.boot_sockets import BootPhases
 
     seen: list[str] = []
     monkeypatch.setattr(brain_paths, "changed", lambda reason: seen.append(reason) or True)

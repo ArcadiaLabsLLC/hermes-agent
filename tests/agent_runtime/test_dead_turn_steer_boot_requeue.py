@@ -119,7 +119,7 @@ def test_serve_boot_runs_the_dead_turn_steer_sweep(monkeypatch, isolate_agent_ru
 
     import types
 
-    from hermes_cli.harness_parts.serve import boot_phases
+    from hermes_cli.harness_parts.serve import boot_sockets as boot_phases
 
     _a_turn_dies_holding_a_steer(monkeypatch)
     marks: list[str] = []

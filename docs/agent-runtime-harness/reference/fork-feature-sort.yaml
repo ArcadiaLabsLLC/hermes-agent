@@ -2270,7 +2270,7 @@ sorts:
     why: '816 lines over the 800-line ceiling, one class carrying failure settling, commit and projection.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/harness_parts/serve/boot_phases.py
+      - hermes_cli/harness_parts/serve/boot_sockets.py
     kind: needs rewrite
     why: '1097 lines in one class holding a dozen unrelated boot steps (greeting blocks, sockets, registry row, prunes, sweeps) with repeated best-effort patching.'
     by: design sweep (w1127m-hmsort1)
