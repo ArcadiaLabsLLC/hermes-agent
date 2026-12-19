@@ -69,6 +69,56 @@ def handshake(
 
     reader = _LineReader(sock, initial=initial_bytes)
     nonce = secrets.token_hex(NONCE_BYTES)
+    message = _challenge(server, connection, reader, nonce)
+    if message is None:
+        return None
+    # `binding` — the port this server actually listens on, or the lane id a
+    # phone minted for the lane it dialled — never a value from the peer's
+    # frame, which is the whole point of the binding.
+    if binding is None:
+        binding = server._port or 0
+    if not server.admission_open:
+        connection.close("listener_retired")
+        return None
+    outcome = authenticate_hello(server, message, nonce, binding)
+    if not outcome.ok:
+        # ONE typed frame, and nothing else: a rejected connection never
+        # learns anything about the runtime it failed to reach. On the
+        # gateway lane every credential failure — no device named, unknown
+        # id, revoked row, wrong proof — collapses into this single reason,
+        # so a peer cannot map which device ids exist by watching it change.
+        reject(server, connection, outcome.reject_reason, detail=outcome.refusal_detail)
+        return None
+    _bind_identity(connection, outcome)
+    server._rate_limiter.record_success()
+    # Symmetry the first pass missed: a completed handshake proves the lane
+    # is reachable and answering, so the SILENCE throttle has nothing left
+    # to protect against either. Cleared only by time, a burst of abandoned
+    # connections went on refusing the client holding the right credential —
+    # the same "the server's own state locks out a good client" shape the
+    # auth limiter was given `record_success` to retire.
+    server._timeout_limiter.record_success()
+    connection.client = _client_text(message.get("client"))
+    connection.client_build = _client_text(message.get("client_build"))
+    if not _admit(server, connection, reader, message, key):
+        return None
+    try:
+        sock.settimeout(server._io_timeout)
+    except OSError:
+        pass
+    server._emit_log(_open_log(server, connection, key))
+    try:
+        connection.emit(server._hello_payload(message, connection))
+    except Exception:
+        server._drop_connection(connection, reason="hello_write_failed")
+        return None
+    return reader
+
+
+def _challenge(
+    server: ServeSocketServer, connection: SocketConnection, reader: _LineReader, nonce: str
+) -> dict[str, Any] | None:
+    """Send the ``server_hello`` challenge and read the client's hello; None once rejected or closed."""
     try:
         connection.emit(
             {
@@ -110,23 +160,11 @@ def handshake(
     if message.get("op") != "hello":
         reject(server, connection, REJECT_HELLO_REQUIRED)
         return None
-    # `binding` — the port this server actually listens on, or the lane id a
-    # phone minted for the lane it dialled — never a value from the peer's
-    # frame, which is the whole point of the binding.
-    if binding is None:
-        binding = server._port or 0
-    if not server.admission_open:
-        connection.close("listener_retired")
-        return None
-    outcome = authenticate_hello(server, message, nonce, binding)
-    if not outcome.ok:
-        # ONE typed frame, and nothing else: a rejected connection never
-        # learns anything about the runtime it failed to reach. On the
-        # gateway lane every credential failure — no device named, unknown
-        # id, revoked row, wrong proof — collapses into this single reason,
-        # so a peer cannot map which device ids exist by watching it change.
-        reject(server, connection, outcome.reject_reason, detail=outcome.refusal_detail)
-        return None
+    return message
+
+
+def _bind_identity(connection: SocketConnection, outcome: HelloAuthOutcome) -> None:
+    """Copy who the hello proved onto the connection."""
     connection.machine_id = outcome.machine_id
     connection.namespace = _own_namespace()
     connection.device_id = outcome.device_id
@@ -140,35 +178,32 @@ def handshake(
     connection.computer_id = outcome.computer_id
     connection.computer_grant = outcome.computer_grant
     connection.computer_binding = outcome.computer_binding
-    server._rate_limiter.record_success()
-    # Symmetry the first pass missed: a completed handshake proves the lane
-    # is reachable and answering, so the SILENCE throttle has nothing left
-    # to protect against either. Cleared only by time, a burst of abandoned
-    # connections went on refusing the client holding the right credential —
-    # the same "the server's own state locks out a good client" shape the
-    # auth limiter was given `record_success` to retire.
-    server._timeout_limiter.record_success()
-    connection.client = _client_text(message.get("client"))
-    connection.client_build = _client_text(message.get("client_build"))
+
+
+def _admit(
+    server: ServeSocketServer, connection: SocketConnection, reader: _LineReader, message: dict[str, Any], key: str
+) -> bool:
+    """Revalidate admission and join the connection table; False when retired or handed off."""
     # Authentication can block on a credential store. Revalidate the same
     # generation at the point where this socket becomes usable or is transferred.
     with server.admission_lock:
         if not server.admission_open or server._draining or server._stop.is_set():
             connection.close("listener_retired")
-            return None
+            return False
         handoff = server._handoff
         if handoff is not None and handoff(server, connection, reader, message):
             # The hook TOOK the socket (a reverse lane parked or attached): it never
             # joins this table and no read loop runs on it here.
-            return None
+            return False
         connection.authenticated = True
         with server._lock:
             server._connections[key] = connection
             server._accepted += 1
-    try:
-        sock.settimeout(server._io_timeout)
-    except OSError:
-        pass
+    return True
+
+
+def _open_log(server: ServeSocketServer, connection: SocketConnection, key: str) -> dict[str, Any]:
+    """The ``serve_socket_connection_open`` log row for an admitted connection."""
     open_log: dict[str, Any] = {
         "event": "serve_socket_connection_open",
         "connection": key,
@@ -194,13 +229,7 @@ def handshake(
         # appears everywhere else, which is nowhere.
         open_log["transport"] = server._transport_name
         open_log["peer_install_id"] = connection.peer_install_id
-    server._emit_log(open_log)
-    try:
-        connection.emit(server._hello_payload(message, connection))
-    except Exception:
-        server._drop_connection(connection, reason="hello_write_failed")
-        return None
-    return reader
+    return open_log
 
 
 def authenticate_hello(

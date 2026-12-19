@@ -114,22 +114,33 @@ def _recover(
     # The new serve competes for the same socket lock as every regular boot.
     # A concurrent winner is verified by the same handshake as our own child.
     _spawn_replacement_serve(replacement_prefix, parent_pid=parent_pid if bound else None)
+    return _await_replacement(root, expected, bound, deadline)
+
+
+def _await_replacement(root: Path, expected: str | None, bound: bool, deadline: float) -> dict[str, Any]:
+    """Poll until a serve other than ``expected`` answers the handshake with the same binding, or the deadline."""
     while time.monotonic() < deadline:
         replacement = resolve_socket_target(root)
         if replacement is not None and replacement.boot_id != expected:
             try:
-                probe = _connect_recovery_owner(root, replacement, min(deadline, time.monotonic() + 2))
-                if probe is not None:
-                    try:
-                        version = _verify_recovery_boot(probe, replacement)
-                        if version is not None and version.get("owner_bound") is bound:
-                            return _result("restarted", previous_boot_id=expected, target=replacement.payload())
-                    finally:
-                        probe.close()
+                if _replacement_verified(root, replacement, bound, deadline):
+                    return _result("restarted", previous_boot_id=expected, target=replacement.payload())
             except (OSError, ServeHelloProtocolError):
                 pass
         time.sleep(0.1)
     return _result("pending", "replacement_unconfirmed", previous_boot_id=expected)
+
+
+def _replacement_verified(root: Path, replacement: SocketTarget, bound: bool, deadline: float) -> bool:
+    """True when the replacement's boot verifies and its owner binding matches the old serve's."""
+    probe = _connect_recovery_owner(root, replacement, min(deadline, time.monotonic() + 2))
+    if probe is None:
+        return False
+    try:
+        version = _verify_recovery_boot(probe, replacement)
+        return version is not None and version.get("owner_bound") is bound
+    finally:
+        probe.close()
 
 
 def _result(status: str, reason: str | None = None, **facts: Any) -> dict[str, Any]:
