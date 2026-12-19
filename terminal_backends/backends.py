@@ -317,7 +317,7 @@ def external_backends_allowed() -> bool:
     """Config ``terminal.external_backends`` (default on): may a terminal run anywhere but ``local``
     (Docker, SSH, Modal, Daytona, Singularity, Vercel, plugin backends)? An unreadable config keeps
     today's behaviour (on)."""
-    from hermes_cli.fork_install import config_switch
+    from agent_runtime.install_roots import config_switch
 
     return config_switch("terminal", "external_backends")
 

@@ -19,30 +19,18 @@ def mcp_client_enabled() -> bool:
     path ask this BEFORE importing the client runtime (``tools.mcp.connection`` / ``manager`` /
     ``runtime``). The per-turn tool snapshot (``agent.tool_snapshot``) is not the client and is
     unaffected. An unreadable config keeps today's behaviour (on)."""
-    return _switch("mcp", "client")
+    from agent_runtime.install_roots import config_switch
+
+    return config_switch("mcp", "client")
 
 
 def mcp_stdio_servers_allowed() -> bool:
     """Config ``mcp.stdio_servers`` (default on): may this Hermes start stdio MCP servers (local
     processes)? A distribution that starts none (an embedded desktop host) turns it off; HTTP
     servers are unaffected. An unreadable config keeps today's behaviour (on)."""
-    return _switch("mcp", "stdio_servers")
+    from agent_runtime.install_roots import config_switch
 
-
-def _switch(*keys: str) -> bool:
-    """A distribution switch read off upstream's cached merged config, the bundled install's held
-    switches included (``load_config_readonly`` applies them): absent or unreadable is on. Read here,
-    not through ``hermes_cli.fork_install.config_switch``, so the L2 mcp feature takes no upward edge
-    to install-and-update (L5); row RT-PKG-THE-DISTRIBUTION-SWITCH-READER-SITS-BELOW-THE-FEATURES-THAT-READ-IT
-    moves that reader down for every feature."""
-    try:
-        from hermes_cli.config import cfg_get, load_config_readonly
-        from utils import is_truthy_value
-
-        return is_truthy_value(cfg_get(load_config_readonly(), *keys, default=True), default=True)
-    except Exception:  # health: allow BLE001 -- a switch never raises; an unreadable config is on
-        logger.debug("mcp switch %s: config unreadable; on", ".".join(keys), exc_info=True)
-        return True
+    return config_switch("mcp", "stdio_servers")
 
 
 def mcp_server_allowed_here(cfg: dict) -> bool:

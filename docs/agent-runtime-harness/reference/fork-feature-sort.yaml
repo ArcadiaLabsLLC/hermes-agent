@@ -727,6 +727,7 @@ sorts:
       - agent_runtime/install_roots/docs/machine_roots_path_portability.md
       - agent_runtime/install_roots/execution_id.py
       - agent_runtime/install_roots/home_env_freshness.py
+      - agent_runtime/install_roots/distribution_switch.py
       - agent_runtime/install_roots/installed_profile.py
       - agent_runtime/install_roots/machine_identity.py
       - agent_runtime/install_roots/module_presence.py

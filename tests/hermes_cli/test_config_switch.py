@@ -1,4 +1,4 @@
-"""``hermes_cli.fork_install.config_switch`` and the distribution switches it reads.
+"""``agent_runtime.install_roots.config_switch`` and the distribution switches it reads.
 
 Each switch test carries a POSITIVE CONTROL: the same call under the default config (no
 ``config.yaml``) takes today's path, so "refused" is never the subject simply not reaching the
@@ -38,7 +38,7 @@ def _switch_off(section: str, key: str) -> None:
      ("yes", False, True), (True, False, True), ("garbage", True, False)],
 )
 def test_config_switch_reads_a_boolean_with_default(value, default, expected):
-    from hermes_cli.fork_install import config_switch
+    from agent_runtime.install_roots import config_switch
 
     _write_config({"feature": {"flag": value}})
     assert config_switch("feature", "flag", default=default) is expected
@@ -46,7 +46,7 @@ def test_config_switch_reads_a_boolean_with_default(value, default, expected):
 
 def test_config_switch_absent_key_and_unreadable_config_are_the_default(monkeypatch):
     from hermes_cli import config
-    from hermes_cli.fork_install import config_switch
+    from agent_runtime.install_roots import config_switch
 
     assert config_switch("feature", "missing") is True
     assert config_switch("feature", "missing", default=False) is False

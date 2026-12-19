@@ -47,6 +47,7 @@ Which build and edition this is
 - ``run_provenance``: which edition, commit and code tree ran a turn.
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
 - ``installed_profile``: what the installed bundle profile switches off.
+- ``distribution_switch``: ``config_switch``, the one reader of the switches a distribution turns off.
 - ``module_presence``: whether a module ships in this installation, and whether git runs here.
 - ``claude_code_release``: the current Claude Code release, for a device with no ``claude`` command.
 - ``bundle_profiles/``: one manifest per Hermes distribution (desktop, phone), its forced tree, route gate,
@@ -144,6 +145,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "code_tree_from_index": "agent_runtime.install_roots.build_identity",
     "code_tree_rule": "agent_runtime.install_roots.build_identity",
     "code_tree_unchanged": "agent_runtime.install_roots.build_identity",
+    "config_switch": "agent_runtime.install_roots.distribution_switch",
     "configured_head_home": "agent_runtime.install_roots.profile_home",
     "contains_path_tokens": "agent_runtime.install_roots.machine_roots",
     "current_claude_code_version": "agent_runtime.install_roots.claude_code_release",

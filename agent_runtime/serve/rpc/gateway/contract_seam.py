@@ -52,7 +52,7 @@ def pydantic_contracts_enabled() -> bool:
     process that called :func:`use_catalog_in_this_process`."""
     if _catalog_forced:
         return False
-    from hermes_cli.fork_install import config_switch
+    from agent_runtime.install_roots import config_switch
 
     return config_switch("tui_gateway", "pydantic_contracts", default=True)
 

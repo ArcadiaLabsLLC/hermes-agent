@@ -228,6 +228,7 @@ features:
           - agent_runtime/install_roots/run_provenance.py
           - agent_runtime/install_roots/execution_id.py
           - agent_runtime/install_roots/installed_profile.py
+          - agent_runtime/install_roots/distribution_switch.py
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py
