@@ -22,7 +22,7 @@ import pytest
 from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers, release_mcp_admission
 from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS
 from agent_runtime.mcp.admission.outcomes import McpAdmission
-from agent_runtime.mcp.admission.registration import teardown_mcp_admission
+from agent_runtime.mcp.admission.release import teardown_mcp_admission
 
 _SERVER = "launcher_qa"
 _TOOLSET = f"mcp-{_SERVER}"
@@ -263,7 +263,7 @@ def test_a_partial_registration_is_re_registered_whole(registry):
 
 @pytest.mark.parametrize("named", [True, False])
 def test_drop_resident_scopes_empties_the_registry_of_that_server(registry, named):
-    from agent_runtime.mcp.admission.registration import drop_resident_scopes
+    from agent_runtime.mcp.admission.release import drop_resident_scopes
 
     registrar = _CountingRegistrar(registry)
     release_mcp_admission(admit_mcp_servers(_admission(), register=registrar).admitted)

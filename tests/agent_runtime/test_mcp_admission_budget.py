@@ -36,7 +36,7 @@ import pytest
 from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers, resolve_mcp_admission
 from agent_runtime.mcp.admission.vocabulary import MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_NOT_REGISTERED_ON_LANE
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionOutcome, McpCallBudget
-from agent_runtime.mcp.admission.registration import teardown_mcp_admission
+from agent_runtime.mcp.admission.release import teardown_mcp_admission
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.store import McpAdmissionConfig
 from tests._downstream.split_package_source import patch_where_bound

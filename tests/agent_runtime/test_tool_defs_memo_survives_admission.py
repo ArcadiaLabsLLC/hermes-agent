@@ -18,7 +18,7 @@ import pytest
 
 from agent_runtime.mcp import LANE_MISSION_CHAT, admit_mcp_servers, release_mcp_admission
 from agent_runtime.mcp.admission.outcomes import McpAdmission
-from agent_runtime.mcp.admission.registration import teardown_mcp_admission
+from agent_runtime.mcp.admission.release import teardown_mcp_admission
 from tests._downstream.split_package_source import patch_where_bound
 
 _SERVER = "memo_probe"
