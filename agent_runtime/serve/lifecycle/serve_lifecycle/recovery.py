@@ -24,7 +24,7 @@ from agent_runtime.serve.registry.serve_auth import read_token
 from agent_runtime.serve.registry.liveness import CLASSIFICATION_STALE_DEAD_PID, pid_alive
 from agent_runtime.serve.registry.prune import prune_stale_serve_instances
 from agent_runtime.serve.socket.serve_socket import ServeHelloProtocolError, ServeSocketClient, SocketTarget, resolve_socket_target
-from agent_runtime.vocabulary.file_locks import HarnessLockUnavailable, hold_file_lock
+from agent_runtime.vocabulary import HarnessLockUnavailable, hold_file_lock
 
 __layer__ = "lanes"
 __all__ = ["RECOVERY_MODES", "recover_serve"]

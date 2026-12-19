@@ -25,7 +25,7 @@ from agent_runtime.serve.registry.liveness import (
     ProcessProbe,
     classify_serve_instance,
 )
-from agent_runtime.vocabulary.file_locks import HarnessLockUnavailable
+from agent_runtime.vocabulary import HarnessLockUnavailable
 
 __layer__ = "stores"
 

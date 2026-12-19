@@ -77,6 +77,7 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "__version__": "agent_runtime",
     "_coerce": "agent_runtime.vocabulary.serde",
     "_METHOD_NOT_FOUND": "agent_runtime.vocabulary.client_requests",
     "ACTIVE_ASSIGNMENT_STATES": "agent_runtime.vocabulary.states",
@@ -277,6 +278,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "redact_prompt_text": "agent_runtime.vocabulary.redaction",
     "redact_transport_text": "agent_runtime.vocabulary.redaction",
     "redact_url": "agent_runtime.vocabulary.redaction",
+    "REDACTED_SECRET_LINE": "agent_runtime.vocabulary.redaction",
     "REDACTED_VALUE": "agent_runtime.vocabulary.redaction",
     "redaction": "agent_runtime.vocabulary.redaction",
     "register_process_state": "agent_runtime.vocabulary.process_state",

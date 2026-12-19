@@ -34,7 +34,7 @@ import cycle; the door loads nothing until a name is read.
 
 from __future__ import annotations
 
-from agent_runtime.vocabulary.lazy_door import lazy_door
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "models"
 
