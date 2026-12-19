@@ -38,17 +38,17 @@ from agent_runtime.realms.sync.realm_sync.artifacts import (
     _ResolvedPublish,
     _resolve_artifacts_with_projection,
 )
-from agent_runtime.realms.sync.realm_sync.drift import (
-    _BOARD_DRIFT_COUNTS,
-    _FLOW_GRAPH_DRIFT_COUNTS,
-    _PERSONA_DEFINITION_DRIFT_COUNTS,
-    _OFFICE_DRIFT_COUNTS,
-    _PERSONA_INSTANCE_DRIFT_COUNTS,
-    _SKILL_DRIFT_COUNTS,
-    _any_store_drift,
-    _drift_counts,
-    store_drift_items,
+from agent_runtime.realms.sync.realm_sync.drift_counts import (
+    BOARD_DRIFT_COUNTS,
+    FLOW_GRAPH_DRIFT_COUNTS,
+    PERSONA_DEFINITION_DRIFT_COUNTS,
+    OFFICE_DRIFT_COUNTS,
+    PERSONA_INSTANCE_DRIFT_COUNTS,
+    SKILL_DRIFT_COUNTS,
+    any_store_drift,
+    drift_counts,
 )
+from agent_runtime.realms.sync.realm_sync.drift import store_drift_items
 from agent_runtime.realms.sync.realm_sync.level_drift import LEVEL_DRIFT_COUNTS
 from agent_runtime.realms.sync.realm_sync.sidecar import (
     _held_profile_artifacts,
@@ -308,7 +308,7 @@ def _has_unpublished(store_drift: Any, rows: tuple[dict, ...], *changes: Any) ->
     waiting skill deletes and the publish's own changed paths.
     """
 
-    return bool(_any_store_drift(store_drift) or any(row["unpublished"] for row in rows) or any(changes))
+    return bool(any_store_drift(store_drift) or any(row["unpublished"] for row in rows) or any(changes))
 
 
 def _status_repo(
@@ -394,35 +394,35 @@ def store_drift_family_counts(drift_items: list) -> dict[str, Any]:
     revert (RT-REVERT-DRIFT-AFTER-OMITS-FAMILIES)."""
 
     return {
-        "boards": _drift_counts(drift_items, _BOARD_DRIFT_COUNTS),
-        "office": _drift_counts(drift_items, _OFFICE_DRIFT_COUNTS),
-        # Additive third family (instance-replication H4). ``_any_store_drift``
+        "boards": drift_counts(drift_items, BOARD_DRIFT_COUNTS),
+        "office": drift_counts(drift_items, OFFICE_DRIFT_COUNTS),
+        # Additive third family (instance-replication H4). ``any_store_drift``
         # sums every family it finds, so a locally-authored agent nobody has
         # published now lights "unpublished changes" — which is the honest
         # answer, and exactly the reason the office family was added on 2026-08-29
         # ("the sheet kept saying In sync while the local store had drifted").
-        "persona_instances": _drift_counts(drift_items, _PERSONA_INSTANCE_DRIFT_COUNTS),
+        "persona_instances": drift_counts(drift_items, PERSONA_INSTANCE_DRIFT_COUNTS),
         # Additive fourth family (canvas-replication w13/h2, revert arm w17/hb).
         # It arrives WITH its revert arm, which is why it was not here before:
         # a drift row the revert lane cannot address is an exit that does not
-        # exist. ``_any_store_drift`` sums it like the rest, so an unpublished
+        # exist. ``any_store_drift`` sums it like the rest, so an unpublished
         # drawing now lights "unpublished changes" instead of being visible only
         # as a count on the ``flow_graphs`` row below.
-        "flow_graphs": _drift_counts(drift_items, _FLOW_GRAPH_DRIFT_COUNTS),
+        "flow_graphs": drift_counts(drift_items, FLOW_GRAPH_DRIFT_COUNTS),
         # Additive fifth family (held-skill-publish-direction §4.5). It arrives
         # WITH its revert arm and its resolve verb, for the canvas family's
         # reason: a drift row the operator cannot address is an exit that does
         # not exist.
-        "skills": _drift_counts(drift_items, _SKILL_DRIFT_COUNTS),
+        "skills": drift_counts(drift_items, SKILL_DRIFT_COUNTS),
         # Additive sixth family (2026-09-28): the persona DEFINITIONS, compared
         # as the resolved record's projection against the last-synced baseline,
         # so a local model-switcher edit lights "unpublished changes". Arrives
         # with its revert arm, for the canvas family's reason.
-        "personas": _drift_counts(drift_items, _PERSONA_DEFINITION_DRIFT_COUNTS),
+        "personas": drift_counts(drift_items, PERSONA_DEFINITION_DRIFT_COUNTS),
         # Additive seventh family (2026-10-16, owner ruling 2026-10-10: one count):
         # the workspace LEVEL, with its revert arm. The top-level ``levels`` row
         # stays for one release so an older launcher keeps its count.
-        "levels": _drift_counts(drift_items, LEVEL_DRIFT_COUNTS),
+        "levels": drift_counts(drift_items, LEVEL_DRIFT_COUNTS),
     }
 
 

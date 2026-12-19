@@ -6,10 +6,9 @@ DERIVED from its rows, so a counted change is a change the revert lane can addre
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Final
 
 if TYPE_CHECKING:
     from agent_runtime.agents import InstanceVisibility
@@ -20,303 +19,28 @@ from agent_runtime.office import office_conflict_path, office_dir
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, Workspace
 from agent_runtime.store import RealmStore
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-from agent_runtime.realms.sync.realm_sync.level_drift import level_drift_key, level_store_drift_items
-from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import lens_recipe_drift_key, lens_recipe_store_drift_items
+from agent_runtime.realms.sync.realm_sync.drift_items import (
+    DRIFT_KEY_BOARD_DEF,
+    DRIFT_KEY_OFFICE_SURFACE,
+    DRIFT_KIND_ADDED,
+    DRIFT_KIND_CHANGED,
+    DRIFT_KIND_REMOVED,
+    StoreDriftItem,
+)
+from agent_runtime.realms.sync.realm_sync.level_drift import level_store_drift_items
+from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import lens_recipe_store_drift_items
 from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
 from agent_runtime.realms.sync.realm_sync.artifacts import _flow_graph_projection
 
 __layer__ = "stores"
 __all__ = [
-    "DRIFT_FAMILY_BOARD",
-    "DRIFT_FAMILY_BOARD_CARD",
-    "DRIFT_FAMILY_FLOW_GRAPH",
-    "DRIFT_FAMILY_LEVEL",
-    "DRIFT_FAMILY_OFFICE_ACTOR",
-    "DRIFT_FAMILY_OFFICE_SURFACE",
-    "DRIFT_FAMILY_PERSONA_DEFINITION",
-    "DRIFT_FAMILY_PERSONA_INSTANCE",
-    "DRIFT_FAMILY_SKILL",
-    "DRIFT_KEY_BOARD_DEF",
-    "DRIFT_KEY_OFFICE_SURFACE",
-    "DRIFT_KIND_ADDED",
-    "DRIFT_KIND_CHANGED",
-    "DRIFT_KIND_REMOVED",
     "DRIFT_WALKS",
-    "_BASELINE_KEY_OF",
-    "_BOARD_DRIFT_COUNTS",
-    "_FLOW_GRAPH_DRIFT_COUNTS",
-    "_OFFICE_DRIFT_COUNTS",
-    "_PERSONA_DEFINITION_DRIFT_COUNTS",
-    "_PERSONA_INSTANCE_DRIFT_COUNTS",
-    "_SKILL_DRIFT_COUNTS",
-    "StoreDriftItem",
-    "_any_store_drift",
-    "_board_baseline_key",
-    "_board_card_baseline_key",
-    "_board_store_drift",
-    "_board_store_drift_items",
-    "_drift_counts",
-    "_flow_graph_drift_key",
-    "_flow_graph_store_drift_items",
-    "_office_actor_baseline_key",
-    "_office_store_drift",
-    "_office_store_drift_items",
-    "_office_surface_baseline_key",
-    "_persona_definition_drift_key",
-    "_persona_definition_store_drift_items",
-    "_persona_instance_drift_key",
-    "_persona_instance_store_drift_items",
-    "_skill_drift_key",
-    "_skill_drift_walk",
-    "_skill_slug_of",
+    "board_store_drift_items",
+    "flow_graph_walk_scope",
+    "office_store_drift_items",
     "skill_store_drift_items",
     "store_drift_items",
 ]
-
-
-#: The itemizable store-drift families — members of the ONE sync vocabulary,
-#: ``families.SyncFamily``; these names are import-compatibility aliases for
-#: ``realm_revert`` and its tests (each IS the member), and nothing in this
-#: package reads them. A family is the pair (store, row granularity) — never the
-#: layer — because it is what a per-item revert has to address:
-#: ``board``/``office_surface`` are the CONTAINER definitions,
-#: ``board_card``/``office_actor`` the rows inside them.
-DRIFT_FAMILY_BOARD = SyncFamily.BOARD
-DRIFT_FAMILY_BOARD_CARD = SyncFamily.BOARD_CARD
-DRIFT_FAMILY_OFFICE_SURFACE = SyncFamily.OFFICE_SURFACE
-DRIFT_FAMILY_OFFICE_ACTOR = SyncFamily.OFFICE_ACTOR
-#: The replicated persona-INSTANCE family (instance-replication plan H4). Rows
-#: here are the AGENTS behind the desks, not the desks: an actor and its
-#: instance drift independently (an operator can rename an agent without moving
-#: its desk), so folding the two into one family would let one row's publish
-#: silently speak for the other's.
-DRIFT_FAMILY_PERSONA_INSTANCE = SyncFamily.PERSONA_INSTANCE
-#: The replicated CANVAS family (canvas-replication plan w13/h2). Joined the
-#: drift set on 2026-09-05, in the same change as its revert arm — w14/h2
-#: deliberately shipped the counts as a top-level ``flow_graphs`` key first,
-#: because ``realm_revert`` subscripts ``PROCESS_ORDER[row.family]`` and a
-#: drift row with no revert arm offers the operator an exit that does not exist.
-#: The arm exists now, so the rows do.
-DRIFT_FAMILY_FLOW_GRAPH = SyncFamily.FLOW_GRAPH
-#: The SKILL PACKAGE family (2026-09-12, held-skill-publish-direction §4.5). The
-#: LAST synced family to get drift rows, and the reason is the reason it had no
-#: baseline: with no never-synced baseline there was nothing to compare a local
-#: package against, so an operator who edited a skill got "In sync" from the sheet
-#: while their canonical copy differed from what the realm carries — and no revert
-#: row, because a row the revert lane cannot address is an exit that does not
-#: exist. The container is EMPTY: a skill package is held by the shared skills
-#: root, which is one per machine and not a realm-scoped container, so the row's
-#: own spec is ``skill::<slug>`` (``parse_item_spec`` accepts a blank container —
-#: see its docstring).
-DRIFT_FAMILY_SKILL = SyncFamily.SKILL
-#: The persona-DEFINITION family (2026-09-28, owner ruling "one authority — the
-#: resolved record"). A row is a persona whose local body — what a publish would
-#: ship, :func:`persona_config_projection.local_persona_bodies` — differs from the
-#: last-synced baseline. The container is EMPTY: the definitions travel in ONE
-#: realm-wide document, so the row's spec is ``persona_definition::<id>``.
-DRIFT_FAMILY_PERSONA_DEFINITION = SyncFamily.PERSONA_DEFINITION
-#: The workspace LEVEL family (2026-10-16): joined with its revert arm (``realm_sync.level_drift``).
-DRIFT_FAMILY_LEVEL = SyncFamily.LEVEL
-
-DRIFT_KIND_ADDED = "added"
-DRIFT_KIND_CHANGED = "changed"
-DRIFT_KIND_REMOVED = "removed"
-
-#: The item_key a CONTAINER definition row carries. The container itself is
-#: already named by ``container``, so this is the same suffix its baseline key
-#: has always used (``<board_id>:board`` / ``<workspace_id>:office``) rather
-#: than a second spelling invented for the wire.
-DRIFT_KEY_BOARD_DEF = "board"
-DRIFT_KEY_OFFICE_SURFACE = "office"
-
-
-@dataclass(frozen=True, slots=True)
-class StoreDriftItem:
-    """ONE drifted store row, and the only thing the counts are made of.
-
-    The counts below used to be four ``+= 1`` accumulators inside the walk, so
-    the sheet could say "1 actor removed" and nothing in the runtime could say
-    WHICH — the operator's only exit from unpublished changes was Publish, for
-    an item the product would not name (measured 2026-08-31 on the Mac store:
-    ``offices_changed 1, actors_removed 1``). Itemizing first and deriving the
-    counts keeps ONE walk and ONE authority: a row that is counted is a row that
-    can be reverted, by construction rather than by two loops agreeing.
-    """
-
-    family: str
-    container: str  # workspace_id (office families) or board_id (board families)
-    item_key: str
-    kind: str  # added | changed | removed
-
-    def as_dict(self) -> dict[str, str]:
-        return {
-            "family": self.family,
-            "container": self.container,
-            "item_key": self.item_key,
-            "kind": self.kind,
-        }
-
-    @property
-    def spec(self) -> str:
-        """The ``FAMILY:CONTAINER:KEY`` token ``realm sync revert --item`` takes."""
-
-        return f"{self.family}:{self.container}:{self.item_key}"
-
-    def baseline_key(self) -> str:
-        """This row's key in its family's baseline sidecar.
-
-        Delegated to the sidecar owners' own key helpers rather than respelled:
-        the revert lane realigns these exact entries, and a second spelling of a
-        key is free to disagree with the first.
-        """
-
-        return _BASELINE_KEY_OF.get(self.family, _office_actor_baseline_key)(self)
-
-
-
-def _board_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realms.sync.board_sync import _board_key
-
-    return _board_key(item.container)
-
-
-def _board_card_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realms.sync.board_sync import _card_key
-
-    return _card_key(item.container, item.item_key)
-
-
-def _office_surface_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realms.sync.office_sync import _surface_key
-
-    return _surface_key(item.container)
-
-
-def _office_actor_baseline_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realms.sync.office_sync import _actor_key
-
-    return _actor_key(item.container, item.item_key)
-
-
-def _persona_instance_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realms.sync.persona_instance_sync import instance_baseline_key
-
-    # Keyed on the id ALONE, with no container in it, and that is the Option A
-    # ruling showing through: one shared instance id realm-wide means the id is
-    # already unique across every workspace, so a workspace-qualified key would
-    # be a second spelling of an identity that has only one.
-    return instance_baseline_key(item.item_key)
-
-
-def _skill_drift_key(item: StoreDriftItem) -> str:
-    # The slug alone: a realm skill's slug is unique in its realm's skills folder, and the family keeps no
-    # baseline sidecar (git's ``HEAD`` of the folder is its baseline), so the key names the row only.
-    return item.item_key
-
-
-def _persona_definition_drift_key(item: StoreDriftItem) -> str:
-    # The persona config baseline is keyed on the bare persona id
-    # (``update_persona_config_baseline_after_publish`` / the pull).
-    return item.item_key
-
-
-def _flow_graph_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key
-
-    # Same reasoning as the instance family's, one step further along: graph
-    # identity IS the owner instance's id (``runtime:<id>``), so the key is
-    # already realm-unique and the container is display and scoping only.
-    return flow_graph_baseline_key(item.item_key)
-
-
-#: Which baseline-sidecar key a drift row realigns, per family (rule 12's table
-#: for the ladder ``baseline_key`` used to be). A family missing here is keyed
-#: as an office actor, which is what the ladder's last arm did.
-_BASELINE_KEY_OF: Final[Mapping[str, Callable[[StoreDriftItem], str]]] = {
-    SyncFamily.BOARD: _board_baseline_key,
-    SyncFamily.BOARD_CARD: _board_card_baseline_key,
-    SyncFamily.OFFICE_SURFACE: _office_surface_baseline_key,
-    SyncFamily.OFFICE_ACTOR: _office_actor_baseline_key,
-    SyncFamily.PERSONA_INSTANCE: _persona_instance_drift_key,
-    SyncFamily.SKILL: _skill_drift_key,
-    SyncFamily.FLOW_GRAPH: _flow_graph_drift_key,
-    SyncFamily.PERSONA_DEFINITION: _persona_definition_drift_key,
-    SyncFamily.LEVEL: level_drift_key,
-    SyncFamily.LENS_RECIPE: lens_recipe_drift_key,
-}
-
-#: (count name, family, kind or None for "every row of this family"). The
-#: existing four-key count shapes are DERIVED through these tables — the
-#: launcher parses them today, so they are additive-only contracts.
-_BOARD_DRIFT_COUNTS = (
-    ("boards_changed", SyncFamily.BOARD, None),
-    ("cards_changed", SyncFamily.BOARD_CARD, DRIFT_KIND_CHANGED),
-    ("cards_added", SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED),
-    ("cards_removed", SyncFamily.BOARD_CARD, DRIFT_KIND_REMOVED),
-)
-_OFFICE_DRIFT_COUNTS = (
-    ("offices_changed", SyncFamily.OFFICE_SURFACE, None),
-    ("actors_changed", SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED),
-    ("actors_added", SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED),
-    ("actors_removed", SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED),
-)
-#: The instance family's counts. A NEW key group under ``store_drift``, additive
-#: like the ``items`` list beside it: a launcher that does not read it is
-#: unaffected, and one that does can finally say WHICH agent is unpublished
-#: rather than only that a desk is.
-_PERSONA_INSTANCE_DRIFT_COUNTS = (
-    ("instances_changed", SyncFamily.PERSONA_INSTANCE, DRIFT_KIND_CHANGED),
-    ("instances_added", SyncFamily.PERSONA_INSTANCE, DRIFT_KIND_ADDED),
-    ("instances_removed", SyncFamily.PERSONA_INSTANCE, DRIFT_KIND_REMOVED),
-)
-#: The canvas family's counts, additive beside the instance family's and shaped
-#: identically. The top-level ``flow_graphs`` row keeps its own ``unpublished``
-#: number and the two are NOT the same total: ``unpublished`` counts drawings
-#: this machine holds that the realm has not seen, so it equals
-#: ``canvases_added + canvases_changed`` and says nothing about
-#: ``canvases_removed`` — a graph that was reaped here still has a baseline
-#: entry and nothing left to publish. One walk, two questions.
-_FLOW_GRAPH_DRIFT_COUNTS = (
-    ("canvases_changed", SyncFamily.FLOW_GRAPH, DRIFT_KIND_CHANGED),
-    ("canvases_added", SyncFamily.FLOW_GRAPH, DRIFT_KIND_ADDED),
-    ("canvases_removed", SyncFamily.FLOW_GRAPH, DRIFT_KIND_REMOVED),
-)
-#: The skill family's counts, shaped like every family above it. ``_any_store_drift``
-#: sums every count dict it finds under ``store_drift``, so adding this group is
-#: what makes a locally-edited skill light ``unpublished_changes`` — the operator's
-#: "I have changes I can push" — instead of the sheet reading "In sync" over a
-#: canonical package that differs from the realm's.
-_SKILL_DRIFT_COUNTS = (
-    ("skills_changed", SyncFamily.SKILL, DRIFT_KIND_CHANGED),
-    ("skills_added", SyncFamily.SKILL, DRIFT_KIND_ADDED),
-    ("skills_removed", SyncFamily.SKILL, DRIFT_KIND_REMOVED),
-)
-
-#: The persona-definition family's counts. No ``removed`` counter, deliberately:
-#: a baselined persona that no longer resolves here, or is no longer in this
-#: realm's publish set, cannot be told apart from a de-selected one, and its only
-#: revert would MINT a persona record — the family cannot express it honestly.
-_PERSONA_DEFINITION_DRIFT_COUNTS = (
-    ("personas_changed", SyncFamily.PERSONA_DEFINITION, DRIFT_KIND_CHANGED),
-    ("personas_added", SyncFamily.PERSONA_DEFINITION, DRIFT_KIND_ADDED),
-)
-
-
-def _drift_counts(
-    items: list[StoreDriftItem], spec: tuple[tuple[str, str, str | None], ...]
-) -> dict[str, int]:
-    """The counts, DERIVED from the rows. Every row of a family lands in exactly
-    one counter and every counter counts rows, so ``any count > 0`` and
-    ``items != []`` cannot disagree."""
-
-    return {
-        name: sum(
-            1
-            for item in items
-            if item.family == family and (kind is None or item.kind == kind)
-        )
-        for name, family, kind in spec
-    }
 
 
 def _drift_visibility() -> InstanceVisibility | None:
@@ -333,7 +57,7 @@ def _agent_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[Store
     visibility = _drift_visibility()
     if visibility is None:
         return []
-    walks = (_office_store_drift_items, _persona_instance_store_drift_items,
+    walks = (office_store_drift_items, _persona_instance_store_drift_items,
              _flow_graph_store_drift_items, _persona_definition_store_drift_items)
     return [item for walk in walks for item in walk(realm_id, workspaces, visibility=visibility)]
 
@@ -618,8 +342,8 @@ def _persona_instance_store_drift_items(
     return items
 
 
-def _board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
-    """The per-row half of :func:`_board_store_drift` — see that docstring for
+def board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
+    """The per-row half of :func:`board_store_drift` — see that docstring for
     the semantics; this function IS the walk it counts."""
 
     from agent_runtime.board import defaults as board_models
@@ -679,36 +403,10 @@ def _board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list
     return items
 
 
-def _board_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, int]:
-    """Board content drift vs the never-synced baseline sidecar, for boards whose
-    ``workspace_id`` belongs to this realm's workspaces.
-
-    Compares CURRENT ``BoardStore`` semantic content hashes (``board_content_hash``
-    — revision/timestamps excluded) against ``read_board_baseline(realm_id)``: the
-    exact hash/baseline machinery the publish and pull lanes already use. A
-    missing/empty baseline on a server-bound realm means nothing has been
-    published yet, so every board+card counts as unpublished — that is honest.
-
-    Pure and read-only: no git, no network, no new merge rules (office plan §10
-    simplicity budget). ``boards_changed`` counts board defs whose hash drifted;
-    ``cards_changed`` counts active cards whose hash drifted from a known
-    baseline; ``cards_added`` counts active cards with no baseline entry; and
-    ``cards_removed`` counts baseline cards no longer active locally (archived /
-    deleted since the last publish).
-
-    DERIVED from :func:`_board_store_drift_items` since 2026-08-31 — one walk,
-    one authority. The four keys and their exact meanings are unchanged (the
-    launcher parses them); what changed is that each one is now the size of a
-    NAMED set of rows rather than an accumulator nothing else can see.
-    """
-
-    return _drift_counts(_board_store_drift_items(realm_id, workspaces), _BOARD_DRIFT_COUNTS)
-
-
-def _office_store_drift_items(
+def office_store_drift_items(
     realm_id: str, workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None
 ) -> list[StoreDriftItem]:
-    """The per-row half of :func:`_office_store_drift` — see that docstring for
+    """The per-row half of :func:`office_store_drift` — see that docstring for
     the semantics and for both under-count guards; this function IS the walk it
     counts, guards included."""
 
@@ -792,70 +490,6 @@ def _office_store_drift_items(
     return items
 
 
-def _office_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str, int]:
-    """Mission Office content drift vs the never-synced baseline sidecar, for the
-    workspaces that belong to this realm.
-
-    The office twin of ``_board_store_drift`` directly above, and deliberately
-    the same shape: compare CURRENT ``OfficeStore`` semantic content hashes
-    (``office_content_hash`` — revision/timestamps excluded) against
-    ``read_office_baseline(realm_id)``, the exact baseline the office publish and
-    pull lanes already write and read. A missing/empty baseline on a server-bound
-    realm means nothing has been published yet, so every current actor counts as
-    added — that is honest, and it mirrors the board rule.
-
-    This exists because the outbound direction had no accounting at all: git only
-    knows the checked-out realm repo, and archiving every actor of a workspace
-    never touches that repo until publish, so the sheet kept saying "In sync"
-    while the local store had drifted away from what was published (measured
-    2026-08-29 on ``ws_testv4_afb811``).
-
-    Pure and read-only: no git, no network, no writes (office plan §10 simplicity
-    budget). ``offices_changed`` counts surfaces whose hash drifted;
-    ``actors_changed`` counts active actors whose hash drifted from a known
-    baseline; ``actors_added`` counts active actors with no baseline entry; and
-    ``actors_removed`` counts baseline actors no longer active locally (archived
-    or removed since the last publish).
-
-    Two under-count guards, both preferring silence to a delete-shaped lie:
-
-    * an actor directory that does not fully READ (``scan.unreadable``) skips
-      that workspace's ENTIRE actor accounting. ``scan_actors`` carries the
-      shortfall precisely so this arm can ask; spending only its rows would hand
-      back a short list and the baseline diff would then report N removals for
-      actors whose files merely would not open here — the same lie
-      ``update_office_baseline_after_sync`` refuses to write.
-    * a workspace with no office directory contributes nothing, and a
-      missing/unreadable surface only skips its own ``offices_changed`` row (the
-      actor accounting still runs when the listing is readable).
-
-    DERIVED from :func:`_office_store_drift_items` since 2026-08-31 — one walk,
-    one authority, the board twin's change for the board twin's reason. The four
-    keys and their meanings are unchanged.
-    """
-
-    return _drift_counts(_office_store_drift_items(realm_id, workspaces), _OFFICE_DRIFT_COUNTS)
-
-
-def _any_store_drift(store_drift: dict[str, Any]) -> bool:
-    """True iff any drift family reports a nonzero count (drives the additive
-    ``unpublished_changes`` status flag).
-
-    Only the COUNT families are asked. ``store_drift`` also carries the additive
-    ``items`` list, and a list has no counts to sum — the two can never disagree
-    anyway (every row lands in exactly one counter, see :func:`_drift_counts`),
-    so this reads the halves it was written for rather than growing a second
-    answer for the same question.
-    """
-
-    return any(
-        count
-        for family in store_drift.values()
-        if isinstance(family, dict)
-        for count in family.values()
-    )
-
-
 def _skill_drift_walk(realm_id: str, _workspaces: list[Workspace]) -> list[StoreDriftItem]:
     """The skill walk in the table's shape: a skill package belongs to the ONE
     shared skills root, not to a workspace, so the workspaces are not asked."""
@@ -867,7 +501,7 @@ def _skill_drift_walk(realm_id: str, _workspaces: list[Workspace]) -> list[Store
 #: reported (board families first). ``store_drift_items`` iterates this and
 #: nothing else, so a family is in the walk if and only if it is listed here.
 DRIFT_WALKS: Final[tuple[Callable[[str, list[Workspace]], list[StoreDriftItem]], ...]] = (
-    _board_store_drift_items,
+    board_store_drift_items,
     _agent_drift_items,
     _skill_drift_walk,
     level_store_drift_items,

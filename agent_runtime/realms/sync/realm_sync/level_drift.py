@@ -9,7 +9,7 @@ revert lane cannot address is an exit that does not exist. The top-level
 launcher keeps its count.
 
 Separate from ``drift.py`` only for size; ``drift.DRIFT_WALKS`` and
-``drift._BASELINE_KEY_OF`` register it, and nothing else reads it.
+``drift_items._BASELINE_KEY_OF`` register it, and nothing else reads it.
 """
 
 from __future__ import annotations
@@ -21,11 +21,11 @@ from agent_runtime.vocabulary import Workspace
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.sync.realm_sync.drift import StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.drift_items import StoreDriftItem
 
 __layer__ = "stores"
 
-#: The level family's counts, shaped like every sibling family's. ``_any_store_drift``
+#: The level family's counts, shaped like every sibling family's. ``drift_counts.any_store_drift``
 #: sums them, so an unpublished level lights ``unpublished_changes`` through the
 #: drift block as well as through the top-level row.
 LEVEL_DRIFT_COUNTS = (
@@ -62,7 +62,7 @@ def level_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[
     """
 
     from agent_runtime.realms.sync.level_sync import LevelStore, level_baseline_key, read_level_baseline
-    from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.drift_items import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
     from agent_runtime.realms.sync.realm_sync.publish_scans import _level_publish_scan
 
     scan = _level_publish_scan(workspaces)

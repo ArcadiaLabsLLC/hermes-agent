@@ -57,7 +57,7 @@ from agent_runtime.realms import (
     store_drift_items,
 )
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realms.sync.realm_sync.drift import _board_store_drift, _office_store_drift
+from agent_runtime.realms.sync.realm_sync.drift_counts import board_store_drift, office_store_drift
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import (
 
@@ -146,8 +146,8 @@ def _drift(realm_id: str):
 def _counts(realm_id: str) -> dict:
     workspaces = _workspaces_for_realm(RealmStore().get(realm_id))
     return {
-        "boards": _board_store_drift(realm_id, workspaces),
-        "office": _office_store_drift(realm_id, workspaces),
+        "boards": board_store_drift(realm_id, workspaces),
+        "office": office_store_drift(realm_id, workspaces),
     }
 
 
@@ -687,13 +687,13 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     author trip here rather than in an operator's store.
 
     Enumerated from ``SyncFamily`` itself against the drift module's own per-family
-    table (``drift._BASELINE_KEY_OF``, which every drift row's baseline key reads),
+    table (``drift_items._BASELINE_KEY_OF``, which every drift row's baseline key reads),
     never from a set typed here: each family is a drift family exactly when it has a
     revert arm (``realm_revert_families.FAMILY_ARMS``, the one dispatch table).
     """
 
     from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS, PROCESS_ORDER
-    from agent_runtime.realms.sync.realm_sync.drift import _BASELINE_KEY_OF
+    from agent_runtime.realms.sync.realm_sync.drift_items import _BASELINE_KEY_OF
     from agent_runtime.realms import SyncFamily
 
     for family in SyncFamily:

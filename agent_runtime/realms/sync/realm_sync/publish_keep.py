@@ -7,8 +7,8 @@ changed, and shipped over what the member had not yet chosen:
   review w1118a.36 D3). A pull's adopters, and revert, stamp ``updated_by`` on what they write, and the content
   compare ignores the stamp while the byte export did not: every publish after a pull rewrote "who last edited"
   on each document a teammate had touched. "Did the member change this document" has ONE owner, the status's
-  per-family content compare against the baseline (``drift._office_store_drift_items`` /
-  ``drift._board_store_drift_items``): a document it does not name, which the team copy holds, is written as the
+  per-family content compare against the baseline (``drift.office_store_drift_items`` /
+  ``drift.board_store_drift_items``): a document it does not name, which the team copy holds, is written as the
   team copy holds it.
 * **A HELD document keeps the team's copy** (RT-REALM-LOCAL-EDIT-OUTLIVES-A-TEAMMATES-DELETE, review w1118a.36
   D1). A pull that meets an unpublished local edit of a desk or card the team changed or deleted holds it — a
@@ -74,7 +74,7 @@ def held_baseline_entries(keys: Iterable[str], is_held, old: dict[str, str], new
 def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:
     """The status's row key for a board or office document, read from the store file it publishes."""
 
-    from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+    from agent_runtime.realms.sync.realm_sync.drift_items import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 
     try:
         data = json.loads(artifact.read_bytes())
@@ -104,12 +104,12 @@ def keep_team_copies(
     """``artifacts`` as the publish writes them: a held desk or card as the team copy has it, and a board or
     office document the content compare does not name as changed with the team copy's bytes."""
 
-    from agent_runtime.realms.sync.realm_sync.drift import _board_store_drift_items, _office_store_drift_items
+    from agent_runtime.realms.sync.realm_sync.drift import board_store_drift_items, office_store_drift_items
 
     held = held_document_paths()
     drifted = {
         (str(item.family), item.container, item.item_key)
-        for item in (*_office_store_drift_items(realm_id, workspaces, visibility=visibility), *_board_store_drift_items(realm_id, workspaces))
+        for item in (*office_store_drift_items(realm_id, workspaces, visibility=visibility), *board_store_drift_items(realm_id, workspaces))
     }
     compared = {str(SyncFamily.OFFICE), str(SyncFamily.OFFICE_ACTOR), str(SyncFamily.BOARD), str(SyncFamily.BOARD_CARD)}
     kept: list[RealmSyncArtifact] = []

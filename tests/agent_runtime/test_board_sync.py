@@ -17,7 +17,7 @@ from agent_runtime.realms import apply_board_pull, read_board_baseline, update_b
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 from agent_runtime.realms import RealmSyncError, resolve_realm_sync_artifacts
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realms.sync.realm_sync.drift import _any_store_drift, _board_store_drift
+from agent_runtime.realms.sync.realm_sync.drift_counts import any_store_drift, board_store_drift
 from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -417,7 +417,7 @@ def test_the_board_ledger_union_is_hash_neutral_when_nothing_was_lost(tmp_path):
     assert read_board_baseline(realm_id)[f"{board_id}:board"] == remote_hash
 
 
-# ── H1: store-drift honesty (_board_store_drift) ──────────────────────────
+# ── H1: store-drift honesty (board_store_drift) ──────────────────────────
 
 
 def _realm_workspaces(realm_id: str):
@@ -431,9 +431,9 @@ def test_board_store_drift_zero_when_baseline_matches_store():
     board_id = board_models.default_board_id(ws)
     update_board_baseline_after_sync(realm_id, [board_id])  # baseline == current store
 
-    drift = _board_store_drift(realm_id, _realm_workspaces(realm_id))
+    drift = board_store_drift(realm_id, _realm_workspaces(realm_id))
     assert drift == {"boards_changed": 0, "cards_changed": 0, "cards_added": 0, "cards_removed": 0}
-    assert _any_store_drift({"boards": drift}) is False
+    assert any_store_drift({"boards": drift}) is False
 
 
 def test_board_store_drift_counts_changed_and_added_cards():
@@ -447,12 +447,12 @@ def test_board_store_drift_counts_changed_and_added_cards():
     store.edit_card(changing.card_id, title="Changed title")  # 1 changed card
     store.add_card(workspace_id=ws, title="Brand new")  # 1 added card (no baseline)
 
-    drift = _board_store_drift(realm_id, _realm_workspaces(realm_id))
+    drift = board_store_drift(realm_id, _realm_workspaces(realm_id))
     assert drift["boards_changed"] == 0  # board def (columns/ledger) unchanged
     assert drift["cards_changed"] == 1
     assert drift["cards_added"] == 1
     assert drift["cards_removed"] == 0
-    assert _any_store_drift({"boards": drift}) is True
+    assert any_store_drift({"boards": drift}) is True
 
 
 def test_board_store_drift_counts_removed_card_and_board_ledger_change():
@@ -465,7 +465,7 @@ def test_board_store_drift_counts_removed_card_and_board_ledger_change():
 
     store.archive_card(removing.card_id)  # baseline card no longer active locally
 
-    drift = _board_store_drift(realm_id, _realm_workspaces(realm_id))
+    drift = board_store_drift(realm_id, _realm_workspaces(realm_id))
     assert drift["cards_removed"] == 1
     # archiving appends to the board's archived_card_ids ledger, which IS synced
     # board-def content → the board def is now unpublished too (honest).
@@ -479,12 +479,12 @@ def test_board_store_drift_never_synced_counts_everything_unpublished():
     store.add_card(workspace_id=ws, title="B")
     assert read_board_baseline(realm_id) == {}  # never published or pulled
 
-    drift = _board_store_drift(realm_id, _realm_workspaces(realm_id))
+    drift = board_store_drift(realm_id, _realm_workspaces(realm_id))
     assert drift["boards_changed"] == 1  # board def has no baseline entry
     assert drift["cards_added"] == 2  # both cards have no baseline entry
     assert drift["cards_changed"] == 0
     assert drift["cards_removed"] == 0
-    assert _any_store_drift({"boards": drift}) is True
+    assert any_store_drift({"boards": drift}) is True
 
 
 def test_board_store_drift_excludes_boards_outside_realm():
@@ -498,7 +498,7 @@ def test_board_store_drift_excludes_boards_outside_realm():
     other_ws = WorkspaceStore().create(name="Other")
     store.add_card(workspace_id=other_ws.id, title="Out of realm")
 
-    drift = _board_store_drift(realm_id, _realm_workspaces(realm_id))
+    drift = board_store_drift(realm_id, _realm_workspaces(realm_id))
     # The out-of-realm board's unpublished card must not count for this realm.
     assert drift == {"boards_changed": 0, "cards_changed": 0, "cards_added": 0, "cards_removed": 0}
 

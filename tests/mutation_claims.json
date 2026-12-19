@@ -5317,7 +5317,7 @@
     {
       "id": "held-local-desk-drift",
       "path": "agent_runtime/realms/sync/realm_sync/drift.py",
-      "symbol": "_office_store_drift_items",
+      "symbol": "office_store_drift_items",
       "operator": "desk-drift",
       "find": "if not shared_actor(actor, visibility):",
       "replace": "if False:",
@@ -5377,7 +5377,7 @@
     {
       "id": "held-local-old-office-baseline",
       "path": "agent_runtime/realms/sync/realm_sync/drift.py",
-      "symbol": "_office_store_drift_items",
+      "symbol": "office_store_drift_items",
       "operator": "old-office-baseline",
       "find": "baseline_actor_keys - current_actor_keys - visibility.local_ids",
       "replace": "baseline_actor_keys - current_actor_keys",

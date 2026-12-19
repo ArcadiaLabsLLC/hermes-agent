@@ -426,9 +426,9 @@ with the code it always raised — and attempts no network call on the way there
 **Unpublished local drift has two exits, not one, since 2026-08-31**
 (`3e6d8c06f3`). Pull deliberately never clobbers local state, which used to
 leave an operator holding drift they never meant to publish with Publish as the
-only door. `_board_store_drift` / `_office_store_drift` now build per-item rows
-(`StoreDriftItem`: family, container, item_key, kind — `realm_sync/drift.py`) and
-the four existing counts are DERIVED from those rows, so the count shapes the
+only door. `board_store_drift` / `office_store_drift` (`realm_sync/drift_counts.py`) now
+count per-item rows (`StoreDriftItem`: family, container, item_key, kind —
+`realm_sync/drift_items.py`, walked in `realm_sync/drift.py`) and the four existing counts are DERIVED from those rows, so the count shapes the
 launcher parses are byte-identical and `store_drift.items` is additive beside
 them. `hermes harness realm sync revert <realm> [--item FAMILY:CONTAINER:KEY]…
 [--all] [--dry-run]` (`hermes_cli/harness_parts/parser/scope.py::_add_realm_sync_verbs`, `agent_runtime/realms/revert/realm_revert.py`)
