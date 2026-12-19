@@ -400,6 +400,8 @@ def read_claude_code_credentials() -> Optional[dict[str, Any]]:
     from agent.credential_sources import adopt_claude_code_login_enabled
     if not adopt_claude_code_login_enabled():
         return None
+    if _fork_source.refuse_borrowed_login("anthropic"):  # fork seam: a process Eternia spawned never reads it
+        return None
     kc_creds = _read_claude_code_credentials_from_keychain()
     file_creds = _read_claude_code_credentials_from_file()
     if not (kc_creds and file_creds):

@@ -359,22 +359,19 @@ packaging:
     - terminal_backends.teardown_scope
     - terminal_backends.vercel_sandbox
     - agent.subagents.worktree
-    # The MCP client runtime (mcp.client false): no server is discovered, connected or run. Kept:
-    # agent.tool_snapshot (the per-turn tool snapshot) and the common / schema / config helpers
-    # that carry the switches and the tool-name prefix.
-    - tools.mcp.client
-    - tools.mcp.content
-    - tools.mcp.discovery
-    - tools.mcp.errors
+    # The MCP client runtime (mcp.client false): no server is discovered, connected or run (upstream
+    # v1.0.7's manager, connection, handlers, elicitation/sampling, webhook events, trust policy and
+    # output revalidation). Kept: agent.tool_snapshot (the per-turn tool snapshot) and what kept code
+    # imports at module level — models / schema (the switches and the tool-name prefix), and
+    # hermes_cli.mcp_config's transport, which imports errors and runtime; tools.connectors.mcp_oauth
+    # imports auth.coordinator (auth.*). Each imports the `mcp` SDK only lazily.
+    - tools.mcp.manager
+    - tools.mcp.connection
     - tools.mcp.handlers
-    - tools.mcp.health
-    - tools.mcp.lifecycle
-    - tools.mcp.loop
-    - tools.mcp.registration
-    - tools.mcp.sampling
-    - tools.mcp.scope
-    - tools.mcp.server_run
-    - tools.mcp.transport
+    - tools.mcp.elicitation
+    - tools.mcp.events
+    - tools.mcp.policy
+    - tools.mcp.structured_output
     # Cron.
     - tools.cronjob_tools
     - cron.job_args
@@ -405,9 +402,10 @@ packaging:
     - speech.transcription.local
     - speech.transcription.transcriber     # the STT tool: phones transcribe with the OS
     - speech.transcription.command
-    # Hermes's own mic/speaker features.
+    # Hermes's own mic/speaker features (voice.mode_enabled false). speech.voice.live ships: upstream
+    # v1.0.7's gateway.run imports it at module level (run_voice -> voice_realtime.calls ->
+    # grok_live_client -> live_engines).
     - speech.voice.mode
-    - speech.voice.live
     - speech.wake_word.listener
     - speech.wake_word.engines
     - hermes_cli.voice
@@ -447,7 +445,7 @@ packaging:
     - plugins.platforms             # every messaging adapter upstream moved under plugins/platforms/ (v0.22.4)
     # pydantic (pydantic-core is Rust): the gateway's pydantic contract models — the in-process gateway
     # reads the generated catalog through agent_runtime/serve/rpc/gateway/contract_seam.py — the connectors account RPCs
-    # (a seam in tui_gateway/server.py), the connectors gateway/portal wire clients, MCP device OAuth.
+    # (a seam in tui_gateway/server.py), the connectors gateway/portal wire clients.
     - tui_gateway.contracts
     - tui_gateway.methods_connectors
     - tui_gateway.methods_connectors_account
@@ -459,10 +457,6 @@ packaging:
     # never satisfies: tools.connectors.enabled false keeps manage_connections out of the schema.
     - tools.connectors.gateway.bridge
     - tools.connectors.gateway.files
-    # MCP OAuth: its provider and manager import the `mcp` SDK (a provider SDK the phone never ships).
-    - tools.mcp.oauth_device
-    - tools.mcp.oauth_manager
-    - tools.mcp.oauth_provider
     # Upstream's session-authority and browser-Desktop pieces that import pydantic or fastapi, both
     # left out above (RT-PHONE-BUNDLE-NEEDS-TWO-LIBRARIES-IT-LEAVES-OUT). Kept code reaches each only
     # lazily, on a door a phone never opens, so each still ships (an unguarded lazy import forces it)
@@ -654,7 +648,6 @@ packaging:
     # (hermes_constants asks it on the turn path).
     - hermes_cli.commands_completion
     - hermes_cli.profiles_service_cleanup
-    - hermes_cli.mcp_catalog
     - hermes_cli.mcp_picker
     - hermes_cli.curses_ui
     - hermes_cli.plugin_catalog

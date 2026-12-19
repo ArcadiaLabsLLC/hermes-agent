@@ -32,7 +32,6 @@ areas:
     paths:
       - hermes_cli/
       # The in-tree MCP catalog hermes_cli/mcp_catalog.py reads (upstream deletes it in a789234d31).
-      - optional-mcps/
       - cli.py
       - hermes
   - id: gateway
@@ -192,11 +191,12 @@ areas:
   - id: core-modules
     name: Top-level modules
     does: >-
-      The top-level modules everything starts from: Hermes's home and constants, boot and its watchdog, logging, scope, time, YAML, process identity and the module-rename layer.
+      The top-level modules everything starts from: Hermes's home and constants, boot and its watchdog, logging, scope, time, YAML, process identity, the module-rename layer and the public secret store contract.
     door: AGENTS.md
     paths:
       - '*.py'
       - hermes_agent/
+      - hermes_secret_port/
   - id: locales
     name: Translations
     does: >-
@@ -256,8 +256,6 @@ areas:
       - '.mailmap'
       - '.npmrc'
       - '.nvmrc'
-      - '.prettierignore'
-      - '.prettierrc'
       - '.python-version'
       - CONTRIBUTING.es.md
       - CONTRIBUTING.md
@@ -273,8 +271,9 @@ areas:
       - activate.fish
       - activate.ps1
       - cli-config.yaml.example
-      - eslint.config.shared.mjs
       - justfile
+      - '.oxfmtrc.json'
+      - oxlint.config.shared.mts
       - lefthook.yml
       - package.json
       - pnpm-lock.yaml

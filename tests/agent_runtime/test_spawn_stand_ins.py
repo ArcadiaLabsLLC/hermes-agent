@@ -28,11 +28,11 @@ def scratch_prune_spawns(monkeypatch):
     """Overrides tests/conftest.py's fixture of this name for this file: that one replaces
     ``hermes_constants_scratch_detach.spawn_prune`` (a stand-in row's target) with ``list.append``,
     so the real-table check below would read the harness's stand-in, not the module's function.
-    Here the prune is kept from spawning one step earlier (the once-per-process latch is spent), so
+    Here the prune is kept from spawning one step earlier (the per-root prune pass is a no-op), so
     no test still starts a real detached prune and ``spawn_prune`` stays the module's own."""
     import hermes_constants
 
-    monkeypatch.setattr(hermes_constants, "_scratch_pruned_once", True)
+    monkeypatch.setattr(hermes_constants, "_prune_scratch_dir_once", lambda scratch: None)
     return []
 
 _SOURCE = """

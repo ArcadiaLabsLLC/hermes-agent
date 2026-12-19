@@ -75,17 +75,6 @@
       },
       "reviewed_base": "e017fe5ceb4dc3fb8cc09cc03cf935627aafb9a1"
     },
-    "121226": {
-      "head_ref": "origin/up/win-shell-invocation",
-      "reviewed_head": "2765d2db50d0c598c6e58a480d758f53041127d8",
-      "base_ref": "upstream/main",
-      "files": {
-        "tests/tools/test_file_tools_live.py": {
-          "mode": "hunks"
-        }
-      },
-      "reviewed_base": "e017fe5ceb4dc3fb8cc09cc03cf935627aafb9a1"
-    },
     "121640": {
       "head_ref": "origin/up/doc-accuracy",
       "reviewed_head": "4ef61a5da4860e0dcf33a2475f28dd0789d6211b",
@@ -120,8 +109,9 @@
       "reviewed_head": "a1eeddb3ba8eca77469114fc3f24582fff9729a3",
       "base_ref": "upstream/main",
       "files": {
-        "tools/file_tools.py": {
+        "tools/builtin/files/tool.py": {
           "mode": "lines",
+          "pr_path": "tools/file_tools.py",
           "fragments": [
             "    forms = _posix_match_forms(path)\n    return any(\n        form in _BLOCKED_DEVICE_PATHS\n        or (form.startswith(\"/proc/\") and form.endswith(_BLOCKED_PROC_SUFFIXES))\n        for form in forms)",
             "        if _is_blocked_device_path(target):\n            return True"
@@ -135,8 +125,9 @@
           ],
           "reason": "The PR's helper location carried (file_tools.py imports it from here); the fork's body routes the spelling through fork-owned tools.path_identity.posix_match_forms instead of the PR's inline normpath/replace (D3.03, lane build-1011-C5)."
         },
-        "tools/file_tools_write_guards.py": {
+        "tools/builtin/files/guards.py": {
           "mode": "deferred",
+          "pr_path": "tools/file_tools_write_guards.py",
           "reason": "Reviewed proc/device guards carried; fork posix_match_forms/path_identity adapter and import spelling remain independently owned. No exact added fragment survives adapter spelling; semantic coverage is in targeted importing tests."
         }
       },

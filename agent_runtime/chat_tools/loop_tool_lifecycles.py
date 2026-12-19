@@ -48,9 +48,10 @@ the phone runtime's entry point.
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import types
-from typing import Any
+from typing import Any, Iterator
 
 from agent_runtime.install_roots import is_lifecycle_placeholder, shipped
 
@@ -78,6 +79,7 @@ LSP_DEFERRED = "agent.lsp.deferred"
 BASE_ENVIRONMENT = "terminal_backends.environment"
 HERMES_TOOLS_MCP_SERVER = "agent.transports.hermes_tools_mcp_server"
 WAKE = "gateway.wake"
+TERMINAL_TOOL = "tools.terminal_tool"
 #: ``HERMES_TOOLS_MCP_SERVER_NAME`` as upstream spells it (``agent/transports/hermes_tools_mcp_server.py``);
 #: ``tests/agent_runtime/chat_tools/test_loop_tool_lifecycles.py`` holds the two equal.
 HERMES_TOOLS_MCP_SERVER_NAME = "hermes-tools"
@@ -118,6 +120,11 @@ def _no_delegation_cap() -> int:
 
 def _no_hosted_scope() -> None:
     return None
+
+
+@contextlib.contextmanager
+def _no_shell_state(chain: Any = ()) -> Iterator[None]:
+    yield
 
 
 def _not_managed(provider: Any = None, base_url: Any = None, *_args: Any, **_kwargs: Any) -> bool:
@@ -166,7 +173,10 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     # workspace paths into ``terminal_backends``, whose ``__init__`` binds ``BaseEnvironment``): a phone runs
     # no backend, so it ships the package's light modules and none of its environments. First: probing any
     # ``terminal_backends`` module below imports the package, which needs this answer.
-    BASE_ENVIRONMENT: {"BaseEnvironment": _absent_class(BASE_ENVIRONMENT, "BaseEnvironment")},
+    # Upstream v1.0.7's user-device binding (gateway.session_authority's import chain) binds the shell-state
+    # scope at module level; with no backend there is no per-task shell snapshot to scope.
+    BASE_ENVIRONMENT: {"BaseEnvironment": _absent_class(BASE_ENVIRONMENT, "BaseEnvironment"),
+                       "shell_state_scope": _no_shell_state},
     TERMINAL_LIFECYCLE: {"cleanup_vm": _no_cleanup, "get_active_env": _no_env, "is_persistent_env": _not_persistent},
     BROWSER_LIFECYCLE: {"cleanup_browser": _no_cleanup},
     DELEGATE_TOOL: {"_get_max_concurrent_children": _no_delegation_cap},
@@ -210,6 +220,11 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     # leaves out): the kanban watchers' notifier binds its profile-ownership check at module level, and the
     # kanban board is off on a phone, so the check is never asked there.
     WAKE: _loud(WAKE, "session_owned_by_profile"),
+    # The terminal tool's task keys and session cwd (upstream v1.0.7): gateway.session_authority imports the
+    # user-device bridge, whose binding imports these at module level. A phone runs no shell and serves no
+    # device="user" route (the bridge binds one only when the session has a connected device), so each raises.
+    TERMINAL_TOOL: _loud(TERMINAL_TOOL, "_qualify_task_key", "_resolve_container_alias", "_shell_state_chain",
+                         "get_session_cwd", "record_session_cwd"),
 }
 
 #: module -> the module whose presence decides it, when that is its switched-off PACKAGE: probing the

@@ -48,6 +48,7 @@
       "registers": [
         "register_command",
         "register_hook",
+        "state:_hook_owners",
         "state:_hooks",
         "state:_plugin_commands"
       ],
@@ -59,10 +60,10 @@
         "register_cli_command",
         "register_hook",
         "register_middleware",
-        "register_provider_access",
         "register_system_prompt_section",
         "state:_aux_tasks",
         "state:_cli_commands",
+        "state:_hook_owners",
         "state:_hooks",
         "state:_middleware",
         "state:_system_prompt_sections"
@@ -132,7 +133,8 @@
     },
     "security-guidance": {
       "registers": [
-        "register_hook"
+        "register_hook",
+        "state:_hook_owners"
       ],
       "toolsets": []
     },

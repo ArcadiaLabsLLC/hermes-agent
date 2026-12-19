@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-12",
-  "base": "a6d60eda2a",
-  "files": 236,
-  "deleted_lines": 941,
+  "measured_at": "2026-12-19",
+  "base": "364f658202",
+  "files": 234,
+  "deleted_lines": 935,
   "heavy": 2,
   "reasons": [
     {
@@ -1750,6 +1750,21 @@
       },
       "reason": "Bucket c (lane w1127m-hmchatlist2 2026-12-12): `hermes sessions rename` and `delete` announce an agent chat's move to the chats list push: five additive # fork seam lines call the chats door (`announce_stored_chat_renamed` after the title write; `stored_chat_delete_notice` read before the delete, called with the removed ids after), row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH. Fork routes tried first and why each failed: persistence set_title has no hook; upstream's on_session_delete fires after the row is gone, so the chat's owner cannot be read and an owner-less notice would reach every account; built-in CLI commands skip plugin discovery, so a plugin cannot wrap `sessions rename/delete`; no fork store keeps a chat's owner past its row; polling the session table from the serve's follower would be a second announce path beside the write. Retires with an upstream title-changed hook and an on_session_delete that carries the deleted row before it goes.",
       "owner_ruling": "2026-12-12 \u00b7 owner in chat: \"make sure if you can put it in fork owned logic to do so otherwise yes edit upstream\", recorded on row RT-PKG-A-CHAT-MADE-FROM-THE-COMMAND-LINE-REACHES-ETERNIAS-CHAT-LIST-PUSH"
+    },
+    {
+      "change": "v1.0.7 release merge (6bd5cd1cb0, lane w1219ap-hmv1): manifest re-based on the tag; fork edits re-seated where upstream moved the code (MCP hooks onto tools/mcp/{connection,models,auth/storage}.py, the .env phone seam onto hermes_cli/profile_env.py, credential_pool onto its package)",
+      "before": {
+        "files": 236,
+        "deleted_lines": 941,
+        "heavy": 2
+      },
+      "after": {
+        "files": 234,
+        "deleted_lines": 935,
+        "heavy": 2
+      },
+      "reason": "A shrink: upstream v1.0.7 deleted or rewrote files the fork edited, and several fork hunks dropped where upstream now does the job (host_supervisor pid check, the sqlite_util synchronous keyword, the BM25 tie rebind).",
+      "owner_ruling": "2026-12-19 \u00b7 owner asked for the fork on upstream's latest release so no old forked code is kept beside upstream's (row FH-UP-THE-FORK-TAKES-UPSTREAM-V1-0-7)"
     }
   ]
 }

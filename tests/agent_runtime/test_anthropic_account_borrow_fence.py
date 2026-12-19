@@ -152,3 +152,18 @@ def test_a_claude_code_row_an_earlier_cli_run_persisted_is_pruned(home):
         "access_token": BORROWED, "refresh_token": "fake-claude-refresh", "expires_at_ms": _expiry()}]}}))
     assert [entry.source for entry in load_pool("anthropic").entries()] == []
     assert get_auth_status("anthropic")["logged_in"] is False
+
+
+@pytest.mark.parametrize("env_token", [None, ENV_OAUTH])
+def test_the_allowance_check_never_reads_the_borrowed_login(home, monkeypatch, env_token):
+    """v1.0.7's ``agent/allowance/anthropic.py`` asks ``select_anthropic_fallback`` itself, beside the
+    runtime ladder; the fence sits in upstream's one reader of the login, so this caller is fenced too.
+    MUTATION: drop the ``refuse_borrowed_login`` line in ``read_claude_code_credentials`` and the case
+    with no env token hands back the borrowed login (red recorded at the v1.0.7 merge)."""
+    from agent.allowance.anthropic import anthropic_usage_token
+
+    if env_token:
+        monkeypatch.setenv("ANTHROPIC_TOKEN", env_token)
+    assert anthropic_usage_token(refresh=True) == env_token
+    monkeypatch.delenv("HERMES_LAUNCHER_SPAWNED")
+    assert anthropic_usage_token(refresh=True) == (env_token or BORROWED)
