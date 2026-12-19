@@ -1,6 +1,7 @@
 """Revision 14 reviewed writes and history through the registered methods."""
 
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.realm_reviews import call, reviewed
 from tests.agent_runtime.test_realm_sync import _realm_with_remote
 
@@ -126,7 +127,6 @@ def _compete(name, params, tmp_path):
     import json
     import subprocess
     import sys
-    import time
 
     program = """
 import json, sys, time
@@ -143,10 +143,11 @@ print(reply.get("error", {}).get("data", {}).get("reason", "ok" if "result" in r
     children = [subprocess.Popen([sys.executable, "-c", program, str(path), str(go), name, json.dumps(params)],
                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True) for path in ready]
     try:
-        deadline = time.monotonic() + 40
-        while not all(p.exists() for p in ready):
-            assert all(c.poll() is None for c in children) and time.monotonic() < deadline
-            time.sleep(.02)
+        def both_ready() -> bool:
+            assert all(c.poll() is None for c in children), "a writer exited before it was ready"
+            return all(p.exists() for p in ready)
+
+        wait_for(both_ready, 40, interval=.02, what="both writers ready")
         go.touch()
         answers = []
         for c in children:

@@ -10,10 +10,10 @@ tool polled twice still answers ``unchanged``, its clocks ticking.
 
 from __future__ import annotations
 
-import time
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.running_work import KIND_CHAT_TURN, KIND_TOOL_CALL, build_running_work
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_running_work_live_turns import SESSION, _build, journal
 
 METHOD = "runtime.work.running.scoped"
@@ -58,16 +58,14 @@ def test_a_quiet_tool_polled_twice_answers_unchanged_while_its_clocks_tick(journ
     with _build(register=True):
         first = _call({"session_id": SESSION})
         before = _by_kind(first["rows"])
-        deadline = time.monotonic() + 4
-        while time.monotonic() < deadline:
-            time.sleep(0.25)
+
+        def ticked() -> bool:
             now = _by_kind(_call({"session_id": SESSION})["rows"])
-            if (now[KIND_TOOL_CALL]["seconds_since_output"] != before[KIND_TOOL_CALL]["seconds_since_output"]
+            return (now[KIND_TOOL_CALL]["seconds_since_output"] != before[KIND_TOOL_CALL]["seconds_since_output"]
                     and now[KIND_CHAT_TURN]["current_tool"]["elapsed_seconds"]
-                    != before[KIND_CHAT_TURN]["current_tool"]["elapsed_seconds"]):
-                break
-        else:
-            raise AssertionError("the tool's clocks never ticked between polls")
+                    != before[KIND_CHAT_TURN]["current_tool"]["elapsed_seconds"])
+
+        wait_for(ticked, 4, interval=0.25, what="the tool's clocks to tick between polls")
         quiet = _call({"session_id": SESSION, "since_revision": first["revision"]})
 
     assert quiet == {"scope": {"session_id": SESSION}, "unchanged": True,

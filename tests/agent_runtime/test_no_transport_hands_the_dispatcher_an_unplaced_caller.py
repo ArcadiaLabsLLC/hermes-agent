@@ -25,6 +25,7 @@ from agent_runtime.chat_tools import call_authorization
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_UNKNOWN
 from agent_runtime.serve import ServeSocketClient
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
     _rpc,
@@ -56,13 +57,8 @@ def placed(monkeypatch) -> list[str]:
 
 
 def _wait_for_reply(sink, rid: str) -> dict:
-    deadline = time.monotonic() + WAIT
-    while time.monotonic() < deadline:
-        for frame in sink.frames():
-            if frame.get("id") == rid and "jsonrpc" in frame:
-                return frame
-        time.sleep(0.01)
-    raise AssertionError(f"no reply to {rid!r} on stdio")
+    return wait_for(lambda: next((frame for frame in sink.frames() if frame.get("id") == rid and "jsonrpc" in frame),
+                                 None), WAIT, what=f"a reply to {rid!r} on stdio")
 
 
 def _first_event(connection, *events: str) -> dict:

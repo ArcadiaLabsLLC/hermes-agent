@@ -9,10 +9,11 @@ questions, Stop, profile isolation — is the gateway's, so they drive the gatew
 from __future__ import annotations
 
 import threading
-import time
 from pathlib import Path
 
 from agent_runtime.chats import start_in_process_worker
+
+from tests._downstream.load_wait import wait_for
 
 SOURCE = "eternia_intelligence"
 
@@ -92,10 +93,14 @@ class EngineSession:
 
 
 def until(read, accept, *, timeout: float = 60):
-    deadline = time.monotonic() + timeout
-    while True:
-        value = read()
-        if accept(value):
-            return value
-        assert time.monotonic() < deadline, f"condition not reached: {value!r}"[:2000]
-        time.sleep(.05)
+    last: list = [None]
+
+    def reached():
+        last[0] = read()
+        return accept(last[0])
+
+    try:
+        wait_for(reached, timeout, interval=.05)
+    except AssertionError as timed_out:
+        raise AssertionError(f"condition not reached: {last[0]!r}"[:2000]) from timed_out
+    return last[0]

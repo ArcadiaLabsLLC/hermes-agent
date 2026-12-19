@@ -214,14 +214,25 @@ def test_a_search_past_its_deadline_is_refused_never_answered_in_part(two_roots,
 
     from agent_runtime.workspaces import agent_tree, patterns
 
-    monkeypatch.setattr(agent_tree, "Deadline", lambda: patterns.Deadline(0.0))
-    started = time.monotonic()
+    asks: list[str] = []
+
+    class _Passed(patterns.Deadline):
+        def check(self) -> None:
+            asks.append("check")
+            super().check()
+
+        def remaining_ms(self) -> int:
+            asks.append("remaining_ms")
+            return super().remaining_ms()
+
+    monkeypatch.setattr(agent_tree, "Deadline", lambda: _Passed(0.0))
     grep = _call("runtime.agent.files.grep", {"pattern": "a*" * 16 + "b", "wildcard": True})
+    grep_asks, asks[:] = list(asks), []
     tree = _call("runtime.agent.files.tree", {"glob": "*.md"})
-    took = time.monotonic() - started
     assert _reason(grep) == "search_timeout", grep
     assert _reason(tree) == "search_timeout", tree
-    assert took < 2.0, f"refused after {took:.2f} s"
+    # At once: each call stops at the first time it asks the deadline, nothing searched past it.
+    assert (grep_asks, asks) == (["check"], ["check"]), (grep_asks, asks)
 
 
 def test_file_continuation_checks_the_revision_in_the_rpc(two_roots):

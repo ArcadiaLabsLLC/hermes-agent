@@ -30,7 +30,6 @@ from __future__ import annotations
 import json
 import queue
 import threading
-import time
 from contextlib import contextmanager
 
 import pytest
@@ -58,6 +57,7 @@ from agent_runtime.serve import (
 from hermes_cli.harness_parts import serve as serve_module
 from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
 from hermes_cli.harness_parts.serve import serve_loop
+from tests._downstream import load_wait
 
 WAIT = 20.0
 
@@ -113,13 +113,8 @@ class _Sink:
         return rows
 
     def wait_for(self, event: str, timeout: float = WAIT) -> dict:
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            for frame in self.frames():
-                if frame.get("event") == event:
-                    return frame
-            time.sleep(0.01)
-        raise AssertionError(f"no {event!r} frame within {timeout}s")
+        return load_wait.wait_for(lambda: next((frame for frame in self.frames() if frame.get("event") == event), None),
+                                  timeout, what=f"a {event!r} frame")
 
 
 class _RunningServe:
@@ -1327,13 +1322,10 @@ def test_the_local_app_leaving_its_connection_number_releases_only_its_own_subsc
                 assert subscribed["result"]["subscribed"] is True, subscribed
                 assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline + 1
             with loopback_client(handle) as probe:
-                deadline = time.monotonic() + WAIT
-                while True:
+                def one_connection() -> bool:
                     probe.send({"op": "connections"})
-                    table = _frames_until(probe, "socket_connections")[-1]
-                    if table["count"] == 1 or time.monotonic() > deadline:
-                        break
-                    time.sleep(0.05)
-                assert table["count"] == 1, table
+                    return _frames_until(probe, "socket_connections")[-1]["count"] == 1
+
+                load_wait.wait_for(one_connection, WAIT, interval=0.05, what="the leaver's connection closed")
             # The leaver's RPC subscription was filed and released under ONE routing key.
             assert len(PEER_DIRECTORY_SUBSCRIPTIONS._subs) == baseline

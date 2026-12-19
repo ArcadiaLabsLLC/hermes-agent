@@ -9,8 +9,6 @@ and the deadline on the reader itself.
 
 from __future__ import annotations
 
-import time
-
 import pytest
 
 from agent_runtime.workspaces import reader
@@ -33,27 +31,42 @@ def test_a_glob_matches_the_whole_name(glob, name, matches):
     assert NameGlob.parse(glob).matches(name) is matches
 
 
-def test_the_worst_admitted_glob_over_a_long_name_is_fast():
+class _Counted(str):
+    """A name or line that counts the reads a matcher makes of it."""
+
+    def __new__(cls, text: str) -> _Counted:
+        counted = super().__new__(cls, text)
+        counted.reads = counted.finds = 0
+        return counted
+
+    def __getitem__(self, index):
+        self.reads += 1
+        return str.__getitem__(self, index)
+
+    def find(self, *args):
+        self.finds += 1
+        return str.find(self, *args)
+
+
+def test_the_worst_admitted_glob_over_a_long_name_is_one_pass():
     """MUTATION (``NameGlob.matches``): compile to ``re`` as ``.*`` runs instead (the GenUI glob's
-    shape), and this name and glob backtrack for far longer than the bound."""
+    shape), and this name and glob backtrack past the test's timeout; a Python backtracking matcher
+    reads the name far more than twice per character, red."""
 
     glob = NameGlob.parse("*a" * MAX_WILDCARDS + "b")
-    name = "a" * 255
-    started = time.monotonic()
-    for _ in range(100):
-        assert not glob.matches(name)
-    assert time.monotonic() - started < 1.0
+    name = _Counted("a" * 255)
+    assert not glob.matches(name)
+    assert 0 < name.reads <= 2 * len(name), f"read the name {name.reads} times"
 
 
 def test_the_worst_admitted_wildcard_over_a_long_line_is_one_pass():
     """MUTATION (``LinePattern.matches``): restart the whole search from each found first piece
-    (a backtracking matcher), and the 16 pieces over a 1 MB line take far longer than the bound."""
+    (a backtracking matcher), and the 16 pieces search the 1 MB line far more than once each, red."""
 
     pattern = LinePattern.parse("a*" * MAX_WILDCARDS + "b", wildcard=True)
-    line = "a" * 1_000_000
-    started = time.monotonic()
+    line = _Counted("a" * 1_000_000)
     assert not pattern.matches(line)
-    assert time.monotonic() - started < 0.5
+    assert line.finds == len(pattern.pieces), f"searched the line {line.finds} times"
 
 
 def test_a_wildcard_finds_its_pieces_in_order_on_one_line():

@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import json
 import threading
-import time
 from pathlib import Path
 
 import pytest
@@ -31,6 +30,7 @@ from agent_runtime.devices.serve_gateway_auth import device_proof, device_store_
 from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import HelloAuthOutcome
 from agent_runtime.serve import ServeSocketServer
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.peer_calls.test_reverse_lane import (
     _phone_root,
     computer,
@@ -63,17 +63,17 @@ def _raw_device_hello(handle, credential, **fields) -> dict:
         connection.close()
 
 
-def _rejected_detail(handle, timeout: float = WAIT) -> str | None:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
+def _rejected_detail(handle, timeout: float = WAIT) -> str:
+    def logged() -> str | None:
         for row in handle.sink.frames():
             line = row.get("line", "") if row.get("event") == "stderr" else ""
             if line.startswith("{"):
                 record = json.loads(line)
                 if record.get("event") == "serve_socket_connection_rejected" and record.get("detail"):
                     return record["detail"]
-        time.sleep(0.02)
-    return None
+        return None
+
+    return wait_for(logged, timeout, interval=0.02, what="the serve logging the rejected connection")
 
 
 @pytest.fixture
@@ -247,14 +247,8 @@ def test_the_dialer_stops_when_the_computer_answers_from_another_machine(phone, 
         "computer_install_id": "computer-install", "host": "127.0.0.1", "port": computer.gateway_port,
         "cert_fingerprint": computer.fingerprint, "device_id": device.device_id, "token": device.token})
     assert "result" in answer, answer
-    deadline = time.monotonic() + WAIT
-    status = {}
-    while time.monotonic() < deadline:
-        status = phone.rpc("runtime.gateway.reverse.lanes")["result"]
-        if not status["dialing"]:
-            break
-        time.sleep(0.05)
-    assert status["dialing"] == [], status
+    wait_for(lambda: phone.rpc("runtime.gateway.reverse.lanes")["result"]["dialing"] == [], WAIT, interval=0.05,
+             what="the phone to stop dialing")
     assert [d["device_id"] for d in computer.lanes.status()["parked"]] == []
 
 

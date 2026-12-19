@@ -205,21 +205,35 @@ def test_a_cancel_set_during_a_call_stops_it_at_a_match(monkeypatch):
     """MUTATION (crate ``Lines::matched``): never read the byte at a match, and the call runs to its
     end before the cancel shows, red (the crate's own test reds too)."""
 
-    monkeypatch.setattr(native_match, "LINES_CAP", 1 << 21)
+    monkeypatch.setattr(native_match, "LINES_CAP", 1 << 21)  # one call, not one per 4096 lines
     data = _every_line(1 << 21)
     whole = time.monotonic()
     native_match.RegexLines.compile("a").line_numbers(data, Deadline(30))
     whole = time.monotonic() - whole
     cancel = native_match.Cancel()
     compiled = native_match.RegexLines.compile("a", cancel=cancel)
+    library, buffers = compiled._library, []
+
+    def search(*args):
+        buffers.append(args[7])  # ``lines_out``: the call writes each matching line's number as it goes
+        return library.lib.pfm_search(*args)
+
+    compiled._library = types.SimpleNamespace(lib=types.SimpleNamespace(pfm_search=search))
     timer = threading.Timer(whole / 20, cancel.set)
-    started = time.monotonic()
     timer.start()
-    with pytest.raises(native_match.SearchCancelled):
-        compiled.line_numbers(data, Deadline(30))
-    took = time.monotonic() - started
-    timer.join()
-    assert took < whole / 2, f"stopped after {took:.3f} s; the whole call takes {whole:.3f} s"
+    try:
+        with pytest.raises(native_match.SearchCancelled):
+            compiled.line_numbers(data, Deadline(30))
+    finally:
+        timer.join()
+        compiled._library = library
+        compiled.close()
+    (out,) = buffers
+    written, unwritten = 0, len(out)  # numbers start at 1: the written lines are the leading non-zero run
+    while written < unwritten:
+        middle = (written + unwritten) // 2
+        written, unwritten = (middle + 1, unwritten) if out[middle] else (written, middle)
+    assert written < 1 << 21, "the call wrote every matching line before the cancel showed"
 
 
 @native

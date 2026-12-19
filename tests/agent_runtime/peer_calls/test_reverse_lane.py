@@ -30,7 +30,6 @@ import queue
 import secrets
 import socket
 import threading
-import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -55,6 +54,7 @@ from agent_runtime.serve import ServeSocketServer
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 from hermes_cli.harness_parts.serve import serve_loop
+from tests._downstream.load_wait import wait_for
 
 WAIT = 20.0
 ROOT_TOKEN = "computer-root-token-" + "a" * 40
@@ -108,13 +108,8 @@ class _Sink:
         return rows
 
     def wait_for(self, predicate, timeout: float = WAIT) -> dict:
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            for frame in self.frames():
-                if predicate(frame):
-                    return frame
-            time.sleep(0.01)
-        raise AssertionError("no matching frame")
+        return wait_for(lambda: next((frame for frame in self.frames() if predicate(frame)), None), timeout,
+                        what="a matching frame")
 
 
 class _Phone:
@@ -192,12 +187,8 @@ class _Computer:
         self.loopback.close()
 
     def wait_parked(self, device_id: str) -> None:
-        deadline = time.monotonic() + WAIT
-        while time.monotonic() < deadline:
-            if any(p["device_id"] == device_id for p in self.lanes.status()["parked"]):
-                return
-            time.sleep(0.02)
-        raise AssertionError(f"no lane parked for {device_id}")
+        wait_for(lambda: any(p["device_id"] == device_id for p in self.lanes.status()["parked"]), WAIT,
+                 interval=0.02, what=f"a lane parked for {device_id}")
 
     @contextmanager
     def attach(self, device_id: str):
@@ -502,11 +493,9 @@ def test_an_unpair_on_the_computer_refuses_the_next_dial_and_the_phone_drops_its
     # The parked lane belongs to a device that is no longer paired: the owner finds it away.
     with computer.attach(device.device_id) as (_client, attached):
         assert attached == {"event": "hello_rejected", "reason": "reverse_lane_absent"}
-    deadline = time.monotonic() + WAIT
-    while time.monotonic() < deadline and grants.grant_for_install(_phone_root(), "computer-install"):
-        time.sleep(0.05)
     # The phone redialled, was refused bad_proof (unpaired), and deleted its grant for that computer.
-    assert grants.grant_for_install(_phone_root(), "computer-install") is None
+    wait_for(lambda: grants.grant_for_install(_phone_root(), "computer-install") is None, WAIT, interval=0.05,
+             what="the phone deleting its grant")
 
 
 def test_a_re_pair_starts_with_no_grant(phone, computer):

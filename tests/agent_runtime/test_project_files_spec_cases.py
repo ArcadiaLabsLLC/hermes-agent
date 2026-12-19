@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import json
 import os
-import time
 from pathlib import Path
 
 import pytest
@@ -116,13 +115,12 @@ def test_every_case_name_is_unique():
 
 @pytest.mark.parametrize(("fixture", "case"), _cases())
 def test_spec_case(tmp_path, fixture, case):
+    """Each case's answer; a case's ``within_ms`` is timed on an idle box only, in
+    ``test_project_files_spec_timing.py`` (owner ruling 2026-10-10: no wall-time bound in a default-tier test)."""
+
     root = _build(fixture, tmp_path)
-    started = time.monotonic()
     got = _run(root, _expand(case["request"]))
-    took_ms = (time.monotonic() - started) * 1000
     expected = _expand(case["expect"])
-    if "within_ms" in expected:
-        assert took_ms <= expected["within_ms"], f"took {took_ms:.0f} ms: {case['about']}"
     if "refusal" in expected:
         assert got == expected["refusal"], case["about"]
     elif "reply" in expected:

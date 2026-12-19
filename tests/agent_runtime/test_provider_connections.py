@@ -34,9 +34,10 @@ def spent(monkeypatch, tmp_path):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.delenv("HERMES_AUTH_HOME", raising=False)
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    cooled_at = time.time()
     rows = [{"id": ident, "source": "manual", "label": "same", "priority": n,
              "auth_type": "api_key", "access_token": SECRET + ident, "last_status": STATUS_EXHAUSTED,
-             "last_error_code": 429, "last_status_at": time.time(), "last_error_reset_at": time.time() + 3600}
+             "last_error_code": 429, "last_status_at": cooled_at, "last_error_reset_at": cooled_at + 3600}
             for n, ident in enumerate(("first", "second"))]
     path = get_hermes_home() / "auth.json"
     path.write_text(json.dumps({"version": 1, "providers": {}, "credential_pool": {"openrouter": rows}}),

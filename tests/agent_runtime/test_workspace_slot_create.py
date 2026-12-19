@@ -17,7 +17,6 @@ Killing mutations are named per test and in the code they kill.
 from __future__ import annotations
 
 import subprocess
-import time
 from pathlib import Path
 
 import pytest
@@ -29,6 +28,7 @@ from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.workspaces import _admissible
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import repos_root
+from tests._downstream.load_wait import wait_for
 from agent_runtime.workspaces import all_runs
 from agent_runtime.workspaces import clone_slot, settle_runs
 from agent_runtime.workspaces import load_document, write_document
@@ -178,12 +178,8 @@ def test_the_serve_verb_clones_on_a_thread_and_the_run_settles(phone, tmp_path):
     reply = call("runtime.workspace.slot.clone", {"workspace_id": workspace, "slot": "app", "dest_path": str(dest),
                                                   "issued_at": ISSUED})["result"]
     run_id = reply["run"]["run_id"]
-    deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
-        run = next(r for r in all_runs() if r["run_id"] == run_id)
-        if run["status"] != "running":
-            break
-        time.sleep(0.05)
+    run = wait_for(lambda: (run := next(r for r in all_runs() if r["run_id"] == run_id))["status"] != "running" and run,
+                   30, interval=0.05, what=f"run {run_id} settling")
     assert run["status"] == "succeeded", run
     assert (dest / ".git").is_dir()
 

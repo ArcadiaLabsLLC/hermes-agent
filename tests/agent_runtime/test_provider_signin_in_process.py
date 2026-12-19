@@ -31,16 +31,14 @@ import pytest
 
 from agent_runtime.providers import signin as provider_signin
 from agent_runtime.providers import browser_login as wire
+from tests._downstream.load_wait import wait_for
 
 pytestmark = pytest.mark.timeout(60)
 
 
 def _wait(signins, login_id, states):
-    deadline = time.monotonic() + 20
-    while (view := signins.poll(login_id))["state"] not in states:
-        assert time.monotonic() < deadline, view
-        time.sleep(0.02)
-    return view
+    return wait_for(lambda: (view := signins.poll(login_id))["state"] in states and view, 20, interval=0.02,
+                    what=f"sign-in {login_id} reaching {sorted(states)}")
 
 
 @pytest.fixture
@@ -108,8 +106,7 @@ def test_cancel_stops_the_driver_where_it_stands(monkeypatch, no_subprocess):
     def driver(verify, flow, expiry=None):
         verify("https://provider.example/device", "ABCD-EFGH")
         try:
-            deadline = time.monotonic() + 30
-            while time.monotonic() < deadline:  # a device-code poll, or the loopback wait
+            for _tick in range(600):  # a 30 s device-code poll, or the loopback wait
                 time.sleep(0.05)
             saved.append("grant")
         finally:
@@ -119,10 +116,8 @@ def test_cancel_stops_the_driver_where_it_stands(monkeypatch, no_subprocess):
     signins = provider_signin.ProviderSignIns(spawn=provider_signin.run_login_in_process)
     login_id = signins.begin("xai-oauth")["login_id"]
     _wait(signins, login_id, {"awaiting_user"})
-    started = time.monotonic()
     assert signins.cancel(login_id)["state"] == "cancelled"
     assert released.wait(5), "the driver ran on past its cancel"
-    assert time.monotonic() - started < 5
     assert saved == []
     assert signins.poll(login_id)["state"] == "cancelled"
 

@@ -178,8 +178,8 @@ def test_token_tamper_scope_and_expiry_are_refused_before_any_edit(shipped_neko,
     bad = dict(review, token="AAAA" + review["token"][4:])
     assert reason(_call(PROFILE, dict(body, review=bad))) == "review_invalid"
     assert reason(_call(PROFILE, dict(body, review=review, client_scope="e" * 64))) == "scope_denied"
-    later = time.time() + 301
-    monkeypatch.setattr(time, "time", lambda: later)
+    issued = time.time()
+    monkeypatch.setattr(time, "time", lambda: issued + 301)
     assert reason(_call(PROFILE, dict(body, review=review))) == "review_expired"
     assert result(_call(PREVIEW, dict(subject=target(NEKO))))["profile"]["instructions"] is None
 
