@@ -998,7 +998,6 @@
     "harness health",
     "harness init",
     "harness install-harness-skills",
-    "harness migrate",
     "harness query",
     "harness status",
     "harness update apply",

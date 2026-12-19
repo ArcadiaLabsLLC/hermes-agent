@@ -1328,7 +1328,6 @@ features:
       - harness health
       - harness verify
       - harness config *
-      - harness migrate
       - harness contracts *
       - harness query
       - harness init
