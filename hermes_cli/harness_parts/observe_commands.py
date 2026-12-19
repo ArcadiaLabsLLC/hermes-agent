@@ -18,7 +18,7 @@ __all__ = ["_cmd_observe_turn_check", "_cmd_observe_turn_timing", "qa_namespace_
 def live_serve_home(store_root: Path) -> tuple[Path | None, int | None]:
     """The home the LIVE serve registered (``serve_instances/<pid>.json``), newest first."""
 
-    from agent_runtime.serve import CLASSIFICATION_LIVE, serve_rows_in
+    from agent_runtime.install_roots import CLASSIFICATION_LIVE, serve_rows_in
 
     live = [row for row in serve_rows_in(store_root, (CLASSIFICATION_LIVE,)) if row.get("hermes_home")]
     if not live:

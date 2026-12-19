@@ -30,7 +30,7 @@ from typing import Any, Callable
 
 from agent_runtime.install_roots import SERVE_INSTANCES_DIRNAME, store_identity
 from agent_runtime.serve.lifecycle.serve_lifecycle import registration_lock
-from agent_runtime.serve.registry.liveness import ProcessProbe, default_process_probe, safe_probe
+from agent_runtime.install_roots import ProcessProbe, default_process_probe, safe_probe
 from agent_runtime.vocabulary import now_iso, write_json_atomic
 
 __layer__ = "stores"

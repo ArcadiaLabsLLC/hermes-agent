@@ -18,8 +18,8 @@ from typing import Any, Callable
 
 from agent_runtime.serve.lifecycle.serve_lifecycle import remove_observed_registration
 from agent_runtime.serve.registry.instance_row import read_record
-from agent_runtime.serve.registry.listing import list_serve_instances
-from agent_runtime.serve.registry.liveness import (
+from agent_runtime.install_roots import list_serve_instances
+from agent_runtime.install_roots import (
     CLASSIFICATION_LIVE,
     CLASSIFICATION_STALE_DEAD_PID,
     ProcessProbe,

@@ -585,7 +585,7 @@ def _owner_pid_alive(pid: int) -> bool | None:
     """
 
     try:
-        from agent_runtime.serve.registry.liveness import pid_alive
+        from agent_runtime.install_roots import pid_alive
 
         return pid_alive(int(pid))
     except Exception:

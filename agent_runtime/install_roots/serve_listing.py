@@ -16,7 +16,7 @@ from agent_runtime.serve.registry.instance_row import (
     read_record,
     serve_instances_dir,
 )
-from agent_runtime.serve.registry.liveness import (
+from agent_runtime.install_roots.serve_liveness import (
     CLASSIFICATION_LIVE,
     CLASSIFICATION_UNKNOWN,
     ProcessProbe,
