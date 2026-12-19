@@ -2270,6 +2270,21 @@ sorts:
     why: 'The send handler reads as its steps (anchor, target, store open, explicit-root check, omitted-session root, plan and lease run), and the ownership rule of an explicit root sits behind the chats door as explicit_root_owner (2026-12-19, w1219ak-hmdomain2).'
     by: modules lane (w1219ak-hmdomain2)
   - paths:
+      - agent_runtime/chat_turn/engine/message_admission.py
+    kind: good
+    why: 'The one never-re-run rule (refuse_rerun, read off the record facts) and the new-id probe across the chat lineage; 53 lines, every import a chat-turn module or the chats door (sorted 2026-12-19, w1219ak-hmdomain2).'
+    by: modules lane (w1219ak-hmdomain2)
+  - paths:
+      - agent_runtime/chat_turn/engine/turn_pipeline/__init__.py
+    kind: good
+    why: 'A docstring-only package map of the admit, run and settle pipeline; no behaviour and an empty surface (sorted 2026-12-19, w1219ak-hmdomain2).'
+    by: modules lane (w1219ak-hmdomain2)
+  - paths:
+      - agent_runtime/prompt_observability/revision.py
+    kind: good
+    why: 'One read-only token from two held facts (the newest context id and the stored system prompt hash), through the agents and chats doors; no prompt text leaves it (sorted 2026-12-19, w1219ak-hmdomain2).'
+    by: modules lane (w1219ak-hmdomain2)
+  - paths:
       - hermes_cli/harness_parts/serve/drain_ops.py
       - hermes_cli/harness_parts/serve/handle_message.py
       - hermes_cli/harness_parts/serve/handshake.py
