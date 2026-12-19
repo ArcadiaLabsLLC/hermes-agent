@@ -18,8 +18,6 @@ from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "wiring"
 
-_PROMPT_GUIDANCE = "agent_runtime.chat_turn.engine.prompt_guidance"
-
 #: door name -> ``"<module>"`` (same name there) or ``"<module>:<attr>"``.
 DOOR: dict[str, str] = {
     # CLI: the harness verb and postinstall (fork-only modules in upstream packages)
@@ -28,15 +26,15 @@ DOOR: dict[str, str] = {
     "cmd_postinstall": "hermes_cli.fork_install",
     "install_harness_globals": "hermes_cli.harness_parts.start_time_setup",
     # system-prompt sections
-    "WORK_SUBMIT_TOOLS": _PROMPT_GUIDANCE,
-    "TOOL_DESCRIBE_GUIDANCE": _PROMPT_GUIDANCE,
-    "SHELL_TOOL_PREFERENCE_GUIDANCE": _PROMPT_GUIDANCE,
-    "CLARIFY_CHOICES_GUIDANCE": _PROMPT_GUIDANCE,
-    "SKILL_MANAGE_CONFIRM_GUIDANCE": _PROMPT_GUIDANCE,
-    "DELEGATION_HANDOFF_GUIDANCE": _PROMPT_GUIDANCE,
-    "DELEGATION_HANDOFF_WORK_CLAUSE": _PROMPT_GUIDANCE,
-    "WINDOWS_NATIVE_TOOLING_HINT": _PROMPT_GUIDANCE,
-    "rewrite_request_safety_sentence": _PROMPT_GUIDANCE,
+    "WORK_SUBMIT_TOOLS": "agent_runtime.chat_turn",
+    "TOOL_DESCRIBE_GUIDANCE": "agent_runtime.chat_turn",
+    "SHELL_TOOL_PREFERENCE_GUIDANCE": "agent_runtime.chat_turn",
+    "CLARIFY_CHOICES_GUIDANCE": "agent_runtime.chat_turn",
+    "SKILL_MANAGE_CONFIRM_GUIDANCE": "agent_runtime.chat_turn",
+    "DELEGATION_HANDOFF_GUIDANCE": "agent_runtime.chat_turn",
+    "DELEGATION_HANDOFF_WORK_CLAUSE": "agent_runtime.chat_turn",
+    "WINDOWS_NATIVE_TOOLING_HINT": "agent_runtime.chat_turn",
+    "rewrite_request_safety_sentence": "agent_runtime.chat_turn",
     "app_function_guidance_lines": "agent_runtime.chat_tools",
     "offered_to_bound_link": "agent_runtime.chat_tools",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools",
@@ -46,9 +44,9 @@ DOOR: dict[str, str] = {
     # tools
     "skill_search": "agent_runtime.skills",
     "check_skills_requirements": "tools.skills_tool",
-    "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work.boards.work_store.schedule_tool",
-    "SCHEDULE_TOOLSET": "agent_runtime.work.boards.work_store.schedule_tool",
-    "handle_schedule_manage": "agent_runtime.work.boards.work_store.schedule_tool",
+    "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work",
+    "SCHEDULE_TOOLSET": "agent_runtime.work",
+    "handle_schedule_manage": "agent_runtime.work",
     "register_phone_file_tools": "agent_runtime.phone",
     # request / turn hooks
     "route_persona_cache": "agent_runtime.providers",
@@ -57,35 +55,35 @@ DOOR: dict[str, str] = {
     "blocked_tools_for": "agent_runtime.chat_tools",
     "blocked_call_message": "agent_runtime.chat_tools",
     "brief_request_tools": "agent_runtime.chat_tools",
-    "capture_final_request_tools": "agent_runtime.chat_turn.engine.persona_turn_binding",
+    "capture_final_request_tools": "agent_runtime.chat_turn",
     "current_persona_turn_agent": "agent_runtime.vocabulary",
     "settle_turn_tool_form": "agent_runtime.chat_tools",
     "arm_review_prompts": "agent_runtime.skills",
     "fold_review_timing": "agent_runtime.skills",
     "record_review_skill_change": "agent_runtime.skills",
-    "fold_turn_outcome": "agent_runtime.chat_turn.record.turn_outcome_hook:on_post_tool_call",
+    "fold_turn_outcome": "agent_runtime.chat_turn:on_post_tool_call",
     "generated_tree_write_refusal": "agent_runtime.chat_tools",
     "generated_tree_read_result": "agent_runtime.chat_tools",
     "flutter_build_refusal": "agent_runtime.chat_tools",
     "spawn_pause_refusal": "agent_runtime.agents",
-    "gate_tool_call": "agent_runtime.lens.act",
-    "finish_tool_call": "agent_runtime.lens.act",
+    "gate_tool_call": "agent_runtime.lens",
+    "finish_tool_call": "agent_runtime.lens",
     "review_shared_skill_write": "agent_runtime.skills",
     "namespace_config_write_refusal": "agent_runtime.install_roots",
-    "attribute_commits": "agent_runtime.chat_turn.engine.agent_commit_attribution",
-    "default_background_notify": "agent_runtime.chat_turn.engine.background_completion",
+    "attribute_commits": "agent_runtime.chat_turn",
+    "default_background_notify": "agent_runtime.chat_turn",
     "remember_stream_agent": "agent_runtime.observability",
     "install_stream_observers": "agent_runtime.observability",
     "time_provider_dispatch": "agent_runtime.observability",
     "transform_skill_view_result": "agent_runtime.skills",
-    "on_post_api_request": "agent_runtime.chat_turn.record.usage_ledger",
+    "on_post_api_request": "agent_runtime.chat_turn",
     "answer_queue_status": "agent_runtime.messaging",
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
     # registration
     "register_suggestion_task": "agent_runtime.console",
     "register_summary_tasks": "agent_runtime.console",
-    "arm_summary_usage": "agent_runtime.chat_turn.record.summary_call_usage",
+    "arm_summary_usage": "agent_runtime.chat_turn",
 }
 
 __all__ = sorted(DOOR)

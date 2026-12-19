@@ -22,6 +22,7 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "SCHEDULE_MANAGE_SCHEMA": "agent_runtime.work.boards.work_store.schedule_tool",
     "ABANDON_AFTER": "agent_runtime.work.boards.work_store.serve_scheduler",
     "activity": "agent_runtime.work.boards.work_store.activity",
     "apply": "agent_runtime.work.boards.work_store.grammar.edits",
