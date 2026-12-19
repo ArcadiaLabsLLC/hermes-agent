@@ -18,8 +18,10 @@ from agent_runtime.realms.membership import realm_membership
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import channel
 from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
+from agent_runtime.board import BoardStore
 from tests.agent_runtime.realm_reviews import reviewed
-from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona  # noqa: F401
+from tests.agent_runtime.test_persona_instance_identity import _seed_row
+from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, dev_persona, qa_persona
 
 MEMBER, STRANGER = "a" * 64, "b" * 64
 TEAM, GHOST = "ws_team_reads", "ws_nobody_here"
@@ -71,6 +73,11 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
     # is still answered only to a reader of the team workspace.
     team.default_chat_session_id = "sess_team"
     store.update(team)
+    loose = store.add_instance(persona_id="dev", placement_id="loose_agent_1", display_name="Placed nowhere")
+    alias = _seed_row("persona_personainst_teamalias", persona_id="dev", display_name="Team alias")
+    alias.workspace_id = TEAM
+    store.update(alias)
+    board = BoardStore().ensure_default_board(TEAM).board_id
     monkeypatch.setattr(ArtifactReader, "_owns", lambda self, session_id: session_id == "sess_team")
     credential = tmp_path / "bound.json"
     credential.write_text(json.dumps(dict(client_scope=MEMBER, realm_id=realm.id, api_base="https://example.invalid",
@@ -85,7 +92,8 @@ def world(tmp_path, monkeypatch, qa_persona, dev_persona):
         return 200, {"allowed": url.endswith("=pull")}
 
     monkeypatch.setattr(realm_membership, "_request_json", backend_answer)
-    return {"realm": realm.id, "team": team.id, "local": local.id, "backend": backend}
+    return {"realm": realm.id, "team": team.id, "local": local.id, "loose": loose.id, "board": board,
+            "alias": alias.id, "backend": backend}
 
 
 def _single_reads(w):
@@ -94,7 +102,7 @@ def _single_reads(w):
     its workspace fence is ``console_operations._agent_refused``, which the agent's detail answers through."""
 
     target = {"kind": "instance", "id": w["team"], "persona_id": "dev"}
-    exact = lambda agent: {"targets": [{"kind": "instance", "persona_instance_id": agent}],  # noqa: E731
+    exact = lambda agent: {"targets": [{"kind": "instance", "persona_instance_id": agent}],
                            "install_id": _install()}
     return [
         ("runtime.workspace.get", {"workspace_id": TEAM}, {"workspace_id": GHOST}),
@@ -107,6 +115,11 @@ def _single_reads(w):
         ("runtime.office.get", {"workspace_id": TEAM}, {"workspace_id": GHOST}),
         ("runtime.workspace.skills.list", {"workspace_id": TEAM}, {"workspace_id": GHOST}),
         ("runtime.persona.instance.detail", {"instance_id": w["team"]}, {"instance_id": "personainst_ghost"}),
+        ("runtime.board.get", {"board_id": w["board"]}, {"board_id": "board_ghost"}),
+        ("runtime.realm.skills.list", {"realm_id": w["realm"], "workspace_id": None},
+         {"realm_id": "realm_ghost", "workspace_id": None}),
+        ("runtime.persona.instance.resolve", {"persona_instance_ids": [w["alias"]]},
+         {"persona_instance_ids": ["persona_personainst_ghost"]}),
         ("runtime.prompt_observability.revision", {"instance_id": w["team"]}, {"instance_id": "personainst_ghost"}),
         ("runtime.character.assignment.get", target, dict(target, id="personainst_ghost")),
         ("runtime.persona.instance.resolve", exact(w["team"]), exact("personainst_ghost")),
@@ -124,25 +137,29 @@ def _blind(frame, *values):
     """The frame with every id it was asked about made one placeholder: what a reader can tell apart."""
 
     text = json.dumps(frame, sort_keys=True, default=str)
-    for value in values:
+    for value in sorted(set(values), key=len, reverse=True):
         text = text.replace(value, "<id>")
     return text
 
 
 def test_a_stranger_reads_another_accounts_workspace_as_a_missing_one(world):
+    # An agent placed in no workspace is in no server realm: like a local workspace's, every paired account's.
+    for reader in (MEMBER, STRANGER, None):
+        detail = result(reader, "runtime.persona.instance.detail", instance_id=world["loose"])
+        assert detail["persona_instance"]["persona_instance_id"] == world["loose"]
     for method, about, nothing in _single_reads(world):
         member, stranger = call(MEMBER, method, **about), call(STRANGER, method, **about)
         operator = call(None, method, **about)
         missing = call(STRANGER, method, **nothing)
         asked = [str(value) for value in (*about.values(), *nothing.values()) if isinstance(value, str)]
-        asked += [world["team"], "personainst_ghost"]
+        asked += [world["team"], world["loose"], world["alias"], "personainst_ghost", "persona_personainst_ghost"]
         # The member and the operator are answered; the stranger is told exactly what a missing id tells.
         assert _blind(stranger, *asked) == _blind(missing, *asked), method
         assert _blind(member, *asked) != _blind(missing, *asked) != _blind(operator, *asked), method
 
 
 def test_lists_answer_only_the_readers_rows(world):
-    names = lambda account: {row["id"] for row in result(account, "runtime.workspace.list")["workspaces"]}  # noqa: E731
+    names = lambda account: {row["id"] for row in result(account, "runtime.workspace.list")["workspaces"]}
     assert {WORKSPACE, TEAM} <= names(MEMBER) and TEAM in names(None)
     assert WORKSPACE in names(STRANGER) and TEAM not in names(STRANGER)
     unscoped = result(None, "runtime.workspace.list")
@@ -155,8 +172,10 @@ def test_lists_answer_only_the_readers_rows(world):
         assert world["team"] in json.dumps(result(MEMBER, method)), method
         assert world["team"] not in json.dumps(result(STRANGER, method)), method
     assert TEAM not in json.dumps(result(STRANGER, "runtime.persona.list"))
+    boards = lambda account: {row["board_id"] for row in result(account, "runtime.board.list")["boards"]}
+    assert world["board"] in boards(MEMBER) and world["board"] not in boards(STRANGER)
     # The local agent's steering names its parent only to a reader of the parent's workspace.
-    parents = lambda account: [p["persona_instance_id"] for row in result(  # noqa: E731
+    parents = lambda account: [p["persona_instance_id"] for row in result(
         account, "runtime.persona.instance.steering", workspace_id=WORKSPACE)["steering"] for p in row["parents"]]
     assert parents(MEMBER) == parents(None) == [world["team"]] and parents(STRANGER) == []
 
@@ -195,9 +214,30 @@ def test_a_stranger_hears_no_notice_of_another_accounts_workspace(world):
     finally:
         for account in heard:
             call(account, "runtime.lists.subscribe", watch=False)
-    kinds = lambda account: [(f["params"]["kind"], f["params"].get("workspace_id")) for f in heard[account]]  # noqa: E731
+    kinds = lambda account: [(f["params"]["kind"], f["params"].get("workspace_id")) for f in heard[account]]
     assert kinds(MEMBER) == [("workspaces", TEAM), ("agents", None), ("workspaces", WORKSPACE)]
     assert kinds(STRANGER) == [("workspaces", WORKSPACE)]
+
+
+def test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries(world):
+    from agent_runtime.running_work import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
+    from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
+
+    heard = {MEMBER: [], STRANGER: []}
+    refused = call(STRANGER, "runtime.persona.instance.subscribe", emit=heard[STRANGER].append, workspace_id=TEAM)
+    assert refused["error"]["data"]["reason"] == "not_found"
+    assert not PERSONA_INSTANCE_SUBSCRIPTIONS.watches(STRANGER, TEAM)
+    assert result(MEMBER, "runtime.persona.instance.subscribe", emit=heard[MEMBER].append, workspace_id=TEAM)
+    PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(MEMBER, TEAM)
+    for account, sink in heard.items():
+        assert result(account, "runtime.operator.channel.deliveries.subscribe", emit=sink.append)["subscribed"]
+    try:
+        DISPATCH_DELIVERY_SUBSCRIPTIONS.publish(DISPATCH_DELIVERY_WATCH_KEY, {
+            "session_id": "sess_team", "persona_instance_id": world["team"], "dispatch_id": "d1"})
+    finally:
+        for account in heard:
+            call(account, "runtime.operator.channel.deliveries.subscribe", watch=False)
+    assert [f["params"]["dispatch_id"] for f in heard[MEMBER]] == ["d1"] and heard[STRANGER] == []
 
 
 def test_every_read_says_whose_facts_it_answers():

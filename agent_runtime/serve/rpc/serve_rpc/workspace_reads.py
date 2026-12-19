@@ -130,10 +130,8 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
     from agent_runtime.serve.rpc.serve_rpc.realm import _refusal, _request, _run_verb, operator_realm_row
 
     method_name = "runtime.realm.get"
-    refused = _params_refused(rid, method_name, params)
-    if refused is not None:
-        return refused
-    asked = {key: value for key, value in params.items() if key != "client_scope"}
+    # The realm verbs refuse any other key themselves (``invalid_request``); the account rides beside them.
+    asked = {key: value for key, value in params.items() if key != "client_scope"} if isinstance(params, dict) else params
 
     def read():
         data = _request("get", asked, context=context)
@@ -141,13 +139,16 @@ def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None
         return data
 
     def answer() -> dict:
-        realm_id = asked.get("realm_id")
-        if isinstance(realm_id, str):
+        # The verb checks its params first, as every read does; a realm the reader may not read then answers
+        # exactly as one that does not exist.
+        reply = _run_verb(rid, read)
+        if "result" in reply:
+            realm_id = asked["realm_id"]
             frame = refusal(rid, access_check(params, context).realm(realm_id), "realm_id", realm_id,
                             missing=lambda: _refusal(rid, "not_found", "Realm not found."))
             if frame is not None:
                 return frame
-        return _run_verb(rid, read)
+        return reply
 
     return defer_read(rid, method_name, context, answer)
 
@@ -199,7 +200,7 @@ def _runtime_board_get(rid: Any, params: dict, context: RpcContext | None = None
         check = access_check(params, context)
         if row is not None and not check.reader.operator:
             # MUTATION: skip this fence and test_read_accounts' stranger reads another account's board.
-            _fence(rid, check.workspace(row.get("workspace_id") or None), "board_id", board_id)
+            _fence(rid, check.placed(row.get("workspace_id") or None), "board_id", board_id)
         return row
 
     return _detail_read(rid, context, method_name, "board", "board_id", board_id, read)

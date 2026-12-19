@@ -1675,6 +1675,28 @@ The method manifest and `agent_runtime/realms/membership/requests.py` enumerate 
   at adoption. Read `outcomes.flow_graph_sync.binding_scan.complete` before interpreting any
   unbound node triples. A failed scan leaves bindings unknown, including in Agent Flow.
 
+#### Account-scoped workspace reads at revision 23
+
+Contract 1 keeps the same 473 methods. The names here omit `runtime.`. Owner ruling 2026-12-18: a local
+workspace is readable by the operator and every account paired to this install, archived or not; a workspace
+in a server realm needs that account's live membership.
+
+* A read that names a workspace, realm, board, operator channel or agent the asking account may not read is
+  answered exactly as one that does not exist (`not_found`, `found: false`, `agent_not_found`,
+  `workspace_not_found` or `instance_not_found`, each method's own). A membership the realm backend could not
+  answer is `membership_unavailable`; retry, never treat it as "not yours".
+* Lists built for an account hold only its rows, filtered before `limit` or the 5-newest cut, and say
+  `complete` (false when any membership was unknown): `workspace.list` (scope `kind: "account"`),
+  `realm.list`, unscoped `board.list`, `operator.channel.list` and `persona.list` (placements and unlisted
+  agents). A decoder that accepts only `kind: "install"` must take `"account"`.
+* Steering names only parents, and charts, the account may read. An agent placed in no workspace is the
+  operator's alone. `persona.instance.resolve` answers an alias of an unreadable agent as itself.
+* `lists.changed` (workspaces, realms, agents), `operator.channel.deliveries.changed` and the
+  `persona.instance` and `office` watches reach only a reader of the workspace, rechecked at delivery.
+* Every such read publishes `client_scope`: a paired device is the account its pairing bound whether or not it
+  names one, and naming another is refused. `account_fence.READ_ACCOUNTS` declares whose facts each read-tier
+  method answers. The operator's answers are unchanged, except that a missing `workspace_id` is `not_found`.
+
 #### Agent Identity at revision 20
 
 Contract 1 keeps the same 473 methods. The names here omit `runtime.`.

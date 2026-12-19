@@ -23,8 +23,11 @@ ACCOUNT = "a" * 64
 def _grant(monkeypatch, decide):
     """Stand in for the workspace access rule's answer (``workspaces.AccessCheck``): *decide(reader, write)*."""
 
-    monkeypatch.setattr(AccessCheck, "workspace", lambda self, workspace: (
-        Access.ALLOWED if self.reader.operator or decide(self.reader, self.write) else Access.DENIED))
+    def answer(self, _subject):
+        return Access.ALLOWED if self.reader.operator or decide(self.reader, self.write) else Access.DENIED
+
+    monkeypatch.setattr(AccessCheck, "workspace", answer)
+    monkeypatch.setattr(AccessCheck, "instance", answer)
 
 
 def _changes():
@@ -165,8 +168,12 @@ def test_scan_coverage_and_departure_fail_closed(monkeypatch):
     chart = _chart(a.id, c.id)
     _save(chart)
 
+    from agent_runtime.store import WorkspaceStore
+
+    empty = WorkspaceStore().create(name="Empty").id
+
     def read():
-        return _result("runtime.persona.instance.steering", {"workspace_id": "ws_empty"})
+        return _result("runtime.persona.instance.steering", {"workspace_id": empty})
 
     assert read()["complete"] is True
     (persona_instances_dir() / "broken.json").write_text("{", encoding="utf-8")

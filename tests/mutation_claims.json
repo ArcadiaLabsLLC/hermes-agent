@@ -6095,36 +6095,6 @@
       ]
     },
     {
-      "id": "flow-r18-leak-list",
-      "path": "agent_runtime/board/flow_graph_reads.py",
-      "symbol": "read_flow_chart_list",
-      "operator": "leak-list",
-      "find": "if not chart_access(reader, {owner} | bound):",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
-      ]
-    },
-    {
-      "id": "flow-r18-skip-write-grant",
-      "path": "agent_runtime/board/flow_graph.py",
-      "symbol": "ingest_flow_graph",
-      "operator": "skip-write-grant",
-      "find": "if not chart_access(reader, agents, write=True):",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
-      ]
-    },
-    {
       "id": "flow-r18-leak-notice",
       "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
       "symbol": "flow_notice",
@@ -6272,21 +6242,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_flow_contract.py::test_guard_and_disk_cutover"
-      ]
-    },
-    {
-      "id": "flow-r18-leak-get",
-      "path": "agent_runtime/board/flow_graph_reads.py",
-      "symbol": "read_flow_chart",
-      "operator": "leak-get",
-      "find": "if not chart_access(reader, {owner} | bound_agent_ids_of_stored(stored)):",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
       ]
     },
     {
@@ -7236,6 +7191,471 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_chat_verbs_rpc.py::test_abandon_is_refused_and_touches_nothing"
+      ]
+    },
+    {
+      "id": "acctreads-denied-told-apart",
+      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "symbol": "refusal",
+      "operator": "tell-denied-from-missing",
+      "find": "    if missing is not None:\n        return missing()\n",
+      "replace": "    if answer is Access.DENIED:\n        return err(rid, ERR_NOT_FOUND, 'hidden', {'reason': 'scope_denied', key: value})\n    if missing is not None:\n        return missing()\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-unplaced-agent-read",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.placed",
+      "operator": "deny-unplaced-to-accounts",
+      "find": "            # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.\n            return Access.ALLOWED if self.reader.operator or self.reader.scope else Access.DENIED",
+      "replace": "            return Access.ALLOWED if self.reader.operator else Access.DENIED",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-steering-every-parent",
+      "path": "agent_runtime/agents/identity/persona_assignments/roster.py",
+      "symbol": "read_persona_instance_steering",
+      "operator": "keep-every-parent",
+      "find": "            if not fence.parent(parent):\n                continue\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctreads-instance-list-unfenced",
+      "path": "agent_runtime/agents/identity/persona_assignments/roster.py",
+      "symbol": "read_persona_instance_list",
+      "operator": "drop-admits-filter",
+      "find": "        agents = [(agent_id, instance) for agent_id, instance in agents if admits(instance.workspace_id)]\n",
+      "replace": "        pass\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctreads-workspace-list-certifies-unknown",
+      "path": "agent_runtime/workspaces/manage/workspace_lists.py",
+      "symbol": "read_workspace_list",
+      "operator": "complete-despite-unknown",
+      "find": " and not (readable is not None and readable.unknown),",
+      "replace": ",",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_an_unchecked_membership_is_unavailable_never_denied"
+      ]
+    },
+    {
+      "id": "acctreads-exact-target-unfenced",
+      "path": "agent_runtime/agents/identity/targets.py",
+      "symbol": "_Batch.resolve",
+      "operator": "resolve-unreadable",
+      "find": "            if answer is not Access.ALLOWED:\n                raise TargetRefused(_Status.MISSING, \"instance_not_found\")\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-steering-unfenced",
+      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "symbol": "_runtime_persona_instance_steering",
+      "operator": "skip-fence",
+      "find": "        _fence(rid, check.workspace(workspace_id), \"workspace_id\", workspace_id)\n        return {\"workspace_id\": workspace_id, **read_persona_instance_steering",
+      "replace": "        return {\"workspace_id\": workspace_id, **read_persona_instance_steering",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-board-get-unfenced",
+      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "symbol": "_runtime_board_get",
+      "operator": "skip-fence",
+      "find": "            _fence(rid, check.placed(row.get(\"workspace_id\") or None), \"board_id\", board_id)\n",
+      "replace": "            pass\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-delivery-to-everyone",
+      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "symbol": "_delivery_emit",
+      "operator": "push-every-delivery",
+      "find": "        if check.reader.operator or InstancePlaces(check).answer(",
+      "replace": "        if True or InstancePlaces(check).answer(",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries"
+      ]
+    },
+    {
+      "id": "acctreads-office-unfenced",
+      "path": "agent_runtime/serve/rpc/serve_rpc/office_read.py",
+      "symbol": "_office_refused",
+      "operator": "skip-fence",
+      "find": "    return refusal(rid, access_check(params, context).workspace(workspace_id)",
+      "replace": "    return None and refusal(rid, access_check(params, context).workspace(workspace_id)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-workspace-skills-unfenced",
+      "path": "agent_runtime/serve/rpc/serve_rpc/skill_grants.py",
+      "symbol": "runtime_workspace_skills_list",
+      "operator": "skip-refusal",
+      "find": "        if answer is not Access.ALLOWED:\n            raise SkillGrantRefused",
+      "replace": "        if False:\n            raise SkillGrantRefused",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-realm-skills-unfenced",
+      "path": "agent_runtime/serve/rpc/serve_rpc/skill_grants.py",
+      "symbol": "runtime_realm_skills_list",
+      "operator": "skip-fence",
+      "find": "            if frame is not None:\n                return frame\n        return _run_verb(rid, lambda: _request(\"skills.list\"",
+      "replace": "        return _run_verb(rid, lambda: _request(\"skills.list\"",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-character-unfenced",
+      "path": "agent_runtime/serve/rpc/serve_rpc/character_assignment.py",
+      "symbol": "_fenced_character",
+      "operator": "skip-fence",
+      "find": "        if frame is not None:\n            return frame\n    return _character_response(rid, params, handler, False)",
+      "replace": "    return _character_response(rid, params, handler, False)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-detail-unfenced",
+      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "symbol": "_agent_refused",
+      "operator": "answer-unreadable",
+      "find": "    return None if answer is Access.ALLOWED else {\"found\": False",
+      "replace": "    return None if True else {\"found\": False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-every-placement",
+      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "symbol": "readable_placements",
+      "operator": "keep-every-placement",
+      "find": "if isinstance(item, dict) and keep(item.get(\"workspace_id\"))]}",
+      "replace": "if isinstance(item, dict)]}",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctreads-workspace-notice-to-everyone",
+      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "symbol": "list_notice_readable",
+      "operator": "hear-every-workspace",
+      "find": "        return answer is Access.ALLOWED\n    if kind == ListKind.REALMS:",
+      "replace": "        return True\n    if kind == ListKind.REALMS:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_hears_no_notice_of_another_accounts_workspace"
+      ]
+    },
+    {
+      "id": "acctreads-every-alias",
+      "path": "agent_runtime/serve/rpc/serve_rpc/reads.py",
+      "symbol": "_runtime_persona_instance_resolve",
+      "operator": "answer-every-alias",
+      "find": "(found if places.answer(found) in nameable else asked)",
+      "replace": "found",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_reads_another_accounts_workspace_as_a_missing_one"
+      ]
+    },
+    {
+      "id": "acctreads-refused-watch-kept",
+      "path": "agent_runtime/serve/rpc/serve_rpc/reads.py",
+      "symbol": "_runtime_persona_instance_subscribe",
+      "operator": "keep-refused-watch",
+      "find": "            PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(context.connection_key, workspace_id)\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries"
+      ]
+    },
+    {
+      "id": "acctreads-every-board",
+      "path": "agent_runtime/board/summary.py",
+      "symbol": "read_board_list",
+      "operator": "drop-admits-filter",
+      "find": "    shown = [board for board in scan.boards if admits is None or admits(board.workspace_id)]",
+      "replace": "    shown = list(scan.boards)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctreads-every-realm",
+      "path": "agent_runtime/workspaces/manage/workspace_lists.py",
+      "symbol": "read_realm_list",
+      "operator": "drop-readable-filter",
+      "find": "    shown = [item for item in realms if readable is None or readable.admits(item.id)]",
+      "replace": "    shown = list(realms)",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctreads-every-workspace",
+      "path": "agent_runtime/workspaces/manage/workspace_lists.py",
+      "symbol": "read_workspace_list",
+      "operator": "drop-readable-filter",
+      "find": "                  and (readable is None or readable.admits(item.id))]",
+      "replace": "]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctreads-every-channel",
+      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "symbol": "_runtime_operator_channel_list",
+      "operator": "drop-channel-filter",
+      "find": "if answer is Access.ALLOWED],\n                \"complete\"",
+      "replace": "],\n                \"complete\"",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctrule-member-matrix",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.workspace",
+      "operator": "skip-membership",
+      "find": "            read = self._scoped(workspace, write=self.write and not archived)\n            if read is not Access.ALLOWED:\n                return read\n",
+      "replace": "            pass\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_workspace_access_rule.py::test_who_may_read_each_kind_of_workspace"
+      ]
+    },
+    {
+      "id": "acctrule-archived-write",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.workspace",
+      "operator": "allow-archived-write",
+      "find": "        if self.write and archived:\n            return Access.ARCHIVED\n",
+      "replace": "",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_workspace_access_rule.py::test_a_write_needs_publish_and_an_archived_workspace_refuses_it_to_whoever_may_read_it"
+      ]
+    },
+    {
+      "id": "acctrule-unreachable-is-denied",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "_membership",
+      "operator": "fold-unknown-into-denied",
+      "find": "return Access.UNKNOWN if getattr(decision, \"code\", None) == \"sync_remote_unreachable\" else Access.DENIED",
+      "replace": "return Access.DENIED",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_workspace_access_rule.py::test_revocation_and_an_unreachable_backend"
+      ]
+    },
+    {
+      "id": "acctrule-unknown-listing-short",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "account_workspaces",
+      "operator": "hide-unknown",
+      "find": "        raise WorkspaceAccessUnknown(workspace_id or \"*\")\n",
+      "replace": "        pass\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_workspace_access_rule.py::test_the_listing_form_keeps_archived_rows_and_never_hides_an_unknown"
+      ]
+    },
+    {
+      "id": "flow-r18-leak-list",
+      "path": "agent_runtime/board/flow_graph_reads.py",
+      "symbol": "read_flow_chart_list",
+      "operator": "leak-list",
+      "find": "        if answer is not Access.ALLOWED:\n            continue\n        rows.append(",
+      "replace": "        rows.append(",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
+      ]
+    },
+    {
+      "id": "flow-r18-leak-get",
+      "path": "agent_runtime/board/flow_graph_reads.py",
+      "symbol": "read_flow_chart",
+      "operator": "leak-get",
+      "find": "    if (refused := chart_refusal(flow_chart_access(graph_id, reader, stored=stored))) is not None:",
+      "replace": "    if (refused := None) is not None:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
+      ]
+    },
+    {
+      "id": "flow-r18-skip-write-grant",
+      "path": "agent_runtime/board/flow_graph.py",
+      "symbol": "ingest_flow_graph",
+      "operator": "skip-write-grant",
+      "find": "        if (refused := chart_refusal(chart_access(reader, agents, write=True))) is not None:",
+      "replace": "        if (refused := None) is not None:",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_flow_contract.py::test_scope_precedes_conflict_and_replay"
+      ]
+    },
+    {
+      "id": "acctreads-homeless-hidden",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "Readable.admits",
+      "operator": "list-homeless-only",
+      "find": "        return self.homeless and workspace_id not in self.hidden",
+      "replace": "        return False",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_history_owner.py::test_the_agent_list_says_role_profile_and_loaded_chat"
+      ]
+    },
+    {
+      "id": "acctreads-hidden-listed",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "Readable.admits",
+      "operator": "list-hidden-as-homeless",
+      "find": "        return self.homeless and workspace_id not in self.hidden",
+      "replace": "        return self.homeless",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
       ]
     }
   ]

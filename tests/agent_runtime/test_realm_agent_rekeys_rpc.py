@@ -63,7 +63,20 @@ def _grant(monkeypatch, clone):
     monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
     grant = {"id": SOURCE, "server_id": "srv_team", "name": "Team", "slug": "team",
              "git_url": str(clone), "default_workspace_id": WORKSPACE, "default_workspace_name": "Shared"}
-    monkeypatch.setattr(realm_membership, "_request_json", lambda *a, **k: (200, {"items": [grant]}))
+    # The grants list, and the membership route the workspace access rule asks (a member: ``pull`` and ``publish``).
+    monkeypatch.setattr(realm_membership, "_request_json", lambda method, url, **k: (
+        (200, {"allowed": True}) if url.endswith(("=pull", "=publish")) else (200, {"items": [grant]})))
+
+
+def _member(monkeypatch, tmp_path, scope=SCOPE):
+    """The phone's account holds Eternia's brokered sync credential for the team realm, so the workspace access
+    rule can prove its membership (``workspaces.AccessCheck``), as a signed-in member's Eternia does."""
+
+    credential = tmp_path / "member.json"
+    credential.write_text(json.dumps(dict(client_scope=scope, realm_id=SOURCE, api_base="https://example.invalid",
+        api_token="test", git_authorization="test", git_url="https://example.invalid/test",
+        expires_at="2099-01-01T00:00:00Z", schema_version=1)), encoding="utf-8")
+    monkeypatch.setenv(realm_membership.CREDENTIAL_ENV_VAR, str(credential))
 
 
 def _rpc(connection, method, params):
@@ -117,6 +130,7 @@ def _hidden(answer):
 def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_path):
     team = _Team(tmp_path, monkeypatch)
     _grant(monkeypatch, team.clone("alice", "srv_team"))
+    _member(monkeypatch, tmp_path)
     phone = _pair()
     with _remote(phone) as (connection, _):
         chat = _place(connection)

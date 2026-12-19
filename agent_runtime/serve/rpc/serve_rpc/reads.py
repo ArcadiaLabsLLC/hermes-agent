@@ -61,7 +61,9 @@ runtime.workspace.list           ``{workspaces: [{id, name, realm_id,         ``
                                  — the realm's
                                  workspaces, archived too, most recently
                                  used first (``last_activity_at`` null
-                                 last); unscoped, every workspace
+                                 last); unscoped, every workspace (an
+                                 account's: those it may read, scope
+                                 ``account``)
 runtime.workspace.get            ``{workspace}`` — the frame's workspace row  ``workspace_lists.read_workspace``
 (``workspace_id``)
 runtime.realm.list               ``{realms: [{id, name, archived,             ``workspace_lists.read_realm_list``
@@ -94,7 +96,8 @@ runtime.persona.chat.trace       ``{trace: {persona_instance_id, persona_id,  ``
 runtime.operator.channel.list    ``{channels: [{channel_id,                   ``operator_channels.listing.
                                  persona_instance_id, persona_id, session_id, read_operator_channel_list``
                                  display_name, state, conversation_status}]}``
-                                 — one per agent, so unscoped
+                                 — one per agent (an account's: the
+                                 agents it may read, and ``complete``)
 runtime.operator.channel.get     ``{channel}`` — the frame's channel row      ``operator_channels.listing.
 (``channel_id``)                                                              read_operator_channel``
 runtime.persona.instance.resolve ``{canonical: {id: canonical_id}}`` — each   ``persona_assignments.
@@ -126,6 +129,14 @@ when a list moves: ``workspaces {workspace_id, realm_id?, change}``, ``realms {r
 ``runtime.prompt_observability.revision`` (``instance_id``) answers ``{revision: {persona_instance_id,
 session_id, context_id, system_prompt_hash, revision}}`` (``prompt_observability.revision``): a token that
 moves when the agent's chat finishes a turn or its stored system prompt changes.
+
+**Whose facts** (owner ruling 2026-12-18, revision 23). Every call here that names or lists a workspace, realm,
+board, channel or agent answers only what THE workspace access rule (``workspaces.AccessCheck``) lets the asking
+reader read (``account_fence``, which declares every read-tier method): one it may not read is answered as a
+missing one, a membership the backend could not answer is ``membership_unavailable``, and a list built for an
+account filters before its cut and says ``complete`` (false when a membership was unknown). A paired device is
+the account its pairing bound, named or not. The operator's answers are unchanged, except that a missing
+``workspace_id`` is ``not_found`` for it too.
 
 ``limit`` (1-200) cuts a list to its first rows. An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` / ``instance_id`` (the prompt revision) is
 ``not_found`` (4001). The honoured params
@@ -263,7 +274,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     good, asker = _client_scope_param(params)
     if not good:
         return _bad_param(rid, "client_scope")
-    from agent_runtime.serve.socket.instance_push import publish_instance_change  # noqa: F401 — loading the serve registers the push
+    from agent_runtime.serve.socket.instance_push import publish_instance_change
     from agent_runtime.serve.socket.serve_workspace_subscriptions import PERSONA_INSTANCE_SUBSCRIPTIONS
 
     if context is None or not PERSONA_INSTANCE_SUBSCRIPTIONS.register(context.connection_key, context.emit,
@@ -641,9 +652,11 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
         if check.reader.operator:
             return {"canonical": canonical}
         places = InstancePlaces(check)
-        # An agent the reader may not read has no alias it may learn: the asked id is answered as itself.
+        # An agent the reader may not read has no alias it may learn: the asked id is answered as itself. One
+        # gone from the runtime (a rekeyed lead) sits in no workspace, so its alias is every reader's.
+        nameable = (Access.ALLOWED, Access.MISSING)
         # MUTATION: answer every alias and test_read_accounts' stranger resolves another account's agent.
-        return {"canonical": {asked: (found if places.answer(found) is Access.ALLOWED else asked)
+        return {"canonical": {asked: (found if places.answer(found) in nameable else asked)
                               for asked, found in canonical.items()}}
 
     return _list_read(rid, {}, context, method_name, read)

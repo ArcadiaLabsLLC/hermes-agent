@@ -88,13 +88,21 @@ def account_reader(scope: str | None) -> AccessReader:
 @dataclass(frozen=True, slots=True)
 class Readable:
     """What one reader may read of one kind (workspaces, or realms): ``ids`` (``None`` for the operator: every one)
-    and whether any answer was :attr:`Access.UNKNOWN` (a list built from ``ids`` is then incomplete)."""
+    and whether any answer was :attr:`Access.UNKNOWN` (a list built from ``ids`` is then incomplete). For workspaces,
+    ``hidden`` holds the existing ones it may not read and ``homeless`` says whether it reads a thing placed in no
+    workspace, or in one since deleted (:meth:`AccessCheck.placed`)."""
 
     ids: frozenset[str] | None
     unknown: bool
+    hidden: frozenset[str] = frozenset()
+    homeless: bool = False
 
     def admits(self, workspace_id: Any) -> bool:
-        return self.ids is None or workspace_id in self.ids
+        """Whether the reader reads this workspace, or a thing (agent, board) placed in it."""
+
+        if self.ids is None or workspace_id in self.ids:
+            return True
+        return self.homeless and workspace_id not in self.hidden
 
 
 def _not_found(exc: BaseException) -> bool:
@@ -156,17 +164,20 @@ class AccessCheck:
 
     def instance(self, seat: Any) -> Access:
         """The rule for one agent: its workspace's answer (``None``: no such agent). An agent placed in no
-        workspace is the operator's alone."""
+        workspace, or in one since deleted, is in no server realm: like a local workspace, the operator's and
+        every paired account's."""
 
-        if seat is None:
-            return Access.MISSING
-        if not getattr(seat, "workspace_id", None):
-            # MUTATION: answer ALLOWED here and test_read_accounts' stranger reads an unplaced agent.
-            return Access.ALLOWED if self.reader.operator else Access.DENIED
-        answer = self.workspace(seat.workspace_id)
+        return Access.MISSING if seat is None else self.placed(getattr(seat, "workspace_id", None))
+
+    def placed(self, workspace_id: str | None) -> Access:
+        """The rule for a thing placed in a workspace (an agent, a board): that workspace's answer. Placed in none,
+        or in one since deleted, it is in no server realm: like a local workspace's, the operator's and every
+        paired account's."""
+
+        answer = self.workspace(workspace_id) if workspace_id else Access.MISSING
         if answer is Access.MISSING:
-            # The operator reads an agent whose workspace was deleted; an account never does.
-            return Access.ALLOWED if self.reader.operator else Access.DENIED
+            # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.
+            return Access.ALLOWED if self.reader.operator or self.reader.scope else Access.DENIED
         return answer
 
     def readable(self) -> Readable:
@@ -182,7 +193,8 @@ class AccessCheck:
                 self._load_realms()
             except Exception:
                 return Readable(frozenset(), True)
-            self._readable = _readable({item.id: self.workspace(item) for item in workspaces})
+            self._readable = _readable({item.id: self.workspace(item) for item in workspaces},
+                                       homeless=self.placed(None) is Access.ALLOWED)
         return self._readable
 
     def readable_realms(self) -> Readable:
@@ -231,9 +243,10 @@ class AccessCheck:
         return self._membership[key]
 
 
-def _readable(answers: dict[str, Access]) -> Readable:
-    return Readable(frozenset(key for key, answer in answers.items() if answer is Access.ALLOWED),
-                    any(answer is Access.UNKNOWN for answer in answers.values()))
+def _readable(answers: dict[str, Access], *, homeless: bool = False) -> Readable:
+    allowed = frozenset(key for key, answer in answers.items() if answer is Access.ALLOWED)
+    return Readable(allowed, any(answer is Access.UNKNOWN for answer in answers.values()),
+                    frozenset(answers) - allowed, homeless)
 
 
 def _holds(realm: Any, workspace: Any) -> bool:

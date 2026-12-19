@@ -516,16 +516,14 @@ def reconcile_departed_agents(
 
 
 def chart_access(reader, ids: Iterable[str], *, write: bool = False):
-    """THE workspace access rule (``workspaces.AccessCheck``) over every workspace the charted agents sit in:
+    """THE workspace access rule (``workspaces.AccessCheck.instance``) over every charted agent:
     ``Access.ALLOWED`` only when each is allowed, else the first answer that is not (an agent that will not read
-    is ``DENIED``; one placed nowhere is the operator's alone). No reader is this install's own code (the CLI),
-    the operator."""
+    is ``DENIED``). No reader is this install's own code (the CLI), the operator."""
     from agent_runtime.workspaces import OPERATOR, Access, AccessCheck
 
     check = AccessCheck(reader or OPERATOR, write=write)
-    operator = check.reader.operator
     store = PersonaInstanceStore()
-    workspaces: set[str | None] = set()
+    seats = []
     # A report includes existing parents, even those drawn by a different owner.
     ids = set(ids)
     pending = list(ids)
@@ -535,19 +533,16 @@ def chart_access(reader, ids: Iterable[str], *, write: bool = False):
             seat = store.get(key)
         except Exception:
             # The operator charts an agent gone from the runtime; an account is never shown one it cannot place.
-            if operator:
+            if check.reader.operator:
                 continue
             return Access.DENIED
-        workspaces.add(seat.workspace_id)
+        seats.append(seat)
         if write and key in ids:
             pending.extend(parent for parent in seat.steered_by if parent not in ids)
-    for workspace_id in sorted(workspaces, key=str):
-        answer = check.workspace(workspace_id or None)
-        # The operator charts an agent placed nowhere, or in a workspace since deleted; an account never does.
-        if answer is Access.MISSING and operator:
-            continue
+    for seat in sorted(seats, key=lambda item: (str(item.workspace_id), item.id)):
+        answer = check.instance(seat)
         if answer is not Access.ALLOWED:
-            return Access.DENIED if answer is Access.MISSING else answer
+            return answer
     return Access.ALLOWED
 
 

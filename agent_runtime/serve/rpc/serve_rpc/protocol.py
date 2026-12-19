@@ -223,7 +223,12 @@ RPC_CONTRACT_VERSION = 1
 #       marker and the ``chat_turn_may_have_run`` refusal; that id never runs again on any lane.
 #       ``action: "abandon"``, ``outcome_unknown``/``abandoned`` and ``chat_turn_outcome_unknown`` retired
 #       (2026-12-18, RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART).
-RPC_REVISION = 22
+#  23 — A read about a workspace answers only what the asking account may read: a workspace, realm, board,
+#       channel or agent it may not read answers as a missing one, an unchecked membership is
+#       ``membership_unavailable`` (a list: ``complete: false``); an account's ``runtime.workspace.list`` scope is
+#       ``account``; every such read publishes ``client_scope`` (2026-12-18,
+#       RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE).
+RPC_REVISION = 23
 
 
 JSONRPC_VERSION = "2.0"

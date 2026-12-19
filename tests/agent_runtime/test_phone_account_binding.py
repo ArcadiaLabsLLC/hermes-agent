@@ -19,7 +19,7 @@ from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc.protocol import defer_or_inline
 
 A, B = "a" * 64, "b" * 64
-STRICT = "runtime.operator.channel.list"
+STRICT = "runtime.skills.installed.list"  # install-wide: it never hears the account (account_fence)
 TURN = "runtime.chat.message"
 
 

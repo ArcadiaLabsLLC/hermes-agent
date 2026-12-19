@@ -151,9 +151,9 @@ def access_check(params: dict, context: RpcContext | None):
     """The rule's check for this request's reader (no context: this install's own code, the operator)."""
 
     from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
-    from agent_runtime.workspaces import AccessCheck
+    from agent_runtime.workspaces import OPERATOR, AccessCheck
 
-    return AccessCheck(artifact_reader(params, context or RpcContext()))
+    return AccessCheck(OPERATOR if context is None else artifact_reader(params, context))
 
 
 def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] | None = None) -> dict | None:
