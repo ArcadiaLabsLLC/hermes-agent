@@ -8,7 +8,9 @@
 - ``level_sync.py``: a workspace's level as a synced family.
 - ``map_sync.py``: the map catalogue as a synced family.
 - ``flow_graph_sync.py``: the operator's canvas as a synced projection.
-- ``persona_config_sync.py``: the portable persona-definition projection.
+- ``persona_config_projection.py``: the portable persona-definition projection a publish ships.
+- ``persona_config_local.py``: this machine's persona config reads (the raw ``config.yaml`` overrides, the resolved records).
+- ``persona_config_pull.py``: the persona-definition pull, its adopt door and its never-synced baseline.
 - ``profile_artifact_sync.py``: merge-on-pull for the per-profile file artifacts a persona carries.
 - ``workspace_slots_sync.py``: the workspace slot document, merged key by key at three depths.
 

@@ -27,7 +27,7 @@ overrides at `agent_runtime/store/config/persona_records.py:63-64` and `:166`, h
 binding (`persona_profile_binding.py:341-345`), reported to the operator read-only in
 the snapshot (`snapshot.py:2555`) and in prompt observability
 (`prompt_observability.py:34-36`, `:527`), and travel through realm sync as allowed
-persona-def keys (`persona_config_sync.py:105-106`).
+persona-def keys (`persona_config_projection.py` `PERSONA_DEF_ALLOWED_KEYS`).
 
 **The gap.** There is no CLI setter and no Mission Control surface. Grep over
 `hermes_cli/` finds only reads and one create-time default

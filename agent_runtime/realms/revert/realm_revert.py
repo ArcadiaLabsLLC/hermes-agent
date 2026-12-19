@@ -373,7 +373,8 @@ class _Upstream:
         never absent — reading the reader's empty answer as absence would drop
         the baseline on a read failure."""
 
-        from agent_runtime.realms.sync.persona_config_sync import PROJECTION_RELATIVE_PATH, read_remote_persona_defs
+        from agent_runtime.realms.sync.persona_config_projection import PROJECTION_RELATIVE_PATH
+        from agent_runtime.realms.sync.persona_config_pull import read_remote_persona_defs
 
         if self._persona_defs is None:
             defs, _dropped, source = read_remote_persona_defs(self._subtree)
@@ -445,7 +446,7 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
     from agent_runtime.store import write_sync_baseline
     from agent_runtime.realms.sync.flow_graph_sync import read_flow_graph_baseline, write_flow_graph_baseline
     from agent_runtime.realms.sync.office_sync import read_office_baseline, write_office_baseline
-    from agent_runtime.realms.sync.persona_config_sync import read_persona_config_baseline, write_persona_config_baseline
+    from agent_runtime.realms.sync.persona_config_pull import read_persona_config_baseline, write_persona_config_baseline
     from agent_runtime.realms.sync.persona_instance_sync import (
         read_persona_instance_baseline,
         write_persona_instance_baseline,
@@ -751,7 +752,7 @@ def _skill_door(_item_key: str, _entity):
 def _refuse_persona_def_door(item_key: str, entity):
     # The pull's own per-definition door, for the canvas family's reason: the
     # same bytes must be admissible through a pull and a revert alike.
-    from agent_runtime.realms.sync.persona_config_sync import persona_def_admission_refusal
+    from agent_runtime.realms.sync.persona_config_pull import persona_def_admission_refusal
 
     return persona_def_admission_refusal(item_key, entity)
 

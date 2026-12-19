@@ -1,7 +1,7 @@
 """Portable persona-INSTANCE projection for realm sync — the record split.
 
 A realm pull already delivers the desk (``office_sync``), the persona definition
-(``persona_config_sync``), the profile home and its files
+(``persona_config_pull``), the profile home and its files
 (``profile_artifact_sync``) and the skills the persona names. It does not
 deliver the **agent**: ``grep persona_instance agent_runtime/realms/sync/realm_sync.py``
 returned nothing before this module existed, so a pulled placement landed on a

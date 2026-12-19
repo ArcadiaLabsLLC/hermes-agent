@@ -2594,7 +2594,9 @@ sorts:
       - agent_runtime/realms/sync/board_sync.py
       - agent_runtime/realms/sync/flow_graph_sync.py
       - agent_runtime/realms/sync/office_sync.py
-      - agent_runtime/realms/sync/persona_config_sync.py
+      - agent_runtime/realms/sync/persona_config_local.py
+      - agent_runtime/realms/sync/persona_config_projection.py
+      - agent_runtime/realms/sync/persona_config_pull.py
       - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
       - agent_runtime/realms/sync/profile_artifact_sync.py
       - agent_runtime/realms/sync/realm_sync/git_authorization.py
