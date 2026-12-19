@@ -41,8 +41,8 @@ Stores:
 - ``events``: the plain event log: append and read back, its append lock, its rotation cap and its health.
 - ``cached_event_log``: ``CachedEventLog``, a build's reads served from one process-wide, incrementally refreshed
   view of the log's lines and its id-token index.
-- ``event_rotation``: seals the event log's live slice at its size cap and keeps the manifest and offsets valid
-  across rotation.
+- ``event_rotation``: seals the event log's live slice at its size cap, keeps the manifest and offsets valid
+  across rotation, and walks the committed lines from a logical offset.
 - ``event_cursor``: this store's journal id and a bounded page of events read after a durable cursor.
 - ``event_watermark``: where the event log ends now and when that was read, the watermark a read is taken at
   (never a fabricated 0).

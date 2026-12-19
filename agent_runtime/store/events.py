@@ -168,19 +168,8 @@ class EventLog:
         # Logical-offset tailing across slices: resolve which slice(s) a logical
         # offset lives in and seek there, yielding logical offsets throughout so
         # every reader/watermark resolves unchanged across a rotation boundary.
-        start = max(0, int(offset or 0))
-        for slice_path, slice_start, seek_within in event_rotation.offset_reads(start):
-            if not slice_path.exists():
-                continue
-            with open(slice_path, "rb") as handle:
-                handle.seek(seek_within)
-                for raw in handle:
-                    if not raw.endswith(b"\n"):
-                        break  # an append in progress has no committed boundary yet
-                    if not raw.strip():
-                        continue
-                    logical_offset = slice_start + handle.tell()
-                    yield logical_offset, decode_event_record(raw.decode("utf-8", "surrogateescape"))
+        for logical_offset, raw in event_rotation.committed_lines(offset):
+            yield logical_offset, decode_event_record(raw.decode("utf-8", "surrogateescape"))
 
     def _for_matching(
         self,
@@ -199,25 +188,29 @@ class EventLog:
 
         type_tokens = type_json_tokens(types)
         selected: list[Event] = []
-        for sl in event_rotation.reversed_slices():
-            if not sl.path.exists():
+        for line in self._newest_first_lines(token):
+            if token not in line:
                 continue
-            for line in _reversed_slice_lines(sl.path):
-                if token not in line:
-                    continue
-                if type_tokens is not None and not any(t in line for t in type_tokens):
-                    continue
-                evt = history_event(line)
-                if evt is None or not match(evt):
-                    continue
-                if types is not None and evt.type not in types:
-                    continue
-                if since is not None and evt.ts < since:
-                    continue
-                selected.append(evt)
-                if limit > 0 and len(selected) >= limit:
-                    return list(reversed(selected))
+            if type_tokens is not None and not any(t in line for t in type_tokens):
+                continue
+            evt = history_event(line)
+            if evt is None or not match(evt):
+                continue
+            if types is not None and evt.type not in types:
+                continue
+            if since is not None and evt.ts < since:
+                continue
+            selected.append(evt)
+            if limit > 0 and len(selected) >= limit:
+                break
         return list(reversed(selected))
+
+    def _newest_first_lines(self, token: str) -> Iterator[str]:
+        """The log's lines newest-first (newest slice first) that may hold ``token``; read lazily."""
+
+        for sl in event_rotation.reversed_slices():
+            if sl.path.exists():
+                yield from _reversed_slice_lines(sl.path)
 
     def for_task(
         self,

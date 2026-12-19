@@ -7,12 +7,11 @@ import bisect
 import itertools
 import re
 import threading
-from collections.abc import Collection, Iterator
-from datetime import datetime
+from collections.abc import Iterator
 
 import agent_runtime.store.event_rotation as event_rotation
-from agent_runtime.store.events import EventLog, session_id_json_token, task_id_json_token, type_json_tokens
-from agent_runtime.vocabulary import Event, decode_event_record, history_event, recent_history, register_process_state
+from agent_runtime.store.events import EventLog
+from agent_runtime.vocabulary import Event, decode_event_record, recent_history, register_process_state
 
 __layer__ = "stores"
 
@@ -91,70 +90,13 @@ class CachedEventLog(EventLog):
             self._lines, self._positions_by_id_token, self._line_count = _acquire_event_view()
         return self._lines
 
-    def _scan(
-        self,
-        token: str,
-        match,
-        *,
-        limit: int,
-        since: datetime | None,
-        types: Collection[str] | None = None,
-    ) -> list[Event]:
-        type_tokens = type_json_tokens(types)
-        selected: list[Event] = []
+    def _newest_first_lines(self, token: str) -> Iterator[str]:
         lines = self._cached_lines()
         positions = (self._positions_by_id_token or {}).get(token, ())
         # Positions ascend; the ones at or past this reader's count were indexed
         # by a later refresh and are not part of this point-in-time view.
         for at in range(bisect.bisect_left(positions, self._line_count) - 1, -1, -1):
-            line = lines[positions[at]]
-            if token not in line:
-                continue
-            if type_tokens is not None and not any(type_token in line for type_token in type_tokens):
-                continue
-            evt = history_event(line)
-            if evt is None or not match(evt):
-                continue
-            if types is not None and evt.type not in types:
-                continue
-            if since is not None and evt.ts < since:
-                continue
-            selected.append(evt)
-            if limit > 0 and len(selected) >= limit:
-                break
-        return list(reversed(selected))
-
-    def for_task(
-        self,
-        task_id: str,
-        *,
-        limit: int = 50,
-        since: datetime | None = None,
-        types: Collection[str] | None = None,
-    ) -> list[Event]:
-        return self._scan(
-            task_id_json_token(task_id),
-            lambda evt: evt.task_id == task_id,
-            limit=limit,
-            since=since,
-            types=types,
-        )
-
-    def for_session(
-        self,
-        session_id: str,
-        *,
-        limit: int = 50,
-        since: datetime | None = None,
-        types: Collection[str] | None = None,
-    ) -> list[Event]:
-        return self._scan(
-            session_id_json_token(session_id),
-            lambda evt: evt.session_id == session_id,
-            limit=limit,
-            since=since,
-            types=types,
-        )
+            yield lines[positions[at]]
 
     def tail(self, n: int) -> list[Event]:
         if n <= 0:
