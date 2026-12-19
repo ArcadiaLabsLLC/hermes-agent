@@ -558,13 +558,23 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/characters.py
-      - agent_runtime/serve/rpc/serve_rpc/console_operations.py
       - agent_runtime/serve/rpc/serve_rpc/gateway_actions.py
       - agent_runtime/serve/rpc/serve_rpc/pets.py
     kind: needs rewrite
     why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
       depends on the command line.
     by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/serve/rpc/serve_rpc/console_operations.py
+    kind: good
+    why: "Re-read 2026-12-19 (lane w1219ag-hmserve): the inverted-layer reason no longer holds, it imports no hermes_cli.harness_parts verb (its one hermes_cli import is upstream's profiles.profile_exists); each method checks its params, calls one feature's door and shapes the answer."
+    by: lane w1219ag-hmserve
+  - paths:
+      - agent_runtime/serve/rpc/serve_rpc/account_fence.py
+      - agent_runtime/serve/rpc/serve_rpc/workspace_reads.py
+    kind: good
+    why: "Sorted 2026-12-19 (lane w1219ag-hmserve): account_fence is the serve's one workspace fence over read-tier methods (READ_ACCOUNTS, access_check, refusal) through the workspaces door's AccessCheck; workspace_reads is one family of thin reads behind it. Both reached by the running serve, no copy found. workspace_reads is under an open branch of the teammate's (account writes); sorted only, no code touched."
+    by: lane w1219ag-hmserve
 
   # Second sort 2026-12-10, lane w1127m-hmsort1 (row RT-PKG-EVERY-FORK-FILE-IS-SORTED-SO-EACH-FEATURE-CAN-MOVE-WITHOUT-A-NEW-SORT):
   # every file the first sort left, feature by feature: the dead check (import graph, then scripts, manifests and
