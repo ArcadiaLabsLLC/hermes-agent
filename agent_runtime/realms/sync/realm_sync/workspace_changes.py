@@ -34,7 +34,7 @@ from agent_runtime.vocabulary import read_json
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
 from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
-from agent_runtime.realms.sync.realm_sync.models import _canonicalize_text_bytes
+from agent_runtime.vocabulary import canonicalize_text_bytes
 
 __layer__ = "stores"
 __all__ = [
@@ -71,7 +71,7 @@ def workspace_file_published(repo: Path, realm_id: str, workspace_id: str) -> bo
 
     published = _published_dir(repo, realm_id) / f"{roots.safe_path_token(workspace_id)}.json"
     try:
-        return published.exists() and _canonicalize_text_bytes(published.read_bytes()) == _canonicalize_text_bytes(
+        return published.exists() and canonicalize_text_bytes(published.read_bytes()) == canonicalize_text_bytes(
             workspace_path(workspace_id).read_bytes()
         )
     except OSError as exc:

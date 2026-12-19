@@ -21,8 +21,8 @@ from agent_runtime.realms.sync.realm_sync.models import (
     RealmMembershipProvider,
     RealmSyncArtifact,
     RealmSyncError,
-    _canonicalize_text_bytes,
 )
+from agent_runtime.vocabulary import canonicalize_text_bytes
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
 from agent_runtime.realms.sync.realm_sync.git_plumbing import (
@@ -59,6 +59,7 @@ from agent_runtime.realms.sync.realm_sync.sidecar import (
     _write_timestamp,
 )
 from agent_runtime.realms.sync.realm_sync.pull_overwrite import _pulled_artifact_bytes
+from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull_at
 from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.realms.sync.realm_sync.record_merge import STAMP_FIELDS
 from agent_runtime.realms.sync.realm_sync.workspace_changes import realm_published_in_clone
@@ -191,7 +192,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
     if warnings:
         result["warnings"] = warnings
     _write_sync_sidecar(realm, repo=repo, git=git_after, artifacts=artifacts, agent_state=resolved.agent_state,
-                        workspace_statuses=result["workspace_statuses"])
+                        workspace_statuses=result["workspace_statuses"], last_pull=last_pull_at(realm))
     _append_realm_sync_event(
         "realm.sync.published",
         realm,
@@ -543,12 +544,12 @@ def _desired_bytes(artifacts: list[RealmSyncArtifact]) -> dict[str, bytes]:
     """What the publish writes, by subtree-relative path.
 
     Canonicalized to LF at this single write/copy chokepoint (binary assets pass
-    through untouched — see ``_canonicalize_text_bytes``). The store lane writes
+    through untouched — see ``canonicalize_text_bytes``). The store lane writes
     CRLF on Windows while the pull lane writes LF; copying those raw bytes made
     every publish a whole-file EOL churn and reported changed=true on no-op runs."""
 
     return {
-        artifact.relative_path.replace("\\", "/"): _canonicalize_text_bytes(artifact.read_bytes())
+        artifact.relative_path.replace("\\", "/"): canonicalize_text_bytes(artifact.read_bytes())
         for artifact in artifacts
     }
 

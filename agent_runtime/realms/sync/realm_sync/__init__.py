@@ -111,7 +111,6 @@ from agent_runtime.realms.sync.realm_sync.models import (
     RealmSyncArtifact,
     RealmSyncError,
     SECRET_PATH_MARKERS,
-    _canonicalize_text_bytes,
     _safe_display_path,
 )
 from agent_runtime.realms.sync.realm_sync.families import (
@@ -259,7 +258,6 @@ __all__ = [
     "_assert_no_secret_artifacts",
     "_assert_portable_artifacts",
     "board_store_drift",
-    "_canonicalize_text_bytes",
     "_destination_for_sync_path",
     "drift_counts",
     "_flow_graph_row",

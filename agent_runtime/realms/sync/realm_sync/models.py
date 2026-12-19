@@ -18,7 +18,6 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
 from agent_runtime.vocabulary import Realm
-from agent_runtime.vocabulary import canonicalize_text_bytes
 
 __layer__ = "models"
 __all__ = [
@@ -31,7 +30,6 @@ __all__ = [
     "RealmMembershipProvider",
     "RealmSyncArtifact",
     "RealmSyncError",
-    "_canonicalize_text_bytes",
     "_safe_display_path",
 ]
 
@@ -88,7 +86,7 @@ HARD_EXCLUDED_PATH_PARTS = {
 # none of this module's weight.
 
 # Canonical line-ending policy for the realm sync repo. The publisher already
-# canonicalizes every artifact to LF (see ``_canonicalize_text_bytes``); this
+# canonicalizes every artifact to LF (see ``vocabulary.canonicalize_text_bytes``); this
 # repo-root ``.gitattributes`` makes member clones keep LF on checkout no matter
 # what their local ``core.autocrlf`` is set to, so nobody re-flips the endings.
 # ``text=auto`` leaves binary assets (skill PNG/JPG/… ) untouched. It is never an
@@ -187,17 +185,6 @@ class RealmMembershipProvider:
         if action not in {"pull", "publish", "status"}:
             return MembershipDecision(False, "invalid_request", f"unsupported sync action: {action}")
         return MembershipDecision(True)
-
-
-#: The canonicalization chokepoint, whose BODY moved to
-#: :mod:`agent_runtime.vocabulary.sync_text` on 2026-09-12
-#: (``EterniaLauncher/docs/archive/mission_control/held-skill-publish-direction.md``
-#: §4.1). This name stays as the alias every call site in this module — and
-#: ``realm_sync.families.content_hash`` — already spells, so the lift changed
-#: no behaviour anywhere. It moved because the skills feature needs the same rule for
-#: its EOL-agnostic package hash (``skills.content_hash.skill_package_sync_hash``)
-#: without importing this module.
-_canonicalize_text_bytes = canonicalize_text_bytes
 
 
 def _safe_display_path(path: Path) -> str:

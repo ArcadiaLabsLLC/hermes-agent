@@ -25,7 +25,8 @@ from agent_runtime.realms.sync.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
 )
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact, _canonicalize_text_bytes
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
+from agent_runtime.vocabulary import canonicalize_text_bytes
 from agent_runtime.realms.sync.realm_sync.record_merge import merge_record_pull
 
 __layer__ = "stores"
@@ -52,7 +53,7 @@ def _overwrite_generic_families(artifacts: list[RealmSyncArtifact], *, realm: Re
         # Compare canonically so a CRLF local store file vs an LF published
         # artifact is not mistaken for a change (the JSON parses identically);
         # only a real content edit rewrites the destination and flags changed.
-        if before is None or _canonicalize_text_bytes(before) != _canonicalize_text_bytes(data):
+        if before is None or canonicalize_text_bytes(before) != canonicalize_text_bytes(data):
             artifact.destination.write_bytes(data)
             written += 1
         if held_by not in (None, realm.id) and _local_workspace_realm_id(artifact.destination) == realm.id:

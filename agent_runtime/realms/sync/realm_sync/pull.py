@@ -16,10 +16,8 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
-from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm
-from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
+from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills
 from agent_runtime.store import RealmStore, realm_write_lock
 from .preview import preview_checkout
 from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError
@@ -29,7 +27,7 @@ from agent_runtime.realms.sync.realm_sync.git_plumbing import _git_state, _has_r
 from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _pull_remote_into_repo, _realm_subtree
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import _artifacts_from_subtree
 from agent_runtime.realms.sync.realm_sync.artifacts import skill_folder_artifacts
-from agent_runtime.realms.sync.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar, _write_timestamp
+from agent_runtime.realms.sync.realm_sync.sidecar import _append_realm_sync_event, _sync_result, _write_sync_sidecar
 from agent_runtime.realms.sync.realm_sync.record_merge import held_record_keys
 from agent_runtime.realms.sync.realm_sync.pull_overwrite import _overwrite_generic_families
 from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
@@ -133,11 +131,8 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
         from agent_runtime.work import brain_paths_changed as changed
 
         changed("realm.pulled")
-    install_results = [
-        *install_harness_skills(skills=sorted(HARNESS_SKILLS)),
-        *install_harness_skills_for_personas(ensure_persisted_personas(load_agent_runtime_config())),
-    ]
-    _write_timestamp(repo, "last_pull.txt")
+    # Every Harness skill, once: a persona's list only points into this same set (harness_required_skills_for_persona).
+    install_results = install_harness_skills(skills=sorted(HARNESS_SKILLS))
     git_after = _git_state(repo)
     result = _sync_result(run.realm, "pull", "pulled", artifacts, repo=repo, git=git_after, changed=run.changed)
     families = _pull_accounting(run, install_results)
@@ -157,6 +152,7 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
         artifacts=artifacts,
         workspace_statuses=result["workspace_statuses"],
         profile_artifacts_held=sorted(set(run.profile_files.held)),
+        last_pull=result["last_pull_outcome"]["at"],
     )
     _append_realm_sync_event(
         "realm.sync.pulled",

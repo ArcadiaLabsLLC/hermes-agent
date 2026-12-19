@@ -1,11 +1,11 @@
 """Conversation ownership and dispatch evidence; no transport or agent engine."""
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
+
+from agent_runtime.vocabulary import canonical_json_sha256
 
 __layer__ = "models"
 
@@ -56,11 +56,6 @@ def identifier(value: Any) -> str:
     return value
 
 
-def canonical_json_digest(value: Any) -> str:
-    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=True,
-                                    separators=(",", ":")).encode()).hexdigest()
-
-
 @dataclass(frozen=True, slots=True)
 class ConversationScope:
     actor: str
@@ -69,15 +64,15 @@ class ConversationScope:
 
     @property
     def key(self) -> str:
-        return canonical_json_digest([self.actor, self.client, self.profile])
+        return canonical_json_sha256([self.actor, self.client, self.profile])
 
 
 def conversation_route_id(scope: ConversationScope, key: str) -> str:
-    return "conversation-" + canonical_json_digest([scope.key, key])
+    return "conversation-" + canonical_json_sha256([scope.key, key])
 
 
 def caller_actor(caller) -> str:
-    return canonical_json_digest({"kind": caller.kind, "device": caller.device_id})
+    return canonical_json_sha256({"kind": caller.kind, "device": caller.device_id})
 
 
 def caller_scope(caller, client: str, profile: str) -> ConversationScope:

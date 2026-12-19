@@ -295,13 +295,11 @@ groups:
     sort: twice
     job: Hash a body as canonical JSON (sorted keys, compact) with sha256.
     keeps: agent_runtime/vocabulary/serde.py (one canonical_json_sha256 beside sync_content_hash; lens/wire_value.canonical_digest lifted there)
-    goes:
-      - "agent_runtime/realms/sync/persona_config_projection.py: persona_def_hash's body"
-      - "agent_runtime/realms/sync/flow_graph_sync.py: flow_graph_def_hash's body"
-      - "agent_runtime/realms/sync/persona_instance_sync/projection.py: persona_instance_def_hash's body"
-      - "agent_runtime/realms/sync/realm_sync/document_family.py: document_hash's dumps and sha256"
-      - "agent_runtime/chats/sessions/conversations/model.py: canonical_json_digest"
-    rec: One helper; a stored hash keeps its exact bytes (ensure_ascii and separators differ per site), so fold only byte-identical bodies or migrate on purpose (coordinator, from hmsplit).
+    goes: []
+    rec: >-
+      Done for byte-identical bodies (lane w1219aw-hmjobmap): vocabulary/serde.canonical_json_sha256 serves the four
+      realms hashes and conversations' canonical_json_digest. lens/wire_value.canonical_digest stays
+      (ensure_ascii=False over its own canonical step: other bytes).
   - id: realm-family-tables
     side: fork
     sort: twice
@@ -312,23 +310,29 @@ groups:
       - "agent_runtime/realms/sync/realm_sync/drift.py: DRIFT_WALKS"
       - "agent_runtime/realms/revert/realm_revert_families.py: FAMILY_ARMS"
       - "agent_runtime/realms/revert/realm_revert.py: _baseline_io"
-    rec: One family table so four tables stop having to agree by test; status.store_drift_family_counts reads drift_counts, and LEVEL_DRIFT_COUNTS sits with its siblings (coordinator, from hmsplit splits 3-4).
+    rec: >-
+      Counts part done (lane w1219aw-hmjobmap): store_drift_family_counts and LEVEL_DRIFT_COUNTS live in
+      realm_sync/drift_counts.py. One table is a redesign, not a fold: families.py sits below the revert package,
+      the drift walks cover several families each, and two families share each office and board baseline file.
   - id: realm-upstream-reads
     side: fork
     sort: overlap
     job: Read a realm's upstream at a commit and decide a remote persona definition is unreadable.
     keeps: agent_runtime/realms/sync/realm_sync/git_plumbing.py; agent_runtime/realms/sync/persona_config_pull.py (read_remote_persona_defs)
-    goes:
-      - "agent_runtime/realms/revert/realm_revert.py: Upstream._skill's own sync_git(repo).tree_paths(sha) read and Upstream._persona_def's re-derived unreadable verdict"
-    rec: The revert reads upstream through the plumbing and the pull's own reader (coordinator, from hmsplit).
+    goes: []
+    rec: >-
+      Upstream._skill already reads through git_plumbing's tree_paths, as history and drift do: no twin.
+      Upstream._persona_def needs a verdict read_remote_persona_defs lacks (source=None for missing and unreadable
+      alike); adding one changes the pull's persona_config_sync.source on the wire or three callers' signature.
   - id: sync-text-alias
     side: fork
     sort: legacy
     job: Turn CRLF into LF before a realm-sync hash or write.
     keeps: agent_runtime/vocabulary/sync_text.py (canonicalize_text_bytes)
-    goes:
-      - "agent_runtime/realms/sync/realm_sync/models.py: the _canonicalize_text_bytes alias and its exports"
-    rec: The realm_sync callers import the vocabulary name; the alias left from the 2026-09-12 move goes.
+    goes: []
+    rec: >-
+      Done (lane w1219aw-hmjobmap): the realm_sync alias and its exports are gone; the callers import
+      vocabulary.canonicalize_text_bytes.
   - id: realm-git-error-redaction
     side: upstream
     sort: overlap
@@ -336,25 +340,33 @@ groups:
     keeps: agent_runtime/vocabulary/redaction.py (redact_transport_text with secrets=config values; runs upstream agent.redact first, then mask_local_paths)
     goes:
       - "agent_runtime/realms/sync/realm_sync/git_redaction.py: whole file (_redact_text, scrub_config_values)"
-    rec: Realm git callers call the vocabulary scrubbers and keep the 800-character tail; today a ghp_ token in a remote URL or a Bearer header passes.
+    rec: >-
+      Not folded: redact_transport_text does not run mask_local_paths or the fork's assignment rule, so a plain swap
+      would let client_secret: <value>, password=<value> and home paths through. The fold is
+      scrub_display_text(redact_transport_text(text, secrets=values), roots=(home,)) with the 800-character tail,
+      which changes the visible spellings test_secret_assignment and test_profile_artifact_sync pin;
+      course_authoring and persona_artifacts also call it.
   - id: realm-last-pull-record
     side: fork
     sort: overlap
     job: Record when this machine last took a realm pull.
     keeps: agent_runtime/realms/sync/realm_sync/pull_receipt.py (the receipt's at)
-    goes:
-      - "agent_runtime/realms/sync/realm_sync/pull.py: _write_timestamp(repo, 'last_pull.txt'), and the last_pull.txt reads in status.py and sidecar.py"
-    rec: One record; the wire key last_pull stays (Eternia reads it).
+    goes: []
+    rec: >-
+      Done (lane w1219aw-hmjobmap): pull.py stops writing last_pull.txt; status and the sidecar read
+      pull_receipt.last_pull_at (the taken receipt's at). The wire key last_pull stays; it now survives a re-clone
+      and reads null after an unfinished pull.
   - id: raw-config-yaml-read
     side: upstream
     sort: twice
     job: Read a home's config.yaml exactly as written; {} when missing or bad.
     keeps: hermes_cli/config_store.py (ConfigStore.for_path(p).read(ConfigLayer.RAW, on_error=OnReadError.EMPTY))
     goes:
-      - "agent_runtime/realms/sync/persona_config_local.py: load_raw_config"
       - "agent_runtime/agents/create/persona_seed_defaults.py: _read_config (raises on a parse error today)"
       - "agent_runtime/agents/identity/persona_assignments/independent.py: _carried_model_config's yaml_io.load of config.yaml"
-    rec: A direct file read skips upstream's selected config backend; fold onto ConfigStore (coordinator, from hmsplit).
+    rec: >-
+      Realms half done (lane w1219aw-hmjobmap): persona_config_local.load_raw_config reads ConfigStore RAW/EMPTY, so
+      it honours the selected config backend. The two agents readers remain.
   - id: raw-config-cached-read
     side: upstream
     sort: overlap
@@ -407,9 +419,10 @@ groups:
     sort: twice
     job: Install the Harness skills when a serve boots.
     keeps: agent_runtime/skills/install.py (install_harness_skills)
-    goes:
-      - "agent_runtime/realms/sync/realm_sync/pull.py: the same second per-persona pass after a pull"
-    rec: Boot's second pass is deleted (lane w1219aw-hmjobmap 8260a0ba49); the pull's twin goes with the realm groups.
+    goes: []
+    rec: >-
+      Done (lane w1219aw-hmjobmap): boot's and the pull's second per-persona passes are deleted; only
+      sync_harness_skills calls the persona install.
   - id: anthropic-account-env-ladder
     side: fork
     sort: twice

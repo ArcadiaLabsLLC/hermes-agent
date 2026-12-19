@@ -9,7 +9,7 @@ documents. Every store-vs-clone compare then names the teammate's change as this
 (RT-REALM-STATUS-READS-AN-UNADOPTED-PULL-AS-UNPUBLISHED, reproduced 2026-11-18).
 
 The answer is one marker, the clone commit the store last adopted, in the clone's ``.git/hermes``
-beside ``last_pull.txt`` / ``last_publish.txt``:
+beside ``last_publish.txt``:
 
 * a pull records it after EVERY applier finished (:func:`record_adopted_head`);
 * a publish records it right after its own commit, whose subtree IS the store's export;

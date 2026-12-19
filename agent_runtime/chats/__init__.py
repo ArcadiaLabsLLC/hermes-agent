@@ -52,7 +52,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BOUND_PART_SKILL_PRELOAD": "agent_runtime.chats.sessions.persona_chat_continuity.bounds",
     "cancel_unapplied_history": "agent_runtime.chats.history.operator_history_recovery",
     "canonical_chat_persona_id": "agent_runtime.chats.sessions.persona_chat_history.vocabulary",
-    "canonical_json_digest": "agent_runtime.chats.sessions.conversations.model",
     "CANONICAL_SESSION_PERSISTENCE_ATTR": "agent_runtime.chats.sessions.chat_session_policy",
     "capture_chat_live_log_root": "agent_runtime.chats.live_log.chat_live_log.files",
     "ChannelChatInstanceMissing": "agent_runtime.chats.sessions.persona_open_chat",

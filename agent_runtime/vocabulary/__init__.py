@@ -17,7 +17,7 @@ Words
   ``list_flag_or_absent``, ``list_flag_or_empty``).
 - ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
 - ``serde``: Records to and from JSON by one typed dispatch, the house JSON text (block or line), the bounded readers
-  of wire values, atomic writes.
+  of wire values, atomic writes, the canonical JSON content hashes.
 - ``operation_result``: How a verb hands its result to the caller: one payload and its human line, given to the
   sink the caller set (the CLI prints it, a serve method answers with it).
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
@@ -114,6 +114,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CALLER_STDIO_OWNER": "agent_runtime.vocabulary.callers",
     "CALLER_UNKNOWN": "agent_runtime.vocabulary.callers",
     "callers": "agent_runtime.vocabulary.callers",
+    "canonical_json_sha256": "agent_runtime.vocabulary.serde",
     "canonicalize_text_bytes": "agent_runtime.vocabulary.sync_text",
     "CardAmbiguous": "agent_runtime.vocabulary.errors",
     "CardsUnreadable": "agent_runtime.vocabulary.errors",
