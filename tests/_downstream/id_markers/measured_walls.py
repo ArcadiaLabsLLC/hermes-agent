@@ -3,6 +3,8 @@ size ceiling: split to a layout, never add a row). ``fork_marks`` turns each wal
 
 from __future__ import annotations
 
+__layer__ = "models"
+
 # Upstream real-gateway end-to-end files (each test boots one or more python -m gateway.run
 # daemons, often twice across a restart, or runs real managed-worker / pm subprocesses) whose
 # slowest test fills the fork's 30 s per-test default on this box. Upstream's runner sets no
