@@ -1,7 +1,7 @@
 """Composer selections travel with their message; session queues keep their existing owner."""
 import pytest
 
-from agent_runtime.chat_turn import CHAT_MESSAGE_PARAMS, ChatTurnInvalid, normalize_chat_message
+from agent_runtime.chat_turn import CHAT_MESSAGE_PARAMS, ChatTurnInvalid, lower_chat_message, read_chat_message
 from agent_runtime.chats import require_loadable_turn_skills
 from agent_runtime.skills import pending_skills_for_next_turn, queue_skills_for_next_turn
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
@@ -15,10 +15,10 @@ def test_rpc_parser_and_context_keep_two_message_selections_separate(tmp_path):
     try:
         put_skill(tmp_path, "picked-a")
         put_skill(tmp_path, "picked-b")
-        first = normalize_chat_message(dict(turn_request_id="turn-a", persona_id="dev",
-            message="Review A", skills=["picked-a", "picked-a"]))
-        second = normalize_chat_message(dict(turn_request_id="turn-b", persona_id="dev",
-            message="Review B", skills=["picked-b"]))
+        first = lower_chat_message(read_chat_message(dict(turn_request_id="turn-a", persona_id="dev",
+            message="Review A", skills=["picked-a", "picked-a"])))
+        second = lower_chat_message(read_chat_message(dict(turn_request_id="turn-b", persona_id="dev",
+            message="Review B", skills=["picked-b"])))
         first_args, second_args = _parser().parse_args(first.argv), _parser().parse_args(second.argv)
         assert first_args.skills == ["picked-a"]
         assert second_args.skills == ["picked-b"]
@@ -50,5 +50,5 @@ def test_invalid_selection_refuses_before_consuming_the_session_queue(tmp_path):
 @pytest.mark.parametrize("value", ["name", [""], [7], [None]])
 def test_bad_skill_selection_is_refused_at_rpc_boundary(value):
     with pytest.raises(ChatTurnInvalid) as error:
-        normalize_chat_message(dict(turn_request_id="t", persona_id="dev", message="Review", skills=value))
+        lower_chat_message(read_chat_message(dict(turn_request_id="t", persona_id="dev", message="Review", skills=value)))
     assert error.value.reason == "skills_invalid"

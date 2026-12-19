@@ -265,68 +265,65 @@ def _process_quiet() -> Iterator[None]:
         logging.disable(previous_logging)
 
 
-_QUIET_THREADS: set[int] = set()
-_QUIET_LOCK = threading.Lock()
+#: True inside :func:`quiet_current_thread`: this context's prints and root-handled records vanish.
+_QUIET: ContextVar[bool] = ContextVar("provider_login_quiet", default=False)
 
 
-class _QuietThreadStream(io.TextIOBase):
-    """``sys.stdout``/``sys.stderr`` stand-in: a quiet thread's writes vanish, others pass."""
+class _QuietContextStream(io.TextIOBase):
+    """``sys.stdout``/``sys.stderr`` stand-in: a quiet context's writes vanish, others pass."""
 
     def __init__(self, target) -> None:
         self.target = target
 
     def write(self, value: str) -> int:
-        return len(value) if threading.get_ident() in _QUIET_THREADS else self.target.write(value)
+        return len(value) if _QUIET.get() else self.target.write(value)
 
     def flush(self) -> None:
-        if threading.get_ident() not in _QUIET_THREADS:
+        if not _QUIET.get():
             self.target.flush()
 
     def __getattr__(self, name: str):
         return getattr(self.target, name)
 
 
-class _QuietThreadFilter(logging.Filter):
+class _QuietContextFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
-        return record.thread not in _QUIET_THREADS
+        return not _QUIET.get()
 
 
-_QUIET_FILTER = _QuietThreadFilter()
+_QUIET_FILTER = _QuietContextFilter()
 
 
-def _quiet_install(quiet: bool) -> None:
-    """Wrap (first thread in) or unwrap (last thread out) the process streams and root handlers."""
+def _ensure_quiet_routes() -> None:
+    """Route the process streams and root handlers through the quiet check; idempotent.
+
+    Installed once and left in place: a non-quiet context's writes and records pass
+    unchanged, so there is no per-sign-in swap and nothing to restore. A stream or root
+    handler something else installs later is wrapped the next time a sign-in goes quiet.
+    """
     for name in ("stdout", "stderr"):
         stream = getattr(sys, name)
-        if quiet and not isinstance(stream, _QuietThreadStream):
-            setattr(sys, name, _QuietThreadStream(stream))
-        elif not quiet and isinstance(stream, _QuietThreadStream):
-            setattr(sys, name, stream.target)
+        if not isinstance(stream, _QuietContextStream):
+            setattr(sys, name, _QuietContextStream(stream))
     for handler in logging.root.handlers:
-        (handler.addFilter if quiet else handler.removeFilter)(_QUIET_FILTER)
+        handler.addFilter(_QUIET_FILTER)
 
 
 @contextmanager
 def quiet_current_thread() -> Iterator[None]:
     """:func:`_process_quiet` for a sign-in that shares its process (no subprocess allowed).
 
-    Only THIS thread's prints and root-handled log records are dropped, so the host keeps
+    Only THIS context's prints and root-handled log records are dropped, so the host keeps
     its own output while a driver's token-bearing prints and errors still die unseen. A
     thread the driver itself starts is not covered — the drivers print from the calling
     thread, and the wire (the ``emit`` callback) never carries their output either way.
     """
-    ident = threading.get_ident()
-    with _QUIET_LOCK:
-        if not _QUIET_THREADS:
-            _quiet_install(True)
-        _QUIET_THREADS.add(ident)
+    _ensure_quiet_routes()
+    token = _QUIET.set(True)
     try:
         yield
     finally:
-        with _QUIET_LOCK:
-            _QUIET_THREADS.discard(ident)
-            if not _QUIET_THREADS:
-                _quiet_install(False)
+        _QUIET.reset(token)
 
 
 def run_browser_login(

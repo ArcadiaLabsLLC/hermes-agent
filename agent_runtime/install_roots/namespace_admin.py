@@ -1,4 +1,4 @@
-"""``hermes namespace list | reset | delete`` — the namespace admin verbs (row RT-NAMESPACE-CLI).
+"""``hermes namespace probe | list | reset | delete | move`` — the namespace admin verbs (row RT-NAMESPACE-CLI).
 
 Plan: ``EterniaLauncher/docs/embedded_hermes/planned/ONE_HERMES_INSTALL_PROFILE_NAMESPACE_2026-10-19.md``
 §2.4, §2.8, §3, §4 H3; owner rulings Q3/Q4 (persistent QA namespace, explicit reset) and Q10 (a
@@ -21,26 +21,33 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from hermes_cli.fork_install import (
+from utils import rmtree_readonly
+
+from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
+
+from .namespace_layout import (
+    BASE_ID,
     DIR_ENV,
     ENV,
     MANIFEST_NAME,
+    MAX_PATH_CHARS,
+    ROOT_BUDGET,
+    SCHEMA,
     Layout,
     NamespaceRefused,
     Reason,
     base_root,
     is_inside,
+    launcher_spawned,
     layout,
     namespace_kind,
     namespace_origin,
     namespaces_dir,
+    read_active_record,
     validate_id,
 )
-from utils import rmtree_readonly
-
-from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
-
-from .namespace_manifest import stamped, write_manifest
+from . import namespace_layout  # probe reads long_paths_enabled where a test replaces it
+from .namespace_manifest import guard, stamped, write_manifest
 
 __layer__ = "lanes"
 
@@ -56,8 +63,16 @@ class ServeEvidence(NamedTuple):
 
     lock_path: Callable[[Path], Path | None]
     owner_path: Callable[[Path], Path | None]
-    busy_rows: Callable[[Path], list[dict[str, Any]]]
+    #: Every registry row in a store root, each with the serve's ``classification``; which rows hold the namespace
+    #: is decided here (:data:`BUSY_CLASSIFICATIONS`), never by the caller.
+    rows: Callable[[Path], list[dict[str, Any]]]
     instances_dir: Callable[[Path], Path | None]
+
+
+#: A registry row holds its namespace while its serve is live, or while it cannot be classified (the unknown counts
+#: as busy, so a verb never removes a store a serve may still be writing). The words are the serve registry's
+#: ``classification`` values; only a row proven stale lets a verb run.
+BUSY_CLASSIFICATIONS = frozenset({"live", "unknown"})
 
 
 NO_SEPARATE_SERVE = ServeEvidence(lambda _root: None, lambda _root: None, lambda _root: [], lambda _root: None)
@@ -120,8 +135,10 @@ def _exclusive(item: Layout, serve: ServeEvidence) -> Iterator[None]:
 
 
 def _rows_busy(item: Layout, serve: ServeEvidence) -> str | None:
-    for row in serve.busy_rows(item.store_root):
-        return f"serve_instance_{row.get('classification')}:{row.get('pid')}"
+    # MUTATION: drop "unknown" from BUSY_CLASSIFICATIONS and test_an_unclassifiable_serve_row_holds_its_namespace reddens.
+    for row in serve.rows(item.store_root):
+        if row.get("classification") in BUSY_CLASSIFICATIONS:
+            return f"serve_instance_{row.get('classification')}:{row.get('pid')}"
     return None
 
 
@@ -317,4 +334,31 @@ def list_namespaces(env: Mapping[str, str], *, serve: ServeEvidence) -> dict[str
         return out
     out["base_root_marked_seeded_into"] = backfill(
         base, folder, ({"id": key, "manifest": value} for key, value in manifests.items()))
+    return out
+
+
+def probe_namespace(env: Mapping[str, str], ns_id: str | None = None) -> dict[str, object]:
+    """``hermes namespace probe``: the launcher's pre-spawn capability check. Reads only; writes nothing."""
+    out: dict[str, object] = {
+        "schema": SCHEMA, "namespaces_dir": None, "base_root": None, "root_budget": ROOT_BUDGET,
+        "max_path": MAX_PATH_CHARS, "long_paths": namespace_layout.long_paths_enabled(), "launcher_spawned": launcher_spawned(env),
+        "namespace": None, "root": None, "root_length": None, "active": None, "refusal": None, "epoch": None,
+    }
+    try:
+        base = base_root(env)
+        out["base_root"], out["namespaces_dir"] = str(base), str(namespaces_dir(env, base))
+        out["active"] = read_active_record(base)
+        requested = ns_id if ns_id is not None else (str(env.get(ENV) or "") or None)
+        if requested is not None:
+            out["namespace"] = validate_id(requested)
+            if requested != BASE_ID:
+                item = layout(requested, env, long_paths=True)
+                out["root"], out["root_length"] = str(item.root), item.root_length
+                layout(requested, env)  # the budget refusal, reported beside the length it measured
+                decision = guard(item.manifest_path, write=False)
+                out["epoch"] = decision.payload()
+                if decision.refusal is not None:
+                    raise NamespaceRefused(Reason.EPOCH_NEWER, decision.detail(item.id))
+    except NamespaceRefused as exc:
+        out["refusal"] = {"reason": exc.reason.value, "detail": exc.detail}
     return out

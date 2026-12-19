@@ -45,7 +45,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import NamespaceRefused, Reason, probe_namespace
 
 
 def _emit(payload: object) -> None:
@@ -66,7 +66,7 @@ def _developer_edition_only(verb: str) -> None:
     from hermes_cli.steward import is_bundled_payload
 
     if is_bundled_payload(_PROJECT_ROOT):
-        raise ns.NamespaceRefused(ns.Reason.DEV_ONLY,
+        raise NamespaceRefused(Reason.DEV_ONLY,
                                   f"`hermes namespace {verb}` ships in the Developer Edition only; nothing touched")
 
 
@@ -74,7 +74,7 @@ def _developer_edition_only(verb: str) -> None:
 _OWN_PACKAGES = frozenset({"agent_runtime", "hermes_cli"})
 
 
-def _absent(verb: str, exc: ImportError) -> ns.NamespaceRefused:
+def _absent(verb: str, exc: ImportError) -> NamespaceRefused:
     """The typed refusal for a verb whose implementation will not import (the reason code Eternia reads).
 
     Only the verb's own module missing means "not in this build"; a third-party module (``ruamel``) missing
@@ -83,11 +83,11 @@ def _absent(verb: str, exc: ImportError) -> ns.NamespaceRefused:
     """
     package = (exc.name or "").partition(".")[0]
     if package and package not in _OWN_PACKAGES:
-        return ns.NamespaceRefused(
-            ns.Reason.DEV_ONLY,
+        return NamespaceRefused(
+            Reason.DEV_ONLY,
             f"`hermes namespace {verb}` cannot load: the package {package!r} is missing from this Python "
             f"({sys.executable}; module {exc.name!r}); run it from a hermes environment that has its dependencies")
-    return ns.NamespaceRefused(ns.Reason.DEV_ONLY, f"`hermes namespace {verb}` is not in this build ({exc.name})")
+    return NamespaceRefused(Reason.DEV_ONLY, f"`hermes namespace {verb}` is not in this build ({exc.name})")
 
 
 def _seeding():
@@ -106,27 +106,18 @@ def _admin():
 
 
 def serve_evidence():
-    """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and the
-    registry rows that count as busy (live or unclassifiable). The CLI hands this to the namespace verbs,
-    which never import the serve themselves; the desktop always ships both modules."""
+    """Where a separate serve leaves its marks in a store root: its socket lock and owner file, and its
+    registry rows. The CLI hands this to the namespace verbs, which never import the serve themselves and
+    decide which rows hold a namespace; the desktop always ships both modules."""
     from agent_runtime.install_roots import ServeEvidence
-    from agent_runtime.serve import (
-        CLASSIFICATION_LIVE,
-        CLASSIFICATION_UNKNOWN,
-        serve_instances_dir,
-        serve_rows_in,
-    )
-    from agent_runtime.serve import socket_lock_path, socket_owner_path
+    from agent_runtime.serve import list_serve_instances, serve_instances_dir, socket_lock_path, socket_owner_path
 
-    def busy_rows(store_root: Path) -> list[dict]:
-        return serve_rows_in(store_root, (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN))
-
-    return ServeEvidence(socket_lock_path, socket_owner_path, busy_rows, serve_instances_dir)
+    return ServeEvidence(socket_lock_path, socket_owner_path, list_serve_instances, serve_instances_dir)
 
 
 #: verb -> its runner (argparse's ``set_defaults(run=…)``: a table, not a ladder).
 _RUNNERS = {
-    "probe": lambda args: ns.probe(os.environ, args.id),
+    "probe": lambda args: probe_namespace(os.environ, args.id),
     "list": lambda args: _admin().list_namespaces(os.environ, serve=serve_evidence()),
     "seed": lambda args: _seeding().seed(args.id, args.source, os.environ, serve=serve_evidence(),
                                          dry_run=args.dry_run, with_memories=args.with_memories),
@@ -161,7 +152,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = _namespace_parser().parse_args(list(sys.argv[2:] if argv is None else argv))
     try:
         payload = _RUNNERS[args.verb](args)
-    except ns.NamespaceRefused as exc:
+    except NamespaceRefused as exc:
         payload = exc.payload()
     _emit(payload)
     return 2 if payload.get("ok") is False else 0

@@ -68,7 +68,7 @@ def _stamp_reply_media(data: dict, reply_text, args) -> dict:
 
     **Gated on the peer origin, and the gate is the one fact that is already
     true.** ``--requested-by peer:<install id>`` is set by
-    ``chat_turn.normalize_peer_chat_execute`` from a connection whose HMAC
+    ``chat_turn.lower_peer_chat`` from a connection whose HMAC
     verified, and it is the ONLY spelling that reaches this handler for a
     cross-install turn. A local turn mints nothing, which is not an
     optimisation but the honest answer: on this machine the ``MEDIA:`` path IS

@@ -16,6 +16,7 @@ from scripts import fork_feature_commands as fcommands
 from scripts import fork_feature_deps as fdeps
 from scripts import fork_feature_homes as fhomes
 from scripts import fork_feature_map as fmap
+from scripts import fork_feature_render as frender
 
 pytestmark = pytest.mark.gate
 
@@ -103,7 +104,7 @@ def test_an_unserved_eternia_call_is_listed():
         callers=_callers({"runtime.chat.send": ["agent-chat"], "runtime.chat.changed": ["agent-chat"],
                           "runtime.gone": ["realms"], "runtime.map": ["scenes"]}))
 
-    text = "\n".join(fmap._caller_sections(m))
+    text = "\n".join(frender._caller_sections(m))
 
     unserved = text.split("## Calls Eternia uses that no feature serves")[1].split("## Calls served")[0]
     unused = text.split("## Calls served that Eternia never uses")[1]

@@ -1234,7 +1234,7 @@ def test_mission_chat_reply_sets_cache_scope_id_but_keeps_session_none(tmp_path,
 
     class CapturingRunner:
         def run(self, request):
-            from agent_runtime.console import current_invocation
+            from agent_runtime.chat_tools import current_invocation
             captured["invocation"] = current_invocation()
             captured["request"] = request
             return AgentRunResult(

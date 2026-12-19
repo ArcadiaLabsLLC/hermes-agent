@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 2,782; good 156 / 36,167; not sorted yet 2 / 78.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 2,782; good 158 / 36,299; not sorted yet 2 / 78.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -41,10 +41,10 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, chats, install-roots, observability, providers, skills, store, upstream-doors, vocabulary.
+- Waits on: agents, chat-tools, chats, install-roots, observability, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: discussions, harness-cli, messaging, prompt-observability, running-work, serve, work.
-- Uses (links): chats (159), vocabulary (142), agents (67), install-roots (36), providers (35), store (25), chat-tools (23), running-work (22), upstream-doors (21), skills (17), observability (16), workspaces (9), console (7), devices (7), work (7), mcp (6), lens (1), serve (1, up), speech (1).
-- Used by (links): chats (124), harness-cli (69), running-work (64), serve (43), agents (36), work (25), chat-tools (10), lens (8), realms (8), prompt-observability (7), devices (6), providers (5), discussions (4), messaging (2), workspaces (2).
+- Uses (links): chats (163), vocabulary (142), agents (67), install-roots (36), providers (35), store (25), chat-tools (24), running-work (22), upstream-doors (21), skills (17), observability (16), workspaces (9), devices (7), work (7), console (6), mcp (6), lens (1), serve (1, up), speech (1).
+- Used by (links): chats (126), harness-cli (69), running-work (64), serve (43), agents (36), work (25), chat-tools (10), lens (8), realms (8), prompt-observability (7), devices (6), providers (5), discussions (4), messaging (2), workspaces (2).
 
 ### Upward edges it owns
 
@@ -55,7 +55,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` | engine | 643 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, running-work, serve, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
+| `agent_runtime/chat_turn/__init__.py` | engine | 653 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, other, prompt-observability, providers, realms, running-work, serve, upstream, work, workspaces | agent/ (4), terminal_backends/ (1), tui_gateway/ (11) |
 | `agent_runtime/chat_turn/engine/__init__.py` | engine | 141 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. | plugin-doors |  |
@@ -65,8 +65,10 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/chat_observation_policy.py` | engine | 19 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_root_send_queue.py` | engine | 335 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_root_send_runner.py` | engine | 446 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/chat_send_params.py` | engine | 423 | good | move whole | w1219ai-hmdomain: the chat turn takes a typed send (message, steer or peer execute), never a params dict; chat_send_params reads and checks the wire params into one and moves up into the serve with RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE |  |  |
+| `agent_runtime/chat_turn/engine/chat_sends.py` | engine | 98 | good | move whole | w1219ai-hmdomain: the chat turn takes a typed send (message, steer or peer execute), never a params dict; chat_send_params reads and checks the wire params into one and moves up into the serve with RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE |  |  |
 | `agent_runtime/chat_turn/engine/chat_text.py` | engine | 12 | good | move whole | The chat frame writer, split by job from the event-log publishes, moved out of the command-line layer behind the chat-turn door with its heartbeat and redactor. |  |  |
-| `agent_runtime/chat_turn/engine/chat_turn.py` | engine | 1127 | good | move whole | The chat-turn service: refusals carry their kind and the serve maps the code (no serve_rpc or state_patches import), and the chat verbs are one _CHAT_VERBS table (w1127m-hmdoors-chat-turn S4a, S6f). |  |  |
+| `agent_runtime/chat_turn/engine/chat_turn.py` | engine | 728 | good | move whole | The chat-turn service: refusals carry their kind and the serve maps the code (no serve_rpc or state_patches import), and the chat verbs are one _CHAT_VERBS table (w1127m-hmdoors-chat-turn S4a, S6f). |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_presence.py` | engine | 283 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_redo.py` | engine | 48 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/chat_turn_reservations.py` | engine | 579 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

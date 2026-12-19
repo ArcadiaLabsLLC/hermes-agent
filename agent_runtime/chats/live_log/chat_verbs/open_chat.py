@@ -659,7 +659,7 @@ def _prewarm_chat_actor_for_open(session_id) -> None:
 
     try:
         from agent_runtime.chat_turn import request_chat_actor_prewarm
-        from agent_runtime.console import current_launcher_link
+        from agent_runtime.chat_tools import current_launcher_link
 
         # The connection the gesture came in on, so the prewarm builds the tool contract the first turn will.
         request_chat_actor_prewarm(session_id, launcher_link=current_launcher_link())

@@ -5,6 +5,15 @@ read their file the same way and must answer the same on a fault: a missing,
 unreadable or corrupt file, a payload that is not an object, or a collection that
 is not an object all read as the EMPTY document of the current schema — never a
 raise, never the malformed payload handed on to a writer that would persist it.
+
+:func:`write_side_file` is the one writer of a SIDE FILE (row
+``RT-PKG-A-STORE-WRITE-WITH-NO-EVENT-IS-DECIDED-ONCE-FOR-SIDECARS-AND-BASELINES``): a file beside a store's records
+that no read model folds as the store's state — a realm family's sync baseline, a conflict sidecar, a derived parse
+cache. It owes no store event, by rule: the helper that writes one acts for an operation its caller owns and cannot
+name that operation's event, so the caller tells (the sync's summary and event, the owner's watcher notice, the
+resolve's ``*.conflict_resolved`` event), or nobody reads the file as state at all (a cache). A store RECORD is
+written through ``_write_model`` / ``atomic_json_write`` and appends its event in the same body
+(``tests/agent_runtime/test_store_event_invariant.py``).
 """
 
 from __future__ import annotations
@@ -15,7 +24,7 @@ from typing import Any
 
 __layer__ = "models"
 
-__all__ = ["read_sync_baseline", "read_versioned_document", "write_sync_baseline"]
+__all__ = ["read_sync_baseline", "read_versioned_document", "write_side_file", "write_sync_baseline"]
 
 
 def read_versioned_document(path: Path, *, schema_version: int, collection: str) -> dict[str, Any]:
@@ -42,6 +51,13 @@ def read_sync_baseline(path: Path) -> dict[str, str]:
 def write_sync_baseline(path: Path, entries: dict[str, str]) -> None:
     """Write a realm family's sync baseline atomically, in the shape :func:`read_sync_baseline` reads."""
 
+    write_side_file(path, {"schema_version": 1, "entries": entries}, indent=2, sort_keys=True)
+
+
+def write_side_file(path: Path, payload: Any, **json_options: Any) -> None:
+    """Write a side file atomically (a sync baseline, a conflict sidecar, a derived cache); no store event, by the
+    rule in this module's docstring. ``json_options`` go to the JSON dump (``indent``, ``sort_keys``, ``separators``)."""
+
     from utils import atomic_json_write
 
-    atomic_json_write(path, {"schema_version": 1, "entries": entries}, indent=2, sort_keys=True)
+    atomic_json_write(path, payload, **json_options)

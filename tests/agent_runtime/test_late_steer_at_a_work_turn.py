@@ -39,7 +39,7 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.chat_turn import TurnRequest
 from agent_runtime.install_roots import paths
-from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY, normalize_chat_message
+from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY, lower_chat_message, read_chat_message
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.agents import PersonaInstanceStore
@@ -316,8 +316,8 @@ def test_the_operators_own_send_is_what_the_real_parser_gives_the_apps_message()
 
     from hermes_cli.harness_parts.serve.argv_lane import _build_harness_parser
 
-    request = normalize_chat_message({"turn_request_id": LATE_TURN, "persona_id": "p", "message": "m",
-                                      "session_id": "root", "persona_instance_id": "personainst_1"})
+    request = lower_chat_message(read_chat_message({"turn_request_id": LATE_TURN, "persona_id": "p", "message": "m",
+                                      "session_id": "root", "persona_instance_id": "personainst_1"}))
     parsed = send_queue.persistable_args(_build_harness_parser().parse_args(request.argv))
     ours = leftover_steer._next_turn_send(
         {"persona_id": "p", "persona_instance_id": "personainst_1", "requested_by": f"work:{REQUEST}",

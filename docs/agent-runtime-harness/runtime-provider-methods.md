@@ -310,7 +310,7 @@ No token, refresh token, API key or provider response body is in any result,
 error or log line: results are catalog rows, session state, booleans and
 usage windows; failures carry a closed reason or an exception class name,
 never `str(exc)`. Tokens exist only inside the driver's call and the store
-upstream's save path writes. The driver's thread is silenced for its own prints
+upstream's save path writes. The driver's context is silenced for its own prints
 and root-handled log records (`quiet_current_thread`), its events carry no
 exception text, and the session reads only those events.
 

@@ -221,7 +221,7 @@ class Send:
         # have more than one live instance); a bare persona id forwards no handle → the
         # persona's canonical primary. A target on a paired machine forwards NO local
         # handle: its instance id is the far serve's, split by its own rule
-        # (`chat_turn.normalize_peer_chat_execute`).
+        # (`chat_turn.lower_peer_chat`).
         target_instance_id = (
             None
             if self.remote_target is not None

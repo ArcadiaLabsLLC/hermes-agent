@@ -30,7 +30,6 @@
   "agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py|_AUTO_TITLE_ATTEMPTED": "seeded 2026-10-16 from the census; reason owed",
   "hermes_cli/harness_parts/serve/argv_lane.py|_harness_parser_builder": "seeded 2026-10-16 from the census; reason owed",
   "hermes_cli/harness_parts/serve/end_reason.py|_CONSOLE_CTRL_HANDLER_KEEPALIVE": "seeded 2026-10-16 from the census; reason owed",
-  "agent_runtime/providers/browser_login.py|_QUIET_THREADS": "seeded 2026-10-16 from the census; reason owed",
   "scripts/god_file_scope.py|_READING": "seeded 2026-10-16 from the census; reason owed",
   "scripts/migrate_codex_scope_ids.py|leftovers": "seeded 2026-10-16 from the census; reason owed",
   "scripts/refactor_census.py|dead": "seeded 2026-10-16 from the census; reason owed",

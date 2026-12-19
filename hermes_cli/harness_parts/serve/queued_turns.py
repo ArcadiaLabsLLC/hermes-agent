@@ -70,7 +70,7 @@ class QueuedTurnStream:
 @contextlib.contextmanager
 def _queued_turn_stream(session: Any, entry: Any) -> Iterator[QueuedTurnStream]:
     from agent_runtime.chat_turn import TurnRequest, queued_request_id
-    from agent_runtime.console import bind_launcher_link, reset_launcher_link
+    from agent_runtime.chat_tools import bind_launcher_link, reset_launcher_link
     from hermes_cli.harness_parts.serve.queued_turn_origin import queued_turn_link, queued_turn_peer, send_origin
 
     rid = queued_request_id(entry.client_message_id)

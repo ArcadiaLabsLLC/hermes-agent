@@ -23,7 +23,13 @@ import logging
 import time
 from typing import Any
 
-from agent_runtime.console import ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE, LauncherLink, answers_launcher_requests, refresh_app_function_tools
+from agent_runtime.chat_tools import (
+    ORIGIN_LOCAL,
+    ORIGIN_PAIRED_DEVICE,
+    LauncherLink,
+    answers_launcher_requests,
+    refresh_app_function_tools,
+)
 from hermes_cli.harness_parts.serve.frames import _request_id, _request_sink, current_serve_request_id
 from hermes_cli.harness_parts.serve.manifest import _is_gateway
 

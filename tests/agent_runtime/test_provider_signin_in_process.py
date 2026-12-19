@@ -3,14 +3,14 @@
 RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES: every profile's registry runs
 ``run_browser_login`` on a thread of the serve (``run_login_in_process``); no sign-in child
 and no warm child exist. Only the provider grant is faked (the driver in ``_DRIVERS``);
-the session state machine, the NDJSON events, the pasted-code path, the thread-scoped
+the session state machine, the NDJSON events, the pasted-code path, the context-scoped
 silence, the stop and the per-context routing of the Anthropic paste are the real ones.
 
 Killing mutations (applied, red recorded, reverted — see the commit message):
 
 * ``_ThreadChild._run`` drops ``quiet=quiet_current_thread`` (the process-wide silence) -> red
   (the host's own print is swallowed with the driver's).
-* ``_QuietThreadStream.write`` forwards every thread                                -> red.
+* ``_QuietContextStream.write`` forwards every context                              -> red.
 * ``ProviderSignIns``'s default runner anything but ``run_login_in_process``            -> red.
 * ``_ThreadChild.terminate`` not raising into the driver's thread                     -> red (the
   driver's poll runs on past the cancel and its ``finally`` never runs).
@@ -75,7 +75,6 @@ def test_paste_code_sign_in_runs_on_a_thread_in_the_callers_home(monkeypatch, ca
     out = capsys.readouterr()
     assert "SENTINEL" not in out.out + out.err
     assert "host output survives" in out.out
-    assert not isinstance(__import__("sys").stdout, wire._QuietThreadStream)  # unwrapped after
 
 
 def test_cancel_ends_the_session_and_fails_the_pending_paste(monkeypatch, no_subprocess):

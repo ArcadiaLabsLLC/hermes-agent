@@ -5,9 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import (
-    mission_chat_turn_record, operator_origin, transition_mission_chat_turn,
-)
+from agent_runtime.chat_turn import mission_chat_turn_record, operator_origin, transition_mission_chat_turn
 from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import paths
@@ -34,10 +32,10 @@ def _expected(installation, root, key):
 
 @pytest.mark.parametrize("key", [" k:0", "k:0 ", "k  0", "k\t0", "k\x000"])
 def test_request_key_cannot_change_on_the_way_to_the_journal(key):
-    from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
+    from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
 
     with pytest.raises(ChatTurnInvalid, match="turn_request_id"):
-        normalize_chat_message({"persona_id": "dev", "message": "same", "turn_request_id": key})
+        lower_chat_message(read_chat_message({"persona_id": "dev", "message": "same", "turn_request_id": key}))
 
 
 @pytest.mark.parametrize("stream, ambiguous", [(True, False), (False, False), (True, True)])
@@ -238,7 +236,7 @@ def test_cold_join_uses_root_and_native_identity_not_order_or_words(tmp_path, mo
 def test_runtime_invocation_is_complete_and_expires_with_the_turn(isolate_agent_runtime_root):
     from agent_runtime.agents import GPTPersonaRuntime
     from agent_runtime.chat_turn import AgentRunResult
-    from agent_runtime.console import current_invocation
+    from agent_runtime.chat_tools import current_invocation
     from tests.agent_runtime.persona_samples import sample_personas
 
     invocations = []

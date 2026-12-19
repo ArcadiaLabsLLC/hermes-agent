@@ -212,9 +212,9 @@ def _peer_agent_chat_execute(
             "with runtime.chat.message",
         )
 
-    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, perform_chat_turn
+    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, perform_chat_turn_from_params
 
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         params,
         verb=PEER_CHAT_EXECUTE_METHOD,
         spawn=None if context is None else context.spawn_chat_turn,
@@ -430,7 +430,7 @@ def _peer_announce(rid: Any, params: dict, context: RpcContext | None = None) ->
     property.** The row written is ``rows[context.caller.peer_install_id]`` —
     the id the TRANSPORT proved against a verifier in ``gateway/peers.json``,
     which is not readable from and not writable by anything in ``params``. It is
-    the same posture ``normalize_peer_chat_execute`` takes with ``requested_by``
+    the same posture ``lower_peer_chat`` takes with ``requested_by``
     and for the same reason: *the field a peer could type does not exist.* A
     payload that names another install is REFUSED rather than ignored (a caller
     doing that is either confused or probing, and both deserve to be told); one

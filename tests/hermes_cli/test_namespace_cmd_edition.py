@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 
 from hermes_cli import steward
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as ns
+from agent_runtime.install_roots import ensure_manifest
 from hermes_cli import namespace_cmd
 
 QA = "stagec-smoke"
@@ -54,7 +55,7 @@ def test_seed_refuses_on_the_bundled_edition_and_touches_nothing(base: Path, bun
 
 def test_probe_list_reset_and_delete_still_run_on_the_bundled_edition(base: Path, bundled, capsys, tmp_path: Path):
     """Red when the edition gate spreads to the verbs the launcher's spawn and account-removal paths call."""
-    ns.ensure_manifest(ns.layout(QA, dict(os.environ)))
+    ensure_manifest(ns.layout(QA, dict(os.environ)))
     assert _run(capsys, "probe", QA)[0] == 0
     code, listed = _run(capsys, "list")
     assert code == 0 and [row["id"] for row in listed["namespaces"]] == [QA]

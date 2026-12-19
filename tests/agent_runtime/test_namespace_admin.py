@@ -17,7 +17,8 @@ from agent_runtime.install_roots import namespace_seed as seeding
 from agent_runtime.vocabulary import try_lock_exclusive, unlock
 from agent_runtime.serve import register_serve_instance
 from agent_runtime.serve import socket_lock_path
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as ns
+from agent_runtime.install_roots import ensure_manifest
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
@@ -185,7 +186,7 @@ def test_a_namespace_is_seeded_at_most_once_and_only_at_creation(base: Path):
     seeding.seed(QA, "base", env, serve=SERVE)
     assert _refused(partial(seeding.seed, serve=SERVE), QA, "base", env) == "namespace_already_seeded"
     used = ns.layout(ACCT, env)
-    ns.ensure_manifest(used)
+    ensure_manifest(used)
     (used.root / "profiles" / "base").mkdir(parents=True)
     assert _refused(partial(seeding.seed, serve=SERVE), ACCT, "base", env) == "namespace_not_fresh"
     admin.reset(QA, env, serve=SERVE)  # a reseed is an explicit operator act: reset, then seed
@@ -249,6 +250,25 @@ def test_an_ended_serve_s_row_frees_the_namespace_without_the_dependency_environ
         for name in ("gateway.status", "psutil"):
             bare.setitem(sys.modules, name, None)
         assert _refused(partial(admin.reset, serve=SERVE), QA, env) == "namespace_busy"  # a live one still holds it
+
+
+def test_an_unclassifiable_serve_row_holds_its_namespace(base: Path):
+    """Which registry rows hold a namespace is the namespace verbs' rule: live or unclassifiable holds it, proven
+    stale frees it, whatever the caller's evidence hands in; the words are the serve registry's own."""
+    from agent_runtime.serve import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
+
+    env = _env(base)
+    seeding.seed(QA, "base", env, serve=SERVE)
+    item = ns.layout(QA, env)
+
+    def evidence(classification: str) -> admin.ServeEvidence:
+        row = {"pid": 4242, "classification": classification}
+        return admin.NO_SEPARATE_SERVE._replace(rows=lambda _root: [row])
+
+    assert admin.busy_reason(item, serve=evidence("unknown")) == "serve_instance_unknown:4242"
+    assert admin.busy_reason(item, serve=evidence("live")) == "serve_instance_live:4242"
+    assert admin.busy_reason(item, serve=evidence("stale_dead_pid")) is None
+    assert admin.BUSY_CLASSIFICATIONS == {CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN}
 
 
 def test_delete_refuses_base_and_this_process_s_own_namespace(base: Path):
@@ -321,7 +341,7 @@ def test_reset_of_a_manifest_less_folder_keeps_the_guards(base: Path, tmp_path: 
 def test_list_reports_each_namespace_and_skips_what_is_not_one(base: Path):
     env = _env(base)
     seeding.seed(ACCT, "base", env, serve=SERVE)
-    ns.ensure_manifest(ns.layout(QA, env))
+    ensure_manifest(ns.layout(QA, env))
     (base.parent / "hermes-namespaces" / "Not_An_Id").mkdir()
     (base.parent / "hermes-namespaces" / "no-manifest").mkdir()
     rows = {row["id"]: row for row in admin.list_namespaces(env, serve=SERVE)["namespaces"]}

@@ -20,6 +20,12 @@ sorts:
     why: "w1219aj-hmmods3: opening and deleting a chat are the chats feature's sequences (a typed ask in, the verb's code, row and plain line out), called by the CLI verbs, the methods and work without a mission-chat binding; the CLI verbs only read their flags and print"
     by: lane w1219aj-hmmods3
   - paths:
+      - agent_runtime/chat_turn/engine/chat_sends.py
+      - agent_runtime/chat_turn/engine/chat_send_params.py
+    kind: good
+    why: "w1219ai-hmdomain: the chat turn takes a typed send (message, steer or peer execute), never a params dict; chat_send_params reads and checks the wire params into one and moves up into the serve with RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE"
+    by: lane w1219ai-hmdomain
+  - paths:
       - agent_runtime/chat_turn/engine/turn_request.py
     kind: good
     why: "w1218yn-hmmods2: the turn's serve request and send origin as one frozen value the caller hands in on the turn's arguments; stdlib only, no slot a later turn could read"
@@ -146,7 +152,7 @@ sorts:
       - agent_runtime/workspaces/locations.py
       - agent_runtime/chat_turn/locations.py
       - agent_runtime/chats/locations.py
-      - agent_runtime/console/locations.py
+      - agent_runtime/launcher_supervision/locations.py
       - agent_runtime/devices/locations.py
       - agent_runtime/messaging/locations.py
       - agent_runtime/prompt_observability/locations.py
@@ -315,17 +321,17 @@ sorts:
       - agent_runtime/console/hud/capability_account.py
       - agent_runtime/console/hud/fields.py
       - agent_runtime/console/hud/hud.py
-      - agent_runtime/console/app_functions/__init__.py
-      - agent_runtime/console/app_functions/launcher_app_function_answers.py
-      - agent_runtime/console/app_functions/launcher_app_functions.py
-      - agent_runtime/console/app_functions/launcher_invocation.py
-      - agent_runtime/console/supervision/__init__.py
-      - agent_runtime/console/supervision/contract.py
-      - agent_runtime/console/supervision/game_watch.py
-      - agent_runtime/console/supervision/play_sessions.py
-      - agent_runtime/console/supervision/policy.py
-      - agent_runtime/console/supervision/relaunch.py
-      - agent_runtime/console/supervision/watchdog.py
+      - agent_runtime/chat_tools/app_functions/__init__.py
+      - agent_runtime/chat_tools/app_functions/launcher_app_function_answers.py
+      - agent_runtime/chat_tools/app_functions/launcher_app_functions.py
+      - agent_runtime/chat_tools/app_functions/launcher_invocation.py
+      - agent_runtime/launcher_supervision/__init__.py
+      - agent_runtime/launcher_supervision/contract.py
+      - agent_runtime/launcher_supervision/game_watch.py
+      - agent_runtime/launcher_supervision/play_sessions.py
+      - agent_runtime/launcher_supervision/policy.py
+      - agent_runtime/launcher_supervision/relaunch.py
+      - agent_runtime/launcher_supervision/watchdog.py
       - agent_runtime/vocabulary/row_envelopes.py
     kind: good
     why: Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live 
@@ -729,6 +735,12 @@ sorts:
     why: "The feature's door: a docstring naming each module's job and a lazy name -> module table as __all__, no behaviour."
     by: lane w1127m-hmdoors-install-roots
   # store
+  - paths:
+      - agent_runtime/store/base.py
+      - agent_runtime/store/correlation_ids.py
+    kind: good
+    why: "Reached and used, no copy found (lane w1219ah-hmstores): base is the record-file floor every store shares (the one model writer _write_model, the model reads and lists, the active-pointer compare-and-set, the run and incident record stores), and correlation_ids the pure correlation-id grammar events and RPC replies share. Seven private names the store door served with no caller outside the store were dropped from it."
+    by: lane w1219ah-hmstores
   - paths:
       - agent_runtime/store/config/report.py
       - agent_runtime/store/counts.py
@@ -1519,7 +1531,7 @@ sorts:
   - paths:
       - agent_runtime/providers/browser_login.py
     kind: needs rewrite
-    why: "Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline). Its nine upstream private names go through _upstream_doors since 2026-12-11 (w1127m-hmdoors-providers-3); _route retires with FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS (an upstream PR the owner opens)."
+    why: "Swaps upstream module attributes per sign-in (_route); the quiet scope is a context variable over streams routed once (2026-12-19, w1219ak-hmdomain2), no per-sign-in swap. Its nine upstream private names go through _upstream_doors since 2026-12-11 (w1127m-hmdoors-providers-3); _route retires with FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS (an upstream PR the owner opens)."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/providers/auth_extensions.py
@@ -1712,9 +1724,10 @@ sorts:
   - paths:
       - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/install_roots/namespace_manifest.py
+      - agent_runtime/install_roots/namespace_layout.py
     kind: good
-    why: "The admin verbs take the serve's marks as ServeEvidence (lane w1127m-hmdoors-install-roots-3), and the store shape guard is one small check in namespace_manifest with no migrations or consent (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE, lane w1127m-hminstall4). Their namespace_bootstrap import stays upward into install-and-update until RT-PKG-THE-NAMESPACE-BOOTSTRAP-MOVES-BEHIND-THE-INSTALL-DOOR-AT-THE-NEXT-PIN-BUMP moves it."
-    by: lane w1127m-hminstall4
+    why: "The admin verbs take the serve's marks as ServeEvidence (lane w1127m-hmdoors-install-roots-3), and the store shape guard is one small check in namespace_manifest with no migrations or consent (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE, lane w1127m-hminstall4). The namespace id rules, layout and refusals are namespace_layout, stdlib only at import, moved down from the install code's namespace_bootstrap so install-roots reaches nothing above it (lane w1219ah-hmstores)."
+    by: lane w1219ah-hmstores
   # work
   - paths:
       - agent_runtime/work/boards/work_store/checkout_remote.py
@@ -2080,15 +2093,10 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # snapshot
   - paths:
-      - agent_runtime/docs/mission_control_chat_parity_stages.md
-    kind: needs rewrite
-    why: A design doc whose own header says half of it describes a removed goal-room subsystem; the stale half is cut and the rest kept with the code it describes.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/vocabulary/projection_accountant.py
-    kind: needs rewrite
-    why: "Defines its own _safe_text, repeated in events.py and persona_templates/rows.py (duplicate-bodies baseline), and parity.py imports that private name."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "A pure drop counter: what one projection considered, kept and dropped, and why; its text bound is serde's safe_text, the one owner, and parity reads that door name instead of a private copy."
+    by: lane w1219ai-hmdomain
   - paths:
       - agent_runtime/vocabulary/event_contracts.py
       - agent_runtime/parity.py
@@ -2192,6 +2200,11 @@ sorts:
     kind: good
     why: "One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself)."
     by: sort sweep (w1127m-hmsort1)
+  - paths:
+      - agent_runtime/install_roots/serve_files.py
+    kind: good
+    why: "Moved out of paths.py (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE slice 5, lane w1219ah-hmstores): the names of the files a serve leaves in its store root, below the serve so discovery and the backup exclusions name them without the daemon shell."
+    by: lane w1219ah-hmstores
   - paths:
       - agent_runtime/install_roots/serve_discovery.py
       - agent_runtime/devices/gateway_report.py
@@ -2378,9 +2391,10 @@ sorts:
   # install-and-update
   - paths:
       - hermes_cli/fork_install/namespace_bootstrap.py
-    kind: needs rewrite
-    why: "A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache."
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/fork_install/qa_provider_pool.py
+    kind: good
+    why: "Rebuilt from one 697-line file (RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR, lane w1219ah-hmstores): namespace_bootstrap is the CLI pre-parse and qa_provider_pool the QA pool lookup; the id rules, layout, refusals and manifest writer moved down into install-roots (namespace_layout, namespace_manifest), which they read through its door."
+    by: lane w1219ah-hmstores
   - paths:
       - hermes_cli/fork_install/bytecode_sweep.py
     kind: good
@@ -2443,12 +2457,6 @@ sorts:
     kind: needs rewrite
     why: Filters the serve registry inline to ask whether another serve is live on this store; an upstream file, so
       the fold onto listing.another_serve_is_live waits (fork-same-jobs.yaml live-serve-check).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
-      - agent_runtime/work/boards/work_store/writer.py
-    kind: needs rewrite
-    why: Each carries a private atomic file write that serde.write_json_atomic already owns (fork-same-jobs.yaml
-      atomic-json-write).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
       - agent_runtime/vocabulary/git_cmd.py

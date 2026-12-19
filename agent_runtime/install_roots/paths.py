@@ -25,10 +25,6 @@ def store_root() -> Path:
 # inverted S43/S23 pins.
 
 
-def snapshot_path() -> Path:
-    return store_root() / "snapshot.json"
-
-
 # S44 removed the eight role_envelope* / role_checklist* path helpers that lived
 # here. They addressed the two store directories archived aside as writer-less on
 # 2026-07-30; their last readers were the deleted stores and the two checkpoint
@@ -137,27 +133,3 @@ def path_exists_safe(path: Path) -> bool:
         return path.exists()
     except OSError:  # pragma: no cover - defensive
         return False
-
-
-#: Lives beside the other per-root runtime state, under ``<store_root>``.
-#:
-#: MUST NOT be added to any freshness fingerprint (serve's
-#: ``_FINGERPRINT_ROOT_FILES``/``_FINGERPRINT_STORE_DIRS``, or
-#: ``stream._scope_fingerprint``): the file APPEARS at first boot, which inside
-#: a fingerprint would cold the read-model cache exactly when a fresh runtime
-#: is warming up. Same rationale as ``dispatch_delivery.DRAIN_STATE_FILENAME``
-#: and the per-session turn store's documented exclusion.
-SERVE_AUTH_TOKEN_FILENAME = "serve_auth_token"
-
-
-#: The serve's per-root daemon files, named here so the core cache's exclusion list can
-#: name them without importing the daemon shell (``instance_row`` / ``serve_socket``),
-#: which the phone wheel does not ship.
-SERVE_INSTANCES_DIRNAME = "serve_instances"
-SOCKET_LOCK_FILENAME = "serve_socket.lock"
-OWNER_STATE_ABSENT = "absent"
-OWNER_STATE_UNREADABLE = "sidecar_unreadable"
-OWNER_STATE_MALFORMED = "sidecar_malformed"
-SOCKET_OWNER_FILENAME = "serve_socket.owner.json"
-
-

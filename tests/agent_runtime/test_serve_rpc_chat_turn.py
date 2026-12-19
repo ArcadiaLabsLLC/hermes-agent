@@ -33,7 +33,7 @@ from agent_runtime.chat_turn import chat_turn_reservations_dir, chat_turn_reserv
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
-from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, normalize_chat_message, normalize_chat_steer, perform_chat_turn
+from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, lower_chat_message, read_chat_message, lower_chat_steer, read_chat_steer, perform_chat_turn_from_params
 from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, reserve_chat_turn, turn_request_digest
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.test_serve_socket_lane import (
@@ -144,14 +144,14 @@ def test_the_rpc_door_lowers_to_the_argv_a_local_send_would_have_used():
     exactly-once key on a REMOTE send.
     """
 
-    request = normalize_chat_message(
+    request = lower_chat_message(read_chat_message(
         {
             "turn_request_id": "outbox-7",
             "persona_id": "neko",
             "message": "status?",
             "session_id": "root-1",
         }
-    )
+    ))
     assert request.argv == [
         "harness",
         "mission-chat",
@@ -185,13 +185,13 @@ def test_a_client_cannot_smuggle_a_flag_through_a_value():
     as that option's value.
     """
 
-    request = normalize_chat_message(
+    request = lower_chat_message(read_chat_message(
         {
             "turn_request_id": "k1",
             "persona_id": "neko",
             "message": "--json --new-session --persona root",
         }
-    )
+    ))
     assert request.argv.count("--message") == 1
     assert request.argv[request.argv.index("--message") + 1] == (
         "--json --new-session --persona root"
@@ -201,14 +201,14 @@ def test_a_client_cannot_smuggle_a_flag_through_a_value():
 
 
 def test_the_steer_door_lowers_to_the_steer_verb():
-    request = normalize_chat_steer(
+    request = lower_chat_steer(read_chat_steer(
         {
             "turn_request_id": "steer-1",
             "session_id": "root-1",
             "message": "stop",
             "persona_id": "neko",
         }
-    )
+    ))
     assert request.argv == [
         "harness",
         "mission-chat",
@@ -255,7 +255,7 @@ def test_the_steer_door_lowers_to_the_steer_verb():
     ],
 )
 def test_a_malformed_send_is_refused_with_a_machine_readable_reason(params, reason):
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         params, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None
     )
     assert outcome.result is None
@@ -269,7 +269,7 @@ def test_a_transport_with_no_worker_lane_refuses_instead_of_running_inline():
     stall whatever loop asked for the whole length of the turn, which is
     precisely why the method lane hands chat turns off in the first place."""
 
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {"turn_request_id": "k", "persona_id": "neko", "message": "hi"},
         verb=CHAT_MESSAGE_METHOD,
         spawn=None,
@@ -295,12 +295,12 @@ def test_a_turn_request_id_reused_against_another_root_is_refused(saved_chat):
         spawned.append((request_id, argv))
 
     base = {"turn_request_id": "shared", "persona_id": "neko", "message": "hi"}
-    first = perform_chat_turn(
+    first = perform_chat_turn_from_params(
         {**base, "session_id": saved_chat}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn
     )
     assert first.result["accepted"] is True
 
-    second = perform_chat_turn(
+    second = perform_chat_turn_from_params(
         {**base, "session_id": "root-b"}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn
     )
     assert second.result is None
@@ -316,7 +316,7 @@ def test_a_resend_that_differs_only_in_stream_is_the_same_message():
     worker still runs with the flag the FIRST send asked for.
 
     *Killing mutation:* append ``--stream`` to ``argv`` again in
-    ``normalize_chat_message`` -> the retry is refused ``turn_payload_conflict``.
+    ``lower_chat_message`` -> the retry is refused ``turn_payload_conflict``.
     *Positive control:* the same id with a changed message IS refused.
     """
 
@@ -326,16 +326,16 @@ def test_a_resend_that_differs_only_in_stream_is_the_same_message():
         spawned.append(argv)
 
     base = {"turn_request_id": "stream-flip", "persona_id": "neko", "message": "hi"}
-    first = perform_chat_turn({**base, "stream": True}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn)
+    first = perform_chat_turn_from_params({**base, "stream": True}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn)
     assert first.result["accepted"] is True
     assert spawned[0][-1] == "--stream"
 
-    retry = perform_chat_turn(base, verb=CHAT_MESSAGE_METHOD, spawn=_spawn)
+    retry = perform_chat_turn_from_params(base, verb=CHAT_MESSAGE_METHOD, spawn=_spawn)
     assert retry.refusal is None, retry.refusal
     assert retry.result["idempotent_replay"] is True
     assert len(spawned) == 1
 
-    changed = perform_chat_turn(
+    changed = perform_chat_turn_from_params(
         {**base, "message": "something else"}, verb=CHAT_MESSAGE_METHOD, spawn=_spawn
     )
     assert changed.result is None
@@ -353,7 +353,7 @@ def test_a_refused_spawn_leaves_no_receipt_behind():
     def _refuse(request_id, argv, turn_request_id):
         raise ChatTurnSpawnRefused("draining", "serve is draining")
 
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {"turn_request_id": "drained", "persona_id": "neko", "message": "hi"},
         verb=CHAT_MESSAGE_METHOD,
         spawn=_refuse,
@@ -366,7 +366,7 @@ def test_a_refused_spawn_leaves_no_receipt_behind():
 
     # And the id is free: the retry that follows a reconnect is a fresh accept,
     # not a replay.
-    accepted = perform_chat_turn(
+    accepted = perform_chat_turn_from_params(
         {"turn_request_id": "drained", "persona_id": "neko", "message": "hi"},
         verb=CHAT_MESSAGE_METHOD,
         spawn=lambda *_: None,

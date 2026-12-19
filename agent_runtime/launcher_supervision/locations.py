@@ -17,12 +17,12 @@ __all__ = [
 
 
 def launcher_supervision_state_path() -> Path:
-    """The harness's supervision record of its launcher (``agent_runtime/console/supervision/``):
+    """The harness's supervision record of its launcher (``agent_runtime/launcher_supervision/``):
     the relaunch budget, so a harness restart does not reset it, and the last beat it acted on."""
     return install_roots.store_root() / "launcher_supervision" / "state.json"
 
 
 def launcher_supervision_games_dir() -> Path:
     """One record per game the harness watched for its launcher
-    (``agent_runtime/console/supervision/game_watch.py``), kept until the play-session handback."""
+    (``agent_runtime/launcher_supervision/game_watch.py``), kept until the play-session handback."""
     return install_roots.store_root() / "launcher_supervision" / "games"

@@ -13,7 +13,7 @@ same NDJSON the command prints, and this module turns them into state a client c
 
 A session holds the verification link and user code the driver's ``on_verification``
 callback surfaced, never a token: the tokens land in the store upstream's own save path
-picks. The driver's prints and log records are dropped for its thread only
+picks. The driver's prints and log records are dropped for its context only
 (``quiet_current_thread``), and the queue carries nothing but the events, so nothing here
 has to redact them. A cancel or an expiry stops the driver's thread where it stands
 (:meth:`_ThreadChild.terminate`), so a cancelled browser sign-in frees its loopback port and
@@ -164,7 +164,7 @@ class _ThreadChild:
 
     Runs ``agent_runtime.providers.browser_login.run_browser_login`` — what
     ``hermes harness auth login --json`` runs — on a daemon thread in the caller's context. The
-    driver's prints and log records are dropped for that thread only (``quiet_current_thread``).
+    driver's prints and log records are dropped for that context only (``quiet_current_thread``).
     ``terminate`` ends the stream, fails a pending paste and raises :class:`SignInCancelled` in the
     driver's thread while the driver is running, so the flow stops where it stands instead of
     running to the provider's expiry.

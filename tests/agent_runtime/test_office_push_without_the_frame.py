@@ -182,7 +182,7 @@ def test_a_failed_park_over_an_existing_hold_is_reported_without_a_push(tmp_path
     watched = []
     assert _conflicts(_subscribe(workspace_id, "conn-a", watched)["result"])[2] == {"dev": "changed"}
     _write_remote_office(tmp_path, workspace_id, [])
-    write_json = conflicts.atomic_json_write
+    write_json = conflicts.write_side_file
 
     def fail_sidecar(path, *args, **kwargs):
         if path == sidecar:
@@ -190,7 +190,7 @@ def test_a_failed_park_over_an_existing_hold_is_reported_without_a_push(tmp_path
         return write_json(path, *args, **kwargs)
 
     with monkeypatch.context() as patch:
-        patch.setattr(conflicts, "atomic_json_write", fail_sidecar)
+        patch.setattr(conflicts, "write_side_file", fail_sidecar)
         summary = apply_office_pull(realm_id, tmp_path).as_dict()
         assert summary["conflicts"] == 0
         assert summary["held"] == []

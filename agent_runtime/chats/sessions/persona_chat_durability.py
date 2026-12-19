@@ -336,8 +336,6 @@ def restore_episode_ownership(receipts: dict[str, tuple[str, str, str, str | Non
     identified historical episode needs a stamp. Never trust a stale receipt's
     session id alone or infer an account from the selected persona.
     """
-    from contextlib import closing
-
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chats.sessions import chat_heads, chat_session_db, chat_session_scope
 
@@ -349,22 +347,29 @@ def restore_episode_ownership(receipts: dict[str, tuple[str, str, str, str | Non
         with chat_heads.holder_read_heads(scan.instances, retired=chat_heads.RetiredHolders(), process_db=db) as heads:
             stores = {head.scope.db_path: head for head in heads.values()}
             stores[process.db_path] = chat_heads.HeadRead(process, db)
-            changed = 0
-            for head in stores.values():
-                if head.db is None:
-                    if head.scope.db_path.is_file():
-                        raise ConversationOwnerError("conversation_owner_unreadable")
-                    continue
-                updates = _historical_episodes(head.db, receipts)
-                if not updates:
-                    continue
-                writer = chat_session_db.open_chat_session_db(head.scope, access=chat_session_db.SessionDbAccess.WRITE)
-                if writer is None:
-                    raise ConversationOwnerError("conversation_owner_unreadable")
-                with closing(writer):
-                    _stamp_episodes(writer, updates)
-                changed += len(updates)
-            return changed
+            return sum(_restore_head_episodes(head, receipts) for head in stores.values())
+
+
+def _restore_head_episodes(head, receipts) -> int:
+    """One chat store's historical episodes stamped with their owner; how many. A store that exists but cannot be
+    read refuses; a store that does not exist has none."""
+    from contextlib import closing
+
+    from agent_runtime.chats.sessions import chat_session_db
+
+    if head.db is None:
+        if head.scope.db_path.is_file():
+            raise ConversationOwnerError("conversation_owner_unreadable")
+        return 0
+    updates = _historical_episodes(head.db, receipts)
+    if not updates:
+        return 0
+    writer = chat_session_db.open_chat_session_db(head.scope, access=chat_session_db.SessionDbAccess.WRITE)
+    if writer is None:
+        raise ConversationOwnerError("conversation_owner_unreadable")
+    with closing(writer):
+        _stamp_episodes(writer, updates)
+    return len(updates)
 
 
 def _historical_episodes(db, receipts):

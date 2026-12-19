@@ -24,9 +24,9 @@ import time
 from collections.abc import Iterable
 from typing import Any
 
-from agent_runtime.console.locations import launcher_supervision_games_dir
+from agent_runtime.launcher_supervision.locations import launcher_supervision_games_dir
 from agent_runtime.vocabulary import safe_id
-from agent_runtime.console.supervision.game_watch import GameRecord, load_records
+from agent_runtime.launcher_supervision.game_watch import GameRecord, load_records
 
 __layer__ = "lanes"
 

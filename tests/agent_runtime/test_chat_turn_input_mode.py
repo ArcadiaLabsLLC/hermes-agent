@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
@@ -19,12 +19,12 @@ SEND = {"turn_request_id": "t-1", "persona_id": "neko", "message": "hello"}
 
 
 def test_the_send_lowers_input_mode_to_its_flag_and_refuses_another_word():
-    """Mutation: drop the ``--input-mode`` append in ``normalize_chat_message`` -> red."""
-    argv = normalize_chat_message({**SEND, "input_mode": "voice"}).argv
+    """Mutation: drop the ``--input-mode`` append in ``lower_chat_message`` -> red."""
+    argv = lower_chat_message(read_chat_message({**SEND, "input_mode": "voice"})).argv
     assert argv[argv.index("--input-mode") + 1] == "voice"
-    assert "--input-mode" not in normalize_chat_message(SEND).argv
+    assert "--input-mode" not in lower_chat_message(read_chat_message(SEND)).argv
     with pytest.raises(ChatTurnInvalid) as refused:
-        normalize_chat_message({**SEND, "input_mode": "shouted"})
+        lower_chat_message(read_chat_message({**SEND, "input_mode": "shouted"}))
     assert refused.value.reason == "input_mode_invalid"
 
 

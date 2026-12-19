@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn_from_params
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from tests.hermes_cli.test_mission_chat_budget_payload import (
@@ -31,7 +31,7 @@ def test_real_admission_and_handler_preserve_multiline_input(monkeypatch, capsys
 
     _seed(monkeypatch, Provider)
     requests = []
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {"persona_id": "dev", "turn_request_id": "content-integrity", "message": BODY},
         verb=CHAT_MESSAGE_METHOD, spawn=lambda request_id, argv, turn_id: requests.append(argv),
     )
@@ -53,7 +53,7 @@ def test_real_admission_and_handler_preserve_multiline_input(monkeypatch, capsys
 @pytest.mark.parametrize("body", ["x" * 64_001, "\n" * 64_001 + "tail"], ids=["text", "whitespace"])
 def test_oversize_is_refused_before_worker_dispatch(body, isolate_agent_runtime_root):
     calls = []
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {"persona_id": "dev", "turn_request_id": "oversize", "message": body},
         verb=CHAT_MESSAGE_METHOD, spawn=lambda request, *rest: calls.append(request),
     )

@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
 from agent_runtime.vocabulary import read_flag, read_strings, read_text
 from agent_runtime.serve.rpc.serve_rpc import console_operations, realm
 from agent_runtime.serve import ERR_INVALID_PARAMS
@@ -98,12 +98,12 @@ def test_realm_refuses_invalid_request_with_its_sentence():
 def test_chat_turn_refuses_with_its_reason_and_sentence(params, reason, message):
     base = {"turn_request_id": "t-1", "persona_id": "dev", "message": "hi"}
     with pytest.raises(ChatTurnInvalid) as raised:
-        normalize_chat_message({**base, **params})
+        lower_chat_message(read_chat_message({**base, **params}))
     assert (raised.value.reason, raised.value.message) == (reason, message)
 
 
 def test_chat_turn_blank_optional_text_is_still_empty_not_refused():
-    request = normalize_chat_message({"turn_request_id": "t-2", "persona_id": "dev", "message": "hi", "title": "  "})
+    request = lower_chat_message(read_chat_message({"turn_request_id": "t-2", "persona_id": "dev", "message": "hi", "title": "  "}))
     assert "--title" not in request.argv
 
 

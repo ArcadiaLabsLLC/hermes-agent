@@ -508,6 +508,13 @@ features:
           - agent_runtime/chat_tools/fork_completion_events.py
           - agent_runtime/chat_tools/mcp_job_wake.py
           - agent_runtime/chat_tools/mcp_progress_relay.py
+      - id: chat-tools.app-functions
+        name: Eternia's app functions as tools
+        does: >-
+          Eternia's app functions offered to agents as tools, their answers and the caller's
+          placement.
+        paths:
+          - agent_runtime/chat_tools/app_functions/
 
   - id: skills
     name: Skills
@@ -1095,14 +1102,13 @@ features:
     truth: hermes
     paths:
       - agent_runtime/parity.py
-      - agent_runtime/docs/mission_control_chat_parity_stages.md
     rows: [RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL]
 
   - id: console
     name: Console helpers
     does: >-
-      The Mission Control runtime strip, draft suggestions, one-shot text summaries, the
-      diagnostics census (the harness doctor) and Eternia's app functions as agent tools.
+      The Mission Control runtime strip, draft suggestions, one-shot text summaries and the
+      diagnostics census (the harness doctor).
     layer: L2
     home: agent_runtime/console/
     door: agent_runtime/console/__init__.py
@@ -1139,15 +1145,21 @@ features:
           - harness doctor
         paths:
           - agent_runtime/console/doctor/
-      - id: console.app-functions
-        name: Eternia's app functions as tools
-        does: >-
-          Eternia's app functions offered to agents as tools, their answers and the caller's
-          placement.
-        paths:
-          - agent_runtime/console/app_functions/
+
+  - id: launcher-supervision
+    name: Hermes supervises Eternia
+    does: >-
+      The bundled Hermes keeps Eternia running: it reads Eternia's beats, tells a quit from a
+      crash or a hang, relaunches Eternia within a restart budget, and watches a game Eternia
+      handed over until its play session is handed back.
+    layer: L2
+    home: agent_runtime/launcher_supervision/
+    door: agent_runtime/launcher_supervision/__init__.py
+    truth: machine
+    extraction: RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     paths:
-      - agent_runtime/console/supervision/
+      - agent_runtime/launcher_supervision/
 
   - id: peer-calls
     name: Calls between your devices

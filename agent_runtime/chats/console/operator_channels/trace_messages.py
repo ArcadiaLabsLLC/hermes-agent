@@ -1,4 +1,9 @@
-"""A trace entry -> conversation messages: progress/thinking rows, subagent prompts, tool calls."""
+"""A trace entry -> conversation messages: progress/thinking rows, subagent prompts, tool calls.
+
+The trace is a projection of already-saved, already-redacted ``run.tool.*`` / ``run.progress`` events: it adds
+rows beside the curated agent and operator messages, never replaces them, and carries summaries and changed-file
+labels, never raw diffs or secrets.
+"""
 
 from __future__ import annotations
 

@@ -7015,7 +7015,7 @@
       "path": "agent_runtime/chat_turn/engine/chat_turn.py",
       "symbol": "_perform_chat_turn",
       "operator": "allow-deleted-chat",
-      "find": "if verb == CHAT_MESSAGE_METHOD and params.get(\"session_id\"):",
+      "find": "if verb == CHAT_MESSAGE_METHOD and session_id:",
       "replace": "if False:",
       "test": [
         "{python}",

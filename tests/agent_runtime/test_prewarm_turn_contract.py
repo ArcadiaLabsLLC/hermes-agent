@@ -39,7 +39,7 @@ from tests.agent_runtime.test_persona_chat_actor_prewarm import (  # fixture
     stub_runtime,
 )
 
-from agent_runtime.console import launcher_app_functions as app
+from agent_runtime.chat_tools import launcher_app_functions as app
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chats import PersonaChatRuntimeRegistry

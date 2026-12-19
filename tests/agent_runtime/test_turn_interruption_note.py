@@ -8,7 +8,7 @@ pinned through its real entry point; the model input is read as upstream's own `
 builds it (``tests/agent_runtime/test_surface_prompt_note.py``'s runner).
 
 Killing mutations (each watched red):
-* ``normalize_chat_message`` without the ``--interrupted`` append -> the lowering case;
+* ``lower_chat_message`` without the ``--interrupted`` append -> the lowering case;
 * ``("interrupted", "--interrupted", "flag")`` dropped from ``SEND_FLAGS`` -> the round trip
   (``test_mission_chat_serve_route``) and the route case;
 * ``run.py`` not passing ``interrupted=`` -> the production-lane case;
@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
 from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.chat_turn import NOTE_OPEN
 from agent_runtime.chat_turn import with_interruption_note
@@ -40,13 +40,13 @@ def _bundled_profiles_exist(bundled_persona_profiles):
 
 
 def test_the_send_lowers_interrupted_to_its_flag_and_refuses_anything_but_a_boolean():
-    assert normalize_chat_message({**SEND, "interrupted": True}).argv.count("--interrupted") == 1
-    assert "--interrupted" not in normalize_chat_message(SEND).argv
-    assert "--interrupted" not in normalize_chat_message({**SEND, "interrupted": False}).argv
-    assert "--interrupted" not in normalize_chat_message({**SEND, "interrupted": None}).argv
+    assert lower_chat_message(read_chat_message({**SEND, "interrupted": True})).argv.count("--interrupted") == 1
+    assert "--interrupted" not in lower_chat_message(read_chat_message(SEND)).argv
+    assert "--interrupted" not in lower_chat_message(read_chat_message({**SEND, "interrupted": False})).argv
+    assert "--interrupted" not in lower_chat_message(read_chat_message({**SEND, "interrupted": None})).argv
     for bad in ("yes", 1, "true", [True]):
         with pytest.raises(ChatTurnInvalid) as refused:
-            normalize_chat_message({**SEND, "interrupted": bad})
+            lower_chat_message(read_chat_message({**SEND, "interrupted": bad}))
         assert refused.value.reason == "interrupted_invalid"
 
 
@@ -55,9 +55,9 @@ def test_the_turn_parser_reads_what_the_send_lowers_and_the_serve_route_forwards
     from tests.agent_runtime.test_mission_chat_serve_route import _parser
 
     parser = _parser()  # hermes's whole command parser, as the turn worker builds it
-    lowered = parser.parse_args(normalize_chat_message({**SEND, "interrupted": True}).argv)
+    lowered = parser.parse_args(lower_chat_message(read_chat_message({**SEND, "interrupted": True})).argv)
     assert lowered.interrupted is True
-    assert parser.parse_args(normalize_chat_message(SEND).argv).interrupted is False
+    assert parser.parse_args(lower_chat_message(read_chat_message(SEND)).argv).interrupted is False
     assert parser.parse_args(chat_serve_route.send_argv(lowered)).interrupted is True
 
 

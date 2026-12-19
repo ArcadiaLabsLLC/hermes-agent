@@ -11,7 +11,7 @@ from __future__ import annotations
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import PEER_METHOD_ALLOWLIST
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
-from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD, PEER_CHAT_EXECUTE_METHOD, perform_chat_turn
+from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD, PEER_CHAT_EXECUTE_METHOD, perform_chat_turn_from_params
 from agent_runtime.chat_turn import read_chat_turn_receipt, settle_chat_turn
 
 PEER_A = RpcCaller(
@@ -28,7 +28,7 @@ WIRE_TURN_REQUEST_ID = "agent-dispatch-dispatch-abc123"
 
 
 def _accept_turn(install: str = "install-a") -> None:
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {"turn_request_id": WIRE_TURN_REQUEST_ID, "target": "dev", "message": "run the suite"},
         verb=PEER_CHAT_EXECUTE_METHOD,
         spawn=lambda *_: None,

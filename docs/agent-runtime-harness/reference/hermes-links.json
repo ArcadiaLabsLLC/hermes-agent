@@ -891,6 +891,14 @@
     "runtime.operator.conversation.suggestions"
    ]
   },
+  "launcher-supervision": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.launcher_supervision",
+   "door": "agent_runtime/launcher_supervision/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "peer-calls": {
    "package": "agent_runtime",
    "module": "agent_runtime.peer_calls",

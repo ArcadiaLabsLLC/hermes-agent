@@ -80,7 +80,6 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 _LAZY_EXPORTS: dict[str, str] = {
     "_coerce": "agent_runtime.vocabulary.serde",
     "_METHOD_NOT_FOUND": "agent_runtime.vocabulary.client_requests",
-    "_safe_text": "agent_runtime.vocabulary.projection_accountant",
     "ACTIVE_ASSIGNMENT_STATES": "agent_runtime.vocabulary.states",
     "ACTIVE_LANE_STATES": "agent_runtime.vocabulary.states",
     "ActorArchived": "agent_runtime.vocabulary.errors",

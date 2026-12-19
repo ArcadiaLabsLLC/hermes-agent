@@ -11,7 +11,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import Address, AddressError, Kind
 
 from . import machine_identity  # read through the module, so a test can stand in for the machine id
-from .namespace import BASE_ID, namespace_stamp
+from .namespace_layout import BASE_ID, namespace_stamp
 
 __layer__ = "stores"  # reads the machine id (stores)
 __all__ = ["here", "persona_instance_address", "persona_instance_address_field", "turn_address"]
