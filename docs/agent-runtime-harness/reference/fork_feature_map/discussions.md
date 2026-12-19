@@ -10,12 +10,12 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 7 / 1,795; good 24 
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chat-turn, install-roots, running-work, store, upstream-doors, vocabulary.
 - Waited on by: agents, harness-cli, serve.
 - Uses (links): vocabulary (53), upstream-doors (19), install-roots (7), store (5), chat-turn (3), running-work (1).
-- Used by (links): serve (12), harness-cli (2), agents (1).
+- Used by (links): serve (13), agents (1), harness-cli (1).
 
 ### Upward edges it owns
 

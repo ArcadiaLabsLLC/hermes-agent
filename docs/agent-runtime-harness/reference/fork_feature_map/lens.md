@@ -48,7 +48,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-LENS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: chat-turn, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, plugin-doors, realms, serve.

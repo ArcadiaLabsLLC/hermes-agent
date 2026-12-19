@@ -10,7 +10,7 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **socket** (The socket): One durable socket per runtime root and its pushes.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address. Separately recovers an authenticated serve on request.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,123; good 110 / 21,443; not sorted yet 2 / 605.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,123; good 112 / 21,685; not sorted yet 2 / 605.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.snapshot-read-model
@@ -21,11 +21,11 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: board, chat-turn, discussions, harness-cli, install-and-update, install-roots, lens, office, peer-calls, phone, prompt-observability, providers, running-work, skills, snapshot, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (621), lens (81), chat-turn (42), install-roots (35), providers (28), work (26), office (23), skills (17), running-work (16), prompt-observability (15), store (15), peer-calls (14), discussions (12), board (11), harness-cli (8, up), snapshot (2, up), install-and-update (1, up), phone (1), speech (1), upstream-doors (1).
+- Uses (links): vocabulary (621), lens (81), chat-turn (43), install-roots (35), providers (28), work (26), office (23), skills (17), running-work (16), prompt-observability (15), store (15), peer-calls (14), discussions (13), board (11), harness-cli (8, up), snapshot (2, up), install-and-update (1, up), phone (1), speech (1), upstream-doors (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -39,11 +39,13 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/serve/lifecycle/__init__.py` | lifecycle | 8 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
+| `agent_runtime/serve/lifecycle/__init__.py` | lifecycle | 10 | good | move whole | Part folder docstrings and the two per-call pushes (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/__init__.py` | lifecycle | 5 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. | other |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/policy.py` | lifecycle | 23 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/publication.py` | lifecycle | 149 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
 | `agent_runtime/serve/lifecycle/gateway_listener/reconciler.py` | lifecycle | 290 | good | move whole | Root discovery has one reader. Device reports project a captured endpoint. One desktop session owns each listener, its revision, subscribers and recovery budget. |  |  |
+| `agent_runtime/serve/lifecycle/serve_busy.py` | lifecycle | 121 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. | other |  |
+| `agent_runtime/serve/lifecycle/serve_idle.py` | lifecycle | 119 | good | move whole | Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops. | other |  |
 | `agent_runtime/serve/lifecycle/serve_lifecycle/__init__.py` | lifecycle | 14 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |
 | `agent_runtime/serve/lifecycle/serve_lifecycle/recovery.py` | lifecycle | 172 | good | move whole | The local command calls the one recovery facade and returns its result. | other |  |
 | `agent_runtime/serve/lifecycle/serve_lifecycle/registration.py` | lifecycle | 23 | good | move whole | The local command calls the one recovery facade and returns its result. |  |  |

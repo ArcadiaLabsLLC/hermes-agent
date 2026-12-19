@@ -2167,10 +2167,19 @@ sorts:
     why: The local command calls the one recovery facade and returns its result.
     by: serve lifetime slice (2026-12-11)
   - paths:
-      - hermes_cli/harness_parts/persona/chat_events.py
-    kind: needs rewrite
-    why: '977 lines holding two jobs: event-log publishes and the protocol-v2 frame emitter.'
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_turn/engine/chat_frame_emitter.py
+      - agent_runtime/chat_turn/engine/persona_chat_events.py
+      - agent_runtime/chat_turn/engine/tool_heartbeat.py
+      - agent_runtime/chat_turn/engine/chat_text.py
+    kind: good
+    why: 'The chat frame writer, split by job from the event-log publishes, moved out of the command-line layer behind the chat-turn door with its heartbeat and redactor.'
+    by: modules lane (w1218yj-hmmods, RT-PKG-THE-CHAT-FRAME-WRITER-LIVES-IN-THE-CHAT-TURN-FOLDER)
+  - paths:
+      - agent_runtime/serve/lifecycle/serve_busy.py
+      - agent_runtime/serve/lifecycle/serve_idle.py
+    kind: good
+    why: 'Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops.'
+    by: modules lane (w1218yj-hmmods, RT-PKG-THE-SERVES-BUSY-AND-IDLE-DECISIONS-LIVE-BEHIND-THE-SERVE-DOOR)
   - paths:
       - hermes_cli/harness_parts/persona/chat_target.py
     kind: needs rewrite
@@ -2250,7 +2259,6 @@ sorts:
       - hermes_cli/harness_parts/persona/chat_admission.py
       - hermes_cli/harness_parts/persona/chat_coordinator.py
       - hermes_cli/harness_parts/persona/chat_history_writes.py
-      - hermes_cli/harness_parts/persona/chat_text.py
       - hermes_cli/harness_parts/persona/chat_reply_stamps.py
       - hermes_cli/harness_parts/persona/chat_request.py
       - hermes_cli/harness_parts/persona/chat_send_queue.py
@@ -2270,7 +2278,6 @@ sorts:
       - hermes_cli/harness_parts/persona/seat_commands.py
       - hermes_cli/harness_parts/persona/shipped_commands.py
       - hermes_cli/harness_parts/persona/slots_commands.py
-      - hermes_cli/harness_parts/persona/tool_heartbeat.py
       - hermes_cli/harness_parts/pets_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
       - hermes_cli/harness_parts/providers_commands.py
@@ -2288,7 +2295,6 @@ sorts:
       - hermes_cli/harness_parts/serve/end_reason.py
       - hermes_cli/harness_parts/serve/frames.py
       - hermes_cli/harness_parts/serve/gateway_listener.py
-      - hermes_cli/harness_parts/serve/idle_drain.py
       - hermes_cli/harness_parts/serve/in_memory.py
       - hermes_cli/harness_parts/serve/lanes.py
       - hermes_cli/harness_parts/serve/launcher_supervision.py

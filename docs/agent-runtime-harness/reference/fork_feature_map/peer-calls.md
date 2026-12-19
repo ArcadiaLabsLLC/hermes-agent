@@ -28,7 +28,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: running-work, store, vocabulary.
 - Waited on by: harness-cli, serve.

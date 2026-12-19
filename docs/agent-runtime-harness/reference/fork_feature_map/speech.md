@@ -22,12 +22,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SPEECH-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-SPEECH-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: providers, upstream-doors, vocabulary.
-- Waited on by: harness-cli, serve.
+- Waited on by: chat-turn, harness-cli, serve.
 - Uses (links): providers (4), upstream-doors (1), vocabulary (1).
-- Used by (links): harness-cli (2), serve (1).
+- Used by (links): chat-turn (1), harness-cli (1), serve (1).
 
 ### Upward edges it owns
 
@@ -37,7 +37,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/speech/__init__.py` |  | 46 | good | move whole | Rebuilt from the 724-line speech_service.py: the serve owns its one SpeechService (RpcContext.speech, no module singleton or set_service hook, its allowlist row gone); the service composes the model slots, recognition streams and synthesis over one lock, with inspection, engines and the wire's words in their own modules. | harness-cli, serve |  |
+| `agent_runtime/speech/__init__.py` |  | 46 | good | move whole | Rebuilt from the 724-line speech_service.py: the serve owns its one SpeechService (RpcContext.speech, no module singleton or set_service hook, its allowlist row gone); the service composes the model slots, recognition streams and synthesis over one lock, with inspection, engines and the wire's words in their own modules. | chat-turn, harness-cli, serve |  |
 | `agent_runtime/speech/contract.py` |  | 47 | good | move whole | Rebuilt from the 724-line speech_service.py: the serve owns its one SpeechService (RpcContext.speech, no module singleton or set_service hook, its allowlist row gone); the service composes the model slots, recognition streams and synthesis over one lock, with inspection, engines and the wire's words in their own modules. |  |  |
 | `agent_runtime/speech/engines.py` |  | 92 | good | move whole | Rebuilt from the 724-line speech_service.py: the serve owns its one SpeechService (RpcContext.speech, no module singleton or set_service hook, its allowlist row gone); the service composes the model slots, recognition streams and synthesis over one lock, with inspection, engines and the wire's words in their own modules. |  |  |
 | `agent_runtime/speech/inspection.py` |  | 117 | good | move whole | Rebuilt from the 724-line speech_service.py: the serve owns its one SpeechService (RpcContext.speech, no module singleton or set_service hook, its allowlist row gone); the service composes the model slots, recognition streams and synthesis over one lock, with inspection, engines and the wire's words in their own modules. |  |  |
