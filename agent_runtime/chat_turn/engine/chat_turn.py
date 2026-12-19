@@ -547,6 +547,52 @@ def perform_chat_turn(
     return outcome
 
 
+def _admitted_principal(send: ChatSend, request: ChatTurnRequest, *, session_id: str | None, new_session: bool) -> Any:
+    """Who this send acts as, checked before any receipt: the live principal; for a peer's send, that peer bound to
+    the one chat it may use (refused ``foreign_session`` otherwise); and an account-scoped send's chat access."""
+
+    from agent_runtime.chats import (
+        ChatPrincipal, ConversationOwnerError, current_chat_principal, peer_chat_selection, require_peer_chat,
+        validate_conversation_access,
+    )
+
+    principal = current_chat_principal()
+    if principal is not None:
+        principal.require_live()
+    if send.verb == PEER_CHAT_EXECUTE_METHOD:
+        peer = send.peer_install_id
+        if principal is None:
+            principal = ChatPrincipal(peer_install_id=peer)
+        if principal.peer_install_id != peer:
+            raise ConversationOwnerError("foreign_session")
+        if request.peer_root and session_id and request.peer_root != session_id:
+            raise ConversationOwnerError("foreign_session")
+        root = request.peer_root
+        if not root and not new_session:
+            root = peer_chat_selection(send.target, peer)
+        if root:
+            require_peer_chat(root, peer)
+        principal = replace(principal, peer_session_id=root)
+    if request.client_scope is not None:
+        validate_conversation_access({"client_scope": request.client_scope,
+                                     "session_id": session_id,
+                                     # A start picks (or makes) a chat this account owns, like a mint.
+                                     "new_session": new_session or request.start is not None})
+    return principal
+
+
+def _require_peer_replay(record: Any, request: ChatTurnRequest, peer: str) -> None:
+    """A peer replays only its own receipt: the chat it was bound to, or, for a first send that failed before it had
+    a chat (an unknown teammate), only its own peer-scoped failure receipt. Else ``foreign_session``."""
+
+    from agent_runtime.chats import ConversationOwnerError, require_peer_chat
+
+    if record.peer_root:
+        require_peer_chat(record.peer_root, peer)
+    elif request.peer_root or (record.state != STATE_ACCEPTED and not record.exit_code):
+        raise ConversationOwnerError("foreign_session")
+
+
 def _perform_chat_turn(
     send: ChatSend,
     *,
@@ -568,13 +614,10 @@ def _perform_chat_turn(
     """
 
     from agent_runtime.chat_turn.engine.message_admission import require_new_message
-    from agent_runtime.chats import (
-        ChatPrincipal, chat_principal_scope, current_chat_principal, peer_chat_selection,
-        require_peer_chat, validate_conversation_access,
-    )
-    from agent_runtime.chats import ConversationOwnerError
+    from agent_runtime.chats import ConversationOwnerError, chat_principal_scope
 
     verb = send.verb
+    peer = getattr(send, "peer_install_id", "")
     session_id = getattr(send, "session_id", "") or None
     new_session = bool(getattr(send, "new_session", False))
     try:
@@ -582,28 +625,7 @@ def _perform_chat_turn(
         if chat_verb is None:  # pragma: no cover - the registry is the only caller
             raise ChatTurnInvalid("unknown_chat_verb", f"unknown chat verb: {verb}")
         request = chat_verb.lower(send)
-        principal = current_chat_principal()
-        if principal is not None:
-            principal.require_live()
-        if verb == PEER_CHAT_EXECUTE_METHOD:
-            peer = send.peer_install_id
-            if principal is None:
-                principal = ChatPrincipal(peer_install_id=peer)
-            if principal.peer_install_id != peer:
-                raise ConversationOwnerError("foreign_session")
-            if request.peer_root and session_id and request.peer_root != session_id:
-                raise ConversationOwnerError("foreign_session")
-            root = request.peer_root
-            if not root and not new_session:
-                root = peer_chat_selection(send.target, peer)
-            if root:
-                require_peer_chat(root, peer)
-            principal = replace(principal, peer_session_id=root)
-        if request.client_scope is not None:
-            validate_conversation_access({"client_scope": request.client_scope,
-                                         "session_id": session_id,
-                                         # A start picks (or makes) a chat this account owns, like a mint.
-                                         "new_session": new_session or request.start is not None})
+        principal = _admitted_principal(send, request, session_id=session_id, new_session=new_session)
     except (ConversationOwnerError, ChatTurnInvalid) as exc:
         return chat_send_refusal(exc)
 
@@ -635,14 +657,7 @@ def _perform_chat_turn(
             # An ``allocating`` receipt is a first send's frozen choice: it resumes, never replays.
             if reservation.replayed and reservation.state not in (None, STATE_ALLOCATING):
                 if verb == PEER_CHAT_EXECUTE_METHOD:
-                    original = reservation.record.peer_root
-                    if original:
-                        require_peer_chat(original, peer)
-                    # A failed first send (e.g. unknown teammate) never had a root. Only
-                    # its own peer-scoped failure receipt can be replayed.
-                    elif request.peer_root or (reservation.record.state != STATE_ACCEPTED
-                                               and not reservation.record.exit_code):
-                        raise ConversationOwnerError("foreign_session")
+                    _require_peer_replay(reservation.record, request, peer)
                 return ChatTurnOutcome(result=reservation.replay_ack())
             if verb == CHAT_MESSAGE_METHOD and session_id:
                 require_new_message(request.session_scope, request.turn_request_id, request.client_scope)
