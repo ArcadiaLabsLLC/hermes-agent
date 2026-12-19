@@ -7,7 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime import agents
 from agent_runtime.install_roots import namespace_seed as seeding
+from agent_runtime.install_roots.namespace_seed import SeedReaders
 from agent_runtime.vocabulary import OfficeActor, OfficeItem, PersonaInstance
 from agent_runtime.install_roots import instances as carry
 from agent_runtime.vocabulary import to_jsonable
@@ -16,6 +18,7 @@ from agent_runtime.install_roots import namespace_layout as ns
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
+READERS = SeedReaders(placed_instance_ids=agents.placed_persona_instance_ids, shipped_agent=agents.shipped_agent_reference)
 
 ACCT = "acct-0123456789abcdef"
 HIRED = "personainst_neko_supervisor_agent_07c76f93"
@@ -78,7 +81,7 @@ def _env(base: Path) -> dict[str, str]:
 
 def _seeded(base: Path) -> tuple[dict, ns.Layout]:
     env = _env(base)
-    return seeding.seed(ACCT, "base", env, with_memories=True, serve=SERVE), ns.layout(ACCT, env)
+    return seeding.seed(ACCT, "base", env, with_memories=True, serve=SERVE, readers=READERS), ns.layout(ACCT, env)
 
 
 def test_a_carried_record_is_rebased_cleared_and_keeps_its_definition(base: Path):
@@ -125,14 +128,14 @@ def test_a_value_still_naming_the_source_root_refuses_and_copies_nothing(base: P
     env = _env(base)
     for dry_run in (True, False):
         with pytest.raises(ns.NamespaceRefused) as caught:
-            seeding.seed(ACCT, "base", env, dry_run=dry_run, serve=SERVE)
+            seeding.seed(ACCT, "base", env, dry_run=dry_run, serve=SERVE, readers=READERS)
         assert caught.value.reason is ns.Reason.INSTANCE_NOT_REBASED
         assert not (base.parent / "hermes-namespaces" / ACCT).exists()
 
 
 def test_the_dry_run_shows_the_carried_group_and_writes_nothing(base: Path):
     """Red when the plan stops listing a carried instance, its rebased fields, its cleared fields or a skip."""
-    plan = seeding.seed(ACCT, "base", _env(base), dry_run=True, serve=SERVE)
+    plan = seeding.seed(ACCT, "base", _env(base), dry_run=True, serve=SERVE, readers=READERS)
     assert not (base.parent / "hermes-namespaces").exists()
     group = plan["instances"]
     item = ns.layout(ACCT, _env(base))
@@ -151,7 +154,7 @@ def test_a_record_the_target_already_holds_stays_the_target_s(base: Path):
     item = ns.layout(ACCT, _env(base))
     held = item.store_root / "persona_instances" / f"{HIRED}.json"
     _write(held, {"mine": True})
-    plan = carry.plan_instances(base, item)
+    plan = carry.plan_instances(base, item, readers=READERS)
     assert {"path": f"agent-runtime/persona_instances/{HIRED}.json", "reason": carry.TARGET_HOLDS} in plan.skipped
     assert HIRED in plan.resolved
     carry.write_instances(plan)

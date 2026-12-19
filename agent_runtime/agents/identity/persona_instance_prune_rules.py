@@ -16,8 +16,10 @@ A candidate is HELD (surfaced for accounting, never reaped) by one rule set,
 from __future__ import annotations
 
 from datetime import datetime, UTC
+from pathlib import Path
 from typing import Any
 
+from agent_runtime.office import read_actor_dir
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.persona_assignments import canonical_persona_instance_id
 
@@ -408,6 +410,19 @@ def actor_bound_instance_id(actor) -> str | None:
     return canonical_persona_instance_id(raw, persona_id=actor.persona_id) or raw
 
 
+def placed_persona_instance_ids(store_root: Path) -> list[str]:
+    """Instance ids the office under ``store_root`` places live, read as ``OfficeStore`` reads it (a workspace
+    is a directory holding ``office.json``; archived placements are not shown, so not counted)."""
+    office = store_root / "office"
+    placed: set[str] = set()
+    for workspace in sorted(office.iterdir()) if office.is_dir() and not office.is_symlink() else []:
+        for actor in read_actor_dir(workspace / "actors").actors if (workspace / "office.json").is_file() else []:
+            bound = actor_bound_instance_id(actor)
+            if bound:
+                placed.add(bound)
+    return sorted(placed)
+
+
 def _bound_ids(actors) -> set[str]:
     return {bound for bound in (actor_bound_instance_id(actor) for actor in actors) if bound}
 
@@ -468,5 +483,6 @@ __all__ = [
     "classify_unplaced_persona_instances",
     "held_reason_for",
     "office_placement_evidence",
+    "placed_persona_instance_ids",
     "recency",
 ]

@@ -39,6 +39,7 @@ __all__ = [
     "prepare_save",
     "reference_record",
     "resolve_record",
+    "shipped_agent_reference",
     "shipped_reference",
     "shipped_soul_for_turn",
     "sync_shipped_agents",
@@ -174,6 +175,13 @@ def reference_record(shipped: ShippedAgent, settings: AgentPersona | None = None
         based_on=None,
         **{name: _definition_value(value) for name, value in shipped.definition.items()},
     )
+
+
+def shipped_agent_reference(record: AgentPersona) -> AgentPersona | None:
+    """The build's reference for the shipped agent ``record`` references (its install settings kept), else ``None``."""
+    shipped = shipped_reference(record)
+    return None if shipped is None else reference_record(shipped, settings=record)
+
 
 
 def _reset_stale_soul(shipped: ShippedAgent) -> None:
