@@ -29,6 +29,12 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
   moved from the plan's §5.1 table to the map's layers (owner: "Yes, switch
   it"; the arm's docstring says why); from there it only falls.
 
+* Fork code in one feature reaches another feature only through its door (the runbook's "Other features
+  reach only facades too"; ``scripts/god_file_door_only.py``, row
+  ``RT-PKG-FORK-CODE-REACHES-ANOTHER-FEATURE-ONLY-THROUGH-ITS-DOOR``): every import of another feature's
+  file that is not its ``door`` (or, for plugin-doors, a published plugin door) is counted per
+  ``importer feature|target feature`` under ``door_only``, exact and shrink-only.
+
 Baseline: ``tests/fixtures/import_layers_grandfathered.json``.
 """
 
@@ -472,3 +478,67 @@ def test_fork_uses_current_storage_and_tool_modules():
                 if target.partition(".")[0] in retired and is_fork_authored(name, node.lineno):
                     violations.append(f"{name} imports {target}")
     assert not violations, "\n".join(violations)
+
+
+@pytest.fixture(scope="module")
+def door_only_sites() -> dict[str, list[tuple[str, int]]]:
+    return probe.door_only_census()
+
+
+def test_no_new_reach_past_another_features_door(door_only_sites):
+    drift = probe.door_only_drift(domain.counts(door_only_sites), probe.door_only_fixture())
+    reached = _fork_written(door_only_sites, drift.new + drift.grew)
+    assert not reached, (
+        "new imports of another feature's inner module — import its door (widen its __all__ on purpose); "
+        "never add a row:\n" + drift.render()
+    )
+
+
+def test_a_removed_reach_past_a_door_leaves_the_baseline(door_only_sites):
+    drift = probe.door_only_drift(domain.counts(door_only_sites), probe.door_only_fixture())
+    assert not drift.stale, (
+        "lower these rows in the same commit (`python scripts/god_file_probe.py --write-fixtures`):\n"
+        + drift.render()
+    )
+
+
+def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
+    """Positive control: a chat file importing the agents door, its own module and a published plugin door is
+    clean; importing an agents inner module, at module level or in a function body, counts once per site
+    against ``chats|agents``; a ``TYPE_CHECKING`` import is not walked; and a new pair is NEW."""
+    import ast
+
+    from scripts import god_file_door_only as door_only
+    from scripts.god_file_scope import module_name, resolve_from
+
+    homes = {
+        "rt/agents/__init__.py": domain.Home("agents", "L2"),
+        "rt/agents/store.py": domain.Home("agents", "L2"),
+        "rt/chats/__init__.py": domain.Home("chats", "L2"),
+        "rt/chats/open.py": domain.Home("chats", "L2"),
+        "rt/chats/list.py": domain.Home("chats", "L2"),
+        "rt/plugin_doors/harness.py": domain.Home("plugin-doors", "L5"),
+    }
+    sources = {
+        "rt/chats/open.py": (
+            "from typing import TYPE_CHECKING\n"
+            "from rt.agents import PersonaStore\n"
+            "from rt.chats import list\n"
+            "from rt.plugin_doors import harness\n"
+            "from rt.agents.store import write\n"
+            "if TYPE_CHECKING:\n"
+            "    from rt.agents.store import Row\n"
+            "def late():\n"
+            "    from rt.agents import store\n"
+        ),
+    }
+
+    def tree_of(path):
+        return ast.parse(sources[path]) if path in sources else None
+
+    doors = door_only.door_files({"agents": "rt/agents/__init__.py", "chats": "rt/chats/__init__.py"},
+                                 {"rt/plugin_doors/harness.py"})
+    reaches = door_only.inner_reaches(homes, doors, tree_of, module_name, resolve_from)
+    assert reaches == {"chats|agents": [("rt/chats/open.py", 5), ("rt/chats/open.py", 9)]}
+    assert domain.compare(domain.counts(reaches), {}) == (["chats|agents"], [], [])
+    assert domain.compare(domain.counts(reaches), {"chats|agents": 2}) == ([], [], [])
