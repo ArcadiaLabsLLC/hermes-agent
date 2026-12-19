@@ -1873,7 +1873,7 @@
     {
       "id": "dcw-h4-concurrent-tool-elements-pair-by-arrival-again",
       "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
-      "symbol": "_ChatProtocolV2Emitter._match_started_tool",
+      "symbol": "ChatProtocolV2Emitter._match_started_tool",
       "operator": "drop-the-identity-match",
       "find": "        for field, value in identities:\n            if not value:\n                continue\n            for index, candidate in enumerate(pending):\n                if candidate.get(field) == value:\n                    return pending.pop(index)\n",
       "replace": "",
@@ -1888,7 +1888,7 @@
     {
       "id": "dcw-h4-an-identity-free-finish-settles-the-newest-start",
       "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
-      "symbol": "_ChatProtocolV2Emitter._match_started_tool",
+      "symbol": "ChatProtocolV2Emitter._match_started_tool",
       "operator": "restore-the-lifo-fallback",
       "find": "        return pending.pop(0)\n",
       "replace": "        return pending.pop()\n",
@@ -1903,7 +1903,7 @@
     {
       "id": "dcw-h4-a-matched-start-stays-pending-and-can-be-settled-twice",
       "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
-      "symbol": "_ChatProtocolV2Emitter._match_started_tool",
+      "symbol": "ChatProtocolV2Emitter._match_started_tool",
       "operator": "read-the-match-without-removing-it",
       "find": "                if candidate.get(field) == value:\n                    return pending.pop(index)\n",
       "replace": "                if candidate.get(field) == value:\n                    return pending[index]\n",
@@ -1918,7 +1918,7 @@
     {
       "id": "dcw-h4-a-terminal-finish-has-no-identity-to-match-on",
       "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
-      "symbol": "_ChatProtocolV2Emitter._match_started_tool",
+      "symbol": "ChatProtocolV2Emitter._match_started_tool",
       "operator": "drop-the-command-identity",
       "find": "            (\"command\", finished_command),\n",
       "replace": "",
@@ -7149,7 +7149,7 @@
     {
       "id": "rev22-tool-start-not-journaled",
       "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
-      "symbol": "_ChatProtocolV2Emitter.progress",
+      "symbol": "ChatProtocolV2Emitter.progress",
       "operator": "skip-tool-start-persist",
       "find": "        handler(self, payload)\n        self._notify_update()\n",
       "replace": "        handler(self, payload)\n        if event_type != \"run.tool.started\":\n            self._notify_update()\n",

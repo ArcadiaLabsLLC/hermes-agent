@@ -611,7 +611,7 @@ def test_a_serve_dispatched_turn_returns_before_a_slow_auto_title_finishes(
     published = []
     monkeypatch.setattr(
         commit_settle,
-        "_publish_persona_chat_metadata_event",
+        "publish_persona_chat_metadata_event",
         lambda **kwargs: published.append(kwargs) or True,
     )
 

@@ -32,7 +32,7 @@ NESTED = [
 
 
 def _drive_plan_write(todos, event_log):
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=False)
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=False)
     sink = ChatProgressSink(session_id=SESSION, persona_id="dev", turn_id=TURN, event_log=event_log,
                             on_trace=emitter.progress)
     invocation = {"todos": todos}

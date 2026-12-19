@@ -172,7 +172,7 @@ LEDGER["_cmd_characters_payload_contract"] = _CHARSHEET_CONTRACT_REASON
 LEDGER.update({name: _PERSONA_SLOTS_REASON for name in ("_cmd_persona_slots_set", "_cmd_persona_slots_show")})
 LEDGER.update(
     {
-        # Emits through _mission_chat_emit. A chat SEND, not a read: the ack
+        # Emits through mission_chat_emit. A chat SEND, not a read: the ack
         # names the session_id and persona_instance_id the turn ran under, so a
         # wrong root is a turn in a session the operator can name, never an
         # empty success. Its steer / queue-skill / turn-resolve siblings are above.
@@ -215,7 +215,7 @@ def _handlers() -> dict[str, dict]:
     calls the AST and each file's imports resolve, to a fixpoint over
     ``hermes_cli`` and ``agent_runtime`` (``tests/_downstream/call_graph.py``).
     A seam of any name — ``_print_stage42``, ``emit_operation_result``,
-    ``_characters_emit``, ``_mission_chat_emit`` — emits because its body
+    ``_characters_emit``, ``mission_chat_emit`` — emits because its body
     reaches the root. The hand-kept name set plus an ``_emit_*`` follow saw 123
     emitters; the graph sees 151, and the 28 it added are classified in the
     ledger above (each family read, none bulk-added).

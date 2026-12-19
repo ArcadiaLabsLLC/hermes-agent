@@ -33,7 +33,7 @@ def test_inflight_heartbeat_cannot_emit_progress_after_real_finish(monkeypatch, 
     monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", lambda frame: frames.append(frame))
     # Schedule the real beat ourselves so the race never depends on wall time.
     monkeypatch.setattr(ToolHeartbeat, "ensure_running", lambda self: None)
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="finish-race", client_message_id="finish-race")
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="finish-race", client_message_id="finish-race")
     emitter.delta("reply")
     emitter.elements.append({"kind": "tool", "state": "started", "name": "terminal", "id": "tool", "seq": 2})
     real_emit = emitter._emit_chat_frame
@@ -79,7 +79,7 @@ def test_an_emitter_dropped_without_finish_stops_its_heartbeat(monkeypatch):
             beat.set()
     monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", emit)
     monkeypatch.setattr(chat_frame_emitter, "ToolHeartbeat", functools.partial(ToolHeartbeat, interval=0.02))
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="dropped", client_message_id="dropped")
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="dropped", client_message_id="dropped")
     assert beat.wait(2), "the heartbeat never beat"
     thread = emitter._heartbeat._thread
     del emitter
@@ -117,7 +117,7 @@ def test_quiet_gap_beats_reach_the_serve_request_lane(monkeypatch):
 
     def handler():  # the serve worker: request id bound, then the turn runs on it
         _request_id.set("req-quiet")
-        emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="quiet-gap", client_message_id="quiet-gap")
+        emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="quiet-gap", client_message_id="quiet-gap")
         emitter.delta("thinking about it")
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline and sum(

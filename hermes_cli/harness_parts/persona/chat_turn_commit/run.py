@@ -52,8 +52,8 @@ from ..chat_admission import (
     _visibility_bundle_builds,
     _visibility_bundle_rebuild_components,
 )
-from agent_runtime.chat_turn.engine.chat_frame_emitter import _ChatProtocolV2Emitter
-from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn import ChatProtocolV2Emitter
+from agent_runtime.chat_turn import redact_persona_chat_text
 from ..chat_history_writes import (
     _mirror_persona_chat_message,
     _persona_chat_fault_injection,
@@ -370,7 +370,7 @@ class _RunPhases:
         session_id = self.session_id
         client_message_id = self.client_message_id
         self.stream = bool(getattr(self.args, "stream", False))
-        self.stream_emitter = _ChatProtocolV2Emitter(
+        self.stream_emitter = ChatProtocolV2Emitter(
             turn_id=safe_assignment_token(client_message_id),
             client_message_id=client_message_id,
             emit_frames=self.stream,
@@ -572,7 +572,7 @@ class _RunPhases:
             session_db=self.session_db,
             session_id=session_id,
             role="user",
-            text=_redact_persona_chat_text(
+            text=redact_persona_chat_text(
                 with_media_lines(self.chat_message, getattr(self, "user_image_paths", ()))
             ),
             client_message_id=client_message_id,

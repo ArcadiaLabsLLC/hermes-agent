@@ -49,7 +49,7 @@ from .chat_admission import (
     _visibility_bundle_builds,
     _within_admitted_turn,
 )
-from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit, _publish_persona_chat_send_refused_event
+from agent_runtime.chat_turn import mission_chat_emit, publish_persona_chat_send_refused_event
 from .chat_request import (
     _mission_chat_caller_refusal,
     _mission_chat_retired_target_refusal,
@@ -137,7 +137,7 @@ def _cmd_mission_chat_message(args) -> int:
     # ``agent_chat_send``'s admission asks too (RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-…).
     turn_target, refusal = resolve_turn_persona(args, cfg)
     if refusal is not None:
-        _mission_chat_emit(args, refusal)
+        mission_chat_emit(args, refusal)
         return 2
     normalized_persona, persona = turn_target.normalized_persona, turn_target.persona
     relay_chain_in, turn_relay_chain = turn_target.relay_chain_in, turn_target.turn_relay_chain
@@ -246,7 +246,7 @@ def _cmd_mission_chat_message(args) -> int:
     # Target projection reuse ends before authoritative admission/binding.
     instance_read_epoch.close()
     if refusal is not None:
-        _mission_chat_emit(args, refusal)
+        mission_chat_emit(args, refusal)
         return 2
 
     # The open runs once the target instance is known: the instance's chat head
@@ -289,7 +289,7 @@ def _cmd_mission_chat_message(args) -> int:
             "persona_id": normalized_persona,
             "next_expected": "restore canonical persona chat transcript storage and retry the message",
         }
-        _mission_chat_emit(args, data)
+        mission_chat_emit(args, data)
         return 2
     _session_db_open_ms = max(
         0, int((time.monotonic() - _session_db_open_started) * 1000)
@@ -309,16 +309,16 @@ def _cmd_mission_chat_message(args) -> int:
             "next_expected": "open a server-minted chat root before sending",
         }
         # Pre-lease refusal: durably recorded the same way `chat_busy` is (see
-        # `_publish_persona_chat_send_refused_event`'s docstring) — the send
+        # `publish_persona_chat_send_refused_event`'s docstring) — the send
         # never reaches the lease, so this is the only trace it leaves.
-        _publish_persona_chat_send_refused_event(
+        publish_persona_chat_send_refused_event(
             session_id=session_id,
             client_message_id=client_message_id,
             persona_id=normalized_persona,
             persona_instance_id=persona_instance_id,
             error_kind=ChatErrorKind.UNKNOWN_CHAT_SESSION,
         )
-        _mission_chat_emit(args, data)
+        mission_chat_emit(args, data)
         return 2
     if peer and session_id:
         from agent_runtime.chats import require_peer_owner
@@ -373,15 +373,15 @@ def _cmd_mission_chat_message(args) -> int:
                 "next_expected": "use the server-minted root returned for this exact persona instance",
             }
             # Pre-lease refusal — same durable record as `chat_busy`. See
-            # `_publish_persona_chat_send_refused_event`'s docstring.
-            _publish_persona_chat_send_refused_event(
+            # `publish_persona_chat_send_refused_event`'s docstring.
+            publish_persona_chat_send_refused_event(
                 session_id=session_id,
                 client_message_id=client_message_id,
                 persona_id=normalized_persona,
                 persona_instance_id=persona_instance_id,
                 error_kind=ChatErrorKind.FOREIGN_CHAT_SESSION,
             )
-            _mission_chat_emit(args, data)
+            mission_chat_emit(args, data)
             return 2
         persona_instance_id = owner
     turn_relay_chain, refusal = bind_turn(
@@ -389,7 +389,7 @@ def _cmd_mission_chat_message(args) -> int:
         persona_instance_id=persona_instance_id, normalized_persona=normalized_persona,
     )
     if refusal is not None:
-        _mission_chat_emit(args, refusal)
+        mission_chat_emit(args, refusal)
         return 2
     if not session_id:
         # Omitted session (agent_chat_send dispatch lane, and any first-turn
@@ -486,14 +486,14 @@ def _cmd_mission_chat_message(args) -> int:
                 # invalid model override) are argument validation, not chat-
                 # root ownership, and are not routed here.
                 if premint_refusal.get("error_kind") == ChatErrorKind.RETIRED_PERSONA_INSTANCE:
-                    _publish_persona_chat_send_refused_event(
+                    publish_persona_chat_send_refused_event(
                         session_id=session_id,
                         client_message_id=client_message_id,
                         persona_id=normalized_persona,
                         persona_instance_id=persona_instance_id,
                         error_kind=ChatErrorKind.RETIRED_PERSONA_INSTANCE,
                     )
-                _mission_chat_emit(args, premint_refusal)
+                mission_chat_emit(args, premint_refusal)
                 return 2
             # A fresh thread is only navigable if it is NAMED: nine identical
             # "QA Agent chat" rows are worse than the mega-thread they replaced.
@@ -718,17 +718,17 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
         # point precedes the titled row that used to survive it.
         data = _retired_persona_instance_payload(exc)
         # Pre-lease refusal, same as the pre-flight arm above — durably
-        # recorded via `_publish_persona_chat_send_refused_event`. No
+        # recorded via `publish_persona_chat_send_refused_event`. No
         # `session_id` yet: the mint that would have established one
         # never completed.
-        _publish_persona_chat_send_refused_event(
+        publish_persona_chat_send_refused_event(
             session_id=session_id,
             client_message_id=client_message_id,
             persona_id=normalized_persona,
             persona_instance_id=persona_instance_id,
             error_kind=ChatErrorKind.RETIRED_PERSONA_INSTANCE,
         )
-        _mission_chat_emit(args, data)
+        mission_chat_emit(args, data)
         return None, 2
     except PersonaChatPersistenceError as exc:
         # The mint's OTHER typed refusal, and the newer one: the bind
@@ -756,7 +756,7 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
                 "restore canonical persona chat transcript storage and retry the message"
             ),
         }
-        _mission_chat_emit(args, data)
+        mission_chat_emit(args, data)
         return None, 2
     except (PersonaChatMintError, ConversationOwnerError) as exc:
         # The shared mint's receipt refusals (a malformed or
@@ -773,7 +773,7 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
             "persona_instance_id": persona_instance_id,
             "next_expected": "correct the idempotency key or retry the message",
         }
-        _mission_chat_emit(args, data)
+        mission_chat_emit(args, data)
         return None, 2
     return minted, None
 

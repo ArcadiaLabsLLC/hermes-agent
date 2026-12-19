@@ -6,7 +6,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 - ``engine/``: the turn itself: accepting a message, running the turn once, queueing sends while a chat is busy,
   steering, stopping and budgeting it, pushing when it settles, the profile runner, the turn records and the
-  native-gateway turn modules.
+  native-gateway turn modules, the chat frame writer (``chat_frame_emitter``, the protocol-v2 frames a turn
+  streams, with its tool heartbeat) and the chat text redactor.
 - ``warmup/``: warming a chat before its first message (resident agent, system prompt, provider connection, plugin
   selection, idle-turn keeping and readiness demand).
 - ``record/``: what a turn left behind (cost, outcome, visibility, usage, tool history and patch artifacts).
@@ -38,6 +39,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mission_chat_identity_prompt": "agent_runtime.chat_turn.engine.mission_chat_prompts",
     "mission_chat_operative_rules": "agent_runtime.chat_turn.engine.mission_chat_prompts",
     "mission_chat_soul_overlay": "agent_runtime.chat_turn.engine.mission_chat_prompts",
+    "ChatProtocolV2Emitter": "agent_runtime.chat_turn.engine.chat_frame_emitter",
+    "emit_chat_final": "agent_runtime.chat_turn.engine.chat_frame_emitter",
+    "mission_chat_emit": "agent_runtime.chat_turn.engine.chat_frame_emitter",
+    "publish_persona_chat_metadata_event": "agent_runtime.chat_turn.engine.chat_frame_emitter",
+    "publish_persona_chat_projection_event": "agent_runtime.chat_turn.engine.chat_frame_emitter",
+    "publish_persona_chat_send_refused_event": "agent_runtime.chat_turn.engine.chat_frame_emitter",
+    "redact_persona_chat_text": "agent_runtime.chat_turn.engine.chat_text",
     "MISSION_CHAT_STEER_DIRNAME": "agent_runtime.chat_turn.locations",
     "patch_diffs_archive_dir": "agent_runtime.chat_turn.locations",
     "patch_diffs_dir": "agent_runtime.chat_turn.locations",

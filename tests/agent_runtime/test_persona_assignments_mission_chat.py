@@ -473,7 +473,7 @@ def test_prompt_observability_reports_redaction_safe_available_skill_catalog(
 def test_chat_protocol_v2_emitter_can_suppress_frames_while_accumulating(capsys):
 
     updates = []
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(
         turn_id="turn_1",
         client_message_id="client_1",
         emit_frames=False,

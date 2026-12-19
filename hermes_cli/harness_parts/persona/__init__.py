@@ -12,10 +12,8 @@ module they need.
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
-* policy — ``chat_text`` (full-body masking for spoken and persisted text).
 * stores — ``agent_runtime.chats.sessions.persona_chat_session`` (session rows, chat model override,
-  native history tip), ``chat_events`` (event-log publishes and the protocol-v2 chat frame emitter),
-  ``chat_request`` (mission-chat request validation and refusal payloads; reads
+  native history tip), ``chat_request`` (mission-chat request validation and refusal payloads; reads
   the clarify-ticket store), ``chat_target`` (persona resolution and the
   mission-chat target decision), ``chat_reply_stamps`` (visibility and media
   stamps on a reply payload; mints reply media through ``media_handles``).
@@ -33,6 +31,9 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   ``chat_send_queue`` (an operator send to a busy root is queued, never refused),
   ``chat_turn_message`` (``_cmd_mission_chat_message``, the turn's front door) and
   ``chat_turn_commit`` (the turn's run-and-commit half).
+
+The chat frame writer, its event publishers and the chat text redactor live in the chat-turn
+feature and are read through its door (``agent_runtime.chat_turn``).
 
 Stores written: the persona-instance and assignment stores, the persona chat
 session DB, the ``mission_chat_turns`` ledger, the event log. Never imported

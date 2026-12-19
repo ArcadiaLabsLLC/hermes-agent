@@ -35,7 +35,7 @@ def test_an_absorbed_steer_is_found_in_a_real_session_db_under_its_own_id(tmp_pa
     from agent.agent_runtime_helpers import apply_pending_steer_to_tool_results
     from agent.interrupt_control import InterruptControlMixin
     from agent.session_persistence import SessionPersistenceMixin
-    from agent_runtime.chat_turn.engine.chat_frame_emitter import _ChatProtocolV2Emitter
+    from agent_runtime.chat_turn import ChatProtocolV2Emitter
     from hermes_cli.harness_parts.persona.chat_history_writes import _persona_chat_existing_turn
     from tests._downstream.state_db_scope import open_test_store
 
@@ -56,7 +56,7 @@ def test_an_absorbed_steer_is_found_in_a_real_session_db_under_its_own_id(tmp_pa
         agent._persona_chat_root_session_id = "chat"
         agent._persona_chat_client_message_id = "prompt"
         agent._persona_chat_turn_id = "prompt"
-        emitter = _ChatProtocolV2Emitter(turn_id="prompt", client_message_id="prompt", emit_frames=False)
+        emitter = ChatProtocolV2Emitter(turn_id="prompt", client_message_id="prompt", emit_frames=False)
         handle = start_active_mission_chat_turn(runtime_root=tmp_path, session_id="chat", agent=agent,
                                                client_message_id="prompt", input_position=emitter.input_position)
         try:

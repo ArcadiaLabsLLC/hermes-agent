@@ -10,7 +10,7 @@ The path, the compaction frame's one door over (``docs/agent-runtime-harness/05-
 §5c): ``agent.turn_api_error.handle_api_error`` → :func:`emit_provider_retry_wait` → the agent's
 ``ReceiptSink.receipt`` (``agent_runtime/observability/receipt_sink.py``; any other ``status_callback`` never sees
 it) → the run's progress callback → ``ChatProgressSink`` (live stream only, no EventLog row) →
-``_ChatProtocolV2Emitter`` writes ``provider.retry_wait``. Every hop re-reads the payload through
+``chat_turn.ChatProtocolV2Emitter`` (``agent_runtime/chat_turn/engine/chat_frame_emitter.py``) writes ``provider.retry_wait``. Every hop re-reads the payload through
 :func:`safe_provider_retry_wait`, so only its closed set of keys ever crosses.
 """
 

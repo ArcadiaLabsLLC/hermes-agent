@@ -40,7 +40,7 @@ Fail-safe, and never a turn's problem
 -------------------------------------
 A notification is not the turn. Every append here is wrapped: a full event log,
 an unwritable store or a contract rejection returns ``False`` and the turn
-proceeds untouched. The precedent is ``_publish_persona_chat_projection_event``
+proceeds untouched. The precedent is ``publish_persona_chat_projection_event``
 one lane over, whose comment states the same rule for the same reason — the
 reply is already durable; a missed notification must not cost it.
 

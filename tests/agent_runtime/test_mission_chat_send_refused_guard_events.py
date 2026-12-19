@@ -1,6 +1,6 @@
 """Mission Control queue, "Owed when the kind is known" (2026-09-03, w10/hermes).
 
-``_publish_persona_chat_send_refused_event`` (persona_commands.py) existed for
+``publish_persona_chat_send_refused_event`` (persona_commands.py) existed for
 one refusal only — ``chat_busy`` — and its own docstring named the gap: the
 three OTHER pre-lease guard refusals a ``mission.chat.message`` send can hit
 before it ever reaches the chat-root lease (``unknown_chat_session``,

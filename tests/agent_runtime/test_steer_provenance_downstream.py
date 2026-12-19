@@ -111,7 +111,7 @@ def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, iso
     from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
     from agent_runtime.chats.sessions.persona_chat_history.markers import _ordered_message_rows
     from tests._downstream.state_db_scope import open_test_store
-    from agent_runtime.chat_turn.engine.chat_frame_emitter import _ChatProtocolV2Emitter
+    from agent_runtime.chat_turn import ChatProtocolV2Emitter
 
     class NativeAgent(Agent, SessionPersistenceMixin):
         pass
@@ -128,7 +128,7 @@ def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, iso
         agent._persona_chat_root_session_id = "chat"
         agent._persona_chat_client_message_id = "prompt"
         agent._persona_chat_turn_id = "prompt"
-        emitter = _ChatProtocolV2Emitter(turn_id="prompt", client_message_id="prompt", emit_frames=False)
+        emitter = ChatProtocolV2Emitter(turn_id="prompt", client_message_id="prompt", emit_frames=False)
         handle = start_active_mission_chat_turn(runtime_root=tmp_path, session_id="chat", agent=agent,
                                                input_position=emitter.input_position)
         try:

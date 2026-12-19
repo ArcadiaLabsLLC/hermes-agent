@@ -32,7 +32,7 @@ def frames(monkeypatch):
 
 @pytest.fixture
 def emitter(frames):
-    item = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
+    item = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
     yield item
     item.finish(state="completed")
 

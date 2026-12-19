@@ -14,7 +14,7 @@ from persistence.conversation.messages import NewMessage
 
 import pytest
 
-from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn import redact_persona_chat_text
 from hermes_cli.harness_parts.persona.chat_history_writes import (
     _append_persona_assistant_text,
     _append_persona_operator_turn,
@@ -237,20 +237,20 @@ def test_redaction_on_native_continuity_history():
 
 
 def test_redactor_passes_clean_text():
-    assert _redact_persona_chat_text("just a normal message") == "just a normal message"
-    assert _redact_persona_chat_text(None) == ""
+    assert redact_persona_chat_text("just a normal message") == "just a normal message"
+    assert redact_persona_chat_text(None) == ""
 
 
 def test_chat_body_preserves_code_indentation_and_inline_spacing():
     # Message fidelity: persisted chat bodies must keep code indentation and
     # aligned columns — collapsing intra-line whitespace mangles agent replies.
     body = "def f():\n    return   1\n\ncol_a    col_b"
-    assert _redact_persona_chat_text(body) == body
+    assert redact_persona_chat_text(body) == body
 
 
 def test_chat_body_preserves_the_entire_accepted_body():
     body = "  row\n" * 6000 + "TAIL\n"
-    assert _redact_persona_chat_text(body) == body
+    assert redact_persona_chat_text(body) == body
 
 
 

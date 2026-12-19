@@ -26,7 +26,7 @@ def _stamps(monkeypatch):
 
 
 def _drive_turn():
-    item = chat_frame_emitter._ChatProtocolV2Emitter(
+    item = chat_frame_emitter.ChatProtocolV2Emitter(
         turn_id="turn_1", client_message_id="client_1", emit_frames=False
     )
     item.delta("looking")

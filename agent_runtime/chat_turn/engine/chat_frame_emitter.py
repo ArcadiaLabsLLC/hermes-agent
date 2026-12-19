@@ -1,7 +1,7 @@
 """What a chat turn tells the outside: event-log publishes and the protocol-v2 chat frame emitter.
 
 Separate because it is the turn's only output channel — projection, metadata
-and send-refused events, and the ``_ChatProtocolV2Emitter`` that writes frames.
+and send-refused events, and the ``ChatProtocolV2Emitter`` that writes frames.
 """
 
 from __future__ import annotations
@@ -30,15 +30,16 @@ from hermes_time import now
 
 __layer__ = "stores"
 __all__ = [
-    "_ChatProtocolV2Emitter",
-    "_mission_chat_emit",
-    "_publish_persona_chat_metadata_event",
-    "_publish_persona_chat_projection_event",
-    "_publish_persona_chat_send_refused_event",
+    "ChatProtocolV2Emitter",
+    "emit_chat_final",
+    "mission_chat_emit",
+    "publish_persona_chat_metadata_event",
+    "publish_persona_chat_projection_event",
+    "publish_persona_chat_send_refused_event",
 ]
 
 
-def _publish_persona_chat_projection_event(
+def publish_persona_chat_projection_event(
     *,
     session_id: str,
     client_message_id: str,
@@ -103,7 +104,7 @@ def _publish_persona_chat_projection_event(
     return outcome is MissionChatTurnPersistOutcome.PERSISTED
 
 
-def _publish_persona_chat_metadata_event(
+def publish_persona_chat_metadata_event(
     *,
     session_id: str,
     persona_id: str,
@@ -121,7 +122,7 @@ def _publish_persona_chat_metadata_event(
                                    client_scope=client_scope)
 
 
-def _publish_persona_chat_send_refused_event(
+def publish_persona_chat_send_refused_event(
     *,
     session_id: str,
     client_message_id: str | None,
@@ -207,7 +208,7 @@ def _publish_persona_chat_send_refused_event(
         return False
 
 
-def _mission_chat_emit(args, data, plain=None, *, stream=None) -> None:
+def mission_chat_emit(args, data, plain=None, *, stream=None) -> None:
     """THE one place a mission-chat turn payload leaves this handler.
 
     Every terminal payload — refusal, replay, blocker, reply — goes out through
@@ -248,12 +249,12 @@ def _mission_chat_emit(args, data, plain=None, *, stream=None) -> None:
     note_turn_payload(data)
     streaming = getattr(args, "stream", False) if stream is None else stream
     if streaming:
-        _emit_chat_final(data)
+        emit_chat_final(data)
     else:
         print(emit_json(data) if args.json else (data["error"] if plain is None else plain))
 
 
-def _emit_chat_final(payload: dict[str, object]) -> None:
+def emit_chat_final(payload: dict[str, object]) -> None:
     data = dict(payload)
     data["type"] = "chat.final"
     sys.stdout.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
@@ -273,7 +274,7 @@ def _emit_chat_frame(payload: dict[str, object]) -> None:
 _CHAT_TURN_INCREMENTAL_FLUSH_INTERVAL_SECONDS = 0.25
 
 
-class _ChatProtocolV2Emitter:
+class ChatProtocolV2Emitter:
     """Mission Control chat stream protocol v2 — the ONLY delta wire shape.
 
     C8 retired the legacy ``chat.delta`` lane (ruling 0: one shape per token);
@@ -305,9 +306,9 @@ class _ChatProtocolV2Emitter:
         self._spoken = None
         if self._emit_frames and prepare_spoken_reply:
             from agent_runtime.speech import SpokenReply
-            from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
+            from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 
-            self._spoken = SpokenReply(display_text=_redact_persona_chat_text)
+            self._spoken = SpokenReply(display_text=redact_persona_chat_text)
         self._sentence_index = 0
         self._spoken_lock = _threading.Lock()
         # The turn's phase timeline, or None for callers that do not keep one
@@ -990,7 +991,7 @@ class _ChatProtocolV2Emitter:
 #: emitter method that renders it as a tool element. Every other type is not a
 #: tool element and is ignored. Dispatched through the instance, so a method
 #: replaced on one emitter is the one that runs.
-_PROGRESS_EVENTS: Final[Mapping[str, Callable[[_ChatProtocolV2Emitter, dict[str, object]], None]]] = MappingProxyType(
+_PROGRESS_EVENTS: Final[Mapping[str, Callable[[ChatProtocolV2Emitter, dict[str, object]], None]]] = MappingProxyType(
     {
         "run.tool.started": lambda emitter, payload: emitter._tool_started(payload),
         "run.tool.finished": lambda emitter, payload: emitter._tool_finished(payload),

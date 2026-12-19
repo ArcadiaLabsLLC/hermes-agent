@@ -36,7 +36,7 @@ def _plan(build: str, convert: str) -> list[dict]:
 def _write_and_reopen(turn: str, todos: list[dict]) -> tuple[dict, dict]:
     """One plan write through the serve's chain: the live ``tool.finished`` frame and the saved element."""
     frames: list[dict] = []
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=turn, client_message_id=turn, emit_frames=False)
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id=turn, client_message_id=turn, emit_frames=False)
     emitter._emit_chat_frame = frames.append
     sink = ChatProgressSink(session_id=SESSION, persona_id="dev", turn_id=turn, event_log=EventLog(),
                             on_trace=emitter.progress)

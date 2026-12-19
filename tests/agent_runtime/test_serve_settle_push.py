@@ -314,9 +314,9 @@ def _plain_new_session_turn(argv):
     """The real emit seam, as a CLI send WITHOUT ``--json`` runs it: the reply printed as plain text."""
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit
+    from agent_runtime.chat_turn import mission_chat_emit
 
-    _mission_chat_emit(
+    mission_chat_emit(
         SimpleNamespace(json=False, stream=False),
         {"ok": True, "session_id": "sess-minted-9", "root_chat_session_id": "sess-minted-9",
          "turn_id": "cm-plain-1", "reply": "hello there"},
@@ -325,7 +325,7 @@ def _plain_new_session_turn(argv):
     return 0
 
 
-# Mutation: drop ``note_turn_payload(data)`` from ``_mission_chat_emit`` (or read only the
+# Mutation: drop ``note_turn_payload(data)`` from ``mission_chat_emit`` (or read only the
 # stdout tail in ``_record_turn_settle``) -> the settle records turn_id and session_id null.
 def test_a_plain_new_session_send_settles_with_its_turn_and_minted_root():
     argv = ["harness", "mission-chat", "message", "--new-session", "--client-message-id", "cm-plain-1", "hi"]
@@ -460,9 +460,9 @@ def _channel_addressed_turn(argv):
     """The real emit seam, as the turn answers a send that named its chat by the operator channel id."""
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit
+    from agent_runtime.chat_turn import mission_chat_emit
 
-    _mission_chat_emit(
+    mission_chat_emit(
         SimpleNamespace(json=True, stream=False),
         {"ok": True, "session_id": CHANNEL_ROOT, "chat_session_id": CHANNEL_ROOT,
          "root_chat_session_id": CHANNEL_ROOT, "turn_id": "turn-channel-1", "reply": "hello"},

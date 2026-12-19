@@ -4,7 +4,7 @@ Runtime row RT-CHAT-PROVIDER-RETRY-WAIT-FRAME (launcher MC-CONSOLE-PROVIDER-429-
 an Anthropic 429 waited 600 s while the Agent Console read "Thinking", because the wait was spoken
 only on ``thinking_callback``, which the profile runner never wires. These drive the REAL chain —
 ``settle_unrecovered_error`` → the agent's ``ReceiptSink`` (``StatusEmitter``) → ``ChatProgressSink``
-→ ``_ChatProtocolV2Emitter`` — and pin the frame the Launcher reads.
+→ ``ChatProtocolV2Emitter`` — and pin the frame the Launcher reads.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ def frames(monkeypatch):
 @pytest.fixture
 def stream(frames):
     """(agent, emitter, event log) wired exactly as the mission-chat handler wires a turn."""
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
     log = EventLog()
     sink = ChatProgressSink(session_id="chat_1", persona_id="dev", event_log=log, on_trace=emitter.progress)
     status = StatusEmitter(SimpleNamespace(progress_callback=sink.callback()), {})
