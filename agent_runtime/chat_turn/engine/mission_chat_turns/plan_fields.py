@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import has_secret_value, mask_local_paths, safe_assignment_text
+from agent_runtime.vocabulary import has_secret_value, mask_local_paths, safe_assignment_text, strict_int
 
 __layer__ = "policy"
 
@@ -94,13 +94,11 @@ def safe_plan_progress(value: Any) -> dict[str, Any] | None:
 
 
 def safe_exit_code(value: Any) -> int | None:
-    # Exit codes can be negative (signal terminations), so unlike non_negative_int we
-    # keep the sign; just bound it to a sane range.
-    try:
-        parsed = int(value)
-    except Exception:
-        return None
-    return parsed if -256 <= parsed <= 256 else None
+    """:func:`strict_int` within ``-256..256``: exit codes can be negative (signal terminations), and ``True`` is
+    not exit code 1."""
+
+    parsed = strict_int(value)
+    return parsed if parsed is not None and -256 <= parsed <= 256 else None
 
 
 def safe_file_label(value: Any) -> str | None:
