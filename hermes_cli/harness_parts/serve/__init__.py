@@ -45,6 +45,10 @@ settle_commands     lanes   ``harness serve settles`` / ``settles rearm``: the
 queued_turns        lanes   a queued chat turn's stream on the control channel
                             (the busy-root send queue's runner policy)
 subscriptions       lanes   ``SubscriptionLanes``: per-connection sinks, disconnect, socket teardown
+handshake           lanes   ``HandshakeOps``: hello, version, connections,
+                            subscribe; the ``hello_ok`` greeting frame
+drain_ops           lanes   ``DrainOps``: the drain asks and ``shutdown``
+request_dispatch    lanes   ``RequestDispatch``: the method and argv lanes, cancel
 handle_message      lanes   ``MessageHandling`` and the ``OP_HANDLERS`` table
 session             lanes   ``ServeSession``: fields, boot order, liveness;
                             ``serve_loop`` (builds a session, runs it)

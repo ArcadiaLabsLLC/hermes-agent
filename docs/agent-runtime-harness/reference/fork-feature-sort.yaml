@@ -2215,10 +2215,13 @@ sorts:
     why: '1097 lines in one class holding a dozen unrelated boot steps (greeting blocks, sockets, registry row, prunes, sweeps) with repeated best-effort patching.'
     by: design sweep (w1127m-hmsort1)
   - paths:
+      - hermes_cli/harness_parts/serve/drain_ops.py
       - hermes_cli/harness_parts/serve/handle_message.py
-    kind: needs rewrite
-    why: '1227 lines holding the op table, every op handler and the method and argv lane fallbacks in one dispatcher class.'
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/harness_parts/serve/handshake.py
+      - hermes_cli/harness_parts/serve/request_dispatch.py
+    kind: good
+    why: 'split by job (RT-PKG-THE-SERVES-MESSAGE-HANDLER-SPLITS-BY-JOB): the op table and line parse, the handshake ops, the drain asks and the request dispatch each in its own module under the ceiling.'
+    by: lane w1218yn-hmmods2
   - paths:
       - hermes_cli/harness_parts/serve/session.py
     kind: needs rewrite
