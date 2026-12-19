@@ -241,7 +241,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "store_identity": "agent_runtime.install_roots.namespace",
     "store_root": "agent_runtime.install_roots.paths",
     "superseded": "agent_runtime.install_roots.namespace_seed.superseded",
-    "suspect_default_root": "agent_runtime.install_roots.runtime_resolution",
     "this_address": "agent_runtime.install_roots.this_address",
     "turn_address": "agent_runtime.install_roots.this_address",
     "unlink_quietly": "agent_runtime.install_roots.paths",

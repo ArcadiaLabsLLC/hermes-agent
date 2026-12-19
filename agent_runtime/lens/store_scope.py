@@ -112,14 +112,6 @@ def with_scope(store: LensStore, rows: Iterable[dict[str, Any]], *, workspace_id
     return out
 
 
-def workspace_monitor_ids(store: LensStore, workspace_id: str | None) -> set[str] | None:
-    """The monitors of ``workspace_id``; None (no filter) when it is None."""
-
-    if workspace_id is None and store.principal.scope is None:
-        return None
-    return {monitor_id for monitor_id, (_, workspace) in _monitors(store).items()
-            if workspace_id is None or workspace == workspace_id}
-
 
 def is_orphaned(store: LensStore, episode: Episode) -> bool:
     return orphan_reason(_monitors(store), episode.to_json()) is not None

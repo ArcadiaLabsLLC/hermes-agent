@@ -7,7 +7,7 @@
 The import closure the packaging step bundles is ``scripts/bundle_profile_closure.py``.
 """
 
-from .manifest import ProfileManifest, ProfileManifestError, apply_to_config, load_profile, process_environment
+from .manifest import ProfileManifest, ProfileManifestError, apply_to_config, load_profile
 
 __layer__ = "policy"
 
@@ -16,5 +16,4 @@ __all__ = [
     "ProfileManifestError",
     "apply_to_config",
     "load_profile",
-    "process_environment",
 ]

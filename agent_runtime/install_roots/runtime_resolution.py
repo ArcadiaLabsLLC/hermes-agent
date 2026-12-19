@@ -156,13 +156,6 @@ def resolution_payload(resolution: RuntimeResolution | None = None) -> dict[str,
 STORE_MARKER_DIRS = ("persona_instances", "sessions", "agents")
 
 
-def suspect_default_root(resolution: RuntimeResolution | None = None) -> bool:
-    item = resolution or resolve_runtime()
-    if item.layer != "default":
-        return False
-    return not any((item.store_root / marker).is_dir() for marker in STORE_MARKER_DIRS)
-
-
 def _configured_store_root(config_path: Path, *, own_home: bool = False) -> str:
     """``agent_runtime.store_root`` from this process's config: a managed worker's frozen session
     config when one is bound (``agent.safe_worker_policy`` — a bypass worker never opens the

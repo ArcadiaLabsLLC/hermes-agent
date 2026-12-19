@@ -381,8 +381,3 @@ def apply_to_config(manifest: ProfileManifest, config: Mapping[str, Any]) -> dic
             node = child
         node[leaf] = copy.deepcopy(value)
     return result
-
-
-def process_environment(manifest: ProfileManifest, base: Mapping[str, str]) -> dict[str, str]:
-    """``base`` plus the profile's environment (the profile wins)."""
-    return {**dict(base), **dict(manifest.environment)}

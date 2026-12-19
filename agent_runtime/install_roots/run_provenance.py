@@ -30,13 +30,6 @@ def ran_by() -> dict[str, Any]:
         return dict(_cached)
 
 
-def reset_ran_by_cache() -> None:
-    """Tests only: a live process's provenance does not change."""
-
-    global _cached
-    with _lock:
-        _cached = None
-
 
 def _measure() -> dict[str, Any]:
     edition: str | None = None

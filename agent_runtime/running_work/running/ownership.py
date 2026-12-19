@@ -72,8 +72,6 @@ def running_work_store_paths() -> tuple[Path, ...]:
     if head is None:
         return ()
     # ``state.db`` stays LAST: the fingerprint gates read ``[-1]`` as the SQLite store.
-    # The build registry is a DIRECTORY: its consumers stat the directory entry and every
-    # ``*.json`` record under it (:func:`build_registry_record_paths`).
     return (
         head / _CHECKPOINT_FILENAME,
         head / _MCP_JOBS_FILENAME,
@@ -82,21 +80,6 @@ def running_work_store_paths() -> tuple[Path, ...]:
         head / STATE_DB_FILENAME,
     )
 
-
-def build_registry_record_paths(directory: Path) -> list[Path]:
-    """The announced-build records a fingerprint must stat: every ``*.json`` under the registry.
-
-    One file per job, written temp-then-rename by its writer — a record appearing, changing or
-    disappearing mutates with NO EventLog event, exactly like the checkpoint, so each record
-    is statted individually (an in-place replace does not move the directory's mtime on NTFS).
-    An absent or unlistable directory answers ``[]``; the caller still stats the directory
-    entry itself, so "absent" stays a stable, recorded signal.
-    """
-
-    try:
-        return sorted(path for path in directory.glob("*.json") if path.is_file())
-    except OSError:
-        return []
 
 
 def background_work_homes() -> list[Path]:

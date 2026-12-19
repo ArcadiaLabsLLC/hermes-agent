@@ -40,7 +40,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "build_extra": "agent_runtime.running_work.running.build_rows",
     "build_harness_delivery_marker": "agent_runtime.running_work.dispatch.relay_policy",
     "build_lens_episode_marker": "agent_runtime.running_work.dispatch.relay_policy",
-    "build_registry_record_paths": "agent_runtime.running_work.running.ownership",
     "build_relay_sender_marker": "agent_runtime.running_work.dispatch.relay_policy",
     "build_row": "agent_runtime.running_work.running.build_rows",
     "build_rows": "agent_runtime.running_work.running.builds.sweep",

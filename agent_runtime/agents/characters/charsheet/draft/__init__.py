@@ -60,7 +60,7 @@ five objects it composes.
     agent_runtime/agents/characters/charsheet/draft/
       __init__.py    lanes    this map; re-exports CharacterDraft, the constants and the test-pinned names
       layout.py      models   SCHEMA, Stage + STAGE_ORDER + VERB_STAGES, the file names, thumb defaults;
-                              characters_dir, drafts_dir, stamp_recorded_home; the spec round-trip;
+                              characters_dir, drafts_dir; the spec round-trip;
                               the revision keys; path_or_none, read_palette
       installed.py   stores   sprite_payload, sheet_revision, read_installed_manifest, _handedness_accepted — the installed readers
       draft.py       lanes    CharacterDraft: identity, create/load/list, properties, lock, guards, delegators
@@ -95,7 +95,7 @@ from agent_runtime.agents.characters.charsheet.draft.compose import Composer
 from agent_runtime.agents.characters.charsheet.draft.directions import DirectionStage
 from agent_runtime.agents.characters.charsheet.draft.draft import CharacterDraft
 from agent_runtime.agents.characters.charsheet.draft.installed import _handedness_accepted, _row_json, sheet_revision, sprite_payload
-from agent_runtime.agents.characters.charsheet.draft.layout import DEFAULT_THUMB_FRAME, DEFAULT_THUMB_SCALE, DRAFTS_DIRNAME, DRAFT_FILENAME, MANIFEST_FILENAME, PALETTE_FILENAME, PALETTE_OPS_KEY, REVISIONS_DIRNAME, SCHEMA, SHEET_FILENAME, STAGES, STAGE_ORDER, Stage, THUMBS_DIRNAME, CELLS_DIRNAME, VERB_STAGES, characters_dir, drafts_dir, path_or_none, read_palette, row_item, spec_from_dict, spec_to_dict, stamp_recorded_home, turnaround_item
+from agent_runtime.agents.characters.charsheet.draft.layout import DEFAULT_THUMB_FRAME, DEFAULT_THUMB_SCALE, DRAFTS_DIRNAME, DRAFT_FILENAME, MANIFEST_FILENAME, PALETTE_FILENAME, PALETTE_OPS_KEY, REVISIONS_DIRNAME, SCHEMA, SHEET_FILENAME, STAGES, STAGE_ORDER, Stage, THUMBS_DIRNAME, CELLS_DIRNAME, VERB_STAGES, characters_dir, drafts_dir, path_or_none, read_palette, row_item, spec_from_dict, spec_to_dict, turnaround_item
 from agent_runtime.agents.characters.charsheet.draft.recolour import PaletteOps
 from agent_runtime.agents.characters.charsheet.draft.rows import RowStage
 from agent_runtime.agents.characters.charsheet.draft.status import StatusReport

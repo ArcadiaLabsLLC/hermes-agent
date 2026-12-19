@@ -1,5 +1,5 @@
-"""The agent templates as Eternia reads them: every runtime persona with its readiness,
-the active instances' agent rows, and the profile templates it can place.
+"""The agent templates as Eternia reads them: every runtime persona with its readiness
+and the profile templates it can place.
 
 The snapshot frame's ``agents`` / ``available_personas`` (``SnapshotFrameBuild.agents_readiness``
 and ``persona_roster``) build their rows here, and so do the calls (``serve_rpc/reads.py``):
@@ -30,10 +30,8 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.agents.identity.actions import action_inventory, project_agent_read
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.agents.identity.persona_assignments import active_persona_instance_agent_summaries
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity
 from agent_runtime.agents.identity.persona_assignments.roster import runtime_personas_by_id
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -125,16 +123,6 @@ def persona_template_rows(
         for agent in agents
     ]
 
-
-def instance_agent_rows(
-    instances: Iterable[PersonaInstance],
-    personas_by_id: Mapping[str, AgentPersona],
-) -> list[dict[str, Any]]:
-    """The active instances' agent rows the frame's ``agents`` carries after the personas."""
-
-    return active_persona_instance_agent_summaries(
-        list(instances), dict(personas_by_id), roster=ensure_persisted_personas
-    )
 
 
 def _gateway_running(profile: str | None, observed: dict[Path, bool]) -> bool:

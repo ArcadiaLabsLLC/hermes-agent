@@ -41,7 +41,7 @@ from agent_runtime.agents import palette as palette_mod
 from tests._downstream._seams import palette_colors
 from agent_runtime.agents import pipeline
 from agent_runtime.agents.characters.charsheet import prompts as prompts_mod
-from agent_runtime.agents import DRAFT_FILENAME, CharacterDraft, _handedness_accepted, stamp_recorded_home
+from agent_runtime.agents import DRAFT_FILENAME, CharacterDraft, _handedness_accepted
 from agent_runtime.agents import ImageRevisionStore
 from agent_runtime.agents import FOUR_WAY, SheetSpec, StateSpec, parse_directions
 
@@ -270,25 +270,6 @@ def _write(path: Path, payload) -> Path:
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
-
-def test_a_draft_file_that_is_not_an_object_is_refused_by_every_reader(tmp_path):
-    """`draft.py:192→193`, `637→638` — the `not a dict` arms.
-
-    One fact about the same file: a `draft.json` holding a JSON *list* parses
-    fine and then answers `.get` with an `AttributeError` several frames away.
-    Each reader has its own answer — the stamper refuses to write, the loader
-    raises "corrupt" naming the path.
-    """
-    directory = tmp_path / "drafts" / "chara_x"
-    _write(directory / DRAFT_FILENAME, ["not", "an", "object"])
-
-    assert stamp_recorded_home(directory, "profiles/base") is False
-    # The file is left exactly as found: a refusal is not a rewrite.
-    assert json.loads((directory / DRAFT_FILENAME).read_text(encoding="utf-8")) == [
-        "not",
-        "an",
-        "object",
-    ]
 
 
 def test_loading_a_draft_whose_file_is_not_an_object_names_the_path(tmp_path, monkeypatch):

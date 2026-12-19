@@ -9,7 +9,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Final
 
-from agent_runtime.agents.characters.charsheet._support import shared_characters_dir, write_json_atomic
+from agent_runtime.agents.characters.charsheet._support import shared_characters_dir
 from agent_runtime.agents.characters.charsheet.spec import DEFAULT_FRAME_H, DEFAULT_FRAME_W, DirectionScheme, SheetSpec, StateSpec
 
 __layer__ = "models"
@@ -134,36 +134,6 @@ def drafts_dir() -> Path:
     path.mkdir(parents=True, exist_ok=True)
     return path
 
-
-def stamp_recorded_home(directory: Path, home: str) -> bool:
-    """Write ``hermes_home`` onto a draft that carries none. Return what happened.
-
-    The value is an ARGUMENT, which is the difference between this and
-    :meth:`CharacterDraft.record_home`: the backfill stamps the home the run
-    resolved, and a migration stamps the home the draft is LEAVING — a fact the
-    directory itself is about to stop witnessing. Same two rules otherwise, and
-    both are load-bearing:
-
-    * **It never rewrites.** A draft that already states a home keeps it. A
-      relocation is not a re-attribution, and the drafts whose provenance is
-      most interesting are exactly the ones an unconditional stamp destroys.
-    * **It does not go through** :meth:`CharacterDraft._save`. ``_save`` stamps
-      ``updated`` with "now", and the drafts this reaches are dormant exhibits
-      whose timeline is the evidence they are kept for. This writes the file
-      directly, so every other byte is left as it was found.
-    """
-    path = Path(directory) / DRAFT_FILENAME
-    try:
-        data = json.loads(path.read_text(encoding="utf-8-sig"))
-    except (OSError, ValueError):
-        return False
-    if not isinstance(data, dict):
-        return False
-    if str(data.get("hermes_home", "") or "").strip():
-        return False
-    data["hermes_home"] = str(home)
-    write_json_atomic(path, data)
-    return True
 
 
 # ──────────────────────────── spec round-trip ────────────────────────────
