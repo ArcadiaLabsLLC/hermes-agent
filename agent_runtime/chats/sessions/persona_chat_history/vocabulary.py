@@ -389,15 +389,15 @@ WIRE_ROLES: Mapping[str, MessageRole] = MappingProxyType({
 
 DEFAULT_PERSONA_CHAT_MESSAGE_TAIL = 40
 
-#: How many chats the snapshot frame and its ``persona_chat_turn`` overlay carry, beyond the
-#: pinned ones (owner ruling 2026-11-22: "it should just get the recent 10 chat names"). The
-#: chat lists page ``runtime.operator.conversation.list``; an older chat's transcript is read
-#: when it is opened. ONE value for both, because the overlay's ``omitted`` / ``evicted_roots``
-#: must answer exactly as the core's bound does (``persona_chat_frame_history``).
-FRAME_RECENT_CHATS = 10
-#: Roots past the ten that the frame's one recent page still reads, so the best-ranked omitted
-#: roots (the turn overlay's ``evicted_roots``, one per root a batch names) are the full walk's.
-FRAME_POOL_MARGIN = 10
+#: How many recent chats the bounded chat read (``persona_chat_frame_history``) carries beyond
+#: the pinned ones, for ``runtime.persona.chat.list`` / ``.get`` and the operator channel reads
+#: (owner ruling 2026-11-22: "it should just get the recent 10 chat names"). One agent's whole,
+#: paged chat list is ``runtime.operator.conversation.list``; an older chat's transcript is read
+#: when it is opened.
+RECENT_CHATS_LIMIT = 10
+#: Roots past the ten that the read's one recent page still reads, so the best-ranked omitted
+#: roots it reports are the ones a full walk of the store would rank there.
+RECENT_CHATS_POOL_MARGIN = 10
 
 
 MAX_PERSONA_CHAT_MESSAGE_TAIL = 40

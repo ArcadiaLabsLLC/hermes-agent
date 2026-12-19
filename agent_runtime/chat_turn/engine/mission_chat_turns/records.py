@@ -713,7 +713,7 @@ _ELEMENT_FIELDS: Mapping[str, Callable[[dict[str, Any]], dict[str, Any]]] = {
 
 
 # Turn-store caps for the T7 todo checklist. Compact by design — a checklist row
-# is a short line and the elements ride the snapshot frame; the producer already
+# is a short line and the elements ride the turn's stored record; the producer already
 # bounds this, and this is the defence-in-depth boundary for foreign/legacy rows.
 _TODO_STATE_MAX_ITEMS = 64
 _TODO_STATE_MAX_CONTENT = 240

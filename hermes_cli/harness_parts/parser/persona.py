@@ -485,9 +485,7 @@ def add_persona_instance(subs) -> None:
     persona_instance_reconcile = persona_instance_subs.add_parser(
         "reconcile",
         help=(
-            "Archive-and-fold legacy-id persona-instance rows onto their canonical "
-            "channel (duplicate agent cards repair); records identity_map aliases; "
-            "prunes orphan rows; repairs missing steering parents and chat-session "
+            "Prunes orphan rows; repairs missing steering parents and chat-session "
             "bindings whose session SessionDB no longer has"
         ),
     )

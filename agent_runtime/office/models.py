@@ -74,32 +74,6 @@ MAX_ITEMS_PER_ACTOR = 32
 MAX_FOLDERS = 64
 
 
-
-# THE ONE-DESK-PER-PERSONA FENCE IS GONE (retired 2026-09-18, owner ruling).
-#
-# ``DUPLICATE_DESK_REFUSAL_CODE``, ``DuplicateDeskRefused``,
-# ``_duplicate_desk_collision``, ``_duplicate_desk_message`` and
-# ``OfficeStore._guard_duplicate_desk`` lived here until that date. They enforced
-# "one persona holds one live desk on a level" (D6) at the write chokepoint,
-# which cost a full ``scan_actors`` per desk write.
-#
-# The owner's ruling: *"i want desks to just be one type all agents can use, no
-# more per persona desk, just one single desk object."* A desk is pure furniture
-# — there is no seating, occupancy, home position or pathing to one in either
-# repo — so a desk's ``persona_id`` is an ADDRESS (the actor-file key,
-# CONTRACT 43) and never an owner. The launcher now mints a generic desk under
-# its OWN synthetic id (``desk_<8 base36>``, one actor file per desk, unlimited
-# per workspace), which makes "two desks for one persona" the NORMAL shape
-# rather than the refused one. A fence for an invariant that no longer exists
-# refuses correct writes, so it is deleted rather than re-keyed.
-#
-# What did NOT change: the archived-key (tombstone) fence,
-# the conflict guard, the revision check and every EventLog emission on the
-# write path. Handling of legacy per-persona desks is the LAUNCHER's, at its one
-# load chokepoint (drop-and-report) — see the plan
-# ``EterniaLauncher/docs/archive/mission_control/generic-desk-and-inspector-tables.md``.
-
-
 #: The hook :meth:`OfficeStore.upsert_actor` calls INSIDE ``office_lock`` to
 #: answer "where does this unaimed placement go".
 #:
@@ -201,8 +175,8 @@ class ActorScan(NamedTuple):
     a file it could not decode and returned the rest, so every reader downstream
     received a SHORTER list that described itself as complete — and the office
     projection then computed ``actors_truncated`` from the already-shortened
-    list, arriving at 0. A launcher rendering that answer cannot tell a desk that
-    was removed from a desk whose file the platform would not open.
+    list, arriving at 0. Eternia rendering that answer cannot tell an actor that
+    was removed from an actor whose file the platform would not open.
 
     Two fields rather than a bare list because the two facts have to travel
     TOGETHER: any seam that carried only the actors would re-open the hole at
@@ -249,7 +223,7 @@ class OfficeActorOutcome:
 
     ONE outcome per key the loop REACHED, successes included. A list of only
     failures cannot answer "did this loop reach this key at all", which is the
-    question an operator asks after a retire says a desk is gone and the canvas
+    question an operator asks after a retire says a placement is gone and the canvas
     still shows it.
 
     TWO fields carry the verdict, and the split is deliberate:
@@ -369,8 +343,8 @@ class OfficeActorOutcome:
 
 
 class ConflictTeamSide(StrEnum):
-    """What the TEAM did to a held desk, read off its conflict sidecar: the pull writes ``remote_actor`` as the
-    team's desk, or ``None`` when the team removed it (``office_sync._actor_conflict``) — the same field
+    """What the TEAM did to a held actor, read off its conflict sidecar: the pull writes ``remote_actor`` as the
+    team's actor, or ``None`` when the team removed it (``office_sync._actor_conflict``) — the same field
     ``resolve_conflict``'s take-remote arm branches on (RT-OFFICE-HELD-DESK-SAYS-WHAT-THE-TEAMMATE-DID)."""
 
     CHANGED = "changed"
@@ -403,7 +377,7 @@ class ConflictScan(NamedTuple):
 
     keys: list[str]
     outcomes: list[OfficeActorOutcome]
-    #: What the team did to each held desk, for the keys READ out of a payload only: a sidecar that would not
+    #: What the team did to each held actor, for the keys READ out of a payload only: a sidecar that would not
     #: decode answers no kind (its key is a filename guess, and so would be the kind).
     kinds: dict[str, ConflictTeamSide]
     review_versions: dict[str, str]

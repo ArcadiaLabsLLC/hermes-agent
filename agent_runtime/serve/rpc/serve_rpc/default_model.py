@@ -14,7 +14,8 @@ frame whose ``data.reason`` is one of
 ``runtime.default_model.get`` (tier read, no params) answers
 :func:`~agent_runtime.providers.default_model.read_runtime_default_model` on the
 read lane: ``{contract, ok, profile, model, provider, api_mode, model_source,
-provider_source}`` — the snapshot frame's ``runtime_default`` block plus the
+provider_source}`` — the resolved default
+(:func:`~agent_runtime.providers.default_model.runtime_default_summary`) plus the
 ``contract`` / ``ok`` / ``profile`` stamps ``set`` answers with.
 """
 
@@ -101,7 +102,7 @@ def _runtime_default_model_set(rid: Any, params: dict, context: RpcContext | Non
 
 @method(READ_METHOD_NAME, tier=TIER_READ)
 def _runtime_default_model_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """The serve profile's resolved runtime default, as the snapshot frame's ``runtime_default`` block. No params."""
+    """The serve profile's resolved runtime default (``runtime_default_summary``). No params."""
 
     def answer() -> dict:
         from agent_runtime.providers import read_runtime_default_model

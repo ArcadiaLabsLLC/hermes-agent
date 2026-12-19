@@ -11,10 +11,8 @@ it; owner ruling 2026-12-03, no ``SessionDB`` subclass). It is NEVER a chat head
 the handle, so no turn guard, writer or memory pass treats it as an agent's chat persistence. A store
 an older build left at ``workspace_chats/<id>.db`` is not read (no migration: the next fold refills
 the folder's store from the chats folder). The session
-source is ``workspace_shared`` and the UNIQUE index ``workspace_shared_message_uid_unique``; a store
-written before the rename carries the Project-edition ``project_shared`` /
-``project_shared_message_uid_unique``, and its next writable open migrates it in place, in one write
-(:func:`_migrate_project_names`, RT-WS-ABSORB-PERSISTED-NAMES-MIGRATE). A read-only open migrates nothing.
+source is ``workspace_shared`` and the UNIQUE index ``workspace_shared_message_uid_unique``, which every
+writable open makes sure of (:func:`_ensure_uid_index`).
 
 * **The fold** (:func:`fold`) reads every ``<session>/<writer>.jsonl`` of the chats folder from the byte
   offset it recorded last time (``workspace_chat_fold_path``; complete lines only) and inserts each
@@ -53,14 +51,11 @@ __layer__ = "stores"
 
 SHARED_SOURCE = "workspace_shared"
 UNIQUE_UID_INDEX = "workspace_shared_message_uid_unique"
-#: The Project-edition on-disk names, read only by :func:`_migrate_project_names`.
-LEGACY_SHARED_SOURCE = "project_shared"
-LEGACY_UNIQUE_UID_INDEX = "project_shared_message_uid_unique"
 
 
 def open_shared_store(home: Any) -> Any:
     """The fold's writable handle on the home's shared store: ``persistence_assembly.open_persistence`` over
-    the store folder (created here), the Project-edition names migrated; the caller closes it."""
+    the store folder (created here), its UNIQUE uid index made sure of; the caller closes it."""
 
     from persistence_assembly import open_persistence, profile_scope
 
@@ -68,7 +63,7 @@ def open_shared_store(home: Any) -> Any:
     folder.mkdir(parents=True, exist_ok=True)
     handle = open_persistence(profile_scope(home=folder), eager=True)
     try:
-        session_db_execute_write(handle, _migrate_project_names)
+        session_db_execute_write(handle, _ensure_uid_index)
     except BaseException:
         handle.close()
         raise
@@ -78,7 +73,7 @@ def open_shared_store(home: Any) -> Any:
 @contextmanager
 def shared_store_reader(home: Any) -> Iterator[Any]:
     """A read-only handle on the home's shared store (``persistence_assembly.open_persistence_reader``),
-    closed on exit; ``None`` when the store does not exist (a read creates and migrates nothing)."""
+    closed on exit; ``None`` when the store does not exist (a read creates nothing)."""
 
     from persistence_assembly import open_persistence_reader
 
@@ -91,11 +86,7 @@ def shared_store_reader(home: Any) -> Iterator[Any]:
         yield handle
 
 
-def _migrate_project_names(conn: sqlite3.Connection) -> None:
-    """Rename the Project-edition source and index in place; a no-op on a store already migrated."""
-
-    conn.execute("UPDATE sessions SET source = ? WHERE source = ?", (SHARED_SOURCE, LEGACY_SHARED_SOURCE))
-    conn.execute(f"DROP INDEX IF EXISTS {LEGACY_UNIQUE_UID_INDEX}")
+def _ensure_uid_index(conn: sqlite3.Connection) -> None:
     conn.execute(f"CREATE UNIQUE INDEX IF NOT EXISTS {UNIQUE_UID_INDEX} ON messages(message_uid)")
 
 

@@ -91,8 +91,6 @@ SCENE_ID_PREFIX = "ws-"
 _PIECES = re.compile(r"([/\\:])")
 _MINTED_SUFFIX = re.compile(r"_[0-9a-f]{6}$")
 _MINTED_CARD = re.compile(r"^card_[0-9a-f]{32}$")
-#: ``realm_sync_state/<realm>.team_baselines/``: written at a leave from ed84b2c01a until the fresh re-join.
-LEGACY_TEAM_BASELINES_SUFFIX = ".team_baselines"
 #: The drift baselines of the families that are this INSTALL's, not a realm's (``PlaceClass.INSTALL``: maps,
 #: prefabs, persona definitions, profile files). Their ids are not re-keyed, so one document serves
 #: the local copy and the server's realm alike, and what this install and the team last agreed on about it
@@ -138,8 +136,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "snapshot.json": _D, DERIVED_CACHE_DIRNAME: _D, "locks": _D,
     # Entries no ``paths.py`` function with an id parameter names (the census reads the source for them).
     # Chat bookkeeping is keyed by session and parks with the chats; a messaging binding routes to an agent.
-    "mission_chat_turns": _P, "mission_chat_turns_archive": _P, "mission_chat_turns.json": _P,
-    "mission_chat_turns.legacy.json": _P, "chat_turn_reservations": _P, "chat_turn_settles": _P,
+    "mission_chat_turns": _P, "mission_chat_turns_archive": _P, "chat_turn_reservations": _P, "chat_turn_settles": _P,
     "chat_root_send_queue": _P, "persona_chat_clarify_tickets": _P, "session_controls": _P,
     "tool_turn_context": _P, "history_recovery": _P, "chat_head_home.json": _P, "messaging": _P,
     # A chat moved to another instance of its agent (session -> instance), and the pending approval
@@ -152,7 +149,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "serve_read_model": _D, "workspace_write_locks": _D, "chat_history_locks": _D,
     # A chat root's lease (``persona_chat_continuity.lease``): a lock rewritten on every turn, never a record.
     "persona_chat_leases": _D,
-    "mission_chat_turns.migrate.lock": _D, "mission_chat_turns.gc.lock": _D,
+    "mission_chat_turns.gc.lock": _D,
     "maps": _I, "prefabs": _I, "courses": _I, "queued_skills": _I, "skill_lends": _I, "tool_permissions.json": _I,
     "launcher_supervision": _I, "operator_files": _I, "persona_instance_aliases.json": _I, "wt": _I,
 }
@@ -253,11 +250,8 @@ def team_catalogues_dir(realm_id: str) -> Path:
 
 
 def _keep_team_catalogues(realm_id: str) -> None:
-    """At the moment a re-key is owed — the leave, before any sync of the now-local realm moves them. A realm
-    left under the older build has that moment's set in its ``team_baselines`` folder: that one is read."""
-    live = realm_sync_root() / roots.safe_path_token(realm_id)
-    legacy = roots.store_root() / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}"
-    source, kept = (legacy if legacy.is_dir() else live), team_catalogues_dir(realm_id)
+    """At the moment a re-key is owed — the leave, before any sync of the now-local realm moves them."""
+    source, kept = realm_sync_root() / roots.safe_path_token(realm_id), team_catalogues_dir(realm_id)
     shutil.rmtree(kept, ignore_errors=True)
     for name in CATALOGUE_BASELINES:
         if (source / name).is_file():
@@ -425,11 +419,7 @@ def _step_rename(root: Path, mapping: RekeyMap) -> None:
 
 
 def _step_ledgers(root: Path, mapping: RekeyMap) -> None:
-    """The delete ledger and the lifts speak to the team's copy about the team's ids; the local copy starts clean.
-    So does a set of drift baselines an older build set aside at the leave for a re-bind that no longer exists."""
-    for realm_id in (mapping.realm_old, mapping.realm_new):
-        shutil.rmtree(root / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}",
-                      ignore_errors=True)
+    """The delete ledger and the lifts speak to the team's copy about the team's ids; the local copy starts clean."""
     path = realm_path(mapping.realm_new)
     try:
         record = json.loads(path.read_text(encoding="utf-8"))

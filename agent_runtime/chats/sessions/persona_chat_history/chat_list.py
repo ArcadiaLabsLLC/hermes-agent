@@ -1,12 +1,10 @@
 """The chat list as Eternia reads it: the recent chats, live ones pinned, titles only.
 
-One builder for both readers: the snapshot frame's ``persona_chat_history``
-(``SnapshotFrameBuild.persona_chat``) and ``runtime.persona.chat.list``
-(``serve_rpc/reads.py``), so the call and the frame never answer two chat lists
-(RT-PKG-ETERNIA-LISTS-AN-AGENTS-CHATS-WITH-ONE-CALL). The frame's rows keep their
+``runtime.persona.chat.list`` (``serve_rpc/reads.py``) answers the lean list row
+(:func:`chat_list_row`) of each row the bounded chat read (``persona_chat_frame_history``)
+builds (RT-PKG-ETERNIA-LISTS-AN-AGENTS-CHATS-WITH-ONE-CALL). Those rows keep their
 recency anchors and ``clarify_token`` (the chat's waiting question's token, or
-``None``), the transcript dropped and flagged ``messages_evicted``; the call answers
-the lean list row (:func:`chat_list_row`) of the same row. One chat's turns are
+``None``), the transcript dropped and flagged ``messages_evicted``. One chat's turns are
 ``runtime.persona.chat.history``; one agent's whole, paged chat list is
 ``runtime.operator.conversation.list``. One chat found by its id alone, with the agent and
 workspace it belongs to, is :func:`read_persona_chat` (``runtime.persona.chat.get``).
@@ -70,11 +68,11 @@ def chat_list_session_db(session_db: Any | None = None) -> Iterator[Any | None]:
         yield opened
 
 
-#: The fields a chat list row shows; the rest of the frame's row is the chat's own reads
+#: The fields a chat list row shows; the rest of the full row is the chat's own reads
 #: (``runtime.persona.chat.history``). ``runtime_state`` is the continuity registry's word for the chat
 #: (``cold``, ``hot``, ``busy`` while a turn runs, ``failed``; ``unknown`` outside the serve).
 #: ``clarify_token`` is the waiting-for-your-answer flag: the chat's waiting question's token, or ``None``. ``holder_retired`` says the agent copy that held
-#: the chat was retired (the frame row's flag, ``summary.HistorySummary``): opening it moves it onto a
+#: the chat was retired (the full row's flag, ``summary.HistorySummary``): opening it moves it onto a
 #: live copy. Whether a remembered chat is still stored is that chat's own read
 #: (``runtime.operator.conversation.read`` answers ``session_not_found``), never a list flag.
 CHAT_LIST_FIELDS = ("session_id", "persona_instance_id", "title", "state", "updated_at", "runtime_state",
@@ -87,10 +85,10 @@ UNSCOPED_RECENT_CHATS = 5
 
 
 def chat_list_row(row: dict) -> dict:
-    """One lean chat-list row: :data:`CHAT_LIST_FIELDS` off the frame's own row."""
+    """One lean chat-list row: :data:`CHAT_LIST_FIELDS` off the bounded read's full row."""
 
     lean = {key: row.get(key) for key in CHAT_LIST_FIELDS}
-    # The frame sets the flag only on a retired holder's row; the list answers it either way.
+    # The full row sets the flag only on a retired holder's row; the list answers it either way.
     # MUTATION: answer False here and test_chat_owner_reach's retired-holder row reddens.
     lean["holder_retired"] = lean["holder_retired"] is True
     return lean
@@ -105,13 +103,13 @@ def read_persona_chat_list(
 ) -> list[dict[str, Any]]:
     """The chat list one screen shows: lean rows (:func:`chat_list_row`), newest first.
 
-    With *persona_instance_id*: that agent's chats under the frame's own bound
+    With *persona_instance_id*: that agent's chats under the bounded chat read
     (``persona_chat_frame_history``: its recent chats, every live one pinned),
-    built for that agent alone, so an agent outside the frame's global top chats
+    built for that agent alone, so an agent outside the global top chats
     still lists its own. Without: the :data:`UNSCOPED_RECENT_CHATS` most recently
-    active of the frame's chats, never every chat. Each row's fields are the
-    frame row's for that chat (one builder). *persona_instances* defaults to the
-    roster the frame offers; the full roster always goes in, because attribution
+    active of the bounded read's chats, never every chat. Each row's fields are the
+    full row's for that chat (one builder). *persona_instances* defaults to the
+    offered roster; the full roster always goes in, because attribution
     needs it (``persona_chat_history_summary``'s ``only_instance_ids``).
 
     With *client_scope* (the account a paired device acts as): only the chats the one owner rule
@@ -153,7 +151,7 @@ def read_persona_chat(
     session_db: Any | None = None,
     client_scope: str | None = None,
 ) -> dict[str, Any] | None:
-    """One chat by its id alone: its lean list row (:func:`chat_list_row`, the frame's own row for it)
+    """One chat by its id alone: its lean list row (:func:`chat_list_row`, the bounded read's row for it)
     plus the ``persona_id`` and ``workspace_id`` it belongs to, so a client opens it without paging
     the chat list (row ``RT-PKG-ETERNIA-FINDS-A-CHATS-AGENT-FROM-ITS-CHAT-ID-ALONE``).
 
@@ -174,7 +172,7 @@ def read_persona_chat(
 
 def _one_chat(session_id: str, *, persona_instances: Iterable[PersonaInstance] | None, session_db: Any | None,
               client_scope: str | None) -> tuple[dict[str, Any], list[PersonaInstance]] | None:
-    """The frame's row for *session_id* and the roster it was attributed against, when *client_scope* may read it."""
+    """The bounded read's row for *session_id* and the roster it was attributed against, when *client_scope* may read it."""
 
     if persona_instances is None:
         from agent_runtime.agents import offered_persona_instances

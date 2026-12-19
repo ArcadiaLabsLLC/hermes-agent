@@ -14,7 +14,7 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import contract_manifest
 from agent_runtime.store import EventLog
-from agent_runtime.store import effective_config_summary, store_counts_status
+from agent_runtime.store import effective_config_summary
 from agent_runtime.observability import build_observability
 from agent_runtime.providers import runtime_health
 from hermes_cli.harness_parts.status.read import build_status
@@ -24,7 +24,6 @@ __all__ = [
     "_cmd_config",
     "_cmd_contracts_dump",
     "_cmd_health",
-    "_cmd_migrate",
     "_cmd_observe",
     "_cmd_persona_chat_history",
     "_cmd_persona_instance_chat_bindings",
@@ -162,8 +161,7 @@ def _cmd_persona_instance_reconcile(args) -> int:
     else:
         mode = "applied" if data["applied"] else "dry-run"
         print(
-            f"persona-instance reconcile ({mode}): merged={data['merged_count']} "
-            f"renamed={data['renamed_count']} skipped={data['skipped_count']} "
+            f"persona-instance reconcile ({mode}): "
             f"pruned={data.get('pruned_count', 0)} held={data.get('held_count', 0)} "
             f"unplaced_pruned={data.get('unplaced_pruned_count', 0)} "
             f"unplaced_held={data.get('unplaced_held_count', 0)} "
@@ -173,11 +171,8 @@ def _cmd_persona_instance_reconcile(args) -> int:
             f"graphs_held={data.get('graphs_held_count', 0)} "
             f"graph_steering_settled={data.get('graph_departed_steering_count', 0)} "
             f"task_bound_normalised={data.get('task_bound_normalised_count', 0)} "
-            f"task_bound_archived={data.get('task_bound_archived_count', 0)} "
-            f"aliases={data['alias_count']}"
+            f"task_bound_archived={data.get('task_bound_archived_count', 0)}"
         )
-        for item in data["actions"]:
-            print(f"  - {item['action']}: {item['from_id']} -> {item['to_id']}")
         for item in [*(data.get("task_bound_normalised") or []), *(data.get("task_bound_archived") or [])]:
             print(f"  - {item['action']}: {item['persona_instance_id']} (task={item['current_task_id']})")
         for item in data.get("pruned") or []:
@@ -385,13 +380,6 @@ def _cmd_config(args) -> int:
     data = effective_config_summary(load_agent_runtime_config())
     print(emit_json(data) if args.json else f"config valid={data['validation']['ok']} schema={data['schema_version']}")
     return 0 if data["validation"]["ok"] else 2
-
-
-def _cmd_migrate(args) -> int:
-    data = store_counts_status()
-    data["check_only"] = bool(getattr(args, "check", False))
-    print(emit_json(data) if args.json else f"migrations pending={data['pending']} schema={data['current_schema_version']}")
-    return 0 if not data.get("pending") else 2
 
 
 def _cmd_observe(args) -> int:

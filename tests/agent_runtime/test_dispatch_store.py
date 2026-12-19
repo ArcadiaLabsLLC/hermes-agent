@@ -766,35 +766,6 @@ def test_undeliverable_dispatches_are_readable_as_their_own_lane(store_home):
     assert rows[0]["delivery_error"] == "no_sender_session"
 
 
-def test_a_store_written_before_the_reason_column_still_opens(store_home):
-    """CREATE TABLE IF NOT EXISTS does nothing to an existing store."""
-
-    path = dispatch_store.dispatch_db_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    legacy = sqlite3.connect(path)
-    legacy.execute(
-        f"""CREATE TABLE {dispatch_store._TABLE} (
-            dispatch_id TEXT PRIMARY KEY, sender_session_id TEXT NOT NULL DEFAULT '',
-            sender_persona_id TEXT NOT NULL DEFAULT '', target_persona TEXT NOT NULL DEFAULT '',
-            target_instance_id TEXT NOT NULL DEFAULT '', target_session_id TEXT NOT NULL DEFAULT '',
-            title TEXT NOT NULL DEFAULT '', ask TEXT NOT NULL DEFAULT '', state TEXT NOT NULL,
-            notify_operator INTEGER NOT NULL DEFAULT 0, dispatched_at REAL NOT NULL,
-            completed_at REAL, updated_at REAL NOT NULL, result_json TEXT,
-            delivery_state TEXT NOT NULL DEFAULT 'pending', delivery_attempts INTEGER NOT NULL DEFAULT 0,
-            delivered_at REAL, delivery_claim TEXT, delivery_claimed_at REAL,
-            owner_pid INTEGER, owner_started_at INTEGER, relay_chain_json TEXT
-        )"""
-    )
-    legacy.commit()
-    legacy.close()
-
-    dispatch_id = _dispatch(dispatch_id="dispatch-legacy")
-    record_completion(dispatch_id, state=STATE_COMPLETED, reply="done")
-    drop_delivery(dispatch_id, reason="no_sender_session")
-
-    assert get_dispatch(dispatch_id)["delivery_error"] == "no_sender_session"
-
-
 def test_the_prune_exemption_and_the_re_arm_guard_compose(store_home, monkeypatch):
     """The two halves of "never lose an answer", landed a commit apart.
 

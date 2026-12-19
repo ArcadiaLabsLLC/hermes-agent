@@ -46,7 +46,7 @@ Directories present in the live root, with the module that owns each:
 | `serve_read_model/` | `core_cache/vocabulary.py::CORE_CACHE_DIRNAME` | the persisted snapshot core (below) |
 | `derived_cache/` | `paths.py::DERIVED_CACHE_DIRNAME` | derived per-machine caches a new process reads instead of redoing work: `skill_frontmatter.json` (parsed SKILL.md frontmatter keyed by file stamp, `parse_cache.DiskTier`, flushed on the idle keeper's tick; D1.05 CF-2). Out of the core fingerprint and of realm sync by that constant |
 | `serve_instances/` | `serve/registry/instance_row.py` (`SERVE_INSTANCES_DIRNAME`) | one `<pid>.json` per live serve, one `<pid>.ended.json` per serve that ended, one `<pid>.stderr.log` per `--service` runtime (below) |
-| `deleted_archive/`, `migration_backups/`, `wt_reaped_patches/`, `locks/` | `paths.py:302`, `scripts/migrate_codex_scope_ids.py`, `delivery_directive.py:58` | archive-never-delete and lock trees |
+| `deleted_archive/`, `migration_backups/`, `wt_reaped_patches/`, `locks/` | `paths.py:302`, `delivery_directive.py:58` | archive-never-delete and lock trees |
 
 An office actor file (`office/<ws>/actors/<key>.json`) stores the kind validated by
 `agent_runtime/office/normalize.py::normalize_actor_kind`. On upsert, `actor_kind` defaults
@@ -229,8 +229,7 @@ that session's `{client_message_id: record}` map, plus a co-located
 never contend. The filename is a sanitized 80-char prefix plus a 12-char sha256
 suffix, keeping the total under the Windows `MAX_PATH` budget
 (`mission_chat_turns/storage.py:52-57`). The pre-2026-07-17 single-file monolith is
-split once on first read/write and renamed to `mission_chat_turns.legacy.json`,
-never deleted — that file is still on disk live. Retention is
+not read (no migration). Retention is
 `_RETENTION_MAX_TURNS_PER_SESSION = 100` turns per session (`:72`, applied
 `:800-806` inside the per-session lock), which must stay comfortably above the
 projection's displayable tail — `MAX_PERSONA_CHAT_MESSAGE_TAIL = 40` in
@@ -1346,8 +1345,8 @@ log, 13:45–13:46). The `events` section is not the problem; the two walks are.
 8. **A never-populated projection returns `None`, not `{}`**, and the
    observability index is a cache, never authority — a missing or corrupt
    `prompt_observability_index.json` falls back to a directory scan.
-9. **Archive, never delete.** `events_archive/`, `deleted_archive/`, `*_archive/`
-   and `mission_chat_turns.legacy.json` are all kept.
+9. **Archive, never delete.** `events_archive/`, `deleted_archive/` and `*_archive/`
+   are all kept.
 
 ---
 

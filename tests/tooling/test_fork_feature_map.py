@@ -218,3 +218,13 @@ def test_a_file_with_no_fixed_home_still_holds_its_feature(tmp_path):
     assert fhomes.extraction_state(feature, ["pkg/a.py", "crate/lib.rs"], set(), tmp_path, closed) == "done"
     assert fhomes.extraction_state(feature, ["pkg/a.py", "crate/lib.rs", "flat_a.py"], set(), tmp_path, closed) == (
         "held: row closed, 1 files outside its home")
+
+
+def test_a_door_naming_another_features_file_is_a_problem():
+    doors = fmap.Feature("plugin-doors", "", "", "L5", "plugins/", "plugins/__init__.py", "none", [],
+                         doors=["plugins/lens.py", "agent_runtime/chat.py", "gone.py"])
+    owner = {"plugins/lens.py": _owner("plugin-doors", "plugins/"), "agent_runtime/chat.py": _owner("chat")}
+
+    assert fhomes.door_list_problems([doors], owner) == [
+        "plugin-doors: doors lists 'agent_runtime/chat.py', which is not a file of the feature",
+        "plugin-doors: doors lists 'gone.py', which is not a file of the feature"]

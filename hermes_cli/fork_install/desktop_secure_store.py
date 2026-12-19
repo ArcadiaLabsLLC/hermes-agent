@@ -1,4 +1,4 @@
-"""Bind the bundled desktop Hermes to the OS secure store at process start, and move old plaintext in.
+"""Bind the bundled desktop Hermes to the OS secure store at process start.
 
 The switch is ``auth.os_secure_store`` (default off: full Hermes is unchanged; on in
 ``bundled-desktop.yaml``). On, every Hermes process of the install binds the same store
@@ -13,18 +13,14 @@ file by owner ruling 2026-09-29, and the store passes no ``protect_history_dir``
 ``tests/agent_runtime/test_desktop_host_store.py`` pins it.
 
 Shared namespace (RT-NAMESPACE-SECURE-STORE-SHARED, owner Q3 2026-10-20): both editions open ONE
-namespace, and a bound process MOVES plaintext into the store and unlinks it — which would sign a
-file-reading Developer Edition out of every provider. So the secure store is also a NAMESPACE fact:
+namespace, and a bound process keeps its sign-ins in the store, not in plaintext — which would leave a
+file-reading Developer Edition signed out of every provider. So the secure store is also a NAMESPACE fact:
 the first bind records ``secure_store: true`` in the namespace's ``namespace.json``, and every edition
 binds where that fact is set, whatever its own ``auth.os_secure_store`` says. The blobs live under the
 namespace root (``<namespace>/secure-store``), which both editions resolve identically.
 
-Migration: a plaintext credential file left by an older bundled install (census:
-``docs/downstream/credential-store-census-2026-09-28.md``) is written to its slot,
-read back, and only then unlinked. A crash at any point leaves either the plaintext or
-the slot holding the value (the store's own write is atomic), and the next start
-finishes the move — a plaintext file present at start is always the newest copy,
-because a bound write removes the plaintext it supersedes.
+No migration: a plaintext credential file an older bundled install left is not moved in (no-legacy ruling,
+owner 2026-11-23); a sign-in made before the store is made again.
 """
 
 from __future__ import annotations
@@ -34,7 +30,7 @@ import logging
 import os
 import sys
 from pathlib import Path
-from typing import Callable, Iterable, List, Optional
+from typing import Callable, List, Optional
 
 from agent_runtime.store import HostStoreError, OutsideStoreRoot, read_only_snapshot
 from agent_runtime.store import binding as _binding
@@ -48,14 +44,6 @@ SWITCH = ("auth", "os_secure_store")
 BLOB_DIR_NAME = "secure-store"
 DEFAULT_PROFILE = "default"
 
-#: Per-profile plaintext stores under ``HERMES_HOME`` the credential seams read (census §1, 3, 6, 8).
-HOME_SECRET_FILES = ("auth.json", ".env", ".anthropic_oauth.json", "webhook_subscriptions.json")
-#: Directories whose ``*.json`` files are secrets (census §7 MCP OAuth, §8 pairing).
-HOME_SECRET_DIRS = ("mcp-tokens", "pairing", "platforms/pairing")
-#: Default-root fallbacks the global readers use when the root is not the home (census §1, 3).
-ROOT_SECRET_FILES = ("auth.json", ".anthropic_oauth.json")
-#: The shared Nous store (census §5): ``HERMES_SHARED_AUTH_DIR`` or ``<root>/shared``.
-NOUS_SHARED_FILE = "nous_auth.json"
 
 
 #: The ``namespace.json`` key that makes the secure store a namespace fact.
@@ -112,45 +100,6 @@ def record_namespace_secure_store() -> bool:
     return True
 
 
-def shared_auth_dir(root: Path) -> Path:
-    override = os.getenv("HERMES_SHARED_AUTH_DIR", "").strip()
-    return Path(override).expanduser() if override else root / "shared"
-
-
-def plaintext_secret_paths(home: Path, root: Path, shared_dir: Path) -> list[Path]:
-    """Every plaintext credential file a bound process would otherwise leave on disk."""
-    paths = [home / name for name in HOME_SECRET_FILES]
-    for name in HOME_SECRET_DIRS:
-        folder = home / name
-        if folder.is_dir():
-            paths.extend(sorted(folder.glob("*.json")))
-    if os.path.normcase(str(root)) != os.path.normcase(str(home)):
-        paths.extend(root / name for name in ROOT_SECRET_FILES)
-    paths.append(shared_dir / NOUS_SHARED_FILE)
-    return paths
-
-
-def migrate_plaintext_secrets(current: _binding.HostStoreBinding, paths: Iterable[Path]) -> list[Path]:
-    """Move each existing plaintext file into its slot: write, verify, then unlink. Returns the moved paths."""
-    moved: list[Path] = []
-    for path in paths:
-        try:
-            data = path.read_bytes()
-        except FileNotFoundError:
-            continue
-        try:
-            slot = current.slot(path)
-        except OutsideStoreRoot:
-            logger.warning("host store: %s is outside the store root; left in place", path)
-            continue
-        current.callbacks.write(slot, data)
-        if current.callbacks.read(slot) != data:
-            raise HostStoreError(f"the secure store did not return what was written for {path}; plaintext kept")
-        path.unlink(missing_ok=True)  # a sibling process finishing the same move
-        moved.append(path)
-    return moved
-
-
 def _profile_name(home: Path) -> str:
     return home.name if home.parent.name == "profiles" and home.name else DEFAULT_PROFILE
 
@@ -165,10 +114,10 @@ def _reload_dotenv(home: Path) -> None:
 def bind_desktop_host_store(
     *, store_factory: Optional[Callable[[Path], _desktop._SecureStoreBase]] = None,
 ) -> Optional[_binding.HostStoreBinding]:
-    """Switched on: bind the OS secure store over the install's root and migrate. Else None.
+    """Switched on: bind the OS secure store over the install's root. Else None.
 
     Raises :class:`HostStoreError` (``SecureStoreUnavailable`` among them) and leaves the
-    process unbound when the store cannot be used or the migration cannot complete.
+    process unbound when the store cannot be used.
     """
     if not os_secure_store_enabled():
         return None
@@ -182,15 +131,12 @@ def bind_desktop_host_store(
     store = (store_factory or _desktop.os_secure_store)(root / BLOB_DIR_NAME)
     current = _binding.bind_host_store(store.callbacks(), profile=_profile_name(home), store_root=root)
     try:
-        # The fact first: once a plaintext file is gone, an edition that missed the fact is signed out.
+        # The fact first: an edition that missed it would read plaintext the store now holds instead.
         record_namespace_secure_store()
-        moved = migrate_plaintext_secrets(current, plaintext_secret_paths(home, root, shared_auth_dir(root)))
         _reload_dotenv(home)
     except BaseException:
         _binding.unbind_host_store()
         raise
-    if moved:
-        logger.info("host store: moved %d plaintext credential file(s) into the OS secure store", len(moved))
     return current
 
 

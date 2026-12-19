@@ -59,7 +59,7 @@ from agent_runtime.vocabulary import yaml_io
 from scripts import god_file_domain_layers as domain
 from scripts.fork_feature_commands import claim_commands, registered_commands
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
-from scripts.fork_feature_homes import extraction_state, fixed_home_problems, load_fixed_homes, specificity
+from scripts.fork_feature_homes import door_list_problems, extraction_state, fixed_home_problems, load_fixed_homes, specificity
 from scripts.fork_feature_deps import Deps, cut_cycles, strong_components, waves_of
 from scripts.god_file_domain_layers import Home, run_imports
 from scripts.god_file_scope import module_name, resolve_from
@@ -90,7 +90,7 @@ COLUMNS = (*KINDS, NOT_SORTED)
 TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
 LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
 FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "commands", "rows", "parts",
-                "extraction", "fixed_homes"}
+                "extraction", "fixed_homes", "doors"}
 #: Where open queue rows live; a row found only under the archive is closed.
 QUEUES = "Harness_Brain/20 — Active Initiatives"
 ARCHIVE = "Harness_Brain/80 — Archive"
@@ -140,6 +140,9 @@ class Feature:
     owners: list[Owner] = field(default_factory=list)
     extraction: str = ""  # the row moving it into its home, while one is open or after it closed
     fixed_homes: dict[str, str] = field(default_factory=dict)  # path pattern -> why it lives outside the home
+    #: Files that are doors beside ``door`` (a feature whose surface is published one module per client, as the
+    #: fork plugins' doors are); W0-G6's door-only arm counts an import of one as a door import.
+    doors: list[str] = field(default_factory=list)
 
 
 def _owner(raw: dict, feature: str) -> Owner:
@@ -158,7 +161,8 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
         problems += _shape(raw, FEATURE_KEYS, ("id", "name", "does", "layer", "home", "door", "truth"))
         feature = Feature(raw.get("id", "?"), raw.get("name", ""), " ".join(str(raw.get("does", "")).split()),
                           raw.get("layer", ""), raw.get("home", ""), raw.get("door", ""), raw.get("truth", ""),
-                          list(raw.get("rows") or []), extraction=str(raw.get("extraction") or ""))
+                          list(raw.get("rows") or []), extraction=str(raw.get("extraction") or ""),
+                          doors=[str(d) for d in raw.get("doors") or []])
         feature.fixed_homes, fixed_problems = load_fixed_homes(feature.id, list(raw.get("fixed_homes") or []))
         problems += fixed_problems
         if feature.truth not in TRUTHS:
@@ -618,6 +622,7 @@ def draw(root: Path = ROOT) -> Map:
     verdict, applied = apply_sort(files, entries)
     problems += sort_problems + applied
     problems += fixed_home_problems(features, owner, verdict)
+    problems += door_list_problems(features, owner)
     for path, v in verdict.items():
         if v.kind == "dead" and v.dead == "unreached" and path in graph.reached:
             problems.append(f"{path}: sorted dead but the import graph reaches it")

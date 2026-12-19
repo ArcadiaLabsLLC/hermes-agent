@@ -26,7 +26,6 @@ Killing mutations (reds recorded in the commit body):
 
 from __future__ import annotations
 
-import json
 import subprocess
 import sys
 import threading
@@ -192,21 +191,6 @@ def test_4_the_supervisors_watch_takes_the_cancel_before_acting(store_home, monk
 
 def test_4_the_answer_window_outwaits_several_watch_polls():
     assert CANCEL_ANSWER_WINDOW_SECONDS >= 3 * cancel_watch.CANCEL_POLL_SECONDS
-
-
-def test_a_store_an_older_build_wrote_is_read_after_adding_the_new_columns(store_home):
-    import sqlite3
-
-    dispatch_id = _running(424242, 777)
-    path = dispatch_store.dispatch_db_path()
-    conn = sqlite3.connect(path)
-    for column in ("owner_group", "cancel_requested_at", "cancel_seen_at"):
-        conn.execute(f"ALTER TABLE mission_chat_dispatches DROP COLUMN {column}")
-    conn.commit()
-    conn.close()
-
-    assert [row["dispatch_id"] for row in dispatch_store.running_dispatches()] == [dispatch_id]
-    assert json.loads(json.dumps(get_dispatch(dispatch_id)))["owner_group"] is None
 
 
 def test_a_stop_in_a_process_that_never_dispatched_still_clears_an_ended_request(store_home, monkeypatch):

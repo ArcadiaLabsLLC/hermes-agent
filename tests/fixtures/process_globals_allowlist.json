@@ -28,7 +28,6 @@
   "hermes_cli/harness_parts/serve/argv_lane.py|_harness_parser_builder": "seeded 2026-10-16 from the census; reason owed",
   "hermes_cli/harness_parts/serve/end_reason.py|_CONSOLE_CTRL_HANDLER_KEEPALIVE": "seeded 2026-10-16 from the census; reason owed",
   "scripts/god_file_scope.py|_READING": "seeded 2026-10-16 from the census; reason owed",
-  "scripts/migrate_codex_scope_ids.py|leftovers": "seeded 2026-10-16 from the census; reason owed",
   "scripts/refactor_census.py|dead": "seeded 2026-10-16 from the census; reason owed",
   "scripts/refactor_census.py|tokens": "seeded 2026-10-16 from the census; reason owed",
   "tests/_downstream/conftest_plugin.py|_SESSION_EXIT": "seeded 2026-10-16 from the census; reason owed",

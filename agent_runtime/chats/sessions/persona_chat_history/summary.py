@@ -30,7 +30,7 @@ from agent_runtime.chats.sessions.persona_chat_history.history_rows import (
     _persona_chat_candidate_sort_key,
     _session_rows_by_id,
 )
-from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, FRAME_POOL_MARGIN, FRAME_RECENT_CHATS, canonical_chat_persona_id
+from agent_runtime.chats.sessions.persona_chat_history.vocabulary import DEFAULT_PERSONA_CHAT_MESSAGE_TAIL, RECENT_CHATS_POOL_MARGIN, RECENT_CHATS_LIMIT, canonical_chat_persona_id
 
 __layer__ = "lanes"
 __all__ = [
@@ -46,18 +46,19 @@ __all__ = [
 
 def persona_chat_frame_history(*, timings: dict[str, int] | None = None, also_pinned: frozenset[str] = frozenset(),
                                **kwargs: Any) -> list[dict[str, Any]]:
-    """The snapshot frame's chat history: :data:`FRAME_RECENT_CHATS` recent chats, live ones pinned.
+    """The bounded chat read: :data:`RECENT_CHATS_LIMIT` recent chats, live ones pinned.
 
-    The bound the core (``snapshot.sections``) reads (owner ruling 2026-11-22, lane w1122f-agentlist).
+    The rows ``runtime.persona.chat.list`` / ``.get`` (``chat_list``) and the operator channel reads
+    (``operator_channels.listing``) build from, per call (owner ruling 2026-11-22, lane w1122f-agentlist).
 
     Every row carries ``clarify_token``: the chat's waiting question's token, or ``None``
     (RT-FU-THE-AGENT-LIST-SAYS-WHICH-CHATS-WAIT-FOR-YOUR-ANSWER). A chat with a waiting question
-    is always pinned, so a chat absent from the frame waits for nothing, and Eternia's chat list
+    is always pinned, so a chat absent from this read waits for nothing, and Eternia's chat list
     reads the flag here instead of one ``conversation.read`` per chat. Titles only still holds:
     the token, never the question.
 
     ``also_pinned`` pins more chats beside the live ones, each read by id: the one-chat read
-    (``chat_list.read_persona_chat``) pins its chat so an old one still gets its frame row.
+    (``chat_list.read_persona_chat``) pins its chat so an old one still gets its row.
     """
 
     started = time.perf_counter()
@@ -65,10 +66,10 @@ def persona_chat_frame_history(*, timings: dict[str, int] | None = None, also_pi
     if timings is not None:
         # The split receipt's ``pins_ms``: the live-chat reads, apart from the store read.
         timings["pins_ms"] = int((time.perf_counter() - started) * 1000)
-    # Titles only (owner ruling 2026-11-23): the frame's rows carry no transcript, so neither the
-    # core nor a turn's overlay reads one (RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT).
+    # Titles only (owner ruling 2026-11-23): these rows carry no transcript, so the read never
+    # loads one (RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT).
     rows = persona_chat_history_summary(
-        limit=FRAME_RECENT_CHATS, pinned_session_ids=live.roots | also_pinned, keep_every_pin=True, transcript=False,
+        limit=RECENT_CHATS_LIMIT, pinned_session_ids=live.roots | also_pinned, keep_every_pin=True, transcript=False,
         **kwargs)
     for row in rows:
         if isinstance(row, dict):
@@ -86,13 +87,13 @@ class LiveChats:
 
 
 def live_chat_roots() -> frozenset[str]:
-    """The chats that must stay in the frame however old (:func:`live_chats`)."""
+    """The chats the bounded chat read keeps however old (:func:`live_chats`)."""
 
     return live_chats().roots
 
 
 def live_chats() -> LiveChats:
-    """Chats that must stay in the frame however old: a turn in flight, or a question waiting.
+    """Chats the bounded chat read keeps however old: a turn in flight, or a question waiting.
 
     A turn in flight: any journal record in an in-flight state (``inflight_chat_session_roots``).
     A waiting question: an open clarify ticket whose question the agent has not moved past
@@ -176,14 +177,14 @@ def persona_chat_history_summary(
     ranking, and only then are the visible rows cut to the named sessions. So a
     named session the core's bound would omit yields NO row here and lands in
     ``omitted_session_ids`` — the full core's answer for it, by construction
-    (the stream's ``persona_chat_turn`` overlay, plan h-turn1 §2 C0.3).
+    (``chat_list.read_persona_chat``'s one-chat read).
 
     ``omitted_ranked``, when given, is filled with the same omitted ids in the
     bound's own rank order, highest first: the rows nearest the bound, which a
-    newly active root pushes out (the overlay's ``evicted_roots``).
+    newly active root pushes out.
 
-    ``pinned_session_ids`` rank beside every instance's bound chat, above recency: the frame
-    pins a chat with a turn in flight or a waiting question (:func:`persona_chat_frame_history`).
+    ``pinned_session_ids`` rank beside every instance's bound chat, above recency: the bounded
+    chat read pins a chat with a turn in flight or a waiting question (:func:`persona_chat_frame_history`).
     ``keep_every_pin`` keeps every pinned chat and ``limit`` chats beside them, rather than
     ``limit`` chats in all, so no pin is ever cut.
     """
@@ -247,7 +248,7 @@ class HistorySummary:
     #: Chats ranked with the bound ones, above recency (a live turn, a waiting question).
     pinned_session_ids: frozenset[str] = frozenset()
     keep_every_pin: bool = False
-    #: ``False``: the frame's titles-only rows (:func:`history_rows._history_row`).
+    #: ``False``: the bounded chat read's titles-only rows (:func:`history_rows._history_row`).
     transcript: bool = True
     bound_by_session: dict[str, PersonaInstance] = field(default_factory=dict)
     instances_by_id: dict[str, PersonaInstance] = field(default_factory=dict)
@@ -270,8 +271,8 @@ class HistorySummary:
     #: The retired holders this build meets: the archive listing read AT MOST ONCE per build and
     #: each tombstone decoded once, shared by the head fan-out and the retired-holder arm.
     retired: chat_heads.RetiredHolders = field(default_factory=chat_heads.RetiredHolders)
-    #: Persona-chat roots the frame pool did not read (counted, not listed): the frame keeps
-    #: the recent chats and the pins, so the rest of the store is a ``COUNT(*)``, not a walk.
+    #: Persona-chat roots the recent-chats pool did not read (counted, not listed): the bounded
+    #: read keeps the recent chats and the pins, so the rest of the store is a ``COUNT(*)``, not a walk.
     unread_roots: int = 0
 
     def _head_of(self, instance: Any) -> Any:
@@ -299,7 +300,7 @@ class HistorySummary:
         if self.keep_every_pin:
             # MUTATION: drop this arm and test_the_frame_reads_one_recent_page_and_its_pins_by_id
             # reddens (every page of the store is read again).
-            return self._frame_pool(db)
+            return self._recent_pool(db)
         pool_size = max(self.limit * 4, len(self.bound_by_session), 1)
         broad_sessions = list_chat_sessions(
             db,
@@ -325,14 +326,14 @@ class HistorySummary:
         except Exception:
             return list(broad_sessions)
 
-    def _frame_pool(self, db: Any) -> list[Any]:
-        """The snapshot frame's pool: the recent chats as ONE activity-ordered page, then its pins by id.
+    def _recent_pool(self, db: Any) -> list[Any]:
+        """The bounded chat read's pool: the recent chats as ONE activity-ordered page, then its pins by id.
 
         Owner ruling 2026-11-22: "it should just get the recent 10 chat names". The page is read
-        until it holds ``limit`` + :data:`FRAME_POOL_MARGIN` roots that are not pins (one page,
+        until it holds ``limit`` + :data:`RECENT_CHATS_POOL_MARGIN` roots that are not pins (one page,
         but for a store whose recent rows are mostly compression children); the margin keeps the
-        overlay's ``evicted_roots`` (the best-ranked omitted roots) the full walk's answer. Every
-        pin (a bound chat, a live turn, a waiting question, the overlay's own root) and every root
+        best-ranked omitted roots the full walk's answer. Every
+        pin (a bound chat, a live turn, a waiting question, a chat read by id) and every root
         a read child names that the page missed is then read BY ID, in the same projection. The
         store's other persona-chat roots are counted once for the ``limit`` drop, never read.
         """
@@ -362,7 +363,7 @@ class HistorySummary:
                 named_roots.add(root_id)
                 if root_id not in pinned:
                     recent_roots.add(root_id)
-            if len(page) < page_size or len(recent_roots) >= self.limit + FRAME_POOL_MARGIN:
+            if len(page) < page_size or len(recent_roots) >= self.limit + RECENT_CHATS_POOL_MARGIN:
                 break
             offset += len(page)
         missing = (pinned | named_roots) - seen

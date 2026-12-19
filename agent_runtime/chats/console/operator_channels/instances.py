@@ -325,8 +325,6 @@ def _source_instance_ids_conflict(
     }
     if len(personas) > 1:
         return True
-    if any(item.startswith("personainst_operator_") for item in source_instance_ids):
-        return False
     # Reaching here means one persona and at most one session. Within that,
     # id multiplicity contributed ONLY by history/trace row attribution is not
     # a projection collision: a pre-per-instance-session chat row can sit on

@@ -167,7 +167,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness verify](#hermes-harness-verify)
 - [hermes harness config](#hermes-harness-config)
 - [hermes harness config show](#hermes-harness-config-show)
-- [hermes harness migrate](#hermes-harness-migrate)
 - [hermes harness observe](#hermes-harness-observe)
 - [hermes harness observe turn-timing](#hermes-harness-observe-turn-timing)
 - [hermes harness contracts](#hermes-harness-contracts)
@@ -225,10 +224,10 @@ before changing state. Alias paths share the canonical command's flags.
 
 ```text
 usage: hermes harness [-h] [-o {json,table,yaml,wide}] [--json] [-q] [--no-color] [--fields FIELDS]
-                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
+                      {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters} ...
 
 positional arguments:
-  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,migrate,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
+  {execution-identity,auth,init,update,roots,gateway,workspace,realm,flow,skills,prompt-context,board,office,level,map,persona,mission-chat,status,providers,usage,doctor,health,verify,config,observe,contracts,worktree,persona-instance,query,agent,install-harness-skills,serve,work,builds,pets,characters}
     execution-identity  Identify this Hermes installation without starting a service
     auth                Connect a provider without a terminal prompt
     init                Initialize the harness store
@@ -262,7 +261,6 @@ positional arguments:
     verify              Run runtime smoke verification: read-only harness CLI commands plus the
                         focused store/snapshot/status test modules
     config              Inspect Harness runtime config
-    migrate             Inspect Harness runtime migrations
     observe             Show redaction-safe Mission Control observability
     contracts           Inspect canonical Mission Control event contracts
     worktree            Manage harness-managed git worktrees
@@ -3425,17 +3423,6 @@ options:
   --json
 ```
 
-## hermes harness migrate
-
-```text
-usage: hermes harness migrate [-h] [--check] [--json]
-
-options:
-  -h, --help  show this help message and exit
-  --check     Report pending migrations without modifying data
-  --json
-```
-
 ## hermes harness observe
 
 ```text
@@ -3686,7 +3673,7 @@ positional arguments:
   {connect,recover,settles}
     connect             Connect to this root's live serve socket, perform the hello handshake, and
                         print the reply as JSON
-    recover             Reconcile and discover this runtime; optionally restart it
+    recover             Reconcile and discover this runtime; optionally restart or stop it
     settles             List the chat-turn settle outbox (pending / undelivered / acked); `rearm`
                         re-sends an undelivered one
 
@@ -3728,14 +3715,18 @@ options:
 ## hermes harness serve recover
 
 ```text
-usage: hermes harness serve recover [-h] [--restart] [--expected-boot-id EXPECTED_BOOT_ID]
-                                    [--parent-pid PARENT_PID] [--timeout TIMEOUT] [--json]
+usage: hermes harness serve recover [-h] [--restart] [--stop] [--if-idle]
+                                    [--expected-boot-id EXPECTED_BOOT_ID] [--parent-pid PARENT_PID]
+                                    [--timeout TIMEOUT] [--json]
 
 options:
   -h, --help            show this help message and exit
   --restart             Drain and replace the current local service
+  --stop                Drain the current local service and confirm it exited
+  --if-idle             With --restart or --stop: only when nothing holds the service; else name the
+                        hold
   --expected-boot-id EXPECTED_BOOT_ID
-                        Restart only this service boot
+                        Restart or stop only this service boot
   --parent-pid PARENT_PID
                         Owner for an owner-bound replacement
   --timeout TIMEOUT     Recovery deadline in seconds

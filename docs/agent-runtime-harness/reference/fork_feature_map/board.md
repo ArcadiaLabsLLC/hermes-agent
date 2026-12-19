@@ -9,7 +9,7 @@ The Mission Board's cards, their order and the board tool agents use, and the ag
 - **cards** (The Mission Board): The board's cards, their order and the board tool agents use.
 - **flow** (Flow charts): The agent flow charts you draw, read back whole.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 14 / 3,149; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 14 / 3,148; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `tools/board_tool.py`: upstream discovery path
@@ -71,5 +71,5 @@ None.
 | `agent_runtime/board/order.py` | cards | 98 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/rows.py` | cards | 131 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/store.py` | cards | 490 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
-| `agent_runtime/board/summary.py` | cards | 310 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
+| `agent_runtime/board/summary.py` | cards | 309 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `tools/board_tool.py` | cards | 188 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | plugin-doors |  |

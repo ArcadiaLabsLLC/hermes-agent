@@ -191,15 +191,7 @@ def test_an_upsert_of_an_existing_actor_updates_it_and_never_forks_a_second_file
     assert [a.actor_key for a in _store().scan_actors(WORKSPACE).actors] == [QA_INSTANCE]
 
 
-# ── the generic desk, on this lane (2026-09-18) ─────────────────────────────
-#
-# Two tests stood here: the desk fence's refusal asserted as a whole 4090 frame
-# with ``data.reason: "duplicate_desk"``, and the acceptance beside it (an actor
-# may still move its OWN desk). Both are deleted with the fence and the
-# translation arm that carried it. They are NOT rewritten into "the second desk
-# succeeds with a result frame" one-for-one, because the refusal test's whole
-# subject — a typed frame, its message and its five ``data`` keys — no longer
-# exists; what replaces it is the one property this lane still owes, below.
+# ── the generic desk, on this lane ──────────────────────────────────────────
 
 
 def _desk_payload(item_id: str, *, instance: str | None = None) -> dict:

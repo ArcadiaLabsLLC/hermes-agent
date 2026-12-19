@@ -13,7 +13,6 @@ import pytest
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realms import realm_sync_root
 from agent_runtime.board import boards_root
 from agent_runtime.store import workspace_path
@@ -178,18 +177,14 @@ def _drop_row(rows, instance_id: str) -> bool:
 
 def test_a_realm_left_before_the_rekey_existed_is_moved_aside_when_you_join_again(tmp_path, monkeypatch):
     """A local realm that still holds the server's realm id and owes nothing: left under the build that bound
-    the same realm again (``shared_from``, no journal), with the baselines that build set aside.
+    the same realm again (``shared_from``, no journal).
 
-    Mutations: drop the server-less arm of ``make_way_for_rejoin`` -> the adopt binds the local realm again
-    (one realm, the local card in it), red; drop the legacy baselines removal in ``_step_ledgers`` -> the
-    folder is still there under the new id, red."""
+    Mutation: drop the server-less arm of ``make_way_for_rejoin`` -> the adopt binds the local realm again
+    (one realm, the local card in it), red."""
     realm = RealmStore().create(name="Team", realm_id="realm_team")
     workspace = WorkspaceStore().create(name="Shared", realm_id=realm.id, workspace_id="ws_shared")
     BoardStore().add_card(workspace_id=workspace.id, title="Made while local")
     write_realm_shared_from(realm.id, server_id="srv_team", server_name="The Guild", reason=RealmRevokedReason.MEMBERSHIP_LEFT)
-    legacy = runtime_paths.store_root() / "realm_sync_state" / f"{realm.id}.team_baselines"
-    legacy.mkdir(parents=True)
-    (legacy / "board_baseline.json").write_text("{}", encoding="utf-8")
     assert read_rekey_journal(realm.id) is None
 
     rows = _join(monkeypatch, tmp_path)["result"]["items"]
@@ -203,7 +198,6 @@ def test_a_realm_left_before_the_rekey_existed_is_moved_aside_when_you_join_agai
     assert _titles(journal["map"]["workspaces"][workspace.id]) == {
         default_board_id(journal["map"]["workspaces"][workspace.id]): ["Made while local"]}
     assert _titles(workspace.id) == {}  # the fresh realm's default workspace: empty until its pull
-    assert not list((runtime_paths.store_root() / "realm_sync_state").glob("*.team_baselines"))
 
 
 def test_a_member_who_never_left_is_adopted_as_before(tmp_path, monkeypatch):

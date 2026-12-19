@@ -3,8 +3,7 @@
 ``auth.os_secure_store`` (on in ``bundled-desktop.yaml``) binds the phones' host-store seam
 to DPAPI at every entry. After sign-in writes, a byte scan of the bundled data root finds
 no secret; another DPAPI scope (standing in for another Windows user) cannot read a slot;
-an older install's plaintext moves in at first start, and a move interrupted at any point
-loses nothing. Every negative scan carries its POSITIVE CONTROL: the same writes unbound
+an older install's plaintext is not moved in (no-legacy ruling). Every negative scan carries its POSITIVE CONTROL: the same writes unbound
 leak every needle, so the scan is proven to look where the bytes would be.
 """
 
@@ -32,10 +31,6 @@ PKCE = "hdpapi-anthropic-pkce-7d1e"
 MCP = "hdpapi-mcp-oauth-token-2f60"
 HMAC = "hdpapi-webhook-hmac-9a3b"
 NEEDLES = (ACCESS, REFRESH, API_KEY, PKCE, MCP, HMAC)
-
-
-class _Crash(BaseException):
-    """A process dying mid-migration (not an Exception: nothing may swallow it)."""
 
 
 @pytest.fixture(autouse=True)
@@ -127,85 +122,6 @@ def test_another_user_cannot_read_the_slots(tmp_path):
         desktop.DpapiHostSecureStore(blobs, scope=b"another-windows-user").read(slot)
 
 
-class _CrashingStore(desktop.DpapiHostSecureStore):
-    """Dies on the Nth verify read: after that slot's write, before its plaintext is unlinked."""
-
-    def __init__(self, blob_dir, *, crash_on_read: int):
-        super().__init__(blob_dir)
-        self._reads_left = crash_on_read
-
-    def read(self, slot):
-        self._reads_left -= 1
-        if self._reads_left == 0:
-            raise _Crash()
-        return super().read(slot)
-
-
-def _recoverable(root: Path) -> set[str]:
-    """Needles still held somewhere a later start can reach: a plaintext file, or its slot."""
-    probe = desktop.DpapiHostSecureStore(root / desktop_secure_store.BLOB_DIR_NAME)
-    found = _leaks(root)
-    for path in desktop_secure_store.plaintext_secret_paths(root, root, root / "shared"):
-        rel = path.relative_to(root).as_posix().lower()
-        value = probe.read(f"{binding.SLOT_PREFIX}/default/{rel}")
-        if value is not None:
-            found.update(n for n in NEEDLES if n.encode() in value)
-    return found
-
-
-@windows_only
-def test_an_interrupted_migration_loses_nothing_and_the_next_start_finishes_it(app, monkeypatch):
-    _sign_in(app)  # an older bundled install: every sign-in in plaintext
-    assert _leaks(app) == set(NEEDLES)
-    _install_profile(app)
-
-    # Crash 1: inside the store's own write, after the protected temp file, before the rename.
-    real_replace = os.replace
-
-    def crash_on_blob_rename(src, dst):
-        if str(dst).endswith(desktop.BLOB_SUFFIX):
-            raise _Crash()
-        return real_replace(src, dst)
-
-    monkeypatch.setattr(os, "replace", crash_on_blob_rename)
-    with pytest.raises(_Crash):
-        desktop_secure_store.bind_desktop_host_store()
-    monkeypatch.setattr(os, "replace", real_replace)
-    assert not binding.bound()
-    assert _recoverable(app) == set(NEEDLES)
-
-    # Crash 2: the third file's slot is written, its plaintext not yet removed.
-    with pytest.raises(_Crash):
-        desktop_secure_store.bind_desktop_host_store(store_factory=lambda d: _CrashingStore(d, crash_on_read=3))
-    assert not binding.bound()
-    assert _recoverable(app) == set(NEEDLES)
-    assert _leaks(app) and _leaks(app) != set(NEEDLES)  # part-moved: the crash landed mid-way
-
-    # The next start finishes the move.
-    desktop_secure_store.bind_desktop_host_store()
-    assert _leaks(app) == set()
-    assert not list((app / desktop_secure_store.BLOB_DIR_NAME).glob("*.dpapi-tmp"))
-    assert os.environ.get("OPENROUTER_API_KEY") == API_KEY  # the store-held .env was published again
-    _reads_back_through_the_seams()
-
-
-def test_the_migration_list_covers_every_seamed_resolver(app, monkeypatch):
-    monkeypatch.setenv("HERMES_SHARED_AUTH_DIR", str(app / "nous-shared"))  # the resolver's pytest seat belt
-    from agent.anthropic_credentials import _get_hermes_oauth_file
-    from gateway import pairing
-    from hermes_cli import auth, auth_nous, config, webhook
-    from tools.mcp.auth import storage as mcp_oauth
-
-    home = root = app
-    files = set(desktop_secure_store.plaintext_secret_paths(home, root, desktop_secure_store.shared_auth_dir(root)))
-    for resolved in (auth._auth_file_path(), config.get_env_path(), _get_hermes_oauth_file(),
-                     webhook._subscriptions_path(), auth_nous._nous_shared_store_path()):
-        assert Path(resolved) in files, resolved
-    dirs = {home / name for name in desktop_secure_store.HOME_SECRET_DIRS}
-    assert Path(mcp_oauth._get_token_dir()) in dirs
-    assert Path(pairing._default_pairing_dir()) in dirs
-
-
 def test_the_switch_is_off_by_default_and_on_in_bundled_desktop(app):
     assert desktop_secure_store.bind_desktop_host_store(store_factory=_fake_store) is None
     assert not binding.bound()
@@ -272,19 +188,3 @@ def test_keyring_backends_are_admitted_only_when_they_are_an_os_store():
         desktop.admitted_keyring_backend(no_keyring)
     with pytest.raises(desktop.SecureStoreUnavailable):
         desktop.os_secure_store("unused", platform="sunos5")
-
-
-@windows_only
-def test_the_cli_entry_binds_and_migrates_in_a_real_process(app):
-    _install_profile(app)
-    (app / "auth.json").write_text(json.dumps({"providers": {"nous": {"access_token": ACCESS}}}), encoding="utf-8")
-    env = {**os.environ, "HERMES_HOME": str(app), "HERMES_SHARED_AUTH_DIR": str(app / "shared")}
-    done = subprocess.run([sys.executable, "-c", "import hermes_cli.main"], cwd=REPO_ROOT, env=env,
-                          capture_output=True, text=True, timeout=180, check=False)
-    assert done.returncode == 0, done.stderr[-2000:]
-
-    assert not (app / "auth.json").exists()
-    assert _leaks(app) == set()
-    held = desktop.DpapiHostSecureStore(app / desktop_secure_store.BLOB_DIR_NAME).read(
-        f"{binding.SLOT_PREFIX}/default/auth.json")
-    assert ACCESS.encode() in held  # this process, the same Windows user, reads what the child stored

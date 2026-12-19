@@ -1,5 +1,5 @@
 """``harness verify``: the runtime verification packet — the status, snapshot,
-config and migrate verbs run as child commands, the focused runtime tests, and
+config verbs run as child commands, the focused runtime tests, and
 the repository's git state.
 
 Split from ``runtime_commands`` (H2 sheet leftover, lane h10b-refac): one verb
@@ -19,7 +19,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import git_command
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.store import effective_config_summary, store_counts_status
+from agent_runtime.store import effective_config_summary
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.vocabulary import scrub_secret_values
 from hermes_cli.harness_parts.status.read import build_status
@@ -55,7 +55,6 @@ def _cmd_verify(args) -> int:
         "hermes_home": os.environ.get("HERMES_HOME"),
         "harness_repo": _git_summary(repo_root),
         "runtime_config": effective_config_summary(cfg),
-        "migration": store_counts_status(),
         "commands": [],
         "tests": [],
         "final_status": {},
@@ -63,7 +62,6 @@ def _cmd_verify(args) -> int:
     commands = [
         ("harness status", [sys.executable, "-m", "hermes_cli.main", "harness", "status", "--json"]),
         ("harness config show", [sys.executable, "-m", "hermes_cli.main", "harness", "config", "show", "--json"]),
-        ("harness migrate check", [sys.executable, "-m", "hermes_cli.main", "harness", "migrate", "--check", "--json"]),
     ]
     ok = True
     for label, command in commands:

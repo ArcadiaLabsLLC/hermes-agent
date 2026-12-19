@@ -522,10 +522,9 @@ def test_harness_doctor_human_branch_says_nothing_about_an_unexamined_census(
     assert "verdict: UNKNOWN" in out
 
 
-def test_harness_parser_exposes_config_migrate_and_verify():
+def test_harness_parser_exposes_config_and_verify():
     p = parser()
     assert p.parse_args(["harness", "config", "show", "--json"]).config_command == "show"
-    assert p.parse_args(["harness", "migrate", "--check", "--json"]).harness_command == "migrate"
     verify = p.parse_args(["harness", "verify", "--mode", "temp-root", "--skip-tests", "--json"])
     assert verify.harness_command == "verify"
     assert verify.mode == "temp-root"
@@ -534,7 +533,7 @@ def test_harness_parser_exposes_config_migrate_and_verify():
         p.parse_args(["harness", "burn-in", "run", "noop-orchestration", "--json"])
 
 
-def test_harness_config_show_and_migrate_check_are_redaction_safe(tmp_path, monkeypatch, capsys):
+def test_harness_config_show_is_redaction_safe(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
 
     args = parser().parse_args(["harness", "config", "show", "--json"])
@@ -543,12 +542,6 @@ def test_harness_config_show_and_migrate_check_are_redaction_safe(tmp_path, monk
     assert config_data["validation"]["ok"] is True
     assert config_data["schema_version"] == 1
     assert "store_root" in config_data
-
-    args = parser().parse_args(["harness", "migrate", "--check", "--json"])
-    assert args.func(args) == 0
-    migration_data = json.loads(capsys.readouterr().out)
-    assert migration_data["pending"] is False
-    assert migration_data["check_only"] is True
 
 
 def _verify_against_a_temp_repo(tmp_path, monkeypatch) -> Path:

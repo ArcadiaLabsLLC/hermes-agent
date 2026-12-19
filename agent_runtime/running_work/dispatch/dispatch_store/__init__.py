@@ -138,7 +138,6 @@ from agent_runtime.running_work.dispatch.dispatch_store.db import (  # the packa
     running_dispatches_owned_by_turn,
     settled_dispatches,
     undeliverable_dispatches,
-    _add_missing_column,
     _connect,
     _DB_LOCK,
     _emit,

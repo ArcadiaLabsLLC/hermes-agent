@@ -16,7 +16,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY, _safe_elements, _safe_journal_metadata
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, _LEGACY_TO_JOURNAL_STATE, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
-from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _migrate_legacy_if_present, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
+from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
 
 __layer__ = "stores"
 
@@ -395,7 +395,6 @@ def _mutate_session(
     protected record being written, and it is invisible to the mutator result.
     """
 
-    _migrate_legacy_if_present()
     path = _session_file_path(session_key)
     changed = False
     created = False

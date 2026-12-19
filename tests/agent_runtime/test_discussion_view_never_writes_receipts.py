@@ -40,7 +40,7 @@ class _Journal:
     def __init__(self, record):
         self.record = record
 
-    def journal(self, session_id, native_id, *, read_only=False):
+    def journal(self, session_id, native_id):
         return self.record
 
 

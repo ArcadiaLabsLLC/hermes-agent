@@ -11,7 +11,7 @@ import json
 from agent_runtime.chats import workspace_chat_store_path, workspace_chat_fold_path
 from agent_runtime.chats import is_canonical_session_persistence
 from agent_runtime.chats import (
-    LEGACY_SHARED_SOURCE, LEGACY_UNIQUE_UID_INDEX, SHARED_SOURCE, UNIQUE_UID_INDEX, drop_chats, fold_shared_chat_folder,
+    SHARED_SOURCE, drop_chats, fold_shared_chat_folder,
     shared_store_reader)
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import set_category
@@ -222,43 +222,3 @@ def test_the_serve_starts_a_realmless_fold_ticker_that_folds(tmp_path):
     assert _messages(solo, "chat_s") == [("u1", "ticked")]
 
 
-def _store_names(workspace_id):
-    import sqlite3
-
-    conn = sqlite3.connect(workspace_chat_store_path(workspace_id))
-    try:
-        sources = sorted({row[0] for row in conn.execute("SELECT source FROM sessions")})
-        indexes = {row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'index'")}
-        return sources, {LEGACY_UNIQUE_UID_INDEX, UNIQUE_UID_INDEX} & indexes
-    finally:
-        conn.close()
-
-
-def test_a_project_edition_store_is_migrated_in_place_on_its_next_writable_open(tmp_path):
-    """RT-WS-ABSORB-PERSISTED-NAMES-MIGRATE: the old source and index are read and renamed, turns kept."""
-    import sqlite3
-
-    folder = tmp_path / "chats"
-    _write(folder, "chat_1", "mach_a", _line("u1", 100.0, 1, "user", "a1", "mach_a"))
-    ws = _team()
-    assert fold_shared_chat_folder(ws, folder)["inserted"] == 1
-    # Rewind the store to what a Project-edition fold left on disk.
-    conn = sqlite3.connect(workspace_chat_store_path(ws))
-    conn.execute("UPDATE sessions SET source = ?", (LEGACY_SHARED_SOURCE,))
-    conn.execute(f"DROP INDEX {UNIQUE_UID_INDEX}")
-    conn.execute(f"CREATE UNIQUE INDEX {LEGACY_UNIQUE_UID_INDEX} ON messages(message_uid)")
-    conn.commit()
-    conn.close()
-    assert _store_names(ws) == ([LEGACY_SHARED_SOURCE], {LEGACY_UNIQUE_UID_INDEX})
-    # A read-only open reads the old store as it is and migrates nothing.
-    with shared_store_reader(ws) as db:
-        assert db.sessions.get("chat_1").source == LEGACY_SHARED_SOURCE
-    assert _store_names(ws) == ([LEGACY_SHARED_SOURCE], {LEGACY_UNIQUE_UID_INDEX})
-    # The next fold (a writable open) migrates; the turn is held, a new one folds, a replay inserts nothing.
-    _write(folder, "chat_2", "mach_b", _line("u2", 200.0, 1, "user", "b1", "mach_b"))
-    assert fold_shared_chat_folder(ws, folder)["inserted"] == 1
-    assert _store_names(ws) == ([SHARED_SOURCE], {UNIQUE_UID_INDEX})
-    assert _messages(ws, "chat_1") == [("u1", "a1")]
-    workspace_chat_fold_path(ws).unlink()  # every line read again: the new UNIQUE index holds
-    again = fold_shared_chat_folder(ws, folder)
-    assert again["inserted"] == 0 and again["skipped"] == 2

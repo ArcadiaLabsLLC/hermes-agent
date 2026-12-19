@@ -12,6 +12,19 @@
   "serve|install-and-update": 1,
   "serve|snapshot": 1
  },
+ "door_only": {
+  "agents|vocabulary": 6,
+  "chat-turn|running-work": 1,
+  "chats|running-work": 1,
+  "install-and-update|chat-tools": 1,
+  "lens|vocabulary": 2,
+  "observability|vocabulary": 2,
+  "realms|store": 4,
+  "running-work|vocabulary": 1,
+  "serve|prompt-observability": 2,
+  "serve|vocabulary": 4,
+  "store|vocabulary": 1
+ },
  "harness_imports": [],
  "layers": [
   "models",

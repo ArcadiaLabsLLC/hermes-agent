@@ -1,5 +1,5 @@
 """The workspace and realm wire rows: one ``workspaces[]`` / ``realms[]`` row each, as the
-snapshot frame, the CLI entity rows and the per-read RPCs project them.
+CLI entity rows and the per-read RPCs project them.
 """
 
 from __future__ import annotations

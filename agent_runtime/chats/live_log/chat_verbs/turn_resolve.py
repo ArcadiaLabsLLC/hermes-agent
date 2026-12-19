@@ -56,7 +56,7 @@ def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: Any, a
     from agent_runtime.chat_turn import mission_chat_turn_record
     from agent_runtime.chat_turn import MissionChatTurnPersistOutcome
 
-    record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id, read_only=True)
+    record = mission_chat_turn_record(session_id=session_id, client_message_id=client_message_id)
     recorded_turn = record.get("turn_id") if record else None
     # Only omission selects the stored id. Tokenizing an assertion can turn a different id into a match.
     if not recorded_turn or (turn_id is not _OMITTED and recorded_turn != turn_id):

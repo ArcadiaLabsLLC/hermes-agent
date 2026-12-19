@@ -141,7 +141,7 @@ class NativeTurns:
             raise DiscussionError("stale_attempt")
         if current["stage"] in {"terminal", "waiting_input"}:
             return current
-        answer = self._journal_answer(current, read_only=not record)
+        answer = self._journal_answer(current)
         if answer is None:
             return current
         if not record:
@@ -152,10 +152,10 @@ class NativeTurns:
             raise DiscussionError("stale_attempt")
         return observed
 
-    def _journal_answer(self, current: Mapping[str, Any], *, read_only: bool) -> dict[str, Any] | None:
+    def _journal_answer(self, current: Mapping[str, Any]) -> dict[str, Any] | None:
         """What the turn journal proves about ``current``: its next ``stage`` with its ``receipt`` or
         ``question``, or ``None`` when it proves nothing yet."""
-        record = self.context.journal(current["session_id"], current["native_id"], read_only=read_only)
+        record = self.context.journal(current["session_id"], current["native_id"])
         if record is not None and record.get("native_committed") is True:
             meta = record.get("auxiliary_result")
             if not isinstance(meta, dict) or "clarify" not in meta:
