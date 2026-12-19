@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message

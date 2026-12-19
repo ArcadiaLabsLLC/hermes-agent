@@ -21,6 +21,8 @@ Paired installs
 - ``peer_directory``: what a paired install may look at here (the roster, one thread's tail).
 - ``peer_chat_cancel``: stopping a turn a paired install asked this one to run.
 - ``serve_gateway_peers_rpc``: the peer directory as the serve's own Eternia reads it, and each change as a notification.
+- ``gateway_verbs/``: the gateway verbs both doors run (``introduce``, ``peers join``, ``peers revoke``, ``devices
+  list``), each answering its envelope or raising ``GatewayVerbRefused``, and the refusal taxonomy they share.
 
 Media across devices
 - ``media_handles/``: chat media as content handles (grammar, declarations, mint, scope, remote rows, context-file save).
@@ -188,6 +190,21 @@ _LAZY_EXPORTS: dict[str, str] = {
     "verify_device_proof": "agent_runtime.devices.serve_gateway_auth",
     "verify_peer_proof": "agent_runtime.devices.gateway_peers",
     "with_capabilities": "agent_runtime.devices.gateway_capabilities",
+    "GatewayVerbRefused": "agent_runtime.devices.gateway_verbs.refusals",
+    "GRANT_PAYLOAD_KEYS": "agent_runtime.devices.gateway_verbs.refusals",
+    "GRANT_PAYLOAD_MAX_BYTES": "agent_runtime.devices.gateway_verbs.refusals",
+    "JoinPinMismatch": "agent_runtime.devices.gateway_verbs.refusals",
+    "LISTENER_OFF_SENTENCE": "agent_runtime.devices.gateway_verbs.refusals",
+    "NO_DIAL_HOST_SENTENCE": "agent_runtime.devices.gateway_verbs.refusals",
+    "REFUSAL_CODES": "agent_runtime.devices.gateway_verbs.refusals",
+    "STORE_WRITE_REASONS": "agent_runtime.devices.gateway_verbs.refusals",
+    "gateway_devices_list": "agent_runtime.devices.gateway_verbs.devices_list",
+    "gateway_dial_target": "agent_runtime.devices.gateway_verbs.refusals",
+    "gateway_install_and_certificate": "agent_runtime.devices.gateway_verbs.refusals",
+    "gateway_introduce": "agent_runtime.devices.gateway_verbs.introduce",
+    "gateway_peers_join": "agent_runtime.devices.gateway_verbs.join",
+    "gateway_peers_revoke": "agent_runtime.devices.gateway_verbs.peers_revoke",
+    "store_refusal": "agent_runtime.devices.gateway_verbs.refusals",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

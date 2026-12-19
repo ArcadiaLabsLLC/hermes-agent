@@ -2,10 +2,9 @@
 ``peer.agent_chat.execute`` carry once their params are read.
 
 The chat turn takes one of these, never a params dict: reading and checking the wire params is the transport's
-job (``chat_send_params``, which moves up into the serve with ``RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE``),
-and lowering a send to the argv its worker runs is the turn's (``chat_turn``). Every field is already checked:
-strings stripped and bounded, flags real booleans, pasted images and files validated but not yet stored, a course
-credential parsed and unexpired.
+job (the serve's ``agent_runtime.serve.rpc.serve_rpc.chat_send_params``), and lowering a send to the argv its
+worker runs is the turn's (``chat_turn``). Every field is already checked: strings stripped and bounded, flags real
+booleans, pasted images and files validated but not yet stored, a course credential parsed and unexpired.
 
 Layer: ``models``. Stdlib only.
 """

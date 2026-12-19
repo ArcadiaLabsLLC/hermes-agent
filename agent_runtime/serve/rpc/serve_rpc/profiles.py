@@ -28,7 +28,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.agents import AVATAR_MAX_BYTES, profile_avatar_for_token
-from agent_runtime.vocabulary import read_text
+from agent_runtime.serve.rpc.serve_rpc.param_readers import read_text
 from agent_runtime.serve.rpc.serve_rpc.params import ParamRefused
 from agent_runtime.serve.rpc.serve_rpc.protocol import ok
 from agent_runtime.serve.rpc.serve_rpc.reasons import RpcRefusal
@@ -44,7 +44,7 @@ __all__ = [
 
 
 def _param_refused(key: str, sentence: str) -> ParamRefused:
-    """The :data:`agent_runtime.vocabulary.param_readers.Refuse` this lane hands ``read_text``."""
+    """The :data:`agent_runtime.serve.rpc.serve_rpc.param_readers.Refuse` this lane hands ``read_text``."""
 
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
 

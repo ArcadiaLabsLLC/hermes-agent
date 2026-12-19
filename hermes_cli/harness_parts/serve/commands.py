@@ -79,27 +79,8 @@ def _claim_protocol_pipes() -> tuple[int, int]:
     return protocol_in, protocol_out
 
 
-def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> int:
-    """``hermes harness serve``. *harness_parser* is the harness's parser-tree
-    builder, bound into the argv lane (the parser's ``serve`` trampoline passes
-    it, so this package never imports the parser package)."""
-
-    # Started before anything else this command does: everything from process
-    # creation up to here is the interpreter + hermes import tax, and it is the
-    # single largest term in a cold boot.
-    from agent_runtime.serve import BootTimeline
-
-    timeline = BootTimeline()
-    # The serve composes the harness's process: its env defaults land here (inherited by
-    # every child it spawns), never from plugin code (v0216 plan §2).
-    from agent_runtime.vocabulary import apply_harness_process_env_defaults
-
-    apply_harness_process_env_defaults()
-    # Every engine pack the environment names joins the import path here, not only through a
-    # launch line that read the core's .pth: a restarted serve's fresh argv never did.
-    from agent_runtime.providers import join_engine_packs
-
-    join_engine_packs()
+def _serve_args_refusal(args) -> int | None:
+    """Print the refusal frame and answer its exit code when the serve flags cannot run; None when they can."""
     if not getattr(args, "ndjson", False):
         print(
             json.dumps(
@@ -136,6 +117,34 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
         print(json.dumps({"ok": False, "error": "invalid_parent_pid",
                           "detail": "--parent-pid must be a positive process id"}))
         return 2
+    return None
+
+
+def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> int:
+    """``hermes harness serve``. *harness_parser* is the harness's parser-tree
+    builder, bound into the argv lane (the parser's ``serve`` trampoline passes
+    it, so this package never imports the parser package)."""
+
+    # Started before anything else this command does: everything from process
+    # creation up to here is the interpreter + hermes import tax, and it is the
+    # single largest term in a cold boot.
+    from agent_runtime.serve import BootTimeline
+
+    timeline = BootTimeline()
+    # The serve composes the harness's process: its env defaults land here (inherited by
+    # every child it spawns), never from plugin code (v0216 plan §2).
+    from agent_runtime.vocabulary import apply_harness_process_env_defaults
+
+    apply_harness_process_env_defaults()
+    # Every engine pack the environment names joins the import path here, not only through a
+    # launch line that read the core's .pth: a restarted serve's fresh argv never did.
+    from agent_runtime.providers import join_engine_packs
+
+    join_engine_packs()
+    refusal = _serve_args_refusal(args)
+    if refusal is not None:
+        return refusal
+    parent_pid = getattr(args, "parent_pid", None)
     # Bundled desktop: sign-ins in the OS secure store, bound before the loop reads one.
     # Idempotent behind the ``hermes_cli.main`` entry's own bind; a refusal exits 2.
     from hermes_cli.fork_install import bind_desktop_host_store_or_exit

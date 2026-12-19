@@ -92,7 +92,6 @@ features:
           - agent_runtime/vocabulary/office_records.py
           - agent_runtime/vocabulary/run_records.py
           - agent_runtime/vocabulary/permission_modes.py
-          - agent_runtime/vocabulary/param_readers.py
           - agent_runtime/vocabulary/flag_binding.py
           - agent_runtime/vocabulary/yaml_io.py
           - agent_runtime/vocabulary/stage42_envelopes.py
@@ -985,6 +984,7 @@ features:
           - agent_runtime/devices/gateway_report.py
           - agent_runtime/devices/gateway_endpoints/
           - agent_runtime/devices/hello_address.py
+          - agent_runtime/devices/gateway_verbs/
       - id: devices.peers
         name: Paired installs
         does: What a paired install may see here and telling it what changed.

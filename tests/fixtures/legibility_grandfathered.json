@@ -16,11 +16,6 @@
    "unit": "agent_runtime/chat_turn/engine/repo_context.py|_sever_worktree_reparse_points"
   },
   {
-   "depth": 5,
-   "lines": 121,
-   "unit": "agent_runtime/devices/serve_gateway_auth/pairing.py|redeem_pairing_code"
-  },
-  {
    "depth": 4,
    "lines": 548,
    "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py|_cmd_mission_chat_message"

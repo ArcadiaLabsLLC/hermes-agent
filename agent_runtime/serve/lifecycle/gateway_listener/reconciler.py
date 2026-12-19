@@ -206,45 +206,58 @@ class GatewayListener:
                 if generation != self._generation:
                     return
                 desired = self._desired
-            candidate = None
-            reason = "certificate_unavailable"
-            try:
-                candidate, pin = self._build(desired)
-                reason = "socket_unavailable"
-                with self._lock:
-                    if generation != self._generation:
-                        candidate.close("superseded")
-                        return
-                    self._candidate = candidate
-                    candidate.bind()
-                    reason = "accept_start_failed"
-                    candidate.start_accepting()
-                if candidate.await_accepting(2.0):
-                    reason = None
-            except Exception as exc:
-                if reason == "socket_unavailable":
-                    reason = bind_reason(exc)
-
-            with self._lock:
-                self._candidate = None
-                retire = candidate
-                if generation == self._generation:
-                    if reason or not candidate.accepting:
-                        if recovering:
-                            self._schedule()
-                        else:
-                            self._transition("failed", reason or "accept_start_failed")
-                    else:
-                        retire = self._withdraw()
-                        self._active = candidate
-                        self._facts = {
-                            "state": "listening", "host": desired["listen"], "port": candidate.port,
-                            "started_at": candidate.started_at, "cert_fingerprint": pin,
-                        }
-                        candidate.set_admission(True)
-                        self._transition("applied")
+            attempt = self._open_candidate(generation, desired)
+            if attempt is None:
+                return
+            retire = self._settle_candidate(generation, desired, *attempt, recovering=recovering)
             if retire:
                 retire.close("gateway_replaced")
+
+    def _open_candidate(self, generation, desired):
+        """Build, bind and start one candidate: ``(candidate, pin, reason)``, or None when superseded."""
+        candidate = None
+        pin = None
+        reason = "certificate_unavailable"
+        try:
+            candidate, pin = self._build(desired)
+            reason = "socket_unavailable"
+            with self._lock:
+                if generation != self._generation:
+                    candidate.close("superseded")
+                    return None
+                self._candidate = candidate
+                candidate.bind()
+                reason = "accept_start_failed"
+                candidate.start_accepting()
+            if candidate.await_accepting(2.0):
+                reason = None
+        except Exception as exc:
+            if reason == "socket_unavailable":
+                reason = bind_reason(exc)
+        return candidate, pin, reason
+
+    def _settle_candidate(self, generation, desired, candidate, pin, reason, *, recovering):
+        """Promote the candidate or record the failure; answers the server to retire."""
+        with self._lock:
+            self._candidate = None
+            retire = candidate
+            if generation != self._generation:
+                return retire
+            if reason or not candidate.accepting:
+                if recovering:
+                    self._schedule()
+                else:
+                    self._transition("failed", reason or "accept_start_failed")
+                return retire
+            retire = self._withdraw()
+            self._active = candidate
+            self._facts = {
+                "state": "listening", "host": desired["listen"], "port": candidate.port,
+                "started_at": candidate.started_at, "cert_fingerprint": pin,
+            }
+            candidate.set_admission(True)
+            self._transition("applied")
+            return retire
 
     def _exited(self, server):
         with self._lock:

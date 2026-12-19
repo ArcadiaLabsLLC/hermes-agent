@@ -100,7 +100,7 @@ def test_introduce_mints_both_halves_and_prints_one_envelope_whose_grant_payload
     what keeps "what fulfil receives" a decision made once.
     """
 
-    from hermes_cli.harness_parts.gateway_commands import (
+    from agent_runtime.devices import (
         GRANT_PAYLOAD_KEYS,
         GRANT_PAYLOAD_MAX_BYTES,
     )
@@ -199,7 +199,7 @@ def test_introduce_refuses_a_wildcard_bind_that_enumerates_no_address(
 
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
-    from hermes_cli.harness_parts.gateway_commands import (
+    from agent_runtime.devices import (
         LISTENER_OFF_SENTENCE,
         NO_DIAL_HOST_SENTENCE,
     )
@@ -304,7 +304,7 @@ def test_introduce_refuses_when_the_listener_is_off_with_peers_pairs_sentence(
     a restart."""
 
     from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
-    from hermes_cli.harness_parts.gateway_commands import LISTENER_OFF_SENTENCE
+    from agent_runtime.devices import LISTENER_OFF_SENTENCE
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     for _home in (serve_gateway_listener, endpoint_candidates):
@@ -1229,7 +1229,7 @@ def test_a_grant_payload_over_the_ceiling_is_refused_rather_than_posted(
     comment calls the arm unreachable at four endpoints, so the ceiling is
     lowered to 16 bytes to reach it for real."""
 
-    from hermes_cli.harness_parts.gateway_commands import introduce
+    from agent_runtime.devices.gateway_verbs import introduce
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     monkeypatch.setattr(introduce, "GRANT_PAYLOAD_MAX_BYTES", 16)

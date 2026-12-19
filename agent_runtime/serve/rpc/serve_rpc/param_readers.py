@@ -6,11 +6,10 @@ realm verbs' ``_Refused("invalid_request")``, chat-turn's ``ChatTurnInvalid``,
 the console operations' ``ValueError`` — while the validation lives here once.
 A lane supplies its constructor once, at module top.
 
-A leaf (stdlib only) rather than a member of ``serve_rpc.params``: ``chat_turn``
-reads params at module scope of its normalisers and must not import the
-``serve_rpc`` package (its ``__init__`` imports every verb module, one of which
-imports ``chat_turn``). The lenient ``serve_rpc.params._text_param`` (``None`` on
-anything malformed) is a different contract and stays where it is.
+These are the serve's refusing readers, in its named-calls part beside the
+lenient ``params`` module (``params._text_param`` answers ``None`` on anything
+malformed, a different contract). Stdlib only, so every method module and the
+chat sends' reader (``chat_send_params``) import it without a cycle.
 """
 
 from __future__ import annotations

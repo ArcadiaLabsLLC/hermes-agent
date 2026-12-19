@@ -7,17 +7,14 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.devices import (
-    MAX_CANDIDATE_ENDPOINTS,
-    WILDCARD_HOSTS,
-)
-from hermes_cli.harness_support import emit_harness_error
+from ..gateway_endpoints.addresses import MAX_CANDIDATE_ENDPOINTS, WILDCARD_HOSTS
+from .refusals import refused
 
-__layer__ = "policy"
+__layer__ = "lanes"
 
 
-def _parse_join_payload(raw: Any, args) -> dict[str, Any] | None:
-    """The join payload as fields, or ``None`` with the refusal already printed.
+def parse_join_payload(raw: Any, *, host: Any = None, port: Any = None, fingerprint: Any = None) -> dict[str, Any]:
+    """The join payload as fields; a payload that cannot be joined is raised as the refusal.
 
     Accepts BOTH halves of R3: the JSON blob a QR carries, and a bare
     eight-character code with ``--host`` / ``--port`` / ``--fingerprint``
@@ -31,23 +28,12 @@ def _parse_join_payload(raw: Any, args) -> dict[str, Any] | None:
         try:
             decoded = json.loads(text)
         except (json.JSONDecodeError, ValueError) as exc:
-            emit_harness_error(
-                exc,
-                args=args,
-                code="invalid_payload",
-                reason="payload_not_json",
-                message=f"the join payload is not JSON: {exc}",
-            )
-            return None
+            raise refused(
+                "invalid_payload", "payload_not_json", f"the join payload is not JSON: {exc}",
+                error_class=type(exc).__name__,
+            ) from exc
         if not isinstance(decoded, dict):
-            emit_harness_error(
-                RuntimeError("payload_not_an_object"),
-                reason="payload_not_an_object",
-                args=args,
-                code="invalid_payload",
-                message="the join payload must be a JSON object",
-            )
-            return None
+            raise refused("invalid_payload", "payload_not_an_object", "the join payload must be a JSON object")
         fields = decoded
     else:
         fields = {"peer_code": text}
@@ -56,13 +42,12 @@ def _parse_join_payload(raw: Any, args) -> dict[str, Any] | None:
     # who typed --host did so because the payload's address is wrong for their
     # network (a second interface, a NAT, a machine that moved), and a merge that
     # preferred the payload would silently ignore the correction.
-    overridden = bool(getattr(args, "host", None)) or bool(getattr(args, "port", None))
-    for flag, key in (
-        ("host", "host"),
-        ("port", "port"),
-        ("fingerprint", "cert_fingerprint"),
+    overridden = bool(host) or bool(port)
+    for value, key in (
+        (host, "host"),
+        (port, "port"),
+        (fingerprint, "cert_fingerprint"),
     ):
-        value = getattr(args, flag, None)
         if value:
             fields[key] = value
 
@@ -97,12 +82,10 @@ def _parse_join_payload(raw: Any, args) -> dict[str, Any] | None:
         if not value
     ]
     if missing:
-        emit_harness_error(
-            RuntimeError("incomplete_payload"),
-            reason="incomplete_payload",
-            args=args,
-            code="invalid_payload",
-            message=(
+        raise refused(
+            "invalid_payload",
+            "incomplete_payload",
+            (
                 f"the join payload is missing {', '.join(missing)}. Paste the "
                 "join_payload string from `harness gateway peers pair` on the "
                 "other install, or pass the code with --host/--port. A payload "
@@ -110,7 +93,6 @@ def _parse_join_payload(raw: Any, args) -> dict[str, Any] | None:
                 "payload and cannot be joined as a peer."
             ),
         )
-        return None
     return {
         "peer_code": code,
         "host": host,
