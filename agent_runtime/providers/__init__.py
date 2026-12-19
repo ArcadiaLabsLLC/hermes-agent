@@ -76,6 +76,11 @@ Missing SDKs:
 
 Connections:
 
+- ``runtime_environment``: reports typed runtime-dependency health for the running interpreter: missing or broken
+  packages and the command that installs them.
+- ``venv_integrity``: detects venv corruption a plain import probe misses, such as a folder shadowing a compiled
+  extension or broken package metadata.
+- ``extra_install``: installs one extra into the running environment.
 - ``anthropic_keepalive``: puts the Anthropic request client on the process-shared keep-alive connection pool
   instead of one connection per turn.
 - ``pool_verify``: the TLS trust (``verify``, from the provider's CA and verify settings) a fork-built keep-alive
