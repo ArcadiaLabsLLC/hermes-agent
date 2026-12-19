@@ -52,7 +52,7 @@ def cancel_peer_turn(
     """Stop the turn ``peer_install_id`` asked this install to run for ``dispatch_id``.
 
     The receipt's replay SCOPE carries the install that sent the execute
-    (``normalize_peer_chat_execute``), so a receipt another install's execute
+    (``lower_peer_chat``), so a receipt another install's execute
     wrote answers ``not_running`` here: install C cannot stop the turn install A
     asked for, and is not told that one exists.
     """

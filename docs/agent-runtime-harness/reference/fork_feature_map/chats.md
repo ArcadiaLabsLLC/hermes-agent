@@ -107,7 +107,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 - Waits on: agents, chat-tools, install-roots, observability, providers, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, discussions, harness-cli, messaging, prompt-observability, serve.
 - Uses (links): vocabulary (151), chat-turn (119), upstream-doors (104), agents (92), install-roots (34), store (30), chat-tools (24), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), serve (5, up), observability (1).
-- Used by (links): chat-turn (159), serve (136), harness-cli (71), agents (55), discussions (25), running-work (11), devices (10), work (10), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), install-roots (2, up), realms (1).
+- Used by (links): chat-turn (160), serve (136), harness-cli (71), agents (55), discussions (25), running-work (11), devices (10), work (10), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), install-roots (2, up), realms (1).
 
 ### Upward edges it owns
 

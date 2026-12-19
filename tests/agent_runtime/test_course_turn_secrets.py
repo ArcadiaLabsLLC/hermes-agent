@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime.chat_turn import turn_secrets
 from agent_runtime.chat_turn import chat_turn_reservations_dir
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, normalize_chat_message, perform_chat_turn
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, lower_chat_message, read_chat_message, perform_chat_turn_from_params
 from agent_runtime.realms import RealmSyncCredential
 from hermes_cli.harness_parts.serve.lanes import _run_with_turn_secrets
 
@@ -31,8 +31,8 @@ def _params(**extra) -> dict:
 
 
 def test_the_credential_is_a_turn_secret_and_never_argv():
-    plain = normalize_chat_message(_params())
-    with_credential = normalize_chat_message(_params(course_credential=_credential()))
+    plain = lower_chat_message(read_chat_message(_params()))
+    with_credential = lower_chat_message(read_chat_message(_params(course_credential=_credential())))
     assert with_credential.argv == plain.argv
     assert isinstance(with_credential.secrets["course_credential"], RealmSyncCredential)
     assert plain.secrets == {}
@@ -43,7 +43,7 @@ def test_the_credential_is_a_turn_secret_and_never_argv():
     (_credential(expires_at="2000-01-01T00:00:00Z"), "course_credential_expired"),
 ])
 def test_a_bad_credential_refuses_at_the_door(raw, reason):
-    outcome = perform_chat_turn(_params(course_credential=raw), verb=CHAT_MESSAGE_METHOD,
+    outcome = perform_chat_turn_from_params(_params(course_credential=raw), verb=CHAT_MESSAGE_METHOD,
                                 spawn=lambda *_args: pytest.fail("a refused send must not spawn"))
     assert outcome.refusal is not None and outcome.refusal.data["reason"] == reason
 
@@ -57,7 +57,7 @@ def test_the_receipt_never_holds_the_credential_and_a_replay_without_it_is_the_s
         with turn_secrets.bound(turn_request_id):
             held.append(turn_secrets.get("course_credential"))
 
-    first = perform_chat_turn(_params(course_credential=_credential()), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
+    first = perform_chat_turn_from_params(_params(course_credential=_credential()), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
     assert first.refusal is None and first.result["accepted"] is True
     assert isinstance(held[0], RealmSyncCredential), "the turn reads its credential"
     assert not any(SECRET in item or "etk_course_bearer" in item for item in spawned[0][1])
@@ -67,7 +67,7 @@ def test_the_receipt_never_holds_the_credential_and_a_replay_without_it_is_the_s
         text = receipt.read_text(encoding="utf-8")
         assert SECRET not in text and "etk_course_bearer" not in text
 
-    replay = perform_chat_turn(_params(), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
+    replay = perform_chat_turn_from_params(_params(), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
     assert replay.refusal is None and replay.result["idempotent_replay"] is True
     turn_secrets.drop("turn-course-1")
 

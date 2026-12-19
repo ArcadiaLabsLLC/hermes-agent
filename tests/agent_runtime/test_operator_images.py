@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import operator_images as oi
-from agent_runtime.chat_turn import ChatTurnInvalid, normalize_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
 from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.chat_turn import operator_turn_conversation
 from agent_runtime.chat_turn import AgentRunRequest
@@ -38,18 +38,18 @@ def _send(**extra):
 
 
 def test_bounded_png_and_jpeg_parts_are_admitted_and_stored_by_reference(store):
-    request = normalize_chat_message(_send(images=[_part(), _part(JPEG, "image/jpeg")]))
+    request = lower_chat_message(read_chat_message(_send(images=[_part(), _part(JPEG, "image/jpeg")])))
     flags = [request.argv[i + 1] for i, token in enumerate(request.argv) if token == oi.IMAGE_FLAG]
     assert len(flags) == 2 and flags[0].endswith(".png") and flags[1].endswith(".jpg")
     paths = oi.resolve_refs(flags)
     assert [p.read_bytes() for p in paths] == [PNG, JPEG]
     # Content-addressed: the same bytes are the same reference, so a replay fingerprints the same.
-    again = normalize_chat_message(_send(images=[_part()]))
+    again = lower_chat_message(read_chat_message(_send(images=[_part()])))
     assert again.argv[again.argv.index(oi.IMAGE_FLAG) + 1] == flags[0]
 
 
 def test_a_send_without_images_is_argv_unchanged(store):
-    assert oi.IMAGE_FLAG not in normalize_chat_message(_send()).argv
+    assert oi.IMAGE_FLAG not in lower_chat_message(read_chat_message(_send())).argv
 
 
 @pytest.mark.parametrize(("images", "reason"), [
@@ -61,14 +61,14 @@ def test_a_send_without_images_is_argv_unchanged(store):
 ])
 def test_invalid_parts_are_refused_typed(store, images, reason):
     with pytest.raises(ChatTurnInvalid) as caught:
-        normalize_chat_message(_send(images=images))
+        lower_chat_message(read_chat_message(_send(images=images)))
     assert caught.value.reason == reason
 
 
 def test_an_oversized_part_is_refused_image_too_large(store, monkeypatch):
     monkeypatch.setattr(oi, "MAX_IMAGE_BYTES", 16)
     with pytest.raises(ChatTurnInvalid) as caught:
-        normalize_chat_message(_send(images=[_part()]))
+        lower_chat_message(read_chat_message(_send(images=[_part()])))
     assert caught.value.reason == oi.REASON_IMAGE_TOO_LARGE
 
 

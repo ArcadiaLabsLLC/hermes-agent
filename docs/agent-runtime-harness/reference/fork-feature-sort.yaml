@@ -13,6 +13,12 @@
 
 sorts:
   - paths:
+      - agent_runtime/chat_turn/engine/chat_sends.py
+      - agent_runtime/chat_turn/engine/chat_send_params.py
+    kind: good
+    why: "w1219ai-hmdomain: the chat turn takes a typed send (message, steer or peer execute), never a params dict; chat_send_params reads and checks the wire params into one and moves up into the serve with RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE"
+    by: lane w1219ai-hmdomain
+  - paths:
       - agent_runtime/chat_turn/engine/turn_request.py
     kind: good
     why: "w1218yn-hmmods2: the turn's serve request and send origin as one frozen value the caller hands in on the turn's arguments; stdlib only, no slot a later turn could read"

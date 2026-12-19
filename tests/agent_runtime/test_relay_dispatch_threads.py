@@ -723,7 +723,7 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
 # * ``settle._settle_clarify`` drops ``requested_by`` -> the own-ticket case red;#
 # * ``chat_turn.peer_clarify_token`` takes any resolvable ticket -> the matrix's #
 #   another-peer / operator / reseeded rows red;                                #
-# * ``normalize_peer_chat_execute`` drops ``--clarify-token`` -> own-ticket red. #
+# * ``lower_peer_chat`` drops ``--clarify-token`` -> own-ticket red. #
 # --------------------------------------------------------------------------- #
 
 

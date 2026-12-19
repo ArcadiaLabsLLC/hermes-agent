@@ -192,12 +192,12 @@ def test_home_ready_chat_taken_at_accept(placed_agent, prewarms, monkeypatch):
     """A send into Home's ready chat takes it off Home before the ack: the chat is listed, and the
     next ensure mints a fresh one (RT-PKG-HANDING-OUT-HOMES-READY-CHAT-RESERVES-IT)."""
 
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn
+    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn_from_params
 
     monkeypatch.setenv("HERMES_ALLOW_AMBIENT_CHAT_READS", "1")  # the test home publishes no head pointer
 
     ready = _ensure(PERSONA, placed_agent["persona_instance_id"])["session_id"]
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {"turn_request_id": "home-first", "persona_id": PERSONA, "message": "hi", "session_id": ready,
          "persona_instance_id": placed_agent["persona_instance_id"], "client_scope": SCOPE},
         verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)

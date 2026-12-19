@@ -366,9 +366,9 @@ def _runtime_chat_message(
     the same execution rather than two implementations that agree today.
     """
 
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn
+    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn_from_params
 
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         params,
         verb=CHAT_MESSAGE_METHOD,
         spawn=None if context is None else context.spawn_chat_turn,
@@ -404,9 +404,9 @@ def _runtime_chat_steer(
     worker would be a chat turn the recycle protection could not see.
     """
 
-    from agent_runtime.chat_turn import CHAT_STEER_METHOD, perform_chat_turn
+    from agent_runtime.chat_turn import CHAT_STEER_METHOD, perform_chat_turn_from_params
 
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         params,
         verb=CHAT_STEER_METHOD,
         spawn=None if context is None else context.spawn_chat_turn,

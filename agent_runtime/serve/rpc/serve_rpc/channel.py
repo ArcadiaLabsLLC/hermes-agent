@@ -10,7 +10,7 @@ owns the runtime side, as two existing doors and nothing new:
    the idempotency key :func:`gateway_channel.channel_session_key` derives from the PAIR, so the
    first message mints it and every later one replays it. The pair, never the key alone: two
    gateways that both call a conversation ``telegram:42`` must not share a transcript.
-2. **The turn.** ``runtime.chat.message``'s own ``perform_chat_turn`` on that root: the accept-not-
+2. **The turn.** ``runtime.chat.message``'s own ``perform_chat_turn_from_params`` on that root: the accept-not-
    reply ack, exactly-once on ``turn_request_id``, the reply on the per-request frame lane.
 
 The root is stamped in its session meta with ``channel_source: "channel:<device name>"`` and
@@ -152,7 +152,7 @@ def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str
 
 def _send_turn(rid: Any, params: dict, context: RpcContext | None, session: dict, message: str,
                channel_key: str) -> dict:
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn
+    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn_from_params
 
     turn = {
         "turn_request_id": params.get("turn_request_id"),
@@ -162,7 +162,7 @@ def _send_turn(rid: Any, params: dict, context: RpcContext | None, session: dict
         "message": message,
         **({"correlation_id": params["correlation_id"]} if params.get("correlation_id") else {}),
     }
-    outcome = perform_chat_turn(turn, verb=CHAT_MESSAGE_METHOD,
+    outcome = perform_chat_turn_from_params(turn, verb=CHAT_MESSAGE_METHOD,
                                 spawn=None if context is None else context.spawn_chat_turn)
     if outcome.refusal is not None:
         from agent_runtime.serve.rpc.serve_rpc.chat import chat_turn_refused

@@ -1,6 +1,6 @@
 """Observation and continuation of an existing operator conversation."""
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn_from_params
 from agent_runtime.chats import (
     OperatorConversationRefused, read_operator_conversation,
     operator_conversation_status, validate_operator_conversation,
@@ -41,7 +41,7 @@ def message(rid, params: dict, context: RpcContext | None = None) -> dict:
     # A first send's ``start`` picks a chat; an attachment already has one.
     if "start" in params:
         return err(rid, -32602, "An attachment already names its conversation.", {"reason": "start_not_allowed"})
-    outcome = perform_chat_turn(params, verb=CHAT_MESSAGE_METHOD,
+    outcome = perform_chat_turn_from_params(params, verb=CHAT_MESSAGE_METHOD,
                                 spawn=None if context is None else context.spawn_chat_turn)
     if outcome.refusal is not None:
         from agent_runtime.serve.rpc.serve_rpc.chat import chat_turn_refused

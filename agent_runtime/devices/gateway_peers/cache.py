@@ -204,7 +204,7 @@ def apply_peer_announce(
     otherwise** (R-S2-9). The install id is taken positionally from what the
     transport proved; a payload that names a different install is refused by the
     handler before reaching here, and one that names its own is simply ignored.
-    That is ``normalize_peer_chat_execute``'s posture, and its reason: the field
+    That is ``lower_peer_chat``'s posture, and its reason: the field
     a peer could type does not exist.
 
     Three things this cannot do, and each is a property of the code rather than

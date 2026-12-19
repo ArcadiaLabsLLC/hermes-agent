@@ -37,7 +37,7 @@ import threading
 
 import pytest
 
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, ChatTurnSpawnRefused, perform_chat_turn, read_chat_turn_receipt
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, ChatTurnSpawnRefused, perform_chat_turn_from_params, read_chat_turn_receipt
 from agent_runtime.chat_turn.engine import first_send_start
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE
@@ -70,7 +70,7 @@ def _send(turn: str, spawned: list | None = None, **overrides):
         if spawned is not None:
             spawned.append((key, argv))
 
-    return perform_chat_turn(_params(turn, **overrides), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
+    return perform_chat_turn_from_params(_params(turn, **overrides), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
 
 
 def _seats() -> set[str]:
@@ -180,7 +180,7 @@ def test_a_crash_at_each_write_resumes_the_frozen_choice(workspace, monkeypatch,
         def refuse(*_args):
             raise ChatTurnSpawnRefused("draining", "draining")
 
-        refused = perform_chat_turn(_params("t-crash"), verb=CHAT_MESSAGE_METHOD, spawn=refuse)
+        refused = perform_chat_turn_from_params(_params("t-crash"), verb=CHAT_MESSAGE_METHOD, spawn=refuse)
         assert refused.refusal.data["reason"] == "draining"
     else:
         with pytest.raises(_Crash):
@@ -258,7 +258,7 @@ def test_a_refused_start_creates_nothing(workspace, monkeypatch, change, reason)
                           lambda _persona: {"provider": "not_ready", "reason": "auth_failed"})
     params.update(change)
 
-    refused = perform_chat_turn(params, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: pytest.fail("never spawned"))
+    refused = perform_chat_turn_from_params(params, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: pytest.fail("never spawned"))
 
     assert refused.refusal.data["reason"] == reason, refused.refusal
     assert read_chat_turn_receipt("t-refused") is None and _seats() == set()

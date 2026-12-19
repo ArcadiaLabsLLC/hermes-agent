@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 import agent_runtime.chat_turn as door
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, REFUSED_INVALID, perform_chat_turn
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, REFUSED_INVALID, perform_chat_turn_from_params
 
 
 def test_the_door_serves_every_name_it_lists_and_no_private_one():
@@ -30,8 +30,8 @@ def test_a_message_through_the_door_runs_once_and_its_retry_is_a_replay():
     def spawn(request_id, argv, turn_request_id):
         spawned.append(turn_request_id)
 
-    first = perform_chat_turn(_params(), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
-    retry = perform_chat_turn(_params(), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
+    first = perform_chat_turn_from_params(_params(), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
+    retry = perform_chat_turn_from_params(_params(), verb=CHAT_MESSAGE_METHOD, spawn=spawn)
 
     assert first.refusal is None and first.result["accepted"] is True
     assert first.result["idempotent_replay"] is False
@@ -41,7 +41,7 @@ def test_a_message_through_the_door_runs_once_and_its_retry_is_a_replay():
 
 
 def test_an_unknown_verb_is_refused_as_invalid_and_starts_nothing():
-    outcome = perform_chat_turn(_params(), verb="runtime.chat.unknown",
+    outcome = perform_chat_turn_from_params(_params(), verb="runtime.chat.unknown",
                                 spawn=lambda *_args: pytest.fail("an unknown verb must not spawn"))
 
     assert outcome.result is None

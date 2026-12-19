@@ -23,7 +23,7 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import PEER_METHOD_ALLOWLIST, authorize_call
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
-from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid, normalize_peer_chat_execute, perform_chat_turn
+from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid, lower_peer_chat, read_peer_chat_execute, perform_chat_turn_from_params
 from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
@@ -143,7 +143,7 @@ def test_a_peer_cannot_name_an_install_it_is_not():
     which is the whole point of the keyword-only argument."""
 
     seen, spawn = _spawns()
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {
             **BASE,
             # Every plausible spelling of "I am somebody else", all inert.
@@ -190,7 +190,7 @@ def test_a_normaliser_with_no_proven_peer_refuses_rather_than_producing_a_turn()
     away from being the hole."""
 
     with pytest.raises(ChatTurnInvalid) as caught:
-        normalize_peer_chat_execute(dict(BASE), peer_install_id="  ")
+        lower_peer_chat(read_peer_chat_execute(dict(BASE), peer_install_id="  "))
     assert caught.value.reason == "peer_install_unknown"
 
 
@@ -198,7 +198,7 @@ def test_a_normaliser_with_no_proven_peer_refuses_rather_than_producing_a_turn()
 
 
 def test_the_argv_is_the_argv_a_local_send_would_have_used():
-    request = normalize_peer_chat_execute(
+    request = lower_peer_chat(read_peer_chat_execute(
         {
             **BASE,
             "title": "suite run",
@@ -207,7 +207,7 @@ def test_the_argv_is_the_argv_a_local_send_would_have_used():
             "max_seconds": 120.0,
         },
         peer_install_id="install-a",
-    )
+    ))
 
     assert request.argv[:3] == ["harness", "mission-chat", "message"]
     assert request.argv[request.argv.index("--persona") + 1] == "dev"
@@ -228,16 +228,16 @@ def test_an_instance_handle_in_the_target_travels_as_an_instance_id():
     """The split is done HERE with B's own rule, so A never has to know B's
     conventions for naming an instance."""
 
-    request = normalize_peer_chat_execute(
+    request = lower_peer_chat(read_peer_chat_execute(
         {**BASE, "target": "personainst_dev_agent_2"}, peer_install_id="install-a"
-    )
+    ))
     assert request.argv[request.argv.index("--persona-instance-id") + 1] == (
         "personainst_dev_agent_2"
     )
 
 
 def test_a_bare_persona_forwards_no_instance_handle():
-    request = normalize_peer_chat_execute(dict(BASE), peer_install_id="install-a")
+    request = lower_peer_chat(read_peer_chat_execute(dict(BASE), peer_install_id="install-a"))
     assert "--persona-instance-id" not in request.argv
 
 
@@ -263,7 +263,7 @@ def test_a_bare_persona_forwards_no_instance_handle():
     ],
 )
 def test_malformed_params_refuse_out_loud(params, reason):
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         params,
         verb=PEER_CHAT_EXECUTE_METHOD,
         spawn=lambda *_: None,
@@ -283,7 +283,7 @@ def test_a_correlation_token_is_echoed_and_an_install_qualified_one_fits_the_fen
     token = "g-peer-" + "0" * 32 + "-abcdef123456"
     assert len(token) <= CORRELATION_ID_MAX_LEN
 
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {**BASE, "correlation_id": token},
         verb=PEER_CHAT_EXECUTE_METHOD,
         spawn=lambda *_: None,
@@ -304,8 +304,8 @@ def test_two_installs_may_present_the_same_request_id_without_crossing():
     proven install id for exactly that reason — a replay answered out of the
     wrong install's receipt would hand install C the ack for install A's turn."""
 
-    a = normalize_peer_chat_execute(dict(BASE), peer_install_id="install-a")
-    c = normalize_peer_chat_execute(dict(BASE), peer_install_id="install-c")
+    a = lower_peer_chat(read_peer_chat_execute(dict(BASE), peer_install_id="install-a"))
+    c = lower_peer_chat(read_peer_chat_execute(dict(BASE), peer_install_id="install-c"))
 
     assert a.turn_request_id == c.turn_request_id
     assert a.session_scope != c.session_scope
@@ -317,10 +317,10 @@ def test_the_same_install_replaying_one_id_runs_one_turn():
     seen, spawn = _spawns()
     params = {**BASE, "turn_request_id": "t-replay-1"}
 
-    first = perform_chat_turn(
+    first = perform_chat_turn_from_params(
         params, verb=PEER_CHAT_EXECUTE_METHOD, spawn=spawn, peer_install_id="install-a"
     ).result
-    second = perform_chat_turn(
+    second = perform_chat_turn_from_params(
         params, verb=PEER_CHAT_EXECUTE_METHOD, spawn=spawn, peer_install_id="install-a"
     ).result
 
@@ -331,7 +331,7 @@ def test_the_same_install_replaying_one_id_runs_one_turn():
 
 
 def test_a_transport_with_no_worker_lane_refuses_rather_than_running_inline():
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         {**BASE, "turn_request_id": "t-nolane"},
         verb=PEER_CHAT_EXECUTE_METHOD,
         spawn=None,

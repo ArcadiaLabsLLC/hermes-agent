@@ -144,17 +144,17 @@ def test_a_turn_from_a_chat_this_install_does_not_hold_keeps_the_helpers_own_pol
     """A cross-install turn names no chat of this install (a peer turn carries none at all), so the helper
     keeps its own policy. Killing mutation: ``_lead_policy`` stops refusing an owner it cannot find and
     reads the head profile's ``off`` -> the probe runs (red)."""
-    from agent_runtime.chat_turn import normalize_peer_chat_execute
+    from agent_runtime.chat_turn import lower_peer_chat, read_peer_chat_execute
 
     foreign = "persona_chat_on_another_install"
     policy = turn_approval_policy(HELPER, requested_by_session=foreign)
     assert policy.dispatched is False and policy.mode == "off"  # this test's own home reads ``off``
     result = _helper_step(lead, RISKY_PROBE, requested_by=foreign)
     assert result["approved"] is False and result["outcome"] == "timeout"
-    peer = normalize_peer_chat_execute(
+    peer = lower_peer_chat(read_peer_chat_execute(
         {"turn_request_id": "peer-1", "target": "dev", "message": "hi", "max_seconds": 30,
          "approval_mode": "off", "requested_by_session": lead.root},
-        peer_install_id="install-b")
+        peer_install_id="install-b"))
     assert "--requested-by-session" not in peer.argv and "off" not in peer.argv
 
 

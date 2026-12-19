@@ -8,7 +8,7 @@ Windows cockpit's send to the Mac never left the launcher —
         reason=methodUnavailable detail=args_not_carried:workspace_name
 
 ``decorateMissionChatWithAgentContext`` puts ``workspace_name`` on EVERY console
-send whose workspace has a name, ``normalize_chat_message`` read eleven keys and
+send whose workspace has a name, the message reader read eleven keys and
 silently ignored the rest, and the manifest advertised ``methods`` and ``tiers``
 only — so the launcher could not know what a given runtime honours and correctly
 refused to guess. Two halves, tested here:
@@ -31,7 +31,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_turn import REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_MESSAGE_PARAMS, CHAT_STEER_METHOD, CHAT_TURN_METHOD_PARAMS, ChatTurnInvalid, normalize_chat_message, normalize_chat_steer, perform_chat_turn
+from agent_runtime.chat_turn import REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_MESSAGE_PARAMS, CHAT_STEER_METHOD, CHAT_TURN_METHOD_PARAMS, ChatTurnInvalid, lower_chat_message, read_chat_message, lower_chat_steer, read_chat_steer, perform_chat_turn_from_params
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
 
@@ -40,7 +40,7 @@ def _message(**extra) -> list[str]:
 
     params = {"turn_request_id": "k1", "persona_id": "neko", "message": "hi"}
     params.update(extra)
-    return normalize_chat_message(params).argv
+    return lower_chat_message(read_chat_message(params)).argv
 
 
 #: The argv every send lowers to before any optional key is added. Spelled once
@@ -138,7 +138,7 @@ def test_the_new_keys_lower_in_one_stable_order_beside_the_old_ones():
     ``test_the_rpc_door_lowers_to_the_argv_a_local_send_would_have_used`` holds
     for the original eleven, extended to the seven R-C8 added."""
 
-    argv = normalize_chat_message(
+    argv = lower_chat_message(read_chat_message(
         {
             "turn_request_id": "outbox-7",
             "persona_id": "neko",
@@ -155,7 +155,7 @@ def test_the_new_keys_lower_in_one_stable_order_beside_the_old_ones():
             "surface_prompt": "be brief",
             "intent_hint": "plan",
         }
-    ).spawn_argv
+    )).spawn_argv
     assert argv == [
         "harness",
         "mission-chat",
@@ -216,10 +216,10 @@ def test_use_agent_default_with_an_override_is_refused_at_the_door(override):
     }
     params.update(override)
     with pytest.raises(ChatTurnInvalid) as caught:
-        normalize_chat_message(params)
+        lower_chat_message(read_chat_message(params))
     assert caught.value.reason == "model_override_conflict"
 
-    outcome = perform_chat_turn(
+    outcome = perform_chat_turn_from_params(
         params, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None
     )
     assert outcome.result is None
@@ -241,7 +241,7 @@ def test_use_agent_default_with_an_override_is_refused_at_the_door(override):
 def test_a_malformed_new_key_is_refused_with_a_machine_readable_reason(params, reason):
     body = {"turn_request_id": "k1", "persona_id": "neko", "message": "hi"}
     body.update(params)
-    outcome = perform_chat_turn(body, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
+    outcome = perform_chat_turn_from_params(body, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
     assert outcome.result is None
     assert outcome.refusal.kind == REFUSED_INVALID
     assert outcome.refusal.data["reason"] == reason
@@ -262,13 +262,13 @@ def test_retry_of_without_a_session_is_refused_at_the_door():
 
     body = {"turn_request_id": "k1", "persona_id": "neko", "message": "hi", "retry_of": "cm-old"}
     with pytest.raises(ChatTurnInvalid) as caught:
-        normalize_chat_message(body)
+        lower_chat_message(read_chat_message(body))
     assert caught.value.reason == "retry_of_requires_session"
-    outcome = perform_chat_turn(body, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
+    outcome = perform_chat_turn_from_params(body, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
     assert outcome.refusal.kind == REFUSED_INVALID
     assert outcome.refusal.data["reason"] == "retry_of_requires_session"
     bad = dict(body, session_id="root-1", retry_of=7)
-    outcome = perform_chat_turn(bad, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
+    outcome = perform_chat_turn_from_params(bad, verb=CHAT_MESSAGE_METHOD, spawn=lambda *_: None)
     assert outcome.refusal.data["reason"] == "retry_of_invalid"
 
 
@@ -336,8 +336,8 @@ _EVERY_STEER_PARAM = {
 @pytest.mark.parametrize(
     "method,normalizer,values",
     [
-        (CHAT_MESSAGE_METHOD, normalize_chat_message, _EVERY_MESSAGE_PARAM),
-        (CHAT_STEER_METHOD, normalize_chat_steer, _EVERY_STEER_PARAM),
+        (CHAT_MESSAGE_METHOD, read_chat_message, _EVERY_MESSAGE_PARAM),
+        (CHAT_STEER_METHOD, read_chat_steer, _EVERY_STEER_PARAM),
     ],
 )
 def test_the_advertised_params_are_exactly_the_keys_the_normalizer_reads(
