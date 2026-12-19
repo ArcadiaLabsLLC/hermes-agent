@@ -183,6 +183,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "remaining_budget_seconds": "agent_runtime.running_work.dispatch.relay_policy",
     "remote_media_completions": "agent_runtime.running_work.dispatch.dispatch_store.db",
     "REMOTE_UNREACHABLE_REASON": "agent_runtime.running_work.dispatch.dispatch_store.models",
+    "REPLY_LIMIT": "agent_runtime.running_work.dispatch.dispatch_store.models",
     "request_dispatch_cancel": "agent_runtime.running_work.dispatch.dispatch_store.delivery",
     "resolve_chat_lane_target": "agent_runtime.running_work.dispatch.agent_chat.threads",
     "resolve_dispatch_session_decision": "agent_runtime.running_work.dispatch.dispatch_session_policy",

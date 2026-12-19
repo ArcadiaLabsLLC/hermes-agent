@@ -45,11 +45,11 @@ def _installed_profile_config() -> Mapping[str, Any] | None:
     A bundled install is a phone (CPython's mobile platforms run only the embedded phone profile) or a
     desktop whose build stamp says ``bundled`` (``agent_runtime.install_roots.installed_profile.install_is_bundled``)."""
     from agent_runtime.install_roots import installed_profile
-    from agent_runtime.chat_tools import bundled_toolsets
+    from agent_runtime.chat_tools import bundled_profile
 
     if not installed_profile.install_is_bundled():
         return None
-    return bundled_toolsets.bundled_profile().config
+    return bundled_profile().config
 
 
 def install_switches() -> tuple[tuple[tuple[str, ...], Any], ...]:

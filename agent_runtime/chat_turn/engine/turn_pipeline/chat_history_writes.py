@@ -227,12 +227,15 @@ def _resolve_relay_sender_marker(
     The name is kept for the AST gate that pins ``_cmd_mission_chat_message``
     to this single call site.
     """
-    from agent_runtime.running_work.dispatch.dispatch_delivery import vocabulary as _dispatch_delivery
-    from agent_runtime.running_work import relay_policy as _relay_policy
+    from agent_runtime.running_work import (
+        build_harness_delivery_marker,
+        build_lens_episode_marker,
+        parse_delivery_requested_by,
+    )
 
-    delivery = _dispatch_delivery.parse_delivery_requested_by(requested_by)
+    delivery = parse_delivery_requested_by(requested_by)
     if delivery is not None:
-        return _relay_policy.build_harness_delivery_marker(
+        return build_harness_delivery_marker(
             delivery.dispatch_id,
             delivery.notify_operator,
             delivery.state,
@@ -243,7 +246,7 @@ def _resolve_relay_sender_marker(
 
     lens = parse_lens_requested_by(requested_by)
     if lens is not None:
-        return _relay_policy.build_lens_episode_marker(lens.episode_id)
+        return build_lens_episode_marker(lens.episode_id)
     if not isinstance(requested_by, str) or not requested_by.startswith("agent:"):
         return None
     token = requested_by[len("agent:"):].strip()

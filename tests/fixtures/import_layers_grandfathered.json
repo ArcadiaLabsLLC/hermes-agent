@@ -10,13 +10,7 @@
   "providers|install-and-update": 10,
   "serve|snapshot": 1
  },
- "door_only": {
-  "chat-turn|running-work": 1,
-  "chats|running-work": 1,
-  "install-and-update|chat-tools": 1,
-  "realms|store": 4,
-  "serve|prompt-observability": 2
- },
+ "door_only": {},
  "harness_imports": [],
  "layers": [
   "models",
