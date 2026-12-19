@@ -73,6 +73,7 @@ def runs_here(module: str) -> bool:
 #: batch package so it can make that decision without importing the feature.
 BATCH_DISPATCHER_MODULES = (
     "agent_runtime.work.boards.batch.dispatcher",
+    "agent_runtime.work.boards.batch.serve_wiring",
     "agent_runtime.work.boards.batch.board_source",
     "agent_runtime.work.boards.batch.lander",
     "agent_runtime.work.boards.batch.lane_executor",

@@ -7,7 +7,7 @@ the rows' claim marks; every object here is rebuilt from those on each call.
 Policy:
 
 - ``planner``: plans ready rows into thick lanes, one per domain, budgeted by how many files each row names, with one
-  landing lane.
+  landing lane; ``chosen`` picks the READY rows a plan's refs name.
 - ``machine``: the batch and lane state tables, the budget rule and the land rule; any other move is refused.
 
 Stores:
@@ -25,9 +25,14 @@ Lanes:
   brief, and the landing lane's merges.
 - ``gate``: runs each slot's gate commands in its landing worktree and returns receipts; approve requires them
   green.
-- ``lander``: ``GitLander``, approve's fast-forward push of each landing worktree onto its repo's default branch.
+- ``lander``: ``GitLander``, approve's fast-forward push of each landing worktree onto its repo's default branch;
+  the ``Lander`` contract, ``UnbuiltLander`` and ``one_landing``, the machine's one landing slot.
 - ``dispatcher``: ``BatchDispatcher``, plan, start, status, stop, land and approve a batch, settling lanes on each
   tick.
+- ``row_endings``: ``ROW_ENDINGS``, a lane row's ending written to its board as the one source write it is.
+- ``idle_box``: whether this box is quiet enough for a quiet-box lane to start.
+- ``serve_wiring``: ``default_dispatcher``, the serve's dispatcher wired over the boards, brains, workspaces and
+  agents.
 - ``review``: checks a reviewed batch action against the exact manifest and execution evidence; release only
   retires an abandoned batch.
 - ``usage``: what a batch lane's run cost, read from its turn record's token totals and priced at read time.

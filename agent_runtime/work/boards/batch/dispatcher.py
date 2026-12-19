@@ -41,21 +41,20 @@ from __future__ import annotations
 
 import logging
 from dataclasses import replace
-from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
-from typing import Any, Protocol
+from typing import Any
 
 from agent_runtime.work.boards.work_store import receipts
-from agent_runtime.work.boards.work_store.brain_skeleton import this_machine
 from agent_runtime.work.boards.work_store.executor import (
-    CAUSE_OUT_OF_TIME, OPERATOR_STOP_REASON, Assignment, Executor, Outcome, RowEnding, Run, RunStatus, StopReason,
-    Verdict,
+    OPERATOR_STOP_REASON, Assignment, Executor, Outcome, RowEnding, Run, RunStatus, StopReason, Verdict,
 )
 from agent_runtime.work.boards.work_store.grammar import RowRef, Status
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.work_store.source import Claimant, WorkSource
-from agent_runtime.work.boards.batch.gate import is_green, require_green, slot_gate
+from agent_runtime.work.boards.batch.gate import is_green, require_green
+from agent_runtime.work.boards.batch.idle_box import idle_box
+from agent_runtime.work.boards.batch.lander import Lander, UnbuiltLander, one_landing
 from agent_runtime.work.boards.batch.lane_git import slots_of
 from agent_runtime.work.boards.batch.machine import (
     BATCH_MOVES, LANE_MOVES, Automation, Batch, BatchAction, BatchEvent, BatchOffer, BatchState, LaneEvent,
@@ -66,13 +65,16 @@ from agent_runtime.work.boards.batch.manifest import (
     BATCH_SUBJECT, LANE_PREFIX, STOP_REQUESTED, ManifestStore, automation_of, brief_path, entry_line, find_batch,
     fold, head, manifest_path,
 )
-from agent_runtime.work.boards.batch.planner import LANDING_ID, Budget, LaneKind, Member, Plan, plan as make_plan
+from agent_runtime.work.boards.batch.planner import (
+    LANDING_ID, Budget, LaneKind, Member, Plan, chosen, plan as make_plan,
+)
+from agent_runtime.work.boards.batch.row_endings import ROW_ENDINGS
 from agent_runtime.work.boards.batch.usage import lane_usage, usage_index
 
 _ENDED = frozenset({BatchState.ABORTED, BatchState.LANDED})
 
 __layer__ = "lanes"
-__all__ = ["ROW_ENDINGS", "BatchDispatcher", "Lander", "UnbuiltLander", "default_dispatcher", "idle_box"]
+__all__ = ["BatchDispatcher"]
 
 logger = logging.getLogger(__name__)
 
@@ -120,56 +122,6 @@ NOTHING_TO_LAND_REASON = "nothing to land"
 _HOLDING_LANDING = frozenset({BatchState.LANDING, BatchState.AWAITING_APPROVAL})
 _GATE_TAIL = 1000
 
-#: A row's ending → the one SOURCE write it is (the W3 engine's ``WRITE_BACKS``, over the contract).
-ROW_ENDINGS: dict[Verdict, Callable[[WorkSource, RowRef, Claimant, RowEnding], Any]] = {
-    Verdict.DONE: lambda src, ref, who, e: src.done(ref, who, e.result or "done", commit=e.commit),
-    Verdict.BLOCKED: lambda src, ref, who, e: src.block(ref, who, e.question or "the lane asked no question",
-                                                        e.recommend),
-    Verdict.STOPPED: lambda src, ref, who, e: src.release(ref, who, Status.DEFERRED,
-                                                          f"stopped — {e.reason or 'no reason given'}"),
-    Verdict.FAILED: lambda src, ref, who, e: src.release(
-        ref, who, Status.NEEDS_PLAN,
-        f"batch lane {'ran out of time' if e.cause == CAUSE_OUT_OF_TIME else 'ended without a readable work_report'}"
-        f" ({e.reason or 'no detail'})"),
-}
-
-
-class Lander(Protocol):
-    def push(self, batch: Batch) -> str:
-        """Push the landing lane's branch to ``main`` fast-forward; the landing SHA."""
-
-
-class UnbuiltLander:
-    """A dispatcher built without a lander cannot push: ``approve`` refuses ``not_built`` (the serve's has one)."""
-
-    def push(self, batch: Batch) -> str:
-        raise WorkRefused(Reason.NOT_BUILT, "this dispatcher has no lander bound")
-
-
-@contextmanager
-def _one_landing(batch_id: str) -> Iterator[None]:
-    """``locks.batch_landing_lock`` as a typed refusal: another landing holds this machine."""
-
-    from agent_runtime.vocabulary import HarnessLockUnavailable
-    from agent_runtime.store import batch_landing_lock
-
-    try:
-        with batch_landing_lock():
-            yield
-    except HarnessLockUnavailable as busy:
-        raise WorkRefused(Reason.LANDING_IN_PROGRESS, f"{batch_id}: another landing holds this machine") from busy
-
-
-def idle_box(*, cpu_max: float = 50.0, python_max: int = 20) -> bool:
-    """``Dispatching a lane.md`` § 2's two numbers: CPU under 50 % and fewer than 20 python processes."""
-
-    try:
-        import psutil
-    except ImportError:
-        return False
-    pythons = sum(1 for p in psutil.process_iter(["name"]) if "python" in str(p.info.get("name") or "").lower())
-    return psutil.cpu_percent(interval=0.5) < cpu_max and pythons < python_max
-
 
 def _all_turn_records() -> list[dict[str, Any]]:
     from agent_runtime.chat_turn import all_mission_chat_turn_records
@@ -183,19 +135,6 @@ def _turn_audit_price(usage: dict[str, Any]) -> dict[str, Any] | None:
     from agent_runtime.chats import price_turn_usage
 
     return price_turn_usage(usage)
-
-
-def _chosen(ready: list[Any], refs: tuple[RowRef, ...]) -> list[Any]:
-    """The READY rows the refs name, in board order. A ref names ``(slot, note, id)``; a ref no READY,
-    unclaimed row answers refuses ``invalid`` naming it."""
-
-    def names(ref: RowRef, row: Any) -> bool:
-        return row.ref == ref
-
-    missing = [ref.id for ref in refs if not any(names(ref, row) for row in ready)]
-    if missing:
-        raise WorkRefused(Reason.INVALID, "not a READY, unclaimed row of this workspace: " + ", ".join(missing))
-    return [row for row in ready if any(names(ref, row) for ref in refs)]
 
 
 def _stamp(now: datetime) -> str:
@@ -249,7 +188,7 @@ class BatchDispatcher:
             automation_allows(self.automation(workspace_id), BatchAction.PLAN)
         source = self._source_for(workspace_id)
         ready = source.ready(workspace_id)
-        rows = ready if rows is None else _chosen(ready, rows)
+        rows = ready if rows is None else chosen(ready, rows)
         planned = make_plan(rows, workspace_id=workspace_id, roster=self._roster(workspace_id),
                             slot_roles=self._slot_roles(workspace_id), budget=self._budget_for(workspace_id),
                             slot_gates=self._slot_gates(workspace_id), ended=self._ended(workspace_id))
@@ -562,7 +501,7 @@ class BatchDispatcher:
     # ── land and approve: the operator's alone ───────────────────────────
 
     def land(self, workspace_id: str, batch_id: str, *, persona: str | None = None) -> Batch:
-        with _one_landing(batch_id):
+        with one_landing(batch_id):
             return self._land(workspace_id, batch_id, persona)
 
     def _land(self, workspace_id: str, batch_id: str, persona: str | None) -> Batch:
@@ -583,7 +522,7 @@ class BatchDispatcher:
         batch = self.load(workspace_id, batch_id)
         self._offered(batch, BatchOffer.APPROVE)
         state = move(BATCH_MOVES, batch.state, BatchEvent.APPROVE)
-        with _one_landing(batch_id):
+        with one_landing(batch_id):
             try:
                 sha = self._lander.push(batch)
             except WorkRefused as refused:
@@ -661,75 +600,3 @@ class BatchDispatcher:
 
     def _batch_line(self, state: BatchState, data: Mapping[str, Any]) -> str:
         return entry_line(self._at(), BATCH_SUBJECT, state.value, data)
-
-
-# ── the serve's defaults ───────────────────────────────────────────────────
-
-
-def _workspace_roster(workspace_id: str) -> list[Member]:
-    from agent_runtime.agents import PersonaInstanceStore
-
-    # The workspace's own instances only: an instance of another workspace is never borrowed, and one
-    # standing in no workspace is no member of any (the runtime-global hidden copies the operator's
-    # free-floating chats ran on are gone: RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
-    # MUTATION: admit ``workspace_id is None`` again and test_a_batch_roster_borrows_no_unplaced_instance reddens.
-    found = sorted((i for i in PersonaInstanceStore().list_all() if i.workspace_id == workspace_id), key=lambda i: i.id)
-    return [Member(i.id, i.persona_id, i.role) for i in found]
-
-
-def _slot_roles(workspace_id: str) -> dict[str, str]:
-    from agent_runtime.workspaces import visible_slots
-
-    roles: dict[str, str] = {}
-    for seen in visible_slots(workspace_id).values():  # the boards key by bare slot name; the first owner wins
-        roles.setdefault(seen.name, str((seen.record.get("context") or {}).get("role") or ""))
-    return roles
-
-
-def _slot_gates(workspace_id: str) -> dict[str, tuple[str, ...] | None]:
-    """Each board's landing gate (``gate.slot_gate``): declared, by toolchain kind, the default brain's no-op, or None."""
-
-    from agent_runtime.work.boards.work_store.board import workspace_boards
-    from agent_runtime.workspaces import resolve_slot
-
-    def declared(board) -> dict | None:
-        resolved = resolve_slot(workspace_id, board.slot)
-        return resolved.declaration if resolved else None
-
-    return {board.slot: slot_gate(declared(board), is_default=board.is_default) for board in workspace_boards(workspace_id)}
-
-
-def _budget(workspace_id: str) -> Budget:
-    from agent_runtime.work.boards.work_store.engine import default_cap
-
-    return Budget(max_lanes=default_cap(workspace_id))
-
-
-def _workspace_ids() -> list[str]:
-    from agent_runtime.work.boards.service import workspace_ids
-
-    return workspace_ids()
-
-
-def default_dispatcher(*, persona: Any = None, executor: Executor | None = None,
-                       lander: Lander | None = None) -> BatchDispatcher:
-    """The serve's dispatcher: the boards, the default brain's manifests, lanes in worktrees (B5).
-
-    ``persona`` is the serve's ``PersonaTurnExecutor`` (its settles carry every lane's turn); the lane
-    executor wraps it and the dispatcher hears the lane executor's settles, commits included.
-    """
-
-    from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
-    from agent_runtime.work.boards.batch.board_source import BoardSource
-    from agent_runtime.work.boards.batch.lander import GitLander
-    from agent_runtime.work.boards.batch.lane_executor import BatchLaneExecutor
-    from agent_runtime.work.boards.batch.manifest import BrainManifestStore
-
-    manifests = BrainManifestStore()
-    executor = executor or BatchLaneExecutor(inner=persona or PersonaTurnExecutor(), manifests=manifests,
-                                             workspaces=_workspace_ids)
-    built = BatchDispatcher(source_for=BoardSource, manifests=manifests, executor=executor, machine=this_machine,
-                            roster=_workspace_roster, slot_roles=_slot_roles, slot_gates=_slot_gates,
-                            budget_for=_budget, lander=lander or GitLander(), workspaces=_workspace_ids)
-    executor.on_settle(built.settled)
-    return built

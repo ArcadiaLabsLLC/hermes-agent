@@ -52,6 +52,7 @@ __all__ = [
     "Member",
     "Plan",
     "area_of",
+    "chosen",
     "plan",
     "row_effort",
     "touched_files",
@@ -387,3 +388,16 @@ def plan(
     while (plan_id := _plan_id(workspace_id, lanes, generation)) in ended:
         generation += 1
     return Plan(plan_id, workspace_id, tuple(lanes), landing, budget)
+
+
+def chosen(ready: list[Any], refs: tuple[RowRef, ...]) -> list[Any]:
+    """The READY rows the refs name, in board order. A ref names ``(slot, note, id)``; a ref no READY,
+    unclaimed row answers refuses ``invalid`` naming it."""
+
+    def names(ref: RowRef, row: Any) -> bool:
+        return row.ref == ref
+
+    missing = [ref.id for ref in refs if not any(names(ref, row) for row in ready)]
+    if missing:
+        raise WorkRefused(Reason.INVALID, "not a READY, unclaimed row of this workspace: " + ", ".join(missing))
+    return [row for row in ready if any(names(ref, row) for ref in refs)]

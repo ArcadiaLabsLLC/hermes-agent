@@ -9,7 +9,7 @@ Killing mutations (plan §6 B5), each red recorded in the B5 commit body:
 * ``render_lane_brief`` budgets the body without the report ask → ``test_brief_cap`` red;
 * the lane executor pushes ``land/<batch>`` to main when the landing starts →
   ``test_landing_never_pushes_before_approve`` red;
-* ``BatchDispatcher.land`` without ``_one_landing`` → ``test_one_landing_at_a_time_holds_the_machine`` red.
+* ``BatchDispatcher.land`` without ``one_landing`` → ``test_one_landing_at_a_time_holds_the_machine`` red.
 
 RT-BATCH-GATE-RECEIPT (owner ruling 2026-10-18): the landing settle runs ``planner.LANDING_GATE`` — the tmp repo
 carries a ``scripts/run_tests_bundled.sh`` that prints a Summary line and exits ``$GATE_EXIT`` — off the settle's

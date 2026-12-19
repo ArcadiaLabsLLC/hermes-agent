@@ -92,7 +92,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_brain_dir": "agent_runtime.work.locations",
     "DEFAULT_BRAIN_QUEUE_DIR": "agent_runtime.work.boards.work_store.board",
     "DEFAULT_BRAIN_SLOT": "agent_runtime.work.boards.work_store.board",
-    "default_dispatcher": "agent_runtime.work.boards.batch.dispatcher",
+    "default_dispatcher": "agent_runtime.work.boards.batch.serve_wiring",
     "detach_left_remote": "agent_runtime.work.boards.work_store.brain_remote",
     "dispatcher": "agent_runtime.work.boards.batch.dispatcher",
     "Domain": "agent_runtime.work.boards.work_store.models",

@@ -7,12 +7,15 @@ refusal pushes nothing; a tip that moved since the merge refuses ``push_contende
 commit it gained is the dispatcher's own batch bookkeeping, which is merged onto the gated HEAD and pushed with
 it (RT-WORK-APPROVE-REFUSED-BY-OWN-BOOKKEEPING), and a HEAD
 no green gate receipt names refuses ``gate_not_green`` (RT-BATCH-GATE-RECEIPT: a commit after the gate). The
-caller (``BatchDispatcher.approve``) holds ``locks.batch_landing_lock`` around it: one landing per machine.
+caller (``BatchDispatcher.approve``) holds ``locks.batch_landing_lock`` around it (``one_landing``): one landing per
+machine. ``Lander`` is the push a dispatcher is built with; ``UnbuiltLander`` refuses ``not_built``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from typing import Protocol
 
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.batch.gate import require_green
@@ -20,7 +23,33 @@ from agent_runtime.work.boards.batch.lane_git import Clone, LaneGit, board_clone
 from agent_runtime.work.boards.batch.machine import Batch
 
 __layer__ = "lanes"
-__all__ = ["GitLander"]
+__all__ = ["GitLander", "Lander", "UnbuiltLander", "one_landing"]
+
+
+class Lander(Protocol):
+    def push(self, batch: Batch) -> str:
+        """Push the landing lane's branch to ``main`` fast-forward; the landing SHA."""
+
+
+class UnbuiltLander:
+    """A dispatcher built without a lander cannot push: ``approve`` refuses ``not_built`` (the serve's has one)."""
+
+    def push(self, batch: Batch) -> str:
+        raise WorkRefused(Reason.NOT_BUILT, "this dispatcher has no lander bound")
+
+
+@contextmanager
+def one_landing(batch_id: str) -> Iterator[None]:
+    """``locks.batch_landing_lock`` as a typed refusal: another landing holds this machine."""
+
+    from agent_runtime.vocabulary import HarnessLockUnavailable
+    from agent_runtime.store import batch_landing_lock
+
+    try:
+        with batch_landing_lock():
+            yield
+    except HarnessLockUnavailable as busy:
+        raise WorkRefused(Reason.LANDING_IN_PROGRESS, f"{batch_id}: another landing holds this machine") from busy
 
 
 class GitLander:

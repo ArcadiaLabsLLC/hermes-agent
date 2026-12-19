@@ -1859,6 +1859,7 @@ sorts:
       - agent_runtime/work/boards/batch/board_source.py
       - agent_runtime/work/boards/batch/dispatcher.py
       - agent_runtime/work/boards/batch/gate.py
+      - agent_runtime/work/boards/batch/idle_box.py
       - agent_runtime/work/boards/batch/lander.py
       - agent_runtime/work/boards/batch/lane_executor.py
       - agent_runtime/work/boards/batch/lane_git.py
@@ -1866,6 +1867,8 @@ sorts:
       - agent_runtime/work/boards/batch/manifest.py
       - agent_runtime/work/boards/batch/planner.py
       - agent_runtime/work/boards/batch/requests.py
+      - agent_runtime/work/boards/batch/row_endings.py
+      - agent_runtime/work/boards/batch/serve_wiring.py
       - agent_runtime/work/boards/batch/usage.py
       - agent_runtime/work/boards/context.py
       - agent_runtime/work/boards/model.py

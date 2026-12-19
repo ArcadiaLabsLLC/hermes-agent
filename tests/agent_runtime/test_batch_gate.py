@@ -31,12 +31,12 @@ def test_slot_gate_order_declared_kind_brain_none():
 
 
 def test_the_serve_reads_each_boards_gate_from_its_slot(monkeypatch):
-    """``dispatcher._slot_gates``: one entry per board; the default brain (not a declared slot) is the no-op."""
+    """``serve_wiring._slot_gates``: one entry per board; the default brain (not a declared slot) is the no-op."""
 
     from types import SimpleNamespace
 
     from agent_runtime.workspaces import workspace_slots
-    from agent_runtime.work import dispatcher
+    from agent_runtime.work.boards.batch import serve_wiring
     from agent_runtime.work import board
 
     slots = {"hermes": {"toolchain": {"kind": "python"}, "context": {}},
@@ -46,5 +46,5 @@ def test_the_serve_reads_each_boards_gate_from_its_slot(monkeypatch):
     monkeypatch.setattr(workspace_slots, "live_slots", lambda document: document["slots"])
     monkeypatch.setattr(board, "workspace_boards", lambda _ws: [SimpleNamespace(slot=name, is_default=False) for name in slots]
                         + [SimpleNamespace(slot="brain", is_default=True)])
-    assert dispatcher._slot_gates("ws-1") == {"hermes": (LANDING_GATE,), "site": ("cargo test",), "odd": None,
-                                              "brain": (GATE_NONE,)}
+    assert serve_wiring._slot_gates("ws-1") == {"hermes": (LANDING_GATE,), "site": ("cargo test",), "odd": None,
+                                                "brain": (GATE_NONE,)}

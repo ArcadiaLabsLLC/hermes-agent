@@ -920,3 +920,32 @@ groups:
       - "agent_runtime/chat_turn/engine/tool_heartbeat.py: its own call map"
     rec: Chat-turn answers it once behind its door. Found by lane w1219au-hmsplit splitting running_work/running/surface.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: box-idle-probe
+    side: fork
+    sort: twice
+    job: Tell whether this machine is idle enough to start heavy work.
+    keeps: "agent_runtime/work/boards/batch/idle_box.py (idle_box, CPU under 50 %, fewer than 20 python processes)"
+    goes:
+      - "scripts/run_tests_idle.sh: its own load-average (under 10 % of cores) and process check"
+    rec: One probe with named thresholds the shell script calls, or a line recording why the two differ. Found by lane w1219au-hmsplit splitting work/boards/batch/dispatcher.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: iso-stamp-to-the-second
+    side: fork
+    sort: twice
+    job: Write now as an ISO stamp to the second.
+    keeps: one helper in agent_runtime/work/boards/work_store/ (to be chosen)
+    goes:
+      - "agent_runtime/work/boards/batch/dispatcher.py: _stamp"
+      - "agent_runtime/work/boards/work_store/engine.py: BatchEngine._stamp"
+      - "agent_runtime/work/boards/work_store/schedule_store.py: _stamp"
+    rec: One helper the work feature imports (manifest.py writes the same stamp inline too). Found by lane w1219au-hmsplit splitting work/boards/batch/dispatcher.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: settled-lane-states
+    side: fork
+    sort: twice
+    job: The set of lane states that count as settled.
+    keeps: agent_runtime/work/boards/batch/machine.py (_SETTLED, made public)
+    goes:
+      - "agent_runtime/work/boards/batch/dispatcher.py: _SETTLED, an identical copy"
+    rec: The dispatcher imports machine's set. Found by lane w1219au-hmsplit splitting work/boards/batch/dispatcher.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
