@@ -21,6 +21,7 @@ __all__ = [
     "stamp_usage_degraded",
     "unavailable_usage_lane",
     "usage_lanes_suppressed",
+    "without_login_email",
 ]
 
 # ``reset_at`` / ``fetched_at`` are written by the fork's one wall-clock
@@ -153,6 +154,19 @@ def usage_lanes_suppressed(payload: dict) -> Optional[str]:
         if found:
             return str(found)
     return None
+
+
+def without_login_email(answer: dict) -> dict:
+    """*answer* (one lane, or an envelope of lanes) with every ``account.email`` null: the login email is
+    the machine owner's alone, so a paired device's or any other remote caller's read never carries it."""
+
+    def lane(view: dict) -> dict:
+        account = view.get("account")
+        return view | {"account": account | {"email": None}} if isinstance(account, dict) else view
+
+    if isinstance(answer.get("lanes"), list):
+        return answer | {"lanes": [lane(view) if isinstance(view, dict) else view for view in answer["lanes"]]}
+    return lane(answer)
 
 
 def empty_usage_envelope(degraded: Optional[tuple[str, BaseException]] = None) -> dict:

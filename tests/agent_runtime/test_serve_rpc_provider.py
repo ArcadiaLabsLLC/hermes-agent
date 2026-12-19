@@ -684,6 +684,33 @@ def test_usage_with_no_provider_answers_only_signed_in_lanes(monkeypatch):
         False, "usage_read_failed", "RuntimeError")
 
 
+def test_a_paired_device_reads_no_login_email(monkeypatch):
+    """The login email is the machine owner's alone: a paired device (a read-tier caller can reach
+    ``runtime.provider.usage``, an install read) gets ``account.email`` null on one lane and on every lane of
+    the envelope; the machine owner keeps it. KILLING MUTATION: ``owner = True`` in ``_runtime_provider_usage``
+    -> the device reads the email, red."""
+    from dataclasses import replace
+
+    from agent import account_usage
+    from agent_runtime.providers import account as provider_account
+    from agent_runtime.vocabulary.callers import CALLER_DEVICE, LOCAL_CONSOLE, RpcCaller
+
+    snapshot = replace(account_usage.AccountUsageSnapshot(
+        provider="anthropic", source="oauth_usage_api", fetched_at=datetime(2026, 9, 28, tzinfo=UTC)),
+        raw={"account": {"email": "owner@example.test", "organisation": "Org"}})
+    _usage_lanes(monkeypatch, anthropic=lambda: snapshot)
+    monkeypatch.setattr(provider_account, "_signed_in", lambda provider: provider == "anthropic")
+    device = RpcContext(caller=RpcCaller(kind=CALLER_DEVICE, device_id="dev_1", device_tier="read"))
+
+    one = _result(family._runtime_provider_usage(1, {"provider": "anthropic"}, device))
+    every = _result(family._runtime_provider_usage(1, {}, device))
+    assert one["account"] == {"email": None, "organisation": "Org", "plan": None}
+    assert [lane["account"]["email"] for lane in every["lanes"]] == [None]
+    assert "owner@example.test" not in json.dumps([one, every])
+    owner = _result(family._runtime_provider_usage(1, {"provider": "anthropic"}, RpcContext(caller=LOCAL_CONSOLE)))
+    assert owner["account"]["email"] == "owner@example.test"
+
+
 def test_a_raised_usage_read_names_its_class(monkeypatch):
     """A read that RAISED answers ``usage_read_failed`` with ``failure`` naming the class, or for an HTTP status
     error the bare status; never the message. KILLING MUTATION: ``usage_answer``'s raised branch answering

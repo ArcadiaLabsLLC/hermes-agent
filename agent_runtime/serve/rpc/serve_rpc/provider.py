@@ -219,14 +219,19 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     """Account limits / rate-limit windows. Params: ``provider`` optional — one provider's lane, or with
     none the ``hermes.account_usage/v1`` envelope (``{schema, generated_at, active_provider, lanes}``) over
     every signed-in lane, the answer ``hermes harness usage --json`` prints; ``persona_instance_id`` /
-    ``persona_id`` optional — answer under that agent's profile, the way its turn runs."""
-    from agent_runtime.providers import answer_for_agent, provider_usage, usage_envelope
+    ``persona_id`` optional — answer under that agent's profile, the way its turn runs. ``account.email`` is
+    answered to the machine owner only; a paired device or any other remote caller reads it null."""
+    from agent_runtime.chat_tools import is_machine_owner
+    from agent_runtime.providers import answer_for_agent, provider_usage, usage_envelope, without_login_email
 
     provider = _text_param(params, "provider")
     target = _agent_target(params)
     # MUTATION: refuse provider_required with no provider and test_usage_with_no_provider_answers_only_signed_in_lanes reds.
     read = (lambda: provider_usage(provider.lower())) if provider is not None else usage_envelope
-    return _off_reader(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, read))
+    owner = context is None or is_machine_owner(context.caller)
+    # MUTATION: owner = True and test_a_paired_device_reads_no_login_email reds.
+    shown = read if owner else (lambda: without_login_email(read()))
+    return _off_reader(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, shown))
 
 
 @method("runtime.provider.dependency.install", tier=TIER_CONSOLE)

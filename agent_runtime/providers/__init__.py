@@ -214,6 +214,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "usage_envelope": "agent_runtime.providers.usage_lanes.fetch",
     "empty_usage_envelope": "agent_runtime.providers.usage_lanes.serialize",
     "usage_lanes_suppressed": "agent_runtime.providers.usage_lanes.serialize",
+    "without_login_email": "agent_runtime.providers.usage_lanes.serialize",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)
