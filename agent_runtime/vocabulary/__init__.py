@@ -180,6 +180,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "HarnessLockUnavailable": "agent_runtime.vocabulary.file_locks",
     "has_secret_value": "agent_runtime.vocabulary.redaction",
     "has_text_secret_assignment": "agent_runtime.vocabulary.redaction",
+    "HEX_DIGITS": "agent_runtime.vocabulary.serde",
     "history_event": "agent_runtime.vocabulary.event_record",
     "hold_file_lock": "agent_runtime.vocabulary.file_locks",
     "host_tools": "agent_runtime.vocabulary.host_tools",

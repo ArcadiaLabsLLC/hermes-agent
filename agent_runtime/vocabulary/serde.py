@@ -547,13 +547,17 @@ def safe_assignment_text(value: Any, *, limit: int) -> str:
     return safe_text(value, limit=limit) or ""
 
 
+#: The lowercase hex digits a commit id, digest or id-tail is spelled in: the one set every hex check reads.
+HEX_DIGITS = frozenset("0123456789abcdef")
+
+
 def is_hex(text: str, length: int) -> bool:
     """Is ``text`` exactly ``length`` LOWERCASE hex digits? The one spelling.
 
     Lowercase only, because every caller has already lowered (or must not
     accept an upper-case spelling of an id it will compare byte-for-byte).
     """
-    return len(text) == length and all(ch in "0123456789abcdef" for ch in text)
+    return len(text) == length and set(text) <= HEX_DIGITS
 
 
 #: The fields a realm-sync content hash never sees: revision, timestamps and

@@ -96,7 +96,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_runtime.vocabulary import run_git
+from agent_runtime.vocabulary import HEX_DIGITS, run_git
 
 __layer__ = "stores"
 
@@ -367,14 +367,10 @@ def code_tree_for(root: Path | str, head: str = "HEAD") -> CodeTree:
     )
 
 
-#: A commit id this module will hand to ``git ls-tree`` as a revision: hex only,
-#: so a recorded value can never be read by git as an option.
-_COMMIT_ID_CHARS = frozenset("0123456789abcdef")
-
-
 def is_commit_id(value: Any) -> bool:
     text = str(value or "").strip().lower()
-    return 7 <= len(text) <= 64 and set(text) <= _COMMIT_ID_CHARS
+    # Hex only: a commit id handed to ``git ls-tree`` as a revision can never be read as an option.
+    return 7 <= len(text) <= 64 and set(text) <= HEX_DIGITS
 
 
 def code_tree_unchanged(root: Path | str, previous: Any, current: Any) -> bool:
