@@ -6,7 +6,7 @@ agree").
 The publisher's PC from ``test_lens_recipe_realm_sync``: share, publish, then the shelf document
 changes here. The change is ONE ``store_drift`` row, and reverting that row restores the published
 bytes through the shelf's door without touching the monitor. Killed by omitting the
-``SyncFamily.LENS_RECIPE`` row from ``realm_revert._FAMILY_ARMS`` — the row is no longer
+``SyncFamily.LENS_RECIPE`` row from ``realm_revert_families.FAMILY_ARMS`` — the row is no longer
 revert-addressable (``--item`` refuses the family).
 """
 

@@ -94,7 +94,7 @@ DRIFT_FAMILY_PERSONA_INSTANCE = SyncFamily.PERSONA_INSTANCE
 #: The replicated CANVAS family (canvas-replication plan w13/h2). Joined the
 #: drift set on 2026-09-05, in the same change as its revert arm — w14/h2
 #: deliberately shipped the counts as a top-level ``flow_graphs`` key first,
-#: because ``realm_revert`` subscripts ``_PROCESS_ORDER[row.family]`` and a
+#: because ``realm_revert`` subscripts ``PROCESS_ORDER[row.family]`` and a
 #: drift row with no revert arm offers the operator an exit that does not exist.
 #: The arm exists now, so the rows do.
 DRIFT_FAMILY_FLOW_GRAPH = SyncFamily.FLOW_GRAPH

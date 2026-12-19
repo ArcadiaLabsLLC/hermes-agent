@@ -626,7 +626,7 @@ instance family's pattern rather than beside it:
   `unpublished_changes` and is addressable as
   `flow_graph:<owner instance id>:<graph id>`. It was deliberately NOT one for
   the first day it shipped: drift rows are exactly the set `realm_revert`
-  addresses, dispatched through `_PROCESS_ORDER[row.family]`, so a family with
+  addresses, dispatched through `PROCESS_ORDER[row.family]`, so a family with
   no revert arm would have handed `revert --all` a `KeyError` and offered an
   exit that did not exist. The arm writes through the pull's own doors —
   `set_doc` for adopt and restore (there is no un-archive verb, and none is

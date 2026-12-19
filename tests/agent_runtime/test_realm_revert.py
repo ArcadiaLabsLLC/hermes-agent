@@ -591,7 +591,7 @@ def test_status_carries_the_items_beside_the_unchanged_counts(tmp_path, monkeypa
 #
 # The canvas joined the drift set in the same change as this arm, and that
 # ordering IS the design: ``revert_realm_sync`` subscripts
-# ``_PROCESS_ORDER[row.family]`` and dispatches on family for the upstream
+# ``PROCESS_ORDER[row.family]`` and dispatches on family for the upstream
 # lookup, the baseline and the store door, so a drift family with no arm here
 # hands ``revert --all`` a ``KeyError`` and offers the operator an exit that
 # does not exist.
@@ -680,7 +680,7 @@ def _canvas_rows(realm_id):
 def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     """The invariant the canvas row was blocked on, stated once.
 
-    ``_PROCESS_ORDER`` is subscripted directly for every selected row, so a
+    ``PROCESS_ORDER`` is subscripted directly for every selected row, so a
     family present in the walk and absent here is not a missing feature — it is
     a ``KeyError`` in the middle of a ``--all`` pass, after earlier rows have
     already been written. Asserting the SETS is what makes the next family's
@@ -689,16 +689,16 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     Enumerated from ``SyncFamily`` itself against the drift module's own per-family
     table (``drift._BASELINE_KEY_OF``, which every drift row's baseline key reads),
     never from a set typed here: each family is a drift family exactly when it has a
-    revert arm (``realm_revert._FAMILY_ARMS``, the one dispatch table).
+    revert arm (``realm_revert_families.FAMILY_ARMS``, the one dispatch table).
     """
 
-    from agent_runtime.realms.revert.realm_revert import _FAMILY_ARMS, _PROCESS_ORDER
+    from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS, PROCESS_ORDER
     from agent_runtime.realms.sync.realm_sync.drift import _BASELINE_KEY_OF
     from agent_runtime.realms import SyncFamily
 
     for family in SyncFamily:
-        assert (family in _FAMILY_ARMS) == (family in _BASELINE_KEY_OF), family
-    assert set(_PROCESS_ORDER) == FAMILIES == set(_FAMILY_ARMS)
+        assert (family in FAMILY_ARMS) == (family in _BASELINE_KEY_OF), family
+    assert set(PROCESS_ORDER) == FAMILIES == set(FAMILY_ARMS)
     assert DRIFT_FAMILY_FLOW_GRAPH in FAMILIES
 
 
@@ -713,9 +713,9 @@ def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
     ``persona_instance``.
     """
 
-    from agent_runtime.realms.revert.realm_revert import _PROCESS_ORDER
+    from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER
 
-    assert _PROCESS_ORDER[DRIFT_FAMILY_FLOW_GRAPH] > _PROCESS_ORDER[DRIFT_FAMILY_PERSONA_INSTANCE]
+    assert PROCESS_ORDER[DRIFT_FAMILY_FLOW_GRAPH] > PROCESS_ORDER[DRIFT_FAMILY_PERSONA_INSTANCE]
 
 
 def test_an_edited_canvas_is_reverted_to_the_published_drawing(tmp_path):

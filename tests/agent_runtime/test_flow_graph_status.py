@@ -7,7 +7,7 @@ held / would not read" is answerable from the status envelope.
 The stage plan assumed a fourth ``store_drift`` family and S5 shipped a
 top-level key instead, for a measured reason: ``store_drift`` rows are exactly
 the set ``realm_revert`` addresses, and it sorts them through
-``_PROCESS_ORDER[row.family]`` — a direct subscript that raises for a family
+``PROCESS_ORDER[row.family]`` — a direct subscript that raises for a family
 with no revert arm. A count without a revert arm is honest; a drift row
 offering an exit that does not exist is not.
 

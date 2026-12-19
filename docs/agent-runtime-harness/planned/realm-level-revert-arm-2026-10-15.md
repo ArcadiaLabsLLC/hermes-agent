@@ -7,7 +7,7 @@ revert arm, so `realm sync status` reports it and the operator cannot act on it"
 
 ## Build status (lane h4-seeds, 2026-10-16)
 
-- **S1 built** — `realm_revert._FAMILY_ARMS` is the one dispatch table; the arm
+- **S1 built** — `realm_revert_families.FAMILY_ARMS` is the one dispatch table; the arm
   functions for the store rows live in `realm_revert_writes`.
 - **S2 built** — `realm_sync/level_drift.py` (rows + `store_drift.levels`), the arm in
   `realm_revert_level.py`; the top-level `levels` row is still emitted. Two choices
