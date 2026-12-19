@@ -665,20 +665,20 @@ def test_the_cross_verb_refusal_is_its_own_exit_family_not_the_unresolved_one():
     """
 
     from agent_runtime.vocabulary import IdempotencyKeyVerbMismatch
-    from hermes_cli.harness_support import (
+    from hermes_cli.harness_parts.errors import (
         ERROR_EXIT_CODES,
-        _error_code_for_exception,
-        _error_envelope,
-        _error_hint,
+        error_code_for_exception,
+        error_envelope,
+        error_hint,
     )
 
-    code = _error_code_for_exception(IdempotencyKeyVerbMismatch("k crossed add_card/move_card"))
+    code = error_code_for_exception(IdempotencyKeyVerbMismatch("k crossed add_card/move_card"))
 
     assert code == "idempotency_key_verb_mismatch"
     assert ERROR_EXIT_CODES[code] == 2
     assert ERROR_EXIT_CODES["idempotent_replay_unresolved"] == 7
-    envelope = _error_envelope(code, "x", retryable=False)
+    envelope = error_envelope(code, "x", retryable=False)
     assert envelope["error"]["retryable"] is False
-    hint = _error_hint(code)
+    hint = error_hint(code)
     assert "key of its own" in hint
-    assert hint != _error_hint("idempotent_replay_unresolved")
+    assert hint != error_hint("idempotent_replay_unresolved")

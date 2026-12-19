@@ -1,7 +1,7 @@
 # Mission Board CLI tier: `hermes harness board …`.
 #
 # This module shares the Stage-42 envelope/printer/error helpers
-# with every other tier — imported from hermes_cli.harness_support below, not
+# with every other tier — imported from hermes_cli.harness_parts.errors below, not
 # inherited. Skinny rows by default (≤7 keys); --full drills into card bodies.
 # All writes go through the BoardStore chokepoint — the same one the launcher
 # capability lane and agent tools use.
@@ -18,13 +18,9 @@ from __future__ import annotations
 
 from agent_runtime.board import board_active_card_count, board_row, card_row, column_kind
 from agent_runtime.store import WorkspaceStore
-from hermes_cli.harness_support import (
-    _list_envelope,
-    _load_request_json,
-    _object_envelope,
-    _sort_rows,
-    emit_harness_error,
-)
+from hermes_cli.harness_parts.errors import emit_harness_error
+from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
+from hermes_cli.harness_parts.request_json import load_request_json
 from hermes_cli.harness_parts.operation_result import emit_envelope
 from hermes_time import now
 
@@ -55,7 +51,7 @@ def _cmd_board_list(args) -> int:
     workspace = getattr(args, "workspace", None)
     boards = store.list_for_workspace(workspace) if workspace else store.list_all()
     rows = [board_row(store, board) for board in boards]
-    emit_envelope(_list_envelope("board", _sort_rows(rows, getattr(args, "sort", None))), args=args)
+    emit_envelope(list_envelope("board", sort_rows(rows, getattr(args, "sort", None))), args=args)
     return 0
 
 
@@ -63,7 +59,7 @@ def _cmd_board_show(args) -> int:
     store = _board_store()
     full = bool(getattr(args, "full", False))
     board = store.get(args.board_id)
-    emit_envelope(_object_envelope("board", board_row(store, board, full=full)), args=args)
+    emit_envelope(object_envelope("board", board_row(store, board, full=full)), args=args)
     return 0
 
 
@@ -73,10 +69,10 @@ def _cmd_board_create(args) -> int:
         from agent_runtime.board import defaults as board_models
 
         row = {"id": f"board_dry_{args.workspace}", "workspace_id": args.workspace, "title": args.title or board_models.DEFAULT_BOARD_TITLE, "columns": 4, "active_cards": 0, "updated_at": now()}
-        emit_envelope(_object_envelope("board", row), args=args, default_output="json")
+        emit_envelope(object_envelope("board", row), args=args, default_output="json")
         return 0
     board = store.create(workspace_id=args.workspace, title=getattr(args, "title", None))
-    emit_envelope(_object_envelope("board", board_row(store, board)), args=args, default_output="json")
+    emit_envelope(object_envelope("board", board_row(store, board)), args=args, default_output="json")
     return 0
 
 
@@ -87,7 +83,7 @@ def _cmd_board_update(args) -> int:
         from agent_runtime.vocabulary import BoardColumn
         from agent_runtime.board import defaults as board_models
 
-        raw = _load_request_json(args.columns_json)
+        raw = load_request_json(args.columns_json)
         if not isinstance(raw, list):
             return emit_harness_error(ValueError("--columns-json must be a JSON array of columns"), args=args, code="invalid_request")
         columns = [
@@ -106,7 +102,7 @@ def _cmd_board_update(args) -> int:
         columns=columns,
         expect_revision=getattr(args, "expect_revision", None),
     )
-    emit_envelope(_object_envelope("board", board_row(store, board, full=True)), args=args, default_output="json")
+    emit_envelope(object_envelope("board", board_row(store, board, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -114,7 +110,7 @@ def _cmd_board_card_add(args) -> int:
     store = _board_store()
     if getattr(args, "dry_run", False):
         row = {"id": "card_dry", "column_id": getattr(args, "column", None) or "col_queued", "title": args.title, "priority": getattr(args, "priority", None) or "p2", "state": "active", "updated_at": now()}
-        emit_envelope(_object_envelope("card", row), args=args, default_output="json")
+        emit_envelope(object_envelope("card", row), args=args, default_output="json")
         return 0
     labels = [part.strip() for part in (getattr(args, "labels", None) or "").split(",") if part.strip()] or None
     card = store.add_card(
@@ -129,7 +125,7 @@ def _cmd_board_card_add(args) -> int:
         created_by=getattr(args, "created_by", None) or "operator",
         idempotency_key=getattr(args, "idempotency_key", None),
     )
-    emit_envelope(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
+    emit_envelope(object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -150,7 +146,7 @@ def _cmd_board_card_edit(args) -> int:
         expect_revision=getattr(args, "expect_revision", None),
         idempotency_key=getattr(args, "idempotency_key", None),
     )
-    emit_envelope(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
+    emit_envelope(object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -165,21 +161,21 @@ def _cmd_board_card_move(args) -> int:
         expect_revision=getattr(args, "expect_revision", None),
         idempotency_key=getattr(args, "idempotency_key", None),
     )
-    emit_envelope(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
+    emit_envelope(object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
 def _cmd_board_card_archive(args) -> int:
     store = _board_store()
     card = store.archive_card(args.card_id, board_id=getattr(args, "board", None), reason="operator")
-    emit_envelope(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
+    emit_envelope(object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
 def _cmd_board_card_restore(args) -> int:
     store = _board_store()
     card = store.restore_card(args.card_id, board_id=getattr(args, "board", None))
-    emit_envelope(_object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
+    emit_envelope(object_envelope("card", card_row(card, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -187,5 +183,5 @@ def _cmd_board_resolve_conflict(args) -> int:
     store = _board_store()
     card = store.resolve_conflict(args.card_id, take=args.take, board_id=getattr(args, "board", None))
     row = card_row(card, full=True) if card is not None else {"id": args.card_id, "state": "archived", "take": args.take}
-    emit_envelope(_object_envelope("card", row), args=args, default_output="json")
+    emit_envelope(object_envelope("card", row), args=args, default_output="json")
     return 0

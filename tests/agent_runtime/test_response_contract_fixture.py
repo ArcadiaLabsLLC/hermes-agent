@@ -122,7 +122,7 @@ from typing import Any
 
 import pytest
 
-from hermes_cli.harness_support import ERROR_EXIT_CODES
+from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "response_envelopes"

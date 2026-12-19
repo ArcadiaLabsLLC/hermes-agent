@@ -23,7 +23,6 @@ from agent_runtime.store import effective_config_summary, store_counts_status
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.vocabulary import scrub_secret_values
 from hermes_cli.harness_parts.status.read import build_status
-from hermes_cli.harness_support import harness_repo_root
 
 __layer__ = "lanes"
 __all__ = [
@@ -33,6 +32,12 @@ __all__ = [
     "_safe_output_summary",
 ]
 
+
+
+def harness_repo_root() -> Path:
+    """The hermes-agent checkout root, anchored to this file (``<repo>/hermes_cli/harness_parts/``)."""
+
+    return Path(__file__).resolve().parents[2]
 
 def _cmd_verify(args) -> int:
     cfg = load_agent_runtime_config()

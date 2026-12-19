@@ -188,11 +188,11 @@ def test_the_argv_twin_takes_the_board_and_hands_it_to_the_store(argv, monkeypat
 
 
 def test_the_argv_twin_without_a_board_exits_as_a_request_to_fix_not_a_crash():
-    from hermes_cli.harness_support import ERROR_EXIT_CODES, _error_code_for_exception
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, error_code_for_exception
 
     boards = _two_boards()
     with pytest.raises(CardAmbiguous) as caught:
         BoardStore().archive_card(CARD_ID)
-    code = _error_code_for_exception(caught.value)
+    code = error_code_for_exception(caught.value)
     assert (code, ERROR_EXIT_CODES[code]) == ("card_ambiguous", 2)
     assert all(board in str(caught.value) for board in boards)

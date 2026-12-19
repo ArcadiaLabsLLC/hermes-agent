@@ -9,12 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum, auto
 
-from hermes_cli.harness_support import (
-    ERROR_EXIT_CODES,
-    _error_envelope,
-    _object_envelope,
-    _require_yes,
-)
+from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, error_envelope, require_yes
+from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -73,7 +69,7 @@ def _cmd_work_list(args) -> int:
         )
     except UnknownWorkKind as exc:
         emit_envelope(
-            _error_envelope("invalid_request", str(exc), safe_details={"supported": exc.supported}),
+            error_envelope("invalid_request", str(exc), safe_details={"supported": exc.supported}),
             args=args,
             default_output="json",
         )
@@ -88,7 +84,7 @@ def _cmd_work_peek(args) -> int:
     payload = peek_work(str(getattr(args, "work_id", "") or ""))
     if not payload.get("found"):
         emit_envelope(
-            _error_envelope(
+            error_envelope(
                 "invalid_request" if payload.get("error") == "malformed_work_id" else "not_found",
                 payload.get("error") or "no running work with that id",
                 safe_details={"work_id": payload.get("work_id")},
@@ -100,7 +96,7 @@ def _cmd_work_peek(args) -> int:
             "invalid_request" if payload.get("error") == "malformed_work_id" else "not_found"
         ]
     emit_envelope(
-        _object_envelope("work_peek", payload), args=args, default_output="json"
+        object_envelope("work_peek", payload), args=args, default_output="json"
     )
     return 0
 
@@ -127,7 +123,7 @@ class WorkCancelOutcome:
 
     ``envelope`` is ``None`` for exactly one verdict,
     ``CONFIRMATION_REQUIRED``: that refusal is printed by the ONE confirmation
-    chokepoint (``harness_support._require_yes``), which names the target
+    chokepoint (``errors.require_yes``), which names the target
     itself, so this verb never prints a competing envelope of its own.
     """
 
@@ -149,7 +145,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
         return WorkCancelOutcome(
             WorkCancelVerdict.NOT_FOUND,
             ERROR_EXIT_CODES["not_found"],
-            _error_envelope(
+            error_envelope(
                 "not_found",
                 "no running work with that id",
                 safe_details={"work_id": work_id},
@@ -161,7 +157,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
         return WorkCancelOutcome(
             WorkCancelVerdict.SUPERSEDED,
             ERROR_EXIT_CODES["stale_revision"],
-            _error_envelope(
+            error_envelope(
                 "stale_revision",
                 "cancel was issued before this work started; superseded",
                 safe_details={
@@ -173,7 +169,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
         )
 
     target = _work_target_details(row)
-    if not _require_yes(
+    if not require_yes(
         args,
         message=(
             f"Cancelling {target['kind']} work {target['label']!r} "
@@ -191,7 +187,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
         return WorkCancelOutcome(
             WorkCancelVerdict.DRY_RUN,
             0,
-            _object_envelope(
+            object_envelope(
                 "work_cancel",
                 {"dry_run": True, "would_cancel": target, "cancelled": False},
             ),
@@ -204,7 +200,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
         return WorkCancelOutcome(
             WorkCancelVerdict.REFUSED,
             ERROR_EXIT_CODES.get(code, 1),
-            _error_envelope(
+            error_envelope(
                 code,
                 str(result.get("detail") or f"cancel refused: {code}"),
                 safe_details={**target, "detail": result.get("detail")},
@@ -217,7 +213,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
     return WorkCancelOutcome(
         WorkCancelVerdict.CANCELLED,
         0,
-        _object_envelope(
+        object_envelope(
             "work_cancel",
             {
                 "cancelled": True,
@@ -257,7 +253,7 @@ def _cmd_work_restart(args) -> int:
         # A superseded restart says so; any other refusal (no such row, not a build) is "no running build".
         stale = result.get("code") == TARGET_SUPERSEDED
         reason = "stale_revision" if stale else "not_found"
-        envelope = _error_envelope(
+        envelope = error_envelope(
             reason,
             "restart was issued before this build started; superseded" if stale else "no running build with that id",
             safe_details={"work_id": work_id, "issued_at": issued_at} if stale else {"work_id": work_id},
@@ -265,9 +261,9 @@ def _cmd_work_restart(args) -> int:
         emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
         return ERROR_EXIT_CODES[reason]
     if result.get("status") != "restarted":
-        envelope = _error_envelope("invalid_payload", f"restart refused: {result.get('detail') or result.get('code')}",
+        envelope = error_envelope("invalid_payload", f"restart refused: {result.get('detail') or result.get('code')}",
                                    safe_details={"work_id": work_id, "code": result.get("code"), "detail": result.get("detail")})
         emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
         return ERROR_EXIT_CODES.get("invalid_payload", 1)
-    emit_envelope(attach_root_observability(_object_envelope("work_restart", result)), args=args, default_output="json")
+    emit_envelope(attach_root_observability(object_envelope("work_restart", result)), args=args, default_output="json")
     return 0

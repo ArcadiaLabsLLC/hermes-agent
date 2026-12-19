@@ -10,12 +10,8 @@ from pathlib import Path
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
-from hermes_cli.harness_support import (
-    ERROR_EXIT_CODES,
-    _error_envelope,
-    _list_envelope,
-    _object_envelope,
-)
+from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, error_envelope
+from agent_runtime.vocabulary import list_envelope, object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -92,7 +88,7 @@ def _cmd_skills_publishable(args) -> int:
         rows = [row for row in rows if row["source_kind"] == source_kind]
     if unpublishable_only:
         rows = [row for row in rows if not row["publishable"]]
-    emit_envelope(_list_envelope("skill_publishability", rows), args=args, default_output="json")
+    emit_envelope(list_envelope("skill_publishability", rows), args=args, default_output="json")
     return 0
 
 
@@ -184,7 +180,7 @@ def _cmd_skills_delete(args) -> int:
     # The root-observability gate's defect class exactly: a delete resolved against the WRONG shared root
     # finds no package and reports a well-formed ``skill_unknown``, so the envelope says which root answered.
     envelope = attach_root_observability(
-        _object_envelope(
+        object_envelope(
             "skill_delete",
             _skill_delete_payload(slug, archived_rows, deleted_hash, dry_run),
             warnings=warnings or None,
@@ -204,7 +200,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
     reason = validate_skill_slug(slug)
     if reason is not None:
         emit_envelope(
-            _error_envelope(
+            error_envelope(
                 "skill_slug_invalid",
                 f"{slug!r} is not a valid skill slug: {reason}",
                 safe_details={"skill": slug},
@@ -215,7 +211,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
         return ERROR_EXIT_CODES["skill_slug_invalid"]
     if slug in CANONICAL_SHARED_SKILL_IDS:
         emit_envelope(
-            _error_envelope(
+            error_envelope(
                 "skill_installer_owned",
                 (
                     f"{slug!r} is a hermes-installed harness skill: every realm pull "

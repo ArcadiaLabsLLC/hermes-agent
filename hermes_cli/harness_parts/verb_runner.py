@@ -11,7 +11,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from hermes_cli.harness_support import _object_envelope, emit_harness_error
+from hermes_cli.harness_parts.errors import emit_harness_error
+from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -43,6 +44,6 @@ def run_refusing_verb(
         return emit_harness_error(exc, args=args, code=code, message=f"{exc.reason}: {exc.detail}")
     except plain as exc:
         return emit_harness_error(exc, args=args, code=code, message=str(exc))
-    envelope = _object_envelope(kind, payload)
+    envelope = object_envelope(kind, payload)
     emit_envelope(stamp(envelope) if stamp else envelope, args=args, default_output="json")
     return 0

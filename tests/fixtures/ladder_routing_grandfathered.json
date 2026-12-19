@@ -18,10 +18,6 @@
    "site": "agent_runtime/agents/characters/verbs/payload_contract.py|_boolean_paths|isinstance|value"
   },
   {
-   "arms": 7,
-   "site": "hermes_cli/harness_support.py|_error_code_for_exception|isinstance|exc"
-  },
-  {
    "arms": 4,
    "site": "scripts/doc_cite_adjacency.py|_judge_one|ladder|outcome"
   },

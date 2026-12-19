@@ -3045,7 +3045,7 @@
     },
     {
       "id": "bipv-the-crossing-refusal-is-exit-family-two",
-      "path": "hermes_cli/harness_support.py",
+      "path": "hermes_cli/harness_parts/errors.py",
       "symbol": "module",
       "operator": "move-to-the-retryable-family",
       "find": "    \"idempotency_key_verb_mismatch\": 2,",
@@ -3105,11 +3105,11 @@
     },
     {
       "id": "bipv-the-crossing-refusal-escapes-the-catch-all",
-      "path": "hermes_cli/harness_support.py",
-      "symbol": "_error_code_for_exception",
+      "path": "hermes_cli/harness_parts/errors.py",
+      "symbol": "_declared_code",
       "operator": "fall-through-to-internal-error",
-      "find": "        declared = getattr(exc, \"code\", None)\n        if isinstance(declared, str) and declared:\n            return declared",
-      "replace": "        declared = getattr(exc, \"code\", None)\n        if False:\n            return declared",
+      "find": "    declared = getattr(exc, \"code\", None)\n    return declared if isinstance(declared, str) and declared else \"internal_error\"",
+      "replace": "    declared = getattr(exc, \"code\", None)\n    return \"internal_error\"",
       "test": [
         "{python}",
         "-m",
@@ -3120,8 +3120,8 @@
     },
     {
       "id": "bipv-the-crossing-hint-does-not-say-repair-the-file",
-      "path": "hermes_cli/harness_support.py",
-      "symbol": "_error_hint",
+      "path": "hermes_cli/harness_parts/errors.py",
+      "symbol": "error_hint",
       "operator": "reuse-the-unresolved-hint",
       "find": "        \"idempotency_key_verb_mismatch\": \"That --idempotency-key already belongs to a different board verb on this board (the message names both). One key names one gesture: re-run with a key of its own. Retrying this command unchanged will be refused identically.\",",
       "replace": "        \"idempotency_key_verb_mismatch\": \"The idempotency receipt named in the message records a write whose row cannot be found. Repair or remove that receipt file under boards/<board-id>/idempotency/, or retry with a fresh --idempotency-key, then run the same command again.\",",

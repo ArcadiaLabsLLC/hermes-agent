@@ -247,7 +247,7 @@ def dispatch_argv(argv: list[str]) -> int:
     ``argv_parse_failed``, unchanged — and :class:`HandlerExit` from the
     handler. Only the middle one means "nothing ran".
     """
-    from hermes_cli.harness_support import emit_harness_error
+    from hermes_cli.harness_parts.errors import emit_harness_error
 
     root = argv[0] if argv else ""
     if root != ARGV_ROOT:
