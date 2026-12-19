@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
+from tests.fixtures.storage_seed import seed_session
 from tests.gateway.test_session_api import _create_session_app
 
 pytest_plugins = ("tests.gateway.test_session_api",)
@@ -29,7 +30,7 @@ class CompletedWorkerPool(ThreadPoolExecutor):
 async def test_session_stream_orders_worker_events_before_terminal(
     adapter, session_db, monkeypatch, fast_worker, failed,
 ):
-    session_id = session_db.create_session("ordered-stream", "api_server")
+    session_id = seed_session(session_db, "ordered-stream", "api_server")
 
     def create_agent(**callbacks):
         class Agent:

@@ -28,6 +28,7 @@ so the file a lane edits to add a row is data, and its name says what will retir
       upstream_reds_v0217.py models TABLE (win32): reds on the pure v0.21.7 tag -- retired by an upstream fix, re-run at the next release merge
       upstream_reds_v0222.py models TABLE (win32): reds on the pure v0.22.2 tag -- retired by an upstream fix, re-run at the next release merge
       upstream_reds_v0224.py models TABLE (win32): reds on the pure v0.22.4 tag -- retired by an upstream fix, re-run at the next release merge
+      upstream_reds_v107.py models TABLE (linux): reds on the pure v1.0.7 tag -- retired by an upstream fix, re-run at the next release merge
       distributions.py   models   TABLE: an optional distribution -- retired by installing the extra
       fixes_after_split.py models TABLE: a recorded fork defect or guard gap -- retired by the fix its queue row names
       hooks.py           lanes    _merge -> ID_MARKS; the collect / modifyitems / runtest_setup hooks; ids_marked

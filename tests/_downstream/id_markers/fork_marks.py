@@ -63,18 +63,6 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/agent_runtime/chat_tools/test_chat_lane_toolsets.py",
         ),
     ),
-    # The local recovery probe asserts a frozen-safe recovered turn carries NO tools; the
-    # eternia-lens plugin's ``lens`` toolset is a default-on plugin toolset, and its tools
-    # defer, so the request carries the tool_search/tool_describe/tool_call bridge
-    # (RT-LOCAL-RECOVERY-FROZEN-SAFE-TOOLS, owner 2026-10-29: id-mark it for whatever
-    # plugin toolset stays on by default; ``skills`` and ``schedule`` no longer do).
-    "tests/gateway/test_local_session_recovery.py::"
-    "test_real_daemon_recovers_only_authorized_never_started_local_work": (
-        _fork_replaces(
-            "plugins/eternia-lens toolset 'lens' (a default-on plugin toolset whose deferred tools add the bridge)",
-            "tests/hermes_cli/test_plugin_toolset_defaults_downstream.py",
-        ),
-    ),
     **{
         f"tests/agent/transports/test_provider_wire_snapshot.py::{name}": (_UPSTREAM_WIRE_UNBRIEFED,)
         for name in ("test_provider_wire_matches_snapshot", "test_base_url_only_wire_matches_snapshot")
@@ -918,14 +906,9 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_a_following_session_takes_a_profile_coding_context_change",
         )
     },
-    # The lens tools defer, so the probe's no-tools request carries the bridge (as on the
-    # test_local_session_recovery row above). Two real daemon boots: 22 s alone, past the fork's
-    # --timeout=30 under the prepush's -j 8 (a pytest-timeout kill is no xfail).
+    # Two real daemon boots: 22 s alone, past the fork's --timeout=30 under the prepush's -j 8. (Its lens
+    # xfail went 2026-12-19: the recovered turn's request no longer carries the bridge; it passes.)
     "tests/gateway/test_local_session_lineage.py::test_real_local_lineage_survives_cold_daemon": (
-        _fork_replaces(
-            "plugins/eternia-lens toolset 'lens' (a default-on plugin toolset whose deferred tools add the bridge)",
-            "tests/hermes_cli/test_plugin_toolset_defaults_downstream.py",
-        ),
         pytest.mark.timeout(90),
     ),
     # The FH-DEFER-PR-128649-SHARED-TLS carry: with no TLS setting, resolve_httpx_verify hands
@@ -968,12 +951,15 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         # The fork's bundled plugins change the stock prompt surface (skill_search, tool_search's
         # schema); the snapshot is upstream-owned, so regenerating it is an [up-fp] raise. On win32
         # upstream_reds_v0217.py already xfails it.
-        "tests/ci/test_prompt_surface.py::test_committed_prompt_surface_is_current": (
+        # The two v1.0.7 render checks compare the same upstream snapshot (w1219at-hmreds 2026-12-19).
+        **{f"tests/ci/test_prompt_surface.py::{name}": (
             _fork_replaces(
                 "bundled plugins' prompt and tool schemas (eternia-harness skill_search, tool_search)",
                 "tests/agent_runtime/test_prompt_surface_downstream.py",
             ),
-        ),
+        ) for name in ("test_committed_prompt_surface_is_current",
+                       "test_render_ignores_workspaces_above_the_throwaway_home",
+                       "test_render_is_unchanged_under_a_symlinked_temp_dir")},
     }),
     # Upstream's minted "selected source" tree copies upstream's packages only, and the fork's
     # hermes_cli imports agent_runtime at module level (hermes_cli/main.py), so the completion

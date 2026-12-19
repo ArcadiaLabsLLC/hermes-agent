@@ -19,7 +19,7 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 * drop ``build_turn_parser``'s import and bind from ``EmbeddedServe.start`` → the turn case reddens
   (``hermes_cli.harness_parts.chat_turn_argv`` is no longer in the bundle);
 * ``start_serve_work_engine`` back to ``shipped("agent_runtime.work.boards.batch")`` → the work-engine case reddens.
-* drop ``"tools.connectors"`` from ``scripts/bundle_profile_closure.py::FACADE_TABLES`` → the tool-call
+* drop ``"tools.connectors"`` from ``scripts/bundles/closure_tables.py::FACADE_TABLES`` → the tool-call
   case reddens (``tools.connectors.dispatch`` is no longer in the bundle).
 """
 
@@ -88,7 +88,7 @@ def test_every_provider_transport_a_phone_serves_is_in_the_bundle(phone_modules)
     """RT-FU-A-PHONE-BUNDLE-SHIPS-EVERY-PROVIDER-TRANSPORT: on the owner's phone every Claude turn failed
     ``'NoneType' object has no attribute 'build_kwargs'`` — the bundle had no ``agent.transports.anthropic``,
     so ``get_transport("anthropic_messages")`` answered None. Killing mutation: drop ``"agent.transports"``
-    from ``scripts/bundle_profile_closure.py::DYNAMIC_IMPORTS`` and the anthropic transport leaves the set."""
+    from ``scripts/bundles/closure_tables.py::DYNAMIC_IMPORTS`` and the anthropic transport leaves the set."""
     assert [m for m in PHONE_TRANSPORTS if m not in phone_modules] == []
 
 

@@ -19,7 +19,7 @@ import pytest
 
 from tests._downstream.id_markers import (
     distributions, fixes_after_split, fork_marks, posix_marks, upstream_reds, upstream_reds_v0216, upstream_reds_v0217,
-    upstream_reds_v0222, upstream_reds_v0224,
+    upstream_reds_v0222, upstream_reds_v0224, upstream_reds_v107,
 )
 from tests._downstream.id_markers.distributions import REQUIRES_DISTRIBUTION
 from tests._downstream.id_markers.posix_marks import IMPORT_TIME_POSIX_MODULES, IMPORT_TIME_POSIX_SHIMS
@@ -52,7 +52,7 @@ def _shared_keys(*tables: Table) -> frozenset[str]:
 
 _TABLES = (
     fork_marks.ROWS, posix_marks.ROWS, upstream_reds.ROWS, upstream_reds_v0216.ROWS, upstream_reds_v0217.ROWS,
-    upstream_reds_v0222.ROWS, upstream_reds_v0224.ROWS, distributions.ROWS, fixes_after_split.ROWS,
+    upstream_reds_v0222.ROWS, upstream_reds_v0224.ROWS, distributions.ROWS, fixes_after_split.ROWS, upstream_reds_v107.ROWS,
 )
 ID_MARKS: Table = _merge(*_TABLES)
 SHARED_KEYS: frozenset[str] = _shared_keys(*_TABLES)

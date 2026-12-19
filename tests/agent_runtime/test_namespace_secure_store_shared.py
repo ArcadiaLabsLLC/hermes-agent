@@ -1,8 +1,9 @@
 """On a shared namespace both editions read the OS secure store (row RT-NAMESPACE-SECURE-STORE-SHARED).
 
 Launcher plan EDITION_SWITCH_NAMESPACE_STORE §6 R1, owner ruling Q3 (2026-10-20). The bundled edition
-binds the secure store and MOVES plaintext ``auth.json`` into it; without a shared rule the Developer
-Edition (switch off) would then find no ``auth.json`` and be signed out. The first bind records
+binds the secure store and keeps its sign-in there; without a shared rule the Developer Edition (switch
+off) would read no store and be signed out. (The bind no longer moves an older plaintext ``auth.json`` in:
+that migration went with the no-legacy ruling, 498c7bf012.) The first bind records
 ``secure_store: true`` in ``namespace.json`` and every edition honours it. Temp homes and an
 in-memory store only — no real OS store, no real home.
 """
@@ -56,15 +57,15 @@ def _manifest(home: Path) -> dict:
     return json.loads((home.parents[1] / ns.MANIFEST_NAME).read_text(encoding="utf-8"))
 
 
-def test_the_developer_edition_reads_the_store_the_bundled_edition_moved_its_login_into(home: Path):
+def test_the_developer_edition_reads_the_store_the_bundled_edition_signed_in_to(home: Path):
     store = FakeHostSecureStore()  # one OS store, as DPAPI is one per user
     factory = lambda _blob_dir: store
-    (home / "auth.json").write_text(json.dumps(SECRET), encoding="utf-8")
     _edition(home, bundled=False)
     assert desktop_secure_store.bind_desktop_host_store(store_factory=factory) is None  # nothing set it yet
     _edition(home, bundled=True)
     bundled = desktop_secure_store.bind_desktop_host_store(store_factory=factory)
-    assert bundled is not None and not (home / "auth.json").exists()  # moved, plaintext gone
+    assert bundled is not None
+    bundled.callbacks.write(bundled.slot(home / "auth.json"), json.dumps(SECRET).encode("utf-8"))  # its sign-in
     assert _manifest(home)[desktop_secure_store.NAMESPACE_FACT] is True
     binding.unbind_host_store()
     _edition(home, bundled=False)  # the Developer Edition: its own switch is off
