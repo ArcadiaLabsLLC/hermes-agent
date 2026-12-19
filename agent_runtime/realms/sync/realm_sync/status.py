@@ -39,18 +39,8 @@ from agent_runtime.realms.sync.realm_sync.artifacts import (
     _ResolvedPublish,
     _resolve_artifacts_with_projection,
 )
-from agent_runtime.realms.sync.realm_sync.drift_counts import (
-    BOARD_DRIFT_COUNTS,
-    FLOW_GRAPH_DRIFT_COUNTS,
-    PERSONA_DEFINITION_DRIFT_COUNTS,
-    OFFICE_DRIFT_COUNTS,
-    PERSONA_INSTANCE_DRIFT_COUNTS,
-    SKILL_DRIFT_COUNTS,
-    any_store_drift,
-    drift_counts,
-)
+from agent_runtime.realms.sync.realm_sync.drift_counts import any_store_drift, store_drift_family_counts
 from agent_runtime.realms.sync.realm_sync.drift import store_drift_items
-from agent_runtime.realms.sync.realm_sync.level_drift import LEVEL_DRIFT_COUNTS
 from agent_runtime.realms.sync.realm_sync.sidecar import (
     _held_profile_artifacts,
     _timestamp_file,
@@ -72,7 +62,6 @@ __all__ = [
     "_status_repo",
     "_status_store_drift",
     "realm_sync_status",
-    "store_drift_family_counts",
 ]
 
 
@@ -389,44 +378,6 @@ def _status_store_drift(realm_id: str, workspaces: list[Workspace]) -> dict[str,
 
     drift_items = store_drift_items(realm_id, workspaces)
     return {**store_drift_family_counts(drift_items), "items": [item.as_dict() for item in drift_items]}
-
-
-def store_drift_family_counts(drift_items: list) -> dict[str, Any]:
-    """The per-family counts of one drift walk: ONE table for ``store_drift`` (status) and
-    ``store_drift_after`` (both revert verbs), so a revert answers for every family it can
-    revert (RT-REVERT-DRIFT-AFTER-OMITS-FAMILIES)."""
-
-    return {
-        "boards": drift_counts(drift_items, BOARD_DRIFT_COUNTS),
-        "office": drift_counts(drift_items, OFFICE_DRIFT_COUNTS),
-        # Additive third family (instance-replication H4). ``any_store_drift``
-        # sums every family it finds, so a locally-authored agent nobody has
-        # published now lights "unpublished changes" — which is the honest
-        # answer, and exactly the reason the office family was added on 2026-08-29
-        # ("the sheet kept saying In sync while the local store had drifted").
-        "persona_instances": drift_counts(drift_items, PERSONA_INSTANCE_DRIFT_COUNTS),
-        # Additive fourth family (canvas-replication w13/h2, revert arm w17/hb).
-        # It arrives WITH its revert arm, which is why it was not here before:
-        # a drift row the revert lane cannot address is an exit that does not
-        # exist. ``any_store_drift`` sums it like the rest, so an unpublished
-        # drawing now lights "unpublished changes" instead of being visible only
-        # as a count on the ``flow_graphs`` row below.
-        "flow_graphs": drift_counts(drift_items, FLOW_GRAPH_DRIFT_COUNTS),
-        # Additive fifth family (held-skill-publish-direction §4.5). It arrives
-        # WITH its revert arm and its resolve verb, for the canvas family's
-        # reason: a drift row the operator cannot address is an exit that does
-        # not exist.
-        "skills": drift_counts(drift_items, SKILL_DRIFT_COUNTS),
-        # Additive sixth family (2026-09-28): the persona DEFINITIONS, compared
-        # as the resolved record's projection against the last-synced baseline,
-        # so a local model-switcher edit lights "unpublished changes". Arrives
-        # with its revert arm, for the canvas family's reason.
-        "personas": drift_counts(drift_items, PERSONA_DEFINITION_DRIFT_COUNTS),
-        # Additive seventh family (2026-10-16, owner ruling 2026-10-10: one count):
-        # the workspace LEVEL, with its revert arm. The top-level ``levels`` row
-        # stays for one release so an older launcher keeps its count.
-        "levels": drift_counts(drift_items, LEVEL_DRIFT_COUNTS),
-    }
 
 
 def _map_status_row(realm_id: str) -> dict[str, Any]:

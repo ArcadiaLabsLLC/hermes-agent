@@ -25,16 +25,6 @@ if TYPE_CHECKING:
 
 __layer__ = "stores"
 
-#: The level family's counts, shaped like every sibling family's. ``drift_counts.any_store_drift``
-#: sums them, so an unpublished level lights ``unpublished_changes`` through the
-#: drift block as well as through the top-level row.
-LEVEL_DRIFT_COUNTS = (
-    ("levels_changed", SyncFamily.LEVEL, "changed"),
-    ("levels_added", SyncFamily.LEVEL, "added"),
-    ("levels_removed", SyncFamily.LEVEL, "removed"),
-)
-
-
 def level_drift_key(item: StoreDriftItem) -> str:
     from agent_runtime.realms.sync.level_sync import level_baseline_key
 

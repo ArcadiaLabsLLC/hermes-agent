@@ -86,7 +86,7 @@ from agent_runtime.realms.sync.realm_sync import (
     store_drift_items,
 )
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _reset_clone_to_team_copy, sync_git
-from agent_runtime.realms.sync.realm_sync.status import store_drift_family_counts
+from agent_runtime.realms.sync.realm_sync.drift_counts import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore
 
