@@ -2,7 +2,7 @@
 
 Seen live 2026-11-14: three ``todo_list`` writes in a Mission Control chat on a serve
 produced ``run.tool.finished`` events with NO ``todo_state`` — the progress sink's
-allow-list (``progress._SAFE_PROGRESS_KEYS``) had never named it, so the live tool
+allow-list (``progress_payload._SAFE_PROGRESS_KEYS``) had never named it, so the live tool
 element and the saved turn carried no plan, nested or flat. The sink now admits it
 through the saved-turn bound only (``mission_chat_turns.safe_todo_state``) with secret
 values scrubbed; anything not a list is dropped. Pinned through the real chain:
@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
-from agent_runtime.agents import ChatProgressSink, _safe_progress_payload
+from agent_runtime.agents import ChatProgressSink, safe_progress_payload
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 from tools.todo_tool import TodoStore, todo_tool
@@ -67,7 +67,7 @@ def test_a_cleared_plan_stays_an_explicit_empty_list(isolate_agent_runtime_root)
 
 def test_only_the_bounded_plan_shape_passes_the_sink():
     secret = "sk-ant-api03-" + "A" * 40
-    safe = _safe_progress_payload("run.tool.finished", {"tool_name": "todo", "todo_state": [
+    safe = safe_progress_payload("run.tool.finished", {"tool_name": "todo", "todo_state": [
         {"id": "a", "content": f"use {secret} now", "status": "pending", "note": "free form"},
         {"id": "b", "content": "two", "status": "shipping", "parent": "a"},
         {"id": "c", "content": "three", "status": "pending", "parent": "nowhere"},
@@ -80,4 +80,4 @@ def test_only_the_bounded_plan_shape_passes_the_sink():
     ]
     assert secret not in repr(safe)
     for not_a_plan in ("free text", {"todos": NESTED}, 7):
-        assert "todo_state" not in _safe_progress_payload("run.tool.finished", {"todo_state": not_a_plan})
+        assert "todo_state" not in safe_progress_payload("run.tool.finished", {"todo_state": not_a_plan})

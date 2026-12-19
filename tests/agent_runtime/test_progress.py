@@ -1,11 +1,11 @@
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event
-from agent_runtime.agents import ChatProgressSink, _append_bounded_event, _safe_progress_payload
+from agent_runtime.agents import ChatProgressSink, append_bounded_event, safe_progress_payload
 from hermes_time import now
 
 
 def test_safe_progress_payload_preserves_dev_work_file_summary_but_not_home_paths():
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -46,7 +46,7 @@ def test_safe_progress_payload_preserves_dev_work_file_summary_but_not_home_path
 
 
 def test_safe_progress_payload_preserves_agent_thinking_summary_only():
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.progress",
         {
             "type": "run.progress",
@@ -112,7 +112,7 @@ def test_chat_progress_sink_stamps_turn_id_on_events_and_retry(isolate_agent_run
     rows = log.for_session("chat_1")
     assert [event.turn_id for event in rows] == ["agent-chat-send-1", "agent-chat-send-1"]
 
-    _append_bounded_event(
+    append_bounded_event(
         log,
         Event(
             ts=now(),
@@ -197,7 +197,7 @@ def test_chat_progress_sink_without_session_can_emit_safe_observer(isolate_agent
 
 
 def test_safe_progress_payload_passes_operator_detail_lane():
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -229,7 +229,7 @@ def test_safe_progress_payload_passes_operator_detail_lane():
 
 def test_safe_progress_payload_bounds_operator_output_tail():
     long_output = "\n".join(f"line {index}" for index in range(400))
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.finished",
         {"type": "run.tool.finished", "tool_name": "terminal", "output": long_output},
     )
@@ -240,7 +240,7 @@ def test_safe_progress_payload_bounds_operator_output_tail():
 
 
 def test_safe_progress_payload_passes_dispatch_fields():
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.started",
         {
             "type": "run.tool.started",
@@ -277,7 +277,7 @@ def test_a_finished_send_passes_no_thread_or_reply_through_the_sink():
     KILLING MUTATION (lane w1127m-hmid, seen red): ``progress.py`` back as it was (the three keys on
     ``_SAFE_PROGRESS_KEYS`` with their scrub arms) -- the thread and the reply pass."""
 
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -297,7 +297,7 @@ def test_a_finished_send_passes_no_thread_or_reply_through_the_sink():
 
 
 def test_safe_progress_payload_bounds_dispatch_order_at_1500():
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.started",
         {"type": "run.tool.started", "tool_name": "agent_chat_send", "dispatch_order": "y" * 4000},
     )
@@ -316,7 +316,7 @@ def test_append_bounded_event_sheds_output_before_dispatch_order(isolate_agent_r
         "dispatch_order": "run a bounded backend health check",
         "output": "x" * 5000,
     }
-    _append_bounded_event(
+    append_bounded_event(
         log,
         Event(
             ts=now(),
@@ -348,7 +348,7 @@ def test_append_bounded_event_sheds_dispatch_order_when_output_not_enough(isolat
         "dispatch_order": "y" * 4200,
         "output": "x" * 4200,
     }
-    _append_bounded_event(
+    append_bounded_event(
         log,
         Event(
             ts=now(),
@@ -371,7 +371,7 @@ def test_append_bounded_event_sheds_dispatch_order_when_output_not_enough(isolat
 
 
 def test_safe_progress_payload_carries_tool_io_blocks():
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -387,7 +387,7 @@ def test_safe_progress_payload_carries_tool_io_blocks():
 
 
 def test_safe_progress_payload_redacts_secret_tool_io_lines_and_bounds():
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -417,7 +417,7 @@ def test_append_bounded_event_sheds_tool_result_before_output(isolate_agent_runt
         "tool_input": "limit: 5",
         "tool_result": "r" * 5000,
     }
-    _append_bounded_event(
+    append_bounded_event(
         log,
         Event(
             ts=now(),
@@ -442,7 +442,7 @@ def test_append_bounded_event_degrades_oversized_output(isolate_agent_runtime_ro
     from hermes_time import now
 
     from agent_runtime.vocabulary import Event
-    from agent_runtime.agents import _append_bounded_event
+    from agent_runtime.agents import append_bounded_event
 
     log = EventLog()
     oversized = {
@@ -451,7 +451,7 @@ def test_append_bounded_event_degrades_oversized_output(isolate_agent_runtime_ro
         "status": "passed",
         "output": "x" * 5000,
     }
-    _append_bounded_event(
+    append_bounded_event(
         log,
         Event(
             ts=now(),
@@ -606,7 +606,7 @@ def test_the_marker_adds_no_row_to_the_trace_lane(isolate_agent_runtime_root):
 
 
 def test_the_marker_forward_carries_no_free_text(isolate_agent_runtime_root):
-    """The bypass skips `_safe_progress_payload`, so it carries nothing to scrub.
+    """The bypass skips `safe_progress_payload`, so it carries nothing to scrub.
 
     Only a `step` matched against the closed set of marker steps and a bare
     `status` token are forwarded. A producer that hangs prose — or a secret — on
@@ -731,7 +731,7 @@ def test_safe_progress_payload_passes_the_patch_artifact_path_and_counts():
     # vanishes SILENTLY here, and a path-bearing key that reaches the plain
     # scalar rule is shortened to its last segment (redaction.scrub_display_text)
     # — so this field needs its own operator-line row in _PROGRESS_FIELD_RULES.
-    safe = _safe_progress_payload(
+    safe = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -759,7 +759,7 @@ def test_safe_progress_payload_passes_the_patch_artifact_path_and_counts():
 
 
 def test_safe_progress_payload_keeps_a_patch_artifact_path_containing_spaces():
-    safe = _safe_progress_payload(
+    safe = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -775,7 +775,7 @@ def test_safe_progress_payload_drops_a_secret_bearing_patch_artifact():
     # Paths are allowed on this field; secret VALUES are not. The operator-line
     # scrub is what draws that line, and it is the reason this field cannot
     # simply be declared "pathish and therefore fine".
-    safe = _safe_progress_payload(
+    safe = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",
@@ -789,7 +789,7 @@ def test_safe_progress_payload_drops_a_secret_bearing_patch_artifact():
 
 
 def test_safe_progress_payload_bounds_the_patch_artifact_at_500():
-    safe = _safe_progress_payload(
+    safe = safe_progress_payload(
         "run.tool.finished",
         {
             "type": "run.tool.finished",

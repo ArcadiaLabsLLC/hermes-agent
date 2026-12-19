@@ -14,7 +14,7 @@ import json
 import pytest
 
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload
-from agent_runtime.agents import _safe_progress_payload
+from agent_runtime.agents import safe_progress_payload
 from agent_runtime.vocabulary import REDACTED_VALUE, is_secret_field_name, scrub_secret_value_tree
 
 _TOOL = "mcp__launcher_qa__mcp_launcher_qa_open_app_tab"
@@ -63,7 +63,7 @@ def _console_tool_result(raw_result: str) -> str:
         "run.tool.finished", _TOOL, duration=220.77, is_error=True,
         result=raw_result, invocation=_INVOCATION,
     )
-    return _safe_progress_payload("run.tool.finished", payload)["tool_result"]
+    return safe_progress_payload("run.tool.finished", payload)["tool_result"]
 
 
 def test_an_auth_refusal_reaches_the_console_with_its_verdict_and_next_step():
@@ -110,7 +110,7 @@ def test_tool_input_keeps_field_names_and_drops_secret_values():
     invocation = {"credential_profile": "stagec-smoke", "password": "correct horse battery staple", "tab": "news"}
     payload = _tool_started_payload("run.tool.started", _TOOL, invocation=invocation)
 
-    shown = _safe_progress_payload("run.tool.started", payload)["tool_input"]
+    shown = safe_progress_payload("run.tool.started", payload)["tool_input"]
 
     assert 'credential_profile: "stagec-smoke"' in shown
     assert "horse battery staple" not in shown
@@ -147,10 +147,10 @@ def test_terminal_command_and_output_keep_a_secret_word_and_drop_a_secret_value(
     invocation = {"command": f"curl -H 'Authorization: Bearer {_FAKE_BEARER}' https://x/token/refresh"}
     result = {"exit_code": 1, "output": f"refresh failed: token expired\nkey={_FAKE_SK}\ndone"}
 
-    started = _safe_progress_payload(
+    started = safe_progress_payload(
         "run.tool.started", _tool_started_payload("run.tool.started", "terminal", invocation=invocation)
     )
-    finished = _safe_progress_payload(
+    finished = safe_progress_payload(
         "run.tool.finished",
         _tool_finished_payload(
             "run.tool.finished", "terminal", duration=1.0, is_error=True, result=result, invocation=invocation
@@ -167,18 +167,18 @@ def test_terminal_command_and_output_keep_a_secret_word_and_drop_a_secret_value(
 
 
 def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
-    started = _safe_progress_payload(
+    started = safe_progress_payload(
         "run.tool.started",
         _tool_started_payload("run.tool.started", "read_file", invocation={"path": "agent_runtime/token_budget.py"}),
     )
     assert started["target_label"] == "agent_runtime/token_budget.py"
 
     from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _safe_operator_paths
-    from agent_runtime.agents import _safe_operator_path_list
+    from agent_runtime.agents import safe_operator_path_list
 
     paths = ["agent_runtime/token_budget.py", "docs/password-policy.md"]
     assert _safe_operator_paths(paths) == paths
-    assert _safe_operator_path_list(paths) == paths
+    assert safe_operator_path_list(paths) == paths
 
 
 # --------------------------------------------------------------------------- #
@@ -200,7 +200,7 @@ _FAKE_ASSIGNED = "hunter" + "Two" * 4
 
 
 def _progress_lane(key: str):
-    return lambda text: _safe_progress_payload("run.progress", {key: text}).get(key)
+    return lambda text: safe_progress_payload("run.progress", {key: text}).get(key)
 
 
 #: Every lane that decides what an operator or a channel reader sees of a

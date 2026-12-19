@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
-from agent_runtime.agents import ChatProgressSink, _safe_progress_payload
+from agent_runtime.agents import ChatProgressSink, safe_progress_payload
 from agent_runtime.chat_turn import todo_plan_progress
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
 from agent_runtime.chat_turn.engine import chat_frame_emitter
@@ -76,8 +76,8 @@ def test_a_cleared_plan_carries_no_count(isolate_agent_runtime_root):
 
 def test_only_a_whole_count_passes_the_sink():
     secret = "sk-ant-api03-" + "A" * 40
-    safe = _safe_progress_payload("run.tool.finished", {"plan_progress": {
+    safe = safe_progress_payload("run.tool.finished", {"plan_progress": {
         "done": 1, "total": 2, "current": f"use {secret}", "current_index": 2, "extra": "dropped"}})
     assert safe["plan_progress"] == {"done": 1, "total": 2, "current": "use «redacted:sk-…»", "current_index": 2}
     for not_a_count in ({"done": 3, "total": 2}, {"done": 0, "total": 0}, {"done": "1", "total": 2}, [1, 2], "1/2"):
-        assert "plan_progress" not in _safe_progress_payload("run.tool.finished", {"plan_progress": not_a_count})
+        assert "plan_progress" not in safe_progress_payload("run.tool.finished", {"plan_progress": not_a_count})

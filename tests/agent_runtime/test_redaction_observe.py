@@ -1,10 +1,10 @@
-from agent_runtime.agents import _safe_progress_payload
+from agent_runtime.agents import safe_progress_payload
 
 
 def test_observe_mode_keeps_suppressed_progress_payload_with_marker(monkeypatch):
     monkeypatch.setenv("HERMES_REDACTION_MODE", "observe")
 
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.progress",
             {
                 "raw_model_output": "ordinary operator-visible output",
@@ -22,7 +22,7 @@ def test_observe_mode_keeps_suppressed_progress_payload_with_marker(monkeypatch)
 def test_observe_mode_still_masks_secret_lines(monkeypatch):
     monkeypatch.setenv("HERMES_REDACTION_MODE", "observe")
 
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.progress",
         {"raw_model_output": "safe line\nAPI_KEY=abcdef1234567890\nnext line"},
     )
@@ -36,7 +36,7 @@ def test_strict_mode_admits_the_tool_call_record_fields(monkeypatch):
     """The finished-call record survives with observe mode OFF (runtime-queue row, w5-rt)."""
     monkeypatch.setenv("HERMES_REDACTION_MODE", "strict")
 
-    payload = _safe_progress_payload(
+    payload = safe_progress_payload(
         "run.tool.finished",
         {
             "tool_call_id": "call_abc-123",
@@ -62,8 +62,8 @@ def test_the_tool_call_record_fields_are_type_checked_not_coerced(monkeypatch):
         "timeout_seconds": True,
     }
 
-    assert _safe_progress_payload("run.tool.finished", bad) == {"type": "run.tool.finished"}
+    assert safe_progress_payload("run.tool.finished", bad) == {"type": "run.tool.finished"}
 
     monkeypatch.setenv("HERMES_REDACTION_MODE", "observe")
-    observed = _safe_progress_payload("run.tool.finished", bad)
+    observed = safe_progress_payload("run.tool.finished", bad)
     assert observed["would_redact"] == {key: "tool_call_field" for key in bad}

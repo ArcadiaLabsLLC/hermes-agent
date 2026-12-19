@@ -9,7 +9,7 @@ import pytest
 import json
 
 from agent_runtime.chat_turn import patch_diffs_dir
-from agent_runtime.agents import _safe_progress_payload
+from agent_runtime.agents import safe_progress_payload
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, RunBudgetExceeded
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
 from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
@@ -967,7 +967,7 @@ def test_a_twelve_file_patch_payload_stays_under_the_event_cap():
         {"success": True, "files_modified": files, "diff": diff},
     )
 
-    safe = _safe_progress_payload("run.tool.finished", events[0])
+    safe = safe_progress_payload("run.tool.finished", events[0])
     assert "patch_artifact" in safe
     assert len(json.dumps(safe).encode("utf-8")) < 4096
 

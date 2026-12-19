@@ -323,6 +323,7 @@ features:
           # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
           # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
           - agent_runtime/agents/identity/progress.py
+          - agent_runtime/agents/identity/progress_payload.py
           - agent_runtime/agents/identity/instance_catalog.py
           - agent_runtime/agents/identity/instance_selection.py
           - agent_runtime/agents/identity/request_actor.py
