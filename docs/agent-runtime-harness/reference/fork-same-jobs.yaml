@@ -745,3 +745,32 @@ groups:
       - "agent_runtime/agents/subagents/child_events.py: _safe_text"
       - "agent_runtime/agents/identity/persona_templates/rows.py: _safe_text"
     rec: Folds with the chat-text redactor; board/models._safe_text and tool_turn_history._safe_text are plain length caps, not sanitizers (coordinator, from hmsplit split 6).
+  - id: todo-checklist-rule
+    side: fork
+    sort: twice
+    job: Bound an agent's todo checklist for the live frame and the saved turn.
+    keeps: agent_runtime/chat_turn/engine/mission_chat_turns/plan_fields.py (todo_state_items, one set of caps)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap) - profile_runner/tool_payloads' copy and its caps are gone (coordinator, from hmsplit split 8).
+  - id: saved-exit-code
+    side: fork
+    sort: twice
+    job: Read a tool's exit code as a bounded integer.
+    keeps: agent_runtime/vocabulary (strict_int)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap) - plan_fields.safe_exit_code is strict_int within -256..256; a boolean is no longer saved as 0 or 1.
+  - id: hex-digits
+    side: fork
+    sort: twice
+    job: The lowercase hex digits a commit id is spelled in.
+    keeps: agent_runtime/vocabulary (HEX_DIGITS)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap) - journal_metadata.HEX and build_identity._COMMIT_ID_CHARS read it.
+  - id: platform-words
+    side: fork
+    sort: overlap
+    job: Say which platform this machine is and whether a declared platform list includes it.
+    keeps: agent_runtime/install_roots/root_platforms.py
+    goes:
+      - "agent_runtime/workspaces/slots/workspace_slot_repo_recipe.py: PLATFORMS and this_platform (they also know android and ios)"
+    rec: Not a clean fold - root_platforms answers linux on a phone; widening it to android and ios changes platform_supported() for phone config entries, a decision for the small-twins row. hermes_cli/plugins_cmd_catalog.py (upstream) and tests/_fixtures/platform_gating.py map other shapes, not twins.
