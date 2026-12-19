@@ -17,7 +17,7 @@ from agent_runtime.chat_turn.engine.mission_chat_phases import mark_from_trace_p
 from agent_runtime.chat_turn.engine.mission_chat_phase_hooks import phase_timing_marker_step
 from agent_runtime.chat_turn.engine.mission_chat_steer import start_active_mission_chat_turn
 from agent_runtime.chat_turn.engine.chat_turn_redo import TURN_MODEL_FIELDS
-from agent_runtime.chat_turn.engine.mission_chat_turns.records import STEER_OF_FIELD, safe_steer_of
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import STEER_OF_FIELD, safe_steer_of
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import (
     mark_stale_inflight_turns_interrupted,
     persist_mission_chat_turn,

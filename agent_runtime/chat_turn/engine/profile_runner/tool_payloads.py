@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import (
     scrub_secret_values,
 )
 from agent_runtime.vocabulary import strict_int
-from agent_runtime.chat_turn.engine.mission_chat_turns.records import TODO_STATUSES
+from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import TODO_STATUSES
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_dispatch_fields, _agent_chat_target_label
 from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _attach_tool_io, _patch_paths_from_invocation, _safe_operator_command, safe_operator_output, _safe_operator_target, _safe_tool_result_detail
 

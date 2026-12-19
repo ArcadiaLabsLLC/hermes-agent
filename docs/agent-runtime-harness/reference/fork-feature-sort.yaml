@@ -1307,6 +1307,8 @@ sorts:
       - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
       - agent_runtime/chat_turn/engine/mission_chat_turns/__init__.py
       - agent_runtime/chat_turn/engine/mission_chat_turns/journal.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/journal_metadata.py
+      - agent_runtime/chat_turn/engine/mission_chat_turns/plan_fields.py
       - agent_runtime/chat_turn/engine/mission_chat_turns/reads.py
       - agent_runtime/chat_turn/engine/mission_chat_turns/records.py
       - agent_runtime/chat_turn/engine/mission_chat_turns/states.py

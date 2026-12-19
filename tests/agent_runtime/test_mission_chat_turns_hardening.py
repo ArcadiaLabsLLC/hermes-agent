@@ -408,7 +408,7 @@ def test_lock_on_one_session_never_blocks_another_session(monkeypatch):
 
 
 def test_safe_todo_state_bounds_and_validates():
-    long_content = "x" * (mission_chat_turns.records._TODO_STATE_MAX_CONTENT + 40)
+    long_content = "x" * (mission_chat_turns.plan_fields._TODO_STATE_MAX_CONTENT + 40)
     raw = [
         {"id": "1", "content": "verify lane", "status": "completed"},
         {"id": "", "content": "", "status": "weird"},
@@ -420,13 +420,13 @@ def test_safe_todo_state_bounds_and_validates():
     assert [item["id"] for item in result] == ["1", "?", "3"]  # non-dict dropped, empty→"?"
     assert result[1]["content"] == "(no description)"
     assert result[1]["status"] == "pending"  # unknown status normalised
-    assert len(result[2]["content"]) <= mission_chat_turns.records._TODO_STATE_MAX_CONTENT
+    assert len(result[2]["content"]) <= mission_chat_turns.plan_fields._TODO_STATE_MAX_CONTENT
 
 
 def test_safe_todo_state_caps_item_count():
-    raw = [{"id": str(i), "content": f"c{i}", "status": "pending"} for i in range(mission_chat_turns.records._TODO_STATE_MAX_ITEMS + 10)]
+    raw = [{"id": str(i), "content": f"c{i}", "status": "pending"} for i in range(mission_chat_turns.plan_fields._TODO_STATE_MAX_ITEMS + 10)]
     result = mission_chat_turns.safe_todo_state(raw)
-    assert len(result) == mission_chat_turns.records._TODO_STATE_MAX_ITEMS
+    assert len(result) == mission_chat_turns.plan_fields._TODO_STATE_MAX_ITEMS
 
 
 def test_safe_todo_state_returns_none_only_when_absent_or_non_list():

@@ -167,7 +167,7 @@ def test_the_refused_turn_record_carries_the_block_through_the_real_write_path()
 
     Recorded because this test exists only because its mutation survived
     without it: deleting the three lines that wire ``safe_provider_refusal``
-    into ``_safe_journal_metadata`` left the whole file green — the sanitizer
+    into ``safe_journal_metadata`` left the whole file green — the sanitizer
     was pinned and the PATH through it was not, which is the "a capture is a
     vehicle" shape. So this walks a record to ``provider_refused`` through
     ``transition_mission_chat_turn`` and reads it back off the store.

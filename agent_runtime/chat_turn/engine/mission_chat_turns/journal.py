@@ -14,7 +14,8 @@ from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_RE
 from agent_runtime.providers import ACTIVE_MODEL_ROUTE, ModelRoute
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
-from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY, _safe_elements, _safe_journal_metadata
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_ENDED_AT_KEY, _safe_elements
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import safe_journal_metadata
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_PENDING, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, TurnResolution, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, _JOURNAL_TRANSITIONS, _LEGACY_TO_JOURNAL_STATE, MissionChatTurnPersistOutcome, _record_state, _safe_turn_state, next_turn_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _apply_session_turn_cap, _gc_session_files, _read_session_map, _session_file_path, _session_lock_path, _write_session_file, try_session_lock
 
@@ -80,7 +81,7 @@ def persist_mission_chat_turn(
             "updated_at": now_iso_micro(),
             **({"started_at": started_at} if started_at else {}),
             "elements": safe_elements,
-            **_safe_journal_metadata(metadata),
+            **safe_journal_metadata(metadata),
         }
         return True, MissionChatTurnPersistOutcome.PERSISTED
 
@@ -175,7 +176,7 @@ def transition_mission_chat_turn(
             record["elements"] = _safe_elements(elements)
         else:
             record.setdefault("elements", [])
-        record.update(_safe_journal_metadata(metadata))
+        record.update(safe_journal_metadata(metadata))
         session[message_key] = record
         return True, MissionChatTurnPersistOutcome.PERSISTED
 
@@ -296,7 +297,7 @@ def stop_mission_chat_turn(
         )
         if elements is not None:
             record["elements"] = _safe_elements(elements)
-        record.update(_safe_journal_metadata({**(metadata or {}), "stopped": True}))
+        record.update(safe_journal_metadata({**(metadata or {}), "stopped": True}))
         session[message_key] = record
         return True, MissionChatTurnPersistOutcome.PERSISTED
 

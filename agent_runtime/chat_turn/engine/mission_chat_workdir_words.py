@@ -2,7 +2,7 @@
 
 Split out of :mod:`agent_runtime.chat_turn.engine.mission_chat_workdir` (a ``stores`` module: it stats the
 filesystem) so a lower layer can read the receipt's vocabulary without importing the resolver —
-``mission_chat_turns.records`` (``policy``) checks a persisted receipt's ``source`` and issue
+``mission_chat_turns.journal_metadata`` (``policy``) checks a persisted receipt's ``source`` and issue
 ``reason`` against these words. The resolver re-exports every name; this module owns none of the
 policy, only the spelling.
 """
@@ -48,5 +48,5 @@ WORKDIR_REASONS = frozenset({WORKDIR_REASON_NOT_ABSOLUTE, WORKDIR_REASON_MISSING
 
 #: The key the turn's receipt (``MissionChatWorkdir.receipt()``) rides under: on the runner's
 #: ``result.raw`` (``persona_runtime``) and on the turn's durable record (``chat_turn_commit/settle``,
-#: kept by ``mission_chat_turns.records.safe_turn_workdir``). One spelling for both.
+#: kept by ``mission_chat_turns.journal_metadata.safe_turn_workdir``). One spelling for both.
 TURN_WORKDIR_KEY = "mission_chat_workdir"

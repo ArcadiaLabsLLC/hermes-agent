@@ -7,7 +7,8 @@ Entry points (what calls in), and the modules an agent opens to follow each:
 * ``persist_mission_chat_turn`` / ``transition_mission_chat_turn`` /
   ``resolve_mission_chat_turn`` (``turn_pipeline/chat_turn_commit/*``,
   ``chat_admission``, ``chat_tickets_commands``) -> ``journal`` -> ``storage``
-  (lock, read, write, cap) and ``records`` (the record's shape); ``states`` for
+  (lock, read, write, cap), ``records`` (the record's shape) and
+  ``journal_metadata`` (its metadata whitelist); ``states`` for
   ``next_turn_state`` and the transition table.
 * ``mission_chat_turn_record(s)`` / ``mission_chat_turn_elements``
   (``persona_chat_history``, ``dispatch_delivery``, ``chat_turn_presence``) ->
@@ -26,8 +27,11 @@ Models:
 
 Policy:
 
-- ``records``: The durable record shape: what a turn record and each of its segment and tool elements may say,
-  with the read projection and the metadata whitelist.
+- ``plan_fields``: The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the
+  file labels.
+- ``journal_metadata``: The journal metadata whitelist: what a turn record's top-level fields may say (timing,
+  workdir, provider refusal, ran-by, steers, turn outcome).
+- ``records``: The durable record shape: the read projection, the turn counts and the segment and tool elements.
 
 Stores:
 
@@ -45,9 +49,10 @@ Must never import: ``hermes_cli``; nothing in this package imports this map.
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn.engine.mission_chat_turns import states, records, storage, journal, reads
+from agent_runtime.chat_turn.engine.mission_chat_turns import states, plan_fields, journal_metadata, records, storage, journal, reads
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import ALL_TURN_STATES, INFLIGHT_TURN_STATES, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, REPLY_RECOVERABLE_TURN_STATES, SETTLING_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_COMPLETED, TURN_STATE_EXECUTING, TURN_STATE_FAILED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED, TURN_STATE_RUNNING, MissionChatTurnPersistOutcome, next_turn_state, turn_facts, turn_may_have_run
-from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_PROFILE_TIMING_KEY, safe_todo_state, safe_plan_progress, safe_provider_refusal, safe_turn_profile_timing
+from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import safe_todo_state, safe_plan_progress
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import TURN_PROFILE_TIMING_KEY, safe_provider_refusal, safe_turn_profile_timing
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _store_dir
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import resolve_mission_chat_turn, mark_stale_inflight_turns_interrupted, persist_mission_chat_turn, stop_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import all_mission_chat_turn_records, inflight_chat_session_roots, inflight_turn_rows, last_turn_started_by_instance, mission_chat_turn_elements, mission_chat_turn_record, mission_chat_turn_records

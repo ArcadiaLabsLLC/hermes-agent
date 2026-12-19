@@ -31,7 +31,7 @@ from typing import Any, Mapping
 
 from agent_runtime.chat_turn.engine.chat_root_send_queue import ORIGIN_ARG
 from agent_runtime.chat_turn.engine.chat_turn import INTENT_HINT_DEFAULT, OPERATOR_REQUESTED_BY, SURFACE_PROMPT_DEFAULT
-from agent_runtime.chat_turn.engine.mission_chat_turns.records import STEER_OF_FIELD
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import STEER_OF_FIELD
 from agent_runtime.chats import PERSONA_RUNTIME_NOTICE_KIND
 from agent_runtime.chat_turn.engine.turn_attendance import is_work_requester
 

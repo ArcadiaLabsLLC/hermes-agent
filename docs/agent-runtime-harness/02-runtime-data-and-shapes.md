@@ -1126,7 +1126,7 @@ One additive key on a row the launcher parses as a map: rule (a) does not bump. 
 
 54 KEPT (steer_of, 2026-11-12, RT-STEER-NEXT-TURN-NAMES-THE-STEER-IT-DELIVERS) — the turn record of a late
 steer's own turn (``steer-next-…``) gained ``steer_of`` (a list of client message ids, at most 16,
-``mission_chat_turns/records.py::safe_steer_of``), and so did that turn's operator row in the persona chat
+``mission_chat_turns/journal_metadata.py::safe_steer_of``), and so did that turn's operator row in the persona chat
 history and its operator-conversation message. Absent on every other turn. Additive: rule (a) does not bump.
 
 54 KEPT (plan, 2026-11-14, RT-RUNNING-CHAT-TURN-CARRIES-PLAN-PROGRESS) — a live ``running_work`` ``chat_turn``
@@ -1143,7 +1143,7 @@ the outline's order). One more additive key: rule (a) does not bump.
 
 54 KEPT (parent, 2026-11-14, RT-TODO-STATE-KEEPS-STEP-PARENT) — a ``todo_state`` item (the ``tool.finished``
 payload, ``profile_runner/tool_payloads.py::todo_state_items``, and its saved twin
-``mission_chat_turns/records.py::safe_todo_state``) may carry ``parent``: the id of ANOTHER item inside the
+``mission_chat_turns/plan_fields.py::safe_todo_state``) may carry ``parent``: the id of ANOTHER item inside the
 same capped list, the todo tool's subtask link. Dropped when it names nothing kept (cut by the cap, unknown,
 itself). Live and saved stay byte-identical. Additive on a map: rule (a) does not bump.
 

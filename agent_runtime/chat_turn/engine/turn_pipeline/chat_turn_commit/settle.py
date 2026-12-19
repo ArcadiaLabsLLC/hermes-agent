@@ -24,7 +24,7 @@ from agent_runtime.chat_turn.engine.mission_chat_turn_timing import (
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_ROUTE
 from agent_runtime.chat_turn.record.turn_outcome import TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOME_KEY
-from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal_metadata import TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY
 from agent_runtime.chat_turn.engine.mission_chat_workdir_words import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
     MissionChatTurnPersistOutcome,

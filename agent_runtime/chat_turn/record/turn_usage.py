@@ -3,7 +3,7 @@
 RT-TURN-RECORD-USAGE. ``run_budget`` counts wall seconds and MCP calls only, so a turn's input /
 output / cache tokens could not be read once it ended: they reached the live result frame
 (``AgentRunResult``) and evaporated. The settle writes this block beside ``phases`` on the
-terminal record; ``mission_chat_turns.records`` re-admits it through :func:`safe_turn_usage`.
+terminal record; ``mission_chat_turns.journal_metadata`` re-admits it through :func:`safe_turn_usage`.
 
 The per-call rows are ``agent_runtime.chat_turn.record.usage_ledger``'s (one per provider call, in call order); the
 totals are the runner's turn-cumulative counters. Cost is NOT stored: a price is a lookup against a

@@ -141,7 +141,7 @@ Controls are in `tests/agent_runtime/test_clarify_dismiss.py` and
 policy for RPC, CLI and steering: nonempty text up to 64,000 Unicode characters,
 preserving whitespace. Oversize input receives a typed refusal before dispatch.
 `agent_runtime/chat_turn/engine/chat_text.py::redact_persona_chat_text`
-and `mission_chat_turns/records.py::_safe_journal_metadata` retain whole redacted
+and `mission_chat_turns/journal_metadata.py::safe_journal_metadata` retain whole redacted
 operator/reply bodies, including recorded-empty replies. They do not introduce
 another post-admission slice. The real admission/handler proof is
 `tests/hermes_cli/test_chat_content_integrity.py`.
@@ -383,7 +383,7 @@ the message"). The door's own refusals (`file_unsupported` / `file_oversize` /
 `run.py` composes the request text as `with_file_lines(message, user_files)` and the
 mirrored user row from that same text (`MEDIA:` lines after), and the write-ahead record
 carries `pending_user_files` beside `pending_user_images`
-(`mission_chat_turns/records.py::_JOURNAL_PATH_LISTS`). The retry is those lists' reader
+(`mission_chat_turns/journal_metadata.py::_JOURNAL_PATH_LISTS`). The retry is those lists' reader
 (RT-PENDING-ATTACHMENTS-NO-READER): a `retry_of` send with no attachments of its own
 re-attaches the retried record's stored images and files, each re-resolved by its stored name
 through its own store (`admit.py::_reattach_retried`); one that is gone refuses
@@ -712,7 +712,7 @@ update per surface:
 |---|---|
 | live | `turn.end` frame, `reasoning_tokens` / `reasoning_ms` beside `output_tokens` |
 | terminal payload | `chat.final` (the `mission_chat_emit` dict), same two keys |
-| turn record | `mission_chat_turns/*.json`, top-level keys on the projected record (`_safe_journal_metadata`) |
+| turn record | `mission_chat_turns/*.json`, top-level keys on the projected record (`safe_journal_metadata`) |
 | stored Thinking rows | ONE `run.progress` event, step `reasoning_usage` (`ChatProgressSink.record_reasoning_usage`, written by `mission_chat_reply` after the run), folded by `persona_chat_history.trace._fold_reasoning_usage` onto every Thinking entry of the same `turn_id`; the carrier is no row of its own (`reasoning_usage_folded`, by design) |
 | history replay | every `thinking_summary` message of the turn (conversation schema v3), same two keys |
 
@@ -1303,7 +1303,7 @@ command by the `COMMAND_SHAPES` table. Failed calls are included (a red test is 
 behind); `verdict` comes from the exit code only (`null` → `unknown`); `pushed` is `true` or `null`,
 never `false`; `files` come from `write_file`/`patch` args on an `ok` call. The settle point
 (`chat_turn_commit/settle.py::_project`) persists it through
-`mission_chat_turns/records.py::safe_turn_outcome` and logs one `turn_outcome turn=… tests=… failed=…`
+`mission_chat_turns/journal_metadata.py::safe_turn_outcome` and logs one `turn_outcome turn=… tests=… failed=…`
 receipt line, never a frame key. Absent means "not recorded" — a Codex app-server turn fires no
 `post_tool_call` — so the block bumped no `TURN_RECORD_SCHEMA_VERSION`. The reads copy it:
 `operator_execution.py::execution_status` as `left_behind`, the history row as `turn_outcome`

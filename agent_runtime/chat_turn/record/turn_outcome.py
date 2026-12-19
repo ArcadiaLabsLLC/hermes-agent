@@ -206,7 +206,7 @@ def bind_turn_outcome() -> Iterator[TurnOutcomeFold]:
 def turn_outcome_block(record: Mapping[str, Any] | None) -> dict[str, Any] | None:
     """The stored ``turn_outcome`` block of a turn record, COPIED (never derived), or None.
 
-    The store already bounded it through ``mission_chat_turns.records.safe_turn_outcome``;
+    The store already bounded it through ``mission_chat_turns.journal_metadata.safe_turn_outcome``;
     a record with no block (an older turn, a Codex app-server turn) answers None.
     """
 

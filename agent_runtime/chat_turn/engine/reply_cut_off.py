@@ -13,7 +13,7 @@ so in their reply (the window-filled exit appends a notice; a cut tool call answ
 so they carry no field: this module names only the cut-off the reply itself does not tell.
 
 hermes owns the fact; a client renders it, never re-derives it from ``finish_reason`` or prose. The field
-rides the turn's terminal frame, its journal record (``mission_chat_turns.records``) and the agent's reply
+rides the turn's terminal frame, its journal record (``mission_chat_turns.journal_metadata``) and the agent's reply
 row in the history on reload (``persona_chat_history.curation``, ``operator_channels.history_messages``),
 absent on every reply that was not cut off. Eternia's mirror: ``tests/fixtures/reply_cut_off_v1.json``.
 """

@@ -202,7 +202,7 @@ right; the design consequence is that the classifier must not key on the marker 
   after `_resolve_turn_model_selection`.
 - `hermes_cli/harness_parts/persona/chat_turn_commit/settle.py` — `_settle_failure` passes
   `request_started`; `_record_failure` journals the harness-authored refusal block.
-- `agent_runtime/mission_chat_turns/records.py::safe_provider_refusal` — accepts
+- `agent_runtime/chat_turn/engine/mission_chat_turns/journal_metadata.py::safe_provider_refusal` — accepts
   `status_code` 0 with `reason` `provider_unavailable` (check the bounds table).
 - Launcher half (wire: new `error_kind` and `provider_refusal.reason`):
   `agent_console_composer_activity_binding.dart` / `harness_chat_refusal.dart` render "No
@@ -321,7 +321,7 @@ that landing, not a lane of its own. Size: ~80 production lines, ~150 test lines
   `CHAT_MESSAGE_PARAMS` (the manifest advertises it and a drift test walks it); each param
   lowers to one argv flag of `harness mission-chat message`.
 - The turn record (`mission_chat_turns/journal.py::persist_mission_chat_turn`) accepts only
-  whitelisted metadata: `records.py::_safe_journal_metadata` / `_JOURNAL_TEXT_FIELDS`.
+  whitelisted metadata: `journal_metadata.py::safe_journal_metadata` / `_JOURNAL_TEXT_FIELDS`.
 - Terminal reply-less turns are projected as marker rows by
   `persona_chat_history/markers.py::_terminal_turn_marker_rows` from `TERMINAL_TURN_MARKERS`
   (`interrupted`, `budget_exhausted`), each carrying `client_message_id`, `turn_id`,
@@ -362,7 +362,7 @@ Rules:
 - `hermes_cli/harness_parts/parser/persona.py` — `--retry-of` on `mission-chat message`.
 - `hermes_cli/harness_parts/persona/chat_turn_commit/admit.py` — validation against
   `mission_chat_turn_records(session_id=root)`; `run.py::_write_ahead` metadata.
-- `agent_runtime/mission_chat_turns/records.py::_JOURNAL_TEXT_FIELDS` — `retry_of`.
+- `agent_runtime/chat_turn/engine/mission_chat_turns/journal_metadata.py::_JOURNAL_TEXT_FIELDS` — `retry_of`.
 - `agent_runtime/mission_chat_outcome.py` — `CHAT_TURN_RETRY_TARGET_INVALID`.
 - `agent_runtime/persona_chat_history/markers.py::_terminal_turn_marker_rows` — `retried_as`;
   the operator-row builder in `persona_chat_history/messages.py` — `retry_of`.

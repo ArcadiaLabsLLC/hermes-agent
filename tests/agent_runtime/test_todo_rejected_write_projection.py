@@ -1,7 +1,7 @@
 """RT-TODO-REJECTED-WRITE-PROJECTION: a refused todo write projects NO checklist.
 
 ``TodoStore.write`` keeps the previous list when it refuses; the finished payload
-(live lane) and the persisted turn record (``records.safe_todo_state`` reads the
+(live lane) and the persisted turn record (``plan_fields.safe_todo_state`` reads the
 same ``todo_state``) must not show the rejected input in its place.
 """
 from __future__ import annotations

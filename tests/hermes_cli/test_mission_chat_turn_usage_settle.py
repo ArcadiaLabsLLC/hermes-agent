@@ -5,7 +5,7 @@ Drives the real ``mission-chat message`` handler over the turn-phases fixture; t
 record and the ``mission-chat audit`` read of it are the subjects.
 
 Killing mutations (recorded in the landing commit):
-* drop the ``provider_usage`` admission from ``mission_chat_turns.records._safe_journal_metadata``
+* drop the ``provider_usage`` admission from ``mission_chat_turns.journal_metadata.safe_journal_metadata``
   -> the block is absent from the record;
 * drop the ``provider_usage`` line from ``chat_turn_commit/settle.py``'s projected metadata
   -> the block is absent from the record.

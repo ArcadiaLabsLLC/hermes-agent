@@ -1,0 +1,98 @@
+"""The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the file labels.
+
+One-directional sanitizers: each drops what it cannot read and supplies nothing.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from agent_runtime.vocabulary import has_secret_value, mask_local_paths, safe_assignment_text
+
+__layer__ = "policy"
+
+__all__ = ["TODO_STATUSES", "safe_exit_code", "safe_file_label", "safe_plan_progress", "safe_todo_state"]
+
+
+# Turn-store caps for the T7 todo checklist. Compact by design — a checklist row
+# is a short line and the elements ride the turn's stored record; the producer already
+# bounds this, and this is the defence-in-depth boundary for foreign/legacy rows.
+_TODO_STATE_MAX_ITEMS = 64
+_TODO_STATE_MAX_CONTENT = 240
+#: A todo item's statuses (upstream ``tools/todo_tool.py``'s); ``profile_runner.tool_payloads`` captures through it.
+TODO_STATUSES = frozenset({"pending", "in_progress", "completed", "cancelled"})
+
+
+def safe_todo_state(value: Any) -> list[dict[str, str]] | None:
+    """Bounded, validated todo checklist for persistence.
+
+    Keeps only ``{id, content, status, parent?}`` per item (``parent`` only when it
+    names another kept item), caps item count and content
+    length, and normalises unknown statuses to ``pending``. Returns ``None`` only
+    when ``value`` is not a list (absent / non-todo element), so a non-todo
+    element never gains the key.
+
+    T9d: a list ``value`` — including an explicit empty one — returns a list
+    (possibly ``[]``). The empty list is the cleared-checklist signal and must
+    survive persistence so a reloaded turn clears the panel exactly like the live
+    lane; ``items or None`` would have collapsed it back to absence."""
+
+    if not isinstance(value, list):
+        return None
+    items: list[dict[str, str]] = []
+    parents: list[str] = []
+    for raw in value[:_TODO_STATE_MAX_ITEMS]:
+        if not isinstance(raw, dict):
+            continue
+        item_id = safe_assignment_text(raw.get("id"), limit=120) or "?"
+        content = safe_assignment_text(raw.get("content"), limit=_TODO_STATE_MAX_CONTENT) or "(no description)"
+        status = str(raw.get("status") or "").strip().lower()
+        if status not in TODO_STATUSES:
+            status = "pending"
+        items.append({"id": item_id, "content": content, "status": status})
+        parents.append(safe_assignment_text(raw.get("parent"), limit=120))
+    # RT-TODO-STATE-KEEPS-STEP-PARENT: the producer's rule (``tool_payloads.todo_state_items``)
+    # re-applied — a parent survives only when it names ANOTHER item inside this capped list.
+    ids = {item["id"] for item in items}
+    for item, parent in zip(items, parents):
+        if parent and parent != item["id"] and parent in ids:
+            item["parent"] = parent
+    return items
+
+
+def _plan_count(value: Any) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
+def safe_plan_progress(value: Any) -> dict[str, Any] | None:
+    """The plan count ``tool_payloads.todo_plan_progress`` makes, re-bounded for persistence:
+    ``{done, total, current, current_index}`` with ``0 <= done <= total``, ``current`` capped like a step's
+    text and ``current_index`` within the plan; ``None`` for any other shape (nothing saved)."""
+
+    if not isinstance(value, dict):
+        return None
+    done, total = _plan_count(value.get("done")), _plan_count(value.get("total"))
+    if done is None or not total or done > total:
+        return None
+    current = safe_assignment_text(value.get("current"), limit=_TODO_STATE_MAX_CONTENT) or None
+    index = _plan_count(value.get("current_index"))
+    if current is None or not index or index > total:
+        current, index = None, None
+    return {"done": done, "total": total, "current": current, "current_index": index}
+
+
+def safe_exit_code(value: Any) -> int | None:
+    # Exit codes can be negative (signal terminations), so unlike non_negative_int we
+    # keep the sign; just bound it to a sane range.
+    try:
+        parsed = int(value)
+    except Exception:
+        return None
+    return parsed if -256 <= parsed <= 256 else None
+
+
+def safe_file_label(value: Any) -> str | None:
+    text = safe_assignment_text(value, limit=240)
+    if not text:
+        return None
+    return None if has_secret_value(text) else mask_local_paths(text)

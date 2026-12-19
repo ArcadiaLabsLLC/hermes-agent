@@ -3,7 +3,7 @@
 
 Drives the real ``mission-chat message`` handler over the turn-phases fixture; the
 durable record is the subject. Killing mutation: remove the ``turn_outcome`` line
-from ``mission_chat_turns.records._safe_journal_metadata`` -> the block is absent.
+from ``mission_chat_turns.journal_metadata.safe_journal_metadata`` -> the block is absent.
 """
 
 from __future__ import annotations
