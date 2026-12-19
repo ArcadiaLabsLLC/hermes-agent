@@ -26,7 +26,7 @@ Which tools ride a turn
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
 - ``registry_probe_accounting``: counts the registry's availability probes and rounds.
-- ``tool_defs_observability``: the tool-definition memo's per-thread hit and miss counters.
+- ``tool_defs_observability``: plugin discovery before a tool-definition memo miss, and the ``tool_describe`` injection.
 - ``never_defer``: the tools that never defer behind tool search, and the check that each matches a tool.
 - ``turn_defer``: a turn's own defer set, read by the tool-search bridge.
 - ``tool_describe``: the always-present ``tool_describe`` tool, the in-session describe index, top hits' parameters.
@@ -111,7 +111,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "builtin_tool_names_for_toolsets": "agent_runtime.chat_tools.toolset_manifest",
     "builtin_toolset_names": "agent_runtime.chat_tools.toolset_manifest",
     "bump_check_fn_epoch": "agent_runtime.chat_tools.registry_probe_accounting",
-    "bump_tool_defs_counter": "agent_runtime.chat_tools.tool_defs_observability",
     "bundle_builds_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
     "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "CallAuthorization": "agent_runtime.chat_tools.call_authorization",
@@ -251,7 +250,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "terminal_envelope_scope_for_persona": "agent_runtime.chat_tools.terminal_envelope:scope_for_persona",
     "TerminalEnvelopeScope": "agent_runtime.chat_tools.terminal_envelope",
     "tool_definition_name": "agent_runtime.chat_tools.tool_blocks",
-    "tool_defs_cache_misses_this_thread": "agent_runtime.chat_tools.tool_defs_observability",
     "tool_describe_schema": "agent_runtime.chat_tools.tool_describe",
     "TOOLSET_APPROVAL_MODES": "agent_runtime.chat_tools.bundled_toolsets:APPROVAL_MODES",
     "ToolVisibilityOptions": "agent_runtime.chat_tools.tool_visibility",

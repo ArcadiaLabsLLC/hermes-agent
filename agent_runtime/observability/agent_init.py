@@ -1,5 +1,6 @@
-"""Fork construction timing and tool-schema cache receipts."""
+"""Fork construction timing, and the tool-schema memo's per-thread counters with their receipt."""
 import logging
+import threading
 import time
 from typing import Any, Optional
 
@@ -9,20 +10,30 @@ __layer__ = "stores"
 
 logger = logging.getLogger(__name__)
 
-def _tool_defs_cache_misses() -> Optional[int]:
-    """This thread's cumulative tool-schema memo misses, or ``None``.
+_tool_defs_counters = threading.local()
 
-    ``None`` is the honest answer when ``model_tools`` cannot be consulted at
-    all. The caller turns an unknown reading — at EITHER end of the window —
-    into no receipt at all, rather than a hit it never observed.
+
+def bump_tool_defs_counter(name: str) -> None:
+    """Count one ``get_tool_definitions`` memo ``"hits"`` or ``"misses"`` on this thread."""
+
+    setattr(_tool_defs_counters, name, getattr(_tool_defs_counters, name, 0) + 1)
+
+
+def tool_defs_cache_hits_this_thread() -> int:
+    """This thread's cumulative ``get_tool_definitions`` memo HITS."""
+
+    return int(getattr(_tool_defs_counters, "hits", 0))
+
+
+def tool_defs_cache_misses_this_thread() -> int:
+    """This thread's cumulative ``get_tool_definitions`` memo MISSES.
+
+    A miss is a real schema recomputation: the registry walk, the per-tool
+    schema filter and the ``check_fn`` sweep behind ``registry.get_definitions``.
     """
 
-    try:
-        from agent_runtime.chat_tools import tool_defs_cache_misses_this_thread
+    return int(getattr(_tool_defs_counters, "misses", 0))
 
-        return int(tool_defs_cache_misses_this_thread())
-    except Exception:
-        return None
 
 def _emit_tool_defs_receipt(
     status_callback: Any,

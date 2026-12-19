@@ -1,28 +1,20 @@
-"""Fork-owned half of ``model_tools.get_tool_definitions``: the per-thread memo hit/miss
-counters the init-phase receipts read (``agent_runtime/observability/agent_init.py``), and the
-standalone ``tool_describe`` injection (CARRY per PAR-DESIGN 7b: bridge dispatch precedes
-every hook).
+"""Fork-owned half of ``model_tools.get_tool_definitions``: plugin discovery before a memo
+miss, and the standalone ``tool_describe`` injection (CARRY per PAR-DESIGN 7b: bridge dispatch
+precedes every hook). The memo's per-thread hit and miss counters are the init-phase receipts'
+own (``agent_runtime/observability/agent_init.py``).
 
 Moved out of ``model_tools.py`` by lane FOOTPRINT-DROP (2026-09-27); the upstream module
-keeps one import, two counter bumps and one injection call. The counters retire with an
-init-phase widening PR, the injection with a tool-filter/injection hook PR.
+keeps its imports, two counter bumps and one injection call. The injection retires with a
+tool-filter/injection hook PR.
 """
 
 from __future__ import annotations
 
 import logging
-import threading
 
 __layer__ = "stores"
 
 logger = logging.getLogger("model_tools")
-
-_tool_defs_counters = threading.local()
-
-
-def bump_tool_defs_counter(name: str) -> None:
-    setattr(_tool_defs_counters, name, getattr(_tool_defs_counters, name, 0) + 1)
-
 
 def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
     """Discover plugins for the ACTIVE home before a schema recomputation walks the registry.
@@ -55,22 +47,6 @@ def ensure_plugin_tools_discovered(enabled_toolsets=None) -> bool:
     except Exception as exc:  # pragma: no cover — never break tool loading
         logger.debug("plugin discovery before tool definitions failed: %s", exc)
         return False
-
-
-def tool_defs_cache_hits_this_thread() -> int:
-    """This thread's cumulative ``get_tool_definitions`` memo HITS."""
-
-    return int(getattr(_tool_defs_counters, "hits", 0))
-
-
-def tool_defs_cache_misses_this_thread() -> int:
-    """This thread's cumulative ``get_tool_definitions`` memo MISSES.
-
-    A miss is a real schema recomputation: the registry walk, the per-tool
-    schema filter and the ``check_fn`` sweep behind ``registry.get_definitions``.
-    """
-
-    return int(getattr(_tool_defs_counters, "misses", 0))
 
 
 def with_tool_describe(filtered_tools, skip_tool_search_assembly: bool):

@@ -31,7 +31,7 @@ import pytest
 import agent.agent_init as agent_init_mod
 import agent.conversation_loop as loop_mod
 from tools import schemas as tool_schemas
-from agent_runtime.chat_tools import tool_defs_observability
+from agent_runtime import observability
 from agent.conversation_loop import (
     _emit_conversation_timing,
     _restore_or_build_system_prompt,
@@ -194,16 +194,16 @@ class TestToolSchemaMemoReceipt:
 
         monkeypatch.setattr(tool_schemas, "_compute_tool_definitions", _fake_compute)
 
-        misses0 = tool_defs_observability.tool_defs_cache_misses_this_thread()
-        hits0 = tool_defs_observability.tool_defs_cache_hits_this_thread()
+        misses0 = observability.tool_defs_cache_misses_this_thread()
+        hits0 = observability.tool_defs_cache_hits_this_thread()
 
         tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
-        assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses0 + 1
-        assert tool_defs_observability.tool_defs_cache_hits_this_thread() == hits0
+        assert observability.tool_defs_cache_misses_this_thread() == misses0 + 1
+        assert observability.tool_defs_cache_hits_this_thread() == hits0
 
         tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
-        assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses0 + 1
-        assert tool_defs_observability.tool_defs_cache_hits_this_thread() == hits0 + 1
+        assert observability.tool_defs_cache_misses_this_thread() == misses0 + 1
+        assert observability.tool_defs_cache_hits_this_thread() == hits0 + 1
         assert len(computed) == 1, "the serializer must run once across two builds"
 
     def test_a_registry_epoch_change_rebuilds_rather_than_pinning_a_stale_surface(
@@ -234,7 +234,7 @@ class TestToolSchemaMemoReceipt:
         tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
         assert len(computed) == 1
 
-        misses_before = tool_defs_observability.tool_defs_cache_misses_this_thread()
+        misses_before = observability.tool_defs_cache_misses_this_thread()
         tool_schemas.registry._generation += 1
         try:
             tool_schemas.get_tool_definitions(
@@ -243,7 +243,7 @@ class TestToolSchemaMemoReceipt:
         finally:
             tool_schemas.registry._generation -= 1
         assert len(computed) == 2, "a registration change must rebuild the schemas"
-        assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses_before + 1
+        assert observability.tool_defs_cache_misses_this_thread() == misses_before + 1
 
     def test_the_hatch_drops_the_memo_and_keeps_the_receipt(self, monkeypatch):
         """An invalidation does not un-perform the work that was already done."""
@@ -254,13 +254,13 @@ class TestToolSchemaMemoReceipt:
             lambda *a, **k: [{"function": {"name": "read_file"}}],
         )
         tool_schemas.get_tool_definitions(enabled_toolsets=["files"], quiet_mode=True)
-        misses = tool_defs_observability.tool_defs_cache_misses_this_thread()
-        hits = tool_defs_observability.tool_defs_cache_hits_this_thread()
+        misses = observability.tool_defs_cache_misses_this_thread()
+        hits = observability.tool_defs_cache_hits_this_thread()
 
         tool_schemas._clear_tool_defs_cache()
 
-        assert tool_defs_observability.tool_defs_cache_misses_this_thread() == misses
-        assert tool_defs_observability.tool_defs_cache_hits_this_thread() == hits
+        assert observability.tool_defs_cache_misses_this_thread() == misses
+        assert observability.tool_defs_cache_hits_this_thread() == hits
 
     def test_a_miss_reports_a_build_and_a_hit_reports_a_cached_read(self):
         payloads: list[dict] = []
