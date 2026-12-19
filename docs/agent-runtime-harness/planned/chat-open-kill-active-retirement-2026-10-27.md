@@ -20,10 +20,10 @@ Owner doc: [`../01-system-architecture.md`](../01-system-architecture.md).
   (accepted keys), `agent_runtime/persona_chat_continuity/mint_receipts.py` (a receipt
   field), and the CLI's `--kill-active` on create and open-chat
   (`hermes_cli/harness_parts/persona/lifecycle_commands.py`,
-  `hermes_cli/harness_parts/persona/chat_open.py`).
+  `agent_runtime/chats/live_log/chat_verbs/open_chat.py`).
 - **Reported as done.** `"killed_previous": bool(kill_active)` is an echo of the
-  caller's own flag in `lifecycle_commands.py` and twice in `chat_open.py`.
-- **It now opens a review that guards nothing.** In `chat_open.py`, a coordinator
+  caller's own flag in `lifecycle_commands.py` and twice in `open_chat.py`.
+- **It now opens a review that guards nothing.** In `open_chat.py`, a coordinator
   passing `--kill-active` is sent through `review_coordinator_budget("persona.instance.close", …)`
   and may be told to confirm a close that will not happen.
 - **One lane already refuses it honestly.** `agent_runtime/serve_rpc/operator_conversation.py`
@@ -55,7 +55,7 @@ Owner doc: [`../01-system-architecture.md`](../01-system-architecture.md).
 
 **S1 — no more `killed_previous`, no review, key ignored** (row `RT-CHAT-SWAP-KILL-ACTIVE-NOOP`, shipped)
 
-- `hermes_cli/harness_parts/persona/chat_open.py` — delete the `kill_active` coordinator
+- `agent_runtime/chats/live_log/chat_verbs/open_chat.py` — delete the `kill_active` coordinator
   branch and both `killed_previous` keys; `--kill-active` stays parsed but unread.
 - `hermes_cli/harness_parts/persona/lifecycle_commands.py` — delete `killed_previous`
   and the forwarding.
@@ -91,7 +91,7 @@ forwarding `kill_active` (manifest, lowering, twin lane). Verbatim row in the la
 
 - *S1, no echo:* `persona instance open-chat --kill-active --json` returns no
   `killed_previous` key. **Killing mutation:** restore `"killed_previous": …` in
-  `chat_open.py` → red.
+  `open_chat.py` → red.
 - *S1, no review:* a coordinator open-chat with `--kill-active` returns exit 0 and no
   `persona.instance.close` confirm payload. **Killing mutation:** restore the
   `elif coordinator_id and kill_active` branch → red.

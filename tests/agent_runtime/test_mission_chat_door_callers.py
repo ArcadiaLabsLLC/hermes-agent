@@ -16,10 +16,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.chat_turn import mission_chat_door
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.discussions import native_context
-from agent_runtime.chat_turn import MissionChatDoorUnbound
 from agent_runtime.chats import perform_persona_instance_open_chat
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,22 +54,16 @@ def test_native_turn_bound_hands_the_last_payload_to_the_worker(monkeypatch):
     assert seen == [{"ok": True}]
 
 
-def test_open_chat_unbound_is_a_typed_refusal_on_the_wire(monkeypatch):
-    monkeypatch.setattr(mission_chat_door._DOOR, "open_chat", None)
-    outcome = perform_persona_instance_open_chat({"persona_id": "dev"})
-    assert outcome.refusal is not None
-    assert outcome.refusal.data["reason"] == "mission_chat_door_unbound"
+def test_open_chat_answers_with_the_opens_row(monkeypatch):
+    from agent_runtime.chats.live_log.chat_verbs import open_chat
 
-
-def test_open_chat_bound_answers_with_the_handler_row(monkeypatch):
     seen = []
 
-    def handler(args):
-        seen.append(args.persona_id)
-        args.payload_sink({"ok": True, "session_id": "persona_chat_x"})
-        return 0
+    def opener(ask):
+        seen.append(ask.persona_id)
+        return open_chat.VerbAnswer(0, {"ok": True, "session_id": "persona_chat_x"})
 
-    monkeypatch.setattr(mission_chat_door._DOOR, "open_chat", handler)
+    monkeypatch.setattr(open_chat, "open_persona_chat", opener)
     outcome = perform_persona_instance_open_chat({"persona_id": "dev"})
     assert outcome.refusal is None
     assert outcome.result["session_id"] == "persona_chat_x"

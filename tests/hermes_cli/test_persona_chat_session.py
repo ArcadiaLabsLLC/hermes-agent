@@ -20,7 +20,7 @@ from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import (
     _append_persona_operator_turn,
     _update_persona_chat_token_counts,
 )
-from hermes_cli.harness_parts.persona.chat_open import _ensure_persona_chat_session
+from agent_runtime.chats import ensure_persona_chat_session as _ensure_persona_chat_session
 from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.chats import safe_native_history
 from agent_runtime.upstream_doors import session_store

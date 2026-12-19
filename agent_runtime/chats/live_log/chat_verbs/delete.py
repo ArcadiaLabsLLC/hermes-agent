@@ -1,9 +1,9 @@
-"""``persona chat delete`` / ``runtime.persona.chat.delete`` — retire one chat root and its bindings.
+"""``runtime.persona.chat.delete`` — retire one chat root and its bindings.
 
-The sequence is ``chat_delete._cmd_persona_chat_delete`` (ownership fence, the
-root lease, compression-lineage delete, every dangling binding cleared, the
-``persona_chat.deleted`` event); this door runs it through the mission-chat
-door and returns its row.
+The sequence is ``chat_delete.delete_chat`` (ownership fence, the root lease, compression-lineage delete, every
+dangling binding cleared, the ``persona_chat.deleted`` event), the one ``persona chat delete`` runs; this method
+reads its params into a :class:`~agent_runtime.chats.live_log.chat_verbs.chat_delete.DeleteChatAsk` and answers
+its row.
 """
 
 from __future__ import annotations
@@ -23,20 +23,24 @@ def delete_persona_chat(params: dict, *, caller: Any | None = None) -> dict:
     ``conversation_owner_changed`` (another account's chat; archive's check),
     ``foreign_chat_session``, ``chat_busy``, ``chat_session_db_unavailable``.
     A call that sends no ``client_scope`` keeps its authority, as archive's does."""
+    from agent_runtime.chats.live_log.chat_verbs.chat_delete import DeleteChatAsk, delete_chat
+    from agent_runtime.chats.live_log.chat_verbs.door import caller_requester
     from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
-    from agent_runtime.chat_turn import CHAT_DELETE_VERB
     from agent_runtime.chats.sessions.persona_open_chat import _first_text
-    from agent_runtime.chats.live_log.chat_verbs.door import caller_requester, run_cli_chat_verb
+    from agent_runtime.vocabulary import to_jsonable
 
     try:
         asker_scope = request_client_scope(params)
     except ConversationOwnerError as exc:
         return {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."}
-    return run_cli_chat_verb(
-        CHAT_DELETE_VERB,
+    code, row, _plain = delete_chat(DeleteChatAsk(
         session_id=_first_text(params, "session_id"),
         persona_id=_first_text(params, "persona_id"),
         persona_instance_id=_first_text(params, "persona_instance_id"),
         client_scope=asker_scope,
         requested_by=caller_requester(params, caller),
-    )
+    ))
+    row = dict(to_jsonable(row))
+    if code != 0 and row.get("ok") is True:
+        row["ok"] = False
+    return row

@@ -44,7 +44,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _TranscriptDB,
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
-from hermes_cli.harness_parts.persona import chat_delete
+from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission, chat_turn_commit, chat_turn_message
 from agent_runtime.chat_turn.engine import persona_chat_events
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit as commit_admit, run as commit_run, settle as commit_settle

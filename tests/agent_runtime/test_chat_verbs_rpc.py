@@ -23,7 +23,7 @@ from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import queue_skill as queue_skill_verb
 from agent_runtime.chats import turn_resolve as turn_resolve_verb
-from agent_runtime.chat_turn import CHAT_DELETE_VERB, INSTANCE_CREATE_VERB, bind_chat_verb
+from agent_runtime.chat_turn import INSTANCE_CREATE_VERB, bind_chat_verb
 from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore
@@ -31,11 +31,10 @@ from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PA
 from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 from hermes_cli.harness_parts.persona import (
     chat_coordinator,
-    chat_delete,
-    chat_open,
     chat_tickets_commands,
     lifecycle_commands,
 )
+from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from hermes_cli.harness_parts import runtime_commands
 from tests.agent_runtime.test_persona_assignments import _TranscriptDB, _assignment_config
 
@@ -56,10 +55,10 @@ def _rpc(method: str, params, rid: str = "cv"):
 def chat_db(monkeypatch, isolate_agent_runtime_root, persisted_persona_samples):
     cfg = _assignment_config()
     db = _TranscriptDB()
-    for module in (chat_open, lifecycle_commands):
-        monkeypatch.setattr(module, "load_agent_runtime_config", lambda: cfg)
-    for module in (chat_delete, chat_open, lifecycle_commands, turn_resolve_verb):
-        monkeypatch.setattr(module, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
+    for module in (chat_delete, open_chat):
+        monkeypatch.setattr(module, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(turn_resolve_verb, "_default_persona_session_db", lambda: db)
     bind_mission_chat_door()
     yield db
 
@@ -372,7 +371,7 @@ def _delete(instance, **params):
 
 def test_delete_refuses_another_accounts_chat(chat_db):
     """Row RT-FU-DELETING-A-SAVED-CHAT-CHECKS-WHICH-ACCOUNT-IT-BELONGS-TO-AS-ARCHIVING-DOES. Kill-mutation:
-    drop ``require_session_owner`` in ``chat_delete._cmd_persona_chat_delete`` -> the delete goes through, red."""
+    drop ``require_session_owner`` in ``chat_delete.delete_chat`` -> the delete goes through, red."""
     instance = _scoped_chat(chat_db)
     error = _delete(instance, client_scope=OTHER_SCOPE)["error"]
     assert error["code"] == ERR_CONFLICT and error["data"]["reason"] == "conversation_owner_changed"
@@ -432,13 +431,10 @@ def test_create_refusals_carry_the_argv_rows_reason(chat_db):
 
 
 def test_an_unbound_door_is_a_typed_refusal_not_a_silent_success(chat_db):
-    bind_chat_verb(CHAT_DELETE_VERB, None)
     bind_chat_verb(INSTANCE_CREATE_VERB, None)
     try:
-        for name, params in (("runtime.persona.chat.delete", {"session_id": "s"}),
-                             ("runtime.persona.instance.create", {"persona_id": "dev", "display_name": "x"})):
-            error = _rpc(name, params)["error"]
-            assert error["code"] == ERR_HANDLER_FAILED
-            assert error["data"]["reason"] == "mission_chat_door_unbound"
+        error = _rpc("runtime.persona.instance.create", {"persona_id": "dev", "display_name": "x"})["error"]
+        assert error["code"] == ERR_HANDLER_FAILED
+        assert error["data"]["reason"] == "mission_chat_door_unbound"
     finally:
         bind_mission_chat_door()

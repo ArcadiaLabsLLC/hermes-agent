@@ -41,7 +41,8 @@ from agent_runtime.chats import (
 )
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
-from hermes_cli.harness_parts.persona import chat_delete, chat_open
+from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chats import ensure_persona_chat_session
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests._downstream.persona_source import package_source
 
@@ -363,14 +364,14 @@ def test_persona_session_db_binds_to_head_home_under_profile_override(
 
     # Top level (no override): ordinary default DB, head resolves to itself.
     assert get_hermes_head_home() == head_home
-    assert session_store_path(chat_delete._default_persona_session_db()) == head_home / "state.db"
+    assert session_store_path(chat_delete.default_persona_session_db()) == head_home / "state.db"
 
     # Inside the relay's profile-home override: get_hermes_home() is diverted to
     # the profile, but the operator-visible chat DB still binds to the head home.
     with persona_profile_context(_qa_profile_binding(profile_home)):
         assert get_hermes_home() == profile_home  # the override IS active
         assert get_hermes_head_home() == head_home  # …but head is preserved
-        db = chat_delete._default_persona_session_db()
+        db = chat_delete.default_persona_session_db()
         assert session_store_path(db) == head_home / "state.db"
         assert session_store_path(db) != profile_home / "state.db"
 
@@ -393,14 +394,14 @@ def test_explicit_head_home_is_stable_across_launcher_profile_selection(
 
     assert get_hermes_home() == selected_home
     assert get_hermes_head_home() == shared_head
-    assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
+    assert session_store_path(chat_delete.default_persona_session_db()) == shared_head / "state.db"
     with chat_session_db_read_scope() as reader:
         assert session_store_path(reader) == shared_head / "state.db"
 
     with persona_profile_context(_qa_profile_binding(persona_home)):
         assert get_hermes_home() == persona_home
         assert get_hermes_head_home() == shared_head
-        assert session_store_path(chat_delete._default_persona_session_db()) == shared_head / "state.db"
+        assert session_store_path(chat_delete.default_persona_session_db()) == shared_head / "state.db"
         with chat_session_db_read_scope() as reader:
             assert session_store_path(reader) == shared_head / "state.db"
 
@@ -425,7 +426,7 @@ def test_head_bound_persona_override_equal_to_head_home_is_the_same_db(
     with persona_profile_context(_qa_profile_binding(shared_head)):
         assert get_hermes_home() == shared_head
         assert get_hermes_head_home() == shared_head
-        db = chat_delete._default_persona_session_db()
+        db = chat_delete.default_persona_session_db()
         assert session_store_path(db) == shared_head / "state.db"
 
 
@@ -449,7 +450,7 @@ def test_override_without_any_head_authority_still_fails_closed(
     token = set_hermes_home_override(str(profile_home))
     try:
         with pytest.raises(chat_delete.PersonaChatPersistenceError):
-            chat_delete._default_persona_session_db()
+            chat_delete.default_persona_session_db()
     finally:
         reset_hermes_home_override(token)
 
@@ -473,10 +474,10 @@ def test_relay_under_profile_override_persists_transcript_to_the_projection_home
     with persona_profile_context(_qa_profile_binding(profile_home)):
         session_id = _session_for_test(store, persona_id="qa")
         store.open_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", session_id=session_id, default_display_name="QA Agent")
-        db = chat_delete._default_persona_session_db()
+        db = chat_delete.default_persona_session_db()
         # The write path resolved the head home even though the override is live.
         assert session_store_path(db) == head_home / "state.db"
-        chat_open._ensure_persona_chat_session(
+        ensure_persona_chat_session(
             session_db=db,
             session_id=session_id,
             persona_id="qa",
@@ -519,7 +520,7 @@ def test_head_home_is_the_outermost_across_nested_relay_hops(
         with persona_profile_context(_qa_profile_binding(qa_home)):
             assert get_hermes_home() == qa_home  # deepest override
             assert get_hermes_head_home() == head_home  # still the operator home
-            assert session_store_path(chat_delete._default_persona_session_db()) == head_home / "state.db"
+            assert session_store_path(chat_delete.default_persona_session_db()) == head_home / "state.db"
 
 
 # --------------------------------------------------------------------------- #
@@ -626,7 +627,7 @@ def test_relay_incoming_row_carries_marker_and_projects_relayed_with_sender_name
     )
 
     db = open_test_store()
-    chat_open._ensure_persona_chat_session(
+    ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
     chat_history_writes._append_persona_operator_turn(
@@ -684,7 +685,7 @@ def test_operator_row_carries_no_marker_and_projects_as_operator(isolate_agent_r
     assert marker is None
 
     db = open_test_store()
-    chat_open._ensure_persona_chat_session(
+    ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
     chat_history_writes._append_persona_operator_turn(
@@ -735,7 +736,7 @@ def test_unresolvable_sender_projects_as_agent_without_a_name(isolate_agent_runt
     assert marker == build_relay_sender_marker(None, None)  # relay_from::
 
     db = open_test_store()
-    chat_open._ensure_persona_chat_session(
+    ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
     chat_history_writes._append_persona_operator_turn(
@@ -1015,7 +1016,7 @@ def test_the_staged_row_survives_the_native_projection_and_attributes(
     assert native["finish_reason"] == marker
 
     db = open_test_store()
-    chat_open._ensure_persona_chat_session(
+    ensure_persona_chat_session(
         session_db=db, session_id=target_session, persona_id="qa", title="QA chat"
     )
     db.messages.append(

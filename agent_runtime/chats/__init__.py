@@ -461,6 +461,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "workspace_chat_fold_path": "agent_runtime.chats.locations",
     "workspace_chat_store_home": "agent_runtime.chats.locations",
     "workspace_chat_store_path": "agent_runtime.chats.locations",
+    "DeleteChatAsk": "agent_runtime.chats.live_log.chat_verbs.chat_delete",
+    "delete_chat": "agent_runtime.chats.live_log.chat_verbs.chat_delete",
+    "OpenChatAsk": "agent_runtime.chats.live_log.chat_verbs.open_chat",
+    "VerbAnswer": "agent_runtime.chats.live_log.chat_verbs.open_chat",
+    "instance_session_db": "agent_runtime.chats.live_log.chat_verbs.open_chat",
+    "open_persona_chat": "agent_runtime.chats.live_log.chat_verbs.open_chat",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

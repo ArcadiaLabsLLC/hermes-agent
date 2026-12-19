@@ -66,20 +66,20 @@ def test_a_cli_open_on_an_agents_bare_name_says_it_is_not_placed(monkeypatch, ca
     """The CLI open of a saved root on an agent's bare id goes through placement; with no Default workspace
     to place in it refuses in its own words (``agent_not_placed``, naming the place step), never "foreign
     chat session", and makes no row. Kill-mutation: answer ``foreign_chat_session`` in
-    ``chat_open._place_for_bare_open`` → red. The placed and reused arms:
+    ``open_chat._place_for_bare_open`` → red. The placed and reused arms:
     ``test_bare_name_chat_open.py``."""
     import json
     from argparse import Namespace
 
-    from hermes_cli.harness_parts.persona import chat_open, lifecycle_commands
+    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands, lifecycle_commands
     from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
 
     db = _TranscriptDB()
-    for module in (chat_open, lifecycle_commands):
-        monkeypatch.setattr(module, "load_agent_runtime_config", _assignment_config)
-        monkeypatch.setattr(module, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         Namespace(persona_id="dev", session_id="chat_old_123", json=True))
 
     payload = json.loads(capsys.readouterr().out)

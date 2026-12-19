@@ -93,8 +93,8 @@ def test_an_agents_send_is_refused_in_the_sending_turn(monkeypatch):
 
 def test_an_operator_open_of_an_unplaced_agent_places_it():
     """``persona instance open-chat --new-session`` naming only the agent.
-    Kill-mutation: answer ``persona_instance_id_for`` in ``_cmd_persona_instance_open_new_chat`` → red."""
-    from hermes_cli.harness_parts.persona.chat_open import _cmd_persona_instance_open_chat
+    Kill-mutation: answer ``persona_instance_id_for`` in ``open_chat._new_chat_target`` → red."""
+    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
 
     ensure_default_scope(boot=True)
     payloads = []
@@ -113,8 +113,8 @@ def test_an_open_naming_a_missing_hidden_copy_places_the_agent():
     """Eternia's template console names ``personainst_<persona>`` on its New chat (read live 2026-11-21,
     w1118a-mint: "persona instance not found: personainst_base"). With no row under that id the open means
     the agent and places it. Kill-mutation: drop ``_unplaced_hidden_copy_persona`` in
-    ``_cmd_persona_instance_open_new_chat`` → refused ``persona_instance_not_found``, red."""
-    from hermes_cli.harness_parts.persona.chat_open import _cmd_persona_instance_open_chat
+    ``open_chat._new_chat_target`` → refused ``persona_instance_not_found``, red."""
+    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
 
     ensure_default_scope(boot=True)
     opened = set()
@@ -164,7 +164,7 @@ def test_a_refused_open_places_nothing():
     """Seen in the lane's CLI read: ``open-chat --persona dev --new-session`` with no idempotency key
     placed an instance, then refused ``idempotency_key_required``. The key is checked first now.
     Kill-mutation: drop the key check before ``reuse_or_place`` in the open → red."""
-    from hermes_cli.harness_parts.persona.chat_open import _cmd_persona_instance_open_chat
+    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
 
     ensure_default_scope(boot=True)
     before = _stored_ids()
@@ -196,7 +196,7 @@ def _discovered_profile_agent(name: str) -> str:
 
 
 def _open_new_chat(persona_id: str, instance_id: str, key: str) -> tuple[int, dict]:
-    from hermes_cli.harness_parts.persona.chat_open import _cmd_persona_instance_open_chat
+    from hermes_cli.harness_parts.persona.chat_commands import _cmd_persona_instance_open_chat
 
     payloads = []
     args = SimpleNamespace(

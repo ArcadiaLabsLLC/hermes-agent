@@ -87,16 +87,16 @@ def test_start_enqueues_on_the_instance_root_with_a_work_origin_and_wakes(no_dir
 
 
 def _open_chat_verb_contract(args):
-    """``persona.instance.open_chat``'s argument rules (``chat_open._cmd_persona_instance_open_chat``): a mint
+    """``persona.instance.open_chat``'s argument rules (``open_chat.open_persona_chat``): a mint
     (``new_session``) takes no ``session_id``; a rebind needs one unless it adds an instance."""
 
     if args.new_session:
         if args.session_id or args.add_instance:
-            return 2, {"ok": False, "error": "session_id must be omitted when new_session is true"}
-        return 0, {"ok": True, "session_id": "persona_chat_opened", "new_session": True}
+            return 2, {"ok": False, "error": "session_id must be omitted when new_session is true"}, None
+        return 0, {"ok": True, "session_id": "persona_chat_opened", "new_session": True}, None
     if not args.session_id and not args.add_instance:
-        return 2, {"ok": False, "error": "session_id is required unless add_instance is true"}
-    return 0, {"ok": True, "session_id": args.session_id}
+        return 2, {"ok": False, "error": "session_id is required unless add_instance is true"}, None
+    return 0, {"ok": True, "session_id": args.session_id}, None
 
 
 def test_no_root_opens_a_chat_through_the_door(no_direct_turns):
@@ -116,14 +116,6 @@ def test_no_root_opens_a_chat_through_the_door(no_direct_turns):
     assert opened[0].persona_instance_id == "inst-1" and opened[0].add_instance is False
     assert opened[0].new_session is True and opened[0].session_id is None and opened[0].select_session is True
     assert send_queue.find("persona_chat_opened", run.client_message_id) is not None
-
-    def unbound(args):
-        raise mission_chat_door.MissionChatDoorUnbound("nothing bound")
-
-    executor, _ = _executor(root=None, open_chat=unbound)
-    with pytest.raises(WorkRefused) as refused:
-        executor.start(_assignment(request_id="other"))
-    assert refused.value.reason is Reason.DOOR_UNBOUND
 
 
 def test_can_start_refuses_missing_instance_other_root_and_drain():

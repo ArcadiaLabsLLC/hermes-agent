@@ -31,10 +31,11 @@ from agent_runtime.chat_tools.tool_permissions import default_permission_mode
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     chat_coordinator,
-    chat_open,
     chat_tickets_commands,
     lifecycle_commands,
+    chat_commands,
 )
+from agent_runtime.chats.live_log.chat_verbs import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_target, chat_turn_message
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -197,9 +198,10 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
         "hermes_profile": "profile-dev",
     }
     db = _TranscriptDB()
-    for module in (chat_turn_message, chat_open, lifecycle_commands):
+    for module in (chat_turn_message, lifecycle_commands):
         monkeypatch.setattr(module, "load_agent_runtime_config", lambda: cfg)
-        monkeypatch.setattr(module, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
     seen: list[str | None] = []
 
@@ -215,7 +217,7 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
     instance = PersonaInstanceStore().create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
     first_thread = instance.default_chat_session_id
-    assert chat_open._cmd_persona_instance_open_chat(Namespace(
+    assert chat_commands._cmd_persona_instance_open_chat(Namespace(
         persona_id="dev", persona_instance_id=instance.id, session_id=None, new_session=True,
         idempotency_key="draft-chat-1", add_instance=False, json=True,
     )) == 0

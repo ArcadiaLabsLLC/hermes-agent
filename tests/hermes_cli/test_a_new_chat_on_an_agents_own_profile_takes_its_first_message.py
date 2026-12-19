@@ -9,7 +9,7 @@ profile) and the send and the model read resolve through that record. The mint n
 conversation resolver (``chat_heads.resolve_conversation_chat_scope``), so mint, bind, send and read agree.
 
 Two profiles, the launcher's layout: ``HERMES_HEAD_HOME=profiles/base`` (the serve's), persona ``neko`` running in
-profile ``neko``. The mint is the real verb (``_cmd_persona_instance_open_new_chat``); the send is the real send
+profile ``neko``. The mint is the real verb (``open_chat._open_new_chat``); the send is the real send
 lane (``_cmd_mission_chat_message``) up to the provider, stubbed to raise when admission reaches it; the model read
 is ``inspect_operator_settings``, the first read of ``runtime.operator.conversation.models``.
 """
@@ -24,7 +24,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
-from hermes_cli.harness_parts.persona import chat_open
+from agent_runtime.chats.live_log.chat_verbs import open_chat
+from agent_runtime.chats.live_log.chat_verbs.open_chat import OpenChatAsk
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -66,7 +67,7 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _Provider)
     # The prewarm builds a resident actor; this test reads where the root lives, not how warm it is.
-    monkeypatch.setattr(chat_open, "_prewarm_chat_actor_for_open", lambda session_id: None)
+    monkeypatch.setattr(open_chat, "_prewarm_chat_actor_for_open", lambda session_id: None)
     return SimpleNamespace(base=base, neko=neko)
 
 
@@ -85,13 +86,11 @@ def _neko():
 
 
 def _open_new_chat(capsys, instance_id: str) -> dict:
-    code = chat_open._cmd_persona_instance_open_new_chat(SimpleNamespace(
-        persona_instance_id=instance_id, session_id=None, add_instance=False,
-        idempotency_key="sw71-new-chat-1", title=None, select_session=True, client_scope=None, json=True,
-    ), persona_id="neko", coordinator_scope=None)
-    payload = json.loads(capsys.readouterr().out)
-    assert code == 0, payload
-    return payload
+    answer = open_chat._open_new_chat(OpenChatAsk(
+        persona_id="neko", persona_instance_id=instance_id, new_session=True, idempotency_key="sw71-new-chat-1",
+    ), persona_id="neko")
+    assert answer.code == 0, answer.row
+    return answer.row
 
 
 def _send(capsys, instance_id: str, root: str) -> dict:
@@ -117,7 +116,7 @@ def _model_read(instance, root: str) -> dict:
 
 
 def test_a_new_chat_of_a_never_bound_agent_on_its_own_profile_takes_its_first_message(heads, capsys):
-    """KILLING MUTATION (run 2026-11-21): ``lifecycle_commands._instance_session_db`` acquiring through
+    """KILLING MUTATION (run 2026-11-21): ``open_chat.instance_session_db`` acquiring through
     ``resolve_instance_chat_scope(instance)`` again (the mint before this fix) -> the root lands in
     ``profiles/base`` while the bind records ``profiles/neko``: ``assert (0, 1) == (1, 0)``, red (the store
     the live send then answered ``session_not_found`` from)."""
@@ -152,12 +151,11 @@ def test_positive_control_a_new_chat_of_a_bound_agent_stays_on_its_recorded_head
     store = PersonaInstanceStore()
     first = _open_new_chat(capsys, mint_hidden_copy(store=store, persona=_neko()).id)
     bound = store.get(first["persona_instance_id"])
-    second = chat_open._cmd_persona_instance_open_new_chat(SimpleNamespace(
-        persona_instance_id=bound.id, session_id=None, add_instance=False,
-        idempotency_key="sw71-new-chat-2", title=None, select_session=True, client_scope=None, json=True,
-    ), persona_id="neko", coordinator_scope=None)
-    root = json.loads(capsys.readouterr().out)["session_id"]
+    second = open_chat._open_new_chat(OpenChatAsk(
+        persona_id="neko", persona_instance_id=bound.id, new_session=True, idempotency_key="sw71-new-chat-2",
+    ), persona_id="neko")
+    root = second.row["session_id"]
 
-    assert second == 0
+    assert second.code == 0
     assert resolve_instance_chat_scope(store.get(bound.id)).head_home == heads.neko
     assert (_sessions(heads.neko, root), _sessions(heads.base, root)) == (1, 0)

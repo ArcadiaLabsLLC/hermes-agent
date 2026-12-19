@@ -21,7 +21,7 @@ import pytest
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.chat_turn import with_turn_request
-from hermes_cli.harness_parts.persona import chat_delete
+from agent_runtime.chats.live_log.chat_verbs import chat_delete
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission
 from agent_runtime.chat_turn.engine import persona_chat_events
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run

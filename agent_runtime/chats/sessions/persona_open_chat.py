@@ -9,28 +9,11 @@ launcher's only lowering was argv, and the argv lane is refused to a remote aim
 on purpose (it would open a chat on the machine the operator is sitting at,
 under a gesture aimed at the other one).
 
-**A TRANSLATION SHIM, in ``_runtime_agent_create``'s discipline and not a second
-implementation.** That discipline has one rule and it is the whole point: the
-sequence lives in a function BOTH doors call, so a future edit cannot move one
-without the other. For ``runtime.agent.create`` that function is
-``agent_create.perform_agent_create``; here the shim lands one step lower, the
-way ``runtime.chat.message``'s does, because the sequence is an argparse handler
-rather than a ``perform_*``: ``_cmd_persona_instance_open_chat`` owns the
-coordinator budget, the ``--add-instance`` mint, the retirement tombstone, the
-``foreign_chat_session`` ownership fence, the ``--new-session`` mint reservation
-and the actor prewarm, and hoisting ~350 lines of it would have produced exactly
-the second implementation the discipline exists to forbid. So this door BUILDS
-THE HANDLER'S OWN NAMESPACE and calls it, and the row it answers is the row the
-CLI prints.
-
-**How the row comes back, and the one way it must not.** Through
-``args.payload_sink`` — the seam ``chat_request.emit_persona_verb_payload``
-now carries, added for this door and modelled on the send lane's own
-(``_emit_mission_chat_payload``, whose docstring records why). The alternative
-is ``contextlib.redirect_stdout``, and it is not available here: this handler
-runs INLINE on a serve's reader loop, ``redirect_stdout`` rebinds ``sys.stdout``
-process-globally, and a serve whose stdout is the frame protocol every other
-client reads would have that protocol stolen for the length of the call.
+**One sequence, every door.** The open itself is ``chat_verbs.open_chat.open_persona_chat`` (``add_instance``
+refused, the retirement tombstone, the ``foreign_chat_session`` ownership
+fence, the ``new_session`` mint reservation and the actor prewarm); this method reads its params into that
+sequence's :class:`~agent_runtime.chats.live_log.chat_verbs.open_chat.OpenChatAsk`, as the CLI verb reads its
+words, and answers the row the CLI prints.
 
 The dispatcher verifies the console tier. On an explicit seat, the Agents
 door verifies the exact binding and loaded root. A rebind or mint still
@@ -43,7 +26,6 @@ machine it is looking at is the feature this plan exists to ship.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.vocabulary import stripped_str
@@ -161,46 +143,27 @@ def _caller_device_id(caller: Any | None) -> str | None:
     return device_id.strip() if isinstance(device_id, str) and device_id.strip() else None
 
 
-def _open_chat_args(
-    params: dict, persona_id: str, owner: Any, caller: Any | None
-) -> SimpleNamespace:
-    """The handler namespace this door hands the open-chat slot; the minting arm pinned closed."""
+def _open_chat_ask(params: dict, persona_id: str, owner: Any, caller: Any | None, *, select_session: bool,
+                   lens_monitor_id: str | None):
+    """The open this method asks for; the minting arm stays closed (see the docstring)."""
 
-    return SimpleNamespace(
+    from agent_runtime.chats.live_log.chat_verbs.open_chat import OpenChatAsk
+
+    return OpenChatAsk(
         persona_id=persona_id,
         persona_instance_id=_first_text(params, "persona_instance_id"),
         session_id=_first_text(params, "session_id"),
         new_session=bool(params.get("new_session")),
         client_scope=owner,
-        # The launcher spells the replay key ``idempotency_key`` (its
-        # ``ArgRef.idempotencyKey`` rides ``--idempotency-key`` on this verb),
-        # and ``client_message_id`` is the name the same value carries on the
-        # SEND lane and on ``persona instance create``. Both are accepted, in
-        # that order, so one client vocabulary reaches one CLI flag.
+        # Eternia spells the replay key ``idempotency_key``; ``client_message_id`` is the name the same value
+        # carries on the send lane and on ``persona instance create``. Both are accepted, in that order.
         idempotency_key=_first_text(params, "idempotency_key", "client_message_id"),
-        # The fresh root's title, written by the mint itself (ignored on a
-        # replay and on a continuation, which mint nothing).
+        # The fresh root's title, written by the mint itself (ignored on a replay and on a continuation).
         title=_first_text(params, "title"),
-        # Provenance, defaulted from what the TRANSPORT proved. ``"cli"`` is the
-        # argparse default this verb has always had, kept for a caller with no
-        # device identity so the two doors do not answer with different words.
-        requested_by=(
-            _first_text(params, "requested_by") or _caller_device_id(caller) or "cli"
-        ),
-        # The minting arm, closed. See the docstring.
-        add_instance=False,
-        placement_id=None,
-        display_name=None,
-        workspace_id=None,
-        realm_id=None,
-        # The coordinator-budget arm reads these through ``getattr`` and is
-        # unreachable with ``add_instance`` off anyway; they are
-        # spelled so no arm of the handler ever sees a missing attribute.
-        coordinator_id=None,
-        # ``json`` is what the handler would print WITHOUT a sink; with one it
-        # prints nothing at all. It is set true so a sink that somehow went
-        # missing degrades to a JSON line rather than to prose.
-        json=True,
+        # Provenance, defaulted from what the TRANSPORT proved; ``"cli"`` for a caller with no device identity.
+        requested_by=_first_text(params, "requested_by") or _caller_device_id(caller) or "cli",
+        select_session=select_session,
+        lens_monitor_id=lens_monitor_id,  # Internal keyword only, never from RPC parameters.
     )
 
 
@@ -230,7 +193,7 @@ def perform_persona_instance_open_chat(
     params: dict, *, caller: Any | None = None, select_session: bool = True,
     lens_monitor_id: str | None = None,
 ) -> PersonaOpenChatOutcome:
-    """The method lane's door onto ``harness persona instance open-chat``.
+    """The method lane's door onto the open (``chat_verbs.open_chat``), the one ``harness persona instance open-chat`` runs.
 
     Params: ``persona_id`` (required); ``persona_instance_id``, ``session_id``,
     ``new_session``, ``idempotency_key`` (alias
@@ -305,40 +268,14 @@ def perform_persona_instance_open_chat(
             )
         )
 
-    args = _open_chat_args(params, persona_id, owner, caller)
+    args = _open_chat_ask(params, persona_id, owner, caller, select_session=select_session,
+                          lens_monitor_id=lens_monitor_id)
     refusal = _exact_open_refusal(params, args, persona_id, owner, caller)
     if refusal:
         return refusal
-    args.select_session = select_session
-    args.lens_monitor_id = lens_monitor_id  # Internal keyword only, never from RPC parameters.
+    from agent_runtime.chats.live_log.chat_verbs.open_chat import open_persona_chat
 
-    # Through the mission-chat door's open-chat slot (lane W3-B), never the
-    # CLI namespace: the door installs ``args.payload_sink`` and hands back the
-    # last row. Unbound is a typed refusal on the wire, not an import.
-    from agent_runtime.chat_turn import MissionChatDoorUnbound, run_open_chat
-
-    try:
-        exit_code, row = run_open_chat(args)
-    except MissionChatDoorUnbound as exc:
-        return PersonaOpenChatOutcome(
-            refusal=PersonaOpenChatRefusal(
-                error_kind=MISSION_CHAT_DOOR_UNBOUND,
-                message=str(exc),
-                data={"reason": MISSION_CHAT_DOOR_UNBOUND},
-            )
-        )
-    if not isinstance(row, dict):
-        # Unreachable while every arm goes through the seam, and asserted rather
-        # than assumed: a handler that grew an exit with no payload would
-        # otherwise answer this lane with a silent success.
-        return PersonaOpenChatOutcome(
-            refusal=PersonaOpenChatRefusal(
-                error_kind=OPEN_CHAT_PAYLOAD_MISSING,
-                message="the open-chat handler exited without a payload",
-                data={"reason": OPEN_CHAT_PAYLOAD_MISSING, "exit_code": exit_code},
-            )
-        )
-
+    exit_code, row, _plain = open_persona_chat(args)
     row = dict(to_jsonable(row))
     correlation_id = _first_text(params, "correlation_id")
 

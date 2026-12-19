@@ -22,16 +22,6 @@
   },
   {
    "depth": 4,
-   "lines": 236,
-   "unit": "hermes_cli/harness_parts/persona/chat_delete.py|_cmd_persona_chat_delete"
-  },
-  {
-   "depth": 4,
-   "lines": 258,
-   "unit": "hermes_cli/harness_parts/persona/chat_open.py|_cmd_persona_instance_open_chat"
-  },
-  {
-   "depth": 4,
    "lines": 548,
    "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py|_cmd_mission_chat_message"
   },

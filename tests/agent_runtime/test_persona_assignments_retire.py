@@ -21,11 +21,11 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from hermes_cli.harness_parts.persona import (
-    chat_delete,
-    chat_open,
     instance_commands,
     lifecycle_commands,
+    chat_commands,
 )
+from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _persona,
@@ -296,14 +296,13 @@ def test_open_chat_cli_reports_a_retired_root_as_retired_not_unknown(
     from argparse import Namespace
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
     instance = _placement_instance(placement_id="dev_agent_2")
     session_id = instance.default_chat_session_id
     assert session_id
     PersonaInstanceStore().retire(instance.id, reason="placement deleted")
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         Namespace(
             persona_id=instance.persona_id,
             session_id=session_id,
@@ -344,12 +343,11 @@ def test_open_chat_cli_still_rejects_a_genuinely_unknown_root(
     from argparse import Namespace
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
     instance = _placement_instance(placement_id="dev_agent_3")
     assert instance.id in {row.id for row in PersonaInstanceStore().list_all()}
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         Namespace(
             persona_id=instance.persona_id,
             session_id=f"persona_chat_{instance.id}_abcdef123456",
@@ -538,11 +536,9 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
 
     cfg = _assignment_config()
     db = open_test_store(tmp_path / "state.db")
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     instance = PersonaInstanceStore().create_operator_chat(
         persona_id="profile_reviewer",
@@ -561,7 +557,7 @@ def test_persona_chat_delete_takes_the_compression_lineage_with_a_real_session_d
         )
     )
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id=root,
             persona_id=instance.persona_id,

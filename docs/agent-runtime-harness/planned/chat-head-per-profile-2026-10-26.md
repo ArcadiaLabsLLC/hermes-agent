@@ -82,8 +82,8 @@ change), CH4, and CH3 last; the operator applies the move after CH2–CH5 are li
   (`agent_runtime/persona_chat_durability.py::default_persona_session_db`, process scope →
   `HERMES_HEAD_HOME`) and only then builds the `PersonaInstanceStore`; the fresh-root mint
   (`_mint_send_root` → `mint_chat_root(session_db=…)`) writes into that handle.
-- The same process-scope acquisition is the writer for `chat_open.py` (three sites, incl. its mint),
-  `chat_delete.py`, `lifecycle_commands.py`, `chat_verbs/turn_resolve.py`,
+- The same process-scope acquisition is the writer for `open_chat.py` (three sites, incl. its mint),
+  `chat_delete.py (chat_verbs)`, `lifecycle_commands.py`, `chat_verbs/turn_resolve.py`,
   `conversations/migration.py::migrate_conversation`, `snapshot/details.py` (three) and
   `profile_context.py`; `operator_history.py`, `operator_undo.py`, `operator_session_models.py`,
   `continuity.py` and `persona_assignments/scan.py` call `resolve_process_chat_scope()` directly.
@@ -136,7 +136,7 @@ the 2026-07-27 read-lane gap. Reads and writes must change through one door, and
 5. **Which acquisitions move.** Per conversation (the instance door, or `resolve_chat_session_scope` with
    the session id in hand): the send lane (`hermes_cli/harness_parts/persona/chat_turn_message.py` —
    the SessionDB open moves BELOW `_session_target`, so the instance is known first; the
-   `session_db_open_ms` timing moves with it), `chat_open.py` (three sites), `chat_delete.py`,
+   `session_db_open_ms` timing moves with it), `open_chat.py` (three sites), `chat_delete.py (chat_verbs)`,
    `lifecycle_commands.py`, `agent_runtime/chat_verbs/turn_resolve.py`,
    `agent_runtime/conversations/migration.py::migrate_conversation`, `agent_runtime/snapshot/details.py`
    (three), `agent_runtime/continuity.py::_session_db` (resolves the PARENT session it writes into), and

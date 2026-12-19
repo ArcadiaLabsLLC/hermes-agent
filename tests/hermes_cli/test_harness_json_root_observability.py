@@ -141,7 +141,7 @@ LEDGER: dict[str, str] = {
         "_cmd_profile_permission_preview",
         "_cmd_persona_permission_set",
         "_cmd_persona_instance_create", "_cmd_persona_instance_open_chat",
-        "_cmd_persona_instance_open_new_chat", "_cmd_persona_chat_delete",
+        "_cmd_persona_chat_delete",
         "_cmd_mission_chat_steer", "_cmd_mission_chat_queue_skill",
         "_cmd_mission_chat_clarify_tickets", "_cmd_mission_chat_turn_resolve",
         "_cmd_persona_instance_retire",

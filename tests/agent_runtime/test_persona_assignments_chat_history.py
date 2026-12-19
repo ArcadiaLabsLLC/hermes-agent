@@ -25,7 +25,11 @@ from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, persona_instance_summary
 from agent_runtime.chats import persona_chat_history_summary
-from hermes_cli.harness_parts.persona import chat_delete, chat_open, lifecycle_commands
+from hermes_cli.harness_parts.persona import (
+    lifecycle_commands,
+    chat_commands,
+)
+from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes, chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.agent_runtime.persona_assignments_helpers import (
@@ -688,7 +692,7 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
     cfg = _assignment_config()
     db = _TranscriptDB()
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     def _args(display_name: str):
         return SimpleNamespace(
@@ -740,11 +744,9 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
     instance = store.create_operator_chat(
@@ -756,7 +758,7 @@ def test_persona_chat_delete_removes_session_and_clears_binding(
     )
     db.messages.append(instance.default_chat_session_id, NewMessage(role="user", content="delete this"))
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id=instance.default_chat_session_id,
             persona_id=instance.persona_id,
@@ -784,16 +786,14 @@ def test_persona_chat_delete_clears_stale_binding_when_session_already_missing(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
     instance = store.open_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="deleted_chat_123")
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id="deleted_chat_123",
             persona_id="dev",
@@ -822,11 +822,9 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
     owner = store.create_operator_chat(persona_id="profile_reviewer", display_name="Reviewer")
@@ -836,7 +834,7 @@ def test_persona_chat_delete_unbinds_every_row_pointing_at_the_deleted_session(
     sibling.default_chat_session_id = owner.default_chat_session_id
     store.update(sibling)
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id=owner.default_chat_session_id,
             persona_id=owner.persona_id,
@@ -867,13 +865,11 @@ def test_persona_chat_delete_reports_missing_without_silent_success(
 ):
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: _TranscriptDB())
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: _TranscriptDB())
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: _TranscriptDB())
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: _TranscriptDB())
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: _TranscriptDB())
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id="missing_chat_123",
             persona_id="dev",
@@ -896,11 +892,9 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
     store = PersonaInstanceStore()
     owner = store.create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Owner")
@@ -910,7 +904,7 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     db.sessions.create(NewSession(session_id=owner.default_chat_session_id, source="agent_runtime_persona_chat"))
     db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="must survive"))
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id=owner.default_chat_session_id,
             persona_id=foreign.persona_id,

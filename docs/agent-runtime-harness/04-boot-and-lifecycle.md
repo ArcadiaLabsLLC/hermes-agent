@@ -687,7 +687,7 @@ already existed; nothing called them off the turn.
 `persona_chat.max_hot_sessions` chats, most-recently-active first, from instances with a bound
 `default_chat_session_id`. It only QUEUES; the constructions run on this module's own single
 daemon worker. **Chat-open** — both arms of `persona instance open-chat`
-(`_cmd_persona_instance_open_chat`, and the mint arm `_cmd_persona_instance_open_new_chat`,
+(`open_persona_chat` in `agent_runtime/chats/live_log/chat_verbs/open_chat.py`, and its mint arm `_open_new_chat`,
 which is the higher-value one: a freshly minted root has no turn that is not its first).
 Deliberately NOT `PersonaInstanceStore.open_chat`, which the send path re-enters on every turn.
 Gated on `hot_sessions_enabled` alone and inert without it — no registry, nowhere to put an

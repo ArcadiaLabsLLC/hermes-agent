@@ -62,7 +62,7 @@ from agent_runtime.serve import (
     RpcContext,
 )
 from tests.agent_runtime.office_seed import seed_workspace_record
-from hermes_cli.harness_parts.persona import chat_open
+from agent_runtime.chats.live_log.chat_verbs import open_chat
 
 WORKSPACE = "ws_open_chat_test"
 PERSONA = "qa"
@@ -388,13 +388,13 @@ def test_requested_by_defaults_to_the_calling_devices_id(placed_agent, monkeypat
 
     seen: list = []
 
-    original = chat_open._cmd_persona_instance_open_chat
+    original = open_chat.open_persona_chat
 
-    def _record(args):
-        seen.append(args.requested_by)
-        return original(args)
+    def _record(ask):
+        seen.append(ask.requested_by)
+        return original(ask)
 
-    monkeypatch.setattr(chat_open, "_cmd_persona_instance_open_chat", _record)
+    monkeypatch.setattr(open_chat, "open_persona_chat", _record)
 
     _call(
         {"persona_id": PERSONA, "new_session": True, "idempotency_key": "who-1"},

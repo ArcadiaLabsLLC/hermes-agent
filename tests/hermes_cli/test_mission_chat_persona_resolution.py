@@ -20,7 +20,7 @@ import uuid
 import pytest
 
 from hermes_cli.harness import build_parser
-from hermes_cli.harness_parts.persona import chat_delete
+from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_target
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -35,7 +35,7 @@ def parser():
 def test_instance_shaped_id_resolves_to_persona(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     assert (
-        chat_delete._normalize_cli_persona_or_template_id("personainst_neko_supervisor")
+        normalize_persona_or_template_id("personainst_neko_supervisor")
         == "neko_supervisor"
     )
 
@@ -43,7 +43,7 @@ def test_instance_shaped_id_resolves_to_persona(tmp_path, monkeypatch):
 def test_instance_shaped_profile_id_resolves_to_profile(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     assert (
-        chat_delete._normalize_cli_persona_or_template_id("personainst_profile_alice")
+        normalize_persona_or_template_id("personainst_profile_alice")
         == "profile_alice"
     )
 
@@ -51,7 +51,7 @@ def test_instance_shaped_profile_id_resolves_to_profile(tmp_path, monkeypatch):
 def test_unknown_data_declared_id_survives_normalization(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     assert (
-        chat_delete._normalize_cli_persona_or_template_id("definitely_not_a_persona_xyz")
+        normalize_persona_or_template_id("definitely_not_a_persona_xyz")
         == "definitely_not_a_persona_xyz"
     )
 

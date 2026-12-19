@@ -184,7 +184,7 @@ class PersonaTurnExecutor:
         *,
         enqueue: Callable[..., Any] = send_queue.enqueue,
         wake: Callable[[], None] | None = None,
-        open_chat: Callable[[Any], tuple[int, dict | None]] | None = None,
+        open_chat: Callable[[Any], Any] | None = None,
         instances: Any = None,
         root_of: Callable[..., str | None] | None = None,
         draining: Callable[[], bool] = lambda: False,
@@ -235,21 +235,16 @@ class PersonaTurnExecutor:
         return None if instance is None else self._root(instance)
 
     def _open(self, instance: Any, request_id: str) -> str:
-        from agent_runtime.chat_turn import MissionChatDoorUnbound, run_open_chat
+        from agent_runtime.chats import OpenChatAsk, open_persona_chat
 
         # No chat root yet (an agent that has never chatted): MINT the instance's own root and select it as its
-        # default. ``new_session=False`` without a ``session_id`` is refused by the verb ("session_id is required
-        # unless add_instance is true"), so such a lane sat CLAIMED forever (RT-WORK-LANE-NO-CHAT-ROOT-REFUSED).
-        args = SimpleNamespace(
-            persona_id=instance.persona_id, persona_instance_id=instance.id, session_id=None, new_session=True,
-            select_session=True, client_scope=None, idempotency_key=f"work-open-{request_id}",
-            requested_by=f"work:{request_id}", add_instance=False, placement_id=None, display_name=None,
-            workspace_id=None, realm_id=None, coordinator_id=None, json=True, stream=False,
+        # default. An open with no ``session_id`` and no ``new_session`` is refused ("session_id is required
+        # unless new_session is true"), so such a lane sat CLAIMED forever (RT-WORK-LANE-NO-CHAT-ROOT-REFUSED).
+        ask = OpenChatAsk(
+            persona_id=instance.persona_id, persona_instance_id=instance.id, new_session=True,
+            idempotency_key=f"work-open-{request_id}", requested_by=f"work:{request_id}",
         )
-        try:
-            _code, payload = (self._open_chat or run_open_chat)(args)
-        except MissionChatDoorUnbound as exc:
-            raise WorkRefused(Reason.DOOR_UNBOUND, str(exc)) from exc
+        _code, payload, _plain = (self._open_chat or open_persona_chat)(ask)
         session = str((payload or {}).get("session_id") or "").strip()
         if not session:
             raise WorkRefused(Reason.PERSONA_UNAVAILABLE, "opening the instance's chat returned no session")

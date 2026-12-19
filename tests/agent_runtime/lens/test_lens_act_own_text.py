@@ -76,11 +76,9 @@ def _write_then(door, hooks, monkeypatch, notes: Path, *second_turn):
     store.save_episode(_episode(2))
     # The process's first harness hook call binds the real CLI door over the fixture's fakes (seen
     # 2026-11-14: the next mint went to the real roster and answered persona_instance_not_found).
-    from agent_runtime.chat_turn import mission_chat_door
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", door)
-    mission_chat_door.bind_open_chat(door.opener)
     assert _forge().tick() == ["forged"]
     return seen[1]
 

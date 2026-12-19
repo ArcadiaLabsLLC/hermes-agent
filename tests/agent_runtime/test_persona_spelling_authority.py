@@ -15,14 +15,15 @@ from agent_runtime.running_work import dispatch_store
 from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 from agent_runtime.agents import PersonaInstanceStore, personas_equal
 from hermes_cli.harness_parts.persona import (
-    chat_delete,
-    chat_open,
     chat_tickets_commands,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
     model_and_skills_commands,
+    chat_commands,
 )
+from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
+from agent_runtime.chats.live_log.chat_verbs.open_chat import OpenChatAsk
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from hermes_cli.harness_parts import runtime_commands
@@ -124,18 +125,16 @@ def _chat_lane(monkeypatch, db):
     monkeypatch.setattr(agent_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(init_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(workspace_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(runtime_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
     return harness
 
@@ -393,7 +392,7 @@ def test_open_chat_accepts_the_colon_token_cross(
     _chat_lane(monkeypatch, db)
     owner = _owned_root(db)
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         SimpleNamespace(
             persona_id="profile_alice",  # colon form vs the stored token fold
             persona_instance_id=owner.id,
@@ -418,7 +417,7 @@ def test_open_chat_still_refuses_a_foreign_root(
     owner = _owned_root(db)
     _owned_root(db, persona_id="profile_bob", display_name="Bob")
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         SimpleNamespace(
             persona_id="profile_bob",
             persona_instance_id=None,
@@ -446,19 +445,13 @@ def test_open_new_chat_instance_mismatch_accepts_the_colon_token_cross(
     _chat_lane(monkeypatch, db)
     owner = _owned_root(db)
 
-    chat_open._cmd_persona_instance_open_new_chat(
-        SimpleNamespace(
-            persona_instance_id=owner.id,
-            session_id=None,
-            add_instance=False,
-            json=True,
-        ),
+    answer = open_chat._open_new_chat(
+        OpenChatAsk(persona_id="profile_alice", persona_instance_id=owner.id, new_session=True,
+                    idempotency_key="spelling-1"),
         persona_id="profile_alice",  # token form vs the stored colon form
-        coordinator_scope=None,
     )
 
-    payloads = _envelopes(capsys)
-    assert payloads, "the handler emitted no envelope at all"
+    payloads = [answer.row]
     assert not any(
         row.get("error_kind") == "persona_instance_mismatch" for row in payloads
     ), f"a spelling difference was reported as a foreign instance: {payloads[-1]}"
@@ -471,19 +464,14 @@ def test_open_new_chat_still_refuses_a_genuinely_foreign_instance(
     _chat_lane(monkeypatch, db)
     foreign = _owned_root(db, persona_id="profile_bob", display_name="Bob")
 
-    code = chat_open._cmd_persona_instance_open_new_chat(
-        SimpleNamespace(
-            persona_instance_id=foreign.id,
-            session_id=None,
-            add_instance=False,
-            json=True,
-        ),
+    answer = open_chat._open_new_chat(
+        OpenChatAsk(persona_id="profile_alice", persona_instance_id=foreign.id, new_session=True,
+                    idempotency_key="spelling-2"),
         persona_id="profile_alice",
-        coordinator_scope=None,
     )
 
-    assert code == 2
-    assert _envelopes(capsys)[-1]["error_kind"] == "persona_instance_mismatch"
+    assert answer.code == 2
+    assert answer.row["error_kind"] == "persona_instance_mismatch"
 
 
 def test_chat_delete_accepts_the_colon_token_cross(
@@ -496,7 +484,7 @@ def test_chat_delete_accepts_the_colon_token_cross(
     owner = _owned_root(db)
     db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="hello"))
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id=owner.default_chat_session_id,
             persona_id="profile_alice",  # token form vs the stored colon form
@@ -522,7 +510,7 @@ def test_chat_delete_still_refuses_a_foreign_instance(
     foreign = _owned_root(db, persona_id="profile_bob", display_name="Bob")
     db.messages.append(owner.default_chat_session_id, NewMessage(role="user", content="must survive"))
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         SimpleNamespace(
             session_id=owner.default_chat_session_id,
             persona_id="profile_bob",
@@ -771,7 +759,7 @@ def test_chat_delete_deletes_a_retired_owners_chat_unpinned(
     _chat_lane(monkeypatch, db)
     retired = _retired_root(db)
 
-    code = chat_delete._cmd_persona_chat_delete(_delete_args(retired.default_chat_session_id))
+    code = chat_commands._cmd_persona_chat_delete(_delete_args(retired.default_chat_session_id))
 
     assert code == 0, _envelopes(capsys)
     assert session_record_row(db, retired.default_chat_session_id) is None
@@ -787,7 +775,7 @@ def test_chat_delete_accepts_a_pin_to_the_personas_live_instance_for_a_retired_o
     live = PersonaInstanceStore().create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
     retired = _retired_root(db)
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         _delete_args(retired.default_chat_session_id, persona_id="dev", persona_instance_id=live.id)
     )
 
@@ -803,7 +791,7 @@ def test_chat_delete_refuses_a_retired_owners_chat_to_another_persona(
     bob = PersonaInstanceStore().create_operator_chat(persona_id="profile_bob", display_name="Bob")
     retired = _retired_root(db)
 
-    code = chat_delete._cmd_persona_chat_delete(
+    code = chat_commands._cmd_persona_chat_delete(
         _delete_args(retired.default_chat_session_id, persona_instance_id=bob.id)
     )
 

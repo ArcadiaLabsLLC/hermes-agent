@@ -22,10 +22,11 @@ from agent_runtime.vocabulary import RunState, WorkerSessionState
 from agent_runtime.store import RunStore
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
-    chat_open,
     instance_commands,
     lifecycle_commands,
+    chat_commands,
 )
+from agent_runtime.chats.live_log.chat_verbs import open_chat
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _FailingTranscriptDB,
@@ -490,10 +491,8 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
 
     cfg = _assignment_config()
     session_db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: session_db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: session_db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: session_db)
     # The agent's placed instance, not a hidden copy nothing mints any more
     # (RT-FU-THE-LAST-READERS-THAT-GUESS-AN-AGENTS-HIDDEN-COPY-NAME-ASK-FOR-ITS-PLACED-INSTANCE).
     placed = mint_placed_instance("dev", placement="agent_1", workspace_id="ws_default")
@@ -504,7 +503,7 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
         session_id="chat_current_123",
     )
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         Namespace(
             persona_id="dev",
             persona_instance_id=placed.id,
@@ -533,7 +532,7 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
         "instance_updated_at": instance.updated_at.isoformat(),
     }
 
-    assert chat_open._cmd_persona_instance_open_chat(
+    assert chat_commands._cmd_persona_instance_open_chat(
         Namespace(
             persona_id="dev",
             persona_instance_id=placed.id,
@@ -555,10 +554,8 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
 
     cfg = _assignment_config()
     session_db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: session_db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: session_db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: session_db)
     existing = PersonaInstanceStore().create_operator_chat(
         persona_id="dev", persona_instance_id="personainst_dev_agent_1",
         display_name="Launcher Dev Agent",
@@ -574,7 +571,7 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
         json=True,
     )
 
-    assert chat_open._cmd_persona_instance_open_chat(args) == 0
+    assert chat_commands._cmd_persona_instance_open_chat(args) == 0
     first = json.loads(capsys.readouterr().out)
     assert first["ok"] is True
     assert first["persona_instance_id"] == existing.id
@@ -585,7 +582,7 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
     assert PersonaInstanceStore().get(existing.id).default_chat_session_id == first["session_id"]
     assert session_record_row(session_db, first["session_id"]) is not None
 
-    assert chat_open._cmd_persona_instance_open_chat(args) == 0
+    assert chat_commands._cmd_persona_instance_open_chat(args) == 0
     replay = json.loads(capsys.readouterr().out)
     assert replay["session_id"] == first["session_id"]
     assert replay["idempotent_replay"] is True
@@ -597,7 +594,7 @@ def test_persona_instance_open_chat_new_session_mints_exact_instance_and_replays
             "idempotency_key": "new-chat-dev-2",
         }
     )
-    assert chat_open._cmd_persona_instance_open_chat(distinct_args) == 0
+    assert chat_commands._cmd_persona_instance_open_chat(distinct_args) == 0
     distinct = json.loads(capsys.readouterr().out)
     assert distinct["session_id"] != first["session_id"]
     assert distinct["idempotent_replay"] is False
@@ -612,7 +609,6 @@ def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
     from argparse import Namespace
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
     existing = PersonaInstanceStore().create_operator_chat(
         persona_id="dev", persona_instance_id="personainst_dev_agent_1",
@@ -629,17 +625,12 @@ def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
         json=True,
     )
     monkeypatch.setattr(
-        chat_open,
-        "_default_persona_session_db",
-        lambda: _FailingTranscriptDB("session_create"),
-    )
-    monkeypatch.setattr(
-        lifecycle_commands,
-        "_default_persona_session_db",
+        open_chat,
+        "default_persona_session_db",
         lambda: _FailingTranscriptDB("session_create"),
     )
 
-    assert chat_open._cmd_persona_instance_open_chat(args) == 2
+    assert chat_commands._cmd_persona_instance_open_chat(args) == 2
     failed = json.loads(capsys.readouterr().out)
     assert failed["error_kind"] == "chat_session_persist_failed"
     assert failed["mint_receipt_state"] == "reserved"
@@ -647,16 +638,11 @@ def test_persona_instance_open_chat_new_session_retry_recovers_reserved_root(
 
     recovered_db = _TranscriptDB()
     monkeypatch.setattr(
-        chat_open,
-        "_default_persona_session_db",
+        open_chat,
+        "default_persona_session_db",
         lambda: recovered_db,
     )
-    monkeypatch.setattr(
-        lifecycle_commands,
-        "_default_persona_session_db",
-        lambda: recovered_db,
-    )
-    assert chat_open._cmd_persona_instance_open_chat(args) == 0
+    assert chat_commands._cmd_persona_instance_open_chat(args) == 0
     recovered = json.loads(capsys.readouterr().out)
     assert recovered["session_id"] == failed["session_id"]
     assert recovered["idempotent_replay"] is True
@@ -673,10 +659,8 @@ def test_persona_instance_open_chat_new_session_rejects_idempotency_scope_confli
 
     cfg = _assignment_config()
     session_db = _TranscriptDB()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: session_db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: session_db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: session_db)
     store = PersonaInstanceStore()
     dev = store.create_operator_chat(persona_id="dev", persona_instance_id="personainst_dev_agent_1", display_name="Dev")
     qa = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA")
@@ -692,9 +676,9 @@ def test_persona_instance_open_chat_new_session_rejects_idempotency_scope_confli
             json=True,
         )
 
-    assert chat_open._cmd_persona_instance_open_chat(args_for("dev", dev.id)) == 0
+    assert chat_commands._cmd_persona_instance_open_chat(args_for("dev", dev.id)) == 0
     capsys.readouterr()
-    assert chat_open._cmd_persona_instance_open_chat(args_for("qa", qa.id)) == 2
+    assert chat_commands._cmd_persona_instance_open_chat(args_for("qa", qa.id)) == 2
     conflict = json.loads(capsys.readouterr().out)
     assert conflict["error_kind"] == "idempotency_conflict"
     assert PersonaInstanceStore().get(qa.id).default_chat_session_id == qa.default_chat_session_id
@@ -708,20 +692,14 @@ def test_persona_instance_open_chat_session_persistence_failure_is_typed_and_not
     from argparse import Namespace
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(
-        chat_open,
-        "_default_persona_session_db",
-        lambda: _FailingTranscriptDB("session_create"),
-    )
-    monkeypatch.setattr(
-        lifecycle_commands,
-        "_default_persona_session_db",
+        open_chat,
+        "default_persona_session_db",
         lambda: _FailingTranscriptDB("session_create"),
     )
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         Namespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
@@ -748,13 +726,12 @@ def test_open_chat_cli_targets_the_session_owner_not_the_canonical(monkeypatch, 
     from argparse import Namespace
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
 
     sibling = PersonaInstanceStore().add_instance(
         persona_id="qa", placement_id="qa_agent_2", display_name="QA Agent (2)"
     )
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         Namespace(
             persona_id="qa",
             persona_instance_id=sibling.id,

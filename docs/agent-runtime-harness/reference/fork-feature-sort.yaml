@@ -13,6 +13,13 @@
 
 sorts:
   - paths:
+      - agent_runtime/chats/live_log/chat_verbs/open_chat.py
+      - agent_runtime/chats/live_log/chat_verbs/chat_delete.py
+      - hermes_cli/harness_parts/persona/chat_commands.py
+    kind: good
+    why: "w1219aj-hmmods3: opening and deleting a chat are the chats feature's sequences (a typed ask in, the verb's code, row and plain line out), called by the CLI verbs, the methods and work without a mission-chat binding; the CLI verbs only read their flags and print"
+    by: lane w1219aj-hmmods3
+  - paths:
       - agent_runtime/chat_turn/engine/turn_request.py
     kind: good
     why: "w1218yn-hmmods2: the turn's serve request and send origin as one frozen value the caller hands in on the turn's arguments; stdlib only, no slot a later turn could read"
@@ -463,8 +470,6 @@ sorts:
       the fixed-id realm and workspace and parks the pointers.
     by: lane w1127m-hmscope1
   - paths:
-      - hermes_cli/harness_parts/persona/chat_delete.py
-      - hermes_cli/harness_parts/persona/chat_open.py
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py
     kind: needs rewrite
     why: CLI verb modules carrying oversized long functions that hold domain logic instead of calling a domain
