@@ -1,4 +1,8 @@
-"""Serve-owned suggestion lifecycle: bounded work, scoped push and stale-result fences."""
+"""Serve-owned suggestion lifecycle: bounded work, scoped push and stale-result fences.
+
+The draft itself is upstream's next-prompt prediction on the chat's own model (``turn_captures.predict_draft``);
+this service keeps the Console's settings, subscriptions, push, receipts and dismissals over it.
+"""
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
@@ -15,7 +19,7 @@ from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import validate_operator_conversation
 from agent_runtime.chats import suggestion_context
-from agent_runtime.console.drafts.generation import generate_suggestion
+from agent_runtime.console.drafts.turn_captures import predict_draft, watch_chats
 from agent_runtime.console.drafts.settings import SuggestionRefused, SuggestionSettings, suggestion_home
 from agent_runtime.console.drafts.store import SuggestionStore, attempt_key, suggestions_db
 from agent_runtime.agents import OPERATOR_IDENTITY_PARAMS
@@ -31,12 +35,10 @@ IDENTITY_KEYS = OPERATOR_IDENTITY_PARAMS
 
 def suggestion_failure_reason(exc):
     """Classify public exception facts, never parse or return provider text."""
-    from agent.auxiliary_unavailable import AuxiliaryClientUnavailable
     from httpx import TimeoutException
 
     classifiers = {
         SuggestionRefused: lambda error: error.reason,
-        AuxiliaryClientUnavailable: lambda error: "auth",
         sqlite3.Error: lambda error: "storage",
     }
     for kind, classify in classifiers.items():
@@ -62,7 +64,7 @@ class Subscription:
 
 
 class ConsoleSuggestions:
-    def __init__(self, home: Path, *, probe, install_id, context_reader=suggestion_context, generator=generate_suggestion, clock=time.time, observe=None):
+    def __init__(self, home: Path, *, probe, install_id, context_reader=suggestion_context, generator=predict_draft, clock=time.time, observe=None):
         self.home = Path(home)
         #: Reads this installation's id (the serve hands it in); a call naming another install is refused.
         self.install_id = install_id
@@ -85,6 +87,14 @@ class ConsoleSuggestions:
         self.notifications = SuggestionNotifications(self._deliver)
         self.observe = observe
         self.cancel_observation = None
+        watch_chats(self._watches_chat)
+
+    def _watches_chat(self, session_id):
+        """A turn of this chat ends: keep it for a draft while the drafts are on and a Console watches the chat."""
+        with self.condition:
+            return (not self.closed and bool(self.policy and self.policy["enabled"])
+                    and any(sub.subject is not None and sub.subject["session_id"] == session_id
+                            for sub in self.subscriptions.values()))
 
     def call(self, operation, caller, params):
         """One ``settings.*`` or ``chat.*`` call of *caller* (its connection context): checked against
@@ -205,7 +215,7 @@ class ConsoleSuggestions:
             state = dict(self.states.get(self.key(subject), self._state(subject, "idle", policy)))
         if state.get("source_revision"):
             with suggestion_home(self.home):
-                fresh = self.context_reader(subject, policy["max_context_messages"])
+                fresh = self.context_reader(subject)
             if fresh.get("source_revision") != state["source_revision"]:
                 return self._state(subject, "none", policy, reason="source_changed")
         return state
@@ -325,7 +335,7 @@ class ConsoleSuggestions:
                     or not self._observed(subject)):
                 return
             with suggestion_home(self.home):
-                source = self.context_reader(subject, policy["max_context_messages"])
+                source = self.context_reader(subject)
             if source.get("reason"):
                 self._publish(subject, self._state(subject, "none", policy, reason=source["reason"]))
                 return
@@ -350,12 +360,10 @@ class ConsoleSuggestions:
             self._publish(subject, base)
             # Synchronous facade: UI cancellation invalidates publication but never
             # releases an outstanding provider slot early or closes a shared client.
-            with suggestion_home(self.home):
-                generated = self.generator(source["messages"])
+            generated = self.generator(subject["session_id"], source["source_turn_id"])
             valid = self._source_current(subject, policy, source)
             self.store.finish(attempt, text=generated.get("text") if valid else None,
-                              usage={"provider": generated.get("provider"), "model": generated.get("model"),
-                                     **generated.get("usage", {})})
+                              usage={"provider": generated.get("provider"), "model": generated.get("model")})
             if valid:
                 self._publish(subject, {**base, **self.store.read(attempt)})
         except Exception as exc:  # health: allow BLE001 -- provider SDK boundary; log only class/reason, never provider credentials or prompts
@@ -382,7 +390,7 @@ class ConsoleSuggestions:
         if not (current["enabled"] and current["policy_epoch"] == policy["policy_epoch"] and self._observed(subject)):
             return False
         with suggestion_home(self.home):
-            fresh = self.context_reader(subject, policy["max_context_messages"])
+            fresh = self.context_reader(subject)
         return fresh.get("source_revision") == source["source_revision"]
 
     def _observed(self, subject):
@@ -438,6 +446,7 @@ class ConsoleSuggestions:
             self.release(sub.context.connection_key)
 
     def close(self):
+        watch_chats(None)
         self.notifications.close()
         with self.condition:
             self.closed = True

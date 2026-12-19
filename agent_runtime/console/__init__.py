@@ -4,8 +4,9 @@ The door of the fork feature ``console``: upstream code, the serve's RPC methods
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders so far:
 
 - ``hud/``: the Mission Control runtime strip (the situational HUD, capability and ambient blocks).
-- ``drafts/``: Agent Console draft suggestions (the optional next-message draft, its settings, store and notices) and
-  one-shot text summaries through the user's own model.
+- ``drafts/``: Agent Console draft suggestions (the optional next-message draft, predicted by upstream's next-prompt
+  request from the chat's kept turn, its settings, store and notices) and one-shot text summaries through the user's
+  own model.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -25,18 +26,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "capability_block_for_persona": "agent_runtime.console.hud.capability_account",
     "CAPABILITY_HUD_KEY": "agent_runtime.console.hud.fields",
     "CHAT_PREFIX": "agent_runtime.console.drafts.service",
-    "clean_suggestion": "agent_runtime.console.drafts.next_message",
     "ConsoleSuggestions": "agent_runtime.console.drafts.service",
     "erase_suggestion_session": "agent_runtime.console.drafts.store:erase_session",
-    "generate_suggestion": "agent_runtime.console.drafts.generation",
-    "generation": "agent_runtime.console.drafts.generation",
     "HUD_FIELDS": "agent_runtime.console.hud.fields",
+    "keep_turn_capture": "agent_runtime.console.drafts.turn_captures",
     "installs_block": "agent_runtime.console.hud.ambient",
     "is_volatile_hud_key": "agent_runtime.console.hud.fields",
     "lane_workspace_for_instance": "agent_runtime.console.hud.ambient",
-    "next_message": "agent_runtime.console.drafts.next_message",
     "plugin_context": "agent_runtime.console.drafts.plugin_llm",
-    "register_suggestion_task": "agent_runtime.console.drafts.generation",
     "register_summary_tasks": "agent_runtime.console.drafts.text_summary",
     "render_capability_block": "agent_runtime.console.hud.capability",
     "render_situational_hud_block": "agent_runtime.console.hud.hud",

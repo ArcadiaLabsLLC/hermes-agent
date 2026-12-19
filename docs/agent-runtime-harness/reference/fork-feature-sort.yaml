@@ -347,14 +347,13 @@ sorts:
       - agent_runtime/doctor/probes.py
       - agent_runtime/doctor/run.py
       - agent_runtime/console/drafts/__init__.py
-      - agent_runtime/console/drafts/generation.py
-      - agent_runtime/console/drafts/next_message.py
       - agent_runtime/console/drafts/notifications.py
       - agent_runtime/console/drafts/plugin_llm.py
       - agent_runtime/console/drafts/service.py
       - agent_runtime/console/drafts/settings.py
       - agent_runtime/console/drafts/store.py
       - agent_runtime/console/drafts/text_summary.py
+      - agent_runtime/console/drafts/turn_captures.py
       - agent_runtime/console/hud/__init__.py
       - agent_runtime/console/hud/ambient.py
       - agent_runtime/console/hud/capability.py

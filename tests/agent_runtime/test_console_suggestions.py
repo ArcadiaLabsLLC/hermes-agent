@@ -6,21 +6,9 @@ import time
 
 import pytest
 
-from agent_runtime.console import register_suggestion_task
-from agent_runtime.console import clean_suggestion
 from agent_runtime.console import SuggestionRefused, SuggestionSettings, suggestion_home
 from agent_runtime.console import SuggestionStore, single_process_probe
 from agent_runtime.console import service as lifecycle
-
-
-@pytest.mark.parametrize("text", ["好", "[foo] を説明して", "NULL handling needs a test", "Show me `x[0]`", "Can we try another approach?", "ありがとう"])
-def test_free_form_short_and_code_suggestions_survive(text):
-    assert clean_suggestion(text) == text
-
-
-@pytest.mark.parametrize("text", ["NULL", "", "x" * 161, "Use [your token]", "<your name>"])
-def test_empty_placeholder_or_oversized_output_is_not_a_draft(text):
-    assert clean_suggestion(text) is None
 
 
 def test_policy_default_off_atomic_cas_and_independent_disable(tmp_path):
@@ -29,25 +17,13 @@ def test_policy_default_off_atomic_cas_and_independent_disable(tmp_path):
     assert first["enabled"] is False
     assert not (tmp_path / "state").exists()
     current = settings.write({"expected_revision": first["settings_revision"], "mode": "auto",
-        "auxiliary_override": {"provider": "openai", "model": "example"}, "cooldown_seconds": 100000})
+        "cooldown_seconds": 100000})
     assert current["enabled"] is True
     with pytest.raises(SuggestionRefused, match="stale_revision"):
         settings.write({"expected_revision": first["settings_revision"], "mode": "off"})
     disabled = settings.write({"expected_revision": current["settings_revision"], "mode": "off"})
     assert disabled["enabled"] is False
-    assert disabled["auxiliary_override"] == current["auxiliary_override"]
-
-
-def test_route_reset_keeps_host_timeout_and_other_plugin_values(tmp_path):
-    (tmp_path / "config.yaml").write_text("auxiliary:\n  console_next_prompt:\n    timeout: 123\n    provider: openai\n    model: example\nplugins:\n  entries:\n    eternia-harness:\n      settings:\n        other: untouched\n", encoding="utf-8")
-    settings = SuggestionSettings(tmp_path)
-    settings.write({"expected_revision": settings.read()["settings_revision"], "auxiliary_override": None})
-    from hermes_cli.config import read_user_config_raw
-    with suggestion_home(tmp_path):
-        raw = read_user_config_raw()
-    assert raw["auxiliary"]["console_next_prompt"]["timeout"] == 123
-    assert "model" not in raw["auxiliary"]["console_next_prompt"]
-    assert raw["plugins"]["entries"]["eternia-harness"]["settings"]["other"] == "untouched"
+    assert disabled["cooldown_seconds"] == current["cooldown_seconds"]
 
 
 def test_invalid_saved_tuning_still_allows_independent_disable(tmp_path):
@@ -96,10 +72,9 @@ def test_capacity_retains_live_receipts_and_provider_slots(tmp_path):
 def service(tmp_path, monkeypatch):
     monkeypatch.setattr(lifecycle, "validate_operator_conversation", lambda subject: None)
     monkeypatch.setattr(lifecycle, "authorize_call", lambda *a, **kw: SimpleNamespace(ok=True))
-    source = {"source_turn_id": "turn", "source_revision": "revision", "source_time": time.time(),
-        "messages": [{"role": "user", "content": "Question"}, {"role": "assistant", "content": "Answer"}]}
+    source = {"source_turn_id": "turn", "source_revision": "revision", "source_time": time.time()}
     svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=lambda: "install",  context_reader=lambda *a: deepcopy(source),
-        generator=lambda messages: {"text": "[foo] を説明して", "usage": {}})
+        generator=lambda session, turn: {"text": "[foo] を説明して", "provider": "p", "model": "m"})
     yield svc, source
     svc.close()
 
@@ -171,7 +146,7 @@ def test_completed_source_generates_once_and_read_rechecks_revision(service):
     enable(svc)
     observed(svc, subject())
     calls = []
-    svc.generator = lambda messages: calls.append(messages) or {"text": "好", "usage": {}}
+    svc.generator = lambda session, turn: calls.append((session, turn)) or {"text": "好", "provider": "p", "model": "m"}
     svc._work(subject())
     ready = svc.read(subject())
     assert ready["state"] == "ready" and ready["text"] == "好"
@@ -187,7 +162,7 @@ def test_failures_are_sanitized_dismissible_and_not_retried(service, status, rea
     enable(svc)
     observed(svc, subject())
     calls = []
-    def fail(messages):
+    def fail(session, turn):
         calls.append(True)
         error = RuntimeError("private credential must never escape")
         error.status_code = status
@@ -203,22 +178,22 @@ def test_failures_are_sanitized_dismissible_and_not_retried(service, status, rea
     assert svc.read(subject())["state"] == "none"
 
 
-def test_actual_route_and_usage_are_reported_separately(service):
+def test_actual_route_is_reported(service):
     svc, _ = service
     enable(svc)
     observed(svc, subject())
-    svc.generator = lambda messages: {"text": "好", "provider": "custom", "model": "actual", "usage": {"total_tokens": 13}}
+    svc.generator = lambda session, turn: {"text": "好", "provider": "custom", "model": "actual"}
     svc._work(subject())
-    assert svc.read(subject())["usage"] == {"provider": "custom", "model": "actual", "total_tokens": 13}
+    assert svc.read(subject())["usage"] == {"provider": "custom", "model": "actual"}
 
 
 def test_disable_during_call_discards_result_and_keeps_attempt_receipt(service):
     svc, _ = service
     enable(svc)
     observed(svc, subject())
-    def generate(messages):
+    def generate(session, turn):
         svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
-        return {"text": "Should never appear", "usage": {}}
+        return {"text": "Should never appear", "provider": "p", "model": "m"}
     svc.generator = generate
     svc._work(subject())
     assert svc.read(subject())["state"] == "disabled"
@@ -239,15 +214,6 @@ def test_dismiss_revision_does_not_write_transcript(service):
     result = svc.dismiss(subject(), {"entry_id": entry["entry_id"], "expected_revision": entry["entry_revision"]})
     assert result["state"] == "none" and "text" not in result
     assert not (svc.home / "state.db").exists()
-
-
-def test_task_registration_uses_host_defaults_without_model_override(tmp_path):
-    calls = []
-    context = SimpleNamespace(register_auxiliary_task=lambda *a, **kw: calls.append((a, kw)), on_unload=lambda callback: callback())
-    with suggestion_home(tmp_path):
-        register_suggestion_task(context)
-    assert calls[0][0] == ("console_next_prompt",)
-    assert "defaults" not in calls[0][1]
 
 
 def test_manual_mode_persists_as_the_one_stored_fact(tmp_path):
@@ -287,11 +253,11 @@ def test_manual_request_is_connection_scoped_deduplicated_and_off_discards_infli
     svc.subscribe(caller(), subject())
     entered, release = Event(), Event()
     calls = []
-    def generate(messages):
-        calls.append(messages)
+    def generate(session, turn):
+        calls.append((session, turn))
         entered.set()
         assert release.wait(5)
-        return {"text": "Next step?", "usage": {}}
+        return {"text": "Next step?", "provider": "p", "model": "m"}
     svc.generator = generate
     params = {"expected_policy_epoch": policy["policy_epoch"]}
     with pytest.raises(SuggestionRefused, match="conversation_not_observed"):
@@ -319,7 +285,7 @@ def test_manual_one_click_generates_and_repeated_request_reuses_the_receipt(serv
     policy = svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "manual", "cooldown_seconds": 0})
     svc.subscribe(caller(), subject())
     calls = []
-    svc.generator = lambda messages: calls.append(messages) or {"text": "Next step?", "usage": {}}
+    svc.generator = lambda session, turn: calls.append((session, turn)) or {"text": "Next step?", "provider": "p", "model": "m"}
     params = {"expected_policy_epoch": policy["policy_epoch"]}
     assert svc.request(caller(), subject(), params)["accepted"]
     wait_until(lambda: not svc.running and not svc.pending, timeout=5)
@@ -340,11 +306,11 @@ def test_disable_during_call_skips_the_post_call_context_read(service, fails):
     reads = []
     svc.context_reader = lambda *a: reads.append(a) or deepcopy(source)
 
-    def generate(messages):
+    def generate(session, turn):
         svc.settings_write({"expected_revision": svc.settings_read()["settings_revision"], "mode": "off"})
         if fails:
             raise RuntimeError("provider down")
-        return {"text": "Should never appear", "usage": {}}
+        return {"text": "Should never appear", "provider": "p", "model": "m"}
 
     svc.generator = generate
     svc._work(subject())

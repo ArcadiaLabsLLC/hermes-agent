@@ -19,7 +19,7 @@ def test_settings_rpc_projects_the_same_policy_the_writer_enforces(tmp_path, mon
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
     install_id = ensure_install_identity(roots.store_root()).install_id
     # Killing mutation: hard-code 10 in the wire or the write validator.
-    monkeypatch.setitem(suggestion_settings.NUMERIC_LIMITS, "max_context_messages", (2, 6))
+    monkeypatch.setitem(suggestion_settings.NUMERIC_LIMITS, "cooldown_seconds", (0, 600))
     frames = []
     service = ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=suggestion_install_id)
     context = serve_rpc.RpcContext(emit=frames.append, console_suggestions=lambda: service)
@@ -35,28 +35,27 @@ def test_settings_rpc_projects_the_same_policy_the_writer_enforces(tmp_path, mon
         baseline = call("get")["result"]
         assert baseline["contract"] == 2
         assert baseline["limits"] == {
-            "max_context_messages": {"min": 2, "max": 6},
-            "cooldown_seconds": {"min": 0, "max": None},
+            "cooldown_seconds": {"min": 0, "max": 600},
         }
         manifest = Path(__file__).resolve().parents[2] / "plugins/eternia-harness/plugin.yaml"
         schema = safe_load(manifest.read_text(encoding="utf-8"))["config_schema"]
         assert baseline["defaults"] == {
             key: schema[f"console_suggestions_{key}"]["default"]
-            for key in ("mode", "max_context_messages", "cooldown_seconds")
+            for key in ("mode", "cooldown_seconds")
         }
         assert all(baseline[key] == value for key, value in baseline["defaults"].items())
         initial = call("subscribe")["result"]
         assert initial["contract"] == 2 and initial["limits"] == baseline["limits"]
         revision = initial["settings_revision"]
-        denied = call("set", expected_revision=revision, max_context_messages=7)
-        assert denied["error"]["data"]["reason"] == "invalid_context_window"
-        changed = call("set", expected_revision=revision, max_context_messages=6)["result"]
-        assert changed["contract"] == 2 and changed["max_context_messages"] == 6
+        denied = call("set", expected_revision=revision, cooldown_seconds=601)
+        assert denied["error"]["code"] == -32602
+        changed = call("set", expected_revision=revision, cooldown_seconds=600)["result"]
+        assert changed["contract"] == 2 and changed["cooldown_seconds"] == 600
         wait_for(lambda: any(f["method"].endswith("settings.changed") for f in frames),
                  5, what="the settings notification arrived")
         notification = next(f["params"] for f in frames if f["method"].endswith("settings.changed"))
         assert notification["subscription_id"] == initial["subscription_id"]
-        for key in ("contract", "limits", "defaults", "max_context_messages"):
+        for key in ("contract", "limits", "defaults", "cooldown_seconds"):
             assert notification[key] == changed[key]
 
         def unreadable():
@@ -74,7 +73,7 @@ def test_settings_rpc_projects_the_same_policy_the_writer_enforces(tmp_path, mon
 def test_manual_rpc_observation_click_and_owner_fences(native):
     home, target = native
     calls = []
-    service = ConsoleSuggestions(home, probe=single_process_probe(), install_id=suggestion_install_id, generator=lambda messages: calls.append(messages) or {"text": "Show the next example.", "usage": {}})
+    service = ConsoleSuggestions(home, probe=single_process_probe(), install_id=suggestion_install_id, generator=lambda session, turn: calls.append((session, turn)) or {"text": "Show the next example.", "provider": "p", "model": "m"})
     context = serve_rpc.RpcContext(emit=lambda frame: None, console_suggestions=lambda: service)
     prefix = "runtime.operator.conversation.suggestions"
     def call(method, **extra):

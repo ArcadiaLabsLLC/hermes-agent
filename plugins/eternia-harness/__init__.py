@@ -377,6 +377,13 @@ def generated_tree_result(**kwargs):
     return generated_tree_read_result(**kwargs, offered=offered_to_bound_link)
 
 
+def keep_console_turn(**kwargs):
+    """``post_llm_call`` hook: a watched persona chat's finished turn, kept for its Console draft."""
+    from agent_runtime.plugin_doors.harness import keep_turn_capture
+
+    keep_turn_capture(**kwargs)
+
+
 def record_usage_ledger_row(**kwargs):
     """``post_api_request`` hook: one per-call usage row for a bound persona-turn ledger."""
     from agent_runtime.plugin_doors.harness import on_post_api_request
@@ -403,9 +410,6 @@ def record_turn_outcome(**kwargs):
 
 
 def register(ctx) -> None:
-    from agent_runtime.plugin_doors.harness import register_suggestion_task
-
-    register_suggestion_task(ctx)
     from agent_runtime.plugin_doors.harness import register_summary_tasks
 
     register_summary_tasks(ctx)  # runtime.text.summarize's auxiliary slots (message_digest)
@@ -428,6 +432,7 @@ def register(ctx) -> None:
     ctx.register_hook("pre_llm_call", settle_turn_tools)
     ctx.register_hook("pre_tool_call", refuse_tool_call)
     ctx.register_hook("post_api_request", record_usage_ledger_row)
+    ctx.register_hook("post_llm_call", keep_console_turn)
     ctx.register_hook("post_tool_call", record_turn_outcome)
     from agent_runtime.plugin_doors.harness import classify_challenge_refusal
 

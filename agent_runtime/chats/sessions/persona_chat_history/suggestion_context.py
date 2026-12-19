@@ -1,7 +1,9 @@
-"""Bounded next-message context through native membership and existing curation.
+"""Whether a chat's latest turn may get a Console draft, and the bounded native revision that fences it.
 
 The turn journal already retains committed operator/final-reply pairs. Native
 membership fences that evidence after rewinds; no shadow transcript is written.
+The draft itself is predicted from the turn's own captured request
+(``agent_runtime.console`` drafts), so no message text is read here.
 """
 from __future__ import annotations
 
@@ -17,18 +19,11 @@ from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import TURN_STATE_PROJECTED, INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
 from agent_runtime.chats.console.operator_session_inspection import operator_session_read, inspection_identity
 from agent_runtime.chat_turn import waiting_clarify_ticket
-from agent_runtime.chats.sessions.persona_chat_history.operator_envelopes import strip_operator_envelopes
-from agent_runtime.chats.sessions.persona_chat_history.text import _curate_chat_message_text
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id, MessageRole
-from agent.redact import redact_for_egress
 from agent_runtime.running_work import parse_relay_sender_marker, parse_harness_delivery_marker, parse_lens_episode_marker
 from agent_runtime.upstream_doors import session_store
 
 __layer__ = "lanes"
-
-
-def clip_context(text: str) -> str:
-    return text if len(text) <= 1200 else text[:300] + "\n…\n" + text[-900:]
 
 
 def _logical(row):
@@ -67,7 +62,7 @@ def _session_turn_is_active(db, session_id: str) -> bool:
     return row is not None and float(row[0]) > time.time()
 
 
-def suggestion_context(params: dict, window: int, *, now: float | None = None) -> dict:
+def suggestion_context(params: dict, *, now: float | None = None) -> dict:
     now = time.time() if now is None else now
     with operator_session_read(params) as (_, session):
         identity = inspection_identity(params, session.owner)
@@ -104,25 +99,10 @@ def suggestion_context(params: dict, window: int, *, now: float | None = None) -
         if any(parser(row.get("finish_reason")) is not None for row in members
                for parser in (parse_relay_sender_marker, parse_harness_delivery_marker, parse_lens_episode_marker)):
             return {"identity": identity, "reason": "source_ineligible"}
-        messages = []
-        for record in visible[-max(1, window // 2):]:
-            if record["state"] != TURN_STATE_PROJECTED:
-                continue
-            user = strip_operator_envelopes(record.get("pending_user_message", ""), include_media=False)[0]
-            pair = [("operator", user), ("agent", record.get("stored_reply", ""))]
-            curated = [_curate_chat_message_text(role, text) for role, text in pair]
-            if not all(curated):
-                if record is latest:
-                    return {"identity": identity, "reason": "context_unavailable"}
-                continue
-            messages.extend({"role": role, "content": clip_context(redact_for_egress(text))}
-                            for role, text in zip(("user", "assistant"), curated))
-        if not messages:
-            return {"identity": identity, "reason": "context_unavailable"}
         # Only bounded native state is hashed. A new turn, redo, compression or
         # membership change invalidates publication without rereading all history.
         revision = hashlib.sha256(json.dumps([tip, current.get("message_count"),
             [(row.get("id"), row.get("platform_message_id"), row.get("content")) for row in raw],
             latest.get("native_revision")], default=str).encode()).hexdigest()
         return {"identity": identity, "source_turn_id": latest["turn_id"], "source_revision": revision,
-                "source_time": timestamp.timestamp(), "messages": messages}
+                "source_time": timestamp.timestamp()}

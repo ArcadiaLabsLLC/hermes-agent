@@ -1,13 +1,9 @@
 """Optional Console draft suggestions; no persona execution or send authority.
 
-- ``next_message``: asks a model for one next message the user could send and cleans the answer, refusing
-  placeholders and anything a redaction would change.
-- ``generation``: registers the Agent Console suggestion task and generates one draft through the harness
-  plugin's model.
-- ``plugin_llm``: holds the harness plugin's context per Hermes home, the one place drafts and summaries read
-  its model from.
-- ``settings``: reads and writes the head's suggestion policy (off, manual or auto, context window, cooldown, model
-  route) in ``config.yaml``.
+- ``turn_captures``: keeps a watched persona chat's finished turn (upstream's ``capture_turn``) and predicts its
+  draft with upstream's next-prompt request on the chat's own model.
+- ``plugin_llm``: holds the harness plugin's context per Hermes home, the one place summaries read its model from.
+- ``settings``: reads and writes the head's suggestion policy (off, manual or auto, cooldown) in ``config.yaml``.
 - ``store``: keeps the derived draft payloads and attempt receipts in a bounded database, never chat history,
   and erases a session's.
 - ``service``: runs the serve's draft lifecycle: bounded background work, pushes to subscribed clients and

@@ -40,9 +40,9 @@ def test_created_default_chat_uses_the_native_owner_for_sends_and_suggestions(qa
                   workspace_id=params["workspace_id"], persona_id="qa", persona_instance_id=result["persona_instance_id"],
                   session_id=session, client_scope=owner)
     validate_conversation_access(target)
-    assert suggestion_context(target, 4)["reason"] == "turn_active"
+    assert suggestion_context(target)["reason"] == "turn_active"
     with pytest.raises(Exception, match="conversation_owner_changed"):
-        suggestion_context({**target, "client_scope": "b" * 64}, 4)
+        suggestion_context({**target, "client_scope": "b" * 64})
     with pytest.raises(ConversationOwnerError, match="conversation_owner_changed"):
         validate_conversation_access({**target, "client_scope": "b" * 64})
     receipt = _reservation_record(params["idempotency_key"])
