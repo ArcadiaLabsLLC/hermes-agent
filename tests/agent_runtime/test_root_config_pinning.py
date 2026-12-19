@@ -146,9 +146,7 @@ def test_lock_acquire_timeout_reads_root_not_profile(tmp_path, monkeypatch):
 # ``tests/agent_runtime/test_root_config_misplacement.py`` and by
 # ``test_root_config_hermetic.py``.
 #
-# The FIELD itself survives in ``runtime_config.ReadModelConfig`` for a reason
-# that has nothing to do with this test — it is on the snapshot wire, so
-# deleting it is a contract move. That deferral is argued at the dataclass.
+# The field itself (``runtime_config.ReadModelConfig``) went 2026-12-19.
 
 
 def test_neko_extension_cap_config_loads_and_is_ignored(tmp_path, monkeypatch):

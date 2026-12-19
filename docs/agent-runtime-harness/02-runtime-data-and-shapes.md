@@ -1293,8 +1293,6 @@ six committed wire goldens):
 | Survivor | Why |
 | --- | --- |
 | `serve_read_model/` (`core_cache/vocabulary.py::CORE_CACHE_DIRNAME`) | the LIVE core cache. Never was the read model; the rename that would have de-collided the name is cancelled, because with the other one gone there is nothing left to collide with |
-| `read_model.delta_patches` (`runtime_config.py`) | gates the live S7-A patch producer. Its YAML key path is cross-repo wire — the launcher's base seed writes it |
-| `ReadModelConfig.enabled` / `.serve_snapshot_from_db` / `.db_filename` | reader-less, but on the snapshot WIRE via `asdict(cfg)` → `core.runtime_config`, in six goldens the launcher mirrors byte-for-byte. Deleting them is a contract bump plus a two-repo manifest change, not a grep-clean cut — see the Open row |
 | `paths.snapshot_path()` | the one authority for where a legacy `snapshot.json` lives, so an orphan left by an older build is still nameable |
 | `core_cache._EXCLUDED_STORE_ENTRIES`' `read_model.db` trio | a store written before the cut still holds those files; dropping the exclusion would fold them into that store's fingerprint |
 
@@ -1364,12 +1362,9 @@ log, 13:45–13:46). The `events` section is not the problem; the two walks are.
   (prewarm, generation 1, pid 30588). Every build re-projects the whole store;
   RD3's incremental lane was retired 2026-08-01 with no successor.
   → [archive/incremental-projection.md](archive/incremental-projection.md) (parked 2026-10-27)
-- **2026-08-22 — the retired lane's last traces have a removal plan.** Three
-  dead config fields still ride the snapshot wire (contract-bump lockstep —
-  rides the NEXT bump, never its own), the operator's live `config.yaml` still
-  carries the inert `read_model.enabled: true` (operator-owned one-liner), and
-  this doc's RETIRED section shrinks when the wire fields go.
-  → [planned/read-model-residue-removal.md](planned/read-model-residue-removal.md)
+- **2026-12-19 — the retired lane's last config traces are gone.** `ReadModelConfig` and
+  `RuntimeConfig.read_model` (with `delta_patches` before them, 0c0eb2b031) were deleted with no
+  reader left; a `config.yaml` still carrying `read_model:` loads and ignores it (lane w1219at-hmreds).
 - **2026-08-22 — RD4's push invalidation is still absent.** No change feed in the
   codebase; consumers poll. Unaffected by Stage 6 — the question is about the
   LIVE core-cache lane, not the retired database; any revival names a new

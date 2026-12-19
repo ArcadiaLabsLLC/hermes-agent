@@ -181,39 +181,6 @@ def test_persona_chat_hot_runtime_defaults_dark_and_is_bounded(tmp_path):
     assert configured.persona_chat.idle_ttl_seconds == 45
 
 
-def test_config_loads_read_model_flag_defaults_and_filename_guard(tmp_path):
-    default_config = load_agent_runtime_config(tmp_path / "missing.yaml")
-    assert default_config.read_model.enabled is False
-    assert default_config.read_model.serve_snapshot_from_db is True
-    assert default_config.read_model.db_filename == "read_model.db"
-
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  read_model:\n"
-        "    enabled: true\n"
-        "    serve_snapshot_from_db: false\n"
-        "    db_filename: custom-runtime.db\n",
-        encoding="utf-8",
-    )
-
-    cfg = load_agent_runtime_config(p)
-    assert cfg.read_model.enabled is True
-    assert cfg.read_model.serve_snapshot_from_db is False
-    assert cfg.read_model.db_filename == "custom-runtime.db"
-
-    bad = tmp_path / "bad.yaml"
-    bad.write_text(
-        "agent_runtime:\n"
-        "  read_model:\n"
-        "    enabled: true\n"
-        "    db_filename: ../outside.db\n",
-        encoding="utf-8",
-    )
-
-    assert load_agent_runtime_config(bad).read_model.db_filename == "read_model.db"
-
-
 def test_normal_worker_flow_config_block_is_ignored_after_s56(tmp_path):
     """INVERTED at S56, same shape as the ``role_envelope`` case below.
 
@@ -652,7 +619,6 @@ def test_authority_report_flags_provider_only_pin(tmp_path):
 
 _EVERY_SECTION_NON_DEFAULT = (
     "agent_runtime:\n"
-    "  read_model:\n    enabled: true\n"
     "  persona_chat:\n    hot_sessions_enabled: true\n"
     "  event_log:\n    rotation_cap_bytes: 1024\n"
     "  supervision:\n    child_events_enabled: true\n"
@@ -687,7 +653,7 @@ def test_every_config_section_reaches_its_parser(tmp_path):
     p.write_text(_EVERY_SECTION_NON_DEFAULT, encoding="utf-8")
     cfg = load_agent_runtime_config(p)
     sections = _section_fields()
-    assert len(sections) >= 9, sections
+    assert len(sections) >= 8, sections
     assert [name for name, cls in sections.items() if getattr(cfg, name) == cls()] == []
 
 

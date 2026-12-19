@@ -33,6 +33,5 @@ def ensure_base_profile_runtime_config() -> None:
             return
         backend.write_changes(scope, Changes(set={"agent_runtime": {
             "redaction_mode": "observe",
-            "read_model": {"enabled": True},
             "default_api_mode": "codex_responses",
         }}))

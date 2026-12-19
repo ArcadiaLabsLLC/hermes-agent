@@ -55,7 +55,6 @@ from agent_runtime.store.config.sections import (
     _event_log_config,
     _mcp_admission_config,
     _mission_chat_config,
-    _read_model_config,
 )
 from agent_runtime.store.config.loader import (
     OVERRIDE_STATE_ABSENT,

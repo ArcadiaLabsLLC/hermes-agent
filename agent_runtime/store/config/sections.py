@@ -23,7 +23,6 @@ from agent_runtime.store.runtime_config import (
     McpAdmissionConfig,
     MissionChatConfig,
     PersonaChatConfig,
-    ReadModelConfig,
     SupervisionConfig,
     TerminalEnvelopeConfig,
     ToolPermissionConfig,
@@ -62,25 +61,6 @@ def _string_list(value: Any) -> list[str]:
     if not isinstance(value, list):
         return []
     return [str(item).strip() for item in value if str(item).strip()]
-
-
-def _read_model_config(raw: dict[str, Any]) -> ReadModelConfig:
-    # UNKNOWN KEYS ARE IGNORED, not rejected — every field is read through
-    # ``raw.get(key, default)``, the same property the top-level loader states at
-    # ``load_agent_runtime_config``. That is load-bearing for Stage 6: the live
-    # operator root still carries ``read_model.enabled: true``, and a config that
-    # sets a key the runtime no longer implements must load and be ignored rather
-    # than fault the whole runtime out of a boot.
-    raw = _mapping(raw)
-    defaults = ReadModelConfig()
-    filename = str(raw.get("db_filename", defaults.db_filename) or defaults.db_filename).strip()
-    if not filename or "/" in filename or "\\" in filename:
-        filename = defaults.db_filename
-    return ReadModelConfig(
-        enabled=bool(raw.get("enabled", defaults.enabled)),
-        serve_snapshot_from_db=bool(raw.get("serve_snapshot_from_db", defaults.serve_snapshot_from_db)),
-        db_filename=filename,
-    )
 
 
 def _persona_chat_config(raw: dict[str, Any]) -> PersonaChatConfig:
@@ -330,7 +310,6 @@ def _clamped_positive_float(value: Any, default: float, *, minimum: float, maxim
 #: it; ``tests/agent_runtime/test_config.py`` pins its keys to the dataclass's
 #: section fields, because a missing row is silent — the field keeps its default.
 SECTION_PARSERS: Mapping[str, Callable[[Any], Any]] = {
-    "read_model": _read_model_config,
     "persona_chat": _persona_chat_config,
     "event_log": _event_log_config,
     "supervision": _supervision_config,

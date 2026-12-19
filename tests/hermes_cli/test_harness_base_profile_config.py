@@ -33,7 +33,6 @@ def test_init_seeds_the_served_root_and_repeated_init_preserves_edits(tmp_path, 
     document = yaml_io.load(config.read_text(encoding="utf-8"))
     assert document["agent_runtime"] == {
         "redaction_mode": "observe",
-        "read_model": {"enabled": True},
         "default_api_mode": "codex_responses",
     }
     assert donor.read_text(encoding="utf-8") == "# Other root's config\n"
@@ -59,4 +58,4 @@ def test_init_preserves_sibling_settings_or_refuses_unreadable_config(prior, tmp
         assert text == prior
     else:
         assert status == 0 and text.startswith(prior)
-        assert yaml_io.load(text)["agent_runtime"]["read_model"]["enabled"] is True
+        assert yaml_io.load(text)["agent_runtime"]["redaction_mode"] == "observe"

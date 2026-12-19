@@ -51,25 +51,9 @@ DEFAULT_DISPATCH_SESSION_POLICY = NEW_PER_DISPATCH
 # ``tests/agent_runtime/test_s47_wire_constant_field_removal.py`` (deleted 2026-09-24).
 
 
-@dataclass(slots=True)
-class ReadModelConfig:
-    # DEAD LANE, READERLESS SINCE STAGE 6 (2026-08-22). The three fields below
-    # governed the ``read_model.db`` cache: ``enabled`` gated the write,
-    # ``serve_snapshot_from_db`` the read, ``db_filename`` named the file. The
-    # module they configured (``agent_runtime/read_model.py``), its projector,
-    # its schema, and the two CLI verbs that were their only production callers
-    # are all deleted. Nothing in this repo reads any of the three any more.
-    #
-    # THEY ARE STILL HERE, AND THAT IS A DEFERRAL RATHER THAN A KEEP. Deleting
-    # them is not the grep-clean edit the retirement plan assumed: this dataclass
-    # reaches ``harness status``: ``config.report.effective_config_summary``
-    # does ``asdict(cfg)`` into its ``runtime_config``. The frame that also
-    # carried them is gone, so the cut is no longer held on a frame contract
-    # bump; it is a status-output change of its own.
-    #
-    enabled: bool = False
-    serve_snapshot_from_db: bool = True
-    db_filename: str = "read_model.db"
+# Stage 6 finished 2026-12-19 (lane w1219at-hmreds): ``ReadModelConfig`` / ``RuntimeConfig.read_model`` went,
+# reader-less since the ``read_model.db`` lane (2026-08-22) and the frame's patch producer (0c0eb2b031). A yaml
+# that still sets ``read_model`` loads and is ignored, as every removed block above.
 
 
 @dataclass(slots=True)
@@ -405,7 +389,6 @@ class RuntimeConfig:
     # nothing while riding the ``runtime_config`` wire advertising a budget that
     # could not be exceeded. No profile config sets it; no Launcher code reads it.
     lock_acquire_timeout_seconds: int = 15
-    read_model: ReadModelConfig = field(default_factory=ReadModelConfig)
     persona_chat: PersonaChatConfig = field(default_factory=PersonaChatConfig)
     event_log: EventLogConfig = field(default_factory=EventLogConfig)
     supervision: SupervisionConfig = field(default_factory=SupervisionConfig)

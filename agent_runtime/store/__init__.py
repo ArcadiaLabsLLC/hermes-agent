@@ -230,7 +230,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_raw_text": "agent_runtime.store.file_io",
     "read_sync_baseline": "agent_runtime.store.json_document",
     "read_versioned_document": "agent_runtime.store.json_document",
-    "ReadModelConfig": "agent_runtime.store.runtime_config",
     "realm_path": "agent_runtime.store.locations",
     "realm_repo_folders_lock": "agent_runtime.store.locks",
     "realms": "agent_runtime.store.realms",
