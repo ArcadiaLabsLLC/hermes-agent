@@ -1,22 +1,21 @@
-"""Stage 1's device verbs: ``harness gateway pair``, ``devices list``,
-``devices revoke``, and the identity + certificate every pairing needs.
+"""Stage 1's device verbs: ``harness gateway pair``, ``devices list`` (the devices door's
+``gateway_devices_list``, printed) and ``devices revoke``.
 """
 
 from __future__ import annotations
 
 import json
 
-from agent_runtime.devices import SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
+from agent_runtime.devices import LISTENER_OFF_SENTENCE, SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.vocabulary import list_flag_or_empty
 from hermes_cli.harness_support import (
-    _list_envelope,
     _object_envelope,
     emit_harness_error,
 )
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
-from .refusals import LISTENER_OFF_SENTENCE, _dial_target, store_refusal_error
+from .refusals import _dial_target, store_refusal_error
 
 __layer__ = "lanes"
 
@@ -29,7 +28,7 @@ def cmd_gateway_pair(args) -> int:
     name.
     """
 
-    from agent_runtime.install_roots import roots
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import ensure_install_identity
     from agent_runtime.devices import ensure_certificate
     from agent_runtime.devices import (
@@ -38,7 +37,7 @@ def cmd_gateway_pair(args) -> int:
         pairing_store_path,
     )
 
-    root = roots.store_root()
+    root = paths.store_root()
     name = getattr(args, "name", None)
     kind = str(getattr(args, "kind", None) or "device")
     # Iterated into the pairing entry: absent and empty both bind nothing.
@@ -161,19 +160,11 @@ def _channel_pair_refusal(kind: str, args):
 
 
 def cmd_gateway_devices_list(args) -> int:
-    """``harness gateway devices list`` — every paired device, revoked included.
+    """``harness gateway devices list`` — every paired device, revoked included (``gateway_devices_list``)."""
 
-    Revoked rows are SHOWN. A list that hid them would make "never paired" and
-    "thrown out" the same answer, and the second is the one an operator auditing
-    a lost phone needs.
-    """
+    from agent_runtime.devices import gateway_devices_list
 
-    from agent_runtime.install_roots import roots
-    from agent_runtime.devices import list_devices
-
-    rows = [record.payload() for record in list_devices(roots.store_root())]
-    envelope = attach_root_observability(_list_envelope("gateway_device", rows))
-    emit_envelope(envelope, args=args, default_output="json")
+    emit_envelope(gateway_devices_list(), args=args, default_output="json")
     return 0
 
 
@@ -189,7 +180,7 @@ def cmd_gateway_devices_revoke(args) -> int:
     disconnects people.
     """
 
-    from agent_runtime.install_roots import roots
+    from agent_runtime.install_roots import paths
     from agent_runtime.devices import (
         StoreRefusal,
         device_store_path,
@@ -200,7 +191,7 @@ def cmd_gateway_devices_revoke(args) -> int:
     if bool(getattr(args, "dry_run", False)):
         from agent_runtime.devices import lookup_device
 
-        record = lookup_device(roots.store_root(), device_id)
+        record = lookup_device(paths.store_root(), device_id)
         if record is None:
             return emit_harness_error(
                 RuntimeError("unknown_device"),
@@ -217,65 +208,13 @@ def cmd_gateway_devices_revoke(args) -> int:
         emit_envelope(envelope, args=args, default_output="json")
         return 0
 
-    outcome = revoke_device(roots.store_root(), device_id)
+    outcome = revoke_device(paths.store_root(), device_id)
     if isinstance(outcome, StoreRefusal):
         return store_refusal_error(
-            outcome, args=args, store_path=device_store_path(roots.store_root())
+            outcome, args=args, store_path=device_store_path(paths.store_root())
         )
     row = outcome.payload()
     row["takes_effect"] = "next_handshake"
     envelope = attach_root_observability(_object_envelope("gateway_device", row))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
-
-
-# ── Stage 6: peers ───────────────────────────────────────────────────────────
-
-
-def _install_and_certificate(args):
-    """This root's install identity and gateway certificate, both ENSURED.
-
-    Shared by ``peers pair`` and ``peers join`` because both need the same two
-    facts about THIS install and for the same reason ``pair`` needs them: a peer
-    edge is symmetric, so each side has to be nameable and dialable by the
-    other, and a payload with a hole in it is a payload that tells the far side
-    to trust whatever certificate answers.
-
-    Returns ``(pair, 0)`` or ``(None, exit_code)`` — the error branch is already
-    rendered when it returns, so callers propagate the int.
-    """
-
-    from agent_runtime.install_roots import roots
-    from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.devices import ensure_certificate
-
-    root = roots.store_root()
-    identity = ensure_install_identity(root)
-    if not identity.ok or not identity.install_id:
-        return None, emit_harness_error(
-            RuntimeError(identity.state),
-            reason=identity.state,
-            args=args,
-            code="runtime_unavailable",
-            message=(
-                f"{identity.path}: this root's install identity is "
-                f"{identity.state}, so it has no id to name itself to a peer. "
-                "A peer edge is keyed by install id on both sides; there is "
-                "nothing to pair without one."
-            ),
-        )
-    certificate = ensure_certificate(root, common_name=identity.display_name)
-    if not certificate.ok:
-        return None, emit_harness_error(
-            RuntimeError(certificate.state),
-            reason=certificate.state,
-            args=args,
-            code="runtime_unavailable",
-            message=(
-                f"{certificate.cert_path}: the gateway certificate is "
-                f"{certificate.state}, so there is no fingerprint for the other "
-                "install to pin. Pairing without one would tell it to trust "
-                "whatever certificate answers."
-            ),
-        )
-    return (identity, certificate), 0

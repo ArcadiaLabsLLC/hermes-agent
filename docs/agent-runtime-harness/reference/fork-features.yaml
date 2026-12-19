@@ -985,6 +985,7 @@ features:
           - agent_runtime/devices/gateway_report.py
           - agent_runtime/devices/gateway_endpoints/
           - agent_runtime/devices/hello_address.py
+          - agent_runtime/devices/gateway_verbs/
       - id: devices.peers
         name: Paired installs
         does: What a paired install may see here and telling it what changed.
