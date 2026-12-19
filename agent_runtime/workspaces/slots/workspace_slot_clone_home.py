@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from utils import atomic_json_write
+from utils.path_containment import is_within
 
 from agent_runtime.install_roots import roots
 
@@ -127,14 +128,6 @@ def _realm_workspaces(realm_id: str | None, workspace_id: str) -> list[str]:
     return sorted(set(ids) | {workspace_id})
 
 
-def _under_folder(path: Path, root: Path) -> bool:
-    try:
-        path.resolve().relative_to(root.resolve())
-    except ValueError:
-        return False
-    return True
-
-
 class _Bindings:
     """This machine's slot bindings, each with the normalized clone URL its workspace declares for it."""
 
@@ -155,7 +148,7 @@ class _Bindings:
         """A folder under ``realm_dir`` a slot of the realm binds to ``url`` and that exists here."""
 
         for workspace_id, path, bound_url in self.rows:
-            if bound_url == url and workspace_id in workspaces and path.is_dir() and _under_folder(path, realm_dir):
+            if bound_url == url and workspace_id in workspaces and path.is_dir() and is_within(path, realm_dir, resolve=True):
                 return path
         return None
 

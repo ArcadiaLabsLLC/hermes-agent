@@ -30,7 +30,7 @@ from hermes_time import now
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.agents import PersonaInstanceStore, _display_name_for_template, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore, display_name_for_profile, persona_instance_id_for
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -54,7 +54,7 @@ def free_floating_identity(
     if raw.lower().startswith("profile_"):
         profile = safe_assignment_token(raw[len("profile_"):])
         persona_id = f"profile_{profile}" if profile else "profile_persona"
-        return (persona_id, "profile", _display_name_for_template(profile), profile or None)
+        return (persona_id, "profile", display_name_for_profile(profile), profile or None)
     persona_id = safe_assignment_token(raw) or "persona"
     return (persona_id, persona_id, persona_id, None)
 

@@ -55,18 +55,30 @@ def _git_worktrees(repo: Path) -> str | None:
     return done.stdout if done.returncode == 0 else None
 
 
+def porcelain_blocks(text: str) -> list[dict[str, str]]:
+    """Every block of ``git worktree list --porcelain`` as its fields, the clone's own checkout first.
+
+    A field's value is stripped; a flag line (``bare``, ``detached``, ``locked``) maps to ``""``. Blocks without a
+    ``worktree`` line are dropped.
+    """
+
+    blocks: list[dict[str, str]] = []
+    for block in text.replace("\r\n", "\n").split("\n\n"):
+        fields = {key: value.strip() for key, _, value in (line.partition(" ") for line in block.splitlines() if line)}
+        if "worktree" in fields:
+            blocks.append(fields)
+    return blocks
+
+
 def parse_porcelain(text: str) -> dict[str, dict[str, Any]]:
     """``{worktree path: {head, branch}}`` for every LINKED worktree (the slot's own checkout is the first block)."""
 
-    blocks: list[dict[str, Any]] = []
-    for line in text.splitlines():
-        if line.startswith("worktree "):
-            blocks.append({"path": line[len("worktree "):].strip()})
-        elif blocks and line.startswith("HEAD "):
-            blocks[-1]["head"] = line[len("HEAD "):].strip()
-        elif blocks and line.startswith("branch "):
-            blocks[-1]["branch"] = line[len("branch "):].strip().removeprefix("refs/heads/")
-    return {block["path"]: {"head": block.get("head"), "branch": block.get("branch")} for block in blocks[1:]}
+    linked = porcelain_blocks(text)[1:]
+    return {block["worktree"]: {"head": block.get("HEAD"), "branch": _branch(block)} for block in linked}
+
+
+def _branch(block: dict[str, str]) -> str | None:
+    return block["branch"].removeprefix("refs/heads/") if "branch" in block else None
 
 
 def load_ledger(workspace_id: str, slot: str) -> dict[str, Any]:

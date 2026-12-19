@@ -46,8 +46,8 @@ from typing import Any
 from agent_runtime.messaging.platforms.transport import Button, CallbackPress, InboundMessage, MessageRef, OnUpdate, SendResult
 
 __layer__ = "lanes"
-__all__ = ["INTAKE_GATED", "DiscordUpstreamAdapterTransport", "OnRefused", "SignalUpstreamAdapterTransport",
-           "TelegramUpstreamAdapterTransport", "UpstreamAdapterTransport", "has_own_intake_gate", "update_id_of"]
+__all__ = ["INTAKE_GATED", "OnRefused", "TelegramUpstreamAdapterTransport", "UpstreamAdapterTransport",
+           "has_own_intake_gate", "update_id_of"]
 
 logger = logging.getLogger(__name__)
 
@@ -390,107 +390,6 @@ class TelegramUpstreamAdapterTransport(UpstreamAdapterTransport):
         self._call(self.adapter._bot.answer_callback_query(callback_id, text=text or None))
 
 
-_SIGNAL_INTAKE_TEST = "tests/agent_runtime/messaging/test_upstream_signal_and_discord_intake_gates.py"
-
-
-class SignalUpstreamAdapterTransport(UpstreamAdapterTransport):
-    """Upstream's Signal adapter: the fork's operator list asked before an envelope is handled.
-
-    Read in ``plugins/platforms/signal/adapter.py::SignalAdapter._handle_envelope``: a direct message has no
-    sender gate there (DM auth is the runner's), and ``_collect_attachments`` fetches every attachment over
-    signal-cli's ``getAttachment`` BEFORE ``handle_message`` — the shared callback is asked only after. The
-    override wraps the adapter's ``_handle_envelope`` and refuses a stranger's message envelope before the
-    adapter reads it. Passed through untouched, as the adapter itself handles them: an envelope with no
-    message (receipts, typing: nothing to fetch, nothing reaches the bridge), one with no sender, the
-    account's own echo, and a ``syncMessage`` — sent from the account's OWN linked devices ("Note to Self"),
-    not by a stranger; the adapter's unwrap of it consumes an echo timestamp, so it must run once, there.
-    No approval cards yet (the generic ``NotImplementedError``s stand)."""
-
-    platform = "signal"
-    intake_gate_test = _SIGNAL_INTAKE_TEST
-
-    def _install_intake_gate(self) -> None:
-        adapter = self.adapter
-        handle = adapter._handle_envelope
-
-        async def gated(envelope: dict) -> None:
-            if self._refuses_envelope(envelope):
-                return None
-            return await handle(envelope)
-
-        adapter._handle_envelope = gated
-
-    def _refuses_envelope(self, envelope: Any) -> bool:
-        data = envelope.get("envelope", envelope) if isinstance(envelope, dict) else None
-        if not isinstance(data, dict) or "syncMessage" in data:
-            return False
-        message = data.get("dataMessage") or (data.get("editMessage") or {}).get("dataMessage")
-        sender = data.get("sourceNumber") or data.get("sourceUuid") or data.get("source")
-        if not isinstance(message, dict) or not sender:
-            return False
-        if sender == getattr(self.adapter, "_account_normalized", None):
-            return False
-        group = (message.get("groupInfo") or {}).get("groupId")
-        return not self._decide(sender, f"group:{group}" if group else sender, data.get("sourceName") or "")
-
-
-class DiscordUpstreamAdapterTransport(UpstreamAdapterTransport):
-    """Upstream's Discord adapter: the fork's operator list IS its user gate.
-
-    Read in ``plugins/platforms/discord/adapter.py``: every ingress — ``_discord_message_admission`` (before
-    ``_handle_message`` and its attachment download), slash commands, reactions, voice — asks
-    ``_is_allowed_user``, never the shared callback; with no ``DISCORD_ALLOWED_*`` it refuses everyone, the
-    operator included, and the fork never hears of the refusal. The override replaces that method on the
-    instance with :meth:`_decide`, so the operator is admitted, a stranger is refused (and listed) at the same
-    place, and upstream's pairing, wildcard and role grants do not widen the fork's list. Upstream's other
-    admission rules (bots, mentions in shared channels) still run after it. No approval cards yet.
-
-    **Only who addressed the agent is listed** (RT-MESSAGING-ONE-SENDER-GATE, closing
-    RT-MESSAGING-DISCORD-GATE-LISTS-EVERY-GUILD-SENDER-AS-REFUSED). The adapter asks ``_is_allowed_user`` for
-    EVERY message, reaction and voice event on a shared server, before its mention rules, so a gate that
-    listed each refusal would put the whole server on the console's Allow list. Every stranger is still
-    refused there; one is LISTED only for a DM, or a server message that @mentions the bot or sits in a
-    thread the bot joined. The message being admitted is read by wrapping ``_discord_message_admission``
-    (synchronous, on the adapter's one loop thread); reactions and voice carry no message and list nobody."""
-
-    platform = "discord"
-    intake_gate_test = _SIGNAL_INTAKE_TEST
-
-    def _install_intake_gate(self) -> None:
-        adapter = self.adapter
-        adapter._is_allowed_user = self._user_gate
-        admit = adapter._discord_message_admission
-        self._admitting: Any = None
-
-        def admission(message: Any, *, claim: bool) -> tuple[bool, bool]:
-            self._admitting = message
-            try:
-                return admit(message, claim=claim)
-            finally:
-                self._admitting = None
-
-        adapter._discord_message_admission = admission
-
-    def _addressed(self, message: Any) -> bool:
-        """A server message aimed at the bot: an @mention, or a thread the bot joined."""
-        if message is None:
-            return False
-        adapter = self.adapter
-        try:
-            if adapter._self_is_explicitly_mentioned(message):
-                return True
-            return bool(adapter._in_bot_thread(message))
-        except Exception:  # the adapter's helpers read discord.py types; unreadable means not addressed
-            return False
-
-    def _user_gate(self, user_id: Any, author: Any = None, *, guild: Any = None, is_dm: bool = False,
-                   channel_ids: Any = None, **_kwargs: Any) -> bool:
-        display = getattr(author, "display_name", None) or getattr(author, "name", None) or ""
-        chat = min(str(c) for c in channel_ids) if channel_ids else ""
-        report = bool(is_dm) or self._addressed(self._admitting)
-        return self._decide(user_id, chat, display, report=report)
-
-
 def has_own_intake_gate(cls: type) -> bool:
     """True when ``cls`` overrides the base's refusing :meth:`~UpstreamAdapterTransport._install_intake_gate`
     and names the test that drives its adapter's intake."""
@@ -502,5 +401,4 @@ def has_own_intake_gate(cls: type) -> bool:
 #: ``Platform.value`` -> the transport whose adapter intake carries the fork's gate. The serve lane wires in
 #: an upstream adapter only for a platform listed here.
 INTAKE_GATED: dict[str, type[UpstreamAdapterTransport]] = {
-    cls.platform: cls for cls in (TelegramUpstreamAdapterTransport, SignalUpstreamAdapterTransport,
-                                  DiscordUpstreamAdapterTransport) if cls.platform}
+    cls.platform: cls for cls in (TelegramUpstreamAdapterTransport,) if cls.platform}

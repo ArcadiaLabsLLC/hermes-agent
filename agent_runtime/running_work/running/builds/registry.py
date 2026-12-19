@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import ProcessIdentity, same_process
+from utils.path_containment import is_within
 
 from agent_runtime.running_work.running.builds.vocabulary import (
     BUILD_OUTCOMES,
@@ -316,12 +317,4 @@ def readable_log_path(record: dict[str, Any]) -> str:
     if not log_path or not root:
         return ""
     path = Path(log_path)
-    return log_path if path.is_absolute() and _is_under(path, Path(root)) else ""
-
-
-def _is_under(path: Path, root: Path) -> bool:
-    try:
-        path.resolve().relative_to(root.resolve())
-    except (OSError, ValueError):
-        return False
-    return True
+    return log_path if path.is_absolute() and is_within(path, root, resolve=True) else ""

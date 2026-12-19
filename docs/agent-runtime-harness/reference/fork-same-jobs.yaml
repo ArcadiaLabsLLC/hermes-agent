@@ -188,9 +188,7 @@ groups:
     job: Estimate how many tokens a prompt or history uses.
     keeps: agent/model_metadata.py (estimate_request_tokens_rough; Hermes holds the real numbers and the meter)
     goes:
-      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/harness/runtime/data/snapshot/harness_snapshot_prompt_composition.dart'
-      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/harness/runtime/data/snapshot/harness_snapshot_prompt_context.dart'
-      - 'EterniaLauncher/packages/agents/eternia_agent_context/lib/src/context_token_breakdown.dart'
+      - 'EterniaLauncher/packages/agents/eternia_agent_chat_features/lib/src/context/context_token_breakdown.dart: estimateHistoryRowTokens (chars/4), the tool-schema bytes/4 and the residual fold (moved there; history and tool rows still are not sent by Hermes)'
     rec: Eternia shows the number Hermes sends and says not reported when there is none.
   - id: agent-id-canonical
     side: eternia
@@ -198,7 +196,7 @@ groups:
     job: Fold an agent instance id's spellings onto one canonical id.
     keeps: agent_runtime/agents/identity/persona_instance_identity.py (and the identity_map Hermes sends)
     goes:
-      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/harness/runtime/data/snapshot/harness_agent_identity.dart'
+      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/snapshot/harness_agent_identity.dart: canonicalHarnessInstanceId, harnessAgentIdentityAliases, harnessIdLooksLikeInstance (moved; still open 2026-12-19)'
     rec: Eternia compares ids only through Hermes' identity map.
   - id: agent-working-state
     side: eternia
@@ -206,7 +204,8 @@ groups:
     job: Say whether an agent is working.
     keeps: agent_runtime/vocabulary/states.py (ACTIVE_ASSIGNMENT_STATES)
     goes:
-      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/harness/runtime/data/snapshot/harness_agent_status.dart'
+      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/snapshot/harness_agent_status.dart: HarnessAgentLogStatus.fromWire (moved; still open 2026-12-19)'
+      - 'EterniaLauncher/packages/agents/eternia_missions/lib/src/projection/missions_projection.dart: _wireIsWaiting and _channelWaits (a substring guess at waiting)'
     rec: Hermes sends a status bucket; Eternia's fromWire fold (which disagrees on needs_input, queued and waits) goes.
   - id: profile-name-rule
     side: eternia
@@ -214,8 +213,10 @@ groups:
     job: Decide whether a profile name is valid and where its home is.
     keeps: hermes_constants.py (PROFILE_ID_RE, upstream) with hermes_cli/profiles.py
     goes:
-      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/hermes_location_mapper.dart'
-    rec: Eternia asks Hermes or carries no second, looser grammar; probing a path stays local discovery.
+      - 'EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/process/hermes_namespace.dart: hermesNamespaceIdRefusal (_idPattern, _windowsDevice), which mirrors agent_runtime/install_roots/namespace_layout.py exactly'
+    rec: >-
+      hermes_location_mapper.dart is gone; its successor mirrors the namespace id grammar exactly (2026-12-19). Mark it
+      a pinned mirror or read Hermes' exit-2 refusal; acct-<hash> minting stays Eternia's (only it has the Keycloak subject).
   - id: chat-trace-wording
     side: eternia
     sort: twice
@@ -223,8 +224,9 @@ groups:
     keeps: Eternia for the words, Hermes for a typed step kind and status
     goes:
       - 'agent_runtime/chats/console/operator_channels/trace_messages.py: the display_title and display_text prose'
-      - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_trace_messages.dart'
-    rec: Hermes sends a typed kind; Eternia words it and stops guessing titles from Hermes' prose.
+      - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_trace_messages.dart: the runtime prefix list, _runtimeChatTitle and _runtimeChatText'
+      - 'EterniaLauncher/packages/agents/eternia_agent_chat/lib/src/policy/agent_console_conversation_history_messages.dart: the "Fallback classification" block for lines from before typed turn elements (_runtimeUpdateWords, _lowLevelRawPrefixes, _runtimeChatTitleFor, _processLineRewording and siblings, about 125 lines)'
+    rec: Hermes sends a typed kind; Eternia words it and stops guessing titles from Hermes' prose (both prefix lists go).
   - id: old-import-paths
     side: fork
     sort: legacy
@@ -257,3 +259,426 @@ groups:
     keeps: both (agent_runtime/skills/search.py already calls upstream's tools/skills_hub_search.py unified_search and adds the installed skills)
     goes: []
     rec: No change.
+  # Module-level sweep, lane w1219aw-hmjobmap (owner 2026-12-19: every module's job line on the map, "thats a good
+  # way to check for dupes to delete"; row RT-PKG-TWO-MODULES-DOING-ONE-JOB-ARE-FOUND-AND-THE-LOSER-DELETED).
+  - id: operator-tool-view-redaction
+    side: fork
+    sort: twice
+    job: Make a tool event's command, output, input block and changed paths safe for the operator's tool view.
+    keeps: agent_runtime/vocabulary/redaction.py (mask_secret_lines, clip_display_text) under agent_runtime/chat_turn/engine/profile_runner/operator_redaction.py (one block, tail and path scrub)
+    goes:
+      - "agent_runtime/agents/identity/progress_payload.py: _safe_operator_block_head, _safe_operator_output_tail, _safe_operator_path_list, _observe_text, _safe_operator_line, _collapsed (caps 1100/1700 tuned against operator_redaction's 1000/1600)"
+      - "agent_runtime/chats/sessions/persona_chat_history/trace_rows.py: _safe_trace_operator_line, _safe_trace_operator_block, _safe_trace_operator_paths, _safe_trace_file_labels (drops a whole value on any secret hit and keeps absolute paths)"
+      - "agent_runtime/chat_turn/engine/mission_chat_turns/records.py: _tool_fields, a second admission table for the same tool fields"
+    rec: One redaction path for the write side and the read side, keeping the stricter rule, with a test that a secret line is masked on every path (coordinator 2026-12-19, from hmsplit split 5).
+  - id: chat-text-redaction
+    side: fork
+    sort: twice
+    job: Mask secrets in a persona chat message's full text before it is streamed, spoken or saved.
+    keeps: agent_runtime/chats/sessions/persona_chat_continuity/bounds.py (redacted_chat_text; JSON-field aware, runs upstream redact_sensitive_text)
+    goes:
+      - "agent_runtime/chat_turn/engine/chat_text.py: redact_persona_chat_text (regex only, so a key shape it misses is streamed and spoken)"
+    rec: Reply text and native history go through one redactor; the inline TEXT_SECRET_ASSIGNMENT_RE copies in running_work/running/rows.py, running/builds/unknowns.py, board/summary.py and persona_templates/rows.py fold the same way.
+  - id: realm-canonical-json-hash
+    side: fork
+    sort: twice
+    job: Hash a body as canonical JSON (sorted keys, compact) with sha256.
+    keeps: agent_runtime/vocabulary/serde.py (one canonical_json_sha256 beside sync_content_hash; lens/wire_value.canonical_digest lifted there)
+    goes:
+      - "agent_runtime/realms/sync/persona_config_projection.py: persona_def_hash's body"
+      - "agent_runtime/realms/sync/flow_graph_sync.py: flow_graph_def_hash's body"
+      - "agent_runtime/realms/sync/persona_instance_sync/projection.py: persona_instance_def_hash's body"
+      - "agent_runtime/realms/sync/realm_sync/document_family.py: document_hash's dumps and sha256"
+      - "agent_runtime/chats/sessions/conversations/model.py: canonical_json_digest"
+    rec: One helper; a stored hash keeps its exact bytes (ensure_ascii and separators differ per site), so fold only byte-identical bodies or migrate on purpose (coordinator, from hmsplit).
+  - id: realm-family-tables
+    side: fork
+    sort: twice
+    job: Say, per sync family, its baseline key, drift walk, revert arm and baseline read/write.
+    keeps: agent_runtime/realms/sync/realm_sync/families.py (the SyncFamily table, widened to carry all four)
+    goes:
+      - "agent_runtime/realms/sync/realm_sync/drift_items.py: _BASELINE_KEY_OF"
+      - "agent_runtime/realms/sync/realm_sync/drift.py: DRIFT_WALKS"
+      - "agent_runtime/realms/revert/realm_revert_families.py: FAMILY_ARMS"
+      - "agent_runtime/realms/revert/realm_revert.py: _baseline_io"
+    rec: One family table so four tables stop having to agree by test; status.store_drift_family_counts reads drift_counts, and LEVEL_DRIFT_COUNTS sits with its siblings (coordinator, from hmsplit splits 3-4).
+  - id: realm-upstream-reads
+    side: fork
+    sort: overlap
+    job: Read a realm's upstream at a commit and decide a remote persona definition is unreadable.
+    keeps: agent_runtime/realms/sync/realm_sync/git_plumbing.py; agent_runtime/realms/sync/persona_config_pull.py (read_remote_persona_defs)
+    goes:
+      - "agent_runtime/realms/revert/realm_revert.py: Upstream._skill's own sync_git(repo).tree_paths(sha) read and Upstream._persona_def's re-derived unreadable verdict"
+    rec: The revert reads upstream through the plumbing and the pull's own reader (coordinator, from hmsplit).
+  - id: sync-text-alias
+    side: fork
+    sort: legacy
+    job: Turn CRLF into LF before a realm-sync hash or write.
+    keeps: agent_runtime/vocabulary/sync_text.py (canonicalize_text_bytes)
+    goes:
+      - "agent_runtime/realms/sync/realm_sync/models.py: the _canonicalize_text_bytes alias and its exports"
+    rec: The realm_sync callers import the vocabulary name; the alias left from the 2026-09-12 move goes.
+  - id: realm-git-error-redaction
+    side: upstream
+    sort: overlap
+    job: Make a git step's error text safe to show (secrets, credential config values, local paths).
+    keeps: agent_runtime/vocabulary/redaction.py (redact_transport_text with secrets=config values; runs upstream agent.redact first, then mask_local_paths)
+    goes:
+      - "agent_runtime/realms/sync/realm_sync/git_redaction.py: whole file (_redact_text, scrub_config_values)"
+    rec: Realm git callers call the vocabulary scrubbers and keep the 800-character tail; today a ghp_ token in a remote URL or a Bearer header passes.
+  - id: realm-last-pull-record
+    side: fork
+    sort: overlap
+    job: Record when this machine last took a realm pull.
+    keeps: agent_runtime/realms/sync/realm_sync/pull_receipt.py (the receipt's at)
+    goes:
+      - "agent_runtime/realms/sync/realm_sync/pull.py: _write_timestamp(repo, 'last_pull.txt'), and the last_pull.txt reads in status.py and sidecar.py"
+    rec: One record; the wire key last_pull stays (Eternia reads it).
+  - id: raw-config-yaml-read
+    side: upstream
+    sort: twice
+    job: Read a home's config.yaml exactly as written; {} when missing or bad.
+    keeps: hermes_cli/config_store.py (ConfigStore.for_path(p).read(ConfigLayer.RAW, on_error=OnReadError.EMPTY))
+    goes:
+      - "agent_runtime/realms/sync/persona_config_local.py: load_raw_config"
+      - "agent_runtime/agents/create/persona_seed_defaults.py: _read_config (raises on a parse error today)"
+      - "agent_runtime/agents/identity/persona_assignments/independent.py: _carried_model_config's yaml_io.load of config.yaml"
+    rec: A direct file read skips upstream's selected config backend; fold onto ConfigStore (coordinator, from hmsplit).
+  - id: raw-config-cached-read
+    side: upstream
+    sort: overlap
+    job: Read a profile's config.yaml raw, cached by file stamp.
+    keeps: hermes_cli/config_store.py (ConfigStore readonly RAW read, which keeps backend routing and its stamp cache)
+    goes:
+      - "agent_runtime/store/parse_cache.py: cached_yaml_file for its config.yaml callers (store/config loader and knobs, lens/settings, persona_profiles, profile_readiness, mcp/admission/resolve, runtime_resolution, chat_head_records)"
+    rec: The config.yaml readers move to the readonly RAW read; cached_by_mtime and the skill-frontmatter tier stay.
+  - id: lenient-json-object-read
+    side: upstream
+    sort: twice
+    job: Read a JSON object file; {} when missing, unreadable, malformed or not an object.
+    keeps: utils/files.py (read_json_or_empty)
+    goes:
+      - "agent_runtime/store/file_io.py: read_json_object"
+    rec: Four callers call read_json_or_empty (it also takes a BOM).
+  - id: atomic-text-write
+    side: upstream
+    sort: overlap
+    job: Write a file atomically through a temp file and a rename.
+    keeps: utils/files.py (atomic_write_bytes, atomic_json_write)
+    goes:
+      - "agent_runtime/vocabulary/serde.py: write_text_atomic and write_json_atomic's bodies (the names may stay as one-line calls)"
+    rec: The do-not-fold note rests on upstream writing CRLF, and atomic_write_bytes now writes bytes untranslated; fold, gaining fsync and mode keeping.
+  - id: compression-lineage-delete
+    side: upstream
+    sort: twice
+    job: Delete a chat and its whole compression chain from state.db, with its session files.
+    keeps: hermes_state.py (SessionDB.delete_session(id, sessions_dir, include_compression_chain=True))
+    goes:
+      - "agent_runtime/chats/sessions/session_extensions.py: whole file (delete_compression_lineage; purge_retired_scratch_sessions is a one-time purge, legacy)"
+      - "agent_runtime/upstream_doors/sessions.py: non_continuation_child_filter"
+    rec: The raw DELETE skips upstream's media retire, prompt cleanup and after_sessions_removed hooks; check chain-from-any-segment and delegate-child cascade against the persona chat delete first.
+  - id: path-containment
+    side: upstream
+    sort: twice
+    job: Say whether a path is a root or lies below it.
+    keeps: utils/path_containment.py (is_within)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap a46d5deedd) - running/builds/registry._is_under, workspace_slot_clone_home._under_folder and launcher_supervision/game_watch._inside_folder call is_within.
+  - id: worktree-porcelain-parse
+    side: fork
+    sort: overlap
+    job: Parse git worktree list --porcelain into blocks.
+    keeps: agent_runtime/workspaces/slots/slot_worktrees.py (porcelain_blocks, under parse_porcelain)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap bb97e705ff) - work_store/checked_out.holder_of reads porcelain_blocks through the workspaces door.
+  - id: serve-boot-skill-install
+    side: fork
+    sort: twice
+    job: Install the Harness skills when a serve boots.
+    keeps: agent_runtime/skills/install.py (install_harness_skills)
+    goes:
+      - "agent_runtime/realms/sync/realm_sync/pull.py: the same second per-persona pass after a pull"
+    rec: Boot's second pass is deleted (lane w1219aw-hmjobmap 8260a0ba49); the pull's twin goes with the realm groups.
+  - id: anthropic-account-env-ladder
+    side: fork
+    sort: twice
+    job: Know which Anthropic env token outranks the stored grant.
+    keeps: agent_runtime/providers/anthropic_source.py (_ACCOUNT_ENV)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap 06880944ba) - the source card reads anthropic_source's list.
+  - id: profile-display-name
+    side: fork
+    sort: twice
+    job: Turn a profile token into a display name.
+    keeps: agent_runtime/agents/identity/persona_assignments/identity.py (display_name_for_profile)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap b6d551e564) - the roster's, identity's and template rows' copies call it; template rows now name a profile the same way.
+  - id: legacy-mint-receipt-seed
+    side: fork
+    sort: legacy
+    job: Seed a chat-root mint from the retired second receipt store.
+    keeps: agent_runtime/chats/sessions/persona_chat_mints.py (the one receipt store)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap e5d544c10f) under the no-legacy ruling.
+  - id: lens-episode-owner-migration
+    side: fork
+    sort: legacy
+    job: Stamp an owner on Lens episode chats made before chats had owners.
+    keeps: nothing once an unmarked episode chat fails closed by itself
+    goes:
+      - "agent_runtime/lens/store_owner.py: migrate_episode_chat_owners"
+      - "agent_runtime/chats/sessions/persona_chat_durability.py: restore_episode_ownership and its helpers, and the boot call in hermes_cli/harness_parts/serve/session.py"
+    rec: Not deleted yet - without the stamp an old episode chat reads as untagged and owner_admits(None, any) hands its transcript to every scoped account; first a fail-closed rule for unmarked episode chats, then the migration goes.
+  - id: one-peer-request
+    side: fork
+    sort: overlap
+    job: Dial a paired install, send one JSON-RPC request, read its reply, close.
+    keeps: agent_runtime/running_work/dispatch/agent_chat_remote.py (call_peer_method)
+    goes:
+      - "agent_runtime/running_work/dispatch/agent_chat_dispatch/remote.py: request_remote_cancel's dial, _call and close (no reply deadline, so a silent peer holds a cancel open)"
+    rec: The cancel goes through call_peer_method; the streaming dispatch run stays.
+  - id: gateway-proof-hmac
+    side: fork
+    sort: overlap
+    job: Compute a gateway HMAC proof and compare a presented proof in constant time.
+    keeps: agent_runtime/devices/serve_gateway_auth/proof.py (one derivation and one compare)
+    goes:
+      - "agent_runtime/devices/serve_gateway_auth/proof.py: the five hmac.new copies (prefixes and contracts kept)"
+      - "agent_runtime/devices/gateway_peers/trust_store.py: peer_proof's hmac body, verify_peer_proof's compare, peer_secret_verifier"
+      - "agent_runtime/devices/serve_gateway_auth/devices.py: the hand-copied presented-proof compare"
+      - "agent_runtime/peer_calls/reverse_lane/grants.py: the hand-copied presented-proof compare"
+      - "agent_runtime/peer_calls/pair_call/calls.py: the hand-copied presented-proof compare"
+    rec: Every prefix and contract stays; the derivation and the non-ASCII-safe compare live once so the next fix lands once.
+  - id: refusing-param-readers
+    side: fork
+    sort: twice
+    job: Read one RPC param as text, a flag or a string list, and refuse a wrong type.
+    keeps: agent_runtime/serve/rpc/serve_rpc/param_readers.py (read_text, read_flag, read_strings)
+    goes:
+      - "agent_runtime/serve/rpc/serve_rpc/board.py: _str_param, _required_param, _bool_param, _labels_param's type check"
+      - "agent_runtime/serve/rpc/serve_rpc/course.py: _text"
+    rec: Fold into param_readers, each method keeping its refusal envelope; check Eternia reads no refusal wording.
+  - id: orphan-worktree-janitor
+    side: fork
+    sort: legacy
+    job: Save the diff of harness chat worktrees no open run owns, then remove them.
+    keeps: agent_runtime/chat_turn/engine/repo_context.py (harness_worktree_inventory, remove_orphan_worktree; the reaper moves beside them)
+    goes:
+      - "agent_runtime/running_work/dispatch/delivery_directive.py: whole file (named for the retired delivery-directive contract)"
+      - "agent_runtime/chat_turn/engine/repo_context.py: legacy_harness_worktree_base_dir and the include_legacy_temp arm, with --include-legacy-temp in hermes_cli/harness_parts"
+    rec: The janitor moves to chat-turn, which owns every fact it reads; the legacy temp base goes; the 3600 literal reads install_roots' DEFAULT_WORKTREE_MIN_AGE_SECONDS.
+  - id: agent-working-verdict
+    side: fork
+    sort: twice
+    job: Say whether an agent is working.
+    keeps: agent_runtime/agents/identity/persona_assignments/summary.py (instance_activity, carrying a typed busy reason)
+    goes:
+      - "agent_runtime/agents/profiles/instance_busy.py: instance_busy_reason and _IDLE_STATES"
+      - "agent_runtime/agents/identity/persona_assignments/retire.py: the run-binding-only check (it can retire an agent mid chat turn the list shows working)"
+    rec: One verdict the list, detail, push, staffing, rebind and retire all read.
+  - id: agent-directory-vs-instance-list
+    side: fork
+    sort: overlap
+    job: List an install's agents for Eternia.
+    keeps: agent_runtime/agents/identity/persona_assignments/roster.py (read_persona_instance_list)
+    goes:
+      - "agent_runtime/agents/identity/instance_catalog.py: prepare_instance_catalog's raw row loop (no canonical ids, no readable-chat check, a legacy canonical False key)"
+    rec: The directory adds its use facts over the one list read; check Eternia's two callers first.
+  - id: chat-model-override-builder
+    side: fork
+    sort: twice
+    job: Build the chat model-override record a chat pick writes.
+    keeps: agent_runtime/chats/sessions/chat_model_override.py (requested_chat_model_override, with an effort argument)
+    goes:
+      - "agent_runtime/chats/console/operator_session_models.py: _with_chat_effort's hand-built record"
+    rec: One builder.
+  - id: first-turn-request-fields
+    side: fork
+    sort: twice
+    job: Build a mission-chat turn's AgentRunRequest tool scope, skills and context opt-ins.
+    keeps: agent_runtime/agents/identity/persona_runtime.py (_lane_fields)
+    goes:
+      - "agent_runtime/chat_turn/warmup/chat_actor_first_turn_request.py: the field-by-field copy in _prewarm_request (it already misses chat_lane_defer_tools and scoped_skill_index)"
+    rec: The prewarm calls the turn's own field builder.
+  - id: bare-persona-target-read
+    side: fork
+    sort: overlap
+    job: Find a bare persona's in-scope placements for a send.
+    keeps: agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py (_mission_chat_target_decision)
+    goes:
+      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py: _mission_chat_bare_persona_target's second roster read"
+    rec: One roster read for the ambiguity check and the routing.
+  - id: turn-token-call-ceilings
+    side: fork
+    sort: overlap
+    job: Bound one turn's provider tokens and calls with an 80% warning.
+    keeps: agent_runtime/chat_turn/engine/turn_token_budget.py (TurnTokenBudget, checked between calls)
+    goes:
+      - "agent_runtime/chat_turn/engine/profile_runner/budget.py: _enforce_result_budgets' api-call and token arms and _emit_budget_pressure_warning (trips after the money is spent and loses the reply)"
+    rec: Arm TurnTokenBudget from the persona's max_* fields.
+  - id: skill-package-walk-and-frontmatter
+    side: fork
+    sort: twice
+    job: List the skill packages under a root and read a SKILL.md's frontmatter.
+    keeps: agent_runtime/skills/scan.py (iter_skill_packages), agent_runtime/skills/frontmatter.py (cached_skill_frontmatter)
+    goes:
+      - "agent_runtime/skills/inventory.py: build_shared_catalog's walk, _skill_metadata, _persona_local_skill_slugs"
+      - "agent_runtime/skills/external_links.py: shared_skill_names"
+      - "agent_runtime/skills/view_result.py: _frontmatter"
+      - "agent_runtime/skills/freshness.py: skill_version's parse"
+    rec: One walker and one cache; today a categorized shared skill is missed by the top-level walks.
+  - id: process-identity-residue
+    side: fork
+    sort: twice
+    job: Tell whether a recorded process is still the same process.
+    keeps: agent_runtime/vocabulary/process_identity.py (same_process, this_process)
+    goes:
+      - "agent_runtime/chat_turn/engine/chat_turn_reservations.py: _owner_fields, _process_started, _owner_proven_dead"
+      - "agent_runtime/chats/sessions/conversations/process_evidence.py: execution_possible's psutil create_time arm"
+    rec: Two left from group process-identity; both store float create times, so old receipts read as no baseline.
+  - id: child-returned-event
+    side: fork
+    sort: legacy
+    job: Tell a parent agent its child returned.
+    keeps: agent_runtime/agents/subagents/return_summary.py (the parent-chat message)
+    goes:
+      - "agent_runtime/agents/subagents/child_events.py: emit_child_returned (retained after mission-task removal; no reader but its event contract)"
+    rec: Delete once Eternia is confirmed not to tail child.returned.
+  - id: secret-json-file-seam
+    side: fork
+    sort: overlap
+    job: Keep a fork-owned secret JSON file owner-only, through the host secure store when one is bound.
+    keeps: agent_runtime/store/host_store/secret_files.py
+    goes:
+      - "agent_runtime/lens/credentials.py: _read_credentials_file and _edit_sign_ins' direct disk writes"
+      - "agent_runtime/messaging/platforms/credentials.py: _store_token_file's own write-and-chmod fallback"
+    rec: Lens reads and writes through secret_files; today a phone keeps Lens sign-ins plaintext while messaging tokens are not.
+  - id: bound-owner-config-read
+    side: fork
+    sort: twice
+    job: Read the bound credential owner's config.yaml.
+    keeps: agent_runtime/providers/configuration.py (configuration_at, provider_configuration)
+    goes:
+      - "agent_runtime/providers/credentials.py: bound_provider_config (raw parse, no ${VAR} expansion)"
+    rec: The leftover of group other-home-config-read; check fail-closed versus {} and the hydrate cost first.
+  - id: committed-environment-facts-read
+    side: upstream
+    sort: twice
+    job: Read which dependency environment an install committed.
+    keeps: pm/environments.py (committed_venv_under)
+    goes:
+      - "hermes_cli/fork_install/borrowed_home.py: _owner_committed_venv's facts.json parse"
+      - "hermes_cli/fork_install/dependency_borrow.py: _has_committed_environment's facts.json parse"
+    rec: Ask upstream's reader; it raises on a broken record where the fork answers None.
+  - id: path-on-user-path
+    side: upstream
+    sort: twice
+    job: Put hermes on the user's PATH (shim, Windows user PATH and the change broadcast).
+    keeps: hermes_cli/_launchers.py (expose_cli, _register_windows_user_path, _broadcast_environment_change)
+    goes:
+      - "hermes_cli/fork_install/path_setup.py: whole file"
+      - "hermes_cli/fork_install/windows_env.py: whole file"
+    rec: hermes postinstall calls upstream's launcher exposure; about 430 fork lines and one call site.
+  - id: profile-route-gates
+    side: fork
+    sort: overlap
+    job: Refuse dashboard routes a profile switches off.
+    keeps: agent_runtime/install_roots/bundle_profiles/route_gate.py (install_route_gate)
+    goes:
+      - "agent_runtime/install_roots/bundle_profiles/model_downloads.py: gate_model_download_routes' own route check, refusal_body and middleware"
+    rec: One gate entry taking paths and a body.
+  - id: account-usage-dispatch
+    side: upstream
+    sort: overlap
+    job: Fetch one provider's account usage, picking the fetcher by provider.
+    keeps: agent/account_usage.py (fetch_account_usage)
+    goes:
+      - "agent_runtime/providers/usage_lanes/table.py: the fetcher rows for openai-codex, anthropic, openrouter"
+      - "agent_runtime/upstream_doors/credentials.py: the direct _fetch_* calls"
+    rec: Low priority; on_error now hands back the failure class, the picker-cache write still differs.
+  - id: llama-router-preset
+    side: upstream
+    sort: overlap
+    job: Write llama-server's router preset INI.
+    keeps: hermes_cli/local_runtime/presets.py (write_presets)
+    goes:
+      - "agent_runtime/providers/local_llama/engine.py: write_preset's hand-rendered INI"
+    rec: One PresetEntry through write_presets; check the fork's version header first.
+  - id: turn-timing-judges
+    side: fork
+    sort: overlap
+    job: Judge recent chat turns' timings against committed numbers.
+    keeps: agent_runtime/observability/turn_latency_check.py (check, judge)
+    goes:
+      - "agent_runtime/observability/turn_timing_census.py: compare, census_turn_timing and parse_local_stamp"
+    rec: Plausible; one judge over one committed number file if both read the same receipts.
+  - id: provider-connection-keepers
+    side: fork
+    sort: overlap
+    job: Keep a provider connection warm with HEAD requests.
+    keeps: agent_runtime/providers/idle_connection.py
+    goes:
+      - "agent_runtime/providers/keep_warm.py: its own timer chain before the first request"
+    rec: Plausible; measure before folding, the timing was tuned.
+  - id: gateway-launcher-interpreter
+    side: upstream
+    sort: overlap
+    job: Name the interpreter a saved gateway launcher runs.
+    keeps: gateway (get_python_path over resolve_store_python, upstream)
+    goes:
+      - "agent_runtime/messaging/upstream_gateway/gateway_boot.py: resolve_managed_python (the venv layout)"
+    rec: Plausible legacy; the two answers disagree about which interpreter a saved launcher runs.
+  - id: harness-config-homes
+    side: fork
+    sort: overlap
+    job: Read the fork's own config keys.
+    keeps: owner decision
+    goes: []
+    rec: DECISION - store/harness_settings.py rules every harness key under plugins.entries.eternia-harness.settings while store/config still reads a top-level agent_runtime block; exempt the sections or move them.
+  - id: running-work-count-recount
+    side: eternia
+    sort: legacy
+    job: Count running, needing-attention and unverified work.
+    keeps: agent_runtime/running_work/running/surface.py (running_counts; counts.total always sent)
+    goes:
+      - "EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/snapshot/harness_snapshot_running_work.dart: HarnessRunningWork's row-recount arms for a frame without counts"
+    rec: Eternia reads the counts Hermes sends (no-old-Hermes rule).
+  - id: usage-headline-unreported-scope
+    side: eternia
+    sort: legacy
+    job: Pick which usage window headlines a provider lane.
+    keeps: agent_runtime/providers/usage_lanes/serialize.py (always sends scope)
+    goes:
+      - "EterniaLauncher/packages/agents/eternia_agent_chat/lib/panel/usage/agent_chat_usage_policy.dart: pickHeadlineWindow's unreported-scope branch and resolveActiveUsageLaneMatch's laneFlag tier"
+      - "EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/providers/provider_account_usage.dart: the HermesUsageWindowScope.unreported default"
+    rec: Drop the old-frame branch and the duplicate tier.
+  - id: agent-fallback-display-name
+    side: eternia
+    sort: twice
+    job: Name an agent whose row carries no usable name.
+    keeps: agent_runtime/agents/identity/persona_assignments/lookups.py (persona_instance_display_name; empty means show the id)
+    goes:
+      - "EterniaLauncher/packages/agents/eternia_hermes_adapter/lib/src/snapshot/harness_agent_identity.dart: resolveAgentDisplayName, _isGenericAgentDisplayName, fallbackAgentDisplayName, fallbackPersonaLogDisplayName, _titleCaseProfileName"
+    rec: Show the name Hermes sends, else the raw id.
+  - id: discussion-wording
+    side: eternia
+    sort: overlap
+    job: Word a discussion room's member, phase and progress states.
+    keeps: Eternia for words; Hermes for codes and ids
+    goes:
+      - "agent_runtime/discussions/room_display.py: the label tables and label, phase_label and detail strings"
+    rec: DECISION - Eternia already words two states itself; move the tables to eternia_discussions and send codes only.
+  - id: serve-attach-doc
+    side: eternia
+    sort: read-alike
+    job: Choose the serve to attach to.
+    keeps: Hermes (Eternia dials the recovery endpoint Hermes verified)
+    goes: []
+    rec: Reword EterniaLauncher local_serve_attach.dart's library doc, which still says the classification is re-derived there.
+  - id: shared-rule-ports
+    side: eternia
+    sort: twice
+    job: Rules both sides must apply alike (queue grammar, talk-over, file-tree rules).
+    keeps: both, pinned
+    goes: []
+    rec: On purpose - work_store wake/waits/close_step/grammar vs Eternia tool/queue (fixture grammar_tasks.md drifts on line 19's FX-SUB path), voice_call_rules.py vs eternia_agent_voice_call talk_over (revision pinned), workspaces/project_files rules vs eternia_file_tree_spec (pinned; waits on the shared C++ parser).

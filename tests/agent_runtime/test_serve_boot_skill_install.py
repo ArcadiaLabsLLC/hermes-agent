@@ -18,9 +18,10 @@ import json
 import os
 from types import SimpleNamespace
 
+import pytest
+
 from hermes_cli.harness_parts.serve import commands as serve_module
 from hermes_cli.harness_parts.serve import install_harness_skills_at_boot, serve_loop
-from tests._downstream.split_package_source import patch_where_bound
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 
@@ -127,44 +128,23 @@ def test_a_failed_boot_install_is_loud_but_never_fatal(capsys):
     assert "destination is read-only" in err
 
 
-def test_boot_install_runs_exactly_what_a_realm_pull_runs(monkeypatch):
-    """Both installers, with realm-sync's own arguments — not a second spelling.
+def test_boot_install_installs_every_harness_skill_once(monkeypatch):
+    """Every Harness skill, one pass: a persona's list only points into that same set."""
 
-    ``agent_runtime/realms/sync/realm_sync.py:509-511`` is the reference implementation;
-    this must not drift into a variant of it.
-    """
-
-    from agent_runtime.store import config as runtime_config
     from agent_runtime.skills import install as skill_install
 
     calls: dict[str, object] = {}
-    personas = [SimpleNamespace(id="qa"), SimpleNamespace(id="neko")]
-    cfg = object()
-
-    def _ensure_personas(seen):
-        calls["cfg"] = seen
-        return personas
 
     def _install_skills(*, skills):
         calls["skills"] = skills
-        return [_result("harness-qa-verdict", changed=True)]
+        return [_result("harness-qa-verdict", changed=True), _result("harness-runtime-model")]
 
-    def _install_for_personas(seen):
-        calls["personas"] = seen
-        return [_result("harness-runtime-model")]
-
-    patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: cfg)
-    from agent_runtime import agents as agents_door
-    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", _ensure_personas)
     monkeypatch.setattr(skill_install, "install_harness_skills", _install_skills)
-    monkeypatch.setattr(
-        skill_install, "install_harness_skills_for_personas", _install_for_personas
-    )
+    monkeypatch.setattr(skill_install, "install_harness_skills_for_personas",
+                        lambda _personas: pytest.fail("boot runs no per-persona pass"))
 
     summary = install_harness_skills_at_boot()
 
-    assert calls["cfg"] is cfg
-    assert calls["personas"] is personas
     assert calls["skills"] == sorted(skill_install.HARNESS_SKILLS)
     assert "2 package(s), 1 refreshed, 0 failed" in summary
     assert "harness-qa-verdict" in summary
@@ -173,19 +153,12 @@ def test_boot_install_runs_exactly_what_a_realm_pull_runs(monkeypatch):
 def test_boot_install_summary_names_every_failed_package(monkeypatch):
     """A failure that is not NAMED is the false all-clear this lane retires."""
 
-    from agent_runtime.store import config as runtime_config
     from agent_runtime.skills import install as skill_install
 
-    patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: object())
-    from agent_runtime import agents as agents_door
-    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda _cfg: [])
     monkeypatch.setattr(
         skill_install,
         "install_harness_skills",
         lambda *, skills: [_result("harness-qa-verdict", ok=False)],
-    )
-    monkeypatch.setattr(
-        skill_install, "install_harness_skills_for_personas", lambda _personas: []
     )
 
     summary = install_harness_skills_at_boot()
@@ -230,7 +203,6 @@ def test_a_namespaced_boot_installs_into_its_namespace_not_the_base_root(tmp_pat
     the summary names the root it wrote.
     """
 
-    from agent_runtime.store import config as runtime_config
     from agent_runtime.skills import HARNESS_SKILLS
 
     base = tmp_path / "base"
@@ -240,9 +212,6 @@ def test_a_namespaced_boot_installs_into_its_namespace_not_the_base_root(tmp_pat
         (root / "config.yaml").write_text("{}\n", encoding="utf-8")
     monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
     monkeypatch.setenv("HERMES_HOME", str(namespace / "profiles" / "neko"))
-    patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: object())
-    from agent_runtime import agents as agents_door
-    patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda _cfg: [])
 
     summary = install_harness_skills_at_boot()
 

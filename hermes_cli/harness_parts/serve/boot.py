@@ -417,8 +417,8 @@ def install_harness_skills_at_boot() -> str:
     because a hook inherits an arbitrary pushing shell, while this process was
     spawned with its home explicitly pinned and has already resolved it.
 
-    EXACTLY what a realm-sync pull runs (``agent_runtime/realms/sync/realm_sync.py:509-511``),
-    deliberately, rather than a second spelling of the same repair.
+    It installs every Harness skill (``install_harness_skills``), the set a persona's
+    list can point at, so no per-persona pass is needed beside it.
 
     FAILURE POSTURE: loud, never fatal. The push gate blocked, because a push is
     a one-shot event and an install that did not take had to stop it. A boot is
@@ -436,17 +436,10 @@ def install_harness_skills_at_boot() -> str:
     Returns the one-line summary; raising is not part of the contract.
     """
 
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.install_roots import get_shared_skills_dir
-    from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
+    from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills
 
-    results = [
-        *install_harness_skills(skills=sorted(HARNESS_SKILLS)),
-        *install_harness_skills_for_personas(
-            ensure_persisted_personas(load_agent_runtime_config())
-        ),
-    ]
+    results = install_harness_skills(skills=sorted(HARNESS_SKILLS))
     changed = [item.skill for item in results if item.changed]
     failed = [item for item in results if not item.ok]
     summary = (

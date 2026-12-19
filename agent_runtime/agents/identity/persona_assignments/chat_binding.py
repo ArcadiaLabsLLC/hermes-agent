@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
-from agent_runtime.agents.identity.persona_assignments.identity import _display_name_for_template, _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, chat_session_owner_instance_id, is_reserved_channel, persona_chat_session_id_for, persona_instance_id_for
+from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, chat_session_owner_instance_id, is_reserved_channel, persona_chat_session_id_for, persona_instance_id_for
 from agent_runtime.agents.identity.persona_assignments.vocabulary import _CHAT_MODES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import WorkerSessionState
@@ -364,7 +364,7 @@ def _load_or_mint_chat_instance(
         id=instance_id,
         persona_id=normalized_persona,
         role=role,
-        display_name=display_name or _display_name_for_template(normalized_persona.removeprefix("profile_")),
+        display_name=display_name or display_name_for_profile(normalized_persona.removeprefix("profile_")),
         profile_id=profile_id or (normalized_persona[len("profile_"):] if normalized_persona.startswith("profile_") else None),
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,

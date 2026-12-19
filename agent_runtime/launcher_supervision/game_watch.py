@@ -35,6 +35,7 @@ from typing import Any
 
 from agent_runtime.launcher_supervision.locations import launcher_supervision_games_dir
 from agent_runtime.vocabulary import safe_id, write_json_atomic
+from utils.path_containment import is_within
 
 __layer__ = "lanes"
 
@@ -239,15 +240,8 @@ class ProcessProbe:
             real = os.path.realpath(exe)
             if target is not None and os.path.normcase(real) == os.path.normcase(target):
                 return True
-            if folder is not None and _inside_folder(real, folder):
+            if folder is not None and is_within(real, folder):
                 return True
-        return False
-
-
-def _inside_folder(path: str, folder: str) -> bool:
-    try:
-        return os.path.normcase(os.path.commonpath([path, folder])) == os.path.normcase(folder)
-    except ValueError:  # different drives
         return False
 
 

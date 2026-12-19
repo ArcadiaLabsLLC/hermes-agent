@@ -10,7 +10,7 @@ import logging
 import re
 
 from agent_runtime.agents.create.bundled_agents import directory_fields
-from agent_runtime.agents.identity.persona_assignments import persona_instance_visibility_ref
+from agent_runtime.agents.identity.persona_assignments import display_name_for_profile, persona_instance_visibility_ref
 from agent_runtime.agents.identity.persona_lifecycle import is_agent_copy
 from agent_runtime.agents.profiles.persona_profiles import effective_toolsets
 from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE, safe_model_label, skill_pointer_row
@@ -25,7 +25,6 @@ __all__ = [
     "_agent_summary",
     "profile_card_fields",
     "available_persona_summary",
-    "_display_name_for_profile",
     "safe_repo_scope_label",
     "_safe_text",
 ]
@@ -237,7 +236,7 @@ def available_persona_summary(agents) -> list[dict]:
             continue
         item = {
             "persona_id": f"profile_{profile_name}",
-            "display_name": _display_name_for_profile(profile_name),
+            "display_name": display_name_for_profile(profile_name),
             "role": "profile",
             "hermes_profile": profile_name,
             "source": "hermes_profile",
@@ -258,11 +257,6 @@ def available_persona_summary(agents) -> list[dict]:
             item["backs_persona_id"] = str(getattr(owners[0], "id", "") or "")
         summaries.append(item)
     return summaries
-
-
-def _display_name_for_profile(profile_name: str) -> str:
-    words = [part for part in re.split(r"[-_\s]+", profile_name.strip()) if part]
-    return " ".join(part[:1].upper() + part[1:] for part in words) or profile_name
 
 
 def safe_repo_scope_label(value):

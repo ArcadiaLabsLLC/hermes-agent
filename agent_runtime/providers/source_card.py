@@ -20,8 +20,6 @@ __layer__ = "stores"
 
 __all__ = ["anthropic_card_status"]
 
-_ACCOUNT_ENV = ("ANTHROPIC_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN")
-
 
 def _env_status(var: str, value: str, truncate: Callable[[Any], str]) -> dict:
     from hermes_cli.env_loader import format_secret_source_suffix
@@ -35,6 +33,7 @@ def _effective_status(effective: str, truncate: Callable[[Any], str],
     from agent import anthropic_credentials as creds
 
     from agent_runtime.upstream_doors import anthropic_env, anthropic_oauth_file
+    from agent_runtime.providers.anthropic_source import _ACCOUNT_ENV
     from agent_runtime.providers.credential_source import API_KEY
 
     if effective == API_KEY:
