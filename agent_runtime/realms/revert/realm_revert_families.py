@@ -29,14 +29,6 @@ from agent_runtime.realms.revert.realm_revert_writes import (
     instance_baseline_after_revert,
 )
 from agent_runtime.realms.sync.realm_sync import (
-    DRIFT_FAMILY_BOARD,
-    DRIFT_FAMILY_BOARD_CARD,
-    DRIFT_FAMILY_FLOW_GRAPH,
-    DRIFT_FAMILY_OFFICE_ACTOR,
-    DRIFT_FAMILY_OFFICE_SURFACE,
-    DRIFT_FAMILY_PERSONA_DEFINITION,
-    DRIFT_FAMILY_PERSONA_INSTANCE,
-    DRIFT_FAMILY_SKILL,
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
@@ -298,22 +290,22 @@ class FamilyArm:
 #: that folder, so no other family's write can change what a skill row reverts
 #: to, and no skill write changes another family's hash.
 FAMILY_ARMS: dict[str, FamilyArm] = {
-    DRIFT_FAMILY_OFFICE_ACTOR: FamilyArm(0, Upstream._office_actor, "office", _apply_store_row),
-    DRIFT_FAMILY_BOARD_CARD: FamilyArm(0, Upstream._board_card, "board", _apply_store_row),
-    DRIFT_FAMILY_PERSONA_INSTANCE: FamilyArm(
+    SyncFamily.OFFICE_ACTOR: FamilyArm(0, Upstream._office_actor, "office", _apply_store_row),
+    SyncFamily.BOARD_CARD: FamilyArm(0, Upstream._board_card, "board", _apply_store_row),
+    SyncFamily.PERSONA_INSTANCE: FamilyArm(
         0, lambda up, _container, key: up._instance(key), "instances", _apply_store_row,
         _refuse_persona_instance_door, instance_baseline_after_revert,
     ),
-    DRIFT_FAMILY_SKILL: FamilyArm(
+    SyncFamily.SKILL: FamilyArm(
         0, lambda up, _container, key: up._skill(key), None, _apply_skill, _skill_door
     ),
-    DRIFT_FAMILY_PERSONA_DEFINITION: FamilyArm(
+    SyncFamily.PERSONA_DEFINITION: FamilyArm(
         0, lambda up, _container, key: up._persona_def(key), "persona_defs", _apply_persona_def,
         _refuse_persona_def_door,
     ),
-    DRIFT_FAMILY_OFFICE_SURFACE: FamilyArm(1, Upstream._office_surface, "office", _apply_store_row),
-    DRIFT_FAMILY_BOARD: FamilyArm(1, Upstream._board_def, "board", _apply_store_row),
-    DRIFT_FAMILY_FLOW_GRAPH: FamilyArm(
+    SyncFamily.OFFICE_SURFACE: FamilyArm(1, Upstream._office_surface, "office", _apply_store_row),
+    SyncFamily.BOARD: FamilyArm(1, Upstream._board_def, "board", _apply_store_row),
+    SyncFamily.FLOW_GRAPH: FamilyArm(
         2, lambda up, _container, key: up._flow_graph(key), "flow_graphs", _apply_store_row,
         _refuse_flow_graph_door,
     ),

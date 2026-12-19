@@ -12,15 +12,6 @@ from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import lens_recipe_d
 
 __layer__ = "stores"
 __all__ = [
-    "DRIFT_FAMILY_BOARD",
-    "DRIFT_FAMILY_BOARD_CARD",
-    "DRIFT_FAMILY_FLOW_GRAPH",
-    "DRIFT_FAMILY_LEVEL",
-    "DRIFT_FAMILY_OFFICE_ACTOR",
-    "DRIFT_FAMILY_OFFICE_SURFACE",
-    "DRIFT_FAMILY_PERSONA_DEFINITION",
-    "DRIFT_FAMILY_PERSONA_INSTANCE",
-    "DRIFT_FAMILY_SKILL",
     "DRIFT_KEY_BOARD_DEF",
     "DRIFT_KEY_OFFICE_SURFACE",
     "DRIFT_KIND_ADDED",
@@ -29,50 +20,6 @@ __all__ = [
     "StoreDriftItem",
 ]
 
-
-#: The itemizable store-drift families — members of the ONE sync vocabulary,
-#: ``families.SyncFamily``; these names are import-compatibility aliases for
-#: ``realm_revert`` and its tests (each IS the member), and nothing in this
-#: package reads them. A family is the pair (store, row granularity) — never the
-#: layer — because it is what a per-item revert has to address:
-#: ``board``/``office_surface`` are the CONTAINER definitions,
-#: ``board_card``/``office_actor`` the rows inside them.
-DRIFT_FAMILY_BOARD = SyncFamily.BOARD
-DRIFT_FAMILY_BOARD_CARD = SyncFamily.BOARD_CARD
-DRIFT_FAMILY_OFFICE_SURFACE = SyncFamily.OFFICE_SURFACE
-DRIFT_FAMILY_OFFICE_ACTOR = SyncFamily.OFFICE_ACTOR
-#: The replicated persona-INSTANCE family (instance-replication plan H4). Rows
-#: here are the AGENTS behind the desks, not the desks: an actor and its
-#: instance drift independently (an operator can rename an agent without moving
-#: its desk), so folding the two into one family would let one row's publish
-#: silently speak for the other's.
-DRIFT_FAMILY_PERSONA_INSTANCE = SyncFamily.PERSONA_INSTANCE
-#: The replicated CANVAS family (canvas-replication plan w13/h2). Joined the
-#: drift set on 2026-09-05, in the same change as its revert arm — w14/h2
-#: deliberately shipped the counts as a top-level ``flow_graphs`` key first,
-#: because ``realm_revert`` subscripts ``PROCESS_ORDER[row.family]`` and a
-#: drift row with no revert arm offers the operator an exit that does not exist.
-#: The arm exists now, so the rows do.
-DRIFT_FAMILY_FLOW_GRAPH = SyncFamily.FLOW_GRAPH
-#: The SKILL PACKAGE family (2026-09-12, held-skill-publish-direction §4.5). The
-#: LAST synced family to get drift rows, and the reason is the reason it had no
-#: baseline: with no never-synced baseline there was nothing to compare a local
-#: package against, so an operator who edited a skill got "In sync" from the sheet
-#: while their canonical copy differed from what the realm carries — and no revert
-#: row, because a row the revert lane cannot address is an exit that does not
-#: exist. The container is EMPTY: a skill package is held by the shared skills
-#: root, which is one per machine and not a realm-scoped container, so the row's
-#: own spec is ``skill::<slug>`` (``parse_item_spec`` accepts a blank container —
-#: see its docstring).
-DRIFT_FAMILY_SKILL = SyncFamily.SKILL
-#: The persona-DEFINITION family (2026-09-28, owner ruling "one authority — the
-#: resolved record"). A row is a persona whose local body — what a publish would
-#: ship, :func:`persona_config_projection.local_persona_bodies` — differs from the
-#: last-synced baseline. The container is EMPTY: the definitions travel in ONE
-#: realm-wide document, so the row's spec is ``persona_definition::<id>``.
-DRIFT_FAMILY_PERSONA_DEFINITION = SyncFamily.PERSONA_DEFINITION
-#: The workspace LEVEL family (2026-10-16): joined with its revert arm (``realm_sync.level_drift``).
-DRIFT_FAMILY_LEVEL = SyncFamily.LEVEL
 
 DRIFT_KIND_ADDED = "added"
 DRIFT_KIND_CHANGED = "changed"

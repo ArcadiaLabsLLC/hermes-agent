@@ -2355,7 +2355,7 @@
       "path": "agent_runtime/realms/revert/realm_revert_families.py",
       "symbol": "FAMILY_ARMS",
       "operator": "drop-the-family-from-the-revert-selector",
-      "find": "    DRIFT_FAMILY_PERSONA_INSTANCE: FamilyArm(\n        0, lambda up, _container, key: up._instance(key), \"instances\", _apply_store_row,\n        _refuse_persona_instance_door, instance_baseline_after_revert,\n    ),\n",
+      "find": "    SyncFamily.PERSONA_INSTANCE: FamilyArm(\n        0, lambda up, _container, key: up._instance(key), \"instances\", _apply_store_row,\n        _refuse_persona_instance_door, instance_baseline_after_revert,\n    ),\n",
       "replace": "",
       "test": [
         "{python}",

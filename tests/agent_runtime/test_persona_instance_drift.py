@@ -38,10 +38,10 @@ from agent_runtime.realms import (
     revert_realm_sync,
 )
 from agent_runtime.realms import (
-    DRIFT_FAMILY_PERSONA_INSTANCE,
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
+    SyncFamily,
     store_drift_items,
 )
 from agent_runtime.realms.sync.realm_sync.drift import _persona_instance_store_drift_items
@@ -146,7 +146,7 @@ def test_a_replicated_row_is_not_reported_as_added_drift(tmp_path):
 
     assert _drift(realm_id, ws) == []
     assert [i for i in store_drift_items(realm_id, [WorkspaceStore().get(ws)])
-            if i.family == DRIFT_FAMILY_PERSONA_INSTANCE] == []
+            if i.family == SyncFamily.PERSONA_INSTANCE] == []
 
 
 def test_a_locally_edited_replica_is_reported_as_changed_drift(tmp_path):
@@ -160,11 +160,11 @@ def test_a_locally_edited_replica_is_reported_as_changed_drift(tmp_path):
 
     items = _drift(realm_id, ws)
     assert len(items) == 1
-    assert items[0].family == DRIFT_FAMILY_PERSONA_INSTANCE
+    assert items[0].family == SyncFamily.PERSONA_INSTANCE
     assert items[0].kind == DRIFT_KIND_CHANGED
     assert items[0].item_key == INSTANCE_ID
     assert items[0].container == ws
-    assert items[0].spec == f"{DRIFT_FAMILY_PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"
+    assert items[0].spec == f"{SyncFamily.PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"
     assert items[0].baseline_key() == instance_baseline_key(INSTANCE_ID)
 
 
@@ -230,7 +230,7 @@ def test_the_revert_table_is_total_over_the_new_family():
     """``classify_revert`` is already total over family × kind; the family needs
     its transition rows, not a new table."""
 
-    assert DRIFT_FAMILY_PERSONA_INSTANCE in FAMILIES
+    assert SyncFamily.PERSONA_INSTANCE in FAMILIES
     for kind, present, expected in (
         (DRIFT_KIND_CHANGED, True, OUTCOME_REVERTED),
         (DRIFT_KIND_ADDED, True, OUTCOME_REVERTED),
@@ -242,7 +242,7 @@ def test_the_revert_table_is_total_over_the_new_family():
         (DRIFT_KIND_CHANGED, False, "baseline_entry_dropped"),
     ):
         decision = classify_revert(
-            family=DRIFT_FAMILY_PERSONA_INSTANCE, kind=kind, upstream_present=present
+            family=SyncFamily.PERSONA_INSTANCE, kind=kind, upstream_present=present
         )
         assert decision.outcome == expected, (kind, present)
 
@@ -258,7 +258,7 @@ def test_reverting_an_edited_replica_restores_the_upstream_body(tmp_path):
     PersonaInstanceStore()._write(instance)
     assert len(_drift(realm_id, ws)) == 1
 
-    result = revert_realm_sync(realm_id, item_specs=[f"{DRIFT_FAMILY_PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
+    result = revert_realm_sync(realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
     assert [row["outcome"] for row in result["items"]] == [OUTCOME_REVERTED]
     assert PersonaInstanceStore().get(INSTANCE_ID).display_name == "Neko"
     # ... and the row stops counting, because the baseline was realigned from
@@ -280,7 +280,7 @@ def test_a_stale_instance_baseline_entry_is_dropped_from_the_instance_baseline(t
     _write_remote(subtree)
 
     # A vanished row carries a blank container (drift.py): address it by id.
-    result = revert_realm_sync(realm_id, item_specs=[f"{DRIFT_FAMILY_PERSONA_INSTANCE}::{INSTANCE_ID}"])
+    result = revert_realm_sync(realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}::{INSTANCE_ID}"])
 
     assert [row["outcome"] for row in result["items"]] == [OUTCOME_BASELINE_DROPPED]
     assert instance_baseline_key(INSTANCE_ID) not in read_persona_instance_baseline(realm_id)
@@ -305,7 +305,7 @@ def test_reverting_a_local_only_agent_archives_it_and_mints_no_tombstone(tmp_pat
     )
     surface_before = list(OfficeStore().get_surface(ws).archived_actor_keys)
 
-    result = revert_realm_sync(realm_id, item_specs=[f"{DRIFT_FAMILY_PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
+    result = revert_realm_sync(realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
     assert [row["outcome"] for row in result["items"]] == [OUTCOME_ARCHIVED_LOCAL_ONLY]
     assert not persona_instance_path(INSTANCE_ID).exists()
     # Archive-never-delete: the row MOVED.
@@ -335,7 +335,7 @@ def test_a_removed_agent_is_addressable_by_item_and_restored(tmp_path):
 
     (item,) = _drift(realm_id, ws)
     assert (item.kind, item.container) == (DRIFT_KIND_REMOVED, "")
-    assert item.spec == f"{DRIFT_FAMILY_PERSONA_INSTANCE}::{INSTANCE_ID}"
+    assert item.spec == f"{SyncFamily.PERSONA_INSTANCE}::{INSTANCE_ID}"
 
     result = revert_realm_sync(realm_id, item_specs=[item.spec])
     assert [row["outcome"] for row in result["items"]] == [OUTCOME_RESTORED]
@@ -360,7 +360,7 @@ def test_a_blank_container_is_not_a_wildcard(tmp_path):
     PersonaInstanceStore()._write(instance)
 
     result = revert_realm_sync(
-        realm_id, item_specs=[f"{DRIFT_FAMILY_PERSONA_INSTANCE}::{INSTANCE_ID}"]
+        realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}::{INSTANCE_ID}"]
     )
     assert [row["outcome"] for row in result["items"]] == [REFUSED_UNKNOWN_ITEM]
     assert PersonaInstanceStore().get(INSTANCE_ID).display_name == "Locally renamed"
