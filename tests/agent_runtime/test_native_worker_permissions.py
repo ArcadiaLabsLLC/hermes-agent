@@ -31,7 +31,7 @@ def handler(monkeypatch):
     monkeypatch.setattr(worker_permissions, "_doors_installed", lambda: True)
     worker_permissions._PENDING.reset()
     server = _Server()
-    worker_permissions.register(server)
+    worker_permissions.register(server, contracts=False)
     return server.methods[worker_permissions.METHOD]
 
 
