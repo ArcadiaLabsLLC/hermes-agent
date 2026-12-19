@@ -46,7 +46,7 @@ Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIV
 - Waits on: install-roots, store, vocabulary.
 - Waited on by: doctor, harness-cli, realms, serve.
 - Uses (links): vocabulary (53), realms (20), store (15), agents (5), install-roots (2).
-- Used by (links): realms (25), serve (23), agents (18), harness-cli (6), workspaces (3), doctor (1), install-roots (1, up), work (1).
+- Used by (links): realms (25), serve (23), agents (19), harness-cli (6), workspaces (3), doctor (1), work (1).
 
 ### Upward edges it owns
 
@@ -58,7 +58,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/office/__init__.py` |  |  | 149 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, doctor, harness-cli, install-roots, realms, serve, work, workspaces |  |
+| `agent_runtime/office/__init__.py` |  |  | 149 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, doctor, harness-cli, realms, serve, work, workspaces |  |
 | `agent_runtime/office/actor_writes.py` | the actor write lane: upsert (``ActorUpsert``), remove (archive-never-delete), and restore. |  | 579 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/adoption.py` | realm-sync adoption: take a peer's surface and a peer's actor, the tombstone fence excepted. |  | 189 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/archive.py` | archival: orphaned surfaces, the actors of a retired instance, the one lock-held actor archive. |  | 387 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
