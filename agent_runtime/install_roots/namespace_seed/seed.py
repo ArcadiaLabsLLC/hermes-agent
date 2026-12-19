@@ -58,6 +58,7 @@ from ..namespace_manifest import ensure_manifest, epoch_admitted, stamped, write
 from agent_runtime.vocabulary import has_secret_value
 from .instances import HANDLED as INSTANCES_HANDLED
 from .instances import InstancePlan, plan_instances, write_instances
+from .readers import SeedReaders
 from .shipped import AGENTS_DIRNAME, ShippedRecord, read_shipped, write_references
 
 __layer__ = "lanes"
@@ -208,21 +209,21 @@ def _plan_dir(src: Path, dst: Path, rel: str, allowlist: tuple[str, ...], plan: 
             dirs[:] = [d for d in dirs if _seed_refusal(Path(folder) / d, nested=True) is None]
 
 
-def _plan_agents(src: Path, dst: Path, rel: str, plan: list, skipped: list) -> tuple[ShippedRecord, ...]:
+def _plan_agents(src: Path, dst: Path, rel: str, plan: list, skipped: list, *, readers: SeedReaders) -> tuple[ShippedRecord, ...]:
     """Plan the persona records one by one: a shipped agent's reference is resolved, never copied."""
     shipped: list[ShippedRecord] = []
     for entry in sorted(src.iterdir(), key=lambda p: p.name):
         label = f"{rel}{entry.name}"
         if (reason := _seed_refusal(entry, nested=True)) is not None:
             _skip(skipped, label, reason)
-        elif (record := read_shipped(entry, dst / entry.name, label)) is not None:
+        elif (record := read_shipped(entry, dst / entry.name, label, readers=readers)) is not None:
             shipped.append(record)
         else:
             plan.append((entry, dst / entry.name, label))
     return tuple(shipped)
 
 
-def plan_seed(src_root: Path, item: Layout, *, with_memories: bool = False) -> SeedPlan:
+def plan_seed(src_root: Path, item: Layout, *, readers: SeedReaders, with_memories: bool = False) -> SeedPlan:
     """Read-only: the exact seed of ``item`` from ``src_root``. Writes nothing (``--dry-run`` prints it)."""
     home = HOME_SEED + ((MEMORIES,) if with_memories else ())
     copies: list[tuple[Path, Path, str]] = []
@@ -236,7 +237,7 @@ def plan_seed(src_root: Path, item: Layout, *, with_memories: bool = False) -> S
     _plan_dir(src_root / STORE_DIRNAME, item.store_root, f"{STORE_DIRNAME}/", STORE_SEED, copies, skipped,
               INSTANCES_HANDLED | ({AGENTS_DIRNAME} if agents_listed else set()))
     shipped = _plan_agents(agents, item.store_root / AGENTS_DIRNAME, f"{STORE_DIRNAME}/{AGENTS_DIRNAME}/",
-                           copies, skipped) if agents_listed else ()
+                           copies, skipped, readers=readers) if agents_listed else ()
     profiles = src_root / "profiles"
     listed = profiles.is_dir() and not profiles.is_symlink()
     for profile in sorted(profiles.iterdir(), key=lambda p: p.name) if listed else []:
@@ -245,7 +246,7 @@ def plan_seed(src_root: Path, item: Layout, *, with_memories: bool = False) -> S
             _skip(skipped, rel, _seed_refusal(profile) or SkipReason.NOT_ALLOWLISTED)
             continue
         _plan_dir(profile, item.root / "profiles" / profile.name, f"{rel}/", home, copies, skipped)
-    return SeedPlan(tuple(copies), tuple(skipped), borrowed, plan_instances(src_root, item), shipped)
+    return SeedPlan(tuple(copies), tuple(skipped), borrowed, plan_instances(src_root, item, readers=readers), shipped)
 
 
 def _copy(src: Path, dst: Path) -> None:
@@ -268,7 +269,7 @@ def _assert_fresh(item: Layout, manifest: Mapping[str, Any]) -> None:
         raise NamespaceRefused(Reason.NOT_FRESH, f"{item.id!r} already holds {used}; seed only at creation")
 
 
-def seed(target_id: str, source: str, env: Mapping[str, str], *, serve: ServeEvidence, dry_run: bool = False,
+def seed(target_id: str, source: str, env: Mapping[str, str], *, serve: ServeEvidence, readers: SeedReaders, dry_run: bool = False,
          with_memories: bool = False) -> dict[str, Any]:
     """Copy the allowlist from ``base`` or a NAMED namespace into a freshly created namespace, once.
 
@@ -303,7 +304,7 @@ def seed(target_id: str, source: str, env: Mapping[str, str], *, serve: ServeEvi
     head = {"verb": "seed", "id": item.id, "from": source, "source_root": str(src_root), "root": str(item.root),
             "with_memories": with_memories}
     _assert_fresh(item, _namespace_manifest(item) or {})
-    plan = plan_seed(src_root, item, with_memories=with_memories)  # every refusal lands before a write
+    plan = plan_seed(src_root, item, readers=readers, with_memories=with_memories)  # every refusal lands before a write
     if dry_run:
         return {"ok": True, **head, "dry_run": True, **plan.payload()}
     ensure_manifest(item)

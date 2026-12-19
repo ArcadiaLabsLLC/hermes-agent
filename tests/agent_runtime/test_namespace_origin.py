@@ -8,12 +8,15 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
+from agent_runtime import agents
 from agent_runtime.install_roots import namespace_seed as seeding
+from agent_runtime.install_roots.namespace_seed import SeedReaders
 from agent_runtime.install_roots import namespace_layout as ns
 from agent_runtime.install_roots import ensure_manifest
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
+READERS = SeedReaders(placed_instance_ids=agents.placed_persona_instance_ids, shipped_agent=agents.shipped_agent_reference)
 
 QA = "stagec-smoke"
 ACCT = "acct-0123456789abcdef"
@@ -77,8 +80,8 @@ def test_memories_seed_into_a_namespace_whose_recorded_origin_is_account(env):
     (base / "memories").mkdir()
     (base / "memories" / "MEMORY.md").write_text("m\n", encoding="utf-8")
     ensure_manifest(ns.layout(QA, env), "account")
-    assert seeding.seed(QA, "base", env, with_memories=True, dry_run=True, serve=SERVE)["ok"] is True
+    assert seeding.seed(QA, "base", env, with_memories=True, dry_run=True, serve=SERVE, readers=READERS)["ok"] is True
     ensure_manifest(ns.layout("stagec-smoke-2", env), "launcher-profile")
     with pytest.raises(ns.NamespaceRefused) as caught:
-        seeding.seed("stagec-smoke-2", "base", env, with_memories=True, dry_run=True, serve=SERVE)
+        seeding.seed("stagec-smoke-2", "base", env, with_memories=True, dry_run=True, serve=SERVE, readers=READERS)
     assert caught.value.reason is ns.Reason.MEMORIES_NOT_ACCOUNT

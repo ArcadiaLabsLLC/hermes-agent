@@ -20,8 +20,8 @@ A carried value that STILL names the source root after the rebase (a path inside
 refuses the whole seed typed (``namespace_instance_not_rebased``) before anything is copied.
 The aliases registry (``persona_instance_aliases.json``) is carried through the same rebase,
 because ``PersonaInstanceStore.get`` resolves a legacy id only through it. A record the target
-already holds stays the target's. The plan also reads the source office (``read_actor_dir``,
-``actor_bound_instance_id`` — the readers ``office_placement_evidence`` uses) and lists each
+already holds stays the target's. The plan also reads the source office through the caller's
+:class:`~.readers.SeedReaders` (``placed_instance_ids``) and lists each
 live placement as resolved or "placed but no source instance".
 """
 
@@ -37,9 +37,8 @@ from ..namespace_layout import STORE_DIRNAME, Layout, NamespaceRefused, Reason
 from utils import atomic_json_write
 
 from agent_runtime.vocabulary import PersonaInstance, looks_like_persona_instance_id
-from agent_runtime.office import read_actor_dir
 from ..roots import safe_path_token
-from agent_runtime.agents import actor_bound_instance_id
+from .readers import SeedReaders
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 
@@ -187,20 +186,7 @@ def _carry(path: Path, record: PersonaInstance, rebase: Rebase, destination: Pat
     return CarriedInstance(record.id, path, destination, body, rebased, tuple(CLEARED))
 
 
-def _placed_ids(src_store: Path) -> list[str]:
-    """Instance ids the source office places live, read as ``OfficeStore`` reads it (a workspace is a
-    directory holding ``office.json``; archived placements are not shown, so not counted)."""
-    office = src_store / "office"
-    placed: set[str] = set()
-    for workspace in sorted(office.iterdir()) if office.is_dir() and not office.is_symlink() else []:
-        for actor in read_actor_dir(workspace / "actors").actors if (workspace / "office.json").is_file() else []:
-            bound = actor_bound_instance_id(actor)
-            if bound:
-                placed.add(bound)
-    return sorted(placed)
-
-
-def plan_instances(src_root: Path, item: Layout) -> InstancePlan:
+def plan_instances(src_root: Path, item: Layout, *, readers: SeedReaders) -> InstancePlan:
     """Read-only: what the seed carries, skips and resolves. Refuses before any copy on a leftover."""
     rebase = Rebase(src_root, item.root)
     src_store, dst_dir = src_root / STORE_DIRNAME, item.store_root / INSTANCES_DIRNAME
@@ -235,7 +221,7 @@ def plan_instances(src_root: Path, item: Layout) -> InstancePlan:
     known = {c.id for c in carried} | held
     alias_map = aliases[2] if aliases and isinstance(aliases[2], dict) else {}
     resolved, orphaned = [], []
-    for placed in _placed_ids(src_store):
+    for placed in readers.placed_instance_ids(src_store):
         (resolved if placed in known or alias_map.get(placed) in known else orphaned).append(placed)
     return InstancePlan(tuple(carried), tuple(skipped), aliases, tuple(resolved), tuple(orphaned))
 

@@ -21,9 +21,9 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.agents import reference_record, shipped_reference
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
+from .readers import SeedReaders
 
 __layer__ = "lanes"
 
@@ -46,7 +46,7 @@ class ShippedRecord:
                 "version": self.reference.bundled_version, "reason": RESOLVED_FROM_BUILD}
 
 
-def read_shipped(source: Path, destination: Path, label: str) -> ShippedRecord | None:
+def read_shipped(source: Path, destination: Path, label: str, *, readers: SeedReaders) -> ShippedRecord | None:
     """The build's reference for the shipped agent ``source`` references, or ``None`` for any other record."""
 
     if source.is_symlink() or not source.is_file() or source.suffix != ".json":
@@ -55,11 +55,9 @@ def read_shipped(source: Path, destination: Path, label: str) -> ShippedRecord |
         record = from_jsonable(AgentPersona, json.loads(source.read_text(encoding="utf-8")))
     except (OSError, ValueError, TypeError, KeyError):
         return None
-    shipped = shipped_reference(record)
-    if shipped is None:
-        return None
     # The build's definition over the source's install settings; a local edit stays behind.
-    return ShippedRecord(label, destination, reference_record(shipped, settings=record))
+    reference = readers.shipped_agent(record)
+    return None if reference is None else ShippedRecord(label, destination, reference)
 
 
 def write_references(records: tuple[ShippedRecord, ...]) -> None:

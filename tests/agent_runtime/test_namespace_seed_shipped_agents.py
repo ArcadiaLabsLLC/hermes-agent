@@ -14,7 +14,9 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime import agents
 from agent_runtime.install_roots import namespace_seed as seeding
+from agent_runtime.install_roots.namespace_seed import SeedReaders
 from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.vocabulary import AgentPersona, OfficeActor, OfficeItem, PersonaInstance
 from agent_runtime.vocabulary import to_jsonable
@@ -23,6 +25,7 @@ from agent_runtime.install_roots import namespace_layout as ns
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
+READERS = SeedReaders(placed_instance_ids=agents.placed_persona_instance_ids, shipped_agent=agents.shipped_agent_reference)
 
 ACCT = "acct-0123456789abcdef"
 NEKO = "neko_supervisor"
@@ -67,7 +70,7 @@ def _env(base: Path) -> dict[str, str]:
 
 
 def test_the_dry_run_lists_shipped_agents_as_resolved_from_the_build(base: Path):
-    plan = seeding.seed(ACCT, "base", _env(base), dry_run=True, serve=SERVE)
+    plan = seeding.seed(ACCT, "base", _env(base), dry_run=True, serve=SERVE, readers=READERS)
 
     assert [row["path"] for row in plan["shipped"]] == SHIPPED_PATHS
     assert {row["reason"] for row in plan["shipped"]} == {"resolved from the build"}
@@ -79,7 +82,7 @@ def test_the_dry_run_lists_shipped_agents_as_resolved_from_the_build(base: Path)
 
 def test_the_seed_writes_the_build_s_reference_and_the_seat_still_resolves(base: Path, monkeypatch):
     env = _env(base)
-    out = seeding.seed(ACCT, "base", env, serve=SERVE)
+    out = seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(ACCT, env)
 
     agents = item.store_root / "agents"

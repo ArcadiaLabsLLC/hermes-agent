@@ -13,7 +13,9 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
+from agent_runtime import agents
 from agent_runtime.install_roots import namespace_seed as seeding
+from agent_runtime.install_roots.namespace_seed import SeedReaders
 from agent_runtime.vocabulary import try_lock_exclusive, unlock
 from agent_runtime.serve import register_serve_instance
 from agent_runtime.serve import socket_lock_path
@@ -22,6 +24,7 @@ from agent_runtime.install_roots import ensure_manifest
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
+READERS = SeedReaders(placed_instance_ids=agents.placed_persona_instance_ids, shipped_agent=agents.shipped_agent_reference)
 
 REPO = Path(__file__).resolve().parents[2]
 QA = "stagec-smoke"
@@ -99,7 +102,7 @@ MEMORY_FILES = {"memories/MEMORY.md", "profiles/coder/memories/MEMORY.md"}
 
 
 def test_seed_copies_the_allowlist_and_never_a_secret(base: Path):
-    out = seeding.seed(QA, "base", _env(base), serve=SERVE)
+    out = seeding.seed(QA, "base", _env(base), serve=SERVE, readers=READERS)
     root = base.parent / "hermes-namespaces" / QA
     assert _files(root) == SEEDED
     skipped = {row["path"]: row["reason"] for row in out["skipped"]}
@@ -112,7 +115,7 @@ def test_seed_copies_the_allowlist_and_never_a_secret(base: Path):
 
 def test_every_source_entry_is_copied_skipped_with_a_reason_or_borrowed(base: Path):
     """The plan is total: no entry of the source's root, store, shared libraries or profiles goes unaccounted."""
-    out = seeding.seed(QA, "base", _env(base), serve=SERVE)
+    out = seeding.seed(QA, "base", _env(base), serve=SERVE, readers=READERS)
     skipped = {row["path"]: row["reason"] for row in out["skipped"]}
     assert out["borrowed"] == ["installs", "venvs", "bin", "builds", "tools", "runtimes"]
     for secret in ("auth.json", ".env", "state.db", "install_id", "profiles/coder/auth.json",
@@ -135,7 +138,7 @@ def test_every_source_entry_is_copied_skipped_with_a_reason_or_borrowed(base: Pa
 
 def test_the_dry_run_names_the_owner_s_rulings_as_skip_reasons(base: Path):
     """Owner ruling 2026-10-19: code and work state never seed, memories only on opt-in — and the plan says so."""
-    plan = seeding.seed(QA, "base", _env(base), dry_run=True, serve=SERVE)
+    plan = seeding.seed(QA, "base", _env(base), dry_run=True, serve=SERVE, readers=READERS)
     skipped = {row["path"]: row["reason"] for row in plan["skipped"]}
     code, work, opt_in = ("owner ruled 2026-10-19: runs or schedules code", "owner ruled 2026-10-19: work state",
                           "opt-in: --with-memories, acct- namespaces only")
@@ -150,11 +153,11 @@ def test_the_dry_run_names_the_owner_s_rulings_as_skip_reasons(base: Path):
 
 def test_memories_seed_only_with_the_flag_and_only_into_an_account_namespace(base: Path):
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     assert not MEMORY_FILES & _files(base.parent / "hermes-namespaces" / QA)
-    assert _refused(lambda: seeding.seed("qa-two", "base", env, with_memories=True, serve=SERVE)) == "namespace_memories_not_account"
+    assert _refused(lambda: seeding.seed("qa-two", "base", env, with_memories=True, serve=SERVE, readers=READERS)) == "namespace_memories_not_account"
     assert not (base.parent / "hermes-namespaces" / "qa-two").exists()
-    out = seeding.seed(ACCT, "base", env, with_memories=True, serve=SERVE)
+    out = seeding.seed(ACCT, "base", env, with_memories=True, serve=SERVE, readers=READERS)
     root = base.parent / "hermes-namespaces" / ACCT
     assert _files(root) == SEEDED | MEMORY_FILES
     assert {"memories", "profiles/coder/memories"} <= set(out["copied"])
@@ -164,14 +167,14 @@ def test_memories_seed_only_with_the_flag_and_only_into_an_account_namespace(bas
 def test_a_dry_run_prints_the_real_plan_and_writes_nothing(base: Path):
     env = _env(base)
     before = _files(base.parent)
-    plan = seeding.seed(QA, "base", env, dry_run=True, serve=SERVE)
+    plan = seeding.seed(QA, "base", env, dry_run=True, serve=SERVE, readers=READERS)
     assert _files(base.parent) == before and not (base.parent / "hermes-namespaces").exists()
     assert plan["dry_run"] is True and plan["copied"] and plan["skipped"]
-    real = seeding.seed(QA, "base", env, serve=SERVE)
+    real = seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     assert {k: plan[k] for k in ("copied", "skipped", "borrowed")} == {k: real[k] for k in ("copied", "skipped", "borrowed")}
-    assert _refused(partial(seeding.seed, serve=SERVE), QA, "base", env) == "namespace_already_seeded"
+    assert _refused(partial(seeding.seed, serve=SERVE, readers=READERS), QA, "base", env) == "namespace_already_seeded"
     with pytest.raises(ns.NamespaceRefused):  # a dry run refuses exactly as the real seed would
-        seeding.seed(QA, "base", env, dry_run=True, serve=SERVE)
+        seeding.seed(QA, "base", env, dry_run=True, serve=SERVE, readers=READERS)
 
 
 def test_the_allowlists_carry_no_never_seed_entry():
@@ -183,22 +186,22 @@ def test_the_allowlists_carry_no_never_seed_entry():
 
 def test_a_namespace_is_seeded_at_most_once_and_only_at_creation(base: Path):
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
-    assert _refused(partial(seeding.seed, serve=SERVE), QA, "base", env) == "namespace_already_seeded"
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
+    assert _refused(partial(seeding.seed, serve=SERVE, readers=READERS), QA, "base", env) == "namespace_already_seeded"
     used = ns.layout(ACCT, env)
     ensure_manifest(used)
     (used.root / "profiles" / "base").mkdir(parents=True)
-    assert _refused(partial(seeding.seed, serve=SERVE), ACCT, "base", env) == "namespace_not_fresh"
+    assert _refused(partial(seeding.seed, serve=SERVE, readers=READERS), ACCT, "base", env) == "namespace_not_fresh"
     admin.reset(QA, env, serve=SERVE)  # a reseed is an explicit operator act: reset, then seed
-    assert seeding.seed(QA, "base", env, serve=SERVE)["ok"] is True
+    assert seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)["ok"] is True
 
 
 def test_a_seed_source_is_named_never_discovered(base: Path):
     env = _env(base)
-    assert _refused(partial(seeding.seed, serve=SERVE), QA, ACCT, env) == "namespace_not_found"
-    seeding.seed(ACCT, "base", env, serve=SERVE)
-    assert seeding.seed(QA, ACCT, env, serve=SERVE)["from"] == ACCT
-    assert _refused(partial(seeding.seed, serve=SERVE), ACCT, ACCT, env) == "namespace_seed_source"
+    assert _refused(partial(seeding.seed, serve=SERVE, readers=READERS), QA, ACCT, env) == "namespace_not_found"
+    seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
+    assert seeding.seed(QA, ACCT, env, serve=SERVE, readers=READERS)["from"] == ACCT
+    assert _refused(partial(seeding.seed, serve=SERVE, readers=READERS), ACCT, ACCT, env) == "namespace_seed_source"
 
 
 def _hold_lock(item) -> object:
@@ -212,7 +215,7 @@ def _hold_lock(item) -> object:
 @pytest.mark.parametrize("verb", [partial(admin.reset, serve=SERVE), partial(admin.delete, serve=SERVE)])
 def test_reset_and_delete_are_refused_while_a_serve_holds_the_namespace(base: Path, verb):
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(QA, env)
     handle = _hold_lock(item)
     try:
@@ -232,7 +235,7 @@ def test_an_ended_serve_s_row_frees_the_namespace_without_the_dependency_environ
     from agent_runtime.serve import list_serve_instances
 
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(QA, env)
     ended = subprocess.Popen([sys.executable, "-c", "pass"])
     ended.wait()
@@ -258,7 +261,7 @@ def test_an_unclassifiable_serve_row_holds_its_namespace(base: Path):
     from agent_runtime.serve import CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN
 
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(QA, env)
 
     def evidence(classification: str) -> admin.ServeEvidence:
@@ -273,7 +276,7 @@ def test_an_unclassifiable_serve_row_holds_its_namespace(base: Path):
 
 def test_delete_refuses_base_and_this_process_s_own_namespace(base: Path):
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     assert _refused(partial(admin.delete, serve=SERVE), "base", env) == "namespace_reserved"
     assert _refused(partial(admin.delete, serve=SERVE), QA, {**env, "HERMES_NAMESPACE": QA}) == "namespace_in_use_by_this_process"
     assert _refused(partial(admin.delete, serve=SERVE), "nothing-here", env) == "namespace_not_found"
@@ -281,7 +284,7 @@ def test_delete_refuses_base_and_this_process_s_own_namespace(base: Path):
 
 def test_reset_empties_and_delete_removes(base: Path):
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     root = base.parent / "hermes-namespaces" / QA
     admin.reset(QA, env, serve=SERVE)
     assert _files(root) == {"namespace.json"}
@@ -305,12 +308,12 @@ def test_reset_makes_a_manifest_less_lane_folder_a_fresh_namespace_the_seed_then
     is refused ``namespace_not_found`` as before the ruling)."""
     env = _env(base)
     root = _lane_folder(env)
-    assert _refused(partial(seeding.seed, serve=SERVE), QA, "base", env) == "namespace_not_fresh"  # the seed never judges it fresh
+    assert _refused(partial(seeding.seed, serve=SERVE, readers=READERS), QA, "base", env) == "namespace_not_fresh"  # the seed never judges it fresh
     reply = admin.reset(QA, env, serve=SERVE)
     assert (reply["ok"], reply.get("made_now")) == (True, True)
     assert _files(root) == {"namespace.json"}
     assert json.loads((root / "namespace.json").read_text(encoding="utf-8"))["id"] == QA
-    assert seeding.seed(QA, "base", env, serve=SERVE)["ok"] is True
+    assert seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)["ok"] is True
     assert "made_now" not in admin.reset(QA, env, serve=SERVE)  # a namespace's own reset says nothing new
 
 
@@ -340,7 +343,7 @@ def test_reset_of_a_manifest_less_folder_keeps_the_guards(base: Path, tmp_path: 
 
 def test_list_reports_each_namespace_and_skips_what_is_not_one(base: Path):
     env = _env(base)
-    seeding.seed(ACCT, "base", env, serve=SERVE)
+    seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
     ensure_manifest(ns.layout(QA, env))
     (base.parent / "hermes-namespaces" / "Not_An_Id").mkdir()
     (base.parent / "hermes-namespaces" / "no-manifest").mkdir()
@@ -378,7 +381,7 @@ def test_a_seed_from_base_marks_the_base_root_as_seeded_into_the_namespace(base:
     from agent_runtime.install_roots import superseded
 
     env = _env(base)
-    seeding.seed(ACCT, "base", env, serve=SERVE)
+    seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
     marker = superseded.read_marker(base)
     assert [row["namespace"] for row in marker["seeded_into"]] == [ACCT]
     assert "agent-runtime" in marker["seeded_into"][0]["copied_top_level"]
@@ -389,7 +392,7 @@ def test_list_backfills_the_marker_for_a_seed_that_predates_it(base: Path):
     from agent_runtime.install_roots import superseded
 
     env = _env(base)
-    seeding.seed(ACCT, "base", env, serve=SERVE)
+    seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
     superseded.marker_path(base).unlink()
     assert admin.list_namespaces(env, serve=SERVE)["base_root_marked_seeded_into"] == [ACCT]
     assert admin.list_namespaces(env, serve=SERVE)["base_root_marked_seeded_into"] == []
@@ -403,7 +406,7 @@ def test_a_move_lands_and_a_held_namespace_is_refused(base: Path, tmp_path: Path
     """Under a serve's hold the move is refused ``namespace_busy`` and nothing moves; idle, every file lands under
     the new namespaces dir, the source is gone and the answer names the new root."""
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(QA, env)
     elsewhere = tmp_path / "moved-namespaces"
     handle = _hold_lock(item)
@@ -427,8 +430,8 @@ def test_a_move_lands_and_a_held_namespace_is_refused(base: Path, tmp_path: Path
 def test_a_move_is_fenced(base: Path, tmp_path: Path):
     """KILLING MUTATION: drop the namespaces-dir arm in ``_move_destination`` -> a move into another namespace lands."""
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
-    seeding.seed(ACCT, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
+    seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(QA, env)
     move = partial(admin.move, serve=SERVE)
     assert _refused(move, QA, str(ns.layout(ACCT, env).root), env) == "namespace_containment"
@@ -451,7 +454,7 @@ def test_a_move_that_copies_short_leaves_the_source(base: Path, tmp_path: Path, 
     import shutil
 
     env = _env(base)
-    seeding.seed(QA, "base", env, serve=SERVE)
+    seeding.seed(QA, "base", env, serve=SERVE, readers=READERS)
     item = ns.layout(QA, env)
     real_copy = shutil.copytree
 

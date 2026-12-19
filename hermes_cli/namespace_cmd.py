@@ -99,6 +99,17 @@ def _seeding():
     return namespace_seed
 
 
+def _seed(args):
+    """Seed through the Developer Edition seeder, handing it the agents door's two readers (install-roots imports no agents)."""
+    from agent_runtime import agents
+
+    seeding = _seeding()
+    readers = seeding.SeedReaders(placed_instance_ids=agents.placed_persona_instance_ids,
+                                  shipped_agent=agents.shipped_agent_reference)
+    return seeding.seed(args.id, args.source, os.environ, serve=serve_evidence(), readers=readers,
+                        dry_run=args.dry_run, with_memories=args.with_memories)
+
+
 def _admin():
     from agent_runtime.install_roots import namespace_admin  # the runtime half; probe stays stdlib-fast
 
@@ -119,8 +130,7 @@ def serve_evidence():
 _RUNNERS = {
     "probe": lambda args: probe_namespace(os.environ, args.id),
     "list": lambda args: _admin().list_namespaces(os.environ, serve=serve_evidence()),
-    "seed": lambda args: _seeding().seed(args.id, args.source, os.environ, serve=serve_evidence(),
-                                         dry_run=args.dry_run, with_memories=args.with_memories),
+    "seed": lambda args: _seed(args),
     "reset": lambda args: _admin().reset(args.id, os.environ, serve=serve_evidence()),
     "delete": lambda args: _admin().delete(args.id, os.environ, serve=serve_evidence()),
     "move": lambda args: _admin().move(args.id, args.to, os.environ, serve=serve_evidence()),
