@@ -25,8 +25,11 @@ from agent_runtime.chat_turn.engine.mission_chat_finalization import Finalizatio
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome
 from agent_runtime.vocabulary import safe_assignment_text
 from .admit import _AdmitPhases
+from .context import _ContextPhases
 from .run import _RunPhases
 from .settle import _SettlePhases
+from .settle_failure import _FailurePhases
+from .stream import _StreamPhases
 from .stopped import _StoppedPhases
 from .turn_record import admit_turn_record
 
@@ -37,7 +40,9 @@ __all__ = [
 ]
 
 
-class TurnCommit(_AdmitPhases, _RunPhases, _SettlePhases, _StoppedPhases):
+class TurnCommit(
+    _AdmitPhases, _ContextPhases, _StreamPhases, _RunPhases, _SettlePhases, _FailurePhases, _StoppedPhases
+):
     """One mission-chat turn under the chat-root lease: the SOLE writer of its durable state."""
 
     def __init__(self, plan, deferred, presence) -> None:

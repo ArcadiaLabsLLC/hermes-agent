@@ -884,13 +884,21 @@
     "runtime.console_suggestions.settings.unsubscribe",
     "runtime.text.summarize"
    ],
-   "commands": [
-    "harness doctor"
-   ],
+   "commands": [],
    "pushes": [
     "runtime.console_suggestions.settings",
     "runtime.operator.conversation.suggestions"
    ]
+  },
+  "doctor": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.doctor",
+   "door": "agent_runtime/doctor/__init__.py",
+   "calls": [],
+   "commands": [
+    "harness doctor"
+   ],
+   "pushes": []
   },
   "launcher-supervision": {
    "package": "agent_runtime",

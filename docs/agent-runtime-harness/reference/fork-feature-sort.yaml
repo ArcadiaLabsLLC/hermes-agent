@@ -320,12 +320,12 @@ sorts:
     why: One published door per fork plugin, the only fork names on the plugin surface; live callers, no copy.
     by: full sort; split out of mcp by w1127m-hmdoors-mcp (coordinator 2026-12-11)
   - paths:
-      - agent_runtime/console/doctor/__init__.py
-      - agent_runtime/console/doctor/census.py
-      - agent_runtime/console/doctor/doctor_extensions.py
-      - agent_runtime/console/doctor/model.py
-      - agent_runtime/console/doctor/probes.py
-      - agent_runtime/console/doctor/run.py
+      - agent_runtime/doctor/__init__.py
+      - agent_runtime/doctor/census.py
+      - agent_runtime/doctor/doctor_extensions.py
+      - agent_runtime/doctor/model.py
+      - agent_runtime/doctor/probes.py
+      - agent_runtime/doctor/run.py
       - agent_runtime/console/drafts/__init__.py
       - agent_runtime/console/drafts/generation.py
       - agent_runtime/console/drafts/next_message.py
@@ -495,12 +495,6 @@ sorts:
     why: Rebuilt lean (193 lines) once the repair for older duplicate default realms was deleted; it only makes
       the fixed-id realm and workspace and parks the pointers.
     by: lane w1127m-hmscope1
-  - paths:
-      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py
-    kind: needs rewrite
-    why: CLI verb modules carrying oversized long functions that hold domain logic instead of calling a domain
-      door.
-    by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/providers/local_llama/manager.py
       - agent_runtime/providers/local_llama/rpc.py
@@ -2266,19 +2260,27 @@ sorts:
     by: modules lane (w1218yj-hmmods, RT-PKG-THE-SERVES-BUSY-AND-IDLE-DECISIONS-LIVE-BEHIND-THE-SERVE-DOOR)
   - paths:
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py
-    kind: needs rewrite
-    why: 'Keeps a module-level set of already-auto-titled sessions (_AUTO_TITLE_ATTEMPTED, allowlisted with reason owed) as process-global per-session state.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Auto-title goes through upstream''s stateless maybe_auto_title, deciding from the chat''s record; the process-wide set of tried chats is gone (owner ruling 2026-12-19, w1219ak-hmdomain2).'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py
-    kind: needs rewrite
-    why: '894 lines over the 800-line ceiling, one class carrying build, observe, stream and model-run phases.'
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/context.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py
+    kind: good
+    why: 'Split by phase from the 923-line run.py (2026-12-19, w1219ak-hmdomain2): context.py builds and observes the turn context, stream.py opens the stream and writes the turn ahead, run.py runs the provider call and folds its timing.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py
-    kind: needs rewrite
-    why: '816 lines over the 800-line ceiling, one class carrying failure settling, commit and projection.'
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle_failure.py
+    kind: good
+    why: 'Split by phase from the 838-line settle.py (2026-12-19, w1219ak-hmdomain2): settle.py commits and projects a returned reply, settle_failure.py settles a raised or refused run.'
+    by: modules lane (w1219ak-hmdomain2)
+  - paths:
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py
+    kind: good
+    why: 'The send handler reads as its steps (anchor, target, store open, explicit-root check, omitted-session root, plan and lease run), and the ownership rule of an explicit root sits behind the chats door as explicit_root_owner (2026-12-19, w1219ak-hmdomain2).'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - hermes_cli/harness_parts/serve/boot_phases.py
     kind: needs rewrite

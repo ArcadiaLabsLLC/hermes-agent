@@ -6,8 +6,6 @@ Separate because every verb that names a persona resolves it through
 
 from __future__ import annotations
 
-import threading
-
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.chat_turn.engine.mission_chat_persona import resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
 
@@ -20,43 +18,28 @@ __all__ = [
 ]
 
 
-#: Sessions this process has already asked the title model about. The rule is
-#: ONE attempt per session per serve process: a generation that was refused,
-#: failed, or came back a provisional greeting (persisted ``derived``) is not
-#: re-run on every later turn — live 2026-10-05, Neko ``749525d862b7`` paid the
-#: auxiliary-LLM call on turns 1, 2 and 3 and still read ``derived``. A restart
-#: earns one more try; a title that did upgrade is skipped by upstream anyway.
-_AUTO_TITLE_ATTEMPTED: set[str] = set()
-_AUTO_TITLE_ATTEMPTED_LOCK = threading.Lock()
-
-
-def _claim_auto_title_attempt(session_id: str) -> bool:
-    """True exactly once per ``session_id`` per process."""
-
-    with _AUTO_TITLE_ATTEMPTED_LOCK:
-        if session_id in _AUTO_TITLE_ATTEMPTED:
-            return False
-        _AUTO_TITLE_ATTEMPTED.add(session_id)
-        return True
-
-
 def _maybe_auto_title_persona_chat(*, session_db, session_id: str, user_message: str, assistant_response: str) -> None:
+    """Title a persona chat by upstream's own stateless rule, ``maybe_auto_title``, and wait for it.
+
+    Upstream decides from the chat's saved record: an untitled chat always gets another try, a
+    provisional (``derived``) title gets turns 2-3, and a model or user title is final, so a failing
+    title model costs at most three calls per chat. The record is the chat's transcript, read here;
+    nothing is kept in this process. Runs in the turn's deferred tail, off the chat-root lease, so
+    it waits for the upgrade thread and the caller can compare the title before and after.
+    """
     if session_db is None or not session_id or not assistant_response:
         return
-    if not _claim_auto_title_attempt(session_id):
-        return
     try:
-        from agent.title_generator import auto_title_session
+        from agent.title_generator import maybe_auto_title, start_title_upgrade
+        from agent_runtime.upstream_doors import session_store, transcript_rows
 
-        # Keywords, never positions: upstream's fourth parameter became
-        # ``failure_callback``, and the reply text rode into it positionally.
-        # Upstream titles from the user message alone; the reply only gates
-        # whether this turn is worth titling (above).
-        auto_title_session(
-            session_db=session_db,
-            session_id=session_id,
-            user_message=user_message,
+        upgrade = maybe_auto_title(
+            session_db, session_id, user_message, conversation_history=transcript_rows(session_db, session_id),
+            persistence=session_store(session_db),
         )
+        if upgrade is not None:
+            start_title_upgrade(upgrade)
+            upgrade.join()
     except Exception:
         return
 
