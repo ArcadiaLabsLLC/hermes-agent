@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from functools import wraps
 import sys
 
-from agent_runtime.console import launcher_app_functions as app
+from agent_runtime.chat_tools import launcher_app_functions as app
 from agent_runtime.vocabulary import resolve_response
 
 __layer__ = "lanes"

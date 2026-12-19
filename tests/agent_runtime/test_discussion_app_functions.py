@@ -20,7 +20,7 @@ import threading
 
 import pytest
 
-from agent_runtime.console import launcher_app_functions as laf
+from agent_runtime.chat_tools import launcher_app_functions as laf
 from agent_runtime.discussions import requesting_launcher
 from agent_runtime.discussions import DiscussionService
 from tests.agent_runtime.test_discussion_runtime import ExecutionContext, room_timings, settled, wait_until

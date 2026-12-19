@@ -21,11 +21,11 @@ from tests.agent_runtime.test_persona_chat_actor_prewarm import (
     stub_runtime,  # fixture
 )
 
-from agent_runtime.console import launcher_app_functions as app
+from agent_runtime.chat_tools import launcher_app_functions as app
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
 from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chat_tools.chat_lane_bundle import ChatLaneBundle
-from agent_runtime.console import launcher_invocation
+from agent_runtime.chat_tools import launcher_invocation
 from agent_runtime.chat_turn import launcher_link_prewarm_scope
 from agent_runtime.chats import PersonaChatRuntimeRegistry
 from agent_runtime.chat_turn import ProfileAgentRunner
