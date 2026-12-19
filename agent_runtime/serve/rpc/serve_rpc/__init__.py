@@ -3,7 +3,7 @@
 Entry points (what calls in):
 
 * ``dispatch.handle_request`` / ``dispatch.is_rpc_frame`` — the serve dispatcher
-  (``harness_parts.serve.handle_message``) routes a ``jsonrpc``/``method`` frame here.
+  (``harness_parts.serve.request_dispatch``) routes a ``jsonrpc``/``method`` frame here.
 * ``registry.manifest`` — rides ``ready`` / ``hello_ok`` / the ``version`` reply.
 * ``protocol`` — the frames and ``ERR_*`` codes every handler and several
   services (``chat_turn``, ``persona_open_chat``, ``scope_activation``) spend.

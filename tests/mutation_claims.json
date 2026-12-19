@@ -3825,8 +3825,8 @@
     },
     {
       "id": "w5-the-reply-seam-is-not-wired-to-the-pool",
-      "path": "hermes_cli/harness_parts/serve/handle_message.py",
-      "symbol": "MessageHandling._dispatch_rpc/spawn_reply wiring",
+      "path": "hermes_cli/harness_parts/serve/request_dispatch.py",
+      "symbol": "RequestDispatch._dispatch_rpc/spawn_reply wiring",
       "operator": "unwire-seam",
       "find": "                spawn_reply=partial(self._spawn_reply, sink),\n",
       "replace": "                spawn_reply=None,\n",
