@@ -150,6 +150,7 @@ FACADE_TABLES = {
     "agent_runtime.mcp": "_LAZY_EXPORTS",
     "agent_runtime.workspaces": "_LAZY_EXPORTS",
     "agent_runtime.console": "_LAZY_EXPORTS",
+    "agent_runtime.supervision": "_LAZY_EXPORTS",
     "agent_runtime.speech": "_LAZY_EXPORTS",
     "agent_runtime.phone": "_LAZY_EXPORTS",
     "agent_runtime.chat_turn": "_LAZY_EXPORTS",

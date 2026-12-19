@@ -238,7 +238,7 @@ def test_cold_join_uses_root_and_native_identity_not_order_or_words(tmp_path, mo
 def test_runtime_invocation_is_complete_and_expires_with_the_turn(isolate_agent_runtime_root):
     from agent_runtime.agents import GPTPersonaRuntime
     from agent_runtime.chat_turn import AgentRunResult
-    from agent_runtime.console import current_invocation
+    from agent_runtime.chat_tools import current_invocation
     from tests.agent_runtime.persona_samples import sample_personas
 
     invocations = []

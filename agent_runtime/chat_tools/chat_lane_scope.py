@@ -390,7 +390,10 @@ _CHAT_CAPABILITY_TOOLSETS = ("agent_chat", "board", "clarify")
 
 
 def _augment_chat_capabilities(persona: AgentPersona, toolsets: list[str]) -> list[str]:
-    from agent_runtime.console import APP_FUNCTIONS_TOOLSET, app_function_tools_registered
+    from agent_runtime.chat_tools.app_functions.launcher_app_functions import (
+        APP_FUNCTIONS_TOOLSET,
+        app_function_tools_registered,
+    )
 
     augmented = list(toolsets)
     capabilities = list(_CHAT_CAPABILITY_TOOLSETS)

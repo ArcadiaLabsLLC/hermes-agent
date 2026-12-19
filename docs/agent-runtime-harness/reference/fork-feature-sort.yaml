@@ -139,7 +139,7 @@ sorts:
       - agent_runtime/workspaces/locations.py
       - agent_runtime/chat_turn/locations.py
       - agent_runtime/chats/locations.py
-      - agent_runtime/console/locations.py
+      - agent_runtime/supervision/locations.py
       - agent_runtime/devices/locations.py
       - agent_runtime/messaging/locations.py
       - agent_runtime/prompt_observability/locations.py
@@ -308,17 +308,17 @@ sorts:
       - agent_runtime/console/hud/capability_account.py
       - agent_runtime/console/hud/fields.py
       - agent_runtime/console/hud/hud.py
-      - agent_runtime/console/app_functions/__init__.py
-      - agent_runtime/console/app_functions/launcher_app_function_answers.py
-      - agent_runtime/console/app_functions/launcher_app_functions.py
-      - agent_runtime/console/app_functions/launcher_invocation.py
-      - agent_runtime/console/supervision/__init__.py
-      - agent_runtime/console/supervision/contract.py
-      - agent_runtime/console/supervision/game_watch.py
-      - agent_runtime/console/supervision/play_sessions.py
-      - agent_runtime/console/supervision/policy.py
-      - agent_runtime/console/supervision/relaunch.py
-      - agent_runtime/console/supervision/watchdog.py
+      - agent_runtime/chat_tools/app_functions/__init__.py
+      - agent_runtime/chat_tools/app_functions/launcher_app_function_answers.py
+      - agent_runtime/chat_tools/app_functions/launcher_app_functions.py
+      - agent_runtime/chat_tools/app_functions/launcher_invocation.py
+      - agent_runtime/supervision/__init__.py
+      - agent_runtime/supervision/contract.py
+      - agent_runtime/supervision/game_watch.py
+      - agent_runtime/supervision/play_sessions.py
+      - agent_runtime/supervision/policy.py
+      - agent_runtime/supervision/relaunch.py
+      - agent_runtime/supervision/watchdog.py
       - agent_runtime/vocabulary/row_envelopes.py
     kind: good
     why: Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live 
