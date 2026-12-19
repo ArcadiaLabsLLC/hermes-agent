@@ -20,6 +20,7 @@ from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.prompt_observability import chat_turn_resolvers
 
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
+from agent_runtime.chat_turn.warmup import chat_actor_first_turn_request
 from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import OUTCOME_PREEMPTED_BY_OPEN, OUTCOME_SKIPPED_NO_CHAT_ROOT, OUTCOME_SKIPPED_TURN_ACTIVE, OUTCOME_WARMED, PRIORITY_BOOT, prewarm_chat_actor, request_chat_actor_prewarm
@@ -155,9 +156,9 @@ def _reached_prepare(monkeypatch) -> list[str]:
 
     def _prepare(root, instance, resolvers=None):
         reached.append(root)
-        raise prewarm_module._PrewarmRefused(OUTCOME_SKIPPED_NO_CHAT_ROOT)
+        raise chat_actor_first_turn_request.PrewarmRefused(OUTCOME_SKIPPED_NO_CHAT_ROOT)
 
-    monkeypatch.setattr(prewarm_module, "_prepare", _prepare)
+    monkeypatch.setattr(prewarm_module, "prepare_first_turn_request", _prepare)
     return reached
 
 
@@ -182,7 +183,7 @@ def test_a_turn_accepted_while_the_prewarm_prepares_stops_its_construction(worke
         holds.append(turn_activity.AcceptedTurn("chat-1"))  # the send lands now
         return object(), SimpleNamespace(prewarm=lambda request: pytest.fail("constructed"))
 
-    monkeypatch.setattr(prewarm_module, "_prepare", _prepare)
+    monkeypatch.setattr(prewarm_module, "prepare_first_turn_request", _prepare)
     try:
         assert prewarm_chat_actor("root_1", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
     finally:

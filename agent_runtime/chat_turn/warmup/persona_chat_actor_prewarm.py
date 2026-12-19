@@ -147,165 +147,26 @@ import functools
 import logging
 import threading
 import time
-from typing import Any, NamedTuple
+from typing import Any
 
 from agent_runtime.chats import with_chat_session_writer_owner
+from agent_runtime.chat_turn.warmup.chat_actor_construction_spans import ConstructionSpan
+from agent_runtime.chat_turn.warmup.chat_actor_first_turn_request import PrewarmRefused, prepare_first_turn_request
+from agent_runtime.chat_turn.warmup.chat_actor_prewarm_outcomes import (
+    OUTCOME_ALREADY_RESIDENT,
+    OUTCOME_PREEMPTED_BY_OPEN,
+    OUTCOME_REGISTRY_OFF,
+    OUTCOME_SKIPPED_CONSTRUCT_FAILED,
+    OUTCOME_SKIPPED_NO_CHAT_ROOT,
+    OUTCOME_SKIPPED_TURN_ACTIVE,
+    OUTCOME_WARMED,
+)
 from agent_runtime.chat_turn.warmup.launcher_link_prewarm import LauncherLinkPreparation, launcher_link_prewarm_scope
 from agent_runtime.chat_turn.warmup.prewarm_worker import DEFER, DONE, REQUEUE, PrewarmWorker
 
 __layer__ = "lanes"
 
 logger = logging.getLogger(__name__)
-
-
-# ── the construction ledger (chat-turn-prep Stage 6, CP-2's second recorder) ──
-#
-# ``builds_overlapped`` on a turn record answers "did a snapshot build steal
-# time from this turn", and on 2026-09-07 it acquitted or convicted three turns
-# by itself. The OTHER thing running in that window has no such receipt: the
-# chat-open prewarm for the very root the operator was typing into ran 5,750 ms
-# across the whole of turn 1's pre-admit span (plan §0.2) — an LRU eviction
-# closing eight OpenAI clients over ~1.1 s, a full ``check_fn`` sweep and a
-# ``tool_search`` activation — and the only trace was a log line nobody joins to
-# a turn.
-#
-# So a construction records its span exactly the way
-# ``agent_runtime.snapshot_build_ledger`` records a build's: monotonic spans in
-# a bounded ring, intersected against the turn's own window, and ``None`` — not
-# ``0`` — for a process that has never prewarmed and therefore cannot see the
-# lane at all. Stage 7 does not move the eviction this bills; it names it, and
-# says a stage for it is written only if this receipt convicts it.
-#
-# What is NOT a construction: the yields. ``prewarm_chat_actor`` stands down
-# before assembling anything when a run is in flight, and a refusal that cost
-# nothing must not be counted as a span some turn overlapped.
-
-#: Enough history to cover any turn's window several times over. Bounded so a
-#: long-lived serve cannot grow it.
-_MAX_CONSTRUCTION_SPANS = 256
-
-class _ConstructionLedger:
-    """This process's construction spans: a bounded ring of closed spans and the ones still open.
-
-    Process scope because the GIL a construction holds is process-wide, so every
-    turn in the process reads the same ledger.
-    """
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._spans: list[tuple[float, float]] = []
-        #: Has this process ever RUN a construction? Distinct from the ring's length
-        #: because the ring evicts; once true it stays true, and it is what separates
-        #: "none overlapped" from "not observable here".
-        self._constructed_any = False
-        #: Starts of constructions still running. Counted as overlaps for the same
-        #: reason ``snapshot_build_ledger._open`` is (h-chatperf): a turn reads this at
-        #: ``stream_done``, and a construction still in flight then was invisible.
-        self._open: dict[int, float] = {}
-
-    def record(self, start: float, end: float) -> None:
-        with self._lock:
-            self._constructed_any = True
-            self._spans.append((start, end))
-            if len(self._spans) > _MAX_CONSTRUCTION_SPANS:
-                del self._spans[:-_MAX_CONSTRUCTION_SPANS]
-
-    def opened(self, span_id: int, start: float) -> None:
-        with self._lock:
-            self._constructed_any = True
-            self._open[span_id] = start
-
-    def closed(self, span_id: int) -> None:
-        with self._lock:
-            self._open.pop(span_id, None)
-
-    def overlapping(self, window_start: float, window_end: float) -> int | None:
-        with self._lock:
-            if not self._constructed_any:
-                return None
-            spans = list(self._spans)
-            open_starts = list(self._open.values())
-        closed = sum(
-            1
-            for span_start, span_end in spans
-            if span_end >= window_start and span_start <= window_end
-        )
-        return closed + sum(1 for span_start in open_starts if span_start <= window_end)
-
-    def reset(self) -> None:
-        with self._lock:
-            self._spans.clear()
-            self._open.clear()
-            self._constructed_any = False
-
-
-_CONSTRUCTIONS = _ConstructionLedger()
-
-
-def record_construction(*, started: float, ended: float) -> None:
-    """Record one construction's monotonic span. Never raises.
-
-    A construction that RAISED is recorded: it occupied the process for that
-    span whether or not it left an actor resident, and a turn beside it paid the
-    same price. Same rule as ``snapshot_build_ledger.record_build``.
-    """
-
-    try:
-        start = float(started)
-        end = float(ended)
-    except (TypeError, ValueError):
-        return
-    if end < start:
-        return
-    _CONSTRUCTIONS.record(start, end)
-
-
-def overlapping_constructions(*, start: float, end: float) -> int | None:
-    """How many recorded constructions intersect ``[start, end]``.
-
-    ``None`` when this process has never constructed one — the honest answer for
-    a CLI child, or for a serve whose hot-session registry is off. ``0`` when it
-    has and none touched this window: that is a measurement, and it is the
-    answer that acquits the prewarm for a turn.
-
-    Closed interval on both ends, for the same reason
-    ``snapshot_build_ledger.overlapping_builds`` uses one: everything around
-    this is millisecond-resolution, so the conservative reading is the right one.
-    """
-
-    try:
-        window_start = float(start)
-        window_end = float(end)
-    except (TypeError, ValueError):
-        return None
-    if window_end < window_start:
-        return None
-    return _CONSTRUCTIONS.overlapping(window_start, window_end)
-
-
-def reset_construction_spans_for_tests() -> None:
-    """Drop every recorded span AND the observed flag. Tests only."""
-
-    _CONSTRUCTIONS.reset()
-
-
-class _ConstructionSpan:
-    """Times a construction and records it on exit. Never swallows."""
-
-    __slots__ = ("_started",)
-
-    def __enter__(self) -> _ConstructionSpan:
-        self._started = time.monotonic()
-        _CONSTRUCTIONS.opened(id(self), self._started)
-        return self
-
-    def __exit__(self, exc_type, exc, tb) -> bool:
-        _CONSTRUCTIONS.closed(id(self))
-        try:
-            record_construction(started=self._started, ended=time.monotonic())
-        except Exception:  # pragma: no cover - an instrument never fails a prewarm
-            pass
-        return False
 
 
 # ── receipts ─────────────────────────────────────────────────────────────────
@@ -324,66 +185,16 @@ CHAT_ACTOR_PREWARM_DONE_RECEIPT = (
     "persona_chat_actor_prewarm root=%s outcome=%s elapsed_ms=%d"
 )
 
-#: One INFO line per boot pass, emitted when the pass has been QUEUED (not when
-#: the last item finishes — the worker owns that, one line each). ``candidates``
-#: is what the roster offered, ``queued`` what the cap and the dedupe let
-#: through; the difference is the cap doing its job, stated rather than inferred.
-CHAT_ACTOR_PREWARM_PASS_RECEIPT = (
-    "persona_chat_actor_prewarm pass candidates=%d queued=%d skipped=%d elapsed_ms=%d"
-)
-
 #: h-turn-wait: a prewarm stood down INSIDE the run lock for a turn; ``phase`` names
 #: the boundary (``lock_acquired`` .. ``system_prompt_stashed``), ``reason`` the outcome
 #: the worker reports for the item. w1123q-replytimings: and what it spent before it stood
 #: down -- ``held_ms`` from the item's start to the stand-down, ``prepare_ms`` the request's
-#: assembly (``_prepare``: config, model, lane bundle, workspace), then the run's own phases
+#: assembly (``prepare_first_turn_request``: config, model, lane bundle, workspace), then the run's own phases
 #: (``absent`` = not reached), so a turn that waited on this prewarm can say for what.
 CHAT_ACTOR_PREWARM_YIELDED_RECEIPT = (
     "persona_chat_actor_prewarm_yielded root=%s phase=%s reason=%s held_ms=%d prepare_ms=%d"
     " runtime_resolve_ms=%s mcp_admission_ms=%s construct_ms=%s"
 )
-
-#: An actor was constructed and is now resident for this chat root.
-OUTCOME_WARMED = "warmed"
-
-#: The registry already held an entry for this root under this exact signature
-#: and revision — a real turn (or an earlier prewarm) got there first.
-#: ``acquire`` returned it and nothing was built. Success, not a miss.
-OUTCOME_ALREADY_RESIDENT = "already_resident"
-
-#: ``persona_chat.hot_sessions_enabled`` is off, so there is no registry to put
-#: an actor in. Every hook is inert in this state; reported rather than silent
-#: so "why did nothing warm" has an answer.
-OUTCOME_REGISTRY_OFF = "registry_off"
-
-#: A real agent run was in flight in this process. The prewarm stood down rather
-#: than queue behind it on ``WORKDIR_LOCK``. See the module docstring.
-OUTCOME_SKIPPED_TURN_ACTIVE = "skipped_turn_active"
-
-#: h-prewarm-order: a BOOT item stood down because the operator opened a chat
-#: meanwhile; the worker requeues it behind the open (``_warm_root``).
-OUTCOME_PREEMPTED_BY_OPEN = "preempted_by_open"
-
-#: No chat root was named, or no persona instance owns the one that was.
-OUTCOME_SKIPPED_NO_CHAT_ROOT = "skipped_no_chat_root"
-
-#: The instance names a persona the roster does not resolve.
-OUTCOME_SKIPPED_PERSONA_UNRESOLVED = "skipped_persona_unresolved"
-
-#: The persona binds no usable Hermes profile, or its provider is unhealthy.
-#: A real turn refuses for the same reason; there is nothing to warm.
-OUTCOME_SKIPPED_PROFILE_UNREADY = "skipped_profile_unready"
-
-#: h-chatperf (2026-10-03): the chat's FIRST turn found this prewarmed actor
-#: and threw it away (``resident_signature_diff``). Written after the fact by
-#: the registry, the only place that can know; see
-#: ``persona_chat_continuity.runtime_registry.PREWARM_DISCARDED_RECEIPT``. Cold
-#: turn ``1e4c06ba`` was this: 61 deferred tools prewarmed, 71 at the turn.
-OUTCOME_DISCARDED_SIGNATURE_MISMATCH = "discarded_signature_mismatch"
-
-#: Construction itself raised. The next real turn pays the cold cost it would
-#: have avoided and reports its own error — never this one.
-OUTCOME_SKIPPED_CONSTRUCT_FAILED = "skipped_construct_failed"
 
 
 # ── the unit of work ─────────────────────────────────────────────────────────
@@ -437,15 +248,15 @@ def prewarm_chat_actor(root_session_id: str, *, resolvers: Any, instance: Any = 
 
     # Stage 6's span opens PAST the yield and covers everything after it: the
     # §0.2 line this bills (``elapsed_ms=5750``) is the whole of
-    # ``_prepare`` + ``prewarm``, and ``_prepare`` is not free — it reads
+    # ``prepare_first_turn_request`` + ``prewarm``, and ``prepare_first_turn_request`` is not free — it reads
     # SessionDB, resolves the lane bundle and composes the runtime signature.
     # A stand-down above this point recorded nothing, which is the truth about
     # a refusal that constructed nothing.
     started = time.monotonic()
-    with _ConstructionSpan():
+    with ConstructionSpan():
         try:
-            prepared = _prepare(root, instance, resolvers)
-        except _PrewarmRefused as refusal:
+            prepared = prepare_first_turn_request(root, instance, resolvers)
+        except PrewarmRefused as refusal:
             return refusal.outcome
         except Exception:
             logger.debug(
@@ -461,10 +272,10 @@ def prewarm_chat_actor(root_session_id: str, *, resolvers: Any, instance: Any = 
         # resolves the lane bundle, which is where a turn that arrived meanwhile
         # would now be. Cheap insurance against the widest part of the window —
         # and under Stage 7 it is the check that actually fires, because a turn
-        # arriving during ``_prepare`` is ADMITTED long before it runs.
+        # arriving during ``prepare_first_turn_request`` is ADMITTED long before it runs.
         #
         # Refusing here still leaves the preparation span honestly recorded:
-        # ``_prepare`` really did run and really did cost something. What this
+        # ``prepare_first_turn_request`` really did run and really did cost something. What this
         # prevents is the CONSTRUCTION — the expensive half — colliding with the
         # turn.
         stand_down = _stand_down_outcome()
@@ -535,270 +346,6 @@ def _stand_down_outcome() -> str | None:
     if chat_turns_accepted() > 0 or chat_turns_admitted() > 0 or agent_runs_in_flight() > 0:
         return OUTCOME_SKIPPED_TURN_ACTIVE
     return OUTCOME_PREEMPTED_BY_OPEN if _ACTORS.open_preempts_boot() else None
-
-
-class _PrewarmRefused(Exception):
-    """An ordinary, typed refusal from :func:`_prepare`."""
-
-    def __init__(self, outcome: str):
-        super().__init__(outcome)
-        self.outcome = outcome
-
-
-def _prepare(root: str, instance: Any, resolvers: Any) -> tuple[Any, Any]:
-    """Assemble the EXACT ``AgentRunRequest`` this chat's first turn would build.
-
-    Every value here is produced by the same authority the send path uses, one
-    step per job: the persona as the turn folds it, the model the next reply runs
-    on, its workspace, the actor's reuse signature, then the request. A private
-    copy of any of those answers is a second answer that would drift from the
-    first exactly when it mattered (the drift is silent — it costs a rebuild, not
-    an error). The authorities are imported function-local because this module is
-    imported at serve boot.
-    """
-
-    from agent_runtime.chats import resolve_instance_chat_scope
-    from agent_runtime.chat_turn.engine.profile_runner.runner import ProfileAgentRunner
-    from agent_runtime.chats import persona_session_db_for
-
-    cfg, persona, instance, binding = _persona_as_the_turn_folds_it(root, instance)
-    # The root's own head (its instance's), the store its first turn writes.
-    session_db = persona_session_db_for(resolve_instance_chat_scope(instance))
-    model = _next_reply_model(session_db, root, persona, cfg, instance)
-    workspace = _first_turn_workspace(resolvers, persona, instance, chat_session_id=root)  # ONE slot/workdir resolve (C2)
-    signature = _actor_signature(root, persona, instance, cfg, session_db, model, workspace, resolvers)
-    request = _prewarm_request(root, persona, instance, binding, session_db, model, workspace, signature, resolvers)
-    return request, ProfileAgentRunner(session_db=session_db)
-
-
-def _persona_as_the_turn_folds_it(root: str, instance: Any) -> tuple[Any, Any, Any, Any]:
-    """The config, the persona with its instance's model overrides folded in, the stamped instance and the
-    profile binding; refused when the chat has no root, the persona is gone or its profile is missing."""
-
-    from agent_runtime.agents import persona_by_id, resolve_persona_profile
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.vocabulary import apply_instance_model_overrides
-
-    if instance is None:
-        instance = _instance_for_root(root)
-    if instance is None:
-        raise _PrewarmRefused(OUTCOME_SKIPPED_NO_CHAT_ROOT)
-    cfg = load_agent_runtime_config()
-    persona = persona_by_id(cfg, str(getattr(instance, "persona_id", "") or ""))
-    if persona is None:
-        raise _PrewarmRefused(OUTCOME_SKIPPED_PERSONA_UNRESOLVED)
-    instance = _instance_as_the_send_path_stamps_it(persona, instance, root)
-    # The send path folds the instance model-override tier into the persona
-    # BEFORE it resolves anything else (persona_commands: `persona =
-    # apply_instance_model_overrides(persona, instance)`), and the folded
-    # persona is what reaches both the signature and the runtime. Folding it
-    # anywhere but here would key the actor on a persona nobody runs.
-    persona = apply_instance_model_overrides(persona, instance)
-    binding = resolve_persona_profile(persona)
-    if binding.readiness == "missing_profile":
-        raise _PrewarmRefused(OUTCOME_SKIPPED_PROFILE_UNREADY)
-    return cfg, persona, instance, binding
-
-
-class _NextReplyModel(NamedTuple):
-    """The model the chat's next reply runs on: the turn's one folded selection and the provider/model it names."""
-
-    session_model_config: Any
-    selection: dict
-    provider: Any
-    model: str
-
-
-def _next_reply_model(session_db: Any, root: str, persona: Any, cfg: Any, instance: Any) -> _NextReplyModel:
-    """The one answer the turn folds (RT-THE-MODEL-A-CHAT-SHOWS-IS-THE-MODEL-ITS-NEXT-REPLY-RUNS-ON): a
-    dispatched thread's inherited model is the one warmed, so its first reply pays no rebuild. Refused when a
-    turn on it would refuse before it ran: warming an actor it cannot use is work for nobody."""
-
-    from agent_runtime.chats import chat_session_model_config, next_turn_model_selection
-    from agent_runtime.providers import assert_provider_health_for_persona
-
-    selection = next_turn_model_selection(
-        session_db=session_db, session_id=root, persona=persona, config=cfg, instance=instance,
-    )
-    provider = selection.get("effective_provider") or getattr(persona, "provider", None)
-    model = selection.get("effective_model") or getattr(persona, "model", None) or ""
-    try:
-        _assert_provider_health(assert_provider_health_for_persona, persona, provider, model)
-    except Exception:
-        raise _PrewarmRefused(OUTCOME_SKIPPED_PROFILE_UNREADY)
-    return _NextReplyModel(chat_session_model_config(session_db, root), selection, provider, model)
-
-
-class _ActorSignature(NamedTuple):
-    composite: Any
-    components: Any
-
-
-def _actor_signature(
-    root: str, persona: Any, instance: Any, cfg: Any, session_db: Any, model: _NextReplyModel, workspace: Any,
-    resolvers: Any,
-) -> _ActorSignature:
-    """Composed, then folded exactly as the turn folds it: the composite is the
-    reuse key, the per-component digests ride along so the first real turn's
-    refusal (if any) names the component that moved. Seeding them HERE is
-    what makes the prewarm-vs-turn half of that diff answerable at all — an
-    entry with no component map can only report that the composite changed."""
-
-    from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import (
-        mission_chat_runtime_signature_components,
-        mission_chat_runtime_signature_from_components,
-    )
-
-    components = mission_chat_runtime_signature_components(
-        persona=persona,
-        instance=instance,
-        config=cfg,
-        session_id=root,
-        session_model_config=model.session_model_config,
-        model_selection=model.selection,
-        # No ``--agents-file``: see the module docstring's "what it will not do".
-        # A chat with no workspace selection matches exactly; a workspace-bound
-        # one rebuilds on its first turn and costs what it costs today — and now
-        # says so, as ``resident_rebuild_component_workspace_agents``.
-        workspace_agents_receipt=workspace.receipt,
-        surface_prompt="",
-        resolvers=resolvers,
-    )
-    return _ActorSignature(mission_chat_runtime_signature_from_components(components), components)
-
-
-def _prewarm_request(
-    root: str, persona: Any, instance: Any, binding: Any, session_db: Any, model: _NextReplyModel,
-    workspace: Any, signature: _ActorSignature, resolvers: Any,
-) -> Any:
-    """The first turn's ``AgentRunRequest``, marked prewarm-only."""
-
-    from pathlib import Path
-
-    from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
-    from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
-    from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import mission_chat_runtime_signature_digests
-    from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
-    from agent_runtime.install_roots import roots as install_roots_paths
-    from agent_runtime.chats import persona_chat_runtime_registry
-    from agent_runtime.chats import persona_chat_native_revision, persona_chat_native_tip
-    from agent_runtime.skills import agent_skill_pointers
-
-    lane_bundle = chat_lane_bundle(persona, session_id=root)
-    return AgentRunRequest(
-        prewarm_only=True,
-        profile=binding.hermes_profile,
-        provider=model.provider,
-        model=model.model,
-        api_mode=model.selection.get("effective_api_mode"),
-        reasoning_effort=(model.selection.get("chat_reasoning_effort")
-                          or getattr(instance, "reasoning_effort", None)),
-        terminal_envelope_scope=mission_chat_envelope_scope(persona, root, lane_bundle),
-        mcp_admission=lane_bundle.admission,
-        enabled_toolsets=list(lane_bundle.enabled_toolsets),
-        blocked_tool_names=list(lane_bundle.blocked_tool_names),
-        disabled_toolsets=list(lane_bundle.disabled_toolsets) or None,  # the bundled edition's
-        quiet_mode=True,
-        skip_context_files=not bool(getattr(persona, "include_core_context_files", False)),
-        skip_memory=not bool(getattr(persona, "include_profile_memory", False)),
-        platform=PERSONA_CHAT_SCRATCH_SOURCE,
-        system_message=_first_turn_system_message(persona, workspace),
-        first_turn_warm_steps=resolvers.first_turn_warm_steps,
-        skill_surface="mission_chat",
-        skill_root_node_mode=False,
-        # The agent's skill pointers, bound for the run (``operator_turn_policy``): its list, then its workspace's.
-        skills=[str(pointer) for pointer in agent_skill_pointers(
-            getattr(persona, "skills", None), getattr(instance, "workspace_id", None))],
-        # The tip and the revision the FIRST turn will pass to ``acquire``, read from the same helpers that turn
-        # calls; a chat written between this read and that turn rebuilds, which is correct — its history moved.
-        session_id=persona_chat_native_tip(session_db, root),
-        **_prompt_surface_kwargs(instance, root, lane_bundle),
-        tool_execution_scope_id=root,
-        root_chat_session_id=root,
-        persona_chat_runtime_registry=persona_chat_runtime_registry(),
-        persona_chat_runtime_signature=signature.composite,
-        persona_chat_runtime_signature_components=mission_chat_runtime_signature_digests(signature.components),
-        persona_chat_native_revision=persona_chat_native_revision(session_db, root),
-        runtime_root=install_roots_paths.store_root(),
-        workdir=Path(workspace.workdir.path) if workspace.workdir.grounded else None,
-        # Every callback stays None. A prewarm has no operator watching it, no
-        # stream to feed and no turn record to decorate; the resident actor's
-        # per-turn handles are (re)bound by
-        # ``_prepare_resident_persona_chat_agent`` on the first real turn, which
-        # is the seam that exists for exactly this.
-    )
-
-
-def _assert_provider_health(assert_fn: Any, persona: Any, provider: Any, model: Any) -> None:
-    """``assert_provider_health_for_persona`` against the EFFECTIVE model tier.
-
-    Mirrors ``mission_chat_reply``: the health check runs on a copy carrying the
-    provider/model this run would actually use, never on the roster row's
-    declared pair.
-    """
-
-    from agent_runtime.vocabulary import AgentPersona
-
-    health_persona = AgentPersona(
-        **{
-            field: getattr(persona, field)
-            for field in getattr(persona, "__dataclass_fields__", {})
-        }
-    )
-    health_persona.provider = provider
-    health_persona.model = model
-    assert_fn(health_persona)
-
-
-def _instance_as_the_send_path_stamps_it(persona: Any, instance: Any, root: str) -> Any:
-    """*instance* after the store write the send path makes before it signs.
-
-    h-turn1-conn. The send path used to run ``PersonaInstanceStore.ensure_for_personas``
-    on every non-auxiliary turn, re-stamping the persona's hidden copy before it signed, and
-    the prewarm made the same write first so both signed one row. The send path writes
-    nothing before it signs since RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT, so
-    the prewarm re-reads the row as it is on disk. Fail-open: the instance as given.
-    """
-
-    from agent_runtime.chats import is_auxiliary_chat
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import is_runtime_persona
-
-    instance_id = str(getattr(instance, "id", "") or "")
-    if not instance_id or is_auxiliary_chat(instance_id, root) or not is_runtime_persona(persona):
-        return instance
-    try:
-        return PersonaInstanceStore().get(instance_id)
-    except Exception:
-        logger.debug("prewarm could not re-read instance %s after the send path's stamp", instance_id,
-                     exc_info=True)
-        return instance
-
-
-def _instance_for_root(root: str) -> Any:
-    """The persona instance whose bound chat root is *root*, else the one its id names.
-
-    The second rung is Home's ready chat (``home_next_chat``): minted UNSELECTED, so no instance
-    has it bound, and its prewarm answered ``skipped_no_chat_root`` (read live on the QA serve
-    2026-11-23: every first message rebuilt its agent, ``resident_actor_reused=0``). A minted
-    chat id names its owner (``persona_chat_<instance>_<12 hex>``)."""
-
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import chat_session_owner_instance_id
-
-    try:
-        instances = PersonaInstanceStore().list_all()
-    except Exception:
-        return None
-    for instance in instances:
-        bound = str(
-            getattr(instance, "default_chat_session_id", None) or ""
-        ).strip()
-        if bound == root:
-            return instance
-    owner = chat_session_owner_instance_id(root)
-    # MUTATION: return None here and test_an_unselected_ready_chat_is_prewarmed_for_its_owner reddens.
-    return next((instance for instance in instances if instance.id == owner), None) if owner else None
 
 
 # ── the background worker ────────────────────────────────────────────────────
@@ -912,13 +459,12 @@ from agent_runtime.vocabulary import register_process_state
 
 
 def _reset_process_state() -> None:
-    """Forget the worker and every construction span, as a fresh import has them."""
+    """Forget the worker, as a fresh import has it."""
 
     _ACTORS.reset()
-    _CONSTRUCTIONS.reset()
 
 
-register_process_state(__name__, _reset_process_state, holds=("_ACTORS", "_CONSTRUCTIONS"))
+register_process_state(__name__, _reset_process_state, holds=("_ACTORS",))
 
 
 def _resume_after_turn() -> None:
@@ -979,184 +525,11 @@ def request_chat_actor_prewarm(
     return worker.request(root, priority=priority, payload=link)
 
 
-# ── the boot pass ────────────────────────────────────────────────────────────
-
-
-def prewarm_chat_actors_on_boot() -> dict[str, int]:
-    """Queue ONE chat at boot: Home's agent's ready chat, else that agent's most recent chat.
-
-    Owner ruling 2026-11-24 (lane w1124e-hotagents, Eternia row
-    ``MC-FU-HOMES-READY-CHAT-IS-WARM-ONLY-WHERE-HERMES-KEEPS-CHAT-AGENTS-RESIDENT``):
-    "at boot, ready ONLY Home's default agent; load on demand; no preloading beyond that".
-    Every other chat warms when it is asked for (chat open, Home's ready-chat ensure, a
-    model pick), never at boot. Home's agent is ``readiness_demand.home_agent_persona_id``,
-    the one ordering readiness already uses; nothing here names an agent.
-
-    Runs on ``serve``'s existing prewarm thread, AFTER the read-model build and the
-    provider warmup (ordering doctrine: ``serve.py``). Gated on ``hot_sessions_enabled``
-    and nothing else (see :class:`agent_runtime.store.runtime_config.PersonaChatConfig`).
-
-    Returns the pass's counts (also emitted as :data:`CHAT_ACTOR_PREWARM_PASS_RECEIPT`);
-    it never raises, because a warm that did not happen costs latency and never correctness.
-    """
-
-    started = time.monotonic()
-    counts = {"candidates": 0, "queued": 0, "skipped": 0}
-    try:
-        from agent_runtime.chats import persona_chat_runtime_registry
-
-        if persona_chat_runtime_registry() is None:
-            return counts
-        roots = _boot_candidates()
-        counts["candidates"] = len(roots)
-        for root in roots:
-            if request_chat_actor_prewarm(root, priority=PRIORITY_BOOT) == "started":
-                counts["queued"] += 1
-            else:
-                counts["skipped"] += 1
-    except Exception:  # pragma: no cover - a boot must never die on a warmup
-        logger.debug("chat-actor boot prewarm pass did not complete", exc_info=True)
-        return counts
-    logger.info(
-        CHAT_ACTOR_PREWARM_PASS_RECEIPT,
-        counts["candidates"],
-        counts["queued"],
-        counts["skipped"],
-        int(max(0.0, time.monotonic() - started) * 1000),
-    )
-    return counts
-
-
-def _home_agent_id() -> str | None:
-    """Home's agent: ``readiness_demand.home_agent_persona_id`` over the runtime personas."""
-
-    from agent_runtime.agents import is_runtime_persona
-    from agent_runtime.chat_turn.warmup.readiness_demand import home_agent_persona_id
-    from agent_runtime.agents import AgentStore
-
-    return home_agent_persona_id([agent for agent in AgentStore().list_all() if is_runtime_persona(agent)])
-
-
-def _boot_candidates() -> list[str]:
-    """At most ONE root: Home's agent's ready chat, else its most recently active bound chat.
-
-    The ready chat (``home_next_chat``) is the chat Home's next first message lands in, so
-    it is the one worth a construction; an install whose Home has not minted one yet warms
-    the agent's most recent chat instead (recency is ``updated_at``, the field every
-    instance write stamps). No Home agent, or none of its instances bound to a chat, is no
-    candidate: this module never mints a chat root.
-    """
-
-    try:
-        home = _home_agent_id()
-    except Exception:
-        return []
-    if not home:
-        return []
-    from agent_runtime.chats import ready_session_ids_for
-
-    try:
-        ready = ready_session_ids_for(home)
-    except Exception:
-        ready = []
-    # MUTATION: drop this return and test_the_boot_pass_warms_homes_ready_chat_first reddens.
-    if ready:
-        return ready[:1]
-    from agent_runtime.agents import PersonaInstanceStore
-
-    try:
-        instances = list(PersonaInstanceStore().list_all())
-    except Exception:
-        return []
-    dated: list[tuple[str, str]] = []
-    for instance in instances:
-        # MUTATION: drop this filter and test_the_boot_pass_warms_only_homes_agent reddens.
-        if str(getattr(instance, "persona_id", "") or "") != home:
-            continue
-        root = str(getattr(instance, "default_chat_session_id", None) or "").strip()
-        if root:
-            dated.append((str(getattr(instance, "updated_at", "") or "").strip(), root))
-    # ISO-8601 stamps sort lexicographically; an undated row sorts last, never dropped.
-    dated.sort(key=lambda row: row[0], reverse=True)
-    return [dated[0][1]] if dated else []
-
-
 __all__ = [
     "CHAT_ACTOR_PREWARM_DONE_RECEIPT",
-    "CHAT_ACTOR_PREWARM_PASS_RECEIPT",
-    "OUTCOME_ALREADY_RESIDENT",
-    "OUTCOME_PREEMPTED_BY_OPEN",
-    "OUTCOME_REGISTRY_OFF",
-    "OUTCOME_SKIPPED_CONSTRUCT_FAILED",
-    "OUTCOME_SKIPPED_NO_CHAT_ROOT",
-    "OUTCOME_SKIPPED_PERSONA_UNRESOLVED",
-    "OUTCOME_SKIPPED_PROFILE_UNREADY",
-    "OUTCOME_SKIPPED_TURN_ACTIVE",
-    "OUTCOME_WARMED",
     "PRIORITY_BOOT",
     "PRIORITY_OPEN",
-    "overlapping_constructions",
     "prewarm_chat_actor",
-    "prewarm_chat_actors_on_boot",
-    "record_construction",
     "request_chat_actor_prewarm",
     "start_chat_actor_prewarm",
-    "reset_construction_spans_for_tests",
 ]
-
-
-class _FirstTurnWorkspace(NamedTuple):
-    """The first turn's workspace facts, from ONE ``_turn_workspace`` resolve."""
-
-    content: str | None
-    receipt: dict[str, Any] | None
-    workdir: Any
-
-
-def _first_turn_workspace(
-    resolvers: Any, persona: Any, instance: Any, *, chat_session_id: str | None = None
-) -> _FirstTurnWorkspace:
-    """The turn's own workspace resolve (slot dedup included, D1.12), once per prepare.
-
-    ``content`` is what the turn folds into its system message under an assignment (None
-    without one: the launcher's per-turn ``--agents-file`` is never guessed, module
-    docstring); ``receipt`` the repo-slot receipt the signature folds (build plan §3.3);
-    ``workdir`` the grounding the turn resolves from the same inputs (D1.12 S1) -- the chat's
-    own folder (``chat_session_id``, chat-folder rung 4) included, or the prewarmed prompt
-    names a cwd the turn does not run in and is discarded as ``runtime_identity_changed``."""
-
-    from agent_runtime.chat_turn.engine.mission_chat_workspace_context import _turn_workspace, workspace_content
-
-    slot_context, _agents, receipt, workdir, category_context = _turn_workspace(
-        resolvers, persona, instance, None, chat_session_id=chat_session_id)
-    content = workspace_content(slot_context, None, category_context)
-    return _FirstTurnWorkspace(content, receipt, workdir)
-
-
-def _prompt_surface_kwargs(instance: Any, root: str, lane_bundle: Any) -> dict[str, Any]:
-    """The prompt-surface inputs the first turn passes, from the turn's own setters (h-prompt S1/S3/S6).
-
-    The deferred tools, the persona's skill selection and the instance-scoped prompt
-    cache key -- each from the one helper the turn path uses, so the warmed actor's
-    request matches the first turn's byte for byte."""
-
-    from agent_runtime.providers import persona_cache_scope_id
-
-    return {
-        "chat_lane_defer_tools": list(lane_bundle.defer_tools),
-        "cache_scope_id": persona_cache_scope_id(getattr(instance, "id", None), root),
-        "scoped_skill_index": True,
-    }
-
-
-def _first_turn_system_message(persona: Any, workspace: _FirstTurnWorkspace) -> str:
-    """The system message the first turn will pass, through the turn's own builder (h-turn1 A3).
-
-    The prompt the prewarm builds from it is the one that turn adopts, and it adopts
-    only on a byte-equal message -- so this is the turn's builder, never a copy."""
-
-    from agent_runtime.agents import mission_chat_surface_message
-
-    return mission_chat_surface_message(persona, "", workspace_agents_content=workspace.content)
-
-

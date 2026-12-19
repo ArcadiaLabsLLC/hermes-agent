@@ -73,7 +73,7 @@ def slow_prewarm(stub_runtime, monkeypatch):
         lane="mission_chat", role="dev", permission_mode="full", enabled=True,
         server_names=("dart",), server_configs={"dart": {"command": "dart.exe"}},
     )
-    monkeypatch.setattr(prewarm_module, "_prepare", lambda root, instance, resolvers=None: (
+    monkeypatch.setattr(prewarm_module, "prepare_first_turn_request", lambda root, instance, resolvers=None: (
         _request(prewarm_only=True, registry=registry, root_chat_session_id=root, session_id=root,
                  mcp_admission=admission),
         runner,

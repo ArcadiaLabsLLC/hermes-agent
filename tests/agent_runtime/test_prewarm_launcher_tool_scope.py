@@ -23,6 +23,7 @@ from tests.agent_runtime.test_persona_chat_actor_prewarm import (
 
 from agent_runtime.chat_tools import launcher_app_functions as app
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
+from agent_runtime.chat_turn.warmup import chat_actor_prewarm_outcomes
 from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chat_tools.chat_lane_bundle import ChatLaneBundle
 from agent_runtime.chat_tools import launcher_invocation
@@ -101,7 +102,7 @@ def test_first_turn_reuses_an_actor_with_callable_launcher_tools(worker, monkeyp
             signature = json.dumps(contract.tool_contract(), sort_keys=True)
             prewarm_signatures.append(signature)
             runner.prewarm(_request(prewarm_only=True, registry=resident, signature=signature))
-            return prewarm.OUTCOME_WARMED
+            return chat_actor_prewarm_outcomes.OUTCOME_WARMED
         except Exception as error:
             construction_errors.append(repr(error))
             raise
@@ -146,7 +147,7 @@ def test_a_linked_item_does_not_leak_its_connection_into_boot_work(worker, monke
             raise RuntimeError("construction failed")
         if root == "boot":
             finished.set()
-        return prewarm.OUTCOME_WARMED
+        return chat_actor_prewarm_outcomes.OUTCOME_WARMED
 
     monkeypatch.setattr(prewarm, "prewarm_chat_actor", construct)
     prewarm.request_chat_actor_prewarm("linked", launcher_link=link)
@@ -174,7 +175,7 @@ def test_reopening_a_running_chat_does_not_retain_its_link_for_later_boot(worker
             late_preparation.refresh.join(2)
             assert not late_preparation.refresh.is_alive(), "catalog refresh leaked from the fixture"
         finished.set()
-        return prewarm.OUTCOME_WARMED
+        return chat_actor_prewarm_outcomes.OUTCOME_WARMED
 
     monkeypatch.setattr(prewarm, "prewarm_chat_actor", construct)
     assert prewarm.request_chat_actor_prewarm("reopened", launcher_link=link) == "started"
@@ -204,9 +205,9 @@ def test_a_preempted_boot_item_keeps_a_late_open_link_for_its_retry(worker, monk
         tools.append(registry.get_definitions({_CREATE["name"]}, quiet=True))
         if len(observed) == 1:
             assert prewarm.request_chat_actor_prewarm(root, launcher_link=link) == "already_running"
-            return prewarm.OUTCOME_PREEMPTED_BY_OPEN
+            return chat_actor_prewarm_outcomes.OUTCOME_PREEMPTED_BY_OPEN
         finished.set()
-        return prewarm.OUTCOME_WARMED
+        return chat_actor_prewarm_outcomes.OUTCOME_WARMED
 
     monkeypatch.setattr(prewarm, "prewarm_chat_actor", construct)
     assert prewarm.request_chat_actor_prewarm("preempted", priority=prewarm.PRIORITY_BOOT) == "started"

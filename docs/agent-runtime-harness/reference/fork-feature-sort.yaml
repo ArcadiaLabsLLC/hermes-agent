@@ -479,8 +479,12 @@ sorts:
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
+      - agent_runtime/chat_turn/warmup/chat_actor_boot_pass.py
+      - agent_runtime/chat_turn/warmup/chat_actor_construction_spans.py
+      - agent_runtime/chat_turn/warmup/chat_actor_first_turn_request.py
+      - agent_runtime/chat_turn/warmup/chat_actor_prewarm_outcomes.py
     kind: good
-    why: "_prepare is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn)."
+    why: "prepare_first_turn_request is one step per job (the persona as the turn folds it, the next reply's model, the workspace, the actor signature, the request); the queue, worker, links and construction spans live in two declared owners on the shared PrewarmWorker (w1127m-hmdoors-chat-turn); split into one module per job: outcomes, construction spans, first-turn request, boot pass, worker (w1219au-hmsplit)."
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/chats/live_log/chat_live_log/files.py

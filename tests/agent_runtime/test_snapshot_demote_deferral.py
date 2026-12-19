@@ -133,22 +133,22 @@ def test_prewarm_overlapped_counts_a_construction_whose_span_intersects():
     has to exist first.
     """
 
-    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn.warmup import chat_actor_construction_spans
 
-    prewarm.reset_construction_spans_for_tests()
+    chat_actor_construction_spans.reset_construction_spans_for_tests()
     try:
-        assert prewarm.overlapping_constructions(start=0.0, end=10.0) is None, (
+        assert chat_actor_construction_spans.overlapping_constructions(start=0.0, end=10.0) is None, (
             "a process that has never prewarmed cannot see the lane, and must "
             "say so rather than report a zero"
         )
-        prewarm.record_construction(started=2.0, ended=5.0)
-        assert prewarm.overlapping_constructions(start=0.0, end=1.0) == 0
-        assert prewarm.overlapping_constructions(start=0.0, end=2.0) == 1
-        assert prewarm.overlapping_constructions(start=3.0, end=4.0) == 1
-        assert prewarm.overlapping_constructions(start=5.0, end=9.0) == 1
-        assert prewarm.overlapping_constructions(start=6.0, end=9.0) == 0
+        chat_actor_construction_spans.record_construction(started=2.0, ended=5.0)
+        assert chat_actor_construction_spans.overlapping_constructions(start=0.0, end=1.0) == 0
+        assert chat_actor_construction_spans.overlapping_constructions(start=0.0, end=2.0) == 1
+        assert chat_actor_construction_spans.overlapping_constructions(start=3.0, end=4.0) == 1
+        assert chat_actor_construction_spans.overlapping_constructions(start=5.0, end=9.0) == 1
+        assert chat_actor_construction_spans.overlapping_constructions(start=6.0, end=9.0) == 0
     finally:
-        prewarm.reset_construction_spans_for_tests()
+        chat_actor_construction_spans.reset_construction_spans_for_tests()
 
 
 def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
@@ -160,6 +160,7 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     """
 
     from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn.warmup import chat_actor_construction_spans, chat_actor_prewarm_outcomes
     from agent_runtime.chats import persona_chat_continuity
 
     # The registry must be ON or the function answers ``registry_off`` before it ever
@@ -169,12 +170,12 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     from agent_runtime.chat_turn import profile_runner
 
     patch_where_bound(monkeypatch, profile_runner, "agent_runs_in_flight", lambda: 1)
-    prewarm.reset_construction_spans_for_tests()
+    chat_actor_construction_spans.reset_construction_spans_for_tests()
     try:
         outcome = prewarm.prewarm_chat_actor("chat-root-that-yields", resolvers=chat_turn_resolvers())
-        assert outcome == prewarm.OUTCOME_SKIPPED_TURN_ACTIVE
-        assert prewarm.overlapping_constructions(start=0.0, end=10**9) is None
+        assert outcome == chat_actor_prewarm_outcomes.OUTCOME_SKIPPED_TURN_ACTIVE
+        assert chat_actor_construction_spans.overlapping_constructions(start=0.0, end=10**9) is None
     finally:
-        prewarm.reset_construction_spans_for_tests()
+        chat_actor_construction_spans.reset_construction_spans_for_tests()
 
 
