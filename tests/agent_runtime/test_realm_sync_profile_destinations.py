@@ -11,7 +11,7 @@ config.yaml / MEMORY.md onto one home. W-H4 made it profile-aware.
 kept the blind wholesale overwrite AND kept prompt destinations keyed by the file
 basename. ``profiles/…`` now has NO generic pull destination at all — the whole
 family belongs to ``profile_artifact_sync`` (baseline merge, hold on divergence)
-and ``persona_config_sync`` (allowlisted key-wise merge). These tests pin that
+and ``persona_config_pull`` (allowlisted key-wise merge). These tests pin that
 exclusion; the merge behaviour itself lives in ``test_profile_artifact_sync.py``.
 
 ``profile_home_for_token`` survives as the shared, hostile-token-refusing
@@ -38,7 +38,7 @@ def _pin_profiles(monkeypatch, tmp_path, *, active: str = "alice") -> Path:
 
 def test_profile_config_is_never_a_generic_pull_destination(monkeypatch, tmp_path):
     """A profile ``config.yaml`` has no generic pull destination: the lane belongs
-    to ``persona_config_sync.apply_persona_config_pull``, which merges only
+    to ``persona_config_pull.apply_persona_config_pull``, which merges only
     allowlisted persona definitions key-wise."""
 
     _pin_profiles(monkeypatch, tmp_path, active="alice")

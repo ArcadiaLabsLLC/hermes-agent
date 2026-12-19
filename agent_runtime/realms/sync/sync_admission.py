@@ -3,7 +3,7 @@
 ``pull_realm_sync`` runs ``_assert_no_secret_artifacts`` over the artifacts the
 GENERIC write-loop maps — and only those. Every specialized applier
 (``board_sync``, ``office_sync``,
-``persona_config_sync``, ``profile_artifact_sync``) exists precisely because its
+``persona_config_pull``, ``profile_artifact_sync``) exists precisely because its
 family is EXCLUDED from that loop (``_destination_for_sync_path`` → ``None``),
 which means those families were never scanned on the way in. The persona-config
 lane grew its own inline scan at ``c905569c1``; the others had none. This module
@@ -142,7 +142,7 @@ NONPORTABLE_HINT = (
 
 @dataclass(frozen=True, slots=True)
 class Refusal:
-    """One refused entity. Mirrors ``persona_config_sync._refusal``'s row shape
+    """One refused entity. Mirrors ``persona_config_pull._refusal``'s row shape
     (``{key, code, message}``) so every lane's ``refused`` list reads the same
     in a pull result and in Mission Control."""
 

@@ -25,7 +25,7 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.realms import PERSONA_DEF_ALLOWED_KEYS, project_persona_definitions
-from agent_runtime.realms.sync.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realms.sync.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import find_nonportable_values, nonportable_reason
 from agent_runtime.realms import (
     publish_realm_sync,

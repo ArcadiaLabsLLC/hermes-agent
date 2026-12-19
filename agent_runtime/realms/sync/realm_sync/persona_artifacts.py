@@ -123,7 +123,7 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
     commands/env and absolute Windows paths that resolve to nothing on any other
     machine. The persona DEFINITIONS that were the only shareable part of that
     file now travel as one synthesized, allowlisted projection
-    (``persona_config_sync.project_persona_definitions``).
+    (``persona_config_projection.project_persona_definitions``).
 
     The published PATH changed on 2026-07-25 (see
     ``profile_artifact_sync``): these files now publish at
@@ -243,7 +243,7 @@ def _raw_active_config() -> dict[str, Any]:
     the runtime resolves definitions out of, so publish and pull are symmetric.
     """
 
-    from agent_runtime.realms.sync.persona_config_sync import load_raw_config
+    from agent_runtime.realms.sync.persona_config_local import load_raw_config
 
     return load_raw_config()
 
@@ -290,7 +290,7 @@ def _persona_config_artifact(projection) -> RealmSyncArtifact:
     instead of losing their configuration.
     """
 
-    from agent_runtime.realms.sync.persona_config_sync import PROJECTION_RELATIVE_PATH
+    from agent_runtime.realms.sync.persona_config_projection import PROJECTION_RELATIVE_PATH
 
     config = get_config_path()
     return RealmSyncArtifact(
@@ -472,7 +472,7 @@ def _assert_portable_artifacts(artifacts: list[RealmSyncArtifact]) -> None:
     named in one typed error so an operator fixes them in a single pass.
     """
 
-    from agent_runtime.realms.sync.persona_config_sync import raw_persona_overrides
+    from agent_runtime.realms.sync.persona_config_local import raw_persona_overrides
     from agent_runtime.realms.sync.sync_admission import NONPORTABLE_HINT, find_nonportable_values
 
     offenders: list[dict[str, str]] = []

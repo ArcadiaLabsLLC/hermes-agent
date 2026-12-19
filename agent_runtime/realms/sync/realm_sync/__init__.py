@@ -81,7 +81,7 @@ remote             lanes   ``remote set|clear``: a local realm's backup remote,
 Stores written: the realm sync git repo (``sync_repo``), ``realm_sync_state/``
 (``sidecar``), the per-family baselines (through each applier), the event log
 (``sidecar``). The per-family appliers (``board_sync``, ``office_sync``,
-``level_sync``, ``map_sync``, ``persona_config_sync``, ``persona_instance_sync``,
+``level_sync``, ``map_sync``, ``persona_config_pull``, ``persona_instance_sync``,
 ``flow_graph_sync``, ``profile_artifact_sync``) are imported LAZILY, inside the
 function that calls them, and must stay that way.
 

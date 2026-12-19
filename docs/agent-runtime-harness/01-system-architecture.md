@@ -447,7 +447,7 @@ and offers come from Hermes. See [Realms on the wire](03-transport-and-wire.md#r
 ### The persona-definition lane: one authority (2026-09-28)
 
 - **The resolved record is the only authority.** Publish, pull, drift and revert
-  all compare the SAME local body — `persona_config_sync.local_persona_bodies`,
+  all compare the SAME local body — `persona_config_projection.local_persona_bodies`,
   the resolved record (`ensure_persisted_personas`, store over config) projected
   through the allowlist plus the config-only keys — against
   `read_persona_config_baseline`. Before this the pull hashed the raw

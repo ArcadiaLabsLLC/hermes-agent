@@ -22,7 +22,7 @@ from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.agents import REFERENCE_BODY, WITHHELD_REASON
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.realms import apply_persona_config_pull
-from agent_runtime.realms.sync.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realms.sync.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import apply_profile_artifact_pull
 from agent_runtime.realms import published_relative_path
 from agent_runtime.store import RealmStore, WorkspaceStore

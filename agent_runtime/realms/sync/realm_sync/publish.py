@@ -416,7 +416,7 @@ def _record_office_baseline(realm: Realm, resolved: _ResolvedPublish) -> dict[st
 
 
 def _record_persona_config_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
-    from agent_runtime.realms.sync.persona_config_sync import update_persona_config_baseline_after_publish
+    from agent_runtime.realms.sync.persona_config_pull import update_persona_config_baseline_after_publish
 
     update_persona_config_baseline_after_publish(realm.id, resolved.projection)
 

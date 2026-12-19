@@ -296,7 +296,7 @@ SYNC_PATH_FAMILIES: Final[tuple[SyncPathFamily, ...]] = (
     SyncPathFamily(
         SyncFamily.PERSONA_CONFIG,
         _exactly("store/personas.yaml"),
-        owner="persona_config_sync.apply_persona_config_pull",
+        owner="persona_config_pull.apply_persona_config_pull",
     ),
     # The persona-INSTANCE projection: the mint door plus the 3-way merge. A raw
     # write would produce replicas no live consumer ever heard about.

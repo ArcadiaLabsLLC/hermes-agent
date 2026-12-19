@@ -12,7 +12,7 @@ build's version (no pinning, owner answer 6).
 
 Callers: ``realm_sync.artifacts`` (publish: no profile files),
 ``realm_sync.publish`` (status: a team copy's older file for one is not a change),
-``persona_config_sync`` (the projection body, the pull, the adopt door) and
+``persona_config_projection`` (the projection body), ``persona_config_pull`` (the pull, the adopt door) and
 ``profile_artifact_sync`` (the pull's profile-file lane).
 """
 

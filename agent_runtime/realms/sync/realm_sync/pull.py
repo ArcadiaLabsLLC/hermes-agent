@@ -310,7 +310,7 @@ def _pull_persona_config(run: _PullRun) -> bool:
     # config is merged key-wise against a never-synced baseline — the realm owns
     # the shared persona surface, the member keeps every machine section they
     # authored, and divergent definitions are HELD, never clobbered.
-    from agent_runtime.realms.sync.persona_config_sync import apply_persona_config_pull
+    from agent_runtime.realms.sync.persona_config_pull import apply_persona_config_pull
 
     # Re-read first: the overwrite loop above may have replaced the realm record
     # with the publisher's snapshot, so the appliers from here on decide against

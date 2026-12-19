@@ -21,7 +21,7 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.realms import apply_persona_config_pull, load_raw_config, persona_def_hash, project_persona_definitions, read_persona_config_baseline, write_persona_config_baseline
-from agent_runtime.realms.sync.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realms.sync.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
 from hermes_constants import get_config_path

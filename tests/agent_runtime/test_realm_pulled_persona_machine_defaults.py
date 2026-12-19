@@ -14,7 +14,7 @@ config-declared persona fills each setting the body omits with THIS machine's de
 (``persona_records._persona_from_overrides``); the projection then shipped that default as if the persona
 carried it, so the body the drift hashed was not the body the pull recorded. The fix: a config-declared
 persona's projection carries only what its config states for those default-filled settings
-(``persona_config_sync.project_persona_definitions``). Killing mutations are named per test.
+(``persona_config_projection.project_persona_definitions``). Killing mutations are named per test.
 """
 from __future__ import annotations
 

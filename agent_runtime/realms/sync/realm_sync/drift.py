@@ -111,7 +111,7 @@ DRIFT_FAMILY_FLOW_GRAPH = SyncFamily.FLOW_GRAPH
 DRIFT_FAMILY_SKILL = SyncFamily.SKILL
 #: The persona-DEFINITION family (2026-09-28, owner ruling "one authority — the
 #: resolved record"). A row is a persona whose local body — what a publish would
-#: ship, :func:`persona_config_sync.local_persona_bodies` — differs from the
+#: ship, :func:`persona_config_projection.local_persona_bodies` — differs from the
 #: last-synced baseline. The container is EMPTY: the definitions travel in ONE
 #: realm-wide document, so the row's spec is ``persona_definition::<id>``.
 DRIFT_FAMILY_PERSONA_DEFINITION = SyncFamily.PERSONA_DEFINITION
@@ -417,11 +417,8 @@ def _persona_definition_store_drift_items(
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
-    from agent_runtime.realms.sync.persona_config_sync import (
-        local_persona_bodies,
-        persona_def_hash,
-        read_persona_config_baseline,
-    )
+    from agent_runtime.realms.sync.persona_config_projection import local_persona_bodies, persona_def_hash
+    from agent_runtime.realms.sync.persona_config_pull import read_persona_config_baseline
     from agent_runtime.realms.sync.realm_sync.artifacts import published_realm_persona_ids
 
     realm = RealmStore().get(realm_id)

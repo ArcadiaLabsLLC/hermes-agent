@@ -243,7 +243,7 @@ def _apply_persona_def(item: StoreDriftItem, entity, action, **_stores: Any) -> 
     # and ARCHIVE_LOCAL is refused by the table, so this is the adopt —
     # the pull's own door, which writes the record through
     # ``AgentStore.save`` and never deletes a persona.
-    from agent_runtime.realms.sync.persona_config_sync import adopt_persona_def
+    from agent_runtime.realms.sync.persona_config_pull import adopt_persona_def
 
     adopt_persona_def(item.item_key, entity)
 
@@ -299,7 +299,7 @@ def _current_content_hash(item: StoreDriftItem, *, office_store, board_store) ->
     """
 
     if item.family == DRIFT_FAMILY_PERSONA_DEFINITION:
-        from agent_runtime.realms.sync.persona_config_sync import local_persona_bodies, persona_def_hash
+        from agent_runtime.realms.sync.persona_config_projection import local_persona_bodies, persona_def_hash
 
         # What a publish would now ship for this persona — the same body the
         # drift walk hashes, so a reverted row reads ``local == baseline``.
