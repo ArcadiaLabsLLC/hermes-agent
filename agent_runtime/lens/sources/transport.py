@@ -38,7 +38,7 @@ from enum import Enum
 from typing import Any, Callable
 from urllib.parse import urlsplit
 
-from ... import __version__
+from agent_runtime.vocabulary import __version__
 from ..feed import address_parts
 
 __layer__ = "lanes"

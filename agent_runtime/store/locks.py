@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from agent_runtime.vocabulary.file_locks import hold_file_lock
+from agent_runtime.vocabulary import hold_file_lock
 from agent_runtime.install_roots import roots
 from agent_runtime.store.locations import lock_dir
 

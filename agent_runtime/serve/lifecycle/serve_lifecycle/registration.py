@@ -1,6 +1,6 @@
 """Serialize register publication and generation-checked removal."""
 
-from agent_runtime.vocabulary.file_locks import hold_file_lock
+from agent_runtime.vocabulary import hold_file_lock
 
 __layer__ = "stores"
 __all__ = ["registration_lock", "remove_observed_registration"]
