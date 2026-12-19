@@ -1526,7 +1526,7 @@ sorts:
   - paths:
       - agent_runtime/providers/browser_login.py
     kind: needs rewrite
-    why: "Swaps module attributes and process stdout and logging per sign-in (_route, _QuietThreadStream, _QUIET_THREADS in the process-globals baseline). Its nine upstream private names go through _upstream_doors since 2026-12-11 (w1127m-hmdoors-providers-3); _route retires with FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS (an upstream PR the owner opens)."
+    why: "Swaps upstream module attributes per sign-in (_route); the quiet scope is a context variable over streams routed once (2026-12-19, w1219ak-hmdomain2), no per-sign-in swap. Its nine upstream private names go through _upstream_doors since 2026-12-11 (w1127m-hmdoors-providers-3); _route retires with FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS (an upstream PR the owner opens)."
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/providers/auth_extensions.py
