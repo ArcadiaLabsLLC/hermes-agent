@@ -36,11 +36,11 @@ def cmd_gateway_peers_pair(args) -> int:
     rather than half-parsed into the wrong ceremony.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices import mint_peer_code
     from agent_runtime.devices import StoreRefusal, pairing_store_path
 
-    root = paths.store_root()
+    root = roots.store_root()
     resolved, code_or_error = _install_and_certificate(args)
     if resolved is None:
         return code_or_error

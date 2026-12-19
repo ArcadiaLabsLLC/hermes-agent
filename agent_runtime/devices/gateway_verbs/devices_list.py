@@ -15,10 +15,10 @@ def gateway_devices_list() -> dict[str, Any]:
     a lost phone needs. No credential field exists on a row.
     """
 
-    from agent_runtime.install_roots import attach_root_observability, paths
+    from agent_runtime.install_roots import attach_root_observability, roots
     from agent_runtime.vocabulary import list_envelope
 
     from ..serve_gateway_auth import list_devices
 
-    rows = [record.payload() for record in list_devices(paths.store_root())]
+    rows = [record.payload() for record in list_devices(roots.store_root())]
     return attach_root_observability(list_envelope("gateway_device", rows))

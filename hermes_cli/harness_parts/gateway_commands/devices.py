@@ -28,7 +28,7 @@ def cmd_gateway_pair(args) -> int:
     name.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices import ensure_install_identity
     from agent_runtime.devices import ensure_certificate
     from agent_runtime.devices import (
@@ -37,7 +37,7 @@ def cmd_gateway_pair(args) -> int:
         pairing_store_path,
     )
 
-    root = paths.store_root()
+    root = roots.store_root()
     name = getattr(args, "name", None)
     kind = str(getattr(args, "kind", None) or "device")
     # Iterated into the pairing entry: absent and empty both bind nothing.
@@ -180,7 +180,7 @@ def cmd_gateway_devices_revoke(args) -> int:
     disconnects people.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices import (
         StoreRefusal,
         device_store_path,
@@ -191,7 +191,7 @@ def cmd_gateway_devices_revoke(args) -> int:
     if bool(getattr(args, "dry_run", False)):
         from agent_runtime.devices import lookup_device
 
-        record = lookup_device(paths.store_root(), device_id)
+        record = lookup_device(roots.store_root(), device_id)
         if record is None:
             return emit_harness_error(
                 RuntimeError("unknown_device"),
@@ -208,10 +208,10 @@ def cmd_gateway_devices_revoke(args) -> int:
         emit_envelope(envelope, args=args, default_output="json")
         return 0
 
-    outcome = revoke_device(paths.store_root(), device_id)
+    outcome = revoke_device(roots.store_root(), device_id)
     if isinstance(outcome, StoreRefusal):
         return store_refusal_error(
-            outcome, args=args, store_path=device_store_path(paths.store_root())
+            outcome, args=args, store_path=device_store_path(roots.store_root())
         )
     row = outcome.payload()
     row["takes_effect"] = "next_handshake"

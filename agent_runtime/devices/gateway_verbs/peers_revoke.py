@@ -35,7 +35,7 @@ def gateway_peers_revoke(*, peer_install_id: Any, dry_run: bool = False, no_anno
     An install nobody paired is ``not_found`` (raised as :class:`GatewayVerbRefused`).
     """
 
-    from agent_runtime.install_roots import attach_root_observability, paths
+    from agent_runtime.install_roots import attach_root_observability, roots
     from agent_runtime.vocabulary import object_envelope
 
     from ..gateway_peers import lookup_peer, peer_store_path, revoke_peer
@@ -43,7 +43,7 @@ def gateway_peers_revoke(*, peer_install_id: Any, dry_run: bool = False, no_anno
 
     peer_install_id = str(peer_install_id or "").strip()
     if bool(dry_run):
-        record = lookup_peer(paths.store_root(), peer_install_id)
+        record = lookup_peer(roots.store_root(), peer_install_id)
         if record is None:
             raise refused("not_found", "unknown_peer", f"no install {peer_install_id!r} is paired with this root")
         row = record.payload()
@@ -72,16 +72,16 @@ def gateway_peers_revoke(*, peer_install_id: Any, dry_run: bool = False, no_anno
         from ..gateway_announce import announce_to_peers
 
         receipts = announce_to_peers(
-            paths.store_root(),
+            roots.store_root(),
             {"revoked_you": True},
             only=[peer_install_id],
         )
         announced = any(receipt.ok for receipt in receipts)
 
-    peers = peer_store_path(paths.store_root())
+    peers = peer_store_path(roots.store_root())
     try:
         outcome = revoke_peer(
-            paths.store_root(), peer_install_id, announced=announced
+            roots.store_root(), peer_install_id, announced=announced
         )
     except OSError as exc:
         # ``revoke_peer`` catches OSError around its own locked write and

@@ -22,9 +22,9 @@ def cmd_gateway_peers_list(args) -> int:
     """
 
     from agent_runtime.devices import peer_directory_rows
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    rows = peer_directory_rows(paths.store_root())
+    rows = peer_directory_rows(roots.store_root())
     envelope = attach_root_observability(_list_envelope("gateway_peer", rows))
     emit_envelope(envelope, args=args, default_output="json")
     return 0

@@ -323,12 +323,12 @@ def gateway_install_and_certificate():
     to trust whatever certificate answers. A hole is raised as the refusal.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     from ..gateway_identity import ensure_install_identity
     from ..gateway_tls import ensure_certificate
 
-    root = paths.store_root()
+    root = roots.store_root()
     identity = ensure_install_identity(root)
     if not identity.ok or not identity.install_id:
         raise refused(

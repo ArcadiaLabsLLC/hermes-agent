@@ -94,9 +94,9 @@ class Introduce:
 
     def __init__(self, *, for_install_id: str, for_device_id: str, for_machine_id: str, note: Any,
                  client_scope: str | None = None) -> None:
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
-        self.root = paths.store_root()
+        self.root = roots.store_root()
         self.for_install_id = for_install_id
         self.for_device_id = for_device_id
         self.for_machine_id = for_machine_id
