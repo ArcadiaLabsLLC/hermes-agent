@@ -6,7 +6,7 @@ channel it may not read is answered as a missing one, and a membership that coul
 ``membership_unavailable`` (a list: ``complete: false``). An operator channel it may read carries only the chats
 the chats' one owner rule opens to its account (``operator_channels.listing``; row
 ``RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT``), and a delivery is pushed only about
-such a chat. ``reads.py``'s module doc and :data:`READ_METHOD_PARAMS` describe and publish them.
+such a chat. ``read_frames.py``'s module doc and :data:`READ_METHOD_PARAMS` describe and publish them.
 """
 
 from __future__ import annotations
@@ -17,9 +17,9 @@ from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_HANDLER_FAILED, RpcContext, defer_read, err, ok
 from agent_runtime.serve.rpc.serve_rpc.registry import method
 from agent_runtime.serve.rpc.serve_rpc.account_fence import InstancePlaces, access_check, refusal
-from agent_runtime.serve.rpc.serve_rpc.reads import (
-    _bad_limit, _bad_param, _detail_read, _fence, _id_param, _list_read, _one_item, _params_refused,
-    _row_limit_param, _scoped_list_read,
+from agent_runtime.serve.rpc.serve_rpc.read_frames import (
+    bad_limit, bad_param, detail_read, fence, id_param, list_read, one_item, params_refused,
+    row_limit_param, scoped_list_read,
 )
 
 __layer__ = "lanes"
@@ -43,22 +43,22 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
     """Who steers whom among one workspace's agents, as Hermes resolves it (and which saved chart set each edge)."""
 
     method_name = "runtime.persona.instance.steering"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
-    good, workspace_id = _id_param(params, "workspace_id", required=True)
+    good, workspace_id = id_param(params, "workspace_id", required=True)
     if not good:
-        return _bad_param(rid, "workspace_id")
+        return bad_param(rid, "workspace_id")
 
     def read() -> dict:
         from agent_runtime.agents import read_persona_instance_steering
 
         check = access_check(params, context)
         # MUTATION: skip this fence and test_read_accounts' stranger reads another account's steering.
-        _fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
+        fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
         return {"workspace_id": workspace_id, **read_persona_instance_steering(workspace_id, check=check)}
 
-    return _list_read(rid, {}, context, method_name, read)
+    return list_read(rid, {}, context, method_name, read)
 
 
 @method("runtime.workspace.list", tier=TIER_READ)
@@ -66,28 +66,28 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
     """Workspace inventory with scope, completeness, active id and actions. Only an explicit limit cuts it."""
 
     method_name = "runtime.workspace.list"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
-    good, realm_id = _id_param(params, "realm_id", required=False)
+    good, realm_id = id_param(params, "realm_id", required=False)
     if not good:
-        return _bad_param(rid, "realm_id")
-    good, limit = _row_limit_param(params)
+        return bad_param(rid, "realm_id")
+    good, limit = row_limit_param(params)
     if not good:
-        return _bad_limit(rid)
+        return bad_limit(rid)
 
     def read() -> dict | None:
         from agent_runtime.workspaces import read_workspace_list
 
         check = access_check(params, context)
         if realm_id is not None:
-            _fence(rid, check.realm(realm_id), "realm_id", realm_id)
+            fence(rid, check.realm(realm_id), "realm_id", realm_id)
         readable = None if check.reader.unbounded else check.readable()
         return read_workspace_list(realm_id=realm_id, limit=limit, readable=readable)
 
     if realm_id is None:
-        return _list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
-    return _scoped_list_read(rid, context, method_name, "realm_id", realm_id, read)
+        return list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
+    return scoped_list_read(rid, context, method_name, "realm_id", realm_id, read)
 
 
 @method("runtime.workspace.get", tier=TIER_READ)
@@ -97,10 +97,10 @@ def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = 
     def read(workspace_id: str) -> dict | None:
         from agent_runtime.workspaces import read_workspace
 
-        _fence(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
+        fence(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
         return read_workspace(workspace_id)
 
-    return _one_item(rid, params, context, "runtime.workspace.get", "workspace", "workspace_id", read)
+    return one_item(rid, params, context, "runtime.workspace.get", "workspace", "workspace_id", read)
 
 
 @method("runtime.realm.list", tier=TIER_READ)
@@ -109,19 +109,19 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
     active one's id and the default one's."""
 
     method_name = "runtime.realm.list"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
-    good, limit = _row_limit_param(params)
+    good, limit = row_limit_param(params)
     if not good:
-        return _bad_limit(rid)
+        return bad_limit(rid)
 
     def read() -> dict:
         from agent_runtime.workspaces import read_realm_list
 
         return read_realm_list(limit=limit, check=access_check(params, context))
 
-    return _list_read(rid, {}, context, method_name, read)
+    return list_read(rid, {}, context, method_name, read)
 
 
 @method("runtime.realm.get", tier=TIER_READ)
@@ -159,19 +159,19 @@ def _runtime_board_list(rid: Any, params: dict, context: RpcContext | None = Non
     """A workspace's boards as lean rows (unscoped: the 5 newest), and how many boards would not read."""
 
     method_name = "runtime.board.list"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
-    good, workspace_id = _id_param(params, "workspace_id", required=False)
+    good, workspace_id = id_param(params, "workspace_id", required=False)
     if not good:
-        return _bad_param(rid, "workspace_id")
+        return bad_param(rid, "workspace_id")
 
     def read() -> dict:
         from agent_runtime.board import read_board_list
 
         check = access_check(params, context)
         if workspace_id is not None:
-            _fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
+            fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
         readable = None if check.reader.unbounded or workspace_id is not None else check.readable()
         listing = read_board_list(workspace_id=workspace_id, admits=None if readable is None else readable.admits)
         answer = {"boards": listing.boards, "boards_unreadable": listing.unreadable}
@@ -179,7 +179,7 @@ def _runtime_board_list(rid: Any, params: dict, context: RpcContext | None = Non
             answer["complete"] = not readable.unknown
         return answer
 
-    return _list_read(rid, {}, context, method_name, read)
+    return list_read(rid, {}, context, method_name, read)
 
 
 @method("runtime.board.get", tier=TIER_READ)
@@ -187,12 +187,12 @@ def _runtime_board_get(rid: Any, params: dict, context: RpcContext | None = None
     """One board's detail: the frame's row for it (columns, masked card rows, flags)."""
 
     method_name = "runtime.board.get"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
-    good, board_id = _id_param(params, "board_id", required=True)
+    good, board_id = id_param(params, "board_id", required=True)
     if not good:
-        return _bad_param(rid, "board_id")
+        return bad_param(rid, "board_id")
 
     def read() -> dict | None:
         from agent_runtime.board import read_board
@@ -201,10 +201,10 @@ def _runtime_board_get(rid: Any, params: dict, context: RpcContext | None = None
         check = access_check(params, context)
         if row is not None and not check.reader.unbounded:
             # MUTATION: skip this fence and test_read_accounts' stranger reads another account's board.
-            _fence(rid, check.placed(row.get("workspace_id") or None), "board_id", board_id)
+            fence(rid, check.placed(row.get("workspace_id") or None), "board_id", board_id)
         return row
 
-    return _detail_read(rid, context, method_name, "board", "board_id", board_id, read)
+    return detail_read(rid, context, method_name, "board", "board_id", board_id, read)
 
 
 @method("runtime.operator.channel.list", tier=TIER_READ)
@@ -212,7 +212,7 @@ def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext |
     """Every agent's operator channel the reader may read, as a lean row, in the frame's order (one per agent)."""
 
     method_name = "runtime.operator.channel.list"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
 
@@ -229,7 +229,7 @@ def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext |
         return {"channels": [row for row, answer in zip(channels, answers) if answer is Access.ALLOWED],
                 "complete": not any(answer is Access.UNKNOWN for answer in answers)}
 
-    return _list_read(rid, {}, context, method_name, read)
+    return list_read(rid, {}, context, method_name, read)
 
 
 @method("runtime.operator.channel.get", tier=TIER_READ)
@@ -237,12 +237,12 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
     """One operator channel's detail: the frame's row for it (conversation titles only, trace, warnings)."""
 
     method_name = "runtime.operator.channel.get"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
-    good, channel_id = _id_param(params, "channel_id", required=True)
+    good, channel_id = id_param(params, "channel_id", required=True)
     if not good:
-        return _bad_param(rid, "channel_id")
+        return bad_param(rid, "channel_id")
 
     def read() -> dict | None:
         from agent_runtime.chats import read_operator_channel
@@ -251,10 +251,10 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
         row = read_operator_channel(channel_id, client_scope=_chat_reader(check))
         if row is not None:
             answer = InstancePlaces(check).answer(row.get("persona_instance_id"))
-            _fence(rid, answer, "channel_id", channel_id)
+            fence(rid, answer, "channel_id", channel_id)
         return row
 
-    return _detail_read(rid, context, method_name, "channel", "channel_id", channel_id, read)
+    return detail_read(rid, context, method_name, "channel", "channel_id", channel_id, read)
 
 
 @method("runtime.operator.channel.deliveries.subscribe", tier=TIER_READ)
@@ -267,12 +267,12 @@ def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, conte
     from agent_runtime.running_work import DISPATCH_DELIVERY_SUBSCRIPTIONS, DISPATCH_DELIVERY_WATCH_KEY
 
     method_name = "runtime.operator.channel.deliveries.subscribe"
-    refused = _params_refused(rid, method_name, params)
+    refused = params_refused(rid, method_name, params)
     if refused is not None:
         return refused
     watching = params.get("watch", True)
     if type(watching) is not bool:
-        return _bad_param(rid, "watch")
+        return bad_param(rid, "watch")
     key = context.connection_key if context is not None else None
     if not watching:
         DISPATCH_DELIVERY_SUBSCRIPTIONS.unwatch(key, DISPATCH_DELIVERY_WATCH_KEY)

@@ -254,23 +254,23 @@ def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcCont
     from agent_runtime.install_roots import roots, runtime_resolution_scope
     from agent_runtime.realms import resolve_agent_rekeys
     from agent_runtime.vocabulary import NotFound, looks_like_persona_instance_id
-    from agent_runtime.serve.rpc.serve_rpc.reads import _ID_LIMIT, _bad_param, _client_scope_param, _params_refused
+    from agent_runtime.serve.rpc.serve_rpc.read_frames import ID_LIMIT, bad_param, client_scope_param, params_refused
 
     name = "runtime.realm.agent_rekeys.resolve"
-    refused = _params_refused(rid, name, params)
+    refused = params_refused(rid, name, params)
     if refused:
         return refused
     source = params.get("realm_id")
     ids = params.get("persona_instance_ids")
     if not isinstance(source, str) or not source or roots.safe_path_token(source, fallback=None) != source:
-        return _bad_param(rid, "realm_id")
+        return bad_param(rid, "realm_id")
     if (not isinstance(ids, list) or not 1 <= len(ids) <= MAX_RESOLVE_IDS
-            or not all(looks_like_persona_instance_id(item) and item.strip() == item and len(item) <= _ID_LIMIT
+            or not all(looks_like_persona_instance_id(item) and item.strip() == item and len(item) <= ID_LIMIT
                        for item in ids)):
         return err(rid, ERR_INVALID_PARAMS, f"Expected 1-{MAX_RESOLVE_IDS} instance ids.",
                    {"reason": "invalid_params", "param": "persona_instance_ids"})
-    if not _client_scope_param(params)[0]:
-        return _bad_param(rid, "client_scope")
+    if not client_scope_param(params)[0]:
+        return bad_param(rid, "client_scope")
 
     def answer() -> dict:
         try:

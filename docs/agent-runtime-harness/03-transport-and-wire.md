@@ -26,7 +26,8 @@ identities; spatial placement remains separate.
 
 ## Lean, scoped lists and their detail calls
 
-The read-tier methods in `agent_runtime/serve/rpc/serve_rpc/reads.py` ask the owning feature for
+The read-tier methods in `agent_runtime/serve/rpc/serve_rpc/` (`agent_reads.py`, `chat_reads.py`, `prompt_reads.py`,
+`list_watch.py` and `workspace_reads.py`, over the shared `read_frames.py`) ask the owning feature for
 each screen's facts. They share the frame's row builders and never import `agent_runtime.snapshot`.
 The manifest lists accepted parameters. A bad parameter returns `invalid_params`, an unknown
 detail id returns `not_found` (4001), and a failed read returns `handler_failed` with only `error_class`.

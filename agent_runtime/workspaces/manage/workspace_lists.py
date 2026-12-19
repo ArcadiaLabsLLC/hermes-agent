@@ -1,6 +1,6 @@
 """The workspace and realm lists as Eternia reads them, with the active and default ids.
 
-The calls build their rows here (``serve_rpc/reads.py``): ``runtime.workspace.list`` /
+The calls build their rows here (``serve_rpc/workspace_reads.py``): ``runtime.workspace.list`` /
 ``runtime.realm.list`` answer lean rows (:data:`WORKSPACE_LIST_FIELDS` / :data:`REALM_LIST_FIELDS`)
 with the active and default ids, and ``runtime.workspace.get`` / ``runtime.realm.get`` one item's full row
 (RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).

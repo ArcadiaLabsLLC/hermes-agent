@@ -2,7 +2,7 @@
 boards that would not read.
 
 One builder for both calls: ``runtime.board.list`` answers lean board rows and
-``runtime.board.get`` one board's full row (``serve_rpc/reads.py``), so the two never
+``runtime.board.get`` one board's full row (``serve_rpc/workspace_reads.py``), so the two never
 answer two boards (RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL). The CLI rows (``rows``)
 build from here too.
 """

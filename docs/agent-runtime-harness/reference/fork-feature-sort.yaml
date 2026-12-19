@@ -2166,12 +2166,14 @@ sorts:
       - agent_runtime/serve/rpc/serve_rpc/admission.py
       - agent_runtime/serve/rpc/serve_rpc/agent.py
       - agent_runtime/serve/rpc/serve_rpc/agent_files.py
+      - agent_runtime/serve/rpc/serve_rpc/agent_reads.py
       - agent_runtime/serve/rpc/serve_rpc/board.py
       - agent_runtime/serve/rpc/serve_rpc/channel.py
       - agent_runtime/serve/rpc/serve_rpc/character_assignment.py
       - agent_runtime/serve/rpc/serve_rpc/chat.py
       - agent_runtime/serve/rpc/serve_rpc/chat_goal.py
       - agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py
+      - agent_runtime/serve/rpc/serve_rpc/chat_reads.py
       - agent_runtime/serve/rpc/serve_rpc/chat_send_params.py
       - agent_runtime/serve/rpc/serve_rpc/chat_verbs.py
       - agent_runtime/serve/rpc/serve_rpc/client.py
@@ -2188,6 +2190,7 @@ sorts:
       - agent_runtime/serve/rpc/serve_rpc/lens.py
       - agent_runtime/serve/rpc/serve_rpc/lens_recipes.py
       - agent_runtime/serve/rpc/serve_rpc/level.py
+      - agent_runtime/serve/rpc/serve_rpc/list_watch.py
       - agent_runtime/serve/rpc/serve_rpc/local_inference.py
       - agent_runtime/serve/rpc/serve_rpc/map.py
       - agent_runtime/serve/rpc/serve_rpc/media.py
@@ -2206,9 +2209,10 @@ sorts:
       - agent_runtime/serve/rpc/serve_rpc/profile_identity.py
       - agent_runtime/serve/rpc/serve_rpc/profiles.py
       - agent_runtime/serve/rpc/serve_rpc/project_files.py
+      - agent_runtime/serve/rpc/serve_rpc/prompt_reads.py
       - agent_runtime/serve/rpc/serve_rpc/protocol.py
       - agent_runtime/serve/rpc/serve_rpc/provider.py
-      - agent_runtime/serve/rpc/serve_rpc/reads.py
+      - agent_runtime/serve/rpc/serve_rpc/read_frames.py
       - agent_runtime/serve/rpc/serve_rpc/realm.py
       - agent_runtime/serve/rpc/serve_rpc/reasons.py
       - agent_runtime/serve/rpc/serve_rpc/registry.py

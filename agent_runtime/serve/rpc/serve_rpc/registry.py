@@ -282,7 +282,7 @@ def manifest() -> dict[str, Any]:
                                      CREATE_CONVERSATION_METHOD, CREATE_CONVERSATION_METHOD_PARAMS)
     from agent_runtime.discussions import DISCUSSION_METHODS, DISCUSSION_PREFIX
     from agent_runtime.serve.rpc.serve_rpc.board import BOARD_METHOD_PARAMS
-    from agent_runtime.serve.rpc.serve_rpc.reads import READ_METHOD_PARAMS
+    from agent_runtime.serve.rpc.serve_rpc.read_frames import READ_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.home import ENSURE_PARAMS as HOME_ENSURE_PARAMS, GET_PARAMS as HOME_GET_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.channel import CHANNEL_MESSAGE_METHOD_PARAMS
     from agent_runtime.serve.rpc.serve_rpc.twin_params import (COURSE_METHOD_PARAMS, PERSONA_TOOLSET_METHOD_PARAMS, SKILL_CHANGES_METHOD_PARAMS,
