@@ -33,7 +33,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from typing import Any
 
-from agent_runtime.supervision.locations import launcher_supervision_games_dir
+from agent_runtime.launcher_supervision.locations import launcher_supervision_games_dir
 from agent_runtime.vocabulary import safe_id, write_json_atomic
 
 __layer__ = "lanes"

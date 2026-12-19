@@ -1146,20 +1146,20 @@ features:
         paths:
           - agent_runtime/console/doctor/
 
-  - id: supervision
+  - id: launcher-supervision
     name: Hermes supervises Eternia
     does: >-
       The bundled Hermes keeps Eternia running: it reads Eternia's beats, tells a quit from a
       crash or a hang, relaunches Eternia within a restart budget, and watches a game Eternia
       handed over until its play session is handed back.
     layer: L2
-    home: agent_runtime/supervision/
-    door: agent_runtime/supervision/__init__.py
+    home: agent_runtime/launcher_supervision/
+    door: agent_runtime/launcher_supervision/__init__.py
     truth: machine
     extraction: RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
     paths:
-      - agent_runtime/supervision/
+      - agent_runtime/launcher_supervision/
 
   - id: peer-calls
     name: Calls between your devices
