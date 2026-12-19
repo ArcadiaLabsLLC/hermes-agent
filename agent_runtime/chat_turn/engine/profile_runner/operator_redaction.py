@@ -9,7 +9,16 @@ from typing import Any
 import re
 
 from agent_runtime.vocabulary import (
+    OPERATOR_COMMAND_MAX,
+    OPERATOR_OUTPUT_MAX_CHARS,
+    OPERATOR_OUTPUT_MAX_LINES,
+    OPERATOR_TARGET_MAX,
+    OPERATOR_TOOL_INPUT_MAX,
+    OPERATOR_TOOL_RESULT_MAX,
     generated_tree_path,
+    operator_block_head,
+    operator_line,
+    operator_output_tail,
     safe_file_labels,
     scrub_secret_value_tree,
     scrub_secret_values,
@@ -20,15 +29,9 @@ __layer__ = "policy"
 __all__ = [
     "TOOL_INPUT_NO_ARGUMENTS",
     "_ABSOLUTE_PATHISH_RE",
-    "_OPERATOR_COMMAND_MAX",
-    "_OPERATOR_OUTPUT_MAX_CHARS",
-    "_OPERATOR_OUTPUT_MAX_LINES",
-    "_OPERATOR_TARGET_MAX",
     "_OPERATOR_TARGET_PATH_KEYS",
     "_OPERATOR_TARGET_QUERY_KEYS",
     "_OPERATOR_TERMINAL_TOOLS",
-    "_OPERATOR_TOOL_INPUT_MAX",
-    "_OPERATOR_TOOL_RESULT_MAX",
     "_PATCH_HEADER_RE",
     "_TOOL_RESULT_ECHO_KEYS",
     "_attach_tool_io",
@@ -38,12 +41,10 @@ __all__ = [
     "_render_operator_kv_block",
     "_safe_operator_command",
     "safe_operator_output",
-    "_safe_operator_paths",
     "_safe_operator_target",
     "_safe_operator_tool_input",
     "_safe_operator_tool_result",
     "_safe_tool_result_detail",
-    "_scrub_operator_block_head",
 ]
 
 
@@ -51,19 +52,10 @@ __all__ = [
 # operator chat (the v2 stream + persisted turn elements) and are deliberately
 # LESS strict than `_safe_command_label` (which is path-stripped for Telegram and
 # other surfaces): the operator wants to see the real command and its output,
-# including paths. Secret VALUES are still scrubbed (``redaction.
-# scrub_secret_values``) and everything is bounded. Do NOT route these into
-# untrusted surfaces.
-
-
-_OPERATOR_COMMAND_MAX = 1000
-
-
-_OPERATOR_OUTPUT_MAX_LINES = 200
-
-
-_OPERATOR_OUTPUT_MAX_CHARS = 8000
-
+# including relative paths. Every text goes through the one operator-view rule
+# (``vocabulary.operator_view``: values scrubbed, a line still carrying a secret
+# assignment hidden whole, bare key shapes hidden) under its caps. Do NOT route
+# these into untrusted surfaces.
 
 _OPERATOR_TERMINAL_TOOLS = {
     "terminal",
@@ -86,15 +78,7 @@ def _safe_operator_command(invocation: Any) -> str | None:
     command = invocation.get("command") or invocation.get("cmd")
     if not isinstance(command, str):
         return None
-    text = command.strip()
-    if not text:
-        return None
-    # Scrub the secret VALUE a command embeds (e.g. `curl -H "authorization: …"`),
-    # never the whole command for a word in it.
-    text = scrub_secret_values(text)
-    if len(text) > _OPERATOR_COMMAND_MAX:
-        text = f"{text[: _OPERATOR_COMMAND_MAX - 1]}…"
-    return text
+    return operator_line(command, limit=OPERATOR_COMMAND_MAX)
 
 
 def safe_operator_output(tool_name: str | None, result: Any) -> str | None:
@@ -107,21 +91,7 @@ def safe_operator_output(tool_name: str | None, result: Any) -> str | None:
         raw = result.get("stdout")
     if not isinstance(raw, str):
         return None
-    text = raw.replace("\r\n", "\n").replace("\r", "\n").strip()
-    if not text:
-        return None
-    lines = [scrub_secret_values(line) for line in text.split("\n")]
-    truncated = False
-    if len(lines) > _OPERATOR_OUTPUT_MAX_LINES:
-        lines = lines[-_OPERATOR_OUTPUT_MAX_LINES :]
-        truncated = True
-    text = "\n".join(lines)
-    if len(text) > _OPERATOR_OUTPUT_MAX_CHARS:
-        text = text[-_OPERATOR_OUTPUT_MAX_CHARS :]
-        truncated = True
-    if truncated:
-        text = f"…(earlier output truncated)…\n{text}"
-    return text
+    return operator_output_tail(raw, limit=OPERATOR_OUTPUT_MAX_CHARS, max_lines=OPERATOR_OUTPUT_MAX_LINES)
 
 
 # Generic tool-call input/result record (the "what was it called with / what
@@ -136,13 +106,9 @@ def safe_operator_output(tool_name: str | None, result: Any) -> str | None:
 # whose prose said "no access token" used to blank the whole one-line result,
 # verdict and next step included. A JSON result is decoded and walked
 # (``redaction.scrub_secret_value_tree``), its verdict keys lead the record so
-# the head bound can never cut them, and every rendered line is value-scrubbed
-# again (``redaction.scrub_secret_values``) for a secret in a key or in prose.
-_OPERATOR_TOOL_INPUT_MAX = 1000
-
-
-_OPERATOR_TOOL_RESULT_MAX = 1600
-
+# the head bound can never cut them, and every rendered line then goes through
+# the one operator-view rule (``vocabulary.operator_block_head``) for a secret in
+# a key or in prose.
 
 # Result-envelope keys that dedicated payload fields already carry.
 _TOOL_RESULT_ECHO_KEYS = ("exit_code",)
@@ -188,20 +154,6 @@ def _render_operator_kv_block(value: Any) -> str | None:
     return text or None
 
 
-def _scrub_operator_block_head(text: str, *, limit: int) -> str | None:
-    """Every line value-scrubbed, HEAD-bounded: the leading keys/fields are the
-    operator signal (unlike command output, where the tail is), so truncation
-    keeps the front and marks the cut explicitly. Never blanks a line for a
-    word in it; ``None`` only for a block with nothing printable in it."""
-
-    out = "\n".join(scrub_secret_values(line) for line in text.split("\n")).strip()
-    if not out:
-        return None
-    if len(out) > limit:
-        out = f"{out[:limit]}\n…(rest truncated)…"
-    return out
-
-
 def _lead_with_verdict(record: dict[str, Any]) -> dict[str, Any]:
     """``record`` with :data:`_TOOL_RESULT_LEAD_KEYS` first, in that order."""
 
@@ -239,7 +191,7 @@ def _safe_operator_tool_input(invocation: Any) -> str | None:
     rendered = _render_operator_kv_block(scrub_secret_value_tree(invocation))
     if rendered is None:
         return None
-    return _scrub_operator_block_head(rendered, limit=_OPERATOR_TOOL_INPUT_MAX)
+    return operator_block_head(rendered, limit=OPERATOR_TOOL_INPUT_MAX)
 
 
 def _decoded_object(text: str) -> Any:
@@ -267,7 +219,7 @@ def _safe_operator_tool_result(result: Any) -> str | None:
         rendered = _render_operator_kv_block(value)
     if rendered is None:
         return None
-    return _scrub_operator_block_head(rendered, limit=_OPERATOR_TOOL_RESULT_MAX)
+    return operator_block_head(rendered, limit=OPERATOR_TOOL_RESULT_MAX)
 
 
 def _attach_tool_io(payload: dict[str, Any], *, invocation: Any, result: Any = None) -> None:
@@ -287,9 +239,6 @@ def _attach_tool_io(payload: dict[str, Any], *, invocation: Any, result: Any = N
         tool_result = _safe_operator_tool_result(result)
         if tool_result:
             payload["tool_result"] = tool_result
-
-
-_OPERATOR_TARGET_MAX = 300
 
 
 _OPERATOR_TARGET_PATH_KEYS = ("path", "file_path", "target_path", "file", "filename", "directory", "dir")
@@ -365,7 +314,7 @@ def _safe_operator_target(invocation: Any) -> str | None:
         label = query or path
     if not label:
         return None
-    return f"{label[: _OPERATOR_TARGET_MAX - 1]}…" if len(label) > _OPERATOR_TARGET_MAX else label
+    return f"{label[: OPERATOR_TARGET_MAX - 1]}…" if len(label) > OPERATOR_TARGET_MAX else label
 
 
 def _patch_paths_from_invocation(invocation: Any) -> list[str]:
@@ -399,29 +348,6 @@ def _patch_paths_from_invocation(invocation: Any) -> list[str]:
         if cleaned not in paths:
             paths.append(cleaned)
         if len(paths) >= 20:
-            break
-    return paths
-
-
-def _safe_operator_paths(values: list[Any]) -> list[str]:
-    """Operator-grade changed-path list: RELATIVE paths only, bounded.
-
-    Absolute paths never surface (machine-identifying); their basenames still
-    reach the operator through ``changed_files``. Secret VALUES are scrubbed.
-    """
-
-    paths: list[str] = []
-    for item in values:
-        text = scrub_secret_values(" ".join(str(item or "").strip().split()).replace("\\", "/"))
-        if not text:
-            continue
-        if _ABSOLUTE_PATHISH_RE.match(text):
-            continue
-        if len(text) > 200:
-            text = f"…{text[-199:]}"
-        if text not in paths:
-            paths.append(text)
-        if len(paths) >= 12:
             break
     return paths
 

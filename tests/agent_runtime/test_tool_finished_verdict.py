@@ -298,11 +298,13 @@ def test_an_argument_less_mcp_start_says_so():
 
 
 def test_a_start_whose_every_argument_is_secret_still_says_it_had_input():
-    """The record names the field and drops its value (2026-10-02: the lane
-    scrubs values, so an all-secret input is no longer withheld whole)."""
+    """The record is still there, its one secret-assignment line hidden whole
+    (operator_view: the read side's line rule now runs on every side)."""
+
+    from agent_runtime.vocabulary import REDACTED_SECRET_LINE
 
     started = _sunk_start(_MCP, {"api_key": "sk-live-1234567890abcdef"})
-    assert started["tool_input"] == 'api_key: "[REDACTED]"'
+    assert started["tool_input"] == REDACTED_SECRET_LINE
     assert "sk-live" not in json.dumps(started)
 
 

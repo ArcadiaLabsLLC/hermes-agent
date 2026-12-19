@@ -9,7 +9,21 @@ import re
 from typing import Any
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.vocabulary import mask_secret_lines
+from agent_runtime.vocabulary import (
+    OPERATOR_COMMAND_FULL_MAX,
+    OPERATOR_DISPATCH_ORDER_READ_MAX,
+    OPERATOR_DISPATCH_TARGET_MAX,
+    OPERATOR_OUTPUT_READ_MAX,
+    OPERATOR_PATCH_ARTIFACT_MAX,
+    OPERATOR_TARGET_MAX,
+    OPERATOR_TOOL_INPUT_READ_MAX,
+    OPERATOR_TOOL_RESULT_READ_MAX,
+    operator_block_head,
+    operator_file_labels,
+    operator_line,
+    operator_output_tail,
+    operator_relative_paths,
+)
 from agent_runtime.vocabulary import strict_int
 from agent_runtime.chat_turn import carried_tool_outcome
 from agent_runtime.observability import REASONING_USAGE_STEP
@@ -49,14 +63,14 @@ def _trace_entry(event: Any) -> dict[str, Any] | None:
     tool_name = _safe_trace_text(payload.get("tool_name") or payload.get("tool"), limit=120)
     summary = _trace_summary(event_type, payload)
     status = _safe_trace_text(payload.get("status") or payload.get("to") or payload.get("exit_code"), limit=80)
-    files = _safe_trace_file_labels(payload.get("changed_files") or payload.get("files_touched"))
+    files = operator_file_labels(payload.get("changed_files") or payload.get("files_touched"))
     turn_id = safe_assignment_text(
         getattr(event, "turn_id", None) or payload.get("turn_id"), limit=160
     )
     reasoning = (
         None
         if payload.get("reasoning_summary") == "_thinking"
-        else _safe_trace_operator_line(payload.get("reasoning_summary"), limit=500)
+        else operator_line(payload.get("reasoning_summary"), limit=500)
     )
     return {
         "kind": "harness_trace",
@@ -78,11 +92,12 @@ def _trace_entry(event: Any) -> dict[str, Any] | None:
         "status": status,
         "ts": getattr(event, "ts", None),
         # Operator-console detail lane (Mission Control only): real command,
-        # tool target, bounded output tail, and full changed paths — the
-        # per-line secret scrub already ran at the progress sink. Key names
-        # mirror what the launcher's trace item parser already reads.
-        "command": _safe_trace_operator_line(
-            payload.get("command_full") or payload.get("command_label"), limit=500
+        # tool target, bounded output tail, and relative changed paths — each
+        # through the one operator-view rule the producer and the progress sink
+        # ran (``vocabulary.operator_view``; idempotent), under the read-side
+        # caps. Key names mirror what the launcher's trace item parser reads.
+        "command": operator_line(
+            payload.get("command_full") or payload.get("command_label"), limit=OPERATOR_COMMAND_FULL_MAX
         ),
         # Per-step reasoning from the thinking callback. "_thinking" is the
         # legacy placeholder some historical events recorded — never content.
@@ -95,34 +110,30 @@ def _trace_entry(event: Any) -> dict[str, Any] | None:
         "reasoning_id": (
             _safe_reasoning_id(payload.get("reasoning_id")) if reasoning else None
         ),
-        "target": _safe_trace_operator_line(payload.get("target_label"), limit=300),
+        "target": operator_line(payload.get("target_label"), limit=OPERATOR_TARGET_MAX),
         # First-class agent-to-agent dispatch (G2): structured target persona +
         # the FULL order, carried straight from the agent_chat_send progress
         # payload. dispatch_order keeps its newline structure (block scrub), so
         # the console renders the whole briefing, not the 90-char target excerpt.
-        "dispatch_target": _safe_trace_operator_line(payload.get("dispatch_target"), limit=120),
-        "dispatch_order": _safe_trace_operator_block(payload.get("dispatch_order"), limit=1500),
+        "dispatch_target": operator_line(payload.get("dispatch_target"), limit=OPERATOR_DISPATCH_TARGET_MAX),
+        "dispatch_order": operator_block_head(payload.get("dispatch_order"), limit=OPERATOR_DISPATCH_ORDER_READ_MAX),
         # Patch observability: the local diff artifact's PATH (operator-line
-        # scrub — paths ALLOWED, secret-bearing values still dropped; the
+        # scrub — paths ALLOWED, secret-bearing lines still hidden; the
         # pathish-dropping `_safe_trace_text` would be wrong here and is right
         # for the mode token below), plus the +/− counts and the grammar used.
         # The diff BODY is not here and is not anywhere on this wire.
-        "patch_artifact": _safe_trace_operator_line(payload.get("patch_artifact"), limit=500),
+        "patch_artifact": operator_line(payload.get("patch_artifact"), limit=OPERATOR_PATCH_ARTIFACT_MAX),
         "patch_adds": strict_int(payload.get("patch_adds")),
         "patch_dels": strict_int(payload.get("patch_dels")),
         "patch_mode": _safe_trace_text(payload.get("patch_mode"), limit=20),
-        "detail": _safe_trace_operator_line(payload.get("detail"), limit=500),
-        "output": _safe_trace_operator_block(payload.get("output"), limit=1600),
+        "detail": operator_line(payload.get("detail"), limit=500),
+        "output": operator_output_tail(payload.get("output"), limit=OPERATOR_OUTPUT_READ_MAX),
         # Generic tool input/result record (tools with no dedicated field):
-        # key-per-line blocks; block scrub keeps line structure so the console
-        # dropdown renders one key per line. Limits sit ABOVE the progress-sink
-        # ceiling (1100/1700 + its truncation marker, which can inflate the
-        # producer bound by re-redacting lines with the broader marker set) so
-        # this tail-bounded scrub never truncates — a truncation here would cut
-        # the HEAD, which is this record's operator signal.
-        "tool_input": _safe_trace_operator_block(payload.get("tool_input"), limit=1200),
-        "tool_result": _safe_trace_operator_block(payload.get("tool_result"), limit=1800),
-        "paths": _safe_trace_operator_paths(payload.get("changed_paths")),
+        # key-per-line blocks, head-bounded like the producer's, under read caps
+        # one marker margin above the progress sink's so its marker is never re-cut.
+        "tool_input": operator_block_head(payload.get("tool_input"), limit=OPERATOR_TOOL_INPUT_READ_MAX),
+        "tool_result": operator_block_head(payload.get("tool_result"), limit=OPERATOR_TOOL_RESULT_READ_MAX),
+        "paths": operator_relative_paths(payload.get("changed_paths")),
         "duration_ms": strict_int(payload.get("duration_ms")),
         "exit_code": strict_int(payload.get("exit_code")),
         "skill_id": _safe_trace_text(payload.get("skill_name"), limit=120),
@@ -131,7 +142,7 @@ def _trace_entry(event: Any) -> dict[str, Any] | None:
         "title": _safe_trace_text(payload.get("title"), limit=240),
         "message": _safe_trace_text(payload.get("message"), limit=1200),
         "repo": _safe_trace_text(payload.get("repo"), limit=160),
-        "affected_paths": _safe_trace_file_labels(payload.get("affected_paths")),
+        "affected_paths": operator_file_labels(payload.get("affected_paths")),
         "proof_targets": _safe_trace_list_text(payload.get("proof_targets"), limit=240),
         "acceptance": _safe_trace_list_text(payload.get("acceptance"), limit=500),
         "non_goals": _safe_trace_list_text(payload.get("non_goals"), limit=500),
@@ -198,64 +209,6 @@ def _safe_trace_text(value: Any, *, limit: int) -> str | None:
     if _SECRET_RE.search(text) or _looks_pathish(text):
         return None
     return text
-
-
-def _safe_trace_operator_line(value: Any, *, limit: int) -> str | None:
-    """Operator-console single line: paths allowed, secrets blocked, bounded."""
-
-    text = " ".join(str(value or "").strip().split())
-    if not text or _SECRET_RE.search(text):
-        return None
-    return f"{text[: limit - 1]}…" if len(text) > limit else text
-
-
-def _safe_trace_operator_block(value: Any, *, limit: int) -> str | None:
-    """Operator-console multi-line block (command output): keeps line structure,
-    redacts secret-bearing lines, tail-bounded."""
-
-    text = str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
-    if not text:
-        return None
-    text = mask_secret_lines(text)
-    if len(text) > limit:
-        text = f"…(earlier output truncated)…\n{text[-limit:]}"
-    return text
-
-
-def _safe_trace_operator_paths(value: Any) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    paths: list[str] = []
-    for item in value:
-        text = " ".join(str(item or "").strip().split()).replace("\\", "/")
-        if not text or _SECRET_RE.search(text):
-            continue
-        if len(text) > 200:
-            text = f"…{text[-199:]}"
-        if text not in paths:
-            paths.append(text)
-        if len(paths) >= 12:
-            break
-    return paths
-
-
-def _safe_trace_file_labels(value: Any) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    labels: list[str] = []
-    for item in value:
-        text = safe_assignment_text(item, limit=120)
-        if not text:
-            continue
-        if _SECRET_RE.search(text) or _looks_pathish(text):
-            continue
-        label = text.replace("\\", "/").rsplit("/", 1)[-1]
-        if not label or _SECRET_RE.search(label) or _looks_pathish(label):
-            continue
-        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,96}", label):
-            continue
-        labels.append(label)
-    return labels[:12]
 
 
 def _safe_trace_list_text(value: Any, *, limit: int) -> list[str]:

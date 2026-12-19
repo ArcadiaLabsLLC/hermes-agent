@@ -1,5 +1,5 @@
 from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import Event
+from agent_runtime.vocabulary import REDACTED_SECRET_LINE, Event
 from agent_runtime.agents import ChatProgressSink, append_bounded_event, safe_progress_payload
 from hermes_time import now
 
@@ -220,11 +220,9 @@ def test_safe_progress_payload_passes_operator_detail_lane():
         "test/a_test.dart",
     ]
     assert payload["skill_name"] == "harness-dev-delivery"
-    # Output keeps line structure; the secret VALUE is scrubbed, not the line.
-    assert "All tests passed!" in payload["output"]
-    assert "last line" in payload["output"]
-    assert "SECRET-VALUE" not in payload["output"]
-    assert "api_key=[REDACTED]" in payload["output"]
+    # Output keeps line structure; a line carrying a secret assignment goes whole
+    # (operator_view, RT-PKG-ONE-REDACTION-PATH-MASKS-EVERY-TOOL-VIEW-AND-CHAT-TEXT).
+    assert payload["output"] == "00:05 +12: All tests passed!\n" + REDACTED_SECRET_LINE + "\nlast line"
 
 
 def test_safe_progress_payload_bounds_operator_output_tail():
@@ -257,11 +255,11 @@ def test_safe_progress_payload_passes_dispatch_fields():
     )
 
     assert payload["dispatch_target"] == "backend_dev"
-    # The full order keeps its newline structure; the secret VALUE is scrubbed
-    # in place and every line survives (plan redaction-one-value-redactor S1).
+    # The full order keeps its newline structure; a line carrying a secret
+    # assignment goes whole, every other line survives (operator_view).
     assert payload["dispatch_order"] == (
         "Run a bounded backend health check.\n"
-        "api_key=[REDACTED] is scrubbed in place\n"
+        f"{REDACTED_SECRET_LINE}\n"
         "Report the one-line result."
     )
     assert "SECRET-VALUE" not in payload["dispatch_order"]
@@ -296,14 +294,14 @@ def test_a_finished_send_passes_no_thread_or_reply_through_the_sink():
     assert not {"dispatch_target_session_id", "dispatch_reply", "dispatch_reply_from"} & set(payload)
 
 
-def test_safe_progress_payload_bounds_dispatch_order_at_1500():
+def test_safe_progress_payload_bounds_dispatch_order_at_1600():
     payload = safe_progress_payload(
         "run.tool.started",
         {"type": "run.tool.started", "tool_name": "agent_chat_send", "dispatch_order": "y" * 4000},
     )
 
-    assert len(payload["dispatch_order"]) == 1500
-    assert payload["dispatch_order"].endswith("…")
+    # Head-bounded one marker margin above the producer's 1500, with its cut marker.
+    assert payload["dispatch_order"] == "y" * 1600 + "\n…(rest truncated)…"
 
 
 def test_append_bounded_event_sheds_output_before_dispatch_order(isolate_agent_runtime_root):
@@ -399,9 +397,8 @@ def test_safe_progress_payload_redacts_secret_tool_io_lines_and_bounds():
 
     lines = payload["tool_input"].split("\n")
     assert lines[0] == 'url: "https://x"'
-    # The credential VALUE goes; the field name stays (2026-10-02).
-    assert lines[1].startswith("authorization: [REDACTED]")
-    assert "abc" not in lines[1]
+    # A line carrying a credential assignment goes whole (operator_view).
+    assert lines[1] == REDACTED_SECRET_LINE
     # Head-bounded with an explicit truncation marker (1700 + marker line).
     assert payload["tool_result"].startswith("z" * 100)
     assert payload["tool_result"].endswith("…(rest truncated)…")
@@ -772,9 +769,8 @@ def test_safe_progress_payload_keeps_a_patch_artifact_path_containing_spaces():
 
 
 def test_safe_progress_payload_drops_a_secret_bearing_patch_artifact():
-    # Paths are allowed on this field; secret VALUES are not. The operator-line
-    # scrub is what draws that line, and it is the reason this field cannot
-    # simply be declared "pathish and therefore fine".
+    # Paths are allowed on this field; secrets are not. The operator-line rule
+    # hides a path carrying a secret assignment whole, so the field is refused.
     safe = safe_progress_payload(
         "run.tool.finished",
         {
@@ -784,8 +780,7 @@ def test_safe_progress_payload_drops_a_secret_bearing_patch_artifact():
         },
     )
 
-    assert "SECRET-VALUE" not in safe.get("patch_artifact", "")
-    assert safe["patch_artifact"].startswith("/store/patch_diffs/api_key=[REDACTED]")
+    assert "patch_artifact" not in safe
 
 
 def test_safe_progress_payload_bounds_the_patch_artifact_at_500():

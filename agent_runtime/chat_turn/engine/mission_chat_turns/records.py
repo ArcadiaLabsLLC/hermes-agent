@@ -20,14 +20,23 @@ from agent_runtime.vocabulary import (
     number_or_bounded_text,
     safe_assignment_text,
     safe_assignment_token,
-    safe_block,
 )
 
 from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
     TERMINAL_TURN_STATES, TURN_STATE_COMPLETED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, _record_state,
 )
-from agent_runtime.vocabulary import has_secret_value, mask_local_paths
+from agent_runtime.vocabulary import (
+    OPERATOR_COMMAND_MAX,
+    OPERATOR_PATCH_ARTIFACT_MAX,
+    OPERATOR_TOOL_INPUT_READ_MAX,
+    OPERATOR_TOOL_RESULT_READ_MAX,
+    has_secret_value,
+    mask_local_paths,
+    operator_block_head,
+    operator_line,
+    operator_text,
+)
 from agent_runtime.running_work import bounded_operator_text
 from agent_runtime.chat_turn.record.turn_outcome import FILE_OPS as _TURN_OUTCOME_FILE_OPS, SHA_RE as _TURN_OUTCOME_SHA_RE, TEST_VERDICTS as _TURN_OUTCOME_VERDICTS, TURN_OUTCOME_KEY, TURN_OUTCOME_MAX_COMMITS, TURN_OUTCOME_MAX_FILES, TURN_OUTCOME_MAX_TESTS, TURN_OUTCOME_SCHEMA, TURN_OUTCOME_TEXT_LIMIT
 from agent_runtime.chat_turn.record.turn_usage import TURN_USAGE_KEY, safe_turn_usage
@@ -648,21 +657,21 @@ def _tool_fields(raw: dict[str, Any]) -> dict[str, Any]:
         "name": safe_assignment_token(raw.get("name")) or "tool",
         "tool_call_id": safe_assignment_text(raw.get("tool_call_id"), limit=240) or None,
         "args": safe_assignment_text(raw.get("args"), limit=800),
-        "command": safe_assignment_text(raw.get("command"), limit=1000),
+        "command": operator_line(raw.get("command"), limit=OPERATOR_COMMAND_MAX) or "",
         "status": safe_assignment_token(raw.get("status")) or None,
         "summary": safe_assignment_text(raw.get("summary"), limit=1200),
         "detail": safe_assignment_text(raw.get("detail"), limit=1200),
-        "output": safe_assignment_text(raw.get("output"), limit=_MAX_TEXT),
+        # Each line through the operator-view rule before the record folds them to one.
+        "output": safe_assignment_text(operator_text(raw.get("output")), limit=_MAX_TEXT),
         "exit_code": _safe_exit_code(raw.get("exit_code")),
         "duration_ms": non_negative_int(raw.get("duration_ms")),
         "files": [item for item in safe_files if item],
         "redacted": bool(raw.get("redacted")),
-        # Generic tool input/result record — block-preserving bound
-        # (safe_assignment_text would fold the key-per-line contract
-        # the console dropdown renders into one line). Scrubbed and
-        # bounded upstream at the progress sink.
-        "tool_input": safe_block(raw.get("tool_input"), limit=1200),
-        "tool_result": safe_block(raw.get("tool_result"), limit=1800),
+        # Generic tool input/result record — block-preserving, through the one
+        # operator-view rule the producer and the progress sink ran
+        # (``vocabulary.operator_view``; idempotent) under its read-side caps.
+        "tool_input": operator_block_head(raw.get("tool_input"), limit=OPERATOR_TOOL_INPUT_READ_MAX),
+        "tool_result": operator_block_head(raw.get("tool_result"), limit=OPERATOR_TOOL_RESULT_READ_MAX),
     }
     # T7: preserve the todo tool's structured checklist (id/content/status)
     # so the operator console can render it after the turn persists. Bounded
@@ -685,7 +694,7 @@ def _tool_fields(raw: dict[str, Any]) -> dict[str, Any]:
     # re-bounded here (defence in depth over the producer cap) so a
     # reloaded turn offers the same viewer affordance the live one did.
     # Keyed absent-when-absent — a non-patch element gains nothing.
-    patch_artifact = safe_assignment_text(raw.get("patch_artifact"), limit=500)
+    patch_artifact = operator_line(raw.get("patch_artifact"), limit=OPERATOR_PATCH_ARTIFACT_MAX)
     if patch_artifact:
         fields["patch_artifact"] = patch_artifact
     patch_mode = safe_assignment_token(raw.get("patch_mode"))

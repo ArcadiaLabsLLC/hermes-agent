@@ -10,6 +10,7 @@ import json
 
 from agent_runtime.chat_turn import patch_diffs_dir
 from agent_runtime.agents import safe_progress_payload
+from agent_runtime.vocabulary import REDACTED_SECRET_LINE
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, RunBudgetExceeded
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_target_label
 from agent_runtime.chat_turn.engine.profile_runner.progress import _progress_adapter
@@ -670,10 +671,8 @@ def test_progress_adapter_surfaces_operator_command_and_scrubbed_output():
     # The Telegram-safe label shortens the absolute path instead of dropping.
     assert payload["command_label"] == "rg --files …/foo"
     # Output is surfaced for terminal-class tools, with the secret LINE redacted
-    # and the path line kept.
-    assert "api_key=SECRET" not in payload["output"]
-    assert "api_key=[REDACTED]" in payload["output"]
-    assert "/home/x/foo/bar.dart" in payload["output"]
+    # whole and the path line kept.
+    assert payload["output"] == f"line1\n{REDACTED_SECRET_LINE}\n/home/x/foo/bar.dart"
     assert payload["exit_code"] == 1
 
 
@@ -736,23 +735,20 @@ def test_agent_chat_dispatch_order_scrubs_secret_values_and_target_is_capped():
     cb("call_1", "agent_chat_send", {"target": "q" * 200, "message": order})
 
     payload = events[0]
-    # The secret VALUE is scrubbed in place; every line survives in order.
-    assert payload["dispatch_order"] == "Line one is fine.\napi_key=[REDACTED] is scrubbed\nLine three is fine."
+    # A line carrying a secret assignment goes whole; every other line survives in order.
+    assert payload["dispatch_order"] == f"Line one is fine.\n{REDACTED_SECRET_LINE}\nLine three is fine."
     assert "SUPERSECRET" not in payload["dispatch_order"]
     # Target persona capped at 120.
     assert len(payload["dispatch_target"]) == 120
 
 
-def test_agent_chat_dispatch_order_caps_at_1500_with_ellipsis():
+def test_agent_chat_dispatch_order_caps_at_1500_with_a_cut_marker():
     events = []
     cb = _progress_adapter(events.append, "run.tool.started")
 
     cb("call_1", "agent_chat_send", {"target": "dev", "message": "x" * 4000})
 
-    order = events[0]["dispatch_order"]
-    assert len(order) == 1500
-    assert order.endswith("…")
-    assert order[:1499] == "x" * 1499
+    assert events[0]["dispatch_order"] == "x" * 1500 + "\n…(rest truncated)…"
 
 
 def test_non_dispatch_tool_has_no_dispatch_fields():
@@ -1484,7 +1480,7 @@ def test_tool_io_defers_to_dedicated_terminal_fields():
 
 
 def test_tool_input_redacts_secret_pairs_line_by_line():
-    # The VALUE goes, the field name stays (2026-10-02: a line is never blanked).
+    # A line carrying a secret assignment goes whole; the other lines stay (operator_view).
     payload = _tool_started_payload(
         "run.tool.started",
         "web_fetch",
@@ -1492,7 +1488,7 @@ def test_tool_input_redacts_secret_pairs_line_by_line():
     )
     lines = payload["tool_input"].split("\n")
     assert lines[0] == 'url: "https://example.com"'
-    assert lines[1] == 'api_key: "[REDACTED]"'
+    assert lines[1] == REDACTED_SECRET_LINE
     assert "sk-12345" not in payload["tool_input"]
 
 
@@ -1564,9 +1560,9 @@ def test_tool_input_withheld_when_every_line_is_secret():
         "web_fetch",
         invocation={"api_key": "sk-12345"},
     )
-    # Every start carries an input record (w3-turn, 2026-10-01). Since the lane
-    # scrubs VALUES (2026-10-02), an all-secret input still names its fields.
-    assert payload["tool_input"] == 'api_key: "[REDACTED]"'
+    # Every start carries an input record (w3-turn, 2026-10-01), even when its
+    # one line is hidden whole.
+    assert payload["tool_input"] == REDACTED_SECRET_LINE
     assert "sk-12345" not in json.dumps(payload)
 
 
@@ -1586,8 +1582,7 @@ def test_tool_io_newline_in_key_cannot_split_a_secret_marker():
         invocation={"limit": 1},
     )
     assert "hunter2-Xy9" not in payload.get("tool_result", "")
-    assert 'password: "[REDACTED]"' in payload["tool_result"]
-    assert "ok: true" in payload["tool_result"]
+    assert payload["tool_result"] == f"ok: true\n{REDACTED_SECRET_LINE}"
 
 
 class _Unrenderable:

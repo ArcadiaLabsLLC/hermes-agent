@@ -5,13 +5,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import has_secret_value, scrub_secret_values
+from agent_runtime.vocabulary import (
+    OPERATOR_DISPATCH_ORDER_MAX,
+    OPERATOR_DISPATCH_TARGET_MAX,
+    has_secret_value,
+    operator_block_head,
+    scrub_secret_values,
+)
 
 __layer__ = "stores"
 
 __all__ = [
-    "_DISPATCH_ORDER_MAX",
-    "_DISPATCH_TARGET_MAX",
     "_agent_chat_dispatch_fields",
     "_agent_chat_target_label",
     "_scrub_dispatch_order",
@@ -34,26 +38,14 @@ def _agent_chat_target_label(tool_name: str | None, invocation: Any) -> str | No
     return f"→ {persona}: {excerpt}" if excerpt else f"→ {persona}"
 
 
-_DISPATCH_TARGET_MAX = 120
-
-
-_DISPATCH_ORDER_MAX = 1500
-
-
 def _scrub_dispatch_order(message: Any) -> str | None:
-    """The FULL relay order for the operator console's dispatch tile: every
-    line's secret VALUES scrubbed in place (``redaction.scrub_secret_values``;
-    a line is never dropped for a word in it), newlines PRESERVED (never whitespace-collapsed like ``target_label``),
-    capped at ``_DISPATCH_ORDER_MAX`` chars with a trailing ellipsis.
+    """The FULL relay order for the operator console's dispatch tile: the one
+    operator-view rule (``vocabulary.operator_block_head``), newlines PRESERVED
+    (never whitespace-collapsed like ``target_label``), head-bounded at
+    ``OPERATOR_DISPATCH_ORDER_MAX`` with its cut marker.
     """
 
-    text = str(message or "").replace("\r\n", "\n").replace("\r", "\n")
-    order = "\n".join(scrub_secret_values(line) for line in text.split("\n")).strip()
-    if not order:
-        return None
-    if len(order) > _DISPATCH_ORDER_MAX:
-        order = f"{order[: _DISPATCH_ORDER_MAX - 1]}…"
-    return order
+    return operator_block_head(message, limit=OPERATOR_DISPATCH_ORDER_MAX)
 
 
 def _agent_chat_dispatch_fields(tool_name: str | None, invocation: Any) -> dict[str, str]:
@@ -69,7 +61,7 @@ def _agent_chat_dispatch_fields(tool_name: str | None, invocation: Any) -> dict[
     fields: dict[str, str] = {}
     persona = str(invocation.get("target") or "").strip()
     if persona and not has_secret_value(persona):
-        fields["dispatch_target"] = persona[:_DISPATCH_TARGET_MAX]
+        fields["dispatch_target"] = persona[:OPERATOR_DISPATCH_TARGET_MAX]
     order = _scrub_dispatch_order(invocation.get("message"))
     if order:
         fields["dispatch_order"] = order

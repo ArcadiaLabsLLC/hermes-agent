@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload, _tool_started_payload
 from agent_runtime.agents import safe_progress_payload
-from agent_runtime.vocabulary import REDACTED_VALUE, is_secret_field_name, scrub_secret_value_tree
+from agent_runtime.vocabulary import REDACTED_SECRET_LINE, is_secret_field_name, scrub_secret_value_tree
 
 _TOOL = "mcp__launcher_qa__mcp_launcher_qa_open_app_tab"
 _INVOCATION = {"dismiss_onboarding": True, "reap_stale": False, "screenshot": False, "tab": "news"}
@@ -81,8 +81,9 @@ def test_an_auth_refusal_reaches_the_console_with_its_verdict_and_next_step():
 
 
 def test_a_secret_value_in_the_same_result_is_still_scrubbed():
-    """Positive control: same envelope, real-shaped secrets added. Every VALUE
-    goes; every field name and the verdict stay."""
+    """Positive control: same envelope, real-shaped secrets added. Every secret
+    goes -- a line still carrying a secret assignment whole (operator_view) --
+    and the verdict stays."""
 
     # Ahead of the long ``app`` section, so the head bound is not what hides them.
     envelope = {
@@ -98,10 +99,11 @@ def test_a_secret_value_in_the_same_result_is_still_scrubbed():
 
     for secret in (_FAKE_JWT, _FAKE_SK, _FAKE_BEARER, "local-dev-shared-value"):
         assert secret not in shown
-    assert f'access_token: "{REDACTED_VALUE}"' in shown
     assert 'failure_class: "auth_required"' in shown
-    assert '"user": "tony"' in shown
-    assert "login failed" in shown
+    lines = shown.split("\n")
+    # access_token, the session holding client_secret, and the message naming an Authorization header.
+    assert lines.count(REDACTED_SECRET_LINE) == 3
+    assert "login failed" not in shown
 
 
 def test_tool_input_keeps_field_names_and_drops_secret_values():
@@ -114,7 +116,7 @@ def test_tool_input_keeps_field_names_and_drops_secret_values():
 
     assert 'credential_profile: "stagec-smoke"' in shown
     assert "horse battery staple" not in shown
-    assert f'password: "{REDACTED_VALUE}"' in shown
+    assert shown.split("\n")[1] == REDACTED_SECRET_LINE
 
 
 @pytest.mark.parametrize(
@@ -142,7 +144,8 @@ def test_a_boolean_under_a_secret_name_is_a_fact_not_a_secret():
 
 
 def test_terminal_command_and_output_keep_a_secret_word_and_drop_a_secret_value():
-    """A word is not a secret on the command/output lanes either."""
+    """A word is not a secret on the command/output lanes either; a command carrying a credential
+    assignment is hidden whole (operator_view)."""
 
     invocation = {"command": f"curl -H 'Authorization: Bearer {_FAKE_BEARER}' https://x/token/refresh"}
     result = {"exit_code": 1, "output": f"refresh failed: token expired\nkey={_FAKE_SK}\ndone"}
@@ -158,8 +161,8 @@ def test_terminal_command_and_output_keep_a_secret_word_and_drop_a_secret_value(
     )
 
     for payload in (started, finished):
-        assert "https://x/token/refresh" in payload["command_full"]
-        assert _FAKE_BEARER not in payload["command_full"]
+        assert "command_full" not in payload
+        assert _FAKE_BEARER not in json.dumps(payload)
     assert "refresh failed: token expired" in finished["output"]
     assert "done" in finished["output"]
     assert _FAKE_SK not in finished["output"]
@@ -173,12 +176,10 @@ def test_target_and_changed_paths_keep_a_file_named_for_a_secret_word():
     )
     assert started["target_label"] == "agent_runtime/token_budget.py"
 
-    from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _safe_operator_paths
-    from agent_runtime.agents import safe_operator_path_list
+    from agent_runtime.vocabulary import operator_relative_paths
 
     paths = ["agent_runtime/token_budget.py", "docs/password-policy.md"]
-    assert _safe_operator_paths(paths) == paths
-    assert safe_operator_path_list(paths) == paths
+    assert operator_relative_paths(paths) == paths
 
 
 # --------------------------------------------------------------------------- #
@@ -225,6 +226,9 @@ _VALUE_LANES = {
     ).get("reasoning_summary"),
 }
 
+#: The operator tool-view lanes (``vocabulary.operator_view``): a line carrying a secret assignment goes whole.
+_OPERATOR_VIEW_LANES = frozenset({"progress.dispatch_target", "progress.dispatch_order", "dispatch_payloads.order"})
+
 #: The lanes that used to drop a field for looking like a PATH. They shorten an
 #: absolute path to its name now; the operator lanes keep paths as they always did.
 _PATH_LANES = (
@@ -255,7 +259,10 @@ def test_corpus_b_a_secret_word_with_no_secret_value_survives(lane, _strict):
 def test_corpus_c_a_secret_value_beside_its_word_goes_and_the_rest_stays(lane, _strict):
     shown = _VALUE_LANES[lane](f"login used password={_FAKE_ASSIGNED} for the probe") or ""
     assert _FAKE_ASSIGNED not in shown
-    assert "login used password=" in shown and "for the probe" in shown
+    if lane in _OPERATOR_VIEW_LANES:  # the operator view hides an assignment's line whole
+        assert "for the probe" not in shown
+    else:
+        assert "login used password=" in shown and "for the probe" in shown
 
 
 @pytest.mark.parametrize("lane", sorted(_VALUE_LANES))

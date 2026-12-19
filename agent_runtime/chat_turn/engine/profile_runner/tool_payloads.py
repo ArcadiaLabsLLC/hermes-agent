@@ -12,6 +12,7 @@ import re
 from agent_runtime.upstream_doors import terminal_foreground_timeouts
 from agent_runtime.vocabulary import (
     has_secret_value,
+    operator_relative_paths,
     safe_file_labels,
     scrub_display_text,
     scrub_secret_values,
@@ -19,7 +20,7 @@ from agent_runtime.vocabulary import (
 from agent_runtime.vocabulary import strict_int
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TODO_STATUSES
 from agent_runtime.chat_turn.engine.profile_runner.dispatch_payloads import _agent_chat_dispatch_fields, _agent_chat_target_label
-from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _attach_tool_io, _patch_paths_from_invocation, _safe_operator_command, safe_operator_output, _safe_operator_paths, _safe_operator_target, _safe_tool_result_detail
+from agent_runtime.chat_turn.engine.profile_runner.operator_redaction import _attach_tool_io, _patch_paths_from_invocation, _safe_operator_command, safe_operator_output, _safe_operator_target, _safe_tool_result_detail
 
 __layer__ = "stores"
 
@@ -218,7 +219,7 @@ def _dev_work_payload(
         # INVOCATION are the reliable record of what an edit call touched.
         candidates = _candidate_file_values(result, None) or _patch_paths_from_invocation(invocation)
         labels = safe_file_labels(candidates)
-        operator_paths = _safe_operator_paths(candidates)
+        operator_paths = operator_relative_paths(candidates)
         payload: dict[str, Any] = {"phase": "dev_work", "step": "patch"}
         if operator_paths:
             payload["changed_paths"] = operator_paths
@@ -250,7 +251,7 @@ def _dev_work_payload(
     if normalized_tool in {"write_file", "edit_file", "file.write", "file.edit"}:
         candidates = _candidate_file_values(result, invocation)
         labels = safe_file_labels(candidates)
-        operator_paths = _safe_operator_paths(candidates)
+        operator_paths = operator_relative_paths(candidates)
         payload = {"phase": "dev_work", "step": "write_file" if normalized_tool == "write_file" else "code_edit"}
         if operator_paths:
             payload["changed_paths"] = operator_paths

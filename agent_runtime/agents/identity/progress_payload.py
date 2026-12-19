@@ -9,8 +9,20 @@ from typing import Any, Callable
 import re
 
 from agent_runtime.vocabulary import (
-    REDACTED_SECRET_LINE,
+    OPERATOR_COMMAND_FULL_MAX,
+    OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX,
+    OPERATOR_DISPATCH_TARGET_MAX,
+    OPERATOR_OUTPUT_TAIL_MAX,
+    OPERATOR_PATCH_ARTIFACT_MAX,
+    OPERATOR_TARGET_MAX,
+    OPERATOR_TOOL_INPUT_BOUNDARY_MAX,
+    OPERATOR_TOOL_RESULT_BOUNDARY_MAX,
     has_secret_value,
+    operator_block_head,
+    operator_line,
+    operator_observed_text,
+    operator_output_tail,
+    operator_relative_paths,
     safe_file_labels,
     scrub_display_text,
     scrub_secret_values,
@@ -20,118 +32,16 @@ from agent_runtime.store import redaction_observe_enabled
 
 __layer__ = "lanes"
 
-__all__ = ["safe_operator_path_list", "safe_progress_payload", "typed_outcome"]
+__all__ = ["safe_progress_payload", "typed_outcome"]
 
-# Bounds for the operator-detail fields (event payload cap is 4096 bytes).
-_OPERATOR_COMMAND_FULL_MAX = 500
-_OPERATOR_TARGET_MAX = 300
-_OPERATOR_OUTPUT_TAIL_MAX = 1200
-_OPERATOR_PATHS_MAX = 12
-_OPERATOR_DISPATCH_TARGET_MAX = 120
-_OPERATOR_DISPATCH_ORDER_MAX = 1500
-# The patch diff artifact's path: same bound as `command_full`, the other path-bearing operator field.
-_OPERATOR_PATCH_ARTIFACT_MAX = 500
-# Producer bounds are 1000/1600 (profile_runner) plus a one-line truncation
-# marker; these re-scrub bounds sit just above so the marker itself is never
-# re-truncated into garbage.
-_OPERATOR_TOOL_INPUT_MAX = 1100
-_OPERATOR_TOOL_RESULT_MAX = 1700
+# The operator-detail fields' bounds and text rule are ``vocabulary.operator_view``'s
+# (the event payload cap is 4096 bytes).
 
 # The tool-call record's typed admission (see ``_PROGRESS_FIELD_RULES``).
 #: ``outcome`` words: ``profile_runner.tool_payloads._outcome_fields``' status
 #: pair plus its ``TOOL_OUTCOME_TIMED_OUT`` and ``TOOL_OUTCOME_STOPPED``.
 _TOOL_CALL_OUTCOMES = frozenset({"passed", "failed", "timed_out", "stopped"})
 _TOOL_CALL_ID_RE = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
-
-
-def _observe_text(value: str, *, limit: int) -> str:
-    lines = [
-        REDACTED_SECRET_LINE if has_secret_value(line) else line
-        for line in str(value or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    ]
-    text = "\n".join(lines).strip()
-    if len(text) > limit:
-        return f"{text[: max(0, limit - 1)]}…"
-    return text
-
-
-def _safe_operator_line(value: str, *, limit: int) -> str | None:
-    """One-line operator-console text: paths allowed, secret VALUES scrubbed, bounded."""
-
-    text = scrub_secret_values(" ".join(value.strip().split()))
-    if not text:
-        return None
-    return f"{text[: limit - 1]}…" if len(text) > limit else text
-
-
-def _safe_dispatch_order(value: str) -> str | None:
-    """Redaction boundary for the full agent-to-agent order: every line's secret
-    VALUES scrubbed in place, newline structure intact (never whitespace-
-    collapsed), bounded at ``_OPERATOR_DISPATCH_ORDER_MAX``. Consistent with the
-    profile-runner scrub that produces the field; idempotent when re-applied.
-    """
-
-    text = str(value or "").replace("\r\n", "\n").replace("\r", "\n")
-    order = "\n".join(scrub_secret_values(line) for line in text.split("\n")).strip()
-    if not order:
-        return None
-    if len(order) > _OPERATOR_DISPATCH_ORDER_MAX:
-        order = f"{order[: _OPERATOR_DISPATCH_ORDER_MAX - 1]}…"
-    return order
-
-
-def _safe_operator_output_tail(value: str) -> str | None:
-    """Bounded output tail with line structure kept and secret lines redacted.
-
-    The 4KB event payload cap is the hard ceiling; this keeps the newest
-    ~1.2KB, which is the part of a command's output the operator acts on.
-    """
-
-    text = value.replace("\r\n", "\n").replace("\r", "\n").strip()
-    if not text:
-        return None
-    text = "\n".join(scrub_secret_values(line) for line in text.split("\n"))
-    if len(text) > _OPERATOR_OUTPUT_TAIL_MAX:
-        text = f"…(earlier output truncated)…\n{text[-_OPERATOR_OUTPUT_TAIL_MAX:]}"
-    return text
-
-
-def _safe_operator_block_head(value: str, *, limit: int) -> str | None:
-    """Bounded HEAD of a key-per-line tool input/result block, line structure
-    kept and every line value-scrubbed (``redaction.scrub_secret_values``).
-    Head-biased (unlike the output tail): the leading keys are what the operator
-    reads first. A secret VALUE is replaced where it stands; a line is never
-    blanked for a word in it (2026-10-02: "no access token" in an auth refusal's
-    prose blanked the whole result at this boundary)."""
-
-    text = str(value or "").replace("\r\n", "\n").replace("\r", "\n").strip()
-    if not text:
-        return None
-    text = "\n".join(scrub_secret_values(line) for line in text.split("\n")).strip()
-    if not text:
-        return None
-    if len(text) > limit:
-        text = f"{text[:limit]}\n…(rest truncated)…"
-    return text
-
-
-def safe_operator_path_list(value: list[Any]) -> list[str]:
-    """Operator-grade changed-path list: RELATIVE paths only, bounded."""
-
-    paths: list[str] = []
-    for item in value:
-        text = scrub_secret_values(" ".join(str(item or "").strip().split()).replace("\\", "/"))
-        if not text:
-            continue
-        if re.match(r"^([A-Za-z]:/|//|/|~)", text):
-            continue
-        if len(text) > 200:
-            text = f"…{text[-199:]}"
-        if text not in paths:
-            paths.append(text)
-        if len(paths) >= _OPERATOR_PATHS_MAX:
-            break
-    return paths
 
 
 def _safe_file_labels(value: list[Any]) -> list[str]:
@@ -193,7 +103,7 @@ class _FieldVerdict:
     def observed_copy(self) -> Any:
         if self.observe_limit is None:
             return _observe_value(self.original)
-        return _observe_text(self.original, limit=self.observe_limit)
+        return operator_observed_text(self.original, limit=self.observe_limit)
 
 
 @dataclass(frozen=True)
@@ -250,8 +160,7 @@ def _collapsed(value: str) -> str:
 
 
 def _dispatch_target(value: str) -> str | None:
-    text = _collapsed(value)
-    return scrub_secret_values(text)[:_OPERATOR_DISPATCH_TARGET_MAX] if text else None
+    return operator_line(value, limit=OPERATOR_DISPATCH_TARGET_MAX)
 
 
 def _skill_name(value: str) -> str | None:
@@ -301,7 +210,7 @@ def _safe_plan_count(value: Any) -> dict[str, Any] | None:
 
 
 def _operator_line(limit: int) -> Callable[[str], str | None]:
-    return lambda value: _safe_operator_line(value, limit=limit)
+    return partial(operator_line, limit=limit)
 
 
 def _non_empty(shape: Callable[[Any], Any]) -> Callable[[Any], Any]:
@@ -356,31 +265,33 @@ _PROGRESS_FIELD_RULES: dict[str, _FieldRule] = {
     # reads as streamed work, not turn overviews. Secrets are scrubbed per-line;
     # sizes are bounded to respect the 4KB event payload cap.
     "command_full": _FieldRule(
-        "operator_command", _operator_line(_OPERATOR_COMMAND_FULL_MAX), str,
-        _Fate.KEPT, _Fate.REFUSED, _OPERATOR_COMMAND_FULL_MAX,
+        "operator_command", _operator_line(OPERATOR_COMMAND_FULL_MAX), str,
+        _Fate.KEPT, _Fate.REFUSED, OPERATOR_COMMAND_FULL_MAX,
     ),
-    "output": _FieldRule("output", _non_empty(_safe_operator_output_tail), str, _Fate.KEPT),
+    "output": _FieldRule(
+        "output", partial(operator_output_tail, limit=OPERATOR_OUTPUT_TAIL_MAX), str, _Fate.KEPT
+    ),
     "target_label": _FieldRule(
-        "operator_target", _operator_line(_OPERATOR_TARGET_MAX), str,
-        _Fate.KEPT, _Fate.REFUSED, _OPERATOR_TARGET_MAX,
+        "operator_target", _operator_line(OPERATOR_TARGET_MAX), str,
+        _Fate.KEPT, _Fate.REFUSED, OPERATOR_TARGET_MAX,
     ),
-    "changed_paths": _FieldRule("changed_paths", _non_empty(safe_operator_path_list), list, _Fate.KEPT),
+    "changed_paths": _FieldRule("changed_paths", _non_empty(operator_relative_paths), list, _Fate.KEPT),
     "skill_name": _FieldRule("skill_name", _skill_name, str, refused=_Fate.REFUSED, observe_limit=120),
     # First-class agent-to-agent dispatch (agent_chat_send): the target persona and
     # the FULL order, so the operator console shows exactly what each teammate was
     # told without parsing the 90-char-excerpted target_label prose.
     "dispatch_target": _FieldRule("dispatch_target", _dispatch_target, str),
     "dispatch_order": _FieldRule(
-        "dispatch_order", _safe_dispatch_order, str,
-        refused=_Fate.REFUSED, observe_limit=_OPERATOR_DISPATCH_ORDER_MAX,
+        "dispatch_order", partial(operator_block_head, limit=OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX), str,
+        refused=_Fate.REFUSED, observe_limit=OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX,
     ),
     # The patch diff artifact's path. It IS a path, so it needs the operator-line
     # grade (paths kept whole, secret values scrubbed) — the plain-scalar rule
     # shortens an absolute path to its name, which is right for an undeclared
     # string and wrong for this one.
     "patch_artifact": _FieldRule(
-        "patch_artifact", _operator_line(_OPERATOR_PATCH_ARTIFACT_MAX), str,
-        _Fate.KEPT, _Fate.REFUSED, _OPERATOR_PATCH_ARTIFACT_MAX,
+        "patch_artifact", _operator_line(OPERATOR_PATCH_ARTIFACT_MAX), str,
+        _Fate.KEPT, _Fate.REFUSED, OPERATOR_PATCH_ARTIFACT_MAX,
     ),
     # Generic tool-call input/result record for tools with no dedicated field
     # (non-terminal, non-dev-work): a bounded key-per-line rendering of the raw
@@ -388,10 +299,10 @@ _PROGRESS_FIELD_RULES: dict[str, _FieldRule] = {
     # what lets the operator console expand ANY tool row instead of showing
     # "no input or result detail was emitted".
     "tool_input": _FieldRule(
-        "tool_input", partial(_safe_operator_block_head, limit=_OPERATOR_TOOL_INPUT_MAX), str, _Fate.KEPT
+        "tool_input", partial(operator_block_head, limit=OPERATOR_TOOL_INPUT_BOUNDARY_MAX), str, _Fate.KEPT
     ),
     "tool_result": _FieldRule(
-        "tool_result", partial(_safe_operator_block_head, limit=_OPERATOR_TOOL_RESULT_MAX), str, _Fate.KEPT
+        "tool_result", partial(operator_block_head, limit=OPERATOR_TOOL_RESULT_BOUNDARY_MAX), str, _Fate.KEPT
     ),
     # The finished-call record a ``run.tool.*`` pair carries: the call id that pairs
     # started with finished, the verdict, and the terminal deadline. Each is admitted
@@ -468,7 +379,7 @@ def _render_progress(event_type: str, verdicts: list[_FieldVerdict], *, observe:
 _OBSERVE_COPIES: tuple[tuple[type | tuple[type, ...], Callable[[Any], Any]], ...] = (
     (dict, lambda value: {str(key): _observe_value(item) for key, item in value.items()}),
     ((list, tuple), lambda value: [_observe_value(item) for item in value[:200]]),
-    (str, lambda value: _observe_text(value, limit=1600)),
+    (str, lambda value: operator_observed_text(value, limit=1600)),
     ((int, float, bool, type(None)), lambda value: value),
 )
 
@@ -477,4 +388,4 @@ def _observe_value(value: Any) -> Any:
     for types, copy in _OBSERVE_COPIES:
         if isinstance(value, types):
             return copy(value)
-    return _observe_text(str(value), limit=500)
+    return operator_observed_text(str(value), limit=500)

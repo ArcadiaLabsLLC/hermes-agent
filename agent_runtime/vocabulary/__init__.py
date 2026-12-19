@@ -22,6 +22,8 @@ Words
   sink the caller set (the CLI prints it, a serve method answers with it).
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
+- ``operator_view``: What the operator's tool view may show: the one text rule for a tool event's command, output,
+  input/result blocks and changed paths, its shapes, and the producer, boundary and read-side caps.
 - ``persona_records``: The agent records: a persona, an instance of it (with its id shape and model overrides) and
   an assignment.
 - ``place_records``: The workspace and realm records, with a realm's skill tombstones, workspace lifts and publish
@@ -282,6 +284,33 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REDACTED_SECRET_LINE": "agent_runtime.vocabulary.redaction",
     "REDACTED_VALUE": "agent_runtime.vocabulary.redaction",
     "redaction": "agent_runtime.vocabulary.redaction",
+    "operator_view": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_COMMAND_FULL_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_COMMAND_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_DISPATCH_ORDER_BOUNDARY_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_DISPATCH_ORDER_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_DISPATCH_ORDER_READ_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_DISPATCH_TARGET_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_OUTPUT_MAX_CHARS": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_OUTPUT_MAX_LINES": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_OUTPUT_READ_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_OUTPUT_TAIL_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_PATCH_ARTIFACT_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_PATHS_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_TARGET_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_TOOL_INPUT_BOUNDARY_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_TOOL_INPUT_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_TOOL_INPUT_READ_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_TOOL_RESULT_BOUNDARY_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_TOOL_RESULT_MAX": "agent_runtime.vocabulary.operator_view",
+    "OPERATOR_TOOL_RESULT_READ_MAX": "agent_runtime.vocabulary.operator_view",
+    "operator_block_head": "agent_runtime.vocabulary.operator_view",
+    "operator_file_labels": "agent_runtime.vocabulary.operator_view",
+    "operator_line": "agent_runtime.vocabulary.operator_view",
+    "operator_observed_text": "agent_runtime.vocabulary.operator_view",
+    "operator_output_tail": "agent_runtime.vocabulary.operator_view",
+    "operator_relative_paths": "agent_runtime.vocabulary.operator_view",
+    "operator_text": "agent_runtime.vocabulary.operator_view",
     "register_process_state": "agent_runtime.vocabulary.process_state",
     "registered_process_state": "agent_runtime.vocabulary.process_state",
     "render_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",
