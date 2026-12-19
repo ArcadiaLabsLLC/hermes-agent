@@ -366,29 +366,25 @@ sorts:
   - paths:
       - agent_runtime/discussions/definition_store.py
       - agent_runtime/discussions/run_store.py
-    kind: needs rewrite
-    why: Run/definition store keeps if-ladder routing on operation or table name (grandfathered) and repeats 
-      an _initialize body.
-    by: full sort
+    kind: good
+    why: 'Re-read 2026-12-19: both open the shared run schema through run_schema.open_runs; edits and commands route through tables (_EDIT, _PHASE_FENCES, _COMMAND_MOVES) with no ladder left; encode comes from the run_values leaf.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/discussions/service.py
-    kind: needs rewrite
-    why: DiscussionService keeps a module-level _owner singleton behind a global (allowlisted, reason owed) 
-      and mixes the live path with the retired profile-group refusals in a 458-line file.
-    by: full sort
+    kind: good
+    why: 'Re-read 2026-12-19: no process global; bind() builds it, the serve holds it and hands it out as RpcContext.discussions; no profile-group paths remain.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/discussions/run_values.py
-    kind: needs rewrite
-    why: run_values is the shared values leaf yet imports the private _encode from definition_store, a store, 
-      so the leaf depends on its own consumer family.
-    by: full sort
+    kind: good
+    why: 'Re-read 2026-12-19: the values leaf imports only definitions and owns encode, digest and the refusal mapping.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/discussions/hosted_room_history_pins.py
       - agent_runtime/discussions/hosted_room_limits.py
-    kind: needs rewrite
-    why: Reaches private underscore names of upstream hosted-room modules directly (grandfathered); 
-      hosted_room_limits also accepts a limits argument that no longer bounds anything.
-    by: full sort
+    kind: good
+    why: 'Re-read 2026-12-19: upstream private names only through the upstream_doors hosted-room doors; task_round_index keeps its limits keyword only for upstream hosted_room_discussion''s call, fork callers pass none.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/discussions/__init__.py
       - agent_runtime/discussions/app_functions.py
@@ -531,13 +527,6 @@ sorts:
     kind: good
     why: "Its config walk is one typed dispatch (lane w1127m-hmdoors-install-roots-2), and the registry has one shape, config_roots plus slot_folders, with an older-shape file refused and no mirror written (RT-PKG-THE-MACHINE-ROOTS-FILE-HAS-ONE-SHAPE-AND-NO-MIRROR-FOR-OLDER-BUILDS, lane w1127m-hminstall4)."
     by: lane w1127m-hminstall4
-  - paths:
-      - agent_runtime/discussions/definition_store.py
-      - agent_runtime/discussions/run_store.py
-    kind: needs rewrite
-    why: Store and policy code routes on operation or outcome strings with if-ladders and re-spelled 
-      vocabulary members instead of a table over the shared vocabulary.
-    by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/chat_turn/engine/provider_refusal_verdict.py
     kind: good
@@ -1964,9 +1953,9 @@ sorts:
   # discussions
   - paths:
       - agent_runtime/discussions/attempt_store.py
-    kind: needs rewrite
-    why: "Its _initialize body is a grandfathered duplicate of definition_store's, and it imports the private _encode from that sibling store."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Re-read 2026-12-19: its schema is one versioned_schema pair from run_schema and its values come from the run_values leaf, nothing from a sibling store.'
+    by: modules lane (w1219ak-hmdomain2)
   # devices
   - paths:
       - agent_runtime/chat_turn/engine/gateway/recovery_history.py
