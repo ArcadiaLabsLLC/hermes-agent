@@ -4,7 +4,8 @@ The door of the fork feature ``agents``: upstream code, the serve's RPC methods 
 only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
 
 - ``characters/``: an agent's drawn character: the character sheet (spec, draft stages, generation pipeline,
-  lossless encoding), the portrait assets and the character assignment values and commands.
+  lossless encoding), the character verbs that drive a draft and read the library, the pet verbs, the portrait
+  assets and the character assignment values and commands.
 - ``create/``: makes, copies and retires agents, and the agents that ship with Eternia: the one create sequence, the
   bundled agents read from the build, the duplicate, copy-delete and retire verbs, the fresh-install seed, the persona
   seed defaults for a bound profile and the seed SOULs.
@@ -56,6 +57,35 @@ _LAZY_EXPORTS: dict[str, str] = {
     "decode_stored_instance": "agent_runtime.agents.identity.persona_assignments.store",
     "_display_name_for_template": "agent_runtime.agents.identity.persona_assignments.identity",
     "_handedness_accepted": "agent_runtime.agents.characters.charsheet.draft.installed",
+    "_CHARACTERS_AUTO_STEPS": "agent_runtime.agents.characters.verbs.auto",
+    "_cmd_characters_auto": "agent_runtime.agents.characters.verbs.auto",
+    "_cmd_characters_add_state": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_backfill_home": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_base": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_cells": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_list": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_payload_contract": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_recolour": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_reopen": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_sprite": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_start": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_status": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_thumb": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_approve_direction": "agent_runtime.agents.characters.verbs.steps",
+    "_cmd_characters_compose": "agent_runtime.agents.characters.verbs.steps",
+    "_cmd_characters_reroll_direction": "agent_runtime.agents.characters.verbs.steps",
+    "_cmd_characters_reroll_row": "agent_runtime.agents.characters.verbs.steps",
+    "_cmd_characters_rows": "agent_runtime.agents.characters.verbs.steps",
+    "_cmd_characters_turnaround": "agent_runtime.agents.characters.verbs.steps",
+    "CHARACTER_VERBS": "agent_runtime.agents.characters.verbs.operation",
+    "characters_operation_result": "agent_runtime.agents.characters.verbs.operation",
+    "build_payload_contract": "agent_runtime.agents.characters.verbs.payload_contract",
+    "build_flag_inventory": "agent_runtime.agents.characters.verbs.payload_contract",
+    "_cmd_pets_gallery": "agent_runtime.agents.characters.pets",
+    "_cmd_pets_install": "agent_runtime.agents.characters.pets",
+    "_cmd_pets_sprite": "agent_runtime.agents.characters.pets",
+    "_cmd_pets_thumb": "agent_runtime.agents.characters.pets",
+    "pets_operation_result": "agent_runtime.agents.characters.pets",
     "_missing_skill_ids": "agent_runtime.agents.profiles.profile_readiness",
     "mission_chat_surface_message": "agent_runtime.agents.identity.persona_runtime",
     "_mission_chat_user_message": "agent_runtime.agents.identity.persona_runtime",

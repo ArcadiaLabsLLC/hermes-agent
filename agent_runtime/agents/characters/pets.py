@@ -36,7 +36,7 @@ def _pet_sheet_revision(path: Path) -> str:
     every other verb that never touches a pet. Pinned by
     ``tests/hermes_cli/test_harness_startup_deferrals.py``.
     """
-    from agent_runtime.agents import sheet_revision
+    from agent_runtime.agents.characters.charsheet.draft.installed import sheet_revision
 
     return sheet_revision(path)
 

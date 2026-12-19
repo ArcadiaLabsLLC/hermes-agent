@@ -41,7 +41,7 @@ from agent_runtime.install_roots import get_shared_characters_dir
 pytest.importorskip("PIL")
 
 from PIL import Image, ImageDraw
-from hermes_cli.harness_parts.characters import auto as characters_auto
+from agent_runtime.agents.characters.verbs import auto as characters_auto
 
 SPEC = SheetSpec(
     states=(StateSpec("idle", 2, True), StateSpec("walk", 2, True)),

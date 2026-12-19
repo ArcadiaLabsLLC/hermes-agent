@@ -923,10 +923,10 @@ prompt.
 
 Visual identity is a separate live lane: `agent_runtime/agents/characters/charsheet/` generates
 directional character sheets behind `hermes harness` verbs
-(`hermes_cli/harness_parts/characters/`), and a placement carries its sprite as
+(`agent_runtime/agents/characters/verbs/`), and a placement carries its sprite as
 `OfficeItem.pet_slug` (`models.py:174`). Since 2026-08-31 the interactive
 per-verb lane has a one-shot sibling: `harness characters auto`
-(`hermes_cli/harness_parts/characters/auto.py::_cmd_characters_auto`, shipped `2321a2a9c3`,
+(`agent_runtime/agents/characters/verbs/auto.py::_cmd_characters_auto`, shipped `2321a2a9c3`,
 plan stamped a ledger at `8e0617a458`) drives turnaround → approve → generate →
 compose → install in ONE process, printing a receipt line per stage. It is for
 an operator's explicit "drive it all the way" ask and nothing else, because it
@@ -958,7 +958,7 @@ spending money, and the long-run acceptance proof stopped at its own fixture
 gate (`EterniaLauncher/docs/archive/mission_control/local-runtime-ownership-and-retry-safety.md`
 §8.10b). It is also VISIBLE rather than silent: while it is armed, every
 `characters` verb's `--json` result carries `"draftsman": "fake"`
-(`hermes_cli/harness_parts/characters/payloads.py::_characters_draftsman`, applied in `_characters_emit`
+(`agent_runtime/agents/characters/verbs/payloads.py::_characters_draftsman`, applied in `_characters_emit`
 and `_characters_error`). The key is absent — never `"real"` — on the provider
 door, so an existing reader sees byte-identical output on the path it has always
 taken, a sandbox that forgot to arm the seam reads as a paid run rather than a

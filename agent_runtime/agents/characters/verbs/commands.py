@@ -36,9 +36,9 @@ __all__ = [
 
 
 def _cmd_characters_start(args) -> int:
-    from agent_runtime.agents import spec as charsheet_spec
-    from agent_runtime.agents import CharacterDraft
-    from agent_runtime.agents import draft_summary
+    from agent_runtime.agents.characters.charsheet import spec as charsheet_spec
+    from agent_runtime.agents.characters.charsheet.draft.draft import CharacterDraft
+    from agent_runtime.agents.characters.charsheet.draft.payloads import draft_summary
 
     states_text = str(getattr(args, "states", "") or "").strip()
     base_text = str(getattr(args, "base_image", "") or "").strip()
@@ -82,7 +82,7 @@ def _cmd_characters_start(args) -> int:
 
 
 def _cmd_characters_list(args) -> int:
-    from agent_runtime.agents import character_library
+    from agent_runtime.agents.characters.charsheet.draft.payloads import character_library
 
     try:
         library = character_library()
@@ -124,7 +124,7 @@ def _cmd_characters_backfill_home(args) -> int:
     receipt cannot say which of the two directories was written, which is the
     one thing an operator reading it afterwards needs to know.
     """
-    from agent_runtime.agents import CharacterDraft
+    from agent_runtime.agents.characters.charsheet.draft.draft import CharacterDraft
     from hermes_constants import get_hermes_home
 
     home = str(get_hermes_home())
@@ -171,7 +171,7 @@ def _cmd_characters_thumb(args) -> int:
     # names it (plan A-4). `pets thumb` answers with a data URI because a Petdex
     # gallery row may come from a remote sheet; a draft's attempts are always on
     # this disk, and the launcher reads them there.
-    from agent_runtime.agents import thumb_result
+    from agent_runtime.agents.characters.charsheet.draft.payloads import thumb_result
 
     row_key = str(getattr(args, "row", "") or "").strip()
     direction = str(getattr(args, "direction", "") or "").strip()
@@ -294,7 +294,7 @@ def _cmd_characters_add_state(args) -> int:
 
 
 def _cmd_characters_sprite(args) -> int:
-    from agent_runtime.agents import draft as charsheet_draft
+    from agent_runtime.agents.characters.charsheet import draft as charsheet_draft
 
     slug = str(getattr(args, "slug", "") or "").strip()
     try:
@@ -333,7 +333,7 @@ def _cmd_characters_payload_contract(args) -> int:
     The artifact the launcher's fixture is vendored from. Everything about how
     the key set is measured — probing rather than declaring, two vocabularies to
     tell data keys from schema keys, modes for the conditional slot — lives in
-    `hermes_cli/harness_parts/characters/payload_contract.py`, which is also where a new
+    `agent_runtime/agents/characters/verbs/payload_contract.py`, which is also where a new
     payload kind is added.
 
     It prints through `_characters_print`, not `_characters_emit`: the document is
@@ -342,7 +342,7 @@ def _cmd_characters_payload_contract(args) -> int:
     document and a bare call prints a human line. There is no draft and no slug:
     the probes are built and thrown away inside the call.
     """
-    from hermes_cli.harness_parts.characters.payload_contract import build_payload_contract
+    from .payload_contract import build_payload_contract
 
     document = build_payload_contract()
     kinds = document["payloads"]

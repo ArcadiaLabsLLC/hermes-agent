@@ -15,7 +15,7 @@ Extraction: not started; wave 5 of the [extraction order](../fork-feature-map.md
 - Waits on: store, vocabulary.
 - Waited on by: serve.
 - Uses (links): store (1), vocabulary (1).
-- Used by (links): serve (2, up).
+- Used by (links): serve (1, up).
 
 ### Upward edges it owns
 

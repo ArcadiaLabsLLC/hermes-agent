@@ -1,6 +1,6 @@
 """``runtime.pets.thumb`` — a pet's idle-frame portrait, bytes inline, for a remote reader.
 
-The argv verb ``harness pets thumb`` (``hermes_cli/harness_parts/pets_commands.py``)
+The argv verb ``harness pets thumb`` (``agent_runtime/agents/characters/pets.py``)
 answers a ``data:`` URI to the LOCAL launcher; a launcher reading a REMOTE install has
 no argv lane to it, so its Agent Console showed initials for every remote companion
 (launcher plan ``REMOTE_COMPANION_PORTRAIT_TRANSPORT_2026-10-31.md`` §D1, H1).
@@ -66,7 +66,7 @@ def _runtime_pets_thumb(rid: Any, params: dict, context=None) -> dict:
 
 @method("runtime.pets.gallery", tier=TIER_READ)
 def _runtime_pets_gallery(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness pets gallery``'s payload (``pets_commands.pets_gallery_result``, the verb's own body).
+    """``harness pets gallery``'s payload (``agent_runtime.agents.characters.pets``, the verb's own body).
 
     RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Params: ``query``
     (optional substring), ``limit`` (optional, remote rows, 0 = all), ``local_only`` (optional bool: skip the
@@ -97,7 +97,7 @@ def _pets_verb(rid: Any, name: str, context: RpcContext | None, verb: str, **fla
     """
 
     def build() -> dict:
-        from hermes_cli.harness_parts.pets_commands import pets_operation_result
+        from agent_runtime.agents import pets_operation_result
 
         return ok(rid, pets_operation_result(verb, **flags))
 

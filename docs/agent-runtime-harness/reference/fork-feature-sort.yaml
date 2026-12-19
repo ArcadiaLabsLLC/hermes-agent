@@ -753,7 +753,18 @@ sorts:
     by: lane w1127m-hmdoors-store
   # agents
   - paths:
-      - hermes_cli/harness_parts/characters/payload_contract.py
+      - agent_runtime/agents/characters/verbs/__init__.py
+      - agent_runtime/agents/characters/verbs/auto.py
+      - agent_runtime/agents/characters/verbs/commands.py
+      - agent_runtime/agents/characters/verbs/operation.py
+      - agent_runtime/agents/characters/verbs/payloads.py
+      - agent_runtime/agents/characters/verbs/steps.py
+      - agent_runtime/agents/characters/pets.py
+    kind: good
+    why: "w1218yn-hmmods2: the character verbs (draft steps, autopilot, library reads, the RPC operation table) and the pet verbs moved from the harness CLI behind the agents door, kind unchanged; the CLI and the runtime.characters/pets methods both call them through the door."
+    by: lane w1218yn-hmmods2
+  - paths:
+      - agent_runtime/agents/characters/verbs/payload_contract.py
     kind: needs rewrite
     why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
     by: design sweep (w1127m-hmsort1)
@@ -2239,12 +2250,6 @@ sorts:
       - hermes_cli/harness_parts/agent_commands.py
       - hermes_cli/harness_parts/board.py
       - hermes_cli/harness_parts/builds_commands.py
-      - hermes_cli/harness_parts/characters/__init__.py
-      - hermes_cli/harness_parts/characters/auto.py
-      - hermes_cli/harness_parts/characters/commands.py
-      - hermes_cli/harness_parts/characters/operation.py
-      - hermes_cli/harness_parts/characters/payloads.py
-      - hermes_cli/harness_parts/characters/steps.py
       - hermes_cli/harness_parts/chat_turn_argv.py
       - hermes_cli/harness_parts/doctor_commands.py
       - hermes_cli/harness_parts/flow_commands.py
@@ -2295,7 +2300,6 @@ sorts:
       - hermes_cli/harness_parts/persona/seat_commands.py
       - hermes_cli/harness_parts/persona/shipped_commands.py
       - hermes_cli/harness_parts/persona/slots_commands.py
-      - hermes_cli/harness_parts/pets_commands.py
       - hermes_cli/harness_parts/prompt_context_commands.py
       - hermes_cli/harness_parts/providers_commands.py
       - hermes_cli/harness_parts/query_commands.py

@@ -2,7 +2,7 @@
 
 The verb exists because the launcher/hermes character payload is a cross-repo
 contract with no shared schema, and three field moves have already landed blind
-(`hermes_cli/harness_parts/characters/payload_contract.py` names them). Its whole value rests
+(`agent_runtime/agents/characters/verbs/payload_contract.py` names them). Its whole value rests
 on one property: the dump is DERIVED from the producers, so a key a producer
 grows or drops is in it the same day. A dump built from a hand-written list
 would pass every shape assertion below and be exactly as blind as the captured
@@ -23,7 +23,7 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import emit_json
-from hermes_cli.harness_parts.characters import payload_contract as contract
+from agent_runtime.agents.characters.verbs import payload_contract as contract
 
 
 @pytest.fixture(scope="module")
@@ -281,7 +281,7 @@ def test_the_verb_prints_the_document(capsys):
 
 def test_the_human_line_counts_the_keys(capsys):
     """A bare call is for a person, and says how big the contract is."""
-    from hermes_cli.harness_parts.characters.commands import _cmd_characters_payload_contract
+    from agent_runtime.agents import _cmd_characters_payload_contract
 
     assert _cmd_characters_payload_contract(argparse.Namespace(json=False)) == 0
     line = capsys.readouterr().out.strip()
@@ -300,7 +300,7 @@ def _resolve_producer(producer: str) -> list[str]:
     from pathlib import Path
 
     path, _, names = producer.partition("::")
-    if not (Path(contract.__file__).resolve().parents[3] / path).is_file():
+    if not (Path(contract.__file__).resolve().parents[4] / path).is_file():
         return [f"{path} (no such file)"]
     module = importlib.import_module(path.removesuffix(".py").replace("/", "."))
     missing = []

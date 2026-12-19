@@ -159,7 +159,7 @@ LEDGER: dict[str, str] = {
 # hand-kept name set never saw, each family read and classified. None attaches
 # today; each reason says why the exemption is sound or which row owns the fix.
 _CHARSHEET_CONTRACT_REASON = (
-    "prints the static charsheet key-set document (hermes_cli/harness_parts/characters/payload_contract.py) "
+    "prints the static charsheet key-set document (agent_runtime/agents/characters/verbs/payload_contract.py) "
     "through _characters_print: it reads no library, and a hand run must stay byte-identical "
     "to scripts/dump_payload_contract.py, so it carries no home block"
 )
@@ -194,8 +194,17 @@ LEDGER.update(
 )
 
 
+# The character and pet verbs moved behind the agents door; the CLI still runs them.
+_CHARACTERS_DIR = _REPO_ROOT / "agent_runtime" / "agents" / "characters"
+
+
 def _scan_files() -> list[Path]:
-    return [_HARNESS_PY, *sorted(_PARTS_DIR.rglob("*.py"))]
+    return [
+        _HARNESS_PY,
+        *sorted(_PARTS_DIR.rglob("*.py")),
+        *sorted((_CHARACTERS_DIR / "verbs").rglob("*.py")),
+        _CHARACTERS_DIR / "pets.py",
+    ]
 
 
 def _call_name(node: ast.Call) -> str | None:
@@ -424,7 +433,7 @@ def test_every_charsheet_seam_states_its_home(monkeypatch, tmp_path, capsys):
     from argparse import Namespace
 
     from agent_runtime.agents import CharacterDraft
-    from hermes_cli.harness_parts.characters import auto, payloads
+    from agent_runtime.agents.characters.verbs import auto, payloads
 
     library = tmp_path / "shared" / "characters"
     monkeypatch.setenv("HERMES_SHARED_CHARACTERS", str(library))
@@ -456,7 +465,7 @@ def test_payload_contract_verb_prints_no_home(capsys):
     import json
     from argparse import Namespace
 
-    from hermes_cli.harness_parts.characters.commands import _cmd_characters_payload_contract
+    from agent_runtime.agents import _cmd_characters_payload_contract
 
     assert _cmd_characters_payload_contract(Namespace(json=True)) == 0
     assert "home" not in json.loads(capsys.readouterr().out)

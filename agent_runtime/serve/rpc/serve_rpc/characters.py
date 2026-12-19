@@ -266,7 +266,7 @@ def _runtime_characters_sprite(rid: Any, params: dict, context=None) -> dict:
 # ── the generation verbs (RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-RUNNING-HERMES) ───────────────
 #
 # ``runtime.characters.<verb>`` for the ten ``harness characters`` verbs Eternia ran as a command line. Each
-# runs the argv handler itself (``hermes_cli.harness_parts.characters.operation``), so the payload is the
+# runs the argv handler itself (``agent_runtime.agents.characters.verbs.operation``), so the payload is the
 # verb's ``--json`` payload. The IMAGE-GENERATING ones (turnaround, reroll_direction, rows, reroll_row,
 # compose, auto) take the serve's long-run posture: the worker lane through ``defer_or_refuse`` — never the
 # reader loop, refused ``runtime_stopping`` when no worker lane takes it — and are bounded only at their
@@ -301,7 +301,7 @@ class _Malformed(ValueError):
 
 
 def _generation_params(verb: str, params: Any) -> None:
-    from hermes_cli.harness_parts.characters.auto import _CHARACTERS_AUTO_STEPS
+    from agent_runtime.agents import _CHARACTERS_AUTO_STEPS
 
     required, optional = _GENERATION_PARAMS[verb]
     if not isinstance(params, dict):
@@ -343,7 +343,7 @@ def _generation(rid: Any, params: dict, context: Any, verb: str) -> dict:
         return err(rid, ERR_INVALID_PARAMS, "Invalid character request.", {"reason": "invalid_request", "field": exc.field})
 
     def build() -> dict:
-        from hermes_cli.harness_parts.characters.operation import characters_operation_result
+        from agent_runtime.agents import characters_operation_result
 
         payload = characters_operation_result(verb, params)
         if payload.get("ok") is False:

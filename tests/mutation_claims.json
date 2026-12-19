@@ -1782,7 +1782,7 @@
     },
     {
       "id": "dcw-h4-the-autopilot-regenerates-rows-that-already-landed",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "module",
       "operator": "drop-the-pending-rows-skip",
       "find": "            done=lambda status: not status[\"pending\"][\"rows\"],\n",
@@ -1797,7 +1797,7 @@
     },
     {
       "id": "dcw-h4-the-autopilot-skips-a-turnaround-it-has-not-generated",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "module",
       "operator": "invert-the-missing-turnaround-test",
       "find": "            done=lambda status: not status[\"missing\"][\"turnaround\"],\n",
@@ -1812,7 +1812,7 @@
     },
     {
       "id": "dcw-h4-a-stopped-autopilot-never-writes-its-summary",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "_characters_auto_steps",
       "operator": "return-instead-of-breaking",
       "find": "            stopped_at, error = step, str(exc)\n            break\n",
@@ -1827,7 +1827,7 @@
     },
     {
       "id": "dcw-h4-an-autopilot-with-nothing-to-do-reports-success",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "_characters_auto_steps",
       "operator": "swallow-the-empty-plan-refusal",
       "find": "        stopped_at, error = \"plan\", message\n",
@@ -1842,7 +1842,7 @@
     },
     {
       "id": "dcw-h4-the-autopilot-receipts-arrive-only-at-exit",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "_characters_auto_write",
       "operator": "drop-the-flush",
       "find": "    sys.stdout.flush()\n",
@@ -1857,7 +1857,7 @@
     },
     {
       "id": "dcw-h4-the-autopilot-stream-is-framed-in-indented-blocks",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "_characters_auto_write",
       "operator": "use-the-indenting-encoder",
       "find": "emit_json_line({**data, **draftsman()})",
@@ -3240,7 +3240,7 @@
     },
     {
       "id": "longrun-autopilot-runs-without-holding-the-draft",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "_cmd_characters_auto",
       "operator": "drop-the-plan-wide-lock",
       "find": "        holding.enter_context(draft.generation_lock(\"auto\"))",
@@ -4086,7 +4086,7 @@
     },
     {
       "id": "ph-autopilot-stream-hides-the-fake-door",
-      "path": "hermes_cli/harness_parts/characters/auto.py",
+      "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "_characters_auto_write",
       "operator": "drop-the-draftsman-stamp",
       "find": "        (emit_json_line({**data, **draftsman()}) if getattr(args, \"json\", False) else human) + \"\\n\"",

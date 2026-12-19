@@ -123,8 +123,8 @@ def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
         "import hermes_cli.harness\n"
         f"before = sorted(m for m in sys.modules if {_DEFERRED})\n"
         "from pathlib import Path\n"
-        "from hermes_cli.harness_parts import pets_commands\n"
-        "pets_commands._pet_sheet_revision(Path('missing.png'))\n"
+        "from agent_runtime.agents.characters import pets\n"
+        "pets._pet_sheet_revision(Path('missing.png'))\n"
         f"after = sorted(m for m in sys.modules if {_DEFERRED})\n"
         "print(json.dumps([before, after]))\n"
     )
