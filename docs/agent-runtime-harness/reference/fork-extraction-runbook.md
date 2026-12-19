@@ -34,6 +34,17 @@ read by heading; this file does not restate them:
   checks its inputs, calls one feature's facade and shapes the answer. Logic growing in `serve_rpc/` moves
   back into its feature. A method never imports a feature's inner module. The map lists, per call, the
   Eternia capabilities that use it.
+- <a id="every-call-and-command-has-one-owner"></a>**Every call and command has one owning feature, linked to
+  the Eternia parts that use it** (owner 2026-12-19, asked "shouldn't it be package, and then modules in the python
+  package, feature notes its module and package in capability map and links its rpcs and commands?" and said "yes";
+  row `RT-PKG-EACH-FORK-FEATURE-OWNS-ITS-CALLS-AND-COMMANDS-AND-EVERY-ONE-HAS-AN-OWNER`). Each feature in
+  [`fork-features.yaml`](fork-features.yaml) claims its serve-RPC methods (`calls:`) and its CLI commands
+  (`commands:`: the `hermes harness` verbs, the `hermes namespace` verbs and `hermes postinstall`), claimed by the
+  feature whose code serves each. `--check` reds a registered method or command no feature claims and a pattern
+  matching none. Each feature page shows its package, module and door, its calls and its commands with the
+  Eternia entries that use each, and `--write` writes [`hermes-links.json`](hermes-links.json), the registry
+  Eternia's capability map copies to check its side: an Eternia entry names the module it is a client of and the
+  exact calls and commands it uses, and its check reds one this registry lacks or the named module does not own.
 - **A plain Python package.** No uv workspace, no own `pyproject.toml`: the folder ships in the one wheel.
 - **No re-export shims.** The old flat path is deleted in the move; every importer, test and doc is
   repointed in the same slice (`AGENTS.md`: "internal paths are not API").

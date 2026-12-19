@@ -11,12 +11,14 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 CALLERS = "docs/agent-runtime-harness/reference/eternia-callers.json"
 #: Where Eternia's capability map writes the export, inside an Eternia checkout.
 ETERNIA_EXPORT = "docs/architecture/capability_map/hermes_calls.json"
 METHOD = re.compile(r"^(?:runtime|peer)(?:\.[a-z0-9_]+)+(?:\.\*)?$")
+#: A fork command as both maps name it: its words after ``hermes`` (``harness realm sync pull``).
+COMMAND = re.compile(r"^[a-z][a-z0-9-]*(?: [a-z][a-z0-9-]*)*$")
 
 
 @dataclass
@@ -26,6 +28,11 @@ class Callers:
 
     calls: dict[str, list[str]]
     prefixes: dict[str, list[str]]
+    commands: dict[str, list[str]] = field(default_factory=dict)  # fork command -> the entries that run it
+
+    def of_command(self, command: str) -> list[str]:
+        """The entries that run ``command``."""
+        return sorted(self.commands.get(command, ()))
 
     def of(self, method: str) -> list[str]:
         """The entries that make ``method``: by name, or through a head it falls under. A name Eternia
@@ -62,9 +69,18 @@ def load_callers(text: str) -> tuple[Callers | None, list[str]]:
             if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids):
                 problems.append(f"{CALLERS}: {method!r} lists no Eternia entry ids")
         out[key] = block
+    commands = data.get("commands", {}) if isinstance(data, dict) else {}
+    if not isinstance(commands, dict):
+        problems.append(f"{CALLERS}: commands is not a map of command to entry ids")
+        commands = {}
+    for command, ids in commands.items():
+        if not COMMAND.match(command):
+            problems.append(f"{CALLERS}: commands names {command!r}, not a command's words after hermes")
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids):
+            problems.append(f"{CALLERS}: {command!r} lists no Eternia entry ids")
     if problems:
         return None, problems
-    return Callers(out["calls"], out["prefixes"]), []
+    return Callers(out["calls"], out["prefixes"], commands), []
 
 
 def stale_callers(copy: str, source: str) -> list[str]:

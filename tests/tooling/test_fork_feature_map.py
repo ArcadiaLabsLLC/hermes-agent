@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import fork_feature_callers as fcallers
+from scripts import fork_feature_commands as fcommands
 from scripts import fork_feature_deps as fdeps
 from scripts import fork_feature_homes as fhomes
 from scripts import fork_feature_map as fmap
@@ -111,6 +112,39 @@ def test_an_unserved_eternia_call_is_listed():
     assert "runtime.map" not in unserved  # a head Eternia builds on, served as runtime.map.set
     assert "- `runtime.lonely` (no feature)" in unused
     assert "runtime.map.set" not in unused and "runtime.chat.send" not in unused
+
+
+def test_an_unowned_call_or_command_is_a_problem():
+    realm = fmap.Owner("realms", "", "", "realms", [], ["runtime.realm.*"], [], ["harness realm *"])
+    sync = fmap.Owner("realms.sync", "", "", "realms", [], [], [], ["harness realm sync *", "harness gone"])
+
+    calls, call_problems = fmap.claim_calls(["runtime.realm.list", "runtime.lonely"], [realm, sync])
+    commands, command_problems = fcommands.claim_commands(
+        ["harness realm list", "harness realm sync pull", "postinstall"], [realm, sync])
+
+    assert {k: o.id for k, o in calls.items()} == {"runtime.realm.list": "realms"}
+    assert call_problems == ["runtime.lonely: no feature's calls: claims it"]
+    assert {k: o.id for k, o in commands.items()} == {"harness realm list": "realms",
+                                                      "harness realm sync pull": "realms.sync"}
+    assert command_problems == ["command 'postinstall': no feature's commands: claims it",
+                                "realms.sync: command pattern 'harness gone' matches no fork command"]
+    assert {"harness", "harness init", "harness realm sync pull", "namespace delete",
+            "postinstall"} <= set(fcommands.registered_commands())
+
+
+def test_the_links_export_names_each_features_package_module_calls_and_commands():
+    feature = SimpleNamespace(id="realms", home="agent_runtime/realms/", door="agent_runtime/realms/__init__.py")
+    owner = fmap.Owner("realms.sync", "", "", "realms", [], [], [])
+    callers = fcallers.load_callers(json.dumps({"calls": {}, "prefixes": {},
+                                                "commands": {"harness realm sync pull": ["realms"]}}))[0]
+
+    links = json.loads(fcommands.links([feature], {"runtime.realm.list": owner},
+                                       {"harness realm sync pull": owner}))
+
+    assert links["features"] == {"realms": {
+        "package": "agent_runtime", "module": "agent_runtime.realms", "door": "agent_runtime/realms/__init__.py",
+        "calls": ["runtime.realm.list"], "commands": ["harness realm sync pull"]}}
+    assert callers.of_command("harness realm sync pull") == ["realms"]
 
 
 def test_a_malformed_eternia_callers_copy_is_a_problem():

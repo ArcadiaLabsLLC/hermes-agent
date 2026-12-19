@@ -30,6 +30,12 @@ map) at ``eternia-callers.json`` beside the source (row
 ``RT-PKG-EACH-FORK-FEATURE-SHOWS-WHICH-ETERNIA-CAPABILITIES-USE-ITS-CALLS``). The map needs no Eternia
 checkout: without the copy the callers are left out; a malformed copy is a problem, and a stale one is
 one only when ``--eternia`` names a checkout to compare it with.
+
+Every registered call and every fork CLI command has one owning feature (``calls:`` / ``commands:``; the
+commands are read in ``scripts/fork_feature_commands.py``): ``--check`` reds one no feature claims, each page
+shows the feature's package, module, calls and commands with their Eternia callers, and ``--write`` writes
+``hermes-links.json``, the registry Eternia's capability map copies (row
+``RT-PKG-EACH-FORK-FEATURE-OWNS-ITS-CALLS-AND-COMMANDS-AND-EVERY-ONE-HAS-AN-OWNER``).
 """
 
 from __future__ import annotations
@@ -51,6 +57,7 @@ if str(ROOT) not in sys.path:
 
 from agent_runtime.vocabulary import yaml_io
 from scripts import god_file_domain_layers as domain
+from scripts.fork_feature_commands import LINKS, claim_commands, links, package_and_module, registered_commands
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
 from scripts.fork_feature_homes import extraction_state, fixed_home_problems, load_fixed_homes, specificity
 from scripts.fork_feature_deps import Deps, cut_cycles, render_dependencies, render_feature_deps, render_order, strong_components, waves_of
@@ -83,12 +90,12 @@ DEAD_REASONS = ("unreached", "legacy")
 COLUMNS = (*KINDS, NOT_SORTED)
 TRUTHS = ("hermes", "upstream", "backend", "machine", "none")
 LAYERS = ("L0", "L1", "L2", "L3", "L4", "L5")
-FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "rows", "parts", "extraction",
-                "fixed_homes"}
+FEATURE_KEYS = {"id", "name", "does", "layer", "home", "door", "truth", "paths", "calls", "commands", "rows", "parts",
+                "extraction", "fixed_homes"}
 #: Where open queue rows live; a row found only under the archive is closed.
 QUEUES = "Harness_Brain/20 — Active Initiatives"
 ARCHIVE = "Harness_Brain/80 — Archive"
-PART_KEYS = {"id", "name", "does", "paths", "calls", "rows"}
+PART_KEYS = {"id", "name", "does", "paths", "calls", "commands", "rows"}
 AREA_KEYS = {"id", "name", "does", "door", "paths"}
 GROUP_KEYS = {"id", "side", "sort", "job", "keeps", "goes", "rec", "waits"}
 GROUP_SIDES = ("fork", "upstream", "eternia")
@@ -118,6 +125,7 @@ class Owner:
     paths: list[str]
     calls: list[str]
     rows: list[str]
+    commands: list[str] = field(default_factory=list)  # the fork CLI commands it owns (fork_feature_commands)
 
 
 @dataclass
@@ -137,7 +145,8 @@ class Feature:
 
 def _owner(raw: dict, feature: str) -> Owner:
     return Owner(raw["id"], raw.get("name", ""), " ".join(str(raw.get("does", "")).split()), feature,
-                 list(raw.get("paths") or []), list(raw.get("calls") or []), list(raw.get("rows") or []))
+                 list(raw.get("paths") or []), list(raw.get("calls") or []), list(raw.get("rows") or []),
+                 list(raw.get("commands") or []))
 
 
 def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
@@ -157,7 +166,7 @@ def load_source(text: str) -> tuple[dict, list[Feature], list[str]]:
             problems.append(f"{feature.id}: truth {feature.truth!r} is not one of {', '.join(TRUTHS)}")
         if feature.layer not in LAYERS:
             problems.append(f"{feature.id}: layer {feature.layer!r} is not one of {', '.join(LAYERS)}")
-        if raw.get("paths") or raw.get("calls"):
+        if raw.get("paths") or raw.get("calls") or raw.get("commands"):
             feature.owners.append(_owner(raw, feature.id))
         for part in raw.get("parts") or []:
             problems += _shape(part, PART_KEYS, ("id", "name", "does", "paths"))
@@ -284,6 +293,10 @@ def claim_calls(methods: Iterable[str], owners: list[Owner]) -> tuple[dict[str, 
             problems.append(f"{method}: claimed twice, by {' and '.join(o.id for _, o in best)}")
         if best:
             claimed[method] = best[0][1]
+        else:
+            # MUTATION: drop this append and test_fork_feature_map's "an unowned call or command is a problem"
+            # reddens.
+            problems.append(f"{method}: no feature's calls: claims it")
     for owner in owners:
         for pattern in owner.calls:
             if not any(m == pattern or (pattern.endswith(".*") and m.startswith(pattern[:-1])) for m in methods):
@@ -496,6 +509,7 @@ class Map:
     callers: Callers | None = None
     registered: list[str] = field(default_factory=list)  # decorator scan and the serve-RPC manifest
     deps: Deps | None = None
+    commands: dict[str, Owner] = field(default_factory=dict)  # fork CLI command -> its owner
 
     def kind(self, path: str) -> str:
         return self.verdict[path].kind if path in self.verdict else NOT_SORTED
@@ -576,6 +590,8 @@ def draw(root: Path = ROOT) -> Map:
         registered.update(x for x in listed if str(x).startswith(("runtime.", "peer.")))
     calls, call_problems = claim_calls(sorted(registered), owners)
     problems += call_problems
+    commands, command_problems = claim_commands(registered_commands(), owners)
+    problems += command_problems
     entries, sort_problems = load_sort((root / SORT).read_text(encoding="utf-8")) if (root / SORT).is_file() else ([], [])
     verdict, applied = apply_sort(files, entries)
     problems += sort_problems + applied
@@ -603,7 +619,7 @@ def draw(root: Path = ROOT) -> Map:
                  if f.extraction and f.extraction not in live | closed]
     deps = build_deps(features, owner, graph.parsed, root, live, frozenset(closed))
     return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs, callers,
-               sorted(registered), deps)
+               sorted(registered), deps, commands)
 
 
 def _feature_of(m: Map, path: str) -> str | None:
@@ -695,8 +711,9 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
             f"Generated by `python scripts/fork_feature_map.py --write` from [`fork-features.yaml`](../fork-features.yaml) "
             f"and [`fork-feature-sort.yaml`](../fork-feature-sort.yaml). Do not edit: change the source and redraw. "
             f"Index: [the fork feature map](../fork-feature-map.md#{feature.id}).", "",
-            f"`{feature.id}` · {feature.layer} · home `{feature.home}` · door `{feature.door}` · truth {feature.truth}"
-            f" · legacy: {m.legacy(mine)}", "",
+            f"`{feature.id}` · {feature.layer} · package `{package_and_module(feature.home)[0]}` · module "
+            f"`{package_and_module(feature.home)[1]}` (home `{feature.home}`) · door `{feature.door}` · truth "
+            f"{feature.truth} · legacy: {m.legacy(mine)}", "",
             feature.does, ""]
     for o in feature.owners:
         if o.id != feature.id:
@@ -713,6 +730,12 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
                                           if m.callers else " (no Eternia callers copy: callers not shown):")]
         head += [f"- `{meth}`" + (f": {', '.join(m.callers.of(meth)) or 'no Eternia caller'}" if m.callers else "")
                  for meth in served]
+    owned = sorted(c for c, o in m.commands.items() if o.feature == feature.id)
+    if owned:
+        head += ["", "Commands it owns" + (", with the Eternia entries that run each (`eternia-callers.json`):"
+                                           if m.callers else " (no Eternia callers copy: callers not shown):")]
+        head += [f"- `hermes {c}`" + (f": {', '.join(m.callers.of_command(c)) or 'no Eternia caller'}"
+                                      if m.callers else "") for c in owned]
     head += render_feature_deps(m, feature)
     head += ["", "## Files", "", "| file | part | lines | kind | verdict | why | used by | reached from upstream by |",
              "|---|---|---:|---|---|---|---|---|"]
@@ -748,7 +771,8 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
                  and m.kind(p) == NOT_SORTED]
     out += ["", f"Not reached by the import graph from the entry points and not yet sorted: {len(unreached)} files "
             f"({m.lines(unreached):,} lines). Registered calls: {len(m.registered)}, "
-            f"{len(m.calls)} claimed by a feature.", "",
+            f"{len(m.calls)} claimed by a feature. Fork commands: {len(m.commands)}, each owned by a feature "
+            f"(`--check` reds an unowned call or command).", "",
             "## Features", "",
             "Counts are files / lines.", "",
             "| feature | layer | does | home and door | truth | files / lines | "
@@ -845,6 +869,11 @@ def _caller_sections(m: Map) -> list[str]:
     if unclaimed:
         out += ["", "Registered but claimed by no feature's `calls:` (see *Calls no feature claims*): "
                 + ", ".join(f"`{meth}`" for meth in unclaimed) + "."]
+    gone = sorted(c for c in m.callers.commands if c not in m.commands)
+    out += ["", "## Commands Eternia runs that the fork does not have", "",
+            "Run by Eternia (its calls export's `commands`), named by no fork command; each with the Eternia "
+            "entries that run it.", ""]
+    out += [f"- `hermes {c}`: {', '.join(m.callers.of_command(c))}" for c in gone] or ["None."]
     out += ["", "## Calls served that Eternia never uses", "",
             f"Registered here, made by no Eternia entry, by name or by a head. Not dead by that alone: the TUI, "
             f"another Hermes or a test may make them; one that looks dead is sorted in "
@@ -856,7 +885,7 @@ def _caller_sections(m: Map) -> list[str]:
 
 def outputs(m: Map) -> dict[str, str]:
     back = importers(m)
-    out = {INDEX: render_index(m, back)}
+    out = {INDEX: render_index(m, back), LINKS: links(m.features, m.calls, m.commands)}
     for f in m.features:
         out[f"{TABLES}/{f.id}.md"] = render_table(m, f, back)
     return out

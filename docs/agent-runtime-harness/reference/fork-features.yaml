@@ -29,7 +29,13 @@
 #                    glob, a glob beats a folder, the longest folder wins; two globs on one
 #                    file are an error
 #   calls            the Eternia calls it serves: runtime.* / peer.* method names, a trailing
-#                    .* takes every method under it; the longest pattern wins
+#                    .* takes every method under it; the longest pattern wins; --check reds a
+#                    registered method no feature claims and a pattern matching no method
+#   commands         the fork CLI commands it owns, by their words after `hermes`: every verb of
+#                    `hermes harness`, the `hermes namespace` verbs and `hermes postinstall`; a
+#                    trailing ` *` takes every command under those words; the longest pattern
+#                    wins; --check reds a command no feature claims and a pattern matching none
+#                    (row RT-PKG-EACH-FORK-FEATURE-OWNS-ITS-CALLS-AND-COMMANDS-AND-EVERY-ONE-HAS-AN-OWNER)
 #   rows             its task and subtask rows
 #   extraction       the row moving the feature into its home (optional): while it is open the map
 #                    shows the feature's extraction in progress; done is read from the tree
@@ -159,6 +165,10 @@ features:
       - id: install-roots.roots
         name: Roots and homes
         does: The runtime root, profile homes, scoped config reads and machine-local path tokens.
+        calls:
+          - runtime.profile.identity.get
+        commands:
+          - harness roots *
         paths:
           - agent_runtime/install_roots/__init__.py
           - agent_runtime/install_roots/paths.py
@@ -180,6 +190,8 @@ features:
       - id: install-roots.namespaces
         name: Namespaces
         does: Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
+        commands:
+          - namespace *
         paths:
           - agent_runtime/install_roots/namespace.py
           - agent_runtime/install_roots/namespace_admin.py
@@ -247,6 +259,10 @@ features:
         calls:
           - runtime.agent.*
           - runtime.persona.instance.create
+        commands:
+          - harness persona instance create
+          - harness persona instance retire
+          - harness agent list
         paths:
           - agent_runtime/agents/create/
       - id: agents.identity
@@ -257,6 +273,9 @@ features:
         calls:
           - runtime.persona.*
           - runtime.admission.*
+        commands:
+          - harness persona *
+          - harness persona-instance *
         paths:
           - agent_runtime/agents/identity/actions.py
           - agent_runtime/agents/identity/impact.py
@@ -292,6 +311,8 @@ features:
         calls:
           - runtime.profiles.*
           - runtime.files.*
+        commands:
+          - harness agent set-profile
         paths:
           - agent_runtime/agents/profiles/
       - id: agents.characters
@@ -301,6 +322,9 @@ features:
           - runtime.character.*
           - runtime.characters.*
           - runtime.pets.*
+        commands:
+          - harness pets *
+          - harness characters *
         paths:
           - agent_runtime/agents/characters/
       - id: agents.subagents
@@ -330,6 +354,11 @@ features:
           - runtime.persona.chat.*
           - runtime.persona.instance.open_chat
           - runtime.home.*
+          - runtime.mission.list
+        commands:
+          - harness persona chat *
+          - harness persona instance open-chat
+          - harness persona-instance chat-bindings
         paths:
           - agent_runtime/chats/sessions/
       - id: chats.history
@@ -382,6 +411,10 @@ features:
         calls:
           - runtime.chat.*
           - runtime.settles.*
+        commands:
+          - harness mission-chat *
+          - harness serve settles *
+          - harness serve settles
         paths:
           - agent_runtime/chat_turn/__init__.py
           - agent_runtime/chat_turn/engine/
@@ -445,6 +478,8 @@ features:
         does: What a chat may do without asking, what it must ask, and a coordinator's budget.
         calls:
           - runtime.persona.permission.*
+        commands:
+          - harness persona permission *
         paths:
           - agent_runtime/chat_tools/tool_permissions.py
           - agent_runtime/chat_tools/permission_operations.py
@@ -491,6 +526,10 @@ features:
       - runtime.chat.queue_skill
       - runtime.workspace.skills.*
       - runtime.realm.skills.*
+    commands:
+      - harness skills *
+      - harness persona set-skills
+      - harness mission-chat queue-skill
     paths:
       - agent_runtime/skills/
     extraction: RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
@@ -516,6 +555,10 @@ features:
         calls:
           - runtime.health
           - runtime.provider.*
+        commands:
+          - harness auth *
+          - harness providers
+          - harness usage
         paths:
           - agent_runtime/providers/__init__.py
           - agent_runtime/providers/account.py
@@ -565,6 +608,10 @@ features:
         calls:
           - runtime.persona.set_model
           - runtime.persona.instance.set_model
+          - runtime.default_model.*
+        commands:
+          - harness persona set-model
+          - harness persona instance set-model
         paths:
           - agent_runtime/providers/api_mode.py
           - agent_runtime/providers/model_route.py
@@ -580,6 +627,7 @@ features:
         calls:
           - runtime.embed.*
           - runtime.vision.*
+          - runtime.local_llama.*
         rows: [RT-PKG-THE-LOCAL-LLAMA-STATUS-SAYS-WHICH-CONTROLS-ARE-OPEN-AND-WHAT-ITS-SETTINGS-MAY-HOLD]
         paths:
           - agent_runtime/providers/local_inference/
@@ -611,6 +659,8 @@ features:
         does: Creates, renames, archives, scopes and templates workspaces.
         calls:
           - runtime.workspace.*
+        commands:
+          - harness workspace *
         paths:
           - agent_runtime/workspaces/manage/
       - id: workspaces.slots
@@ -623,6 +673,9 @@ features:
           - runtime.workspace.slots.*
           - runtime.workspace.recipe.*
           - runtime.persona.instance.slots.*
+        commands:
+          - harness workspace slots *
+          - harness persona slots *
         paths:
           - agent_runtime/workspaces/slots/
       - id: workspaces.project-files
@@ -649,11 +702,15 @@ features:
         does: Which realms you belong to, the default realm, leaving one, archiving one.
         calls:
           - runtime.realm.*
+        commands:
+          - harness realm *
         paths:
           - agent_runtime/realms/membership/
       - id: realms.sync
         name: Pulling and merging
         does: The three-way pull and merge of each synced family, with loud conflicts.
+        commands:
+          - harness realm sync *
         paths:
           - agent_runtime/realms/sync/
       - id: realms.rekey
@@ -666,6 +723,8 @@ features:
       - id: realms.revert
         name: Reverting local changes
         does: Puts unpublished changes back to the realm's version, per item or to a commit.
+        commands:
+          - harness realm sync revert
         paths:
           - agent_runtime/realms/revert/
       - id: realms.publishing
@@ -696,6 +755,8 @@ features:
         does: The board's cards, their order and the board tool agents use.
         calls:
           - runtime.board.*
+        commands:
+          - harness board *
         paths:
           - agent_runtime/board/__init__.py
           - agent_runtime/board/adopt.py
@@ -713,6 +774,8 @@ features:
         does: The agent flow charts you draw, read back whole.
         calls:
           - runtime.flow.*
+        commands:
+          - harness flow *
         paths:
           - agent_runtime/board/flow_graph.py
           - agent_runtime/board/flow_graph_reads.py
@@ -733,6 +796,10 @@ features:
       - runtime.level.*
       - runtime.map.*
       - runtime.prefab.*
+    commands:
+      - harness office *
+      - harness level *
+      - harness map *
     paths:
       - agent_runtime/office/
 
@@ -775,6 +842,10 @@ features:
           - runtime.work.cancel
           - runtime.work.restart
           - runtime.work.dispatches.*
+        commands:
+          - harness builds *
+          - harness work *
+          - harness worktree *
         paths:
           - agent_runtime/running_work/__init__.py
           - agent_runtime/running_work/running/
@@ -812,6 +883,8 @@ features:
       - id: work.course
         name: Course authoring
         does: An agent authors a git course on a branch and opens its pull request.
+        calls:
+          - runtime.course.*
         paths:
           - agent_runtime/work/course/
           - tools/course_tool.py
@@ -843,6 +916,8 @@ features:
     door: agent_runtime/discussions/__init__.py
     truth: hermes
     extraction: RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    calls:
+      - runtime.discussion.*
     paths:
       - agent_runtime/discussions/
     rows: [RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS, RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS]
@@ -891,6 +966,8 @@ features:
         does: Pairing codes, device and peer credentials, the certificate and the Allow access setting.
         calls:
           - runtime.gateway.*
+        commands:
+          - harness gateway *
         paths:
           - agent_runtime/devices/serve_gateway_auth/
           - agent_runtime/devices/gateway_pairing_codes.py
@@ -907,6 +984,8 @@ features:
         calls:
           - peer.*
           - runtime.gateway.peers.*
+        commands:
+          - harness gateway peers *
         paths:
           - agent_runtime/devices/gateway_peers/
           - agent_runtime/devices/serve_gateway_peers_rpc.py
@@ -981,6 +1060,9 @@ features:
       - runtime.prompt_observability.*
       - runtime.prompt_context.*
       - runtime.persona.set_context
+    commands:
+      - harness prompt-context *
+      - harness persona set-context
     paths:
       - agent_runtime/prompt_observability/
     rows: [RT-PKG-ETERNIA-LISTS-AN-AGENTS-LOGS-WITH-ONE-CALL]
@@ -995,6 +1077,9 @@ features:
     door: agent_runtime/observability/__init__.py
     truth: hermes
     extraction: RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
+    commands:
+      - harness observe
+      - harness observe *
     paths:
       - agent_runtime/observability/
     rows: []
@@ -1040,6 +1125,9 @@ features:
         does: >-
           The optional next-message draft in the Agent Console and one-shot text summaries, both
           through the user's own model.
+        calls:
+          - runtime.console_suggestions.*
+          - runtime.text.summarize
         paths:
           - agent_runtime/console/drafts/
       - id: console.doctor
@@ -1047,6 +1135,8 @@ features:
         does: >-
           The diagnostics census of this install, its probes and runner, and the downstream
           checks `hermes doctor` shows.
+        commands:
+          - harness doctor
         paths:
           - agent_runtime/console/doctor/
       - id: console.app-functions
@@ -1089,6 +1179,9 @@ features:
     calls:
       - runtime.events.*
       - runtime.lists.*
+    commands:
+      - harness serve
+      - harness serve connect
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE
@@ -1115,6 +1208,8 @@ features:
         does: Reconciles the desktop gateway in place and reports its live address. Separately recovers an authenticated serve on request.
         calls:
           - runtime.gateway.listen.*
+        commands:
+          - harness serve recover
         paths:
           - agent_runtime/serve/lifecycle/
 
@@ -1183,6 +1278,19 @@ features:
     home: hermes_cli/harness_parts/
     door: hermes_cli/harness_parts/__init__.py
     truth: none
+    commands:
+      - harness
+      - harness execution-identity
+      - harness status
+      - harness health
+      - harness verify
+      - harness config *
+      - harness migrate
+      - harness contracts *
+      - harness query
+      - harness init
+      - harness install-harness-skills
+      - harness update *
     paths:
       - hermes_cli/harness_parts/
       # status.py (build_status: runtime_commands, verify_commands) and continuity.py (persona
@@ -1210,6 +1318,8 @@ features:
     door: hermes_cli/fork_install/__init__.py
     truth: machine
     extraction: RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR
+    commands:
+      - postinstall
     paths:
       - hermes_cli/fork_install/
     rows:
