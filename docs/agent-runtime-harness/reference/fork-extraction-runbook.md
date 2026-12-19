@@ -53,6 +53,14 @@ read by heading; this file does not restate them:
   Eternia entries that use each, and `--write` writes [`hermes-links.json`](hermes-links.json), the registry
   Eternia's capability map copies to check its side: an Eternia entry names the module it is a client of and the
   exact calls and commands it uses, and its check reds one this registry lacks or the named module does not own.
+- <a id="every-fork-file-has-one-owning-part"></a>**Every mapped fork file has one owning part** (owner
+  2026-12-19, about the map's unowned files: "shouldnt that be sorted or deleted now"; row
+  `RT-PKG-EVERY-MAPPED-FORK-FILE-HAS-AN-OWNING-PART`). The slice that adds a fork file under the map's `scope`
+  names it in its owning part's `paths:` in [`fork-features.yaml`](fork-features.yaml) (a door in its feature's
+  main part, or at the feature level where the feature holds its own calls; a `locations.py` in the part that keeps
+  its feature's stores) and sorts it in [`fork-feature-sort.yaml`](fork-feature-sort.yaml), in the same commit;
+  `--check` reds a mapped fork file no feature or part owns. A file nothing reaches is deleted with its tests
+  instead.
 - **A plain Python package.** No uv workspace, no own `pyproject.toml`: the folder ships in the one wheel.
 - **No re-export shims.** The old flat path is deleted in the move; every importer, test and doc is
   repointed in the same slice (`AGENTS.md`: "internal paths are not API").
