@@ -1,6 +1,6 @@
 """The identity lookup: an agent instance id -> its canonical id, as the frame's ``identity_map`` says.
 
-``runtime.persona.instance.resolve`` (``serve_rpc/reads.py``) answers from here
+``runtime.persona.instance.resolve`` (``serve_rpc/agent_reads.py``) answers from here
 (RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL; owner 2026-12-03:
 list calls are lean, so the map is a lookup, not a list). It is also the one place an agent's
 records are named by identity: every lean call that names an agent (the profile list's placements,

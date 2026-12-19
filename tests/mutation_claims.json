@@ -7258,7 +7258,7 @@
       "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
       "symbol": "_runtime_persona_instance_steering",
       "operator": "skip-fence",
-      "find": "        _fence(rid, check.workspace(workspace_id), \"workspace_id\", workspace_id)\n        return {\"workspace_id\": workspace_id, **read_persona_instance_steering",
+      "find": "        fence(rid, check.workspace(workspace_id), \"workspace_id\", workspace_id)\n        return {\"workspace_id\": workspace_id, **read_persona_instance_steering",
       "replace": "        return {\"workspace_id\": workspace_id, **read_persona_instance_steering",
       "test": [
         "{python}",
@@ -7273,7 +7273,7 @@
       "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
       "symbol": "_runtime_board_get",
       "operator": "skip-fence",
-      "find": "            _fence(rid, check.placed(row.get(\"workspace_id\") or None), \"board_id\", board_id)\n",
+      "find": "            fence(rid, check.placed(row.get(\"workspace_id\") or None), \"board_id\", board_id)\n",
       "replace": "            pass\n",
       "test": [
         "{python}",
@@ -7405,7 +7405,7 @@
     },
     {
       "id": "acctreads-every-alias",
-      "path": "agent_runtime/serve/rpc/serve_rpc/reads.py",
+      "path": "agent_runtime/serve/rpc/serve_rpc/agent_reads.py",
       "symbol": "_runtime_persona_instance_resolve",
       "operator": "answer-every-alias",
       "find": "(found if places.answer(found) in nameable else asked)",
@@ -7420,7 +7420,7 @@
     },
     {
       "id": "acctreads-refused-watch-kept",
-      "path": "agent_runtime/serve/rpc/serve_rpc/reads.py",
+      "path": "agent_runtime/serve/rpc/serve_rpc/agent_reads.py",
       "symbol": "_runtime_persona_instance_subscribe",
       "operator": "keep-refused-watch",
       "find": "            PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(context.connection_key, workspace_id)\n",

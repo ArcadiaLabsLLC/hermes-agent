@@ -871,3 +871,21 @@ groups:
       - "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py: the projected replay and the transcript replay payloads, each built by hand"
     rec: One builder each lane passes its own extra fields to, so the busy replay and the leased replay cannot drift apart (their active_session_id and journal_state already do). Found by lane w1219au-hmsplit splitting chat_admission.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: agent-change-push
+    side: fork
+    sort: twice
+    job: Push an agent change to a subscribed Eternia.
+    keeps: agent_runtime/serve/rpc/serve_rpc/list_watch.py (runtime.lists.subscribe, kind agents)
+    goes:
+      - "agent_runtime/serve/rpc/serve_rpc/agent_reads.py: runtime.persona.instance.subscribe and its runtime.persona.instance.changed notice, a second watch over the same moves"
+    rec: Decide whether one watch carries both (the list notice names the agent and its workspaces); an Eternia caller check comes first, since both are on the wire. Found by lane w1219au-hmsplit splitting serve_rpc/reads.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: read-answer-shape
+    side: fork
+    sort: twice
+    job: Run one read and shape its answer or refusal (try, read, catch, shape).
+    keeps: one inner run_read in agent_runtime/serve/rpc/serve_rpc/read_frames.py (to be written)
+    goes:
+      - "agent_runtime/serve/rpc/serve_rpc/read_frames.py: the near-copy bodies of list_read, scoped_list_read and detail_read"
+    rec: The three frames call one inner run_read; the duplicate-body gate tolerates them today. Found by lane w1219au-hmsplit splitting serve_rpc/reads.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)

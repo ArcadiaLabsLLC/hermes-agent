@@ -90,8 +90,15 @@ Lanes:
   an agent's slots and recall.
 - ``workspace_reads``: reads workspaces, realms, boards, operator channels and an agent's steering, fenced to the
   asking account.
-- ``reads``: the lean list and detail reads Eternia shows each screen with: agents, personas, chats, chat trace,
-  installed skills, list subscriptions.
+- ``read_frames``: the read-tier calls' shared frame: their honoured params, id and scope readers, the account
+  fence's refusal and the list and detail answers.
+- ``agent_reads``: ``runtime.persona.instance.list/subscribe/resolve`` and ``runtime.persona.list/get``: a
+  workspace's agents as lean rows and their watch, agent templates and alias resolution.
+- ``chat_reads``: ``runtime.persona.chat.list/get/trace``: an agent's chats as lean rows, one chat by id and an
+  agent's chat trace.
+- ``list_watch``: ``runtime.lists.subscribe``: watches every list Eternia reads by call and pushes which one moved.
+- ``prompt_reads``: ``runtime.prompt_observability.revision`` and ``runtime.skills.installed.list/get``: an agent's
+  prompt revision token and the installed skill catalog.
 - ``realm``: ``runtime.realm.sync.*``, ``.agents.*``, ``.adopt``, ``.publishing.push``: syncs, publishes and
   adopts a realm through the realms door.
 - ``media``: ``runtime.media.index/get``: lists and streams media by handle, in chunks shared with the peer lane.
@@ -216,7 +223,10 @@ from agent_runtime.serve.rpc.serve_rpc import (
     skills_pending,
     skill_grants,
     events_after,
-    reads,
+    agent_reads,
+    chat_reads,
+    list_watch,
+    prompt_reads,
     workspace_reads,
 )
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
