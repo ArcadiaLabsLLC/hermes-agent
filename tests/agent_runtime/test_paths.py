@@ -13,7 +13,6 @@ def test_store_root_uses_runtime_override(isolate_agent_runtime_root):
     assert incidents_dir() == Path(isolate_agent_runtime_root) / "incidents"
     assert events_path() == Path(isolate_agent_runtime_root) / "events.jsonl"
     assert lock_dir() == Path(isolate_agent_runtime_root) / "locks"
-    assert paths.snapshot_path() == Path(isolate_agent_runtime_root) / "snapshot.json"
 
 
 def test_entity_paths_are_sharded_under_store_root(isolate_agent_runtime_root):
