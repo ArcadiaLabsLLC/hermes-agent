@@ -139,13 +139,17 @@ Stores:
 
 Lanes:
 
-- ``registration``: admits a run's servers under the single-flight lock with a time and call budget, releases the
-  budget at the end of every run, and tears the registry scope down when asked.
+- ``call_budget``: meters every registered tool of an admitted server against the run's call budget, read from the
+  resident scope's slot at dispatch, and removes a tool it cannot meter.
+- ``registration``: admits a run's servers under the single-flight lock with a time and call budget, and holds that
+  lock.
+- ``release``: unbinds the run's call budget at the end of every run, and tears the registry scope down when asked.
 
 Entry points (what calls in, and what each opens)::
 
     entry point                                           opens
-    admit_mcp_servers / release_mcp_admission (runner)    registration -> resident, transport -> outcomes
+    admit_mcp_servers (runner)                            registration -> call_budget, resident, transport -> outcomes
+    release_mcp_admission (runner)                        release -> registration, resident -> outcomes
     resolve_mcp_admission (persona runtime, tool
       visibility, inspect, prewarm)                       resolve -> outcomes
     render_mcp_admission_line (persona runtime, mcp_lane) outcomes
@@ -165,9 +169,10 @@ from __future__ import annotations
 # Defined in .vocabulary (mcp_lane re-imports it from there); re-exported.
 from agent_runtime.mcp.admission.vocabulary import MCP_NOT_REGISTERED_ON_LANE
 
-from agent_runtime.mcp.admission import outcomes, registration, resident, resolve, transport, vocabulary
+from agent_runtime.mcp.admission import call_budget, outcomes, registration, release, resident, resolve, transport, vocabulary
 from agent_runtime.mcp.admission.outcomes import McpAdmission, McpAdmissionDenial, McpAdmissionOutcome, McpCallBudget, McpTeardownOutcome, render_mcp_admission_line, render_stale_manual_clause
-from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers, drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
+from agent_runtime.mcp.admission.registration import Admission, _ADMISSION_LOCK, admit_mcp_servers
+from agent_runtime.mcp.admission.release import drop_resident_scopes, release_mcp_admission, teardown_mcp_admission
 from agent_runtime.mcp.admission.resolve import Resolution, admission_config, admission_enabled, admission_requirement_failures, admitted_operating_skill_ids, resolve_mcp_admission, scope_toolsets_to_admission
 from agent_runtime.mcp.admission.transport import _current_mcp_servers, _default_registrar, _is_parked, _live_mcp_sessions, _wake_parked_servers, classify_admission_transport, mcp_sdk_available
 from agent_runtime.mcp.admission.vocabulary import LANE_MISSION_CHAT, MCP_ADMISSION_BUDGET_EXHAUSTED, MCP_ADMISSION_DISABLED, MCP_ADMISSION_LANE_BUSY, MCP_ADMISSION_TEARDOWN_FAILED, MCP_ADMISSION_TIMEOUT, MCP_CLIENT_DISABLED, MCP_DENIAL_CODES, MCP_OPERATING_SKILLS, MCP_READ_ONLY_SUBSET_UNKNOWN, MCP_SDK_UNAVAILABLE, MCP_SERVER_NOT_CONFIGURED, READ_ONLY_EXCLUDED_TOOLS, READ_ONLY_INCLUDED_TOOLS, TRANSPORT_COLD, TRANSPORT_WARM, _PARKED_WAKE_TIMEOUT_SECONDS, machine_root_issue_codes

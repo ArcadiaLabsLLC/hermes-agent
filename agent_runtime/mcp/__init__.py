@@ -4,7 +4,8 @@ The door of the fork feature ``mcp``: upstream code, the serve's RPC methods and
 only the names in ``__all__``; the modules here import one another, never this door. Its modules and inner folder:
 
 - ``admission/``: selective, declared, per-run MCP admission for harness-lane persona runs (its own ``__init__`` is an
-  inner sub-facade over its parts: outcomes, registration, resident, resolve, transport, vocabulary).
+  inner sub-facade over its parts: call_budget, outcomes, registration, release, resident, resolve, transport,
+  vocabulary).
 - ``environment``: downstream MCP machine-root and transient environment overlays, and the ``mcp.client`` /
   ``mcp.stdio_servers`` distribution switches.
 - ``lane``: entry-point lane identity and typed accounting for MCP a lane never registers.
@@ -48,7 +49,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mcp_server_allowed_here": "agent_runtime.mcp.environment",
     "mcp_stdio_servers_allowed": "agent_runtime.mcp.environment",
     "mission_chat_mcp_lane_line": "agent_runtime.mcp.lane",
-    "release_mcp_admission": "agent_runtime.mcp.admission.registration",
+    "release_mcp_admission": "agent_runtime.mcp.admission.release",
     "render_mcp_admission_line": "agent_runtime.mcp.admission.outcomes",
     "render_stale_manual_clause": "agent_runtime.mcp.admission.outcomes",
     "resolve_mcp_admission": "agent_runtime.mcp.admission.resolve",

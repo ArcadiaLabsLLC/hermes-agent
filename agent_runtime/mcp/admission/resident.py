@@ -55,7 +55,7 @@ class BudgetSlot:
     context whose run holds a binding charges that binding; one from a run that bound none is
     refused; one from a context that names no run at all (a thread that did not inherit the
     run's context) charges the most recent binding. An empty slot refuses every call
-    (``registration._metered_handler``).
+    (``call_budget._metered_handler``).
     """
 
     __slots__ = ("_bindings", "_lock")
