@@ -4,11 +4,11 @@ The gateway validates its wire against the pydantic models in ``tui_gateway/cont
 (``registry.validate_params`` answers ``4000`` for an unknown key; results and payloads are
 checked and logged). pydantic is ``pydantic-core`` (Rust), which a phone cannot load, and the
 phone runs this same gateway in-process (``agent_runtime.chats.sessions.conversations.in_process_peer``). So
-every runtime reader of the registry reads it through :data:`registry` here, and the profile
+every runtime reader of the registry reads it through :data:`gateway_contracts` here, and the profile
 switch ``tui_gateway.pydantic_contracts`` (default on) picks the implementation:
 
 * on (desktop) — ``tui_gateway.contracts.registry``, unchanged;
-* off (phone) — :mod:`agent_runtime.serve.rpc.gateway.contract_catalog`: the same catalog rendered from those
+* off (phone) — :mod:`agent_runtime.install_roots.contract_catalog`: the same catalog rendered from those
   models to plain data, with a pure-Python SHAPE validator (unknown keys, missing required
   keys, nested models and unions — never value types).
 
@@ -26,7 +26,7 @@ __layer__ = "policy"
 
 from types import ModuleType
 
-__all__ = ["catalog_forced_in_this_process", "contract_registry", "pydantic_contracts_enabled", "registry",
+__all__ = ["catalog_forced_in_this_process", "contract_registry", "gateway_contracts", "pydantic_contracts_enabled",
            "use_catalog_in_this_process"]
 
 _catalog_forced = False
@@ -52,7 +52,7 @@ def pydantic_contracts_enabled() -> bool:
     process that called :func:`use_catalog_in_this_process`."""
     if _catalog_forced:
         return False
-    from agent_runtime.install_roots import config_switch
+    from agent_runtime.install_roots.distribution_switch import config_switch
 
     return config_switch("tui_gateway", "pydantic_contracts", default=True)
 
@@ -63,7 +63,7 @@ def contract_registry() -> ModuleType:
         from tui_gateway.contracts import registry as pydantic_registry
 
         return pydantic_registry
-    from agent_runtime.serve.rpc.gateway import contract_catalog
+    import agent_runtime.install_roots.contract_catalog as contract_catalog
 
     return contract_catalog
 
@@ -80,4 +80,4 @@ class _Registry:
         return "<gateway contract registry (tui_gateway.pydantic_contracts)>"
 
 
-registry = _Registry()
+gateway_contracts = _Registry()

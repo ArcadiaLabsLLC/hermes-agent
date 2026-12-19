@@ -23,13 +23,13 @@ BOOT = """
 import sys
 sys.path.insert(0, {root!r})
 if {catalog!r}:
-    from agent_runtime.serve.rpc.gateway.contract_seam import use_catalog_in_this_process
+    from agent_runtime.install_roots import use_catalog_in_this_process
     use_catalog_in_this_process()
 import tui_gateway.server, tui_gateway.entry
 from agent_runtime.chats.sessions.conversations import worker_skills, worker_app_functions, process_evidence
 worker_skills.install()
 worker_app_functions.install()
-from agent_runtime.serve.rpc.gateway.contract_seam import contract_registry
+from agent_runtime.install_roots import contract_registry
 lines = [str(sorted(m for m in ("pydantic", "tui_gateway.contracts", "tui_gateway.methods_connectors_account")
                    if m in sys.modules)), contract_registry().__name__,
          type(tui_gateway.server._methods_connectors_account).__name__]
@@ -50,7 +50,7 @@ def _boot(tmp_path, catalog: bool) -> list[str]:
 def test_a_catalog_worker_boots_without_pydantic(tmp_path):
     loaded, registry, connector_methods = _boot(tmp_path, catalog=True)
     assert loaded == "[]"
-    assert registry == "agent_runtime.serve.rpc.gateway.contract_catalog"
+    assert registry == "agent_runtime.install_roots.contract_catalog"
     assert connector_methods == "SimpleNamespace"  # the worker registers no connectors.* method
     # Control: the same boot without the call is the desktop serve's — pydantic and the connector RPCs load.
     loaded, registry, connector_methods = _boot(tmp_path, catalog=False)

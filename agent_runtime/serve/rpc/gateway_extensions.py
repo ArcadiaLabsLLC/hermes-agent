@@ -6,7 +6,7 @@ aliases before that loop, and register installs fork owners afterward.
 
 __layer__ = "lanes"
 
-from agent_runtime.serve.rpc.gateway.contract_seam import catalog_forced_in_this_process
+from agent_runtime.install_roots import catalog_forced_in_this_process
 
 
 # The optional handler modules are module-level guarded imports: that shape is the
@@ -55,7 +55,7 @@ def register(server) -> None:
     ssh_remote_cwd.register(server)
     from agent_runtime.chat_turn import session_info_scope
     session_info_scope.register(server)
-    from agent_runtime.serve.rpc.gateway.contract_seam import pydantic_contracts_enabled
+    from agent_runtime.install_roots import pydantic_contracts_enabled
     contracts = pydantic_contracts_enabled()
     from agent_runtime.chats import worker_subagents
     worker_subagents.register(server, contracts=contracts)

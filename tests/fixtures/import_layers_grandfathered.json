@@ -1,7 +1,5 @@
 {
- "domain_upward": {
-  "chats|serve": 3
- },
+ "domain_upward": {},
  "door_only": {},
  "harness_imports": [],
  "layers": [

@@ -56,6 +56,13 @@ Which build and edition this is
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
 - ``installed_profile``: what the installed bundle profile switches off.
 - ``distribution_switch``: ``config_switch``, the one reader of the switches a distribution turns off.
+- ``contract_seam``: which gateway contract registry this process validates its wire against
+  (``tui_gateway.pydantic_contracts``): pydantic's models on desktop, the generated catalog on the phone and in a
+  conversation worker (``use_catalog_in_this_process``); ``gateway_contracts`` reads through the switch.
+- ``contract_catalog``: the generated catalog as a registry, with a pure-Python validator that checks a frame's shape
+  (unknown and missing keys), not value types.
+- ``contract_catalog_data``: the gateway's wire contracts as plain data, generated from the pydantic models by
+  ``scripts/gen_contract_catalog.py``; never edited by hand.
 - ``install_switches``: the install-only switches of a bundled install, applied after the context-local projection
   on every read (``project_readonly_config``, ``with_install_switches``).
 - ``module_presence``: whether a module ships in this installation, and whether git runs here.
@@ -155,7 +162,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "code_tree_from_index": "agent_runtime.install_roots.build_identity",
     "code_tree_rule": "agent_runtime.install_roots.build_identity",
     "code_tree_unchanged": "agent_runtime.install_roots.build_identity",
+    "catalog_forced_in_this_process": "agent_runtime.install_roots.contract_seam",
     "config_switch": "agent_runtime.install_roots.distribution_switch",
+    "contract_catalog": "agent_runtime.install_roots.contract_catalog",
+    "contract_catalog_data": "agent_runtime.install_roots.contract_catalog_data",
+    "contract_registry": "agent_runtime.install_roots.contract_seam",
+    "contract_seam": "agent_runtime.install_roots.contract_seam",
+    "gateway_contracts": "agent_runtime.install_roots.contract_seam",
+    "pydantic_contracts_enabled": "agent_runtime.install_roots.contract_seam",
+    "use_catalog_in_this_process": "agent_runtime.install_roots.contract_seam",
     "configured_head_home": "agent_runtime.install_roots.profile_home",
     "contains_path_tokens": "agent_runtime.install_roots.root_tokens",
     "current_claude_code_version": "agent_runtime.install_roots.claude_code_release",

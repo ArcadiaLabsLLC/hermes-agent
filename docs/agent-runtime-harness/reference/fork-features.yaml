@@ -225,7 +225,9 @@ features:
         name: Which build and edition this is
         does: >-
           Which code this process runs, whether that is the code installed now, which edition
-          it is and what the bundled edition ships or switches off.
+          it is and what the bundled edition ships or switches off, including which gateway contract
+          registry the process validates its wire against (pydantic's models, or the generated catalog
+          a phone or a conversation worker reads).
         calls:
           - runtime.build.status
         paths:
@@ -239,6 +241,13 @@ features:
           - agent_runtime/install_roots/execution_id.py
           - agent_runtime/install_roots/installed_profile.py
           - agent_runtime/install_roots/distribution_switch.py
+          # The gateway contract switch and its generated catalog moved down from serve/rpc/gateway/
+          # (RT-PKG-THE-CHATS-GATEWAY-WORKER-READS-ITS-CONTRACT-REGISTRY-WITHOUT-REACHING-INTO-THE-SERVE, owner
+          # ruled option B 2026-12-19): chats, chat-turn and the serve all read it, and it reads only
+          # distribution_switch.
+          - agent_runtime/install_roots/contract_seam.py
+          - agent_runtime/install_roots/contract_catalog.py
+          - agent_runtime/install_roots/contract_catalog_data.py
           - agent_runtime/install_roots/install_switches.py
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
@@ -1283,7 +1292,7 @@ features:
         name: Named calls
         does: >-
           The registry of named calls with one handler file per area, the account fence on reads, and the
-          serve's wiring and contract catalog on upstream's gateway server.
+          serve's wiring on upstream's gateway server.
         paths:
           - agent_runtime/serve/rpc/
       - id: serve.socket

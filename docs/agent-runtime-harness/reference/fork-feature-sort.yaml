@@ -2020,9 +2020,9 @@ sorts:
       - agent_runtime/serve/rpc/gateway/__init__.py
       - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
       - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
-      - agent_runtime/serve/rpc/gateway/contract_catalog.py
-      - agent_runtime/serve/rpc/gateway/contract_catalog_data.py
-      - agent_runtime/serve/rpc/gateway/contract_seam.py
+      - agent_runtime/install_roots/contract_catalog.py
+      - agent_runtime/install_roots/contract_catalog_data.py
+      - agent_runtime/install_roots/contract_seam.py
       - agent_runtime/chat_turn/engine/gateway/contracts_recovery.py
       - agent_runtime/chat_turn/engine/gateway/execution_result.py
       - agent_runtime/chat_turn/engine/gateway/inflight_recovery.py
