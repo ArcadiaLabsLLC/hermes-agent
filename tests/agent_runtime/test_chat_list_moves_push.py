@@ -22,6 +22,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import RpcContext
 from agent_runtime.serve import LISTS_CHANGED_METHOD, release_all
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
 
@@ -72,9 +73,8 @@ class _Watcher:
                 if notice["kind"] == "chats" and (notice["change"] == "created") is created]
 
     def wait_for(self, count: int, *, created: bool = False) -> list[tuple[str, str]]:
-        deadline = time.monotonic() + 15
-        while len(self.moves(created=created)) < count and time.monotonic() < deadline:
-            time.sleep(0.05)
+        wait_for(lambda: len(self.moves(created=created)) >= count, 15, interval=0.05,
+                 what=f"{count} chats notice(s)")
         time.sleep(0.6)  # one more poll: nothing extra arrives
         return self.moves(created=created)
 
@@ -120,12 +120,7 @@ def test_a_chat_made_from_the_command_line_is_heard_as_created(isolate_agent_run
 
     KILLING MUTATION (seen red): ``ensure_persona_chat_session`` not announcing ``created`` -> unheard."""
 
-    from agent_runtime.serve.socket import list_changes
-
-    # An earlier test's follower stops at its next poll; one still running keeps that test's log offset.
-    deadline = time.monotonic() + 5
-    while list_changes._follower is not None and time.monotonic() < deadline:
-        time.sleep(0.05)
+    _quiet_follower()
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
     try:
         minted = subprocess.run([sys.executable, "-c", _OTHER_PROCESS_MINT, str(tmp_path / "state.db")],
@@ -152,9 +147,7 @@ def _quiet_follower() -> None:
 
     from agent_runtime.serve.socket import list_changes
 
-    deadline = time.monotonic() + 5
-    while list_changes._follower is not None and time.monotonic() < deadline:
-        time.sleep(0.05)
+    wait_for(lambda: list_changes._follower is None, 5, interval=0.05, what="the earlier follower stopping")
 
 
 def test_a_chat_renamed_from_the_command_line_is_heard_as_renamed(placed_agent):  # noqa: F811

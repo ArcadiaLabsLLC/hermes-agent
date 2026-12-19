@@ -56,6 +56,7 @@ from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeSocketServer
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.peer_calls.test_reverse_lane import ROOT_TOKEN, WAIT, _phone_root, phone
 
 #: Paired devices here are bound to an account, as account pairing binds them.
@@ -230,10 +231,8 @@ def test_an_unpair_on_the_computer_drops_the_accept_and_refuses_the_phones_next_
     # The phone's next dial is refused as unpaired, and the phone deletes its grant.
     dialed = phone.rpc("runtime.gateway.reverse.dial", _way(computer, device))
     assert "result" in dialed, dialed
-    deadline = time.monotonic() + WAIT
-    while time.monotonic() < deadline and grants.grant_for_install(_phone_root(), INSTALL):
-        time.sleep(0.05)
-    assert grants.grant_for_install(_phone_root(), INSTALL) is None
+    wait_for(lambda: grants.grant_for_install(_phone_root(), INSTALL) is None, WAIT, interval=0.05,
+             what="the phone deleting its grant")
 
 
 def test_the_computer_reads_the_phone_away_once_it_hangs_up(phone, computer):
@@ -241,17 +240,12 @@ def test_the_computer_reads_the_phone_away_once_it_hangs_up(phone, computer):
 
     device, _answer = _grant(phone, computer)
     assert "result" in phone.rpc("runtime.gateway.reverse.dial", _way(computer, device))
-    deadline = time.monotonic() + WAIT
-    while time.monotonic() < deadline and not computer.lanes.status()["parked"]:
-        time.sleep(0.02)
+    wait_for(lambda: computer.lanes.status()["parked"], WAIT, interval=0.02, what="the phone's lane parked")
     status = computer.lanes.status()
     assert [p["device_id"] for p in status["parked"]] == [device.device_id]
     assert device.device_id in status["seen"]
     assert phone.rpc("runtime.gateway.reverse.hangup", {"computer_install_id": INSTALL})["result"]["stopped"] == 1
-    deadline = time.monotonic() + WAIT
-    while time.monotonic() < deadline and computer.lanes.status()["parked"]:
-        time.sleep(0.05)
-    assert computer.lanes.status()["parked"] == []
+    wait_for(lambda: computer.lanes.status()["parked"] == [], WAIT, interval=0.05, what="the parked lane evicted")
 
 
 def test_the_owner_unpairing_the_computer_on_the_phone_ends_the_grant(phone, computer):
@@ -553,7 +547,8 @@ def test_an_offer_older_than_its_ttl_is_not_named_by_held(phone, computer):
 
     device, first = _grant(phone, computer)
     assert _ask_held(computer, device)["offered"] == first["result"]["computer_id"]
-    computer.lanes.offers._clock = lambda: time.time() + accepts.OFFER_TTL_SECONDS + 1
+    offered_at = time.time()
+    computer.lanes.offers._clock = lambda: offered_at + accepts.OFFER_TTL_SECONDS + 1
     assert _ask_held(computer, device) == {"ok": True, "accepted": None, "offered": None}
     assert _reoffer(phone, computer, device)["result"]["state"] == "offered"
 

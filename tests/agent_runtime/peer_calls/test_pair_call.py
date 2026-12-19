@@ -63,6 +63,7 @@ from agent_runtime.vocabulary import STDIO_OWNER
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 
+from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.peer_calls.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
 
 WAIT = 20.0
@@ -70,13 +71,7 @@ ROOT_TOKEN = "computer-root-token-" + "b" * 40
 
 
 def _until(predicate, timeout: float = WAIT, what: str = "condition"):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        value = predicate()
-        if value:
-            return value
-        time.sleep(0.02)
-    raise AssertionError(f"timed out waiting for {what}")
+    return wait_for(predicate, timeout, interval=0.02, what=what)
 
 
 class _Engine:

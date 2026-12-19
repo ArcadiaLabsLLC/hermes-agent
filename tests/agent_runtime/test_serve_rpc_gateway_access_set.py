@@ -10,7 +10,6 @@ the lane fixtures.)
 
 from __future__ import annotations
 
-import time
 
 import pytest
 
@@ -29,6 +28,7 @@ from agent_runtime.vocabulary import (
 )
 from agent_runtime.devices.gateway_access import REASON_ACCESS_OFF, drop_remote_callers
 from agent_runtime.serve import method_tier
+from tests._downstream.load_wait import wait_for
 
 #: Paired devices here are bound to an account, as account pairing binds them.
 pytestmark = pytest.mark.usefixtures("bound_device_scope")
@@ -173,10 +173,7 @@ def test_turning_access_off_closes_an_open_device_subscription(tmp_path):
         door = lambda reason: drop_remote_callers((computer.loopback, computer.gateway), reason=reason)
         answer = _call("runtime.gateway.access.set", {"allow": False}, close_remote_callers=door)
         assert answer["result"] == {"access": False, "changed": True, "closed": 1}, answer
-        deadline = time.monotonic() + WAIT
-        while computer.gateway.connections() and time.monotonic() < deadline:
-            time.sleep(0.02)
-        assert computer.gateway.connections() == []
+        wait_for(lambda: computer.gateway.connections() == [], WAIT, interval=0.02, what="the phone's connection closed")
         client.close()
     finally:
         computer.close()

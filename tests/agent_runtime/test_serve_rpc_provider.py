@@ -16,6 +16,7 @@ import pytest
 from agent_runtime.providers import signin as provider_signin
 from agent_runtime.serve import DEFERRED, RpcContext
 from agent_runtime.serve.rpc.serve_rpc import provider as family
+from tests._downstream.load_wait import wait_for
 from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
 SECRET = "SENTINEL-SECRET-TOKEN"
@@ -88,13 +89,7 @@ def _poll(login_id: str) -> dict:
 
 
 def _await_state(login_id: str, state: str) -> dict:
-    deadline = time.monotonic() + 5
-    while time.monotonic() < deadline:
-        view = _poll(login_id)
-        if view["state"] == state:
-            return view
-        time.sleep(0.01)
-    pytest.fail(f"{login_id} never reached {state}: {_poll(login_id)}")
+    return wait_for(lambda: (view := _poll(login_id))["state"] == state and view, 5, what=f"{login_id} reaching {state}")
 
 
 def _begin(**params) -> dict:
@@ -777,9 +772,7 @@ def test_a_succeeded_sign_in_and_a_saved_key_each_seed_the_default_model(monkeyp
         children[0].emit(event="done", ok=True, access_token=SECRET)
         _await_state(view["login_id"], "succeeded")
         children[0].exit()
-        deadline = time.monotonic() + 5
-        while not seeded and time.monotonic() < deadline:
-            time.sleep(0.01)
+        wait_for(lambda: seeded, 5, what="the default model seeded")
     finally:
         for child in children:
             child.exit()

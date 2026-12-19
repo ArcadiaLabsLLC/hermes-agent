@@ -44,8 +44,9 @@ def test_two_lanes_of_one_label_are_billed_by_their_own_account_ids(placed_agent
     assert facts["billed_lane"] == {"state": "account", "provider_id": "deepseek", "account_id": first, "kind": "api_key"}
 
     # The first lane cools down: the next turn bills the second, same label, other id.
-    _pool(_row(0, "tok-a", last_status="exhausted", last_status_at=time.time(),
-               last_error_reset_at=time.time() + 3600), _row(1, "tok-b"))
+    cooled_at = time.time()
+    _pool(_row(0, "tok-a", last_status="exhausted", last_status_at=cooled_at,
+               last_error_reset_at=cooled_at + 3600), _row(1, "tok-b"))
     assert _facts(params)["billed_lane"]["account_id"] == second
 
     # A signed-in account is a plan lane, an API key is not.
