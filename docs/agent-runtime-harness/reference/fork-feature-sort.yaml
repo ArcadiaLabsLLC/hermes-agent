@@ -461,10 +461,9 @@ sorts:
       - agent_runtime/messaging/platforms/upstream_adapter_transport.py
       - agent_runtime/messaging/upstream_gateway/gateway_channel.py
       - agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py
-      - agent_runtime/messaging/upstream_gateway/gateway_queue_status.py
     kind: good
     why: Messaging bridge, bindings, credentials, operators, approvals, transport and gateway 
-      channel/queue/home-receipt code with live callers; one job each.
+      channel/home-receipt code with live callers; one job each.
     by: full sort
   - paths:
       - agent_runtime/serve/rpc/gateway_extensions.py

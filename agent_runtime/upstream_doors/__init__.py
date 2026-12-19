@@ -128,7 +128,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "fit_to_cell": "agent_runtime.upstream_doors.pet_art",
     "format_exhausted_status": "agent_runtime.upstream_doors.credentials",
     "frame_is_blank": "agent_runtime.upstream_doors.pet_art",
-    "gateway_agent_pending_sentinel": "agent_runtime.upstream_doors.gateway_state",
     "gateway_profile_arg": "agent_runtime.upstream_doors.cli_home",
     "gguf_file_header": "agent_runtime.upstream_doors.model_transports",
     "has_configured_provider": "agent_runtime.upstream_doors.install_and_update",
