@@ -1,17 +1,15 @@
 """The fork's rebinds of upstream's tool-search bridge functions, each wrapping the upstream function it is handed.
 
-Rebound in ``tools/deferral.py`` and ``agent/conversation_loop.py`` (marked ``fork seam`` lines): an in-scope eager
-name is admitted through ``tool_call``, a search reports the
-eager tools that answer it, and a direct call to a deferred tool is told the ``tool_call`` route.
+Rebound in ``tools/deferral.py`` (marked ``fork seam`` lines): an in-scope eager name is admitted through
+``tool_call``, and a search reports the eager tools that answer it.
 """
 
 from __future__ import annotations
 
-import functools
 import json
-from typing import Any, Iterable, Optional
+from typing import Any
 
-from tools.tool_search_catalog import BRIDGE_TOOL_NAMES, TOOL_CALL_NAME
+from tools.tool_search_catalog import BRIDGE_TOOL_NAMES
 
 __layer__ = "models"
 
@@ -164,44 +162,3 @@ def mark_direct_hits(upstream):
 
     dispatch_tool_search.__doc__ = (upstream.__doc__ or "") + "\n\nFork: eager hits are reported as directly_available (bridge_rebinds)."
     return dispatch_tool_search
-
-
-def deferred_call_route(name: Any, valid_tool_names: Iterable[str]) -> Optional[str]:
-    """The answer for a direct call to a tool this session defers behind the bridge, or None.
-
-    Upstream answers every name outside ``valid_tool_names`` (the eager list) with "does not
-    exist" and its catalog, so a model calling a deferred tool by its own name is told the tool
-    is missing and three such calls end the turn as partial (RT-DIRECT-CALL-TO-A-DEFERRED-TOOL-
-    SAYS-IT-DOES-NOT-EXIST, live 2026-11-14 with ``todo_list``). None — upstream's answer — for a
-    blank name (its anti-priming reply stays), a name no tool registered, a name the turn's
-    config would not defer, or a session without ``tool_call``. Fail-open: never raises."""
-    name = str(name or "").strip()
-    if not name or TOOL_CALL_NAME not in set(valid_tool_names or ()):
-        return None
-    try:
-        from tools.registry import registry
-        from tools.deferral import is_deferrable_tool_name, load_config_readonly
-
-        if registry.get_entry(name) is None:
-            return None
-        config = load_config_readonly()  # the turn's defer included (with_turn_defer)
-        if not is_deferrable_tool_name(name, config.effective_defer_tools, config=config):
-            return None
-    except Exception:
-        return None
-    example = json.dumps({"calls": [{"name": name, "arguments": {}}]}, ensure_ascii=False)
-    return (f"'{name}' is not in your direct tool list: it is loaded on demand. Call it through "
-            f"{TOOL_CALL_NAME} with the same arguments, e.g. {TOOL_CALL_NAME} {example} "
-            f"(put your arguments in \"arguments\").")
-
-
-def route_deferred_name(upstream):
-    """Wrap upstream's ``_invalid_tool_name_error_content`` with :func:`deferred_call_route`
-    (the marked rebind in ``agent/conversation_loop.py``; ledger row of that file)."""
-
-    @functools.wraps(upstream)
-    def invalid_tool_name_error_content(name, valid_tool_names):
-        route = deferred_call_route(name, valid_tool_names)
-        return route if route is not None else upstream(name, valid_tool_names)
-
-    return invalid_tool_name_error_content

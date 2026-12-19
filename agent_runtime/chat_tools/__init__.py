@@ -235,7 +235,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_chat_lane_bundle": "agent_runtime.chat_tools.chat_lane_bundle:chat_lane_bundle",
     "resolve_tool_visibility": "agent_runtime.chat_tools.tool_visibility",
     "review_coordinator_budget": "agent_runtime.chat_tools.coordinator_permissions",
-    "route_deferred_name": "agent_runtime.chat_tools.bridge_rebinds",
     "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
     "scan_registered_tools": "agent_runtime.chat_tools.toolset_scan",
