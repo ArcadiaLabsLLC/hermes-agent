@@ -2454,12 +2454,6 @@ sorts:
       the fold onto listing.another_serve_is_live waits (fork-same-jobs.yaml live-serve-check).
     by: same-job sweep (w1127m-hmdedupe1)
   - paths:
-      - agent_runtime/work/boards/work_store/writer.py
-    kind: needs rewrite
-    why: Each carries a private atomic file write that serde.write_json_atomic already owns (fork-same-jobs.yaml
-      atomic-json-write).
-    by: same-job sweep (w1127m-hmdedupe1)
-  - paths:
       - agent_runtime/vocabulary/git_cmd.py
     kind: good
     why: Builds git's -c pairs and -C folder and runs the command through upstream's utils/git.py (fork-same-jobs.yaml
