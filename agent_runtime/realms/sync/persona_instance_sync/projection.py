@@ -5,15 +5,13 @@ Map: ``agent_runtime/realms/sync/persona_instance_sync/__init__.py``.
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields
 from datetime import datetime
 from functools import singledispatch
 from typing import Any
 
-from agent_runtime.vocabulary import yaml_io
+from agent_runtime.vocabulary import canonical_json_sha256, yaml_io
 
 from agent_runtime.vocabulary import looks_like_persona_instance_id
 from agent_runtime.realms.sync.persona_instance_sync.contract import (
@@ -106,8 +104,7 @@ def persona_instance_def_hash(body: Any) -> str:
     for the reason ``office_models._HASH_EXCLUDE`` states.
     """
 
-    canonical = json.dumps(hash_spelled_body(body), sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return canonical_json_sha256(hash_spelled_body(body))
 
 
 @singledispatch

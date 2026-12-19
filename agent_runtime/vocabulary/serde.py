@@ -571,3 +571,12 @@ def sync_content_hash(entity: Any) -> str:
         payload = {key: value for key, value in payload.items() if key not in SYNC_HASH_EXCLUDE}
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def canonical_json_sha256(body: Any) -> str:
+    """sha256 hex of ``body`` as canonical JSON: sorted keys, compact separators,
+    ASCII-escaped, anything non-JSON spelled by ``str``. Stored realm hashes are
+    these exact bytes, so the spelling never changes."""
+
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

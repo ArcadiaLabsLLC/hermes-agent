@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from agent_runtime.vocabulary import canonical_json_sha256
 from agent_runtime.store import _file_lock, lock_dir, read_sync_baseline, write_sync_baseline
 
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
@@ -189,9 +190,7 @@ def document_hash(family: DocumentFamily, raw: bytes) -> str:
     canonically (sorted keys, no whitespace); the stored bytes are untouched.
     An unvalidated ``raw`` raises the family's error."""
 
-    parsed = validate_document(family, raw)
-    canonical = json.dumps(parsed, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return canonical_json_sha256(validate_document(family, raw))
 
 
 def stored_sha256(raw: bytes) -> str:

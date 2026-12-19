@@ -7,7 +7,7 @@ from pathlib import Path
 from hermes_cli.sqlite_util import open_db, transaction
 
 from agent_runtime.chats.sessions.conversations.model import (UNSETTLED, ConversationError, ConversationRoute,
-                    ConversationScope, ConversationRefusal, TurnReceipt, TurnState, canonical_json_digest, conversation_route_id)
+                    ConversationScope, ConversationRefusal, TurnReceipt, TurnState, conversation_route_id)
 
 __layer__ = "stores"
 

@@ -40,13 +40,11 @@ silence the replication row exists to close, so ``dropped_keys`` naming
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
 from agent_runtime.realms.locations import flow_graph_baseline_path, flow_graph_conflict_path
-from agent_runtime.vocabulary import PullAction, yaml_io
+from agent_runtime.vocabulary import PullAction, canonical_json_sha256, yaml_io
 
 from agent_runtime.store import realm_write_lock
 from agent_runtime.board import owner_instance_id_of
@@ -155,8 +153,7 @@ def flow_graph_def_hash(body: Any) -> str:
     fan-in priority and are genuinely different drawings.
     """
 
-    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return canonical_json_sha256(body)
 
 
 def graph_id_for_owner(owner_instance_id: str) -> str:

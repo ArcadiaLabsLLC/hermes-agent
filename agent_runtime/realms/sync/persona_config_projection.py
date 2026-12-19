@@ -57,8 +57,6 @@ without a git repo.
 
 from __future__ import annotations
 
-import hashlib
-import json
 import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
@@ -66,7 +64,7 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.realms.sync.persona_config_local import load_raw_config, raw_persona_overrides, resolved_persona_records
-from agent_runtime.vocabulary import yaml_io
+from agent_runtime.vocabulary import canonical_json_sha256, yaml_io
 
 from agent_runtime.agents import shipped_agent
 from agent_runtime.agents import reference_body
@@ -276,8 +274,7 @@ class PersonaConfigProjection:
 def persona_def_hash(body: Any) -> str:
     """Semantic content hash of one persona definition (key-order independent)."""
 
-    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return canonical_json_sha256(body)
 
 
 def plain(value: Any) -> Any:
