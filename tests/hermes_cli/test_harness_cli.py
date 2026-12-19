@@ -794,7 +794,7 @@ def _stage42_lane_sources():
 
 
 def _stage42_source_module(path: Path) -> str:
-    # The harness, its parts and harness_support are analysed as ONE name
+    # The harness, its parts (including errors.py) are analysed as ONE name
     # space: no name is bound by two of them, so a bare-name call resolves to
     # the same function either way, and a part's handler is wired by its bare
     # name through its module (`inspect_commands._cmd_persona_list`, in the
@@ -1104,8 +1104,6 @@ def test_every_stage42_global_flag_is_honored():
         (_stage42_source_module(path), path.read_text(encoding="utf-8"))
         for path in paths
     ]
-    support = paths[0].with_name("harness_support.py")
-    sources.append(("hermes_cli.harness", support.read_text(encoding="utf-8")))
     reads, calls = _stage42_function_facts(sources)
     registrations = _stage42_parser_ownership(
         _stage42_parser_tree(),

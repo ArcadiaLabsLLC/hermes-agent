@@ -1,7 +1,7 @@
 {
  "domain_upward": {
   "chat-turn|serve": 1,
-  "chats|serve": 5,
+  "chats|serve": 3,
   "install-roots|agents": 3,
   "install-roots|chat-tools": 2,
   "install-roots|chats": 2,

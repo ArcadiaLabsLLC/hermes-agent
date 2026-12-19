@@ -2297,7 +2297,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "ChatBusyError",
         scope=(
             "hermes_cli/harness.py",
-            "hermes_cli/harness_support.py",
+            "hermes_cli/harness_parts/errors.py",
             "agent_runtime/chats/live_log/chat_verbs/chat_delete.py",
             "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/__init__.py",
             "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
@@ -4619,7 +4619,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "serve's runtime.gateway.* methods call the devices door's verbs, so the in-process argv translation that "
         "ran a CLI handler for them is gone",
         "stage42_operation_result",
-        scope=("hermes_cli.harness_support",),
+        scope=("hermes_cli.harness_parts.errors",),
     ),
     *rows(
         "s-w1219ag-hmserve",

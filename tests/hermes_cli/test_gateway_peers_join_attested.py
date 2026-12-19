@@ -102,7 +102,7 @@ def test_join_with_expect_fingerprint_refuses_a_mismatch_before_any_dial(
     """``tls_fingerprint_mismatch`` — R-IP17's word, as the error's own reason —
     and family 2, because the argument was wrong and retrying it cannot help."""
 
-    from hermes_cli.harness_support import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     code = _dispatch(
         [
@@ -135,7 +135,7 @@ def test_a_malformed_expect_fingerprint_is_refused_rather_than_compared(
     real fingerprint would answer ``mismatch`` for a reason that is not a
     mismatch, and an operator would go looking at the wrong machine."""
 
-    from hermes_cli.harness_support import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     code = _dispatch(
         [

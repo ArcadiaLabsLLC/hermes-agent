@@ -25,7 +25,7 @@ candidates  stores  ``gateway_listen_config``, the listener endpoint, this
 
 Entry points and the modules an agent opens: ``candidate_endpoints`` /
 ``dial_host`` / ``listener_endpoint`` (callers: ``gateway_peers.dial``,
-``serve/boot_phases``, ``gateway id``, the payload writers) — candidates,
+``serve/boot_sockets``, ``gateway id``, the payload writers) — candidates,
 routes, addresses; ``classify_dial_error`` (caller: ``gateway_peers.dial``,
 ``peers join``) — candidates, addresses.
 

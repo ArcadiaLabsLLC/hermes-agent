@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 127 / 27,525; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 127 / 27,524; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -106,13 +106,13 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: agents, chat-tools, install-roots, observability, providers, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, discussions, harness-cli, messaging, prompt-observability, serve, work.
-- Uses (links): vocabulary (159), chat-turn (126), agents (116), upstream-doors (106), install-roots (35), store (31), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), serve (5, up), console (2), observability (1).
+- Uses (links): vocabulary (159), chat-turn (126), agents (116), upstream-doors (106), install-roots (35), store (31), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), serve (3, up), console (2), observability (1).
 - Used by (links): chat-turn (159), serve (138), agents (59), harness-cli (35), discussions (25), devices (12), work (12), running-work (11), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), install-roots (2, up), realms (1).
 
 ### Upward edges it owns
 
 Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 5): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 157; `agent_runtime/chats/sessions/conversations/worker_app_functions.py` 36; `agent_runtime/chats/sessions/conversations/worker_permissions.py` 101; `agent_runtime/chats/sessions/conversations/worker_skills.py` 126; `agent_runtime/chats/sessions/conversations/worker_subagents.py` 112
+- to **serve** (L4, 3): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 157; `agent_runtime/chats/sessions/conversations/worker_app_functions.py` 36; `agent_runtime/chats/sessions/conversations/worker_skills.py` 126
 
 ## Files
 
@@ -193,7 +193,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/sessions/conversations/prompt.py` | sessions | 34 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/conversations/store.py` | sessions | 141 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/conversations/worker_app_functions.py` | sessions | 272 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/sessions/conversations/worker_permissions.py` | sessions | 156 | good | move whole | A turn's permission mode, held in one _PendingModes owner per worker process; the gateway contract wiring stays (RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT). | other |  |
+| `agent_runtime/chats/sessions/conversations/worker_permissions.py` | sessions | 155 | good | move whole | A turn's permission mode, held in one _PendingModes owner per worker process; the gateway contract wiring stays (RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT). | other |  |
 | `agent_runtime/chats/sessions/conversations/worker_skills.py` | sessions | 334 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/conversations/worker_subagents.py` | sessions | 117 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/home_next_chat.py` | sessions | 306 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |

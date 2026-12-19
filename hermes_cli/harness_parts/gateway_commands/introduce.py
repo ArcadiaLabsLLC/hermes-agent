@@ -9,7 +9,7 @@ import json
 from agent_runtime.devices import install_address
 from agent_runtime.devices import LISTENER_OFF_SENTENCE, SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
 from agent_runtime.install_roots import attach_root_observability
-from hermes_cli.harness_support import _object_envelope
+from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 from .refusals import (
@@ -103,7 +103,7 @@ def cmd_gateway_peers_pair(args) -> int:
             else LISTENER_OFF_SENTENCE + " The code is valid either way."
         )
 
-    envelope = attach_root_observability(_object_envelope("gateway_peer_pairing", row))
+    envelope = attach_root_observability(object_envelope("gateway_peer_pairing", row))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
 

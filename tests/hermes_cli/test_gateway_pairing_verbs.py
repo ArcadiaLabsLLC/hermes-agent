@@ -177,7 +177,7 @@ def test_a_wildcard_bind_with_nothing_to_enumerate_refuses_rather_than_minting(
 
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
     from agent_runtime.devices import NO_DIAL_HOST_SENTENCE
-    from hermes_cli.harness_support import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     monkeypatch.setattr("agent_runtime.devices.gateway_endpoints.candidates.machine_addresses", list)
 
@@ -381,7 +381,7 @@ def test_a_live_listener_is_preferred_over_the_config(capsys):
 
 
 def _failed_bind_sidecar(pid: int) -> None:
-    """The sidecar a serve whose gateway bind failed publishes (``boot_phases``)."""
+    """The sidecar a serve whose gateway bind failed publishes (``boot_sockets``)."""
 
     from agent_runtime.serve import socket_owner_path
     from agent_runtime.vocabulary import write_json_atomic
@@ -413,7 +413,7 @@ def test_a_running_serve_whose_pairing_door_failed_refuses_before_minting(
     import os
 
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
-    from hermes_cli.harness_support import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     _failed_bind_sidecar(os.getpid())
 
@@ -518,7 +518,7 @@ def test_the_device_half_reports_an_unwritable_store_as_its_own_reason(
         device_store_path,
         pairing_store_path,
     )
-    from hermes_cli.harness_support import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     denied = StoreRefusal("permission_denied", "[WinError 5] Access is denied")
     monkeypatch.setattr(serve_gateway_auth, "mint_pairing_code", lambda *a, **k: denied)

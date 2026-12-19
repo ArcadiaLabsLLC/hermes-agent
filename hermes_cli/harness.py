@@ -16,13 +16,12 @@ the module that LOOKS IT UP (W0-G4, ``tests/tooling/test_harness_namespace_is_th
   ``agent_commands``, ``providers_commands``,
   ``usage/``, ``doctor_commands``, ``init_commands``, ``prompt_context_commands``,
   and the H1/H3/H4 parts ``persona/``, ``serve/``, ``runtime_commands`` …);
-* the error envelope and the stage42 printing helpers — ``hermes_cli.harness_support``.
+* the error envelope and the stage42 printing helpers — ``hermes_cli.harness_parts.errors``.
 
 This module defines the plugin door and binds no other module's callable except
 ``build_parser`` (the contract dump and the fixture generator import it from
-here) and ``emit_harness_error`` (the entry wrapper's envelope, resolved on first
-use by the module ``__getattr__`` so no invocation pays for it up front) — W0-G4's
-allowlist. The tree is reached through its MODULE (``harness_tree``), so a test
+here) — W0-G4's allowlist; the entry wrapper imports ``emit_harness_error`` on first use, so no
+invocation pays for the envelope up front. The tree is reached through its MODULE (``harness_tree``), so a test
 patches ``harness_parts.parser``, where the name is looked up.
 """
 
@@ -35,7 +34,7 @@ from hermes_cli.harness_parts import parser as harness_tree
 from hermes_cli.harness_parts.parser import build_parser
 from hermes_cli.harness_parts.parser import lazy as harness_lazy
 
-__all__ = ["build_cli_parser", "build_parser", "emit_harness_error"]  # noqa: F822 - emit_harness_error resolves through the module __getattr__ below
+__all__ = ["build_cli_parser", "build_parser"]
 
 
 # --- The CLI entry: what `hermes harness …` runs through (seam Stage 1) ---------
@@ -68,22 +67,12 @@ def _harness_entry(fn):
         try:
             return fn(args, *rest, **kwargs)
         except Exception as exc:
-            from hermes_cli.harness_support import emit_harness_error
+            from hermes_cli.harness_parts.errors import emit_harness_error
 
             sys.exit(emit_harness_error(exc, args=args))
 
     entry.__harness_entry__ = True
     return entry
-
-
-def __getattr__(name: str):
-    # ``hermes_cli.harness.emit_harness_error`` keeps resolving (W0-G4's allowlist)
-    # without every ``hermes`` invocation importing the envelope (~290 modules).
-    if name == "emit_harness_error":
-        from hermes_cli.harness_support import emit_harness_error
-
-        return emit_harness_error
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _install_harness_entries(parser) -> None:

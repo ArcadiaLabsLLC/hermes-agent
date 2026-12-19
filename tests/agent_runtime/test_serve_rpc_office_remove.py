@@ -321,7 +321,7 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
     the CLI, from the same store on the same disk, called it a harness crash.
 
     **Mutation.** Remove the ``ArchiveUnreadable`` row from
-    ``hermes_cli/harness_support.py::_error_code_for_exception`` and the CLI half
+    ``hermes_cli/harness_parts/errors.py::error_code_for_exception`` and the CLI half
     comes back ``internal_error`` at exit 1 while the RPC half stays green — which
     is why BOTH lanes are read from one fixture instead of trusting the wire test
     above to speak for the CLI. ``actor-remove`` is the verb on purpose: it holds

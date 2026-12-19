@@ -1313,7 +1313,7 @@ receipt line, never a frame key. Absent means "not recorded" — a Codex app-ser
 
 A call promoted to the background (`agent_runtime/chat_tools/long_tool_calls.py`) runs on a worker thread of the
 serve that promoted it, so a restart kills it with no finish and no wake. The serve boot closes
-that gap before the drain starts: `boot_phases._boot_sweeps_and_ready_frame` runs
+that gap before the drain starts: `boot_sweeps.run_boot_sweeps` runs
 `long_tool_calls.sweep_orphaned_rows(running_work.background_work_homes())` (the head home and
 every profile home), which re-owns each `running` row whose writer pid is dead or recycled as a
 `lost` row stamped with THIS process's identity, and queues one `tool_call_finished` wake with

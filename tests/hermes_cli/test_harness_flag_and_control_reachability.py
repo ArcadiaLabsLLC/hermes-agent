@@ -82,7 +82,6 @@ PARSER = HARNESS_ROOT / "harness_parts" / "parser"
 #: (``harness_parts/serve/`` is a package since lane H4).
 _LANE = [
     HARNESS,
-    HARNESS_ROOT / "harness_support.py",
     *sorted((HARNESS_ROOT / "harness_parts").rglob("*.py")),
 ]
 

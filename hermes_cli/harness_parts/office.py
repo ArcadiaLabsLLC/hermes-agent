@@ -1,7 +1,7 @@
 # Mission Office CLI tier: `hermes harness office …`.
 #
 # This module shares the Stage-42 envelope/printer/error helpers
-# with every other tier — imported from hermes_cli.harness_support below, not
+# with every other tier — imported from hermes_cli.harness_parts.errors below, not
 # inherited. All writes go through the OfficeStore chokepoint — the same one
 # the launcher capability lane uses.
 #
@@ -19,11 +19,9 @@ from __future__ import annotations
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.store import WorkspaceStore
-from hermes_cli.harness_support import (
-    _load_request_json,
-    _object_envelope,
-    emit_harness_error,
-)
+from hermes_cli.harness_parts.errors import emit_harness_error
+from agent_runtime.vocabulary import object_envelope
+from hermes_cli.harness_parts.request_json import load_request_json
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -163,14 +161,14 @@ def _cmd_office_show(args) -> int:
     if not store.surface_exists(workspace):
         # An unauthored office is an honest empty, not an error.
         emit_envelope(
-            _object_envelope(
+            object_envelope(
                 "office",
                 {"workspace_id": workspace, "folders": [], "actors": 0, "conflicts": 0, "revision": 0, "updated_at": None},
             ),
             args=args,
         )
         return 0
-    emit_envelope(_object_envelope("office", _office_surface_row(store, workspace, full=bool(getattr(args, "full", False)))), args=args)
+    emit_envelope(object_envelope("office", _office_surface_row(store, workspace, full=bool(getattr(args, "full", False)))), args=args)
     return 0
 
 
@@ -181,7 +179,7 @@ def _office_actor_upsert_request(args) -> tuple[str, dict] | int:
     if not workspace:
         return emit_harness_error(ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request")
     try:
-        payload = _load_request_json(args.actor_json)
+        payload = load_request_json(args.actor_json)
     except Exception as exc:
         return emit_harness_error(exc, args=args, code="invalid_payload")
     if not isinstance(payload, dict):
@@ -281,7 +279,7 @@ def _cmd_office_actor_upsert(args) -> int:
     # writes a second chair would be, and no consent flag was needed to say so.
     if resurrect:
         warnings.append(_office_actor_resurrect_warning(actor.actor_key))
-    envelope = _object_envelope("office_actor", _office_actor_row(actor, full=True), warnings=warnings or None)
+    envelope = object_envelope("office_actor", _office_actor_row(actor, full=True), warnings=warnings or None)
     if dry_run:
         envelope["dry_run"] = True
     emit_envelope(envelope, args=args, default_output="json")
@@ -363,7 +361,7 @@ def _cmd_office_actor_remove(args) -> int:
                 ),
             }
         )
-    envelope = _object_envelope(
+    envelope = object_envelope(
         "office_actor", _office_actor_row(actor, full=True), warnings=warnings or None
     )
     if dry_run:
@@ -379,7 +377,7 @@ def _cmd_office_actor_restore(args) -> int:
         return emit_harness_error(ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request")
     dry_run = bool(getattr(args, "dry_run", False))
     actor = store.restore_actor(workspace, args.actor, dry_run=dry_run)
-    envelope = _object_envelope("office_actor", _office_actor_row(actor, full=True))
+    envelope = object_envelope("office_actor", _office_actor_row(actor, full=True))
     if dry_run:
         envelope["dry_run"] = True
     emit_envelope(envelope, args=args, default_output="json")
@@ -400,7 +398,7 @@ def _cmd_office_set_folders(args) -> int:
         dry_run=dry_run,
     )
     row = _office_surface_row(store, surface.workspace_id, surface=surface if dry_run else None)
-    envelope = _object_envelope("office", row)
+    envelope = object_envelope("office", row)
     if dry_run:
         envelope["dry_run"] = True
     emit_envelope(envelope, args=args, default_output="json")
@@ -439,7 +437,7 @@ def _cmd_office_archive_surface(args) -> int:
         return emit_harness_error(exc, args=args, code="not_found")
     except ValueError as exc:
         return emit_harness_error(exc, args=args, code="invalid_request", message=str(exc))
-    envelope = attach_root_observability(_object_envelope("office_archived", row))
+    envelope = attach_root_observability(object_envelope("office_archived", row))
     if dry_run:
         envelope["dry_run"] = True
     emit_envelope(envelope, args=args, default_output="json")
@@ -466,7 +464,7 @@ def _cmd_office_resolve_conflict(args) -> int:
         if actor is not None
         else {"id": args.actor, "workspace_id": workspace, "state": "archived", "take": args.take}
     )
-    envelope = _object_envelope("office_actor", row)
+    envelope = object_envelope("office_actor", row)
     if dry_run:
         envelope["dry_run"] = True
     emit_envelope(envelope, args=args, default_output="json")

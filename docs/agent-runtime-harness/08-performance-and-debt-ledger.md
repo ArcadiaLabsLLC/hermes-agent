@@ -354,7 +354,7 @@ Executed history stays archived. The duplicate-implementation retirement's rows
   `runtime.office.unsubscribe` is still served
   (`agent_runtime/serve/rpc/serve_rpc/office_read.py::_runtime_office_unsubscribe`) and still has
   zero launcher callers (NEW-2); `provider_auth_expired` still has no hermes producer
-  (it is only a row in `hermes_cli/harness_support.py`'s exit-code table), and the
+  (it is only a row in `hermes_cli/harness_parts/errors.py`'s exit-code table), and the
   launcher still feeds it as a bridge error code
   (`EterniaLauncher/test/features/mission_control/mission_control_snapshot_test.dart`).
   ~~`hermes_cli_contract.json` is stale in both directions~~ — refuted: the launcher's

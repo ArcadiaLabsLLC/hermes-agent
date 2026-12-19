@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.devices import gateway_install_row
-from hermes_cli.harness_support import _object_envelope, emit_harness_error
+from hermes_cli.harness_parts.errors import emit_harness_error
+from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -26,7 +27,7 @@ __all__ = [
 # service half Stage 0a shipped and tested. These two handlers hold no rule of
 # their own: WHAT a name may be, WHERE the record lives, and WHEN a record is
 # minted are all decided there, because the greeting frame
-# (`harness_parts/serve/boot_phases.py`, the `install` block) reads the same module and two
+# (`harness_parts/serve/boot_sockets.py`, the `install` block) reads the same module and two
 # answers to "what is this install called" is the whole failure this lane exists
 # to prevent.
 #
@@ -72,7 +73,7 @@ def _cmd_gateway_id(args) -> int:
     # wrong root returns a perfectly well-formed identity for a runtime the
     # operator did not mean (the 2026-08-12 incident's shape, with an id in it).
     envelope = attach_root_observability(
-        _object_envelope("gateway_install", gateway_install_row(identity))
+        object_envelope("gateway_install", gateway_install_row(identity))
     )
     emit_envelope(envelope, args=args, default_output="json")
     return 0
@@ -143,7 +144,7 @@ def _cmd_gateway_rename(args) -> int:
         except Exception:  # courtesy channel, never the write
             pass
 
-    envelope = attach_root_observability(_object_envelope("gateway_install", row))
+    envelope = attach_root_observability(object_envelope("gateway_install", row))
     if dry_run:
         envelope["dry_run"] = True
     emit_envelope(envelope, args=args, default_output="json")
