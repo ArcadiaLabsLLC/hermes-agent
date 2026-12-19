@@ -73,3 +73,24 @@ def sample_personas() -> list[AgentPersona]:
     )
     qa.display_name = "QA Agent"
     return [neko, dev, backend, qa, sample_persona("base", hermes_profile="base")]
+
+
+def save_discovered_profile_persona(name: str, *, make_profile: bool = False) -> AgentPersona:
+    """Store the ``profile_<name>`` row profile discovery (``reconcile_profile_personas``) saves for a
+    profile no persona owns: the one way an unowned profile becomes placeable. ``make_profile`` first
+    creates the real profile discovery would have found (a placement needs it)."""
+    from agent_runtime.agents import AgentStore
+
+    if make_profile:
+        from hermes_cli.profiles import create_profile
+
+        create_profile(name, no_alias=True, no_skills=True)
+
+    display = " ".join(word[:1].upper() + word[1:] for word in name.replace("-", "_").split("_") if word) or name
+    persona = AgentPersona(
+        id=f"profile_{name}", display_name=display, role=PROFILE_ROLE_SENTINEL, model=None, provider=None,
+        api_mode=None, autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile=name,
+        include_profile_memory=True, readiness={"auto_discovered_profile": True},
+    )
+    AgentStore().save(persona)
+    return persona

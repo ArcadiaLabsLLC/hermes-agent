@@ -202,9 +202,8 @@ def _cmd_persona_instance_create(args) -> int:
     # id that TOKENISED — `--persona qa_agent` against a roster of
     # base/backend_dev/dev/neko_supervisor/qa produced durable artifacts bound
     # to nothing, and `persona_by_id` returning None went unchecked three
-    # lines above. Fail-open becomes fail-closed for that class only; the
-    # `profile:` carve-out (D-U1) and every roster-sourced caller are
-    # untouched, and the refusal is the SAME spelling the unified lane uses.
+    # lines above. Fail-open becomes fail-closed: only a stored persona is
+    # placed, and the refusal is the SAME spelling the unified lane uses.
     #
     # Asked AFTER the coordinator gate on purpose: an unauthorised actor should
     # be told it is unauthorised, not handed a roster probe. Both refusals are
@@ -224,18 +223,16 @@ def _cmd_persona_instance_create(args) -> int:
             owner=owner, coordinator_id=coordinator_id, coordinator_scope=coordinator_scope,
         )
     if display_name:
-        target_instance_id = None
-        if not persona_id.startswith("profile_"):
-            # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: the chat opens on an instance placed by the
-            # one "reuse idle, else place in the Default workspace" rule, never on a hidden copy.
-            # MUTATION: skip this and test_the_cli_operator_chat_opens_on_a_placed_instance reddens.
-            from agent_runtime.agents import reuse_or_place
+        # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT: the chat opens on an instance placed by the
+        # one "reuse idle, else place in the Default workspace" rule, never on a hidden copy.
+        # MUTATION: skip this and test_the_cli_operator_chat_opens_on_a_placed_instance reddens.
+        from agent_runtime.agents import reuse_or_place
 
-            target_instance_id, place_refusal = reuse_or_place(persona_id)
-            if place_refusal is not None:
-                emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON,
-                                                  "error": place_refusal["message"]})
-                return 2
+        target_instance_id, place_refusal = reuse_or_place(persona_id)
+        if place_refusal is not None:
+            emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON,
+                                              "error": place_refusal["message"]})
+            return 2
         try:
             instance = PersonaInstanceStore().create_operator_chat(
                 persona_id=persona_id,

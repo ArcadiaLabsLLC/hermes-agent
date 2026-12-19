@@ -38,6 +38,8 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _TranscriptDB,
 )
 from tests.chat_turn_request import unserved_turn
+from tests.agent_runtime.persona_samples import save_discovered_profile_persona
+from agent_runtime.chat_turn import ensure_default_scope
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -693,6 +695,8 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
     db = _TranscriptDB()
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
+    save_discovered_profile_persona("reviewer", make_profile=True)
+    ensure_default_scope(boot=True)  # the chat opens on an instance placed in the Default workspace
 
     def _args(display_name: str):
         return SimpleNamespace(
@@ -708,15 +712,13 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
             placement_id=None,
         )
 
-    assert lifecycle_commands._cmd_persona_instance_create(_args("Reviewer One")) == 0
-    first_session_id = PersonaInstanceStore().get(
-        persona_instance_id_for("profile_reviewer")
-    ).default_chat_session_id
-    assert lifecycle_commands._cmd_persona_instance_create(_args("Reviewer Two")) == 0
-    second_session_id = PersonaInstanceStore().get(
-        persona_instance_id_for("profile_reviewer")
-    ).default_chat_session_id
-    capsys.readouterr()
+    def _create(display_name: str) -> tuple[str, str]:
+        assert lifecycle_commands._cmd_persona_instance_create(_args(display_name)) == 0
+        instance_id = json.loads(capsys.readouterr().out)["persona_instance_id"]
+        return instance_id, PersonaInstanceStore().get(instance_id).default_chat_session_id
+
+    instance_id, first_session_id = _create("Reviewer One")
+    _, second_session_id = _create("Reviewer Two")
 
     assert first_session_id != second_session_id
     assert sorted(session_ids(db)) == sorted([first_session_id, second_session_id])
@@ -729,9 +731,7 @@ def test_persona_instance_create_persists_empty_operator_chat_history(
 
     assert set(by_session) == {first_session_id, second_session_id}
     assert by_session[first_session_id]["persona_id"] == "profile_reviewer"
-    assert by_session[first_session_id]["persona_instance_id"] == persona_instance_id_for(
-        "profile_reviewer"
-    )
+    assert by_session[first_session_id]["persona_instance_id"] == instance_id
     assert by_session[first_session_id]["last_message_preview"] == "No messages yet."
     assert by_session[first_session_id]["redaction_status"] == "safe"
     assert by_session[second_session_id]["last_message_preview"] == "No messages yet."

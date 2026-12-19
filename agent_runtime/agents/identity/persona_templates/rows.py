@@ -172,27 +172,14 @@ def available_persona_summary(agents) -> list[dict]:
     The launcher's Presets lane takes ``persona_id`` off these rows verbatim
     into ``runtime.agent.create`` -> ``--persona``, so a row that advertises a
     spelling the CLI's own authority withholds places something the operator did
-    not choose. ``profile_<name>`` is exactly such a spelling for a profile that
-    TWO personas declare: it still parses (decision D-U1 exempts every
-    ``profile_`` id from the roster check) but ``profile_persona_resolution``
-    returns no match for an ambiguously-owned profile, so the resolver
-    synthesises a persona with config defaults and NO toolsets — a different
-    agent from the id printed beside it.
+    not choose.
 
     So the spellings come from :func:`agent_create.accepted_persona_spellings`,
     the one authority for "how may an operator name this row", asked once per
-    OWNER of the profile. Three shapes fall out of that, and the third is why
-    this function still has to think:
-
-    * two or more owners — the authority answers each owner's bare id and
-      withholds ``profile_<name>``, so the row advertises the ids and not the
-      profile spelling.
-    * exactly one owner — bare id first, then ``profile_<name>``, which inherits
-      that owner's defaults.
-    * no owner at all — the template-only placement lane the launcher's library
-      exists for. The per-persona authority cannot answer it (there is no
-      persona to key on) and its synthesis is INTENDED here, so the row supplies
-      ``profile_<name>`` itself and the list is never empty.
+    OWNER of the profile: two or more owners answer each owner's bare id and
+    withhold ``profile_<name>``; exactly one owner answers its bare id, then
+    ``profile_<name>``. A profile no stored persona owns is no row: there is
+    nothing to place until profile discovery stores its ``profile_<name>`` persona.
 
     A profile that is the home of a copy the person made — an independent copy
     (the persona store's record pairs ``agent_<digest>`` with ``agent-<digest>``)
@@ -232,7 +219,10 @@ def available_persona_summary(agents) -> list[dict]:
     summaries: list[dict] = []
     for template in templates:
         profile_name = str(getattr(template, "name", "") or "").strip()
-        if not profile_name or profile_name in copy_homes:
+        owners = owners_by_profile.get(profile_name, [])
+        # MUTATION: list an unowned profile here and
+        # test_a_profile_no_stored_persona_owns_is_not_offered_as_a_template reddens.
+        if not profile_name or profile_name in copy_homes or not owners:
             continue
         item = {
             "persona_id": f"profile_{profile_name}",
@@ -246,13 +236,12 @@ def available_persona_summary(agents) -> list[dict]:
         description = _safe_text(str(getattr(template, "description", "") or ""))
         if description:
             item["description"] = description
-        owners = owners_by_profile.get(profile_name, [])
         spellings: list[str] = []
         for owner in owners:
             for spelling in accepted_persona_spellings(owner, roster):
                 if spelling and spelling not in spellings:
                     spellings.append(spelling)
-        item["persona_spellings"] = spellings or [item["persona_id"]]
+        item["persona_spellings"] = spellings
         if len(owners) == 1:
             item["backs_persona_id"] = str(getattr(owners[0], "id", "") or "")
         summaries.append(item)

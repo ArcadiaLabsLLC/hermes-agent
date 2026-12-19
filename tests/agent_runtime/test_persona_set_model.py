@@ -597,7 +597,7 @@ def test_cli_persona_set_model_profile_without_backing_record_rejected(monkeypat
     code = model_and_skills_commands._cmd_persona_set_model(_persona_args("profile_nonexistent", model="claude-x"))
     assert code == 2
     data = json.loads(capsys.readouterr().out)
-    assert data["error_code"] == "persona_not_persisted"
+    assert data["error_code"] == "persona_not_found"
 
 
 def test_cli_persona_set_model_ambiguous_profile_rejected(monkeypatch, capsys):

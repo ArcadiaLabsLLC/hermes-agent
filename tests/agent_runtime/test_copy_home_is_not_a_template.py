@@ -57,15 +57,15 @@ def test_a_copys_home_is_not_listed_while_its_sources_profile_still_is(monkeypat
 
 
 def test_an_agent_named_profile_no_copy_owns_stays_a_template(monkeypatch):
-    """The name alone decides nothing: a profile spelled like a copy's home that
-    no copy persona owns (or one owned by an ordinary persona) is still listed."""
+    """The name alone decides nothing: a profile spelled like a copy's home that an
+    ordinary persona owns is still listed (one no persona owns is no row at all)."""
     listed = _profiles(
         monkeypatch,
         [f"agent-{_DIGEST}", "agent-ffffffffffffffffffffffff"],
         [_Agent("someone", "agent-ffffffffffffffffffffffff")],
     )
 
-    assert listed == [f"agent-{_DIGEST}", "agent-ffffffffffffffffffffffff"]
+    assert listed == ["agent-ffffffffffffffffffffffff"]
 
 
 def test_a_duplicates_profile_is_not_listed_while_its_sources_profile_still_is(monkeypatch):

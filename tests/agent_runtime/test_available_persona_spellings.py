@@ -5,9 +5,8 @@ The summary mints one row per profile template with
 id verbatim into ``runtime.agent.create``. But ``profile_<name>`` is not
 uniformly accepted: ``agent_create.accepted_persona_spellings`` — the ONE
 authority for "how may an operator name this row" — withholds it for a profile
-that two personas declare, because the CLI resolver's synthesis lane inherits
-nothing from an ambiguously-owned profile and would mint a defaults-less agent
-under a name that reads like the persona beside it.
+that two personas declare, because the resolver names no persona for an
+ambiguously-owned profile.
 
 So each row carries ``persona_spellings``: the spellings ``--persona`` actually
 accepts, routed through that authority rather than re-derived here.
@@ -58,14 +57,12 @@ def test_a_uniquely_owned_profile_advertises_both_spellings(monkeypatch):
     assert rows["profile_solo"]["persona_spellings"] == ["alice", "profile_solo"]
 
 
-def test_an_unowned_profile_advertises_the_synthesis_spelling(monkeypatch):
-    """Decision D-U1: a profile no persona declares is the template-only
-    placement lane, and ``profile_<name>`` is the ONLY spelling for it. The
-    per-persona authority cannot answer this case — it has no persona to key on
-    — so the row supplies it and the list is never empty."""
-    rows = _rows(monkeypatch, [_Template("orphan")], [_Agent("alice", "solo")])
+def test_a_profile_no_stored_persona_owns_is_not_offered_as_a_template(monkeypatch):
+    """Only a stored persona is placed, so a profile no persona owns has nothing to
+    place and is no row (profile discovery stores its ``profile_<name>`` owner)."""
+    rows = _rows(monkeypatch, [_Template("orphan"), _Template("solo")], [_Agent("alice", "solo")])
 
-    assert rows["profile_orphan"]["persona_spellings"] == ["profile_orphan"]
+    assert list(rows) == ["profile_solo"]
 
 
 def test_the_backing_persona_is_named_only_when_ownership_is_unique(monkeypatch):

@@ -253,10 +253,7 @@ def _runtime_persona_prewarm(
     Why the refusals are the CREATE's refusals. ``persona_not_found`` /
     ``persona_roster_unavailable`` come out of ``agent_create``'s own spellings,
     codes included, so a launcher that prewarms an id and then creates it can
-    never be told two different stories about that id. The one reason this verb
-    owns alone is ``profile_persona_not_prewarmable`` — the D-U1 carve-out the
-    create accepts and a prewarm provably cannot serve; the service docstring
-    says why.
+    never be told two different stories about that id.
 
     A failure INSIDE the warm never reaches here. It happens on the worker,
     after this frame is already on the wire, and is swallowed-and-logged there:
