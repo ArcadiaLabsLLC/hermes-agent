@@ -17,7 +17,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.store import effective_config_summary, store_counts_status
 from agent_runtime.observability import build_observability
 from agent_runtime.providers import runtime_health
-from agent_runtime.status import build_status
+from hermes_cli.harness_parts.status.read import build_status
 
 __layer__ = "lanes"
 __all__ = [
@@ -262,7 +262,7 @@ def _cmd_persona_instance_reconcile(args) -> int:
 
 def _cmd_status(args) -> int:
     # S28: the line used to open with `open_tasks=` / `running_runs=`. Both were
-    # constants by construction on the producer side (see agent_runtime/status.py),
+    # constants by construction on the producer side (see harness_parts/status/read.py),
     # so the human render stopped reporting them rather than keep printing a
     # literal an operator would read as a measurement. The verb is unchanged.
     from agent_runtime.install_roots import attach_root_observability

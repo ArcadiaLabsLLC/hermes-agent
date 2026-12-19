@@ -12,6 +12,12 @@ from agent_runtime.agents.identity.persona_assignments import safe_assignment_te
 from agent_runtime.vocabulary import scrub_display_text
 
 __layer__ = "stores"
+__all__ = ["REF_LIMIT", "REF_TEXT_LIMIT", "SUMMARY_LIMIT", "bounded_refs", "emit_child_returned"]
+
+#: A returned summary's bound, and how many refs of what length a return carries.
+SUMMARY_LIMIT = 1200
+REF_LIMIT = 8
+REF_TEXT_LIMIT = 120
 
 
 def emit_child_returned(
@@ -37,9 +43,9 @@ def emit_child_returned(
             payload={
                 "parent_node_id": safe_assignment_text(child.spawned_by, limit=160),
                 "child_node_id": safe_assignment_text(child.id, limit=160),
-                "summary": _safe_text(summary, limit=1200),
-                "proof_ids": _bounded_refs(proof_ids),
-                "artifact_refs": _bounded_refs(artifact_refs),
+                "summary": _safe_text(summary, limit=SUMMARY_LIMIT),
+                "proof_ids": bounded_refs(proof_ids),
+                "artifact_refs": bounded_refs(artifact_refs),
                 "persona_instance_id": safe_assignment_text(child.id, limit=160),
             },
         )
@@ -47,13 +53,14 @@ def emit_child_returned(
     return True
 
 
-def _bounded_refs(values: list[str]) -> list[str]:
+def bounded_refs(values: list[str]) -> list[str]:
+    """At most :data:`REF_LIMIT` distinct refs, each bounded to :data:`REF_TEXT_LIMIT` characters."""
     refs: list[str] = []
     for value in values:
-        safe = safe_assignment_text(value, limit=120)
+        safe = safe_assignment_text(value, limit=REF_TEXT_LIMIT)
         if safe and safe not in refs:
             refs.append(safe)
-        if len(refs) >= 8:
+        if len(refs) >= REF_LIMIT:
             break
     return refs
 

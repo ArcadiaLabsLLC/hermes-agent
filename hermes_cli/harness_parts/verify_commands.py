@@ -22,7 +22,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import effective_config_summary, store_counts_status
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.vocabulary import scrub_secret_values
-from agent_runtime.status import build_status
+from hermes_cli.harness_parts.status.read import build_status
 from hermes_cli.harness_support import harness_repo_root
 
 __layer__ = "lanes"

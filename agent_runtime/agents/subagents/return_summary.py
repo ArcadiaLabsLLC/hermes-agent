@@ -1,3 +1,9 @@
+"""Return a child agent's distilled summary to the chat it was spawned from (the R3 continuity primitive).
+
+The summary lands as one assistant message on the parent chat, the child records where it returned, and the
+parent hears ``steer.returned`` (and ``child.returned`` when supervision's child events are on).
+"""
+
 from __future__ import annotations
 
 from persistence.conversation.messages import NewMessage
@@ -7,19 +13,15 @@ from typing import Any
 
 from hermes_time import now
 
+from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
+from agent_runtime.agents.subagents.child_events import SUMMARY_LIMIT, bounded_refs, emit_child_returned
 from agent_runtime.chats import mirrored_persona_chat_append
-from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import Event
-from agent_runtime.agents import emit_child_returned
-from agent_runtime.store import load_root_runtime_config
-from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import safe_assignment_text
+from agent_runtime.store import EventLog, load_root_runtime_config
+from agent_runtime.vocabulary import Event, safe_assignment_text
 
 __layer__ = "lanes"
 
-SUMMARY_LIMIT = 1200
-REF_LIMIT = 8
-REF_TEXT_LIMIT = 120
+__all__ = ["return_summary_to_parent_session"]
 
 
 def return_summary_to_parent_session(
@@ -49,8 +51,8 @@ def return_summary_to_parent_session(
     if not safe_summary:
         raise ValueError("summary is required")
 
-    proofs = _bounded_refs(proof_ids or [])
-    artifacts = _bounded_refs(artifact_refs or [])
+    proofs = bounded_refs(proof_ids or [])
+    artifacts = bounded_refs(artifact_refs or [])
     message = _format_parent_message(safe_instance, safe_summary, proof_ids=proofs, artifact_refs=artifacts)
     client_message_id = _client_message_id(safe_instance, safe_session, safe_summary)
 
@@ -157,17 +159,6 @@ def _session_db(session_id: str | None = None):
     if db is None:
         raise RuntimeError("chat session database unavailable")
     return db
-
-
-def _bounded_refs(values: list[str]) -> list[str]:
-    refs: list[str] = []
-    for value in values:
-        safe = safe_assignment_text(value, limit=REF_TEXT_LIMIT)
-        if safe and safe not in refs:
-            refs.append(safe)
-        if len(refs) >= REF_LIMIT:
-            break
-    return refs
 
 
 def _format_parent_message(child_id: str, summary: str, *, proof_ids: list[str], artifact_refs: list[str]) -> str:

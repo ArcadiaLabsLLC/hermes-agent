@@ -10,7 +10,7 @@ from typing import Any, Callable, Final, Mapping
 from agent_runtime.vocabulary import NotFound, emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
-from agent_runtime.continuity import return_summary_to_parent_session
+from agent_runtime.agents import return_summary_to_parent_session
 from agent_runtime.chat_tools import review_coordinator_budget
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token

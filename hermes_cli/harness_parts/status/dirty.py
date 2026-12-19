@@ -1,3 +1,5 @@
+"""``harness status``'s dirtiness: open runs and incidents, and each repo's ``git status`` through the vocabulary's git door."""
+
 from __future__ import annotations
 
 import re
@@ -10,7 +12,7 @@ from agent_runtime.chat_turn import resolve_affected_repo_workdir, safe_affected
 from agent_runtime.vocabulary import RunState
 from agent_runtime.store import ACTIVE_RUN_STATES
 
-__layer__ = "stores"
+__layer__ = "lanes"
 
 
 DEFAULT_DIRTY_REPOS = ("EterniaBackend", "EterniaLauncher", "hermes-agent")

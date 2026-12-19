@@ -13,6 +13,17 @@
 
 sorts:
   - paths:
+      - agent_runtime/agents/subagents/return_summary.py
+    kind: good
+    why: "w1219aj-hmmods3: a child's summary returned to its parent chat, in the agents feature beside child_events, whose one ref bound and limits it uses (the second _bounded_refs is gone)"
+    by: lane w1219aj-hmmods3
+  - paths:
+      - hermes_cli/harness_parts/status/__init__.py
+      - hermes_cli/harness_parts/status/read.py
+    kind: good
+    why: "w1219aj-hmmods3: harness status's read, moved home into its only consumers' feature (the status and verify commands); it composes eight features' doors and imports no snapshot (the old verdict's premise was gone) and no inner module"
+    by: lane w1219aj-hmmods3
+  - paths:
       - agent_runtime/chats/live_log/chat_verbs/open_chat.py
       - agent_runtime/chats/live_log/chat_verbs/chat_delete.py
       - hermes_cli/harness_parts/persona/chat_commands.py
@@ -562,12 +573,6 @@ sorts:
     why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT)."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/status.py
-    kind: needs rewrite
-    why: Domain and read-side modules import the snapshot read model upward and re-derive facts the snapshot 
-      already holds.
-    by: design sweep (fixtures, then read)
-  - paths:
       - agent_runtime/serve/rpc/serve_rpc/gateway_actions.py
     kind: needs rewrite
     why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
@@ -624,11 +629,6 @@ sorts:
     kind: good
     why: "The persona and persona-instance records, split out of models.py. One chat pointer (default_chat_session_id) and one parent set (steered_by); spawned_by is provenance written once by record_creator; no v1 back-fill (RT-PKG-A-PERSONA-INSTANCE-KEEPS-ONE-CHAT-POINTER-AND-ONE-PARENT-SET)."
     by: w1127m-hmchat1
-  - paths:
-      - agent_runtime/continuity.py
-    kind: needs rewrite
-    why: "Spells its own _bounded_refs with its own limits next to child_events._bounded_refs (listed in the duplicate-bodies baseline), so the ref bound is kept twice."
-    by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/__init__.py
       - agent_runtime/vocabulary/address.py
@@ -784,7 +784,7 @@ sorts:
     why: "Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal."
     by: sort sweep (w1127m-hmsort1)
   - paths:
-      - agent_runtime/dirty_state.py
+      - hermes_cli/harness_parts/status/dirty.py
     kind: good
     why: "Rebuilt on git_cmd by w1127m-hmdoors-store: status's runtime and repo dirtiness, its git status probe run through vocabulary's run_git door."
     by: lane w1127m-hmdoors-store

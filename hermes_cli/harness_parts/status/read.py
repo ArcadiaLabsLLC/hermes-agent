@@ -1,9 +1,12 @@
+"""``harness status``'s read: the runtime's runs, incidents, agents, chats, providers and dirtiness in one frame,
+composed from each feature's door for the status and verify commands."""
+
 from __future__ import annotations
 
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
-from agent_runtime.vocabulary.event_contracts import CONTRACT_SCHEMA_VERSION, contract_hash
-from .dirty_state import build_dirty_state
+from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, RunState, contract_hash
+from hermes_cli.harness_parts.status.dirty import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
 from agent_runtime.observability import build_observability
 from agent_runtime.chats import operator_channel_summary
@@ -13,10 +16,9 @@ from agent_runtime.agents import is_runtime_persona
 from agent_runtime.agents import profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_personas
 from agent_runtime.store import effective_config_summary
-from agent_runtime.vocabulary.states import RunState
-from .store import ACTIVE_RUN_STATES, IncidentStore, RunStore
+from agent_runtime.store import ACTIVE_RUN_STATES, IncidentStore, RunStore
 from agent_runtime.agents import AgentStore
-from .chats import chat_session_db_read_scope
+from agent_runtime.chats import chat_session_db_read_scope
 from agent_runtime.install_roots import runtime_resolution_scope
 
 __layer__ = "lanes"
