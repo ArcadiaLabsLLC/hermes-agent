@@ -557,13 +557,17 @@ sorts:
       already holds.
     by: design sweep (fixtures, then read)
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/characters.py
       - agent_runtime/serve/rpc/serve_rpc/gateway_actions.py
-      - agent_runtime/serve/rpc/serve_rpc/pets.py
     kind: needs rewrite
     why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
       depends on the command line.
     by: design sweep (fixtures, then read)
+  - paths:
+      - agent_runtime/serve/rpc/serve_rpc/characters.py
+      - agent_runtime/serve/rpc/serve_rpc/pets.py
+    kind: good
+    why: "Re-read 2026-12-19 (lane w1219ag-hmserve): after the characters move (4020ac843f, lane w1218yn-hmmods2) both import only the agents door; the inverted-layer reason no longer holds."
+    by: lane w1219ag-hmserve
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/console_operations.py
     kind: good
