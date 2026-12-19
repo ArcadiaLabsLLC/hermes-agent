@@ -42,6 +42,49 @@ def _parent_diffs(git, commits, directory):
     return changed
 
 
+def _with_ancestors(paths: set[bytes]) -> set[bytes]:
+    """A diff's changed paths plus every folder above them (a note may once have been a folder, and a change inside
+    counts in a path log); ``.`` when anything changed."""
+
+    changed = {b"."} if paths else set()
+    for path in paths:
+        while path and path not in changed:
+            changed.add(path)
+            path = path.rpartition(b"/")[0]
+    return changed
+
+
+def _paths_this_commit_touched(paths: set[bytes], commit: bytes, parents: list[bytes], changes, waiting) -> set[bytes]:
+    """Of the notes still looking for their time at ``commit``, the ones it changed against every parent; the rest
+    go on waiting at the parent that did not change them."""
+
+    for parent in parents or [b""]:
+        touched = paths & _with_ancestors(changes[commit, parent])
+        if parent and paths != touched:
+            waiting[parent].update(paths - touched)
+        paths = touched
+        if not paths:
+            break
+    return paths
+
+
+def _lone_outlier_time(git, waiting) -> tuple[str, int | None] | None | bool:
+    """When one note alone is still waiting, its time from native Git's own path walk from the parent already chosen
+    (``(note, time)``); ``False`` when more than one is waiting; ``None`` on a read failure."""
+
+    if len(waiting) != 1:
+        return False
+    frontier, remaining = next(iter(waiting.items()))
+    if len(remaining) != 1:
+        return False
+    note = os.fsdecode(next(iter(remaining)))
+    tail = git(["log", "-1", "--format=%ct", frontier.decode("ascii"), "--", note])
+    if tail.returncode:
+        return None
+    stamp = tail.stdout.strip()
+    return note, int(stamp) if stamp.isdigit() else None
+
+
 def batch_note_times(git, tip: str, directory: str, notes: set[str]) -> dict[str, int | None] | None:
     """Return the path-limited times, or None to use the ordinary Git queries on a read failure."""
 
@@ -63,36 +106,17 @@ def batch_note_times(git, tip: str, directory: str, notes: set[str]) -> dict[str
             return None
         for stamp, commit, *parents in commits:
             paths = waiting.pop(commit, set())
-            if not paths:
-                continue
-            for parent in parents or [b""]:
-                # Notes may once have been directories; a change inside counts in a path log.
-                changed = {b"."} if changes[commit, parent] else set()
-                for path in changes[commit, parent]:
-                    while path and path not in changed:
-                        changed.add(path)
-                        path = path.rpartition(b"/")[0]
-                touched = paths & changed
-                if parent and paths != touched:
-                    waiting[parent].update(paths - touched)
-                paths = touched
-                if not paths:
-                    break
-            for name in paths:
+            for name in _paths_this_commit_touched(paths, commit, parents, changes, waiting) if paths else ():
                 times[os.fsdecode(name)] = int(stamp)
         offset += len(commits)
         page_size = min(8192, 2 * page_size)
-        # An old outlier no longer shares work with any other path. Let native Git skip
-        # directly through its history from the parent already chosen, instead of diffing
-        # further pages of the whole board. At most one such query per batch.
-        if len(waiting) == 1:
-            frontier, remaining = next(iter(waiting.items()))
-            if len(remaining) == 1:
-                note = os.fsdecode(next(iter(remaining)))
-                tail = git(["log", "-1", "--format=%ct", frontier.decode("ascii"), "--", note])
-                if tail.returncode:
-                    return None
-                stamp = tail.stdout.strip()
-                times[note] = int(stamp) if stamp.isdigit() else None
-                break
+        # An old outlier no longer shares work with any other path: native Git skips straight through its history
+        # instead of diffing further pages of the whole board. At most one such query per batch.
+        outlier = _lone_outlier_time(git, waiting)
+        if outlier is None:
+            return None
+        if outlier:
+            note, time = outlier
+            times[note] = time
+            break
     return times

@@ -33,6 +33,7 @@ from datetime import UTC, datetime, tzinfo
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from agent_runtime.vocabulary import write_text_atomic
 from agent_runtime.work.boards.work_store import receipts
 from agent_runtime.work.boards.work_store.board import Board, RowTargets, board_rows, ids_in_brain, notes
 from agent_runtime.work.boards.work_store.checked_out import advance
@@ -137,13 +138,6 @@ _PRECONDITIONS: dict[Op, Callable[[RowOp, Row | None], None]] = {
 }
 
 
-def _write_atomic(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(f".{path.name}.work-tmp")
-    temp.write_bytes(text.encode("utf-8"))
-    os.replace(temp, path)
-
-
 class Writer(WorktreeKeeper, NoteCommitTimes):
     """The one writer of a board on this machine (one ``harness serve`` per root, doc 09 R-L2)."""
 
@@ -207,7 +201,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
             target = PurePosixPath(self.brain_root, relative)
             if ".." in target.parts or target.is_absolute():
                 raise WorkRefused(Reason.INVALID, f"payload file {relative!r} leaves the brain")
-            _write_atomic(self.worktree / target, str(body))
+            write_text_atomic(self.worktree / target, str(body))
             written.append(target.as_posix())
         return written
 
@@ -225,7 +219,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
                 raise WorkRefused(Reason.INVALID, f"payload append {relative!r} leaves the brain")
             path = self.worktree / target
             text = path.read_bytes().decode("utf-8") if path.is_file() else ""
-            _write_atomic(path, text + ("" if text.endswith("\n") or not text else "\n") + str(body))
+            write_text_atomic(path, text + ("" if text.endswith("\n") or not text else "\n") + str(body))
             written.append(target.as_posix())
         return written
 
@@ -248,7 +242,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
             raise WorkRefused(Reason.ID_EXISTS, ",".join(sorted(clash)))
         written = self._write_files(files) + self._append_files(appends)
         body = "".join(line + "\n" for line in lines)
-        _write_atomic(path, text + ("" if text.endswith("\n") or not text else "\n") + body)
+        write_text_atomic(path, text + ("" if text.endswith("\n") or not text else "\n") + body)
         return [op.ref.note, *written]
 
     def _bulk_delete(self, op: RowOp) -> list[str]:
@@ -260,7 +254,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
             _present(replace(op, ref=replace(op.ref, id=row_id)), find(rows, row_id))
         drop = {row.line_no - 1 for row in rows if row.ref.id in ids}
         kept = [line for i, line in enumerate(text.split("\n")) if i not in drop]
-        _write_atomic(path, "\n".join(kept))
+        write_text_atomic(path, "\n".join(kept))
         return [op.ref.note] if drop else []
 
     def _line_edit(self, op: RowOp) -> list[str]:
@@ -284,7 +278,7 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         if updated == text:
             return []
         written = self._write_files(op.payload.get("files") or {}) if op.op is Op.EDIT else []
-        _write_atomic(path, updated)
+        write_text_atomic(path, updated)
         return [op.ref.note, *written]
 
     def _siblings(self) -> tuple[dict[str, list[Row]], bool, str]:
@@ -324,11 +318,11 @@ class Writer(WorktreeKeeper, NoteCommitTimes):
         changed: list[str] = []
         # The archives first: a failed write must never lose a row.
         for archive, archive_text in sorted(done.archives.items()):
-            _write_atomic(archive, archive_text)
+            write_text_atomic(archive, archive_text)
             changed.append(archive.relative_to(self.worktree).as_posix())
         for note, note_text in sorted(done.texts.items()):
             if note_text != texts[note]:
-                _write_atomic(note, note_text)
+                write_text_atomic(note, note_text)
                 changed.append(note.relative_to(self.worktree).as_posix())
         return changed
 
