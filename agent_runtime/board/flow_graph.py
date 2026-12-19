@@ -515,24 +515,48 @@ def reconcile_departed_agents(
             for child in sorted(departed)]
 
 
-def chart_access(reader, ids: Iterable[str], *, write: bool = False) -> bool:
-    """Use the same authenticated workspace grants as the agent's project files."""
-    from agent_runtime.workspaces import agent_tree
+def chart_access(reader, ids: Iterable[str], *, write: bool = False):
+    """THE workspace access rule (``workspaces.AccessCheck``) over every workspace the charted agents sit in:
+    ``Access.ALLOWED`` only when each is allowed, else the first answer that is not (an agent that will not read
+    is ``DENIED``; one placed nowhere is the operator's alone). No reader is this install's own code (the CLI),
+    the operator."""
+    from agent_runtime.workspaces import OPERATOR, Access, AccessCheck
 
-    if reader is None or reader.operator:
-        return True
-    if not reader.scope:
-        return False
+    check = AccessCheck(reader or OPERATOR, write=write)
+    operator = check.reader.operator
     store = PersonaInstanceStore()
-    try:
-        seats = [store.get(key) for key in ids]
-        workspaces = {seat.workspace_id for seat in seats}
-        if write:
-            # A report includes existing parents, even those drawn by a different owner.
-            workspaces.update(store.get(parent).workspace_id for seat in seats for parent in seat.steered_by)
-    except (ValueError, OSError):
-        return False
-    return all(agent_tree.project_permitted(ws, reader, write=write) for ws in workspaces)
+    workspaces: set[str | None] = set()
+    # A report includes existing parents, even those drawn by a different owner.
+    ids = set(ids)
+    pending = list(ids)
+    while pending:
+        key = pending.pop()
+        try:
+            seat = store.get(key)
+        except Exception:
+            # The operator charts an agent gone from the runtime; an account is never shown one it cannot place.
+            if operator:
+                continue
+            return Access.DENIED
+        workspaces.add(seat.workspace_id)
+        if write and key in ids:
+            pending.extend(parent for parent in seat.steered_by if parent not in ids)
+    for workspace_id in sorted(workspaces, key=str):
+        answer = check.workspace(workspace_id or None)
+        # The operator charts an agent placed nowhere, or in a workspace since deleted; an account never does.
+        if answer is Access.MISSING and operator:
+            continue
+        if answer is not Access.ALLOWED:
+            return Access.DENIED if answer is Access.MISSING else answer
+    return Access.ALLOWED
+
+
+def chart_refusal(answer) -> dict | None:
+    """The refusal a chart call answers for a rule answer that is not ALLOWED (``None`` when it is)."""
+    from agent_runtime.workspaces import Access
+
+    reasons = {Access.ARCHIVED: "workspace_archived", Access.UNKNOWN: "membership_unavailable"}
+    return None if answer is Access.ALLOWED else {"ok": False, "reason": reasons.get(answer, "scope_denied")}
 
 
 def flow_inventory_failure(store: PersonaInstanceStore) -> str | None:
@@ -561,8 +585,8 @@ class _ApplyReceipt:
             return None
         if receipt["digest"] != self.digest:
             return {"ok": False, "reason": "idempotency_conflict"}
-        if not chart_access(reader, receipt["agents"], write=True):
-            return {"ok": False, "reason": "scope_denied"}
+        if (refused := chart_refusal(chart_access(reader, receipt["agents"], write=True))) is not None:
+            return refused
         return receipt.get("outcome") or {"ok": False, "reason": "apply_incomplete"}
 
     def save(self, agents, outcome=None):
@@ -629,8 +653,8 @@ def ingest_flow_graph(
         previous = graph_store.current(doc.graph_id)
         prior = bound_agent_ids(parse_flow_graph_doc(previous["doc"])) if previous else set()
         agents = prior | next_bound | {owner}
-        if not chart_access(reader, agents, write=True):
-            return {"ok": False, "reason": "scope_denied"}
+        if (refused := chart_refusal(chart_access(reader, agents, write=True))) is not None:
+            return refused
         receipt = _ApplyReceipt(reader, request_id, doc, expected_revision) if request_id else None
         if receipt and (result := receipt.replay(reader)) is not None:
             return result

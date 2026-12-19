@@ -1,5 +1,4 @@
 """Exercise the dispatcher and the workspace owners at the private discussion boundary."""
-from types import SimpleNamespace
 
 import pytest
 
@@ -52,45 +51,3 @@ def test_operator_reads_and_stops_but_cannot_create(engine):
     assert "result" in _request(context, "run.stop", run_id=rid, expect_revision=seen["revision"],
                                 idempotency_key="stop")
 
-
-def test_project_membership_is_batched_and_local_files_stay_private(monkeypatch):
-    from agent_runtime import realms
-    from agent_runtime.store import RealmStore, WorkspaceStore
-    from agent_runtime.workspaces.project_files.agent_tree import account_workspaces, project_permitted
-
-    workspaces = {key: SimpleNamespace(id=key, name=key, created_at=1, realm_id=None if key=="local" else "r", archived=key=="old")
-                  for key in ("local", "a", "b", "old", "removed")}
-    realm = SimpleNamespace(id="r", server_id="server", archived=False,
-                            workspace_ids=set(workspaces), deleted_workspace_ids={"removed"})
-    monkeypatch.setattr(WorkspaceStore, "list_all", lambda self, *, include_archived=False:
-                        [w for w in workspaces.values() if include_archived or not w.archived])
-    monkeypatch.setattr(WorkspaceStore, "get", lambda self, key: workspaces[key])
-    monkeypatch.setattr(RealmStore, "list_all", lambda self: [realm])
-    monkeypatch.setattr(RealmStore, "get", lambda self, key: realm)
-    revoked, decisions = set(), []
-
-    def authorize(r, op):
-        decisions.append((r.id, op))
-        return SimpleNamespace(allowed=op=="pull")
-
-    monkeypatch.setattr(realms, "read_realm_revocation", lambda key: True if key in revoked else None)
-    monkeypatch.setattr(realms, "load_realm_sync_credential", lambda *, expected_scope: expected_scope)
-    monkeypatch.setattr(realms, "select_membership_provider", lambda r, c:
-                        SimpleNamespace(authorize=authorize) if c == OWNER else None)
-    visible = account_workspaces(OWNER)
-    assert set(visible) == {"local", "a", "b", "old"}
-    assert visible["a"].current(write=False)
-    realm.server_id = "replacement"
-    assert not visible["a"].current(write=False)
-    realm.server_id = "server"
-    assert decisions == [("r", "pull")]
-    reader = SimpleNamespace(scope=OWNER, operator=False)
-    assert not project_permitted("local", reader, write=False)
-    assert project_permitted("a", reader, write=False)
-    assert not project_permitted("a", reader, write=True)
-    assert not account_workspaces(OWNER, workspace_id="a", write=True)
-    assert set(account_workspaces(OTHER)) == {"local"}
-    revoked.add("r")
-    assert not visible["a"].current(write=False)
-    assert set(account_workspaces(OWNER)) == {"local"}
-    assert not project_permitted("a", reader, write=False)

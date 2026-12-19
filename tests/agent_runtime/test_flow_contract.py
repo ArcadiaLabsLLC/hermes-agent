@@ -6,7 +6,7 @@ from agent_runtime.board import FlowGraphStore
 from agent_runtime.realms import apply_flow_graph_pull
 from agent_runtime.serve import release_all, serve_rpc
 from agent_runtime.store import EventLog
-from agent_runtime.workspaces import agent_tree
+from agent_runtime.workspaces import Access, AccessCheck
 from tests.agent_runtime.test_chat_list_moves_push import _Watcher
 from tests.agent_runtime.test_flow_chart_and_steering_reads import _call, _chart, _result
 from tests.agent_runtime.test_flow_graph import _three_instances
@@ -18,6 +18,13 @@ GET = "runtime.flow.get"
 LIST = "runtime.flow.list"
 CHANGED = "flow_graph.changed"
 ACCOUNT = "a" * 64
+
+
+def _grant(monkeypatch, decide):
+    """Stand in for the workspace access rule's answer (``workspaces.AccessCheck``): *decide(reader, write)*."""
+
+    monkeypatch.setattr(AccessCheck, "workspace", lambda self, workspace: (
+        Access.ALLOWED if self.reader.operator or decide(self.reader, self.write) else Access.DENIED))
 
 
 def _changes():
@@ -102,16 +109,17 @@ def test_scope_precedes_conflict_and_replay(monkeypatch):
     chart = _chart(a.id, c.id)
     graph_id = chart["graph_id"]
     _save(chart, request_id="shared")
+    _grant(monkeypatch, lambda reader, write: False)
     scope = {"client_scope": ACCOUNT}
     assert _result(LIST, scope)["flow_charts"] == []
     assert _call(GET, dict(scope, graph_id=graph_id))["error"]["data"]["reason"] == "scope_denied"
     params = dict(scope, graph=chart, expected_revision=None, request_id="shared")
     assert _call(APPLY, params)["error"]["data"]["reason"] == "scope_denied"
     assert len(_changes()) == 1
-    monkeypatch.setattr(agent_tree, "project_permitted", lambda ws, reader, write: reader.scope == ACCOUNT and not write)
+    _grant(monkeypatch, lambda reader, write: reader.scope == ACCOUNT and not write)
     assert _result(GET, dict(scope, graph_id=graph_id))["revision"] == 1
     assert _call(APPLY, params)["error"]["data"]["reason"] == "scope_denied"
-    monkeypatch.setattr(agent_tree, "project_permitted", lambda ws, reader, write: reader.scope == ACCOUNT)
+    _grant(monkeypatch, lambda reader, write: reader.scope == ACCOUNT)
     assert _call(APPLY, params)["error"]["data"]["reason"] == "stale_revision"
     assert _result(APPLY, dict(params, expected_revision=1))["revision"] == 2
     assert _save(chart, request_id="shared")["revision"] == 1
@@ -121,7 +129,7 @@ def test_only_readers_hear_committed_layout_and_adoption(tmp_path, monkeypatch):
     _, a, b, c = _three_instances()
     chart = _chart(a.id)
     granted = {ACCOUNT}
-    monkeypatch.setattr(agent_tree, "project_permitted", lambda ws, reader, write: reader.scope in granted)
+    _grant(monkeypatch, lambda reader, write: reader.scope in granted)
     local, allowed, denied = (_Watcher("flow-local", None), _Watcher("flow-a", ACCOUNT), _Watcher("flow-b", "b" * 64))
 
     def notices(reader):

@@ -1,0 +1,143 @@
+"""THE workspace access rule (``agent_runtime/workspaces/access.py``), owner ruling 2026-12-18.
+
+Only the realm stores and the backend's membership answer are stood in for; every decision is the rule's.
+"""
+from types import SimpleNamespace
+
+import pytest
+
+from agent_runtime.workspaces import Access, AccessCheck, AccessReader, OPERATOR, WorkspaceAccessUnknown, account_workspaces
+
+MEMBER, STRANGER = "a" * 64, "b" * 64
+
+
+@pytest.fixture
+def world(monkeypatch):
+    from agent_runtime import realms
+    from agent_runtime.realms import RealmSyncError
+    from agent_runtime.store import RealmStore, WorkspaceStore
+    from agent_runtime.vocabulary import NotFound
+
+    def ws(key, realm=None, archived=False):
+        return SimpleNamespace(id=key, name=key, created_at=1, realm_id=realm, archived=archived)
+
+    workspaces = {w.id: w for w in (ws("local"), ws("local_old", archived=True), ws("shared", "r"),
+                                    ws("shared_old", "r", archived=True), ws("removed", "r"), ws("home", "lr"),
+                                    ws("shelved", "gone"))}
+    server = SimpleNamespace(id="r", server_id="server", archived=False, workspace_ids=set(workspaces),
+                             deleted_workspace_ids={"removed"})
+    local_realm = SimpleNamespace(id="lr", server_id=None, archived=False, workspace_ids={"home"},
+                                  deleted_workspace_ids=set())
+    archived_realm = SimpleNamespace(id="gone", server_id="server", archived=True, workspace_ids={"shelved"},
+                                     deleted_workspace_ids=set())
+    realm_rows = {r.id: r for r in (server, local_realm, archived_realm)}
+
+    def get_workspace(self, key):
+        if key not in workspaces:
+            raise NotFound(key)
+        return workspaces[key]
+
+    def get_realm(self, key):
+        if key not in realm_rows:
+            raise NotFound(key)
+        return realm_rows[key]
+
+    monkeypatch.setattr(WorkspaceStore, "get", get_workspace)
+    monkeypatch.setattr(WorkspaceStore, "list_all", lambda self, *, include_archived=False: list(workspaces.values()))
+    monkeypatch.setattr(RealmStore, "get", get_realm)
+    monkeypatch.setattr(RealmStore, "list_all", lambda self, *, include_archived=False: list(realm_rows.values()))
+    state = SimpleNamespace(revoked=set(), asked=[], backend="up")
+
+    def credential(*, expected_scope):
+        if expected_scope != MEMBER:
+            raise RealmSyncError("sync_auth_failed", "No credential bound to this account.")
+        return expected_scope
+
+    def authorize(realm, action):
+        state.asked.append((realm.id, action))
+        if state.backend == "down":
+            return SimpleNamespace(allowed=False, code="sync_remote_unreachable")
+        return SimpleNamespace(allowed=action == "pull", code=None if action == "pull" else "role_insufficient")
+
+    monkeypatch.setattr(realms, "read_realm_revocation", lambda key: {"reason": "x"} if key in state.revoked else None)
+    monkeypatch.setattr(realms, "load_realm_sync_credential", credential)
+    monkeypatch.setattr(realms, "select_membership_provider", lambda realm, cred: SimpleNamespace(authorize=authorize))
+    return state
+
+
+def _answers(reader, *, write=False):
+    check = AccessCheck(reader, write=write)
+    return {key: check.workspace(key) for key in ("local", "local_old", "shared", "shared_old", "removed", "home",
+                                                  "shelved", "nowhere")}
+
+
+A, D, U, R, M = Access.ALLOWED, Access.DENIED, Access.UNKNOWN, Access.ARCHIVED, Access.MISSING
+
+
+def test_who_may_read_each_kind_of_workspace(world):
+    member, stranger = AccessReader(MEMBER, False), AccessReader(STRANGER, False)
+    assert _answers(OPERATOR) == dict(local=A, local_old=A, shared=A, shared_old=A, removed=A, home=A, shelved=A,
+                                      nowhere=M)
+    assert _answers(member) == dict(local=A, local_old=A, shared=A, shared_old=A, removed=D, home=A, shelved=D,
+                                    nowhere=M)
+    # A paired account reads every local workspace; a realm workspace only as the realm's member.
+    assert _answers(stranger) == dict(local=A, local_old=A, shared=D, shared_old=D, removed=D, home=A, shelved=D,
+                                      nowhere=M)
+    assert set(_answers(AccessReader(None, False)).values()) == {D, M}
+
+
+def test_a_write_needs_publish_and_an_archived_workspace_refuses_it_to_whoever_may_read_it(world):
+    member, stranger = AccessReader(MEMBER, False), AccessReader(STRANGER, False)
+    assert _answers(OPERATOR, write=True) == dict(local=A, local_old=R, shared=A, shared_old=R, removed=A, home=A,
+                                                  shelved=A, nowhere=M)
+    # The member pulls but may not publish; the archived row is ARCHIVED (read was allowed), never "denied".
+    assert _answers(member, write=True) == dict(local=A, local_old=R, shared=D, shared_old=R, removed=D, home=A,
+                                                shelved=D, nowhere=M)
+    # A stranger never learns a realm workspace is archived.
+    assert _answers(stranger, write=True)["shared_old"] is D
+
+
+def test_revocation_and_an_unreachable_backend(world):
+    member = AccessReader(MEMBER, False)
+    world.revoked.add("r")
+    assert AccessCheck(member).workspace("shared") is D
+    world.revoked.clear()
+    world.backend = "down"
+    # MUTATION: _membership answering DENIED for an unreachable backend reddens this line.
+    assert AccessCheck(member).workspace("shared") is U
+    assert AccessCheck(member).realm("r") is U
+    assert AccessCheck(member).workspace("local") is A
+
+
+def test_one_operation_asks_each_realm_once_and_lists_say_when_they_are_incomplete(world):
+    member = AccessReader(MEMBER, False)
+    check = AccessCheck(member)
+    readable = check.readable()
+    assert readable.ids == {"local", "local_old", "shared", "shared_old", "home"} and not readable.unknown
+    assert world.asked == [("r", "pull")]
+    assert AccessCheck(OPERATOR).readable().ids is None
+    world.backend = "down"
+    short = AccessCheck(member).readable()
+    assert short.unknown and "shared" not in short.ids and "local" in short.ids
+
+
+def test_realms_follow_the_same_membership(world):
+    member, stranger = AccessReader(MEMBER, False), AccessReader(STRANGER, False)
+    assert [AccessCheck(member).realm(key) for key in ("r", "lr", "gone", "nope")] == [A, A, D, M]
+    assert [AccessCheck(stranger).realm(key) for key in ("r", "lr", "gone", "nope")] == [D, A, D, M]
+    assert AccessCheck(OPERATOR).realm("gone") is A
+
+
+def test_the_listing_form_keeps_archived_rows_and_never_hides_an_unknown(world):
+    visible = account_workspaces(MEMBER)
+    assert set(visible) == {"local", "local_old", "shared", "shared_old", "home"}
+    assert visible["shared"].server_id == "server" and visible["shared"].current(write=False)
+    assert set(account_workspaces(STRANGER)) == {"local", "local_old", "home"}
+    assert set(account_workspaces(MEMBER, workspace_id="shared_old", write=True)) == {"shared_old"}
+    assert account_workspaces(STRANGER, workspace_id="shared") == {}
+    assert account_workspaces(MEMBER, workspace_id="nowhere") == {}
+    assert len(account_workspaces(None)) == 7
+    world.backend = "down"
+    # MUTATION: drop account_workspaces' raise and the discussions list silently loses "shared" here.
+    with pytest.raises(WorkspaceAccessUnknown):
+        account_workspaces(MEMBER)

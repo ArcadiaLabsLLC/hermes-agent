@@ -249,13 +249,27 @@ def _computer(grant: str | None) -> vocabulary.RpcCaller:
 
 
 @pytest.mark.parametrize("verb", VERBS)
-def test_console_access_does_not_establish_project_membership(two_roots, verb):
-    for caller in (_computer(vocabulary.COMPUTER_GRANT_ACCOUNT), _device(vocabulary.TIER_CONSOLE)):
+def test_a_local_workspace_is_every_paired_accounts_and_a_realm_workspace_only_its_members(two_roots, verb):
+    """Owner ruling 2026-12-18: a paired account reads a local workspace's files; console access alone never
+    makes it a member of a server realm (no credential bound to it here)."""
+    from agent_runtime.store import RealmStore
+
+    callers = (_computer(vocabulary.COMPUTER_GRANT_ACCOUNT), _device(vocabulary.TIER_CONSOLE))
+    for caller in callers:
+        assert "README.md" in str(_call(verb, _params(verb), caller=caller)["result"])
+    workspace = WorkspaceStore().get(PersonaInstanceStore().get(INSTANCE).workspace_id)
+    realm = RealmStore().create(name="Team", server_id="server")
+    realm.workspace_ids = [workspace.id]
+    RealmStore().save(realm)
+    workspace.realm_id = realm.id
+    WorkspaceStore().save(workspace)
+    for caller in callers:
         reply = _call(verb, _params(verb), caller=caller)
         if verb.endswith(".grep"):
             assert reply["result"]["matches"] == []
         else:
             assert _reason(reply) == "not_found"
+    assert "README.md" in str(_call(verb, _params(verb))["result"])
 
 
 @pytest.mark.parametrize("verb", VERBS)

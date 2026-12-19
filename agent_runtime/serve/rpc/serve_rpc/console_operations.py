@@ -340,9 +340,14 @@ def flow_get(rid, params, context=None):
 def _flow_list(params, *, context):
     from agent_runtime.board import read_flow_chart_list
 
+    from agent_runtime.workspaces import WorkspaceAccessUnknown
+
     _exact(params, frozenset({"instance_id", "client_scope"}))
-    return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False),
-                                               reader=artifact_reader(params, context))}
+    try:
+        return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False),
+                                                   reader=artifact_reader(params, context))}
+    except WorkspaceAccessUnknown:
+        return {"ok": False, "reason": "membership_unavailable"}
 
 
 @method("runtime.flow.list", tier=TIER_CONSOLE, takes_client_scope=True)

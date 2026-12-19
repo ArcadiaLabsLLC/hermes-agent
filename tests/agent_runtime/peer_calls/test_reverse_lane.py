@@ -295,14 +295,14 @@ def test_the_computer_reads_the_phone_agents_files_as_one_tree(phone, computer, 
     workspace = _agent(tmp_path, {"notes": project})
     from agent_runtime.workspaces import agent_tree
 
-    # Stand in only for the external membership decision. The real transport,
+    # Stand in only for the workspace access rule's answer. The real transport,
     # dispatcher and file handlers must supply this grant's account on every read.
     members = {"d" * 64}
 
     def permitted(workspace_id, reader, *, write):
         return workspace_id == workspace and reader.scope in members and not reader.operator and not write
 
-    monkeypatch.setattr(agent_tree, "project_permitted", permitted)
+    monkeypatch.setattr(agent_tree, "workspace_permitted", permitted)
     with _driven(phone, computer) as (client, *_):
         tree = _rpc(client, "runtime.agent.files.tree", {"persona_instance_id": INSTANCE, "depth": 3})
         assert [e["path"] for e in tree["result"]["entries"]] == [

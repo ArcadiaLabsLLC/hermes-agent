@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.board.flow_graph import FlowGraphDocError, FlowGraphStore, bound_agent_ids_of_stored, chart_access, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc
+from agent_runtime.board.flow_graph import FlowGraphDocError, FlowGraphStore, bound_agent_ids_of_stored, chart_access, chart_refusal, owner_instance_id_of, owner_scoped_children, parse_flow_graph_doc
+from agent_runtime.workspaces import Access, WorkspaceAccessUnknown
 
 __layer__ = "stores"
 
@@ -36,8 +37,8 @@ def read_flow_chart(graph_id: str, *, reader=None) -> dict[str, Any]:
 
     stored = FlowGraphStore().get(graph_id)
     owner = owner_instance_id_of(stored["graph_id"] if stored else graph_id)
-    if not chart_access(reader, {owner} | bound_agent_ids_of_stored(stored)):
-        return {"ok": False, "reason": "scope_denied"}
+    if (refused := chart_refusal(chart_access(reader, {owner} | bound_agent_ids_of_stored(stored)))) is not None:
+        return refused
     if stored is None:
         return {"found": False, "graph_id": graph_id}
     stored_id = str(stored.get("graph_id") or graph_id)
@@ -64,7 +65,11 @@ def read_flow_chart_list(*, instance_id: str | None = None, reader=None) -> list
         bound = bound_agent_ids_of_stored(stored)
         if instance_id is not None and instance_id != owner and instance_id not in bound:
             continue
-        if not chart_access(reader, {owner} | bound):
+        answer = chart_access(reader, {owner} | bound)
+        if answer is Access.UNKNOWN:
+            # Never a short list that says nothing: the caller answers membership_unavailable.
+            raise WorkspaceAccessUnknown(graph_id)
+        if answer is not Access.ALLOWED:
             continue
         rows.append({"graph_id": graph_id, "owner_instance_id": owner, "updated_at": stored.get("updated_at"),
                      "revision": stored["revision"]})

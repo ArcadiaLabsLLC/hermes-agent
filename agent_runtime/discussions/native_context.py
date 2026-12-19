@@ -46,9 +46,13 @@ class NativeContext:
             reset_hermes_home_override(home_token)
 
     def authorized_workspaces(self, owner, *, write=False, workspace_id=None):
-        from agent_runtime.workspaces import account_workspaces
+        from agent_runtime.workspaces import WorkspaceAccessUnknown, account_workspaces
         with self.scope():
-            rows = account_workspaces(owner, write=write, workspace_id=workspace_id)
+            try:
+                rows = account_workspaces(owner, write=write, workspace_id=workspace_id)
+            except WorkspaceAccessUnknown as exc:
+                # The rule could not check membership: never read as "not yours" (owner ruling 2026-12-18).
+                raise DiscussionError("membership_unavailable") from exc
             if len(rows) > 10000:
                 raise DiscussionError("workspace_catalog_limit")
             return rows
