@@ -172,7 +172,7 @@ def _correlation_id(params: dict) -> str | None:
     return token
 
 
-def _skills(params: dict) -> tuple[str, ...]:
+def _skill_names(params: dict) -> tuple[str, ...]:
     from agent_runtime.chats import turn_skill_names
 
     try:
@@ -266,14 +266,14 @@ def _input_mode(params: dict) -> str | None:
     return value
 
 
-def _images(params: dict) -> tuple[Any, ...]:
+def _operator_images(params: dict) -> tuple[Any, ...]:
     try:
         return tuple(normalize_images(params.get("images")))
     except OperatorImagesInvalid as exc:
         raise ChatTurnInvalid(exc.reason, exc.message) from exc
 
 
-def _files(params: dict) -> tuple[Any, ...]:
+def _operator_files(params: dict) -> tuple[Any, ...]:
     try:
         return tuple(normalize_files(params.get("files")))
     except OperatorFilesInvalid as exc:
@@ -303,7 +303,7 @@ def read_chat_message(params: dict) -> ChatMessageSend:
     clarify_token = _text(params, "clarify_token", limit=MAX_CLARIFY_TOKEN_LENGTH)
     surface_prompt = _text(params, "surface_prompt", limit=MAX_SURFACE_PROMPT_LENGTH)
     intent_hint = _text(params, "intent_hint", limit=MAX_INTENT_HINT_LENGTH)
-    skills = _skills(params)
+    skills = _skill_names(params)
     new_session = _flag(params, "new_session")
     stream = _flag(params, "stream")
     spoken_reply = _flag(params, "prepare_spoken_reply")
@@ -325,8 +325,8 @@ def read_chat_message(params: dict) -> ChatMessageSend:
     max_seconds = _max_seconds(params)
     # The owner a root this send MINTS is stamped with (RT-CHAT-MESSAGE-MINT-UNSCOPED).
     client_scope = request_client_scope(params)
-    images = _images(params)
-    files = _files(params)
+    images = _operator_images(params)
+    files = _operator_files(params)
     return ChatMessageSend(
         turn_request_id=turn_request_id, persona_id=persona_id, message=message, start=start,
         session_id=session_id, persona_instance_id=persona_instance_id, title=title, client_scope=client_scope,
