@@ -180,13 +180,14 @@ def test_failed_construction_or_publication_releases_pin(canonical_scope, monkey
 @pytest.mark.parametrize("mode", ["warmed", "refused", "yield", "yield-after-pin", "failed", "registry-off"])
 def test_prewarm_request_owner_releases_or_transfers_to_resident(canonical_scope, monkeypatch, mode):
     from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn.warmup import chat_actor_first_turn_request, chat_actor_prewarm_outcomes
     from agent_runtime.chat_turn import PrewarmYielded
     actors = residents.initialize_persona_chat_runtime_registry(enabled=mode != "registry-off")
     opened = []
     monkeypatch.setattr(prewarm, "_stand_down_outcome", lambda: None)
     def prepare(root, instance, resolvers=None):
         db = default_persona_session_db(); opened.append(db)
-        if mode == "refused": raise prewarm._PrewarmRefused(prewarm.OUTCOME_SKIPPED_PROFILE_UNREADY)
+        if mode == "refused": raise chat_actor_first_turn_request.PrewarmRefused(chat_actor_prewarm_outcomes.OUTCOME_SKIPPED_PROFILE_UNREADY)
         def run(request):
             if mode == "yield": raise PrewarmYielded("test", "yield")
             if mode == "failed": raise ValueError("construction")
@@ -194,12 +195,12 @@ def test_prewarm_request_owner_releases_or_transfers_to_resident(canonical_scope
             if mode == "yield-after-pin": raise PrewarmYielded("acquired", "yield")
             return execution.timing
         return SimpleNamespace(), SimpleNamespace(prewarm=run)
-    monkeypatch.setattr(prewarm, "_prepare", prepare)
+    monkeypatch.setattr(prewarm, "prepare_first_turn_request", prepare)
     try:
         outcome = prewarm.prewarm_chat_actor("root", resolvers=chat_turn_resolvers())
         if mode == "registry-off": assert not opened
         elif mode in {"warmed", "yield-after-pin"}:
-            assert outcome == (prewarm.OUTCOME_WARMED if mode == "warmed" else "yield")
+            assert outcome == (chat_actor_prewarm_outcomes.OUTCOME_WARMED if mode == "warmed" else "yield")
             warmed = actors._entries["root"].agent.db
             assert_closed(opened[0])  # the prewarm's request writer; the resident holds its own pin
             assert_open(warmed)
@@ -267,6 +268,7 @@ def test_resident_refuses_unowned_writer_before_constructor(canonical_scope):
 
 def test_actual_prewarm_runner_and_first_run_keep_constructor_writer(canonical_scope, monkeypatch):
     from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
+    from agent_runtime.chat_turn.warmup import chat_actor_prewarm_outcomes
     from agent_runtime.chat_turn import ProfileAgentRunner
     from tests.agent_runtime.test_persona_chat_actor_prewarm import _Agent, _request
     from agent_runtime.chats import chat_session_scope as scopes
@@ -288,9 +290,9 @@ def test_actual_prewarm_runner_and_first_run_keep_constructor_writer(canonical_s
     def prepare(root, instance, resolvers=None):
         db = default_persona_session_db()
         return _request(prewarm_only=True, registry=actors, provider="custom"), ProfileAgentRunner(agent_factory=factory, session_db=db)
-    monkeypatch.setattr(prewarm, "_prepare", prepare)
+    monkeypatch.setattr(prewarm, "prepare_first_turn_request", prepare)
     try:
-        assert prewarm.prewarm_chat_actor("chat_root_1", resolvers=chat_turn_resolvers()) == prewarm.OUTCOME_WARMED
+        assert prewarm.prewarm_chat_actor("chat_root_1", resolvers=chat_turn_resolvers()) == chat_actor_prewarm_outcomes.OUTCOME_WARMED
         assert len(agents) == 1 and agents[0].conversations == 0
         original = agents[0].db
         assert_open(original)

@@ -197,7 +197,7 @@ what the fixture mirror below enforces.
 | `snapshot_core_cache …` / `snapshot_core_cache_write …` / `snapshot_core_shadow …` / `snapshot_core_cache_lane_closed …` | `agent_runtime/core_cache/` — see the channel table below | `agent_runtime/core_cache_census.py` via `scripts/core_cache_demote_census.py` |
 | `persona_prewarm done persona=… elapsed_ms=…` | const `PREWARM_DONE_RECEIPT` (`persona_prewarm.py:181`), emitted by `_worker` | pacing census; pinned at `tests/agent_runtime/test_persona_prewarm.py:484` |
 | `persona_chat_actor_prewarm root=… outcome=… elapsed_ms=…` | const `persona_chat_actor_prewarm.py` (`CHAT_ACTOR_PREWARM_DONE_RECEIPT`), emitted in `_drain` | did the chat's actor get built before its first message; format pinned at `tests/agent_runtime/test_persona_chat_actor_prewarm.py` |
-| `persona_chat_actor_prewarm pass candidates=… queued=… skipped=… elapsed_ms=…` | const `persona_chat_actor_prewarm.py` (`CHAT_ACTOR_PREWARM_PASS_RECEIPT`), emitted in `prewarm_chat_actors_on_boot` | one line per boot pass; the `candidates`/`queued` gap is `max_hot_sessions` doing its job |
+| `persona_chat_actor_prewarm pass candidates=… queued=… skipped=… elapsed_ms=…` | const `chat_actor_boot_pass.py` (`CHAT_ACTOR_PREWARM_PASS_RECEIPT`), emitted in `prewarm_chat_actors_on_boot` | one line per boot pass; the `candidates`/`queued` gap is `max_hot_sessions` doing its job |
 | `resident_signature_diff root=… components=…` | const `persona_chat_continuity.py` (`RESIDENT_SIGNATURE_DIFF_RECEIPT`), emitted in `PersonaChatRuntimeRegistry.acquire` | why a resident actor was NOT reused: the signature component NAMES that moved (never digests, never values — the components include prompt- and policy-adjacent material). Twin of the turn record's `resident_rebuild_component_<name>` flags; format pinned at `tests/agent_runtime/test_persona_chat_continuity.py` |
 | `agent_create_phases persona=… instance_ms=… phases=… pid=…` | const `agent_create_phases.py:77-79`, emitted `:202-208` | drop-latency attribution; pinned at `tests/agent_runtime/test_agent_create_subphases.py:152` |
 | `harness serve boot timeline: <k=v …>` | `hermes_cli/harness_parts/serve/session.py::ServeSession._announce_ready`, line built by `BootTimeline.log_line` (`agent_runtime/serve/registry/boot_timeline.py`) | operator grep; the same method also puts the timeline on the `ready` frame |
@@ -418,7 +418,7 @@ handler anchor in `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_messag
 delta-counted at the ready callback, the flag and the two overlap counts set
 after `stream_done`, the overlaps themselves counted by
 `agent_runtime/snapshot_build_ledger.py` and (chat-turn-prep Stage 6)
-`agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py`. `prewarm_overlapped` answers what
+`agent_runtime/chat_turn/warmup/chat_actor_construction_spans.py`. `prewarm_overlapped` answers what
 `builds_overlapped` leaves open: on 2026-09-07 a chat-open actor prewarm for the
 operator's own root ran 5,750 ms across the whole of one turn's pre-admit span
 and nothing on the record could say so. Both overlap counters read ABSENT for a

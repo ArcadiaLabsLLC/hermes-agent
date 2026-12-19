@@ -561,7 +561,7 @@ closed set a reader may see. `visibility_bundle_builds` landed 2026-08-23 with t
 steady-state turn, `1` when a keyed input moved, and anything above `1` means something is
 re-resolving what the bundle holds. `prewarm_overlapped` landed with prep-cost Stage 6 and is
 sampled exactly as `builds_overlapped` is — monotonic spans intersected with the turn's window,
-counted by `agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py` — because the other thing measured
+counted by `agent_runtime/chat_turn/warmup/chat_actor_construction_spans.py` — because the other thing measured
 stealing a turn's pre-admit span is a chat-open actor prewarm for the operator's own root
 (5,750 ms across a whole pre-admit span, 2026-09-07).
 

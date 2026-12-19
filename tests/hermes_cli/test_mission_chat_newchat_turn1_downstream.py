@@ -33,7 +33,7 @@ from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 
 def _prewarm_the_bundle(monkeypatch) -> None:
-    """What ``persona_chat_actor_prewarm._prepare`` does for the opened root: resolve the
+    """What ``chat_actor_first_turn_request.prepare_first_turn_request`` does for the opened root: resolve the
     lane bundle on its own thread, before the operator's first message."""
 
     import tools.schemas  # registers the builtins, as the serve's boot does

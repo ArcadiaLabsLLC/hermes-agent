@@ -113,7 +113,7 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     """The real prewarm assembly derives the scope, the index skills and the system
     message through the turn's own helpers — flag off and flag on."""
 
-    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
+    from agent_runtime.chat_turn.warmup import chat_actor_first_turn_request
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
     from agent_runtime.agents import mission_chat_surface_message
@@ -124,12 +124,12 @@ def test_the_prewarm_and_its_first_turn_agree(persisted_persona_samples, bundled
     persona = apply_instance_model_overrides(persona_by_id(load_agent_runtime_config(), "dev"), instance)
     for lean in (False, True):
         monkeypatch.setattr("agent_runtime.store.config.mission_chat_lean_operative_rules", lambda lean=lean: lean)
-        request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
+        request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
         assert request.cache_scope_id == persona_cache_scope_id(instance.id, root)
         assert request.cache_scope_id.startswith("persona_chat:")
         assert request.scoped_skill_index and request.skills == persona.skills
         assert request.system_message == mission_chat_surface_message(
-            persona, "", workspace_agents_content=prewarm_module._first_turn_workspace(chat_turn_resolvers(), persona, instance).content
+            persona, "", workspace_agents_content=chat_actor_first_turn_request._first_turn_workspace(chat_turn_resolvers(), persona, instance).content
         )
         assert (LEAN_OPERATIVE_RULES in request.system_message) is lean
 

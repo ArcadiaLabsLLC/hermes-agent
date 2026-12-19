@@ -33,12 +33,13 @@ from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.prompt_observability import chat_turn_resolvers
 
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
+from agent_runtime.chat_turn.warmup import chat_actor_boot_pass, chat_actor_construction_spans, chat_actor_first_turn_request
 from agent_runtime.store import config as runtime_config
 from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chat_turn import profile_runner
 from agent_runtime.agents import persona_assignments
 from agent_runtime.chat_turn import OUTCOME_ALREADY_RESIDENT, OUTCOME_REGISTRY_OFF, OUTCOME_SKIPPED_NO_CHAT_ROOT, OUTCOME_SKIPPED_TURN_ACTIVE, OUTCOME_WARMED, prewarm_chat_actor, prewarm_chat_actors_on_boot, request_chat_actor_prewarm
-from agent_runtime.chat_turn.warmup.persona_chat_actor_prewarm import _boot_candidates
+from agent_runtime.chat_turn.warmup.chat_actor_boot_pass import _boot_candidates
 from agent_runtime.chats import PersonaChatRuntimeRegistry
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner, ProfileRunnerError, agent_runs_in_flight
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -368,7 +369,7 @@ def test_the_assembled_request_carries_the_signature_the_turn_would_ship(
 
     root, instance, session_db = _live_chat_root()
 
-    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
     cfg = load_agent_runtime_config()
     persona = apply_instance_model_overrides(persona_by_id(cfg, "dev"), instance)
@@ -453,7 +454,7 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
     from agent_runtime.agents import persona_by_id
 
     root, instance, session_db = _live_chat_root()
-    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
     revision = persona_chat_native_revision(session_db, root)
 
     def _turn_signature(cfg):
@@ -566,7 +567,7 @@ def test_a_workspace_bound_chats_first_turn_NAMES_the_workspace_as_the_cause(
     )
 
     root, instance, session_db = _live_chat_root(persona_id="dev")
-    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
@@ -626,7 +627,7 @@ def test_the_assembled_request_keys_acquire_on_the_root_the_tip_and_the_revision
 
     root, _instance, session_db = _live_chat_root()
 
-    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
     assert request.prewarm_only is True
     assert request.root_chat_session_id == root
@@ -663,7 +664,7 @@ def test_the_assembly_folds_the_instance_model_override_into_the_persona(
     instance.skill_overrides = ["harness-continuity"]
     PersonaInstanceStore().update(instance)
 
-    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
     assert request.api_mode == "chat_completions"
     assert (request.provider, request.model) == ("openai-codex", "gpt-5.6-luna")
@@ -686,7 +687,7 @@ def test_a_chat_override_onto_another_provider_warms_on_that_providers_api_mode(
         "schema_version": 1, "provider": "openai-codex", "model": "gpt-6-sol", "source": "operator",
         "scope": "mission_control_chat_session"})
 
-    request, _runner = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    request, _runner = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
     assert (request.provider, request.model) == ("openai-codex", "gpt-6-sol")
     assert request.api_mode == "codex_responses"
@@ -703,13 +704,13 @@ def test_the_signature_tracks_an_instance_model_override(
     from agent_runtime.agents import PersonaInstanceStore
 
     root, instance, _session_db = _live_chat_root()
-    before, _ = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    before, _ = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
     instance.api_mode = "chat_completions"
     instance.model = "gpt-5.6-luna"
     instance.provider = "openai-codex"
     PersonaInstanceStore().update(instance)
-    after, _ = prewarm_module._prepare(root, None, chat_turn_resolvers())
+    after, _ = chat_actor_first_turn_request.prepare_first_turn_request(root, None, chat_turn_resolvers())
 
     assert (
         before.persona_chat_runtime_signature != after.persona_chat_runtime_signature
@@ -837,7 +838,7 @@ def test_a_prewarm_stands_down_while_a_real_turn_is_in_flight(stub_runtime, monk
     registry = PersonaChatRuntimeRegistry()
     monkeypatch.setattr(
         prewarm_module,
-        "_prepare",
+        "prepare_first_turn_request",
         lambda root, instance, resolvers=None: pytest.fail(
             "the prewarm assembled a request while a turn was running"
         ),
@@ -879,13 +880,12 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
     """The first yield site, through the production body.
 
     *Killing mutation:* drop ``chat_turns_admitted`` from the first check.
-    *Probed field:* ``_prepare`` is never entered and no construction span is
+    *Probed field:* ``prepare_first_turn_request`` is never entered and no construction span is
     recorded — a refusal that constructed nothing must bill nothing, or the
     count Stage 7's eviction question turns on is poisoned by zero-cost
     stand-downs.
     """
 
-    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime.chat_turn import turn_activity
 
     registry = PersonaChatRuntimeRegistry()
@@ -894,13 +894,13 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
     )
     monkeypatch.setattr(
         prewarm_module,
-        "_prepare",
+        "prepare_first_turn_request",
         lambda root, instance, resolvers=None: pytest.fail(
             "the prewarm assembled a request while a turn was admitted"
         ),
     )
 
-    prewarm.reset_construction_spans_for_tests()
+    chat_actor_construction_spans.reset_construction_spans_for_tests()
     try:
         assert agent_runs_in_flight() == 0, "the control: no RUN is in flight"
 
@@ -913,11 +913,11 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
             # GIL is process-wide. Standing down here is the ruling, not a gap.
             assert prewarm_chat_actor("chat_root_other", resolvers=chat_turn_resolvers()) == OUTCOME_SKIPPED_TURN_ACTIVE
 
-        assert prewarm.overlapping_constructions(start=0.0, end=10**9) is None, (
-            "a stand-down before ``_prepare`` must not open a construction span"
+        assert chat_actor_construction_spans.overlapping_constructions(start=0.0, end=10**9) is None, (
+            "a stand-down before ``prepare_first_turn_request`` must not open a construction span"
         )
     finally:
-        prewarm.reset_construction_spans_for_tests()
+        chat_actor_construction_spans.reset_construction_spans_for_tests()
 
     # The running-only control: Stage 5's behaviour is preserved unchanged, and
     # the admitted counter is back to zero so it cannot be what refused.
@@ -929,19 +929,18 @@ def test_admitted_same_root_skips_before_prepare(stub_runtime, monkeypatch):
 def test_admission_during_prepare_skips_before_construction(stub_runtime, monkeypatch):
     """The second yield site — the widest part of the window.
 
-    ``_prepare`` reads SessionDB, resolves the lane bundle and composes the
+    ``prepare_first_turn_request`` reads SessionDB, resolves the lane bundle and composes the
     runtime signature; a turn that arrived meanwhile is now exactly where the
     construction would collide with it. The re-read must catch that and refuse
     BEFORE ``runner.prewarm``.
 
     *Killing mutation:* remove the second check, or leave it reading only
     ``agent_runs_in_flight``. *Probed field:* ``runner.prewarm`` is never
-    called. The preparation span stays honestly recorded — ``_prepare`` really
+    called. The preparation span stays honestly recorded — ``prepare_first_turn_request`` really
     did run and really did cost something, and Stage 6's span opens past the
     first yield precisely so that truth survives.
     """
 
-    from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
     from agent_runtime.chat_turn import turn_activity
 
     registry = PersonaChatRuntimeRegistry()
@@ -954,7 +953,7 @@ def test_admission_during_prepare_skips_before_construction(stub_runtime, monkey
     class _Runner:
         def prewarm(self, request):  # pragma: no cover - unreachable is the point
             pytest.fail(
-                "an actor was constructed for a turn that admitted during _prepare"
+                "an actor was constructed for a turn that admitted during prepare_first_turn_request"
             )
 
     def _prepare_then_a_turn_arrives(root, instance, resolvers=None):
@@ -965,23 +964,23 @@ def test_admission_during_prepare_skips_before_construction(stub_runtime, monkey
         admission.append(window)
         return object(), _Runner()
 
-    monkeypatch.setattr(prewarm_module, "_prepare", _prepare_then_a_turn_arrives)
+    monkeypatch.setattr(prewarm_module, "prepare_first_turn_request", _prepare_then_a_turn_arrives)
 
-    prewarm.reset_construction_spans_for_tests()
+    chat_actor_construction_spans.reset_construction_spans_for_tests()
     try:
         assert agent_runs_in_flight() == 0, "the control: no RUN is in flight"
         outcome = prewarm_chat_actor("chat_root_racing", resolvers=chat_turn_resolvers())
         assert outcome == OUTCOME_SKIPPED_TURN_ACTIVE
 
-        spans = prewarm.overlapping_constructions(start=0.0, end=10**9)
+        spans = chat_actor_construction_spans.overlapping_constructions(start=0.0, end=10**9)
         assert spans, (
-            "``_prepare`` ran and cost real time — the preparation span is the "
+            "``prepare_first_turn_request`` ran and cost real time — the preparation span is the "
             "honest record of it and must not vanish because the yield fired"
         )
     finally:
         for window in admission:
             window.__exit__(None, None, None)
-        prewarm.reset_construction_spans_for_tests()
+        chat_actor_construction_spans.reset_construction_spans_for_tests()
 
     assert turn_activity.chat_turns_admitted() == 0
 
@@ -1049,7 +1048,7 @@ def _home_store(monkeypatch, rows, *, home="neko_supervisor", ready=()):
     from agent_runtime.chats import home_next_chat
 
     patch_where_bound(monkeypatch, persona_assignments, "PersonaInstanceStore", _Store)
-    monkeypatch.setattr(prewarm_module, "_home_agent_id", lambda: home)
+    monkeypatch.setattr(chat_actor_boot_pass, "_home_agent_id", lambda: home)
     monkeypatch.setattr(
         home_next_chat, "ready_session_ids_for", lambda pid: list(ready) if pid == home else []
     )
@@ -1095,10 +1094,10 @@ def test_the_boot_pass_queues_its_one_candidate_at_boot_priority(monkeypatch):
     patch_where_bound(
         monkeypatch, persona_chat_continuity, "persona_chat_runtime_registry", lambda: registry
     )
-    monkeypatch.setattr(prewarm_module, "_boot_candidates", lambda: ["root_home"])
+    monkeypatch.setattr(chat_actor_boot_pass, "_boot_candidates", lambda: ["root_home"])
     queued: list[tuple[str, int]] = []
     monkeypatch.setattr(
-        prewarm_module,
+        chat_actor_boot_pass,
         "request_chat_actor_prewarm",
         lambda root, *, priority: queued.append((root, priority)) or "started",
     )
@@ -1122,7 +1121,7 @@ def test_the_boot_pass_walks_no_roster_without_a_registry(monkeypatch):
 
     initialize_persona_chat_runtime_registry(enabled=False)
     monkeypatch.setattr(
-        prewarm_module,
+        chat_actor_boot_pass,
         "_boot_candidates",
         lambda: pytest.fail("the roster was walked with hot sessions off"),
     )
@@ -1188,7 +1187,7 @@ def test_the_receipt_formats_name_only_ids_timings_and_outcomes():
     assert prewarm_module.CHAT_ACTOR_PREWARM_DONE_RECEIPT == (
         "persona_chat_actor_prewarm root=%s outcome=%s elapsed_ms=%d"
     )
-    assert prewarm_module.CHAT_ACTOR_PREWARM_PASS_RECEIPT == (
+    assert chat_actor_boot_pass.CHAT_ACTOR_PREWARM_PASS_RECEIPT == (
         "persona_chat_actor_prewarm pass candidates=%d queued=%d skipped=%d elapsed_ms=%d"
     )
 
@@ -1614,7 +1613,7 @@ def test_the_pre_connect_carries_identity_and_never_a_credential():
 def test_one_prepare_resolves_the_turn_workspace_once(
     persisted_persona_samples, bundled_persona_profiles, monkeypatch
 ):
-    """build-1011-C2: ``_prepare`` loaded the slot context three times (receipt,
+    """build-1011-C2: ``prepare_first_turn_request`` loaded the slot context three times (receipt,
     system-message content, primary path) and resolved the workdir separately. One
     ``_turn_workspace`` per prepare now feeds all four."""
 
@@ -1627,7 +1626,7 @@ def test_one_prepare_resolves_the_turn_workspace_once(
     )
     root, _instance, _session_db = _live_chat_root()
 
-    prewarm_module._prepare(root, None, resolvers)
+    chat_actor_first_turn_request.prepare_first_turn_request(root, None, resolvers)
 
     assert len(loads) == 1, f"the slot context was loaded {len(loads)} times in one prepare"
 
