@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 127 / 27,517; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 127 / 27,529; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -199,7 +199,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/sessions/home_next_chat.py` | sessions | 306 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/instance_history.py` | sessions | 345 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/instance_sessions.py` | sessions | 50 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/sessions/mission_goals.py` | sessions | 186 | good | move whole | The saved chat owns its goal and audience. Mission reads join current holders and running work without a second goal store or a stored phase. | other |  |
+| `agent_runtime/chats/sessions/mission_goals.py` | sessions | 198 | good | move whole | The saved chat owns its goal and audience. Mission reads join current holders and running work without a second goal store or a stored phase. | other |  |
 | `agent_runtime/chats/sessions/mission_list.py` | sessions | 198 | good | move whole | The saved chat owns its goal and audience. Mission reads join current holders and running work without a second goal store or a stored phase. | other |  |
 | `agent_runtime/chats/sessions/native_persistence.py` | sessions | 40 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | chat-turn, other |  |
 | `agent_runtime/chats/sessions/persona_chat_continuity/__init__.py` | sessions | 167 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
