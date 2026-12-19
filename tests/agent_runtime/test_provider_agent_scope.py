@@ -55,12 +55,13 @@ def agents(tmp_path, monkeypatch):
 @pytest.fixture
 def usage_homes(monkeypatch):
     """A fake usage fetch that records the Hermes home it ran under."""
-    from agent import account_usage
+    from agent_runtime.providers.usage_lanes import fetch as usage_fetch
+    from agent_runtime.providers.usage_lanes import table
     from hermes_constants import get_hermes_home
 
     seen = []
-    monkeypatch.setattr(account_usage, "fetch_account_usage",
-                        lambda provider, **_: seen.append(get_hermes_home().resolve()))
+    anthropic = table.UsageLane(fetch=lambda: seen.append(get_hermes_home().resolve()))
+    monkeypatch.setattr(usage_fetch, "USAGE_LANES", {**table.USAGE_LANES, "anthropic": anthropic})
     return seen
 
 

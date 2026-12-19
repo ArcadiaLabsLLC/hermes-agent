@@ -1,26 +1,24 @@
-"""List, usage, refresh and sign-out for ``runtime.provider.*`` — upstream's code, projected.
+"""List, refresh, reset and sign-out for ``runtime.provider.*`` — upstream's code, projected.
 
 Every function here calls the one existing implementation and shapes its answer
 for the wire; none decides anything an upstream function already decides:
 
 * list      -> ``build_provider_visibility`` (the real catalog + pools + logins,
                the envelope ``hermes harness providers --json`` already emits)
-* usage     -> ``agent.account_usage.fetch_account_usage``; Nous through the two
-               public halves of upstream's own ``/usage`` path
+* usage     -> not here: the one usage answer is ``usage_lanes/fetch.py`` (``provider_usage``),
+               which reads this module's fenced :func:`_signed_in`
 * refresh   -> ``hermes auth refresh`` (``auth_refresh_command``), whose pool
                refresh dispatches to the per-provider refreshers
 * sign-out  -> ``hermes auth logout`` (``auth_logout_command``)
 * env token -> upstream's ``env:*`` removal (``remove_env_value`` + the pool's
                ``remove_index``), run once per home whose ``.env`` sets the variable
 
-No credential value crosses this module's return: usage drops the snapshot's
-``raw`` body, refresh and sign-out answer with booleans, and a raised error is
+No credential value crosses this module's return: refresh and sign-out answer with booleans, and a raised error is
 reported by class name only (the ``provider_visibility`` disclosure rule).
 """
 
 from __future__ import annotations
 
-from datetime import datetime
 from types import SimpleNamespace
 from typing import Any
 
@@ -35,7 +33,6 @@ __all__ = [
     "provider_reset",
     "provider_signout",
     "provider_source_set",
-    "provider_usage",
 ]
 
 
@@ -53,94 +50,6 @@ def provider_list() -> dict:
     from agent_runtime.providers.visibility import build_provider_visibility
 
     return build_provider_visibility()
-
-
-def _iso(value: datetime | None) -> str | None:
-    return value.isoformat() if value is not None else None
-
-
-def _window_view(w: Any) -> dict:
-    return {"label": w.label, "used_percent": w.used_percent, "reset_at": _iso(w.reset_at), "detail": w.detail,
-            "scope": w.scope}
-
-
-#: ``unavailable_reason`` of a provider hermes has no usage report for.
-USAGE_NO_SOURCE = "no_usage_source"
-#: ``unavailable_reason`` of a signed-in provider WITH a usage fetcher whose read answered nothing (refused,
-#: timed out, a token that did not resolve): upstream swallows the cause, so only the fact travels
-#: (RT-USAGE-READ-FAILURE-SAYS-NO-USAGE-SOURCE). Both words reach Eternia through the generated mirror
-#: ``tests/fixtures/provider_usage_unavailable_reasons.json``.
-USAGE_READ_FAILED = "usage_read_failed"
-#: The providers upstream's ``agent.account_usage.fetch_account_usage`` has a built-in usage fetcher for:
-#: its None for one of these is a read that failed. Held here because upstream publishes no "has a
-#: fetcher" accessor and its table (``_USAGE_FETCHERS``) is private (row
-#: RT-FU-THE-FORK-PLUGINS-REACH-HERMES-CORE-ONLY-THROUGH-ITS-PUBLIC-DOORS);
-#: ``tests/agent_runtime/test_serve_rpc_provider.py`` compares it with upstream's table, so an upstream
-#: merge that adds a fetcher reds that test, not the reason Eternia shows.
-USAGE_FETCHER_PROVIDERS = frozenset({"anthropic", "openai-codex", "openrouter"})
-
-
-def _usage_view(provider: str, snapshot: Any, *, reason: str = USAGE_NO_SOURCE) -> dict:
-    from agent_runtime.providers.account_render import account_view
-
-    if snapshot is None:
-        return {"account": account_view(provider, snapshot), "provider": provider, "available": False, "unavailable_reason": reason}
-    return {
-        "provider": snapshot.provider,
-        "account": account_view(provider, snapshot),
-        "available": bool(snapshot.available),
-        "source": snapshot.source,
-        "title": snapshot.title,
-        "plan": snapshot.plan,
-        "fetched_at": _iso(snapshot.fetched_at),
-        "windows": [_window_view(w) for w in snapshot.windows],
-        "details": list(snapshot.details),
-        "unavailable_reason": snapshot.unavailable_reason,
-    }
-
-
-def _nous_snapshot() -> Any:
-    from agent_runtime.providers.account_metadata import nous_usage_snapshot
-
-    return nous_usage_snapshot()
-
-
-def provider_usage(provider: str) -> dict:
-    """The account's limits and rate-limit windows, or ``available: false``.
-
-    Every view carries ``credential_source`` (``list``'s block, null off the table); while the API
-    key is the effective source it also carries ``plan_windows``, the Account's plan windows read
-    with the stored grant (``agent_runtime/providers/usage_source.py``)."""
-    from agent.account_usage import fetch_account_usage
-
-    from agent_runtime.providers.usage_source import sourced_usage
-
-    if provider == "nous":
-        try:
-            snapshot = _nous_snapshot()
-        except Exception as exc:  # fail open like upstream's /usage, class name only
-            return _usage_view(provider, None) | {"unavailable_reason": type(exc).__name__,
-                                                   "credential_source": None}
-        sourced = None
-    else:
-        sourced = sourced_usage(provider, lambda: fetch_account_usage(provider))
-        snapshot = sourced.snapshot
-    from agent_runtime.providers.account_metadata import usage_snapshot
-
-    snapshot = usage_snapshot(provider, snapshot)
-    view = _usage_view(provider, snapshot, reason=_missing_usage_reason(provider) if snapshot is None else USAGE_NO_SOURCE)
-    view["credential_source"] = sourced.credential_source if sourced else None
-    if sourced is not None and sourced.spends_api_key:
-        view["plan_windows"] = [_window_view(w) for w in getattr(sourced.plan, "windows", ())]
-    return view
-
-
-def _missing_usage_reason(provider: str) -> str:
-    """Why a provider answered no usage snapshot: a signed-in provider with a fetcher had a read fail;
-    any other has no usage source."""
-    has_fetcher = str(provider or "").strip().lower() in USAGE_FETCHER_PROVIDERS
-    # MUTATION: answer USAGE_NO_SOURCE always and test_a_signed_in_provider_whose_read_failed_says_so reds.
-    return USAGE_READ_FAILED if has_fetcher and _signed_in(provider) else USAGE_NO_SOURCE
 
 
 def _known(provider: str) -> None:

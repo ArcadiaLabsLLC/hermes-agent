@@ -4,8 +4,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone, UTC
-from typing import Optional
+from datetime import datetime, UTC
 
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import parse_iso
@@ -13,14 +12,8 @@ from agent_runtime.install_roots import attach_root_observability
 
 from agent_runtime.providers import (
     DEFAULT_USAGE_TIMEOUT,
-    USAGE_SCHEMA,
-    detect_usage_candidates,
     empty_usage_envelope,
-    fetch_usage_lanes,
-    resolve_active_usage_provider,
-    stamp_usage_degraded,
-    unavailable_usage_lane,
-    usage_lane_scope,
+    usage_envelope,
     usage_lanes_suppressed,
 )
 
@@ -29,61 +22,7 @@ __all__ = [
     "_cmd_usage",
     "_emit_usage_json",
     "_render_account_usage_human",
-    "build_account_usage",
 ]
-
-
-def build_account_usage(
-    *,
-    only_provider: Optional[str] = None,
-    timeout: float = DEFAULT_USAGE_TIMEOUT,
-) -> dict:
-    """Build the ``hermes.account_usage/v1`` envelope: one lane per detected
-    provider login (codex / anthropic / openrouter / nous), fetched concurrently
-    under an overall wall-clock bound. Fail-open at every seam — worst case the
-    envelope carries empty lanes AND a ``degraded`` map naming which seam gave
-    way (EG-6.1: fail-open, but never fail-silent)."""
-    payload: dict = {
-        "schema": USAGE_SCHEMA,
-        "generated_at": datetime.now(UTC).isoformat(),
-        "active_provider": None,
-        "lanes": [],
-    }
-    try:
-        payload["active_provider"] = resolve_active_usage_provider()
-    except Exception as exc:  # named, not swallowed
-        stamp_usage_degraded(payload, "active_provider", exc)
-    active_provider = payload["active_provider"]
-    try:
-        candidates, detect_failures = detect_usage_candidates(only_provider)
-    except Exception as exc:  # named, not swallowed
-        return stamp_usage_degraded(payload, "detect", exc)
-    if not candidates and not detect_failures:
-        return payload
-    fetched: list[dict] = []
-    if candidates:
-        try:
-            fetched = fetch_usage_lanes(
-                candidates, active_provider=active_provider, timeout=timeout
-            )
-        except Exception as exc:  # named, not swallowed
-            fetched = []
-            stamp_usage_degraded(payload, "fetch", exc)
-    # Merge the fetched lanes with the detector-failed ones, back into the stable
-    # `_USAGE_LANE_PROVIDERS` emission order: a lane whose DETECTOR raised holds
-    # its natural slot in the Limits panel rather than being appended after the
-    # healthy ones (or, as before EG-6.1, disappearing).
-    lanes_by_provider = {lane["provider"]: lane for lane in fetched}
-    for provider, reason in detect_failures.items():
-        lanes_by_provider[provider] = unavailable_usage_lane(
-            provider, reason, active=provider == active_provider
-        )
-    payload["lanes"] = [
-        lanes_by_provider[p]
-        for p in usage_lane_scope(only_provider)
-        if p in lanes_by_provider
-    ]
-    return payload
 
 
 def _render_account_usage_human(payload: dict) -> None:
@@ -121,7 +60,8 @@ def _render_account_usage_human(payload: dict) -> None:
         print()
         print(f"{lane.get('display_name') or lane.get('provider')}{marker}")
         if not lane.get("available"):
-            print(f"  Unavailable: {lane.get('unavailable_reason') or 'no usage data'}")
+            failure = f" ({lane['failure']})" if lane.get("failure") else ""
+            print(f"  Unavailable: {lane.get('unavailable_reason') or 'no usage data'}{failure}")
             continue
         windows = tuple(
             AccountUsageWindow(
@@ -169,13 +109,13 @@ def _emit_usage_json(payload: dict) -> None:
 
 
 def _cmd_usage(args) -> int:
-    """`hermes harness usage` — typed per-provider account-usage envelope. Total
-    failure isolation: nothing here may raise; worst case is a valid envelope
-    with empty lanes."""
+    """`hermes harness usage` — the providers door's one usage envelope (``usage_envelope``, the answer
+    ``runtime.provider.usage`` gives with no provider). Total failure isolation: nothing here may raise;
+    worst case is a valid envelope with empty lanes."""
     only_provider = getattr(args, "provider", None)
     timeout = float(getattr(args, "timeout", DEFAULT_USAGE_TIMEOUT) or DEFAULT_USAGE_TIMEOUT)
     try:
-        payload = build_account_usage(only_provider=only_provider, timeout=timeout)
+        payload = usage_envelope(only_provider=only_provider, timeout=timeout)
     except Exception as exc:  # named on the fallback envelope
         payload = empty_usage_envelope(("build", exc))
     # Stamped on the JSON exits only, and the human render is left alone: the

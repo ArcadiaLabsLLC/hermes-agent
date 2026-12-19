@@ -1,8 +1,8 @@
 """The usage lane under ``providers.<id>.credential_source``: what the chip can honestly show per pool.
 
-Both usage doors — ``runtime.provider.usage`` (``provider_account.provider_usage``) and the argv
-``hermes harness usage --json`` lane (``agent_runtime/providers/usage_lanes/fetch.py``) — fetch
-through :func:`sourced_usage`, so the two answer one shape:
+The one usage answer (``agent_runtime/providers/usage_lanes/fetch.py::usage_answer``, which
+``runtime.provider.usage`` and ``hermes harness usage --json`` both answer) fetches through
+:func:`sourced_usage`:
 
 * the Account effective (or no table): the provider's own fetch, unchanged;
 * the API key effective (Anthropic): Anthropic exposes no credit balance to a user key (the

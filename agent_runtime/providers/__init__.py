@@ -24,8 +24,8 @@ naming its provider), ``pool_rotation``, ``pool_snapshot`` and ``refusal_pool`` 
 selection, snapshots and refusals), ``probes`` (provider readiness), ``retry_wait`` (the
 ``provider.retry_wait`` frame), ``signin`` (pollable sign-in sessions), ``source_card`` (the
 dashboard's effective-source card), ``usage_source`` (the usage lane per credential source),
-``usage_lanes/`` (the command line's every-provider usage read: the lane table, detection, the
-concurrent fetch, the envelope), ``billed_lane`` (the account or plan lane a chat's next
+``usage_lanes/`` (the one usage answer: the lane table, which lanes are signed in, one provider's
+usage and the envelope over every signed-in lane, for ``runtime.provider.usage`` and ``hermes harness usage``), ``billed_lane`` (the account or plan lane a chat's next
 turn and each provider call bill), ``visibility`` (the provider list).
 
 Connections: ``anthropic_keepalive`` and ``pool_verify`` (the shared keep-alive pool),
@@ -168,7 +168,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_secret": "agent_runtime.providers.credentials",
     "provider_signout": "agent_runtime.providers.account",
     "provider_source_set": "agent_runtime.providers.account",
-    "provider_usage": "agent_runtime.providers.account",
+    "provider_usage": "agent_runtime.providers.usage_lanes.fetch",
     "read_declared_efforts": "agent_runtime.providers.reasoning",
     "read_model_route": "agent_runtime.providers.model_route",
     "read_runtime_default_model": "agent_runtime.providers.default_model",
@@ -211,14 +211,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "usage_snapshot": "agent_runtime.providers.account_metadata",
     "visible_entries": "agent_runtime.providers.credential_source",
     "DEFAULT_USAGE_TIMEOUT": "agent_runtime.providers.usage_lanes.detect",
-    "USAGE_SCHEMA": "agent_runtime.providers.usage_lanes.detect",
-    "detect_usage_candidates": "agent_runtime.providers.usage_lanes.detect",
-    "resolve_active_usage_provider": "agent_runtime.providers.usage_lanes.detect",
-    "usage_lane_scope": "agent_runtime.providers.usage_lanes.detect",
-    "fetch_usage_lanes": "agent_runtime.providers.usage_lanes.fetch",
+    "usage_envelope": "agent_runtime.providers.usage_lanes.fetch",
     "empty_usage_envelope": "agent_runtime.providers.usage_lanes.serialize",
-    "stamp_usage_degraded": "agent_runtime.providers.usage_lanes.serialize",
-    "unavailable_usage_lane": "agent_runtime.providers.usage_lanes.serialize",
     "usage_lanes_suppressed": "agent_runtime.providers.usage_lanes.serialize",
 }
 

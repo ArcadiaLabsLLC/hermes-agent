@@ -216,17 +216,17 @@ def _runtime_provider_models(rid: Any, params: dict, context: RpcContext | None 
 
 @method("runtime.provider.usage", tier=TIER_READ)
 def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Account limits / rate-limit windows. Params: ``provider``; ``persona_instance_id`` /
+    """Account limits / rate-limit windows. Params: ``provider`` optional — one provider's lane, or with
+    none the ``hermes.account_usage/v1`` envelope (``{schema, generated_at, active_provider, lanes}``) over
+    every signed-in lane, the answer ``hermes harness usage --json`` prints; ``persona_instance_id`` /
     ``persona_id`` optional — answer under that agent's profile, the way its turn runs."""
-    from agent_runtime.providers import provider_usage
-    from agent_runtime.providers import answer_for_agent
+    from agent_runtime.providers import answer_for_agent, provider_usage, usage_envelope
 
-    provider, refusal = _provider_or_refuse(rid, "runtime.provider.usage", params)
-    if refusal is not None:
-        return refusal
+    provider = _text_param(params, "provider")
     target = _agent_target(params)
-    return _off_reader(rid, "runtime.provider.usage", context,
-                       lambda: answer_for_agent(target, lambda: provider_usage(provider)))
+    # MUTATION: refuse provider_required with no provider and test_usage_with_no_provider_answers_only_signed_in_lanes reds.
+    read = (lambda: provider_usage(provider.lower())) if provider is not None else usage_envelope
+    return _off_reader(rid, "runtime.provider.usage", context, lambda: answer_for_agent(target, read))
 
 
 @method("runtime.provider.dependency.install", tier=TIER_CONSOLE)

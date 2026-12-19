@@ -465,7 +465,7 @@ def _record_visibility_block(payload: dict, name: str, builder) -> None:
 
     So a raise records ``block_errors[name] = <ExceptionClass>`` — the class NAME
     only, never ``str(exc)``, the same disclosure rule
-    [_usage_failure_reason] and [_credential_token_preview] follow: a status
+    ``usage_lanes.detect.usage_failure`` and [_credential_token_preview] follow: a status
     probe's message can carry a resolved key, a URL or a header.
 
     ``block_errors`` is written ONLY when something actually threw. A healthy

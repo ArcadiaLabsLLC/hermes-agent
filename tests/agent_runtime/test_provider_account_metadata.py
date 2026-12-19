@@ -6,7 +6,6 @@ from types import SimpleNamespace
 
 from agent.account_usage import AccountUsageSnapshot
 from agent_runtime.providers import account_metadata as metadata
-from agent_runtime.providers.account import _usage_view
 from agent_runtime.providers.account_render import account_view
 from agent_runtime.providers.usage_lanes.serialize import _serialize_usage_lane
 
@@ -15,22 +14,24 @@ def snapshot(provider, **kw):
     return AccountUsageSnapshot(provider=provider, source="fixture", fetched_at=datetime.now(UTC), **kw)
 
 
-def test_reported_account_fields_match_rpc_and_argv():
+def test_reported_account_fields_are_the_one_answers_and_the_raw_body_never_crosses(monkeypatch):
+    """KILLING MUTATION: add ``"raw": snapshot.raw`` to ``_serialize_usage_lane`` -> SENTINEL on the wire, red."""
+    from agent_runtime.providers.usage_lanes import fetch, table
+
     account = {"email": "fixture@example.invalid", "organisation": "FIXTURE_ORG", "plan": "Team"}
     value = snapshot("anthropic", plan="Team", raw={"account": account, "access_token": "SENTINEL"})
-    rpc = _usage_view("anthropic", value)
-    argv = _serialize_usage_lane("anthropic", value, active=True)
-    assert rpc["account"] == argv["account"] == account
-    assert "raw" not in rpc and "raw" not in argv
-    assert "SENTINEL" not in json.dumps(rpc) + json.dumps(argv)
+    monkeypatch.setattr(fetch, "USAGE_LANES", {"anthropic": table.UsageLane(fetch=lambda: value)})
+    answer = fetch.usage_answer("anthropic", active_provider="anthropic")
+    assert answer["account"] == account
+    assert "raw" not in answer
+    assert "SENTINEL" not in json.dumps(answer)
 
 
 def test_unknown_and_opaque_identity_never_become_account_display():
     value = snapshot("anthropic", identity="opaque", raw={"account_id": "opaque"})
     expected = dict.fromkeys(("email", "organisation", "plan"))
     assert account_view("anthropic", value) == expected
-    assert _usage_view("anthropic", None)["account"] == expected
-    assert _serialize_usage_lane("anthropic", None, active=True)["account"] == expected
+    assert _serialize_usage_lane("anthropic", None, active=True, reason="no_usage_source")["account"] == expected
 
 
 def test_nous_uses_the_existing_portal_report(monkeypatch):

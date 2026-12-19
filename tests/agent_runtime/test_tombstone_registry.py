@@ -4598,6 +4598,19 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "stamp_recorded_home",
         scope=("agent_runtime.agents.characters.charsheet.draft.layout", "agent_runtime.agents.characters.charsheet.draft", "agent_runtime.agents",),
     ),
+    *rows(
+        "s-w1218ym-hmrows",
+        "HEAD",
+        Form.CODE,
+        "the providers feature's usage read folded into ONE per-provider answer (usage_lanes/fetch.usage_answer, "
+        "the envelope usage_envelope): the harness's own envelope builder, the three-outcome detector and its "
+        "typed unknown-lane error, and the RPC's separate fetcher-name set are gone; sign-in is read only through "
+        "account._signed_in and a read that raised says `failure`, not a per-lane detector failure",
+        "build_account_usage",
+        "detect_usage_candidates",
+        "UnknownUsageLaneError",
+        "USAGE_FETCHER_PROVIDERS",
+    ),
 )
 
 

@@ -74,6 +74,7 @@ def unavailable_usage_lane(provider_id: str, reason: str, *, active: bool) -> di
         "active": active,
         "available": False,
         "account": account_view(provider_id, None),
+        "title": None,
         "plan": None,
         "source": None,
         "fetched_at": None,
@@ -83,24 +84,19 @@ def unavailable_usage_lane(provider_id: str, reason: str, *, active: bool) -> di
     }
 
 
-def _serialize_usage_lane(provider_id: str, snapshot, *, active: bool) -> dict:
-    """Serialize an AccountUsageSnapshot (or None) into a lane dict.
-
-    A None snapshot on a detected login lane is emitted as ``no usage data``,
-    which since the direct-dispatch change in [_fetch_usage_lane] means exactly
-    ONE thing: the fetcher DECLINED — it returned without raising, e.g. no token
-    resolved, or the provider exposes no usage surface. It no longer means
-    "anything broke": a fetcher that raises now reaches
-    [fetch_usage_lanes]' handler and is reported by class or HTTP status.
-    """
+def _serialize_usage_lane(provider_id: str, snapshot, *, active: bool, reason: str) -> dict:
+    """Serialize an AccountUsageSnapshot into a lane dict; a None snapshot (the fetcher declined without
+    raising) is the unavailable lane carrying ``reason``, which ``fetch.usage_answer`` chooses. The
+    snapshot's ``raw`` body never crosses."""
     if snapshot is None:
-        return unavailable_usage_lane(provider_id, "no usage data", active=active)
+        return unavailable_usage_lane(provider_id, reason, active=active)
     return {
         "provider": provider_id,
         "display_name": _usage_provider_label(provider_id),
         "active": active,
         "available": bool(snapshot.available),
         "account": account_view(provider_id, snapshot),
+        "title": getattr(snapshot, "title", None),
         "plan": snapshot.plan,
         "source": snapshot.source,
         "fetched_at": iso_timestamp(snapshot.fetched_at),
@@ -119,14 +115,10 @@ def _serialize_usage_lane(provider_id: str, snapshot, *, active: bool) -> dict:
 #: The degrade stages that can have EATEN LANES — the discriminator
 #: [usage_lanes_suppressed] reads, and the ONE place that judgement is written.
 #:
-#: The full stage vocabulary is these four plus ``active_provider``, which is
-#: deliberately absent here: a failed active-provider resolution suppresses no
-#: lanes at all, so an envelope degraded only there may still carry an honest
-#: empty lane list. Every stage name is a fixed literal chosen at the raising
-#: seam, never derived from an exception, so it leaks nothing.
+#: The stages are the command line's two fallbacks (``build``, ``serialize``): the one answer
+#: (``fetch.usage_envelope``) isolates every lane itself. Every stage name is a fixed literal chosen at
+#: the raising seam, never derived from an exception, so it leaks nothing.
 _USAGE_LANE_SUPPRESSING_STAGES: tuple[str, ...] = (
-    "detect",
-    "fetch",
     "build",
     "serialize",
 )
@@ -139,16 +131,10 @@ def stamp_usage_degraded(payload: dict, stage: str, exc: BaseException) -> dict:
     provider-visibility payload (see [_record_visibility_block]) — one idiom for
     "this builder tried and failed", on both halves of the provider surface.
 
-    Why it exists: ``lanes: []`` and ``active_provider: null`` were each carrying
-    two meanings. Empty lanes meant "no signed-in providers" OR "a seam
-    collapsed"; a null active provider meant "none selected" OR "the resolver
-    threw". The renderer's positive claim ("no signed-in providers detected") was
-    the visible lie — see [_render_account_usage_human], which now consults this
-    field before making it.
-
-    First cause wins (``setdefault``): a detector collapse routinely makes the
-    seams after it collapse too, and the FIRST class is the one that explains the
-    envelope. Class name only, never ``str(exc)``.
+    Why it exists: empty ``lanes`` would otherwise mean "no signed-in providers"
+    OR "the command line's build or write gave way"; the renderer's positive claim
+    ("no signed-in providers detected") consults this field before making it.
+    First cause wins (``setdefault``). Class name only, never ``str(exc)``.
     """
     payload.setdefault("degraded", {}).setdefault(stage, type(exc).__name__)
     return payload
@@ -157,11 +143,7 @@ def stamp_usage_degraded(payload: dict, stage: str, exc: BaseException) -> dict:
 def usage_lanes_suppressed(payload: dict) -> Optional[str]:
     """The exception class of a degrade that SUPPRESSED lanes, or None.
 
-    Not every degrade suppresses: a failed ``active_provider`` resolution leaves
-    lane collection untouched, so an envelope degraded only there may still
-    carry a complete, honest, EMPTY lane list — and the "no signed-in providers"
-    claim is legitimate. Only the stages in [_USAGE_LANE_SUPPRESSING_STAGES] can
-    have eaten lanes.
+    Only the stages in [_USAGE_LANE_SUPPRESSING_STAGES] can have eaten lanes.
     """
     degraded = payload.get("degraded")
     if not isinstance(degraded, dict):

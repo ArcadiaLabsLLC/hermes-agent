@@ -227,8 +227,17 @@ def test_list_runs_real_catalog_offline():
     assert {row["id"] for row in result["catalog"]} >= {"anthropic", "openai-codex", "nous"}
 
 
+def _usage_lanes(monkeypatch, **fetches):
+    """Stub the usage-lane table's reads (provider id with ``-`` as ``_``) so no read reaches the network."""
+    from agent_runtime.providers.usage_lanes import fetch as usage_fetch
+    from agent_runtime.providers.usage_lanes import table
+
+    rows = {name.replace("_", "-"): table.UsageLane(fetch=fn) for name, fn in fetches.items()}
+    monkeypatch.setattr(usage_fetch, "USAGE_LANES", {**table.USAGE_LANES, **rows})
+
+
 def test_usage_projects_the_snapshot_and_drops_the_raw_body(monkeypatch):
-    """Killing mutation: add ``"raw": snapshot.raw`` to ``_usage_view`` -> SECRET on the wire, red."""
+    """Killing mutation: add ``"raw": snapshot.raw`` to ``_serialize_usage_lane`` -> SECRET on the wire, red."""
     from agent import account_usage
 
     snapshot = account_usage.AccountUsageSnapshot(
@@ -236,37 +245,34 @@ def test_usage_projects_the_snapshot_and_drops_the_raw_body(monkeypatch):
         windows=(account_usage.AccountUsageWindow(label="Current session", used_percent=42.0,
                                                   reset_at=datetime(2026, 9, 28, 5, tzinfo=UTC)),),
         details=("Extra usage: 1.00 / 5.00 USD",), raw={"token": SECRET})
-    seen = []
-    monkeypatch.setattr(account_usage, "fetch_account_usage", lambda provider, **_: seen.append(provider) or snapshot)
+    _usage_lanes(monkeypatch, anthropic=lambda: snapshot)
     result = _result(family._runtime_provider_usage(1, {"provider": "Anthropic"}))
-    assert seen == ["anthropic"]
+    assert result["provider"] == "anthropic"
     assert result["available"] is True
-    assert result["windows"] == [{"label": "Current session", "used_percent": 42.0,
-                                  "reset_at": "2026-09-28T05:00:00+00:00", "detail": None, "scope": "account"}]
+    (window,) = result["windows"]
+    reset_at = window.pop("reset_at")  # the one wall-clock normalizer's UTC ``Z`` stamp, same instant
+    assert reset_at.endswith("Z") and datetime.fromisoformat(reset_at) == datetime(2026, 9, 28, 5, tzinfo=UTC)
+    assert window == {"label": "Current session", "used_percent": 42.0, "detail": None, "scope": "account"}
     assert result["details"] == ["Extra usage: 1.00 / 5.00 USD"]
 
 
-def test_usage_without_a_source_is_unavailable_and_nous_fails_open_by_class(monkeypatch):
-    """Killing mutation: the nous arm catching ``ValueError`` only -> TimeoutError escapes to handler_failed, red."""
-    from agent import account_usage
-    from hermes_cli import nous_account
+def test_usage_without_a_source_is_unavailable_and_a_raising_nous_read_names_its_class(monkeypatch):
+    """Killing mutation: ``usage_answer`` not catching a raised read -> TimeoutError escapes to handler_failed, red."""
 
-    monkeypatch.setattr(account_usage, "fetch_account_usage", lambda provider, **_: None)
-    assert _result(family._runtime_provider_usage(1, {"provider": "qwen-oauth"}))["available"] is False
-
-    def boom(**_):
+    def boom():
         raise TimeoutError(SECRET)
 
-    monkeypatch.setattr(nous_account, "get_nous_portal_account_info", boom)
+    _usage_lanes(monkeypatch, nous=boom)
+    no_source = _result(family._runtime_provider_usage(1, {"provider": "qwen-oauth"}))
+    assert (no_source["available"], no_source["unavailable_reason"]) == (False, "no_usage_source")
     result = _result(family._runtime_provider_usage(1, {"provider": "nous"}))
-    assert (result["available"], result["unavailable_reason"]) == (False, "TimeoutError")
+    assert (result["available"], result["unavailable_reason"], result["failure"]) == (
+        False, "usage_read_failed", "TimeoutError")
 
 
 def test_network_methods_defer_to_the_worker_lane(monkeypatch):
     """Killing mutation: ``_off_reader`` ignoring ``spawn_reply`` -> answered inline, red."""
-    from agent import account_usage
-
-    monkeypatch.setattr(account_usage, "fetch_account_usage", lambda provider, **_: None)
+    _usage_lanes(monkeypatch, openrouter=lambda: None)
     spawned = []
     context = RpcContext(spawn_reply=lambda build: spawned.append(build) or True)
     assert family._runtime_provider_usage(7, {"provider": "openrouter"}, context) is DEFERRED
@@ -630,44 +636,91 @@ def test_configure_refuses_an_undeclared_provider_or_mode_and_writes_nothing(mon
 def test_a_signed_in_provider_whose_read_failed_says_so(monkeypatch):
     """RT-USAGE-READ-FAILURE-SAYS-NO-USAGE-SOURCE: seen 2026-11-16 with a dead Anthropic token, a signed-in
     account whose usage read failed answered ``no_usage_source`` — the words of a provider with no usage report,
-    which Eternia drops. KILLING MUTATION: ``_missing_usage_reason`` answering ``no_usage_source`` always -> the
-    signed-in Anthropic read answers it, red. A provider with no fetcher, or one signed out, keeps
-    ``no_usage_source``; the class of the failure is upstream's to swallow, so no text travels."""
+    which Eternia drops. KILLING MUTATION: ``usage_answer`` answering ``no_usage_source`` always -> the
+    signed-in Anthropic read answers it, red. A provider off the table, or one signed out, keeps
+    ``no_usage_source``."""
+    from agent_runtime.providers import account as provider_account
+    from agent_runtime.providers.usage_lanes import detect
+
+    _usage_lanes(monkeypatch, anthropic=lambda: None)
+    monkeypatch.setattr(provider_account, "_signed_in", lambda provider: True)
+    failed = _result(family._runtime_provider_usage(1, {"provider": "anthropic"}))
+    assert (failed["available"], failed["unavailable_reason"]) == (False, detect.USAGE_READ_FAILED)
+    assert _result(family._runtime_provider_usage(1, {"provider": "qwen-oauth"}))["unavailable_reason"] == (
+        detect.USAGE_NO_SOURCE)
+    monkeypatch.setattr(provider_account, "_signed_in", lambda provider: False)
+    assert _result(family._runtime_provider_usage(1, {"provider": "anthropic"}))["unavailable_reason"] == (
+        detect.USAGE_NO_SOURCE)
+
+
+def test_usage_with_no_provider_answers_only_signed_in_lanes(monkeypatch):
+    """``runtime.provider.usage`` with no provider is the ``hermes harness usage`` envelope over the signed-in
+    lanes alone, in table order; one lane's raised read fails alone and names only its class.
+    KILLING MUTATIONS, each red: ``_runtime_provider_usage`` refusing ``provider_required`` with no provider;
+    ``detect.signed_in_lanes`` dropping the ``_signed_in`` filter (every table lane answers)."""
     from agent import account_usage
     from agent_runtime.providers import account as provider_account
 
-    monkeypatch.setattr(account_usage, "fetch_account_usage", lambda provider, **_: None)
-    monkeypatch.setattr(provider_account, "_signed_in", lambda provider: True)
-    failed = _result(family._runtime_provider_usage(1, {"provider": "anthropic"}))
-    assert (failed["available"], failed["unavailable_reason"]) == (False, provider_account.USAGE_READ_FAILED)
-    assert _result(family._runtime_provider_usage(1, {"provider": "qwen-oauth"}))["unavailable_reason"] == (
-        provider_account.USAGE_NO_SOURCE)
-    monkeypatch.setattr(provider_account, "_signed_in", lambda provider: False)
-    assert _result(family._runtime_provider_usage(1, {"provider": "anthropic"}))["unavailable_reason"] == (
-        provider_account.USAGE_NO_SOURCE)
+    snapshot = account_usage.AccountUsageSnapshot(
+        provider="anthropic", source="oauth_usage_api", fetched_at=datetime(2026, 9, 28, tzinfo=UTC),
+        windows=(account_usage.AccountUsageWindow(label="Current session", used_percent=1.0),))
 
+    def broken():
+        raise RuntimeError(SECRET)
+
+    def unsigned_lane_must_not_be_read():
+        raise AssertionError("a signed-out lane was read")
+
+    _usage_lanes(monkeypatch, anthropic=lambda: snapshot, openrouter=broken,
+                 openai_codex=unsigned_lane_must_not_be_read, nous=unsigned_lane_must_not_be_read)
+    monkeypatch.setattr(provider_account, "_signed_in", lambda provider: provider in ("anthropic", "openrouter"))
+
+    result = _result(family._runtime_provider_usage(1, {}))
+    assert result["schema"] == "hermes.account_usage/v1"
+    anthropic, openrouter = result["lanes"]
+    assert [anthropic["provider"], openrouter["provider"]] == ["anthropic", "openrouter"]
+    assert anthropic["available"] is True
+    assert (openrouter["available"], openrouter["unavailable_reason"], openrouter["failure"]) == (
+        False, "usage_read_failed", "RuntimeError")
+
+
+def test_a_raised_usage_read_names_its_class(monkeypatch):
+    """A read that RAISED answers ``usage_read_failed`` with ``failure`` naming the class, or for an HTTP status
+    error the bare status; never the message. KILLING MUTATION: ``usage_answer``'s raised branch answering
+    ``no_usage_source`` (or ``usage_failure`` returning ``str(exc)``) -> red."""
+    import httpx
+
+    request = httpx.Request("GET", f"https://example.invalid/usage?key={SECRET}")
+
+    def rejected():
+        raise httpx.HTTPStatusError(SECRET, request=request, response=httpx.Response(401, request=request))
+
+    _usage_lanes(monkeypatch, anthropic=rejected)
+    result = _result(family._runtime_provider_usage(1, {"provider": "anthropic"}))
+    assert (result["available"], result["unavailable_reason"]) == (False, "usage_read_failed")
+    assert result["failure"] == "HTTP 401 — re-auth may be required"
 
 
 def test_the_fork_knows_every_provider_upstream_reads_usage_for():
-    """The fork's ``USAGE_FETCHER_PROVIDERS`` stands in for upstream's private ``_USAGE_FETCHERS`` (production
-    code never reads it: row RT-FU-THE-FORK-PLUGINS-REACH-HERMES-CORE-ONLY-THROUGH-ITS-PUBLIC-DOORS). An
-    upstream merge that adds or drops a fetcher reds here. KILLING MUTATION: drop ``openrouter`` from the
-    fork's set -> red (and a failed OpenRouter read would say ``no_usage_source``)."""
+    """The usage-lane table stands in for upstream's private ``_USAGE_FETCHERS`` (nous reads through the
+    portal, not a fetcher). An upstream merge that adds or drops a fetcher reds here. KILLING MUTATION: drop
+    ``openrouter`` from ``table.USAGE_LANES`` -> red (a signed-in OpenRouter would never be asked its usage)."""
     from agent import account_usage
-    from agent_runtime.providers import account as provider_account
+    from agent_runtime.providers.usage_lanes.table import USAGE_LANES
 
-    assert provider_account.USAGE_FETCHER_PROVIDERS == frozenset(account_usage._USAGE_FETCHERS)
+    assert set(USAGE_LANES) - {"nous"} == set(account_usage._USAGE_FETCHERS)
+
 
 def test_the_unavailable_reasons_eternia_mirrors_are_the_runtimes():
     """The producer of Eternia's mirror (``tool/test_quality/hermes_mirrors.json``): the words Eternia reads
     for an unavailable usage lane are these constants. Mutation: rename ``USAGE_READ_FAILED`` -> red."""
     from pathlib import Path
 
-    from agent_runtime.providers import account as provider_account
+    from agent_runtime.providers.usage_lanes import detect
 
     fixture = Path(__file__).resolve().parents[1] / "fixtures" / "provider_usage_unavailable_reasons.json"
     assert json.loads(fixture.read_text(encoding="utf-8")) == {
-        "no_usage_source": provider_account.USAGE_NO_SOURCE, "usage_read_failed": provider_account.USAGE_READ_FAILED}
+        "no_usage_source": detect.USAGE_NO_SOURCE, "usage_read_failed": detect.USAGE_READ_FAILED}
 
 
 # ── a sign-in gives an install with no default model one (RT-FU-A-PHONE-SIGNED-IN-TO-ONE-PROVIDER-…) ──

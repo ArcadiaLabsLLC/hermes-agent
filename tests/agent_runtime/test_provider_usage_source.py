@@ -63,7 +63,7 @@ def _no_secret(value) -> None:
 
 
 def test_rpc_usage_with_the_key_effective_reads_no_balance_and_the_plan_with_the_grant(bearers):
-    from agent_runtime.providers.account import provider_usage
+    from agent_runtime.providers import provider_usage
     from agent_runtime.providers.usage_source import API_KEY_USAGE_DETAIL
 
     view = provider_usage("anthropic")
@@ -77,7 +77,7 @@ def test_rpc_usage_with_the_key_effective_reads_no_balance_and_the_plan_with_the
 
 
 def test_rpc_usage_with_the_account_chosen_is_the_plan_lane_unchanged(bearers):
-    from agent_runtime.providers.account import provider_usage
+    from agent_runtime.providers import provider_usage
 
     _choose("account")
     view = provider_usage("anthropic")
@@ -90,11 +90,12 @@ def test_rpc_usage_with_the_account_chosen_is_the_plan_lane_unchanged(bearers):
 
 
 def test_argv_usage_lane_carries_the_same_block_and_plan_windows(bearers, monkeypatch):
-    from hermes_cli.harness_parts.usage import commands as usage_commands
+    from agent_runtime.providers import account as provider_account
+    from agent_runtime.providers import usage_envelope
     from agent_runtime.providers.usage_source import API_KEY_USAGE_DETAIL
 
-    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "anthropic")
-    payload = usage_commands.build_account_usage(only_provider="anthropic", timeout=5.0)
+    monkeypatch.setattr(provider_account, "_signed_in", lambda provider: provider == "anthropic")
+    payload = usage_envelope(only_provider="anthropic", timeout=5.0)
     _no_secret(payload)
     (lane,) = payload["lanes"]
     assert (lane["available"], lane["windows"], lane["details"], lane["unavailable_reason"]) == (
@@ -103,14 +104,13 @@ def test_argv_usage_lane_carries_the_same_block_and_plan_windows(bearers, monkey
     assert [w["label"] for w in lane["plan_windows"]] == ["Current session", "Current week"]
 
     _choose("account")
-    (lane,) = usage_commands.build_account_usage(only_provider="anthropic", timeout=5.0)["lanes"]
+    (lane,) = usage_envelope(only_provider="anthropic", timeout=5.0)["lanes"]
     assert [w["label"] for w in lane["windows"]] == ["Current session", "Current week"]
     assert lane["credential_source"]["chosen"] == "account" and "plan_windows" not in lane
 
 
 def test_a_provider_off_the_table_carries_a_null_block(bearers, monkeypatch):
-    from agent_runtime.providers import account as provider_account
+    from agent_runtime.providers import provider_usage
 
-    monkeypatch.setattr("agent.account_usage.fetch_account_usage", lambda provider, **kw: None)
-    view = provider_account.provider_usage("openrouter")
+    view = provider_usage("qwen-oauth")
     assert view["credential_source"] is None and "plan_windows" not in view

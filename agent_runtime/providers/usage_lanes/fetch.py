@@ -1,116 +1,116 @@
-"""Fetching usage lanes: one lane through its provider, every detected lane failure-isolated.
+"""The one usage answer: one provider's usage, and that answer mapped over every signed-in lane.
+
+``provider_usage`` is the per-provider body ``runtime.provider.usage`` answers; ``usage_envelope`` maps it
+over the signed-in lanes concurrently under one shared deadline, and both ``runtime.provider.usage`` with no
+provider and ``hermes harness usage`` answer it. No credential value crosses: the snapshot's ``raw`` body
+is dropped, a raised read is named by class or HTTP status only, ``credential_source`` is a label block.
 """
 
 from __future__ import annotations
 
 import time
+from datetime import UTC, datetime
 from typing import Optional
 
-from .detect import UnknownUsageLaneError, _usage_failure_reason
+from .detect import (
+    DEFAULT_USAGE_TIMEOUT,
+    USAGE_NO_SOURCE,
+    USAGE_READ_FAILED,
+    USAGE_SCHEMA,
+    resolve_active_usage_provider,
+    signed_in_lanes,
+    usage_failure,
+)
 from .table import USAGE_LANES
 from .serialize import _serialize_usage_lane, _serialize_usage_window, unavailable_usage_lane
 
 __layer__ = "lanes"
 __all__ = [
-    "_fetch_sourced_usage_lane",
-    "_fetch_usage_lane",
     "fetch_usage_lanes",
+    "provider_usage",
+    "usage_answer",
+    "usage_envelope",
 ]
 
 
-def _fetch_usage_lane(provider_id: str):
-    """Fetch the account-usage snapshot for one provider (may return None or
-    raise; callers isolate failures) through its ``table.USAGE_LANES`` row.
-    Nous flows through the portal-account + credits-snapshot path; the rest
-    dispatch DIRECTLY to their per-provider fetcher. An id outside
-    ``_USAGE_LANE_PROVIDERS`` raises ``UnknownUsageLaneError``.
+def _no_lane() -> None:
+    return None
 
-    The direct dispatch is the point. ``agent.account_usage.fetch_account_usage``
-    wraps all three shared fetchers in a blanket ``except Exception: return
-    None`` (upstream-owned, `:884-902` — this module must not modify it), which
-    erases the failure CLASS before ``fetch_usage_lanes``' honest per-lane
-    handler can report it. The None then serializes as the unfalsifiable
-    ``no usage data``: a swallowed 401 rendered exactly like a provider that
-    genuinely has nothing to say. Routing around the wrapper (the fork-boundary
-    rule: route around upstream, don't patch it) lets the exception reach the
-    handler that was built to name it.
 
-    EG-0.3 REAPED THE FALL-THROUGH. This function used to end with
-    ``return fetch_account_usage(provider_id)`` — dead code (EG-0.2 §3.2 proved
-    the chain closed: the tuple is filter-only, and an unknown ``--provider``
-    yields an empty candidate list that returns before dispatch) that was ALSO
-    the one surviving route back into the swallow the paragraph above routed
-    around. A typed raise is the replacement: the removal contract is a CODE row
-    on ``fetch_account_usage`` scoped to ``hermes_cli`` in
-    ``tests/agent_runtime/test_tombstone_registry.py``, so re-adding the call is
-    loud by enumeration rather than by review.
+def usage_answer(provider: str, *, active_provider: Optional[str]) -> dict:
+    """One provider's usage lane: fetched through its ``table.USAGE_LANES`` row under the provider's
+    ``credential_source`` (``usage_source.sourced_usage``), shaped by ``serialize``.
+
+    A provider off the table, or one whose read answered nothing while signed out, says
+    ``no_usage_source``; a signed-in lane whose read answered nothing says ``usage_read_failed``; a read
+    that raised says ``usage_read_failed`` with ``failure`` naming its class or HTTP status.
     """
-    lane = USAGE_LANES.get(provider_id)
-    if lane is None:
-        raise UnknownUsageLaneError(provider_id)
-    return lane.fetch()
-
-
-def _fetch_sourced_usage_lane(provider_id: str):
-    """[_fetch_usage_lane] under the provider's ``credential_source``: an API key effective reads
-    no balance and the Account's plan windows instead (``agent_runtime/providers/usage_source.py``,
-    the same answer ``runtime.provider.usage`` gives)."""
+    from agent_runtime.providers.account import _signed_in
+    from agent_runtime.providers.account_metadata import usage_snapshot
     from agent_runtime.providers.usage_source import sourced_usage
 
-    return sourced_usage(provider_id, lambda: _fetch_usage_lane(provider_id))
-
-
-def _sourced_lane(provider_id: str, sourced, *, active: bool) -> dict:
-    lane = _serialize_usage_lane(provider_id, sourced.snapshot, active=active)
-    lane["credential_source"] = sourced.credential_source
+    active = provider == active_provider
+    lane = USAGE_LANES.get(provider)
+    try:
+        sourced = sourced_usage(provider, lane.fetch if lane is not None else _no_lane)
+    except Exception as exc:  # class or status only, never the message
+        # MUTATION: answer USAGE_NO_SOURCE here and test_a_raised_usage_read_names_its_class reds.
+        view = unavailable_usage_lane(provider, USAGE_READ_FAILED, active=active)
+        return view | {"failure": usage_failure(exc), "credential_source": None}
+    snapshot = usage_snapshot(provider, sourced.snapshot)
+    # MUTATION: answer USAGE_NO_SOURCE always and test_a_signed_in_provider_whose_read_failed_says_so reds.
+    reason = USAGE_READ_FAILED if lane is not None and snapshot is None and _signed_in(provider) else USAGE_NO_SOURCE
+    view = _serialize_usage_lane(provider, snapshot, active=active, reason=reason)
+    view["credential_source"] = sourced.credential_source
     if sourced.spends_api_key:
-        lane["plan_windows"] = [
+        view["plan_windows"] = [
             w for w in (_serialize_usage_window(win) for win in getattr(sourced.plan, "windows", ()))
             if w is not None
         ]
-    return lane
+    return view
 
 
-def fetch_usage_lanes(
-    candidates: list[str],
-    *,
-    active_provider: Optional[str],
-    timeout: float,
-) -> list[dict]:
-    """Fetch every candidate lane CONCURRENTLY, bounded by an overall wall-clock
-    deadline. Per-lane timeout/failure degrades to an unavailable lane carrying a
-    CLASS-NAME-ONLY reason (never an exception message, which could leak a token
-    or URL). Never blocks process exit on a hung fetch."""
+def provider_usage(provider: str) -> dict:
+    """``runtime.provider.usage``'s per-provider answer: [usage_answer] with the active provider resolved."""
+    return usage_answer(provider, active_provider=resolve_active_usage_provider())
+
+
+def fetch_usage_lanes(candidates: list[str], *, active_provider: Optional[str], timeout: float) -> list[dict]:
+    """[usage_answer] for every candidate CONCURRENTLY, bounded by one overall wall-clock deadline. A lane
+    past the deadline says ``usage_read_failed`` with ``failure: TimeoutError``; one lane failing never sinks
+    another. Never blocks process exit on a hung fetch."""
     import concurrent.futures
 
-    lanes_by_provider: dict[str, dict] = {}
+    if not candidates:
+        return []
+    answers: dict[str, dict] = {}
     deadline = time.monotonic() + max(0.0, float(timeout))
-    pool = concurrent.futures.ThreadPoolExecutor(max_workers=max(1, len(candidates)))
+    pool = concurrent.futures.ThreadPoolExecutor(max_workers=len(candidates))
     try:
-        future_map = {pool.submit(_fetch_sourced_usage_lane, p): p for p in candidates}
-        for future, provider_id in future_map.items():
-            active = provider_id == active_provider
-            # Deadline-derived remaining bound: forwarding a shared deadline as
-            # each future's result timeout keeps the OVERALL wall clock ≈timeout
-            # even though the futures run concurrently.
+        futures = {pool.submit(usage_answer, p, active_provider=active_provider): p for p in candidates}
+        for future, provider in futures.items():
+            # A shared deadline forwarded as each future's bound keeps the whole read ≈ timeout.
             remaining = max(0.0, deadline - time.monotonic())
             try:
-                sourced = future.result(timeout=remaining)
-            except concurrent.futures.TimeoutError:
-                lanes_by_provider[provider_id] = unavailable_usage_lane(
-                    provider_id, "usage fetch failed (TimeoutError)", active=active
-                )
-            except Exception as exc:  # class/status only, fail-open
-                lanes_by_provider[provider_id] = unavailable_usage_lane(
-                    provider_id,
-                    _usage_failure_reason(exc),
-                    active=active,
-                )
-            else:
-                lanes_by_provider[provider_id] = _sourced_lane(provider_id, sourced, active=active)
+                answers[provider] = future.result(timeout=remaining)
+            except concurrent.futures.TimeoutError as exc:
+                view = unavailable_usage_lane(provider, USAGE_READ_FAILED, active=provider == active_provider)
+                answers[provider] = view | {"failure": usage_failure(exc), "credential_source": None}
     finally:
-        # Don't let the context-manager shutdown(wait=True) block on a hung
-        # provider fetch — each underlying fetch already carries its own HTTP
-        # timeout, and cancel_futures drops anything not yet started.
+        # Each fetch carries its own HTTP timeout; cancel_futures drops anything not yet started.
         pool.shutdown(wait=False, cancel_futures=True)
-    return [lanes_by_provider[p] for p in candidates if p in lanes_by_provider]
+    return [answers[p] for p in candidates]
+
+
+def usage_envelope(*, only_provider: Optional[str] = None, timeout: float = DEFAULT_USAGE_TIMEOUT) -> dict:
+    """The ``hermes.account_usage/v1`` envelope: [usage_answer] for every signed-in lane (narrowed by
+    ``only_provider``), in the table's order. ``runtime.provider.usage`` with no provider and
+    ``hermes harness usage`` both answer it."""
+    active = resolve_active_usage_provider()
+    candidates = signed_in_lanes(only_provider)
+    return {
+        "schema": USAGE_SCHEMA,
+        "generated_at": datetime.now(UTC).isoformat(),
+        "active_provider": active,
+        "lanes": fetch_usage_lanes(candidates, active_provider=active, timeout=timeout),
+    }
