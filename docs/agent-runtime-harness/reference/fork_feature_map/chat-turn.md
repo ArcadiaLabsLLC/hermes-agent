@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 171 / 39,031; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 171 / 39,030; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -43,13 +43,12 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: agents, chat-tools, chats, install-roots, observability, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: discussions, harness-cli, messaging, prompt-observability, running-work, serve, work.
-- Uses (links): chats (159), vocabulary (144), agents (66), install-roots (37), providers (35), chat-tools (24), running-work (24), store (23), upstream-doors (23), skills (17), observability (16), workspaces (9), devices (7), console (6), mcp (6), work (5), lens (1), serve (1, up), speech (1).
+- Uses (links): chats (159), vocabulary (144), agents (66), install-roots (38), providers (35), chat-tools (24), running-work (24), store (23), upstream-doors (23), skills (17), observability (16), workspaces (9), devices (7), console (6), mcp (6), work (5), lens (1), speech (1).
 - Used by (links): chats (126), harness-cli (68), running-work (64), serve (60), agents (37), work (25), chat-tools (10), lens (8), prompt-observability (8), realms (8), devices (6), providers (5), discussions (4), messaging (2), workspaces (2).
 
 ### Upward edges it owns
 
-Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **serve** (L4, 1): `agent_runtime/chat_turn/engine/turn_pipeline/chat_send_queue.py` 136
+None.
 
 ## Files
 
@@ -181,7 +180,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_history_writes.py` | The one write path for a persona chat row: redaction, operator and assistant appends, mirror and token counts. | engine | 560 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_reply_stamps.py` | Stamps turn visibility and reply media on a reply payload. | engine | 106 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py` | Validates a chat request and builds every refusal a turn returns before it runs (model override, caller, clarify binding, retired target). | engine | 415 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
-| `agent_runtime/chat_turn/engine/turn_pipeline/chat_send_queue.py` | Queues an operator send whose chat root is busy and answers "queued", never refusing it. | engine | 147 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
+| `agent_runtime/chat_turn/engine/turn_pipeline/chat_send_queue.py` | Queues an operator send whose chat root is busy and answers "queued", never refusing it. | engine | 146 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py` | Resolves the persona a chat names, decides the mission-chat target and auto-titles the chat. | engine | 190 | good | move whole | Auto-title goes through upstream's stateless maybe_auto_title, deciding from the chat's record; the process-wide set of tried chats is gone (owner ruling 2026-12-19, w1219ak-hmdomain2). |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/__init__.py` |  | engine | 250 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py` | The phases before context is built: binds the instance and answers from any settled or replayable prior attempt of this turn id. | engine | 695 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |

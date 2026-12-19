@@ -16,10 +16,10 @@ Roots and homes
 - ``anchor_config``: adds the anchor's absent keys to the platform-default ``config.yaml``, text-level and verified.
 - ``root_observability``: stamps which runtime root a ``--json`` envelope was answered from.
 - ``serve_discovery``: the published serve record discovery and the owning socket lock read.
-- ``serve_files``: the names of the files a serve leaves in its store root.
+- ``serve_files``: the names of the files a serve leaves in its store root, and its registry folder's file tails.
 - ``serve_liveness``: whether the process behind a serve's registry row is still that serve (the four
   classifications), read at read time through an injectable process probe.
-- ``serve_listing``: which serves are registered on a store root, each row classified at read time;
+- ``serve_listing``: which serves are registered on a store root, each row read and classified at read time;
   ``another_serve_is_live``.
 - ``config_read_scope``: context-local config projections, section folds and last-good source references.
 - ``profile_home``: the head home, the shared auth home and the shared roots.
@@ -219,6 +219,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_process_probe": "agent_runtime.install_roots.serve_liveness",
     "ProcessProbe": "agent_runtime.install_roots.serve_liveness",
     "pid_alive": "agent_runtime.install_roots.serve_liveness",
+    "pid_from_filename": "agent_runtime.install_roots.serve_listing",
+    "read_serve_row": "agent_runtime.install_roots.serve_listing",
+    "serve_instances_dir": "agent_runtime.install_roots.serve_listing",
+    "NON_ROW_SUFFIXES": "agent_runtime.install_roots.serve_files",
+    "SERVE_ENDED_SUFFIX": "agent_runtime.install_roots.serve_files",
+    "SERVE_STDERR_SUFFIX": "agent_runtime.install_roots.serve_files",
     "safe_probe": "agent_runtime.install_roots.serve_liveness",
     "read_owner_record": "agent_runtime.install_roots.serve_discovery",
     "read_socket_owner": "agent_runtime.install_roots.serve_discovery",

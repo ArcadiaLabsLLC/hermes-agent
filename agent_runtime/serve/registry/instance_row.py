@@ -6,7 +6,8 @@ DELIBERATELY: a registry that is only correct when every process dies politely i
 so liveness is classified at read time (``liveness``), never trusted from the file.
 
 The directory is shared with two other file shapes a serve leaves (the end-reason sidecar and the stderr log, see
-``end_records``); their suffixes live here so the one row scan (``listing``) can tell all three apart.
+``end_records``); their suffixes are install-roots' (``serve_files``), so the one row scan
+(``install_roots.serve_listing``) can tell all three apart.
 
 ``serve_instances/`` MUST NOT be added to any freshness fingerprint: rows appear and vanish at every serve boot
 and exit, which inside a fingerprint would hold the read-model cache cold and make the stream emit
@@ -19,7 +20,6 @@ field). Nothing classifies on it. The CALLER resolves it; this module imports no
 
 from __future__ import annotations
 
-import json
 import os
 import sys
 import time
@@ -28,40 +28,21 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.install_roots import SERVE_INSTANCES_DIRNAME, store_identity
+from agent_runtime.install_roots import ProcessProbe, default_process_probe, safe_probe, serve_instances_dir, store_identity
 from agent_runtime.serve.lifecycle.serve_lifecycle import registration_lock
-from agent_runtime.install_roots import ProcessProbe, default_process_probe, safe_probe
 from agent_runtime.vocabulary import now_iso, write_json_atomic
 
 __layer__ = "stores"
 
 __all__ = [
-    "NON_ROW_SUFFIXES",
-    "SERVE_ENDED_SUFFIX",
     "SERVE_INSTANCE_SCHEMA_VERSION",
-    "SERVE_STDERR_SUFFIX",
     "ServeInstanceRegistration",
-    "pid_from_filename",
-    "read_record",
     "register_serve_instance",
     "serve_instance_path",
-    "serve_instances_dir",
     "unregister_serve_instance",
 ]
 
 SERVE_INSTANCE_SCHEMA_VERSION = 1
-
-#: The end-reason sidecar's filename tail, ``serve_instances/<pid>.ended.json``. It shares the row's directory on
-#: purpose (one place to create, sandbox and exclude from fingerprints); the price is that the row scan must tell
-#: two shapes apart, which a naive ``*.json`` glob does not.
-SERVE_ENDED_SUFFIX = ".ended.json"
-
-#: The service runtime's own stderr, ``serve_instances/<pid>.stderr.log``. Not ``.json`` so the row glob cannot
-#: see it, yet named and pinned by a test: "the glob happens not to match" survives only until the glob widens.
-SERVE_STDERR_SUFFIX = ".stderr.log"
-
-#: Everything in this directory that is NOT a registry row.
-NON_ROW_SUFFIXES = (SERVE_ENDED_SUFFIX, SERVE_STDERR_SUFFIX)
 
 #: Bounded retry budget for removing a row on a clean exit (~0.5s). Sized for the AV/indexer handle window on
 #: Windows (tens of milliseconds): long enough to lose the race, too short to justify waiting longer.
@@ -96,33 +77,8 @@ class ServeInstanceRegistration:
         }
 
 
-def serve_instances_dir(store_root: Path | str) -> Path:
-    return Path(store_root) / SERVE_INSTANCES_DIRNAME
-
-
 def serve_instance_path(store_root: Path | str, pid: int) -> Path:
     return serve_instances_dir(store_root) / f"{int(pid)}.json"
-
-
-def read_record(path: Path) -> dict[str, Any] | None:
-    """One JSON object off disk, or ``None`` when the file is unreadable or not an object."""
-
-    try:
-        raw = path.read_bytes().decode("utf-8", errors="replace")
-    except OSError:
-        return None
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError:
-        return None
-    return parsed if isinstance(parsed, dict) else None
-
-
-def pid_from_filename(path: Path) -> int | None:
-    try:
-        return int(path.stem)
-    except (TypeError, ValueError):
-        return None
 
 
 def register_serve_instance(

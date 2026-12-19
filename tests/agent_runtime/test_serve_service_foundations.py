@@ -272,8 +272,10 @@ def _synthetic_probe(monkeypatch):
     is never a candidate.
     """
 
-    from agent_runtime.serve import ProcessProbe
-    from agent_runtime.serve.registry import instance_row, listing, liveness
+    from agent_runtime.install_roots import ProcessProbe
+    import agent_runtime.install_roots.serve_listing as listing
+    import agent_runtime.install_roots.serve_liveness as liveness
+    from agent_runtime.serve.registry import instance_row
 
     alive = {
         os.getpid(): True,
@@ -306,11 +308,8 @@ def _seed_instance(root, pid: int):
     precisely what pid recycling looks like from the reader's side.
     """
 
-    from agent_runtime.serve import (
-        ProcessProbe,
-        register_serve_instance,
-        serve_instance_path,
-    )
+    from agent_runtime.serve import register_serve_instance, serve_instance_path
+    from agent_runtime.install_roots import ProcessProbe
 
     seed_probe = ProcessProbe(
         alive=lambda _pid: True,
@@ -430,7 +429,7 @@ def test_boot_never_prunes_a_recycled_or_unanswerable_record(
     # Anti-vacuity: assert the record really is in the class this case names,
     # so a probe that quietly answered "dead" could not make it pass by
     # measuring nothing.
-    from agent_runtime.serve import list_serve_instances
+    from agent_runtime.install_roots import list_serve_instances
 
     rows = {row["pid"]: row for row in list_serve_instances(isolate_agent_runtime_root)}
     assert rows[pid]["classification"] == expected, (
@@ -469,7 +468,7 @@ def test_listing_the_registry_still_never_prunes(
     the shape a "why not just always tidy up" refactor takes.
     """
 
-    from agent_runtime.serve import list_serve_instances
+    from agent_runtime.install_roots import list_serve_instances
 
     _synthetic_probe(monkeypatch)
     dead = _seed_instance(isolate_agent_runtime_root, DEAD_PID)

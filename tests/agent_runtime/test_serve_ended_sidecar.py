@@ -31,20 +31,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve import (
-    SERVE_ENDED_RETENTION,
-    SERVE_ENDED_SUFFIX,
-    list_serve_ended,
-    list_serve_instances,
-    prune_serve_ended,
-    prune_stale_serve_instances,
-    read_serve_ended,
-    register_serve_instance,
-    serve_ended_path,
-    serve_instance_path,
-    serve_instances_dir,
-    write_serve_ended,
-)
+from agent_runtime.serve import SERVE_ENDED_RETENTION, list_serve_ended, prune_serve_ended, prune_stale_serve_instances, read_serve_ended, register_serve_instance, serve_ended_path, serve_instance_path, write_serve_ended
+from agent_runtime.install_roots import SERVE_ENDED_SUFFIX, list_serve_instances, serve_instances_dir
 
 
 def _sidecar(root: Path, pid: int, *, reason: str = "drained", at: str | None = None):

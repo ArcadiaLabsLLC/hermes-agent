@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.serve import list_serve_instances, register_serve_instance
+from agent_runtime.serve import register_serve_instance
+from agent_runtime.install_roots import list_serve_instances
 from agent_runtime.serve import SocketOwnerLock, read_socket_owner, socket_owner_path
 from agent_runtime.work import receipts
 from agent_runtime.install_roots import namespace_layout as ns_boot

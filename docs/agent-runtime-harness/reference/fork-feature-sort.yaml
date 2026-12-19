@@ -2130,12 +2130,12 @@ sorts:
   - paths:
       - agent_runtime/serve/registry/serve_auth.py
       - agent_runtime/serve/registry/instance_row.py
-      - agent_runtime/serve/registry/liveness.py
-      - agent_runtime/serve/registry/listing.py
+      - agent_runtime/install_roots/serve_liveness.py
+      - agent_runtime/install_roots/serve_listing.py
       - agent_runtime/serve/registry/prune.py
       - agent_runtime/serve/registry/end_records.py
     kind: good
-    why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint."
+    why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): the registry's 1112-line file is split by job (the row, liveness, listing, the boot prune, the end records; liveness and listing, the read half, moved down to install-roots by w1219ax-hmreach2); another_serve_is_live takes its read-fault answer and serve_rows_in is its row form; serve_auth says what its token is and who reads it, and creates the file through vocabulary.create_exclusive instead of a private _mint."
     by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/serve/registry/boot_timeline.py
