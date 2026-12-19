@@ -60,9 +60,9 @@ __all__ = [
 # retention (newest K live; older rows MOVE to the archive dir —
 # archive-never-delete, accounted via ``archived_count``). The frame build
 # resolves the live roster's lanes through the index and reads exactly those
-# rows; an absent/corrupt index or a dangling pointer falls back to the legacy
-# glob path with typed accounting. The READ path never writes — the heal
-# happens at the next persist (emit-path projections are READ-ONLY).
+# rows; an absent/corrupt index reads as no rows and a dangling pointer as
+# that lane's absence, both with typed accounting. The READ path never writes —
+# the heal happens at the next persist (emit-path projections are READ-ONLY).
 # --------------------------------------------------------------------------- #
 
 #: C2 retention: newest K rows per (persona_instance_id, session_id) lane stay
@@ -70,12 +70,10 @@ __all__ = [
 PROMPT_OBSERVABILITY_RETAIN_PER_LANE = 2
 
 
-#: C1 persisted-row shape: (canonical inline field, legacy alias field,
-#: persisted ref field). The alias is normalized into the canonical value when
-#: a legacy-shaped input carries only the alias — data is never dropped.
+#: C1 persisted-row shape: (canonical inline field, persisted ref field).
 _PERSIST_REF_FIELDS = (
-    ("available_skills", "skills_catalog", "available_skills_ref"),
-    ("accessible_skills", "skills", "accessible_skills_ref"),
+    ("available_skills", "available_skills_ref"),
+    ("accessible_skills", "accessible_skills_ref"),
 )
 
 
@@ -110,12 +108,9 @@ def persist_context_row(
     # snapshot lane, which builds rows through the same function with no handler
     # in between.
     row.pop(PROMPT_OBSERVABILITY_TIMINGS_KEY, None)
-    for canonical_field, alias_field, ref_field in _PERSIST_REF_FIELDS:
+    for canonical_field, ref_field in _PERSIST_REF_FIELDS:
         value = row.pop(canonical_field, None)
-        alias = row.pop(alias_field, None)
         if not isinstance(value, list):
-            value = alias if isinstance(alias, list) else None
-        if value is None:
             # No list, no ref — an absent catalog is honest absence, never a
             # fake empty one. A re-persisted ref-shaped row keeps its refs.
             continue
@@ -202,8 +197,8 @@ def _lane_key_for_row(row: dict[str, Any]) -> tuple[str, str]:
 def _load_prompt_observability_index() -> dict[str, Any] | None:
     """The latest-pointer index, or ``None`` when absent/corrupt.
 
-    ``None`` is the typed fallback signal: readers glob instead, and the next
-    persist rebuilds the index (its one owner). Never raises."""
+    ``None`` reads as no rows (never a glob), and the next persist rebuilds the
+    index (its one owner). Never raises."""
 
     path = prompt_observability_index_path()
     try:
@@ -213,13 +208,6 @@ def _load_prompt_observability_index() -> dict[str, Any] | None:
     if not isinstance(data, dict) or not isinstance(data.get("entries"), list):
         return None
     return data
-
-
-def _archived_context_count() -> int:
-    archive = prompt_observability_archive_dir()
-    if not archive.exists():
-        return 0
-    return sum(1 for _ in archive.glob("*.json"))
 
 
 def _rebuild_prompt_observability_index() -> dict[str, Any]:
@@ -322,19 +310,15 @@ def load_live_prompt_observability_contexts(
     """Roster-keyed frame read (C2): read EXACTLY the live lanes' newest rows.
 
     Resolves the live roster's (instance, session) lanes through the
-    latest-pointer index and reads one file per live lane, instead of the
-    legacy glob+stat+parse of the newest 50 files (4.51 MB measured) on every
-    full core. The index is a cache, never authority: an absent/corrupt index
-    or a pointer at a missing/corrupt file degrades to the legacy glob path
-    with typed accounting in the returned receipt — and this READ path never
-    writes (the heal happens at the next persist, the index's one owner).
+    latest-pointer index and reads one file per live lane. An absent/corrupt
+    index reads as no rows and a pointer at a missing/corrupt file as that
+    lane's absence, each typed in the returned receipt — and this READ path
+    never writes (the heal happens at the next persist, the index's one owner).
 
-    Returns ``(rows, receipt)`` — rows newest-first (the legacy ordering
-    contract), receipt = {source, index_status, files_read, index_misses,
-    stale_lanes, archived_count}."""
+    Returns ``(rows, receipt)`` — rows newest-first, receipt = {index_status,
+    files_read, index_misses, stale_lanes, archived_count}."""
 
     receipt: dict[str, Any] = {
-        "source": "index",
         "index_status": "hit",
         "files_read": 0,
         "index_misses": 0,
@@ -343,12 +327,8 @@ def load_live_prompt_observability_contexts(
     }
     index = _load_prompt_observability_index()
     if index is None:
-        receipt["source"] = "glob_fallback"
         receipt["index_status"] = "absent_or_corrupt"
-        rows = load_latest_prompt_observability_contexts()
-        receipt["files_read"] = len(rows)
-        receipt["archived_count"] = _archived_context_count()
-        return rows, receipt
+        return [], receipt
     receipt["archived_count"] = int(index.get("archived_count") or 0)
     root = prompt_observability_dir()
     targets: list[Path] = []
@@ -393,17 +373,10 @@ def load_live_prompt_observability_contexts(
         if isinstance(data, dict) and safe_assignment_token(data.get("context_id")):
             loaded.append((mtime, path.name, data))
     if receipt["index_misses"]:
-        # A pointer aimed at a deleted/corrupt file: typed miss, and the frame
-        # still gets CORRECT output via the legacy glob. Heal at next persist.
-        receipt["source"] = "glob_fallback"
+        # A pointer aimed at a deleted/corrupt file: typed miss, that lane reads
+        # as absent. The next persist heals the pointer.
         receipt["index_status"] = "miss"
-        receipt["stale_lanes"] = 0
-        rows = load_latest_prompt_observability_contexts()
-        receipt["files_read"] += len(rows)
-        return rows, receipt
-    # Newest-first with the file name as a stable tiebreak — the same recency
-    # order the legacy glob path produced, so the frame section stays
-    # deterministic across both read modes.
+    # Newest-first with the file name as a stable tiebreak.
     loaded.sort(key=lambda item: (-item[0], item[1]))
     return [item[2] for item in loaded], receipt
 
@@ -579,15 +552,14 @@ def _context_identity_is_live(
 def _merge_latest_contexts(
     contexts: list[dict[str, Any]],
     *,
+    disk_rows: list[dict[str, Any]],
     session_db: Any | None = None,
-    disk_rows: list[dict[str, Any]] | None = None,
     session_db_for: Callable[[dict[str, Any]], Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Merge persisted rows (newest-first) over the freshly built contexts.
 
-    ``disk_rows`` lets the C2 roster-keyed loader supply exactly the live
-    lanes' rows; when omitted (legacy callers/tests) the newest-50 glob load
-    is used. ``session_db_for(row)`` names the store a row's chat metadata is
+    ``disk_rows`` are the C2 roster-keyed loader's rows, exactly the live
+    lanes'. ``session_db_for(row)`` names the store a row's chat metadata is
     backfilled from (its instance's own head); ``session_db`` otherwise."""
 
     merged: list[dict[str, Any]] = []
@@ -599,8 +571,6 @@ def _merge_latest_contexts(
     for item in contexts:
         built_by_key.setdefault(key_for(item), item)
 
-    if disk_rows is None:
-        disk_rows = load_latest_prompt_observability_contexts()
     for item in disk_rows:
         key = key_for(item)
         if key in seen:
@@ -635,12 +605,10 @@ def _backfill_derived_fields(
     built context (correct per-persona set) or the profile snapshot, and
     recompute the budget from the row's own model selection + final input.
 
-    C1 shape rules: the alias keys (``skills`` ≡ accessible, ``skills_catalog``
-    ≡ available) are READ from legacy rows for normalization but never written
-    back — one copy of each fact. A row carrying ``accessible_skills_ref`` /
-    ``available_skills_ref`` was persisted by the C1 chokepoint and is correct
-    by construction: its skills are present BY REF, so the legacy re-inflation
-    paths must not fabricate inline lists over them.
+    A row carrying ``accessible_skills_ref`` / ``available_skills_ref`` was
+    persisted by the C1 chokepoint and is correct by construction: its skills
+    are present BY REF, so re-inflation must not fabricate inline lists over
+    them.
     """
     if built:
         # Same rationale for the runtime situational HUD: persisted chat rows
@@ -670,15 +638,6 @@ def _backfill_derived_fields(
             item["chat_title"] = chat.get("title")
             item["chat_name"] = chat.get("name")
             item["chat"] = chat
-    # Legacy alias normalization (READ then retire): rows persisted before C1
-    # may carry only the alias keys. Fold them into the canonical fields and
-    # drop them — the frame carries one copy of each fact.
-    if not item.get("accessible_skills") and item.get("skills"):
-        item["accessible_skills"] = item.get("skills")
-    if not item.get("available_skills") and item.get("skills_catalog"):
-        item["available_skills"] = item.get("skills_catalog")
-    item.pop("skills", None)
-    item.pop("skills_catalog", None)
     if item.get("used_skills") is None:
         item["used_skills"] = used_skills_context(
             final_model_input=item.get("final_model_input")

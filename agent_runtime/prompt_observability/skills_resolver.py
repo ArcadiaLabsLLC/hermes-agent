@@ -354,18 +354,41 @@ def _persona_skill_assignment_removals(persona: Any) -> list[str]:
 _SKILL_CATALOG_TTL_SECONDS = 15.0
 
 
-#: h-warm-phases: the turn lane's shared-catalog rows, ``shared skills root -> {slug: row}``. A turn
-#: built them inline (a listing, a frontmatter parse and a stat per file of every shared skill:
-#: 40-80 ms a turn on the operator's 186-directory root) for its observability row -- a record, not
-#: part of the request. A turn now reads this memo and rebuilds it after its ``request_sent``
-#: (``agent_runtime.skills.root_freshness``); only a cold process builds inline.
-_TURN_SHARED_CATALOG: dict[str, dict[str, dict[str, Any]]] = {}
+class _SharedCatalogMemo:
+    """h-warm-phases: the turn lane's shared-catalog rows, keyed by shared skills root.
+
+    A turn built them inline (a listing, a frontmatter parse and a stat per file of every shared
+    skill: 40-80 ms a turn on the operator's 186-directory root) for its observability row -- a
+    record, not part of the request. A turn now reads this memo and rebuilds it after its
+    ``request_sent`` (``agent_runtime.skills.root_freshness``); only a cold root builds inline.
+
+    Keyed by root, not by profile, on purpose: ``get_shared_skills_dir`` resolves the one
+    ``<root>/shared/skills`` every profile under a Hermes root shares, so the profiles of one root
+    read one entry and another root (or a ``HERMES_SHARED_SKILLS`` override) gets its own. It
+    outlives the turn (the next turn reads it), so no turn object can own it; the reset below is
+    its declared end.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._rows: dict[str, dict[str, dict[str, Any]]] = {}
+
+    def rows_for(self, root: str) -> dict[str, dict[str, Any]] | None:
+        with self._lock:
+            return self._rows.get(root)
+
+    def rebuild(self, root: str) -> dict[str, dict[str, Any]]:
+        rows = _SkillObservabilityResolver().shared_catalog()
+        with self._lock:
+            self._rows[root] = rows
+        return rows
+
+    def clear(self) -> None:
+        with self._lock:
+            self._rows.clear()
 
 
-def _rebuild_turn_shared_catalog(key: str) -> dict[str, dict[str, Any]]:
-    rows = _SkillObservabilityResolver().shared_catalog()
-    _TURN_SHARED_CATALOG[key] = rows
-    return rows
+_SHARED_CATALOGS = _SharedCatalogMemo()
 
 
 def _turn_shared_catalog() -> dict[str, dict[str, Any]] | None:
@@ -380,25 +403,25 @@ def _turn_shared_catalog() -> dict[str, dict[str, Any]] | None:
     if root is None:
         return None
     key = str(root)
-    rows = _TURN_SHARED_CATALOG.get(key)
+    rows = _SHARED_CATALOGS.rows_for(key)
     if rows is None:
-        return _rebuild_turn_shared_catalog(key)
-    queue_after_request_sent(f"shared_catalog:{key}", functools.partial(_rebuild_turn_shared_catalog, key))
+        return _SHARED_CATALOGS.rebuild(key)
+    queue_after_request_sent(f"shared_catalog:{key}", functools.partial(_SHARED_CATALOGS.rebuild, key))
     return rows
 
 
-_skill_catalog_memo: dict[str, Any] = {"at": 0.0, "rows": None, "walker": None}
+#: The installed-skill catalog under the process home (``_walk_skill_catalog``), and its one
+#: background refresh in flight (``refresh``, kept for a test to join; guarded by the lock).
+_skill_catalog_memo: dict[str, Any] = {"at": 0.0, "rows": None, "walker": None, "refresh": None}
+_catalog_refresh_lock = threading.Lock()
 
 
 def _reset_skill_catalog_memo() -> None:
     _skill_catalog_memo.update(rows=None, at=0.0)
+    _SHARED_CATALOGS.clear()
 
 
-register_process_state(__name__, _reset_skill_catalog_memo, holds=("_skill_catalog_memo",))
-
-#: The one refresh in flight, if any. ``thread`` is kept for a test to join.
-_catalog_refresh_lock = threading.Lock()
-_catalog_refresh: dict[str, Any] = {"thread": None}
+register_process_state(__name__, _reset_skill_catalog_memo, holds=("_skill_catalog_memo", "_SHARED_CATALOGS"))
 
 
 def _resolve_skill_walker():
@@ -451,7 +474,7 @@ def _refresh_skill_catalog(walker, stale_rows: list) -> None:
         _replace_catalog_rows(walker, stale_rows)
     finally:
         with _catalog_refresh_lock:
-            _catalog_refresh["thread"] = None
+            _skill_catalog_memo["refresh"] = None
 
 
 def _replace_catalog_rows(walker, stale_rows: list) -> bool:
@@ -488,7 +511,7 @@ def _schedule_skill_catalog_refresh(walker, stale_rows: list) -> None:
     """
 
     with _catalog_refresh_lock:
-        if _catalog_refresh["thread"] is not None:
+        if _skill_catalog_memo["refresh"] is not None:
             return
         thread = threading.Thread(
             target=contextvars.copy_context().run,
@@ -496,12 +519,12 @@ def _schedule_skill_catalog_refresh(walker, stale_rows: list) -> None:
             name="skill-catalog-refresh",
             daemon=True,
         )
-        _catalog_refresh["thread"] = thread
+        _skill_catalog_memo["refresh"] = thread
     try:
         thread.start()
     except Exception:
         with _catalog_refresh_lock:
-            _catalog_refresh["thread"] = None
+            _skill_catalog_memo["refresh"] = None
 
 
 def _installed_skill_catalog() -> list:

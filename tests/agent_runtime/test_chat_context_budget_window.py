@@ -12,7 +12,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.prompt_observability.context_store import _merge_latest_contexts, persist_context_row
+from agent_runtime.prompt_observability.context_store import (
+    _merge_latest_contexts, load_persisted_context_row, persist_context_row,
+)
 from agent_runtime.prompt_observability.safe_views import _safe_final_model_input
 from agent_runtime.prompt_observability.turn_results import attach_prompt_observability_turn_results
 
@@ -75,7 +77,7 @@ def test_the_deferred_refresh_keeps_the_recorded_window():
         store_catalog=lambda ref, rows: None,
     )
 
-    (refreshed,) = _merge_latest_contexts([])
+    (refreshed,) = _merge_latest_contexts([], disk_rows=[load_persisted_context_row("ctx-old")])
 
     assert (refreshed["context_budget"]["window_tokens"], refreshed["context_budget"]["window_basis"]) == (
         128_000, "live_compressor",

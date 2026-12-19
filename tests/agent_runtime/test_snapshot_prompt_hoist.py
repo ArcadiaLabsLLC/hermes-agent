@@ -442,9 +442,7 @@ def _persist_alice_row(context_id: str = "ctx_alice"):
             "profile": "alice",
             "session_id": "persona_chat_alice",
             "accessible_skills": [_skill("mission-lead")],
-            "skills": [_skill("mission-lead")],
             "available_skills": [_skill("a", "installed_skill_catalog"), _skill("b", "installed_skill_catalog")],
-            "skills_catalog": [_skill("a", "installed_skill_catalog"), _skill("b", "installed_skill_catalog")],
             "final_model_input": {
                 "kind": "redaction_safe_final_model_input",
                 "message_count": 2,
