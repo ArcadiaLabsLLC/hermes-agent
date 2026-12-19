@@ -422,6 +422,16 @@ def _is_offline_dashboard_action(rest: list) -> bool:
     return bool(words) and words[0].lower() in _DASHBOARD_OFFLINE_ACTIONS
 
 
+def _names_no_second_entry(rest: list) -> bool:
+    """True when *rest* holds no second hermes entry point (``hermes serve --help; hermes serve``)."""
+    for token in rest:
+        normalized = str(token).replace("\\", "/").lower()
+        if (normalized.rsplit("/", 1)[-1] in _HERMES_ENTRYPOINT_BASENAMES or normalized == "hermes_cli.main"
+                or normalized.endswith("hermes_cli/main.py")):
+            return False
+    return True
+
+
 def _names_no_second_start(rest: list) -> bool:
     """True when *rest* holds no second hermes entry point and no backend word: a shell string
     ``hermes dashboard --status; hermes serve`` must still read as a ``serve``."""
@@ -582,13 +592,20 @@ def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
         return None
     rest = tokens[entry + 1:]
     # MUTATION: drop this early return and test_a_help_request_is_not_a_backend_start reddens.
-    if any(str(token) in _HELP_FLAGS for token in rest):
+    # MUTATION: drop the _names_no_second_start test and test_a_chained_start_after_an_allowed_command_is_refused
+    # reddens: every carve-out reads the WHOLE rest, so ``hermes --help; hermes serve`` stays a start.
+    if any(str(token) in _HELP_FLAGS for token in rest) and _names_no_second_entry(rest):
         return None
     for index, token in enumerate(rest):
         text = str(token)
         if text.startswith("-"):
             continue
         if text.lower() in _BACKEND_SUBCOMMANDS:
+            # A carve-out below answers only for the command it reads: a second hermes entry point or
+            # backend word after it (``hermes gateway tickets; hermes serve``) is classified as that start.
+            # MUTATION: drop this check and test_a_chained_start_after_an_allowed_command_is_refused reddens.
+            if not _names_no_second_start(rest[index + 1:]):
+                return backend_spawn_subcommand(rest[index + 1:], cmd_to_string) or text.lower()
             # MUTATION: drop this check and test_gateway_attach_without_start_is_not_a_backend_start reddens.
             if text.lower() == "gateway" and _is_discovery_only_attach(rest[index + 1:]):
                 return None

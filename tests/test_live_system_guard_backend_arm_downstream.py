@@ -344,3 +344,22 @@ def test_a_serve_the_sandbox_does_not_cover_is_refused(tmp_path, argv, env):
     with pytest.raises(RuntimeError, match="would START a hermes backend"):
         subprocess.Popen([str(tmp_path / "python3"), *argv(tmp_path)], env=env(tmp_path),
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+# A carve-out answers only for the command it reads: a chained second start after an allowed
+# first word is still that start (lane w1219at-hmreds; the old carve-outs read the first word only).
+@pytest.mark.parametrize("allowed", [
+    "hermes gateway tickets --json",
+    "hermes gateway service-status",
+    "hermes gateway attach",
+    "hermes dashboard password",
+    "hermes dashboard --status",
+    "hermes gateway status",
+    "hermes --help",
+])
+@pytest.mark.parametrize("chained, started", [("hermes serve", "serve"), ("hermes dashboard", "dashboard"),
+                                              ("hermes gateway run", "gateway")])
+def test_a_chained_start_after_an_allowed_command_is_refused(allowed, chained, started):
+    assert backend_spawn_subcommand(["bash", "-c", allowed], str) is None
+    assert backend_spawn_subcommand(["bash", "-c", f"{allowed} ; {chained}"], str) == started
+    assert backend_spawn_subcommand(["bash", "-c", f"{allowed} && {chained}"], str) == started
