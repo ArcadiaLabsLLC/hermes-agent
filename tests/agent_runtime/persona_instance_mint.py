@@ -37,8 +37,8 @@ from agent_runtime.vocabulary import WorkerSessionState
 
 def free_floating_identity(
     persona_or_template: AgentPersona | str,
-) -> tuple[str, str, str, str | None]:
-    """(persona_id, role, display_name, profile_id) for a persona or template.
+) -> tuple[str, str, str]:
+    """(persona_id, role, display_name) for a persona or template.
 
     Kept in tests after the production mint lost its last caller.
     """
@@ -48,15 +48,14 @@ def free_floating_identity(
             persona_or_template.id,
             str(persona_or_template.role),
             persona_or_template.display_name,
-            persona_or_template.hermes_profile,
         )
     raw = str(persona_or_template or "").strip()
     if raw.lower().startswith("profile_"):
         profile = safe_assignment_token(raw[len("profile_"):])
         persona_id = f"profile_{profile}" if profile else "profile_persona"
-        return (persona_id, "profile", display_name_for_profile(profile), profile or None)
+        return (persona_id, "profile", display_name_for_profile(profile))
     persona_id = safe_assignment_token(raw) or "persona"
-    return (persona_id, persona_id, persona_id, None)
+    return (persona_id, persona_id, persona_id)
 
 
 def mint_free_floating(
@@ -73,7 +72,7 @@ def mint_free_floating(
     """
 
     store = store or PersonaInstanceStore()
-    persona_id, role, display_name, profile_id = free_floating_identity(persona_or_template)
+    persona_id, role, display_name = free_floating_identity(persona_or_template)
     instance_id = persona_instance_id_for(persona_id)
     try:
         instance = store.get(instance_id)
@@ -83,7 +82,6 @@ def mint_free_floating(
             persona_id=persona_id,
             role=role,
             display_name=display_name,
-            profile_id=profile_id,
             runtime_root=str(roots.store_root()),
             state=WorkerSessionState.IDLE,
             mode="free_floating",
@@ -97,7 +95,6 @@ def mint_free_floating(
         "persona_id": persona_id,
         "role": role,
         "display_name": display_name,
-        "profile_id": profile_id,
         "runtime_root": str(roots.store_root()),
         "mode": "free_floating",
     }.items():
@@ -131,7 +128,6 @@ def mint_placed_instance(
         persona_id=persona_id,
         role=persona_id,
         display_name=display_name or persona_id,
-        profile_id=None,
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="configured",
@@ -161,7 +157,6 @@ def mint_hidden_copy(
         persona_id=persona.id,
         role=str(persona.role),
         display_name=persona.display_name,
-        profile_id=persona.hermes_profile,
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         updated_at=now(),

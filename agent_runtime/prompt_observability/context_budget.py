@@ -42,10 +42,11 @@ def _persona_instance_id(instance: Any) -> str | None:
 
 
 def _profile_persona_from_instance(instance: Any) -> Any | None:
+    # Only a ``profile_<name>`` channel stands in for a missing persona: any other
+    # instance's profile is its persona's, and that persona is not on the roster.
     raw_persona_id = str(getattr(instance, "persona_id", "") or "").strip()
-    profile = safe_assignment_token(getattr(instance, "profile_id", None))
-    lowered = raw_persona_id.lower()
-    if not profile and lowered.startswith("profile_"):
+    profile = None
+    if raw_persona_id.lower().startswith("profile_"):
         profile = safe_assignment_token(raw_persona_id[len("profile_") :])
     if not profile:
         return None

@@ -180,7 +180,7 @@ def _unreachable_handle(handle: str) -> str | None:
     token = handle[len(_PROFILE_CHANNEL):] if handle.startswith(_PROFILE_CHANNEL) else ""
     if token:
         # A profile's canonical channel the store has not minted yet: reachable while the profile exists.
-        missing = profile_missing(SimpleNamespace(role="profile", profile_id=token))
+        missing = profile_missing(SimpleNamespace(role="profile", persona_id=f"profile_{token}"))
         return None if missing is None else f"its Hermes profile {missing!r} does not exist"
     # Any other unstored handle (a placement the handler mints on first use, ``personainst_qa_agent_2``)
     # is the handler's to judge: it derives the persona from the handle and refuses an unknown one.

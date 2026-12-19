@@ -66,7 +66,6 @@ def _instance(**overrides) -> PersonaInstance:
         persona_id="dev",
         role="dev",
         display_name="Fixture Dev",
-        profile_id="gpt-launcher",
         runtime_root="runtime://fixture",
         state=WorkerSessionState.IDLE,
         mode="chat",

@@ -66,14 +66,12 @@ def _two_instances(store: PersonaInstanceStore, persona: AgentPersona):
         persona_instance_id=f"personainst_{persona.id}_slot_a",
         session_id="model_override_slot_a",
         display_name=persona.display_name,
-        profile_id=persona.hermes_profile,
     )
     b = store.open_chat(
         persona_id=persona.id,
         persona_instance_id=f"personainst_{persona.id}_slot_b",
         session_id="model_override_slot_b",
         display_name=persona.display_name,
-        profile_id=persona.hermes_profile,
     )
     assert a.id != b.id
     return a, b
@@ -136,7 +134,6 @@ def test_overlay_empty_override_returns_persona():
         persona_id=persona.id,
         role="dev",
         display_name="x",
-        profile_id=None,
         runtime_root="r",
         state=WorkerSessionState.IDLE,
     )
@@ -161,7 +158,6 @@ def test_overlay_partial_and_full(model, provider, api_mode, expected_model, exp
         persona_id=persona.id,
         role="dev",
         display_name="x",
-        profile_id=None,
         runtime_root="r",
         state=WorkerSessionState.IDLE,
         model=model,
@@ -191,7 +187,6 @@ def test_overlay_instance_skill_assignment_matches_execution_persona():
         persona_id=persona.id,
         role="dev",
         display_name="x",
-        profile_id=None,
         runtime_root="r",
         state=WorkerSessionState.IDLE,
         skill_overrides=["launcher-analyze-proof"],

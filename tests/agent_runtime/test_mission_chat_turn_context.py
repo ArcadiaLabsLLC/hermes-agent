@@ -468,7 +468,6 @@ def _live_records():
         persona_id="dev",
         role="dev",
         display_name="Launcher Dev",
-        profile_id="dev",
         runtime_root="X:/test/root",
         state=WorkerSessionState.IDLE,
     )
@@ -538,7 +537,6 @@ def test_the_reuse_key_still_moves_for_a_real_instance_edit():
         ("reasoning_effort", "high"),
         ("skill_overrides", ["harness-dev-delivery"]),
         ("display_name", "Launcher Dev (2)"),
-        ("profile_id", "qa"),
     ):
         _persona_copy, edited = _live_records()
         setattr(edited, field, value)

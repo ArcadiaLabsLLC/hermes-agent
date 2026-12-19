@@ -17,7 +17,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 def _profile_instance(placement: str, profile: str):
     store = PersonaInstanceStore()
     instance = store.add_instance(persona_id="dev", placement_id=placement, display_name=placement)
-    instance.role, instance.profile_id = "profile", profile
+    instance.role, instance.persona_id = "profile", f"profile_{profile}"
     store.update(instance)
     return store.get(instance.id)
 

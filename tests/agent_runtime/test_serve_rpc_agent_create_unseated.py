@@ -132,7 +132,6 @@ def test_the_first_new_chat_with_an_unseated_agent_places_it_in_the_default_work
     assert refusal is None, refusal
     placed = _instances()[instance_id]
     assert (placed.persona_id, placed.workspace_id) == (result["persona_id"], DEFAULT_WORKSPACE_ID)
-    assert placed.profile_id == result["profile_id"]
 
 
 def test_an_independent_agent_instance_is_never_made_in_no_workspace(qa_persona):

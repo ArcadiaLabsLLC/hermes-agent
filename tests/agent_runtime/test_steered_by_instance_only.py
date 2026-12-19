@@ -62,7 +62,6 @@ def _write_corrupt_row(store: PersonaInstanceStore, instance_id: str, *, steered
         persona_id="neko_supervisor",
         role="supervisor",
         display_name="Neko Mission Lead (2)",
-        profile_id="profile-neko",
         runtime_root="r",
         state=WorkerSessionState.IDLE,
         mode="chat",

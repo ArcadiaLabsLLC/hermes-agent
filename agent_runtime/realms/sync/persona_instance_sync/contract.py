@@ -119,15 +119,13 @@ PERSONA_INSTANCE_TRAVEL_FIELDS: frozenset[str] = PERSONA_INSTANCE_ALLOWED_KEYS
 
 #: Never travels, and RE-DERIVED locally by the mint (plan §1.3).
 #:
-#: Distinct from :data:`PERSONA_INSTANCE_LOCAL_ONLY_KEYS` because these six are
+#: Distinct from :data:`PERSONA_INSTANCE_LOCAL_ONLY_KEYS` because these five are
 #: not merely withheld — a replica that left them empty would not be a working
-#: agent. ``role`` and ``profile_id`` are derived rather than carried on purpose:
-#: travelling either would let a stale copy shadow the persona definition that
-#: arrived in the SAME pull.
+#: agent. ``role`` is derived rather than carried on purpose: travelling it would
+#: let a stale copy shadow the persona definition that arrived in the SAME pull.
 PERSONA_INSTANCE_DERIVED_KEYS: frozenset[str] = frozenset(
     {
         "default_chat_session_id",
-        "profile_id",
         "role",
         "runtime_root",
         "state",

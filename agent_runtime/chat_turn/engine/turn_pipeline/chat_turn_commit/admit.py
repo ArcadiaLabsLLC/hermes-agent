@@ -161,7 +161,6 @@ class _AdmitPhases:
         session_db = self.session_db
         session_id = self.session_id
         normalized_persona = self.normalized_persona
-        persona = self.persona
         try:
             instance = self.instance_store.open_chat(
                 persona_id=normalized_persona,
@@ -173,7 +172,6 @@ class _AdmitPhases:
                 # a sibling onto the primary's console channel. Explicit rename lives
                 # in persona.instance.update_profile.
                 default_display_name=self.display_name,
-                profile_id=safe_assignment_token(getattr(persona, "hermes_profile", None)),
             )
         except RetiredPersonaInstanceError as exc:
             # A placement retired between this turn's thread being established and

@@ -29,7 +29,7 @@ def _slot(name: str) -> dict:
 def _instance(instance_id: str, workspace_id: str | None) -> str:
     store = PersonaInstanceStore()
     store._write(PersonaInstance(
-        id=instance_id, persona_id="dev", role="dev", display_name=instance_id, profile_id=None,
+        id=instance_id, persona_id="dev", role="dev", display_name=instance_id,
         runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now(),
     ))
     return instance_id

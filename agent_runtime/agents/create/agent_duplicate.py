@@ -160,7 +160,7 @@ def _repoint(instance_id: str, copy: AgentPersona) -> str:
     store = PersonaInstanceStore()
     moved_from = store.get(instance_id).persona_id
     store.patch_fields(
-        instance_id, persona_id=copy.id, profile_id=copy.hermes_profile,
+        instance_id, persona_id=copy.id,
         display_name=copy.display_name, role=copy.role,
     )
     # The seat's office desk and its chats move with it (``seat_follow``).

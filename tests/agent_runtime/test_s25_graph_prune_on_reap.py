@@ -56,7 +56,6 @@ def _seed_row(
     *,
     persona_id: str,
     mode: str = "chat",
-    profile_id: str | None = None,
     steered_by: list[str] | None = None,
     updated_at=None,
 ) -> PersonaInstance:
@@ -65,7 +64,6 @@ def _seed_row(
         persona_id=persona_id,
         role="profile" if persona_id.startswith("profile:") else persona_id,
         display_name=instance_id,
-        profile_id=profile_id,
         steered_by=list(steered_by or []),
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
@@ -210,7 +208,7 @@ def test_the_graph_of_an_instance_this_reconciler_prunes_goes_with_it(monkeypatc
     the children it drew keep every OTHER parent."""
 
     _templates(monkeypatch)
-    _seed_row("personainst_base_agent_1", persona_id="base", profile_id="base")
+    _seed_row("personainst_base_agent_1", persona_id="base")
     _seed_row(
         "personainst_dev_agent_1",
         persona_id="dev",
@@ -220,7 +218,6 @@ def test_the_graph_of_an_instance_this_reconciler_prunes_goes_with_it(monkeypatc
         "personainst_profile_ghost_owner",
         persona_id="profile:ghost_owner",
         mode="configured",
-        profile_id="ghost_owner",
         updated_at=_STALE,
     )
     ghost_graph = _seed_graph("personainst_profile_ghost_owner", children=("personainst_dev_agent_1",))

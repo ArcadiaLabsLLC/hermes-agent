@@ -51,7 +51,7 @@ def seeded(qa_persona, dev_persona):
     busy.state = WorkerSessionState.RUNNING
     store.update(busy)
     orphan = store.add_instance(persona_id="dev", placement_id="listorphan_agent_7", display_name="Orphan Agent")
-    orphan.role, orphan.profile_id = "profile", "base_agent_gone"
+    orphan.role, orphan.persona_id = "profile", "profile_base_agent_gone"
     store.update(orphan)
     archived_workspace = WorkspaceStore().create(name="Old team")
     WorkspaceStore().archive(archived_workspace.id)

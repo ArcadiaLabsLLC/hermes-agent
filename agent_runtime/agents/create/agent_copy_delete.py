@@ -19,7 +19,7 @@ w1118a.47 D5 ruled one door:
 * its definition is moved to ``agents_archive/<ts>_delete/`` and its profile is
   moved to ``profiles/.retired-independent-agents/`` only when that profile is the
   copy's OWN: made for it (the independent create's owner marker, or a duplicate's)
-  and bound by no other persona or live instance. A profile another agent uses
+  and bound by no other persona. A profile another agent uses
   stays, and the answer says why (``profile_kept``).
 
 Nothing is erased: every move is archive-never-delete, as retire and the failed
@@ -142,7 +142,7 @@ def _realm_hold(persona: AgentPersona, instances: list[PersonaInstance], *,
     return None
 
 
-def _profile_verdict(persona: AgentPersona, roster: list[AgentPersona], live: list[PersonaInstance]) -> tuple[str | None, list[str]]:
+def _profile_verdict(persona: AgentPersona, roster: list[AgentPersona]) -> tuple[str | None, list[str]]:
     """``(None, [])`` when the profile is the copy's own to remove, else why it stays and who uses it."""
 
     profile = persona.hermes_profile
@@ -156,10 +156,7 @@ def _profile_verdict(persona: AgentPersona, roster: list[AgentPersona], live: li
         return "not_its_own", []
     # MUTATION: return (None, []) here, dropping the in-use check, and
     # test_a_profile_another_agent_uses_stays reddens.
-    others = sorted(
-        {p.id for p in roster if p.id != persona.id and p.hermes_profile == profile}
-        | {i.persona_id for i in live if i.persona_id != persona.id and i.profile_id == profile}
-    )
+    others = sorted(p.id for p in roster if p.id != persona.id and p.hermes_profile == profile)
     return ("in_use", others) if others else (None, [])
 
 
@@ -207,7 +204,7 @@ def _delete_plan(persona_id: str, inventory: DeleteInventory | None = None) -> _
             "instance_active", f"{persona.display_name} is working; stop its run first.",
             persona_id=persona_id, persona_instance_id=busy.id,
         )
-    kept, others = _profile_verdict(persona, roster, [i for i in scan.instances if i.persona_id != persona_id])
+    kept, others = _profile_verdict(persona, roster)
     return _Plan(persona, mine, kept, others)
 
 

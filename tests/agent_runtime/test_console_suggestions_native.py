@@ -32,7 +32,7 @@ def native(tmp_path, monkeypatch):
     instance = "personainst_builder"
     session = f"persona_chat_{instance}_123456abcdef"
     PersonaInstanceStore()._write(PersonaInstance(id=instance, persona_id="builder", role="builder",
-        display_name="Persona", profile_id=None, runtime_root=str(roots.store_root()),
+        display_name="Persona", runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
     scope = "a" * 64
     with closing(open_test_store(db_path=home / "state.db")) as db:

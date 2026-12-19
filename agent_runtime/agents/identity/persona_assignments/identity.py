@@ -23,7 +23,6 @@ __all__ = [
     "_PERSONA_CHAT_SESSION_PREFIX",
     "_coerce_travel_value",
     "_normalize_instance_source_persona",
-    "_profile_id_for_persona_or_template",
     "_role_for_persona_or_template",
     "canonical_chat_instance_id",
     "canonical_persona_instance_id",
@@ -251,8 +250,7 @@ def _role_for_persona_or_template(
     """The ROLE a replica should be stamped with — from the local persona
     definition, never from the wire.
 
-    The sibling of :func:`_profile_id_for_persona_or_template` directly below,
-    and it exists for the sharper of the two reasons: the persona definition
+    The persona definition
     arrives in the SAME pull (``apply_persona_config_pull`` runs before the
     instance lane), so travelling ``role`` would let a peer's stale copy shadow
     the definition that landed beside it. Unresolvable personas yield ``None``
@@ -272,48 +270,4 @@ def _role_for_persona_or_template(
                 return str(getattr(candidate, "role", "") or "") or None
     except Exception:
         return None
-    return None
-
-
-def _profile_id_for_persona_or_template(
-    persona_or_template_id: str, roster: Callable[[], Iterable[Any]]
-) -> str | None:
-    """The profile an instance projection should be stamped with at creation.
-
-    B-4. This function used to answer ``None`` for every id that was not a
-    synthetic ``profile_<name>`` channel — which is to say, for every real
-    persona. That is the factory that mints null ``profile_id`` projections: the
-    live store carries one (``personainst_qa_agent_644595cc``, persona ``qa``,
-    whose persona binds ``launcher-qa``).
-
-    Now it resolves through the persona's own ``hermes_profile``, so a new
-    instance is stamped EXPLICITLY with the same profile its persona already
-    binds.
-
-    NOT a resolution change. ``profile_id`` on an instance is a PROJECTION, and
-    A-3 verified that nothing on the turn path reads it: every one of
-    ``resolve_persona_profile``'s call sites takes a PERSONA, and the run path
-    (``persona_runtime.py:142``) takes the persona binding. The one consumer
-    that displays it (``persona_instance_summary``) already falls back with
-    ``instance.profile_id or persona.hermes_profile``, so the rendered value is
-    identical before and after. What changes is that the row now STATES the fact
-    instead of leaving a reader to re-derive it.
-
-    Unresolvable personas still yield ``None`` — a null binding remains
-    supported and is not an error. ``roster`` as in
-    :func:`_role_for_persona_or_template`.
-    """
-    raw = str(persona_or_template_id or "").strip()
-    if not raw:
-        return None
-    try:
-        for candidate in roster():
-            if safe_assignment_token(getattr(candidate, "id", None)) == safe_assignment_token(raw):
-                return safe_assignment_token(getattr(candidate, "hermes_profile", None)) or None
-    except Exception:
-        # A store/config read failure must never block minting an instance.
-        # Falling back to None reproduces exactly the previous behaviour.
-        return None
-    if raw.lower().startswith("profile_"):
-        return safe_assignment_token(raw[len("profile_"):]) or None
     return None

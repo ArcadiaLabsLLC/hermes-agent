@@ -77,7 +77,6 @@ def _bind(instance_id: str, *, persona_id: str, session_id: str):
         persona_id=persona_id,
         role=persona_id,
         display_name=instance_id,
-        profile_id=None,
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="chat",

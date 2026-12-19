@@ -55,7 +55,7 @@ def base(tmp_path: Path) -> Path:
     _write(store / "agents" / f"{NEKO}.json", stale)
     _write(store / "agents" / "base.json", to_jsonable(reference_record(shipped_agent("base"))))
     _write(store / "agents" / "dev.json", to_jsonable(AgentPersona("dev", "Dev", "developer", "sol", "openai", None)))
-    seat = PersonaInstance(id=HIRED, persona_id=NEKO, role=NEKO, display_name="Neko Mission Lead", profile_id="neko",
+    seat = PersonaInstance(id=HIRED, persona_id=NEKO, role=NEKO, display_name="Neko Mission Lead",
                            runtime_root=str(store), workspace_id="ws_a", mode="chat", state=WorkerSessionState.IDLE)
     _write(store / "persona_instances" / f"{HIRED}.json", to_jsonable(seat))
     _write(store / "office" / "ws_a" / "office.json", {"workspace_id": "ws_a"})

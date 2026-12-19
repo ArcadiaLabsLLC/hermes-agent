@@ -24,10 +24,10 @@ union is every field of :class:`~agent_runtime.vocabulary.persona_records.Person
 
 * :data:`PERSONA_INSTANCE_ALLOWED_KEYS` — 14 fields of realm-wide identity and
   authored definition. These and only these leave the machine.
-* :data:`PERSONA_INSTANCE_DERIVED_KEYS` — 6 fields the MINT re-derives locally
-  (this box's store root, the pulled definition's role, the profile the pull's
-  own artifact lane materialized, a fresh idle state, a fresh durable chat root,
-  now()).
+* :data:`PERSONA_INSTANCE_DERIVED_KEYS` — 5 fields the MINT re-derives locally
+  (this box's store root, the pulled definition's role, a fresh idle state, a
+  fresh durable chat root, now()). The profile is no field: an instance reads its
+  persona's, which the pull's definition lane brings.
 * :data:`PERSONA_INSTANCE_LOCAL_ONLY_KEYS` — 12 fields that are neither carried
   nor re-derived: live execution bindings, writer-less telemetry, the
   conversation-adjacent steer text, the structural version.

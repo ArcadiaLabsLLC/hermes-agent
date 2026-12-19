@@ -105,7 +105,6 @@ def _local(ws: str, instance_id: str = INSTANCE_ID, **overrides) -> PersonaInsta
         persona_id="dev",
         role="developer",
         display_name="Neko",
-        profile_id="alice",
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="configured",

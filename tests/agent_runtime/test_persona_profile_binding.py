@@ -1,15 +1,13 @@
 """The persona ⇄ Hermes-profile rebind chokepoint.
 
-Covers the three defects that made an ad-hoc ``AgentStore.save`` rebind unsafe
-(live incident 2026-07-25): silent config/store divergence, a
-``persona_instance.profile_id`` projection that only self-heals for the
-canonical row, and an ``agent list`` ``profile`` column that structurally could
-not report the binding it was named after.
+Covers the defects that made an ad-hoc ``AgentStore.save`` rebind unsafe
+(live incident 2026-07-25): silent config/store divergence and an ``agent list``
+``profile`` column that structurally could not report the binding it was named
+after; and that a rebind moves every placement of the persona at once (an
+instance holds no profile of its own).
 """
 
 from __future__ import annotations
-
-import json
 
 import pytest
 
@@ -69,13 +67,12 @@ def _seed(persona: AgentPersona, *, placements: tuple[str, ...] = ("agent_aaa", 
     store = PersonaInstanceStore()
     mint_hidden_copy(store=store, persona=saved)
     for suffix in placements:
-        store._write(  # seeding a drifted projection row on purpose
+        store._write(
             PersonaInstance(
                 id=f"personainst_{saved.id}_{suffix}",
                 persona_id=saved.id,
                 role=saved.role,
                 display_name=saved.display_name,
-                profile_id=saved.hermes_profile,
                 runtime_root=str(roots.store_root()),
                 state=WorkerSessionState.IDLE,
                 mode="chat",
@@ -192,24 +189,21 @@ def test_instance_busy_reason_table(row, kwargs, expected):
 
 
 # --------------------------------------------------------------------------- #
-# 3. the cascade
+# 3. every placement follows its persona
 # --------------------------------------------------------------------------- #
-def test_rebind_cascades_every_instance_projection(profiles):
+def test_a_rebind_moves_every_placement_of_the_persona_at_once(profiles):
+    from agent_runtime.agents import read_persona_instance_list
+    from agent_runtime.agents import persona_instances_dir
+
     _seed(_persona())
+    instance_files = {path.name: path.read_bytes() for path in persona_instances_dir().glob("*.json")}
 
-    result = rebind_persona_profile("widget", profile="beta")
+    rebind_persona_profile("widget", profile="beta")
 
-    assert result["changed"] is True
-    assert AgentStore().get("widget").hermes_profile == "beta"
-    bound = {item.id: item.profile_id for item in PersonaInstanceStore().list_all()}
-    # The canonical row self-heals on its own; the placement rows are the ones
-    # that used to drift forever.
-    assert bound == {
-        "personainst_widget": "beta",
-        "personainst_widget_agent_aaa": "beta",
-        "personainst_widget_agent_bbb": "beta",
-    }
-    assert {row["persona_instance_id"] for row in result["instances_moved"]} == set(bound)
+    # MUTATION: answer ``profile_id`` from anything but the persona (a copy stamped at placement) and this reddens.
+    rows = {row["persona_instance_id"]: row["profile_id"] for row in read_persona_instance_list()}
+    assert rows["personainst_widget_agent_aaa"] == rows["personainst_widget_agent_bbb"] == "beta"
+    assert {path.name: path.read_bytes() for path in persona_instances_dir().glob("*.json")} == instance_files
 
 
 def test_rebind_leaves_other_personas_instances_alone(profiles):
@@ -219,24 +213,7 @@ def test_rebind_leaves_other_personas_instances_alone(profiles):
 
     rebind_persona_profile("widget", profile="beta")
 
-    assert PersonaInstanceStore().get("personainst_gadget").profile_id == "alpha"
     assert AgentStore().get("gadget").hermes_profile == "alpha"
-
-
-def test_rebind_repairs_a_drifted_projection_without_moving_the_persona(profiles):
-    persona = _seed(_persona(hermes_profile="beta"))
-    drifted = PersonaInstanceStore().get(f"personainst_{persona.id}_agent_aaa")
-    drifted.profile_id = "alpha"
-    PersonaInstanceStore()._write(drifted)
-
-    result = rebind_persona_profile("widget", profile="beta")
-
-    assert result["persona_changed"] is False
-    assert result["changed"] is True
-    assert [row["persona_instance_id"] for row in result["instances_moved"]] == [
-        "personainst_widget_agent_aaa"
-    ]
-    assert PersonaInstanceStore().get("personainst_widget_agent_aaa").profile_id == "beta"
 
 
 # --------------------------------------------------------------------------- #
@@ -256,7 +233,7 @@ def test_rebind_refuses_while_an_instance_is_busy_and_writes_nothing(profiles):
     named = {item["persona_instance_id"] for item in excinfo.value.details["busy_instances"]}
     assert named == {"personainst_widget_agent_aaa"}
     assert "personainst_widget_agent_aaa" in str(excinfo.value)
-    # A busy row blocks the WHOLE operation — never a partial cascade.
+    # A busy row blocks the WHOLE operation.
     assert _store_bytes() == before
 
 
@@ -283,7 +260,6 @@ def test_dry_run_leaves_the_store_byte_identical_and_emits_nothing(profiles):
 
     assert result["dry_run"] is True
     assert result["changed"] is True
-    assert len(result["instances_moved"]) == 3
     assert _store_bytes() == before
     assert len(EventLog().tail(10_000)) == events_before
     assert AgentStore().get("widget").hermes_profile == "alpha"
@@ -301,7 +277,7 @@ def test_dry_run_still_refuses_an_invalid_target(profiles):
 # --------------------------------------------------------------------------- #
 # 6. typed event
 # --------------------------------------------------------------------------- #
-def test_rebind_emits_a_registered_event_naming_every_moved_row(profiles):
+def test_rebind_emits_one_registered_event(profiles):
     from agent_runtime.vocabulary import allowed_event_types, validate_event_payload
 
     assert REBIND_EVENT_TYPE in allowed_event_types()
@@ -317,27 +293,8 @@ def test_rebind_emits_a_registered_event_naming_every_moved_row(profiles):
     assert payload["from_profile"] == "alpha"
     assert payload["to_profile"] == "beta"
     assert payload["actor"] == "tester"
-    assert payload["instance_count"] == 3
-    assert {item["persona_instance_id"] for item in payload["instances"]} == {
-        "personainst_widget",
-        "personainst_widget_agent_aaa",
-        "personainst_widget_agent_bbb",
-    }
     # The persona write still rides the sanctioned store path.
     assert any(event.type == "persona.updated" for event in EventLog().tail(50))
-
-
-def test_rebind_event_stays_inside_the_payload_cap(profiles):
-    from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
-
-    _seed(_persona(), placements=tuple(f"agent_{index:04d}" for index in range(120)))
-
-    rebind_persona_profile("widget", profile="beta")
-
-    event = next(event for event in EventLog().tail(50) if event.type == REBIND_EVENT_TYPE)
-    assert event.payload["instance_count"] == 121
-    assert event.payload["instances_truncated"] == 121 - len(event.payload["instances"])
-    assert len(json.dumps(event.payload).encode("utf-8")) <= EVENT_PAYLOAD_LIMIT_BYTES
 
 
 # --------------------------------------------------------------------------- #
@@ -537,7 +494,7 @@ def test_binding_index_covers_store_only_personas(profiles):
 
 
 def test_a_no_op_rebind_writes_nothing_and_emits_nothing(profiles):
-    """Already bound + nothing drifted: no store write, no watermark noise."""
+    """Already bound: no store write, no watermark noise."""
 
     _seed(_persona(hermes_profile="beta"))
     before = _store_bytes()
@@ -548,122 +505,5 @@ def test_a_no_op_rebind_writes_nothing_and_emits_nothing(profiles):
     assert result["ok"] is True
     assert result["changed"] is False
     assert result["persona_changed"] is False
-    assert result["instances_moved"] == []
     assert _store_bytes() == before
     assert len(EventLog().tail(10_000)) == events_before
-
-
-# --------------------------------------------------------------------------- #
-# 10. partial-failure isolation
-# --------------------------------------------------------------------------- #
-def test_a_failing_row_is_isolated_accounted_and_still_emits_evidence(profiles, monkeypatch):
-    """One unwritable row must not abort the cascade, vanish, or fake success.
-
-    Aborting mid-loop would leave the persona authority already moved (it is
-    written first) with an arbitrary suffix of rows stranded, no event, and a
-    traceback instead of an envelope. The `_agent_*` placement rows have NO
-    self-heal, so a stranded row stays stranded until someone retries.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import STATUS_PARTIALLY_APPLIED
-
-    _seed(_persona(), placements=("agent_aaa", "agent_bbb", "agent_ccc", "agent_ddd"))
-    real = PersonaInstanceStore.set_backing_profile
-
-    def _fail_on_bbb(self, persona_instance_id, profile_id):
-        if persona_instance_id == "personainst_widget_agent_bbb":
-            raise OSError("disk on fire")
-        return real(self, persona_instance_id, profile_id)
-
-    monkeypatch.setattr(PersonaInstanceStore, "set_backing_profile", _fail_on_bbb)
-
-    result = rebind_persona_profile("widget", profile="beta")
-
-    # The authority moved, and every row EXCEPT the broken one moved with it --
-    # the failure did not abort the rows that came after it.
-    assert AgentStore().get("widget").hermes_profile == "beta"
-    bound = {item.id: item.profile_id for item in PersonaInstanceStore().list_all()}
-    assert bound["personainst_widget"] == "beta"
-    assert bound["personainst_widget_agent_aaa"] == "beta"
-    assert bound["personainst_widget_agent_ccc"] == "beta"
-    assert bound["personainst_widget_agent_ddd"] == "beta"
-    assert bound["personainst_widget_agent_bbb"] == "alpha"
-
-    # ...and the envelope reports a PARTIAL success, never a clean one.
-    assert result["ok"] is False
-    assert result["status"] == STATUS_PARTIALLY_APPLIED
-    assert result["error_code"] == "cascade_partial_failure"
-    assert [item["persona_instance_id"] for item in result["instances_failed"]] == [
-        "personainst_widget_agent_bbb"
-    ]
-    assert "disk on fire" in result["instances_failed"][0]["reason"]
-    assert "personainst_widget_agent_bbb" in result["error"]
-    assert "STRANDED" in result["next_expected"]
-    assert {row["persona_instance_id"] for row in result["instances_moved"]} == {
-        "personainst_widget",
-        "personainst_widget_agent_aaa",
-        "personainst_widget_agent_ccc",
-        "personainst_widget_agent_ddd",
-    }
-
-    # The evidence channel must survive the run that went wrong.
-    event = next(item for item in EventLog().tail(50) if item.type == REBIND_EVENT_TYPE)
-    assert event.payload["status"] == STATUS_PARTIALLY_APPLIED
-    assert event.payload["instance_count"] == 4
-    assert event.payload["failed_count"] == 1
-    assert event.payload["failed"][0]["persona_instance_id"] == "personainst_widget_agent_bbb"
-    assert {item["persona_instance_id"] for item in event.payload["instances"]} == {
-        "personainst_widget",
-        "personainst_widget_agent_aaa",
-        "personainst_widget_agent_ccc",
-        "personainst_widget_agent_ddd",
-    }
-
-
-def test_rerunning_after_a_partial_apply_repairs_only_the_stranded_row(profiles, monkeypatch):
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed(_persona(), placements=("agent_aaa", "agent_bbb"))
-    real = PersonaInstanceStore.set_backing_profile
-    broken = {"on": True}
-
-    def _fail_once(self, persona_instance_id, profile_id):
-        if broken["on"] and persona_instance_id == "personainst_widget_agent_bbb":
-            raise OSError("transient")
-        return real(self, persona_instance_id, profile_id)
-
-    monkeypatch.setattr(PersonaInstanceStore, "set_backing_profile", _fail_once)
-    assert rebind_persona_profile("widget", profile="beta")["ok"] is False
-
-    broken["on"] = False
-    retry = rebind_persona_profile("widget", profile="beta")
-
-    assert retry["ok"] is True
-    assert retry["persona_changed"] is False
-    assert [row["persona_instance_id"] for row in retry["instances_moved"]] == [
-        "personainst_widget_agent_bbb"
-    ]
-    assert retry["instances_failed"] == []
-    assert PersonaInstanceStore().get("personainst_widget_agent_bbb").profile_id == "beta"
-
-
-def test_partial_failure_event_stays_inside_the_payload_cap(profiles, monkeypatch):
-    from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed(_persona(), placements=tuple(f"agent_{index:04d}" for index in range(60)))
-    monkeypatch.setattr(
-        PersonaInstanceStore,
-        "set_backing_profile",
-        lambda self, persona_instance_id, profile_id: (_ for _ in ()).throw(OSError("x" * 500)),
-    )
-
-    result = rebind_persona_profile("widget", profile="beta")
-
-    assert result["ok"] is False
-    assert len(result["instances_failed"]) == 61
-    event = next(item for item in EventLog().tail(50) if item.type == REBIND_EVENT_TYPE)
-    assert event.payload["failed_count"] == 61
-    assert event.payload["failed_truncated"] == 61 - len(event.payload["failed"])
-    assert len(json.dumps(event.payload).encode("utf-8")) <= EVENT_PAYLOAD_LIMIT_BYTES

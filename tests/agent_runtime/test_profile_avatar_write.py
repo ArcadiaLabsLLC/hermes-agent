@@ -134,7 +134,7 @@ def test_portrait_write_preserves_real_persona_and_instance_records(home, isolat
     personas.save(persona)
     persona = personas.save(persona, character_change=CharacterAssignmentChange(0, "assigned", "chara:anime-girl", "default"))
     instance = PersonaInstance(id="personainst_portrait_agent_aabbccdd", persona_id=persona.id,
-                               role="dev", display_name="My agent", profile_id="alice", runtime_root="",
+                               role="dev", display_name="My agent", runtime_root="",
                                state=WorkerSessionState.IDLE, current_chat_goal="Keep this goal", skill_overrides=["review"])
     instances._write(instance)
     inherited = instances.get(instance.id)

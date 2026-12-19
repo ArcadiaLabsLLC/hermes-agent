@@ -295,14 +295,17 @@ def _cmd_persona_instance_create(args) -> int:
 def _instance_created_reply(instance, *, owner, coordinator_scope) -> dict:
     """The ``persona instance create`` reply for a minted operator chat channel."""
 
+    from agent_runtime.agents import persona_profiles
+
+    profile = persona_profiles().get(instance.persona_id)
     return {
         "ok": True,
         "agent_profile_id": instance.id,
         "persona_instance_id": instance.id,
         "source_persona_id": instance.persona_id,
         "persona_id": instance.persona_id,
-        "source_profile_id": instance.profile_id,
-        "profile_id": instance.profile_id,
+        "source_profile_id": profile,
+        "profile_id": profile,
         "agent_profile_display_name": instance.display_name,
         "display_name": instance.display_name,
         "lifecycle_mode": instance.mode,

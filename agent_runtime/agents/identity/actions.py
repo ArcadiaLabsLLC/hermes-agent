@@ -72,8 +72,6 @@ def _profile_reason(persona: AgentPersona, instance: PersonaInstance | None) -> 
     if instance is not None:
         if instance.persona_id != persona.id:
             return "target_mismatch"
-        if instance.profile_id and persona.hermes_profile and instance.profile_id != persona.hermes_profile:
-            return "target_mismatch"
         if profile_missing(instance):
             return "profile_missing"
     binding = resolve_persona_profile(persona)
@@ -142,7 +140,7 @@ class _ActionRead:
         persona_target = target_for(persona, installation=self.installation)
         target = target_for(persona, instance, kind=kind, installation=self.installation, canonical_id=canonical_id)
         impact = self.impact.for_subject(persona, instance, kind=kind) if self.impact else unknown_impact()
-        profile_key = (persona.id, getattr(instance, "profile_id", None), getattr(instance, "role", None))
+        profile_key = (persona.id, getattr(instance, "role", None))
         if profile_key not in self.profiles:
             self.profiles[profile_key] = _profile_reason(persona, instance)
         problem = self.profiles[profile_key]

@@ -237,10 +237,7 @@ def _archive_unbound_identity(store: PersonaInstanceStore, persona_id: str, prof
         raise ValueError("The agent profile is no longer owned by this creation.")
     with agent_record_write_lock("persona", persona_id):
         scan = store.scan_all()
-        if scan.unreadable or any(
-            item.persona_id == persona_id or item.profile_id == profile
-            for item in scan.instances
-        ):
+        if scan.unreadable or any(item.persona_id == persona_id for item in scan.instances):
             raise ValueError("The agent identity may still be referenced.")
         personas = ensure_persisted_personas()
         if any(p.id != persona_id and p.hermes_profile == profile for p in personas):
@@ -268,7 +265,7 @@ def archive_failed_placement_identity(
 ) -> None:
     digest = hashlib.sha256(f"placement:{placement_id}".encode()).hexdigest()[:24]
     persona_id, profile = f"agent_{digest}", f"agent-{digest}"
-    if (instance.persona_id, instance.profile_id) == (persona_id, profile):
+    if instance.persona_id == persona_id:
         with agent_create_lock(f"identity-{digest}"):
             _archive_unbound_identity(store, persona_id, profile, reservation_owner=reservation_owner)
 

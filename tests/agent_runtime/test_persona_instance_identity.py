@@ -30,7 +30,6 @@ def _seed_row(
     display_name: str,
     mode: str = "chat",
     session_id: str | None = None,
-    profile_id: str | None = None,
     spawned_by: str | None = None,
     steered_by: list[str] | None = None,
     updated_at=None,
@@ -42,7 +41,6 @@ def _seed_row(
         persona_id=persona_id,
         role="profile" if persona_id.startswith("profile_") else persona_id,
         display_name=display_name,
-        profile_id=profile_id,
         spawned_by=spawned_by,
         steered_by=list(steered_by or []),
         runtime_root=str(roots.store_root()),
@@ -272,13 +270,12 @@ def test_reconcile_prunes_orphans_holds_and_is_idempotent(monkeypatch):
         persona_id="profile_codex_create_probe",
         display_name="Codex Create Probe",
         mode="configured",
-        profile_id="codex_create_probe",
         updated_at=_STALE,
     )
-    _seed_row("personainst_pm", persona_id="pm", display_name="Pm", mode="configured", profile_id="pm", updated_at=_STALE)
-    _seed_row("personainst_profile_ghost", persona_id="profile_ghost", display_name="Ghost", mode="configured", profile_id="ghost", updated_at=now())
+    _seed_row("personainst_pm", persona_id="pm", display_name="Pm", mode="configured", updated_at=_STALE)
+    _seed_row("personainst_profile_ghost", persona_id="profile_ghost", display_name="Ghost", mode="configured", updated_at=now())
     _seed_row("personainst_dev", persona_id="dev", display_name="Dev", updated_at=_STALE)
-    _seed_row("personainst_base", persona_id="base", display_name="Base", profile_id="base", updated_at=_STALE)
+    _seed_row("personainst_base", persona_id="base", display_name="Base", updated_at=_STALE)
 
     before_ids = _live_row_ids()
 

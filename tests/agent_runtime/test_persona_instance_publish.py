@@ -75,7 +75,6 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
         persona_id=persona_id,
         role="developer",
         display_name="Neko",
-        profile_id="alice",
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
     )

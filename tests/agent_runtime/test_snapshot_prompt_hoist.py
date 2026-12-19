@@ -425,7 +425,6 @@ def _profile_instance(session_id: str):
         persona_id="profile_alice",
         role="profile",
         display_name="Alice Agent",
-        profile_id="alice",
         runtime_root=".",
         state=WorkerSessionState.IDLE,
         mode="chat",

@@ -55,7 +55,6 @@ def _instance(instance_id: str, *, session_id: str, updated_at: str) -> PersonaI
         persona_id="profile:alice",
         role="profile",
         display_name="Alice Agent",
-        profile_id="alice",
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",

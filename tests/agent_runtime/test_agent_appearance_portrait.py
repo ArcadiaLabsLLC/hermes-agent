@@ -31,11 +31,12 @@ def appearance(isolate_agent_runtime_root):
     home = get_hermes_home()
     (home / "assets").mkdir(parents=True, exist_ok=True)
     (home / "assets/avatar.png").write_bytes(png("blue"))
-    persona = AgentPersona(id="appearance_persona", display_name="Pilot", role="dev", model=None, provider=None, api_mode=None)
+    persona = AgentPersona(id="appearance_persona", display_name="Pilot", role="dev", model=None, provider=None, api_mode=None,
+                           hermes_profile=active_profile_name())
     AgentStore().save(persona, character_change=CharacterAssignmentChange(0, "assigned", "chara:existing", "default"))
     for suffix in ("aabbccdd", "bbccddee"):
         instance = PersonaInstance(id=f"personainst_appearance_agent_{suffix}", persona_id=persona.id,
-            role="dev", display_name="Same profile", profile_id=active_profile_name(), runtime_root="", state=WorkerSessionState.IDLE)
+            role="dev", display_name="Same profile", runtime_root="", state=WorkerSessionState.IDLE)
         PersonaInstanceStore()._write(instance)
     subject = {"kind": "instance", "id": "personainst_appearance_agent_aabbccdd", "persona_id": persona.id}
     return subject, home

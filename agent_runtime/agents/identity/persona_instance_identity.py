@@ -30,6 +30,7 @@ from agent_runtime.agents.locations import persona_instance_path, persona_instan
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, canonical_persona_instance_id, safe_assignment_token
+from agent_runtime.agents.identity.roster import persona_profiles
 from agent_runtime.agents.identity.persona_instance_graph_prune import prune_owner_less_flow_graphs
 from agent_runtime.agents.identity.persona_instance_prune_rules import HELD_REASON_ACTIVE, backed_persona_identity, classify_orphan_persona_instances, classify_unplaced_persona_instances, office_placement_evidence
 from agent_runtime.vocabulary import to_jsonable
@@ -189,9 +190,10 @@ def _prune_orphans(store, surviving, surviving_by_id, by_id, apply) -> _Reap:
         profile_catalog_authoritative=bool(template_names),
     )
     reap = _Reap(archive_dir=_archive_dir("prune"), held=list(classified["held"]))
+    profiles = persona_profiles() if classified["prunable"] else {}
     _reap_candidates(
         store, classified["prunable"], surviving_by_id, by_id, reap, apply,
-        detail=lambda instance, candidate: {"profile_id": instance.profile_id},
+        detail=lambda instance, candidate: {"profile_id": profiles.get(instance.persona_id)},
     )
     return reap
 

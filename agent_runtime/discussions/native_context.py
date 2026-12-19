@@ -181,7 +181,8 @@ class NativeContext:
                         continue
                     reason = exc.reason
                     row = {**ref.to_dict(), "display_name": instance.display_name,
-                           "persona_id": instance.persona_id, "profile": instance.profile_id,
+                           "persona_id": instance.persona_id,
+                           "profile": getattr(personas.get(instance.persona_id), "hermes_profile", None),
                            "profile_ready": False}
                 result.append(dict(row, available=reason is None, reason=reason, seat=None, role=None))
             return result

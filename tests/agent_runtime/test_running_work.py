@@ -2407,7 +2407,6 @@ def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PE
             persona_id=persona_id,
             role="specialist",
             display_name="Owner Test",
-            profile_id=None,
             runtime_root=str(roots.store_root()),
             state=WorkerSessionState.IDLE,
         )

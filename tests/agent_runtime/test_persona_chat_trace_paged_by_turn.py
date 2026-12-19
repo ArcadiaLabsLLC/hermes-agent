@@ -28,7 +28,6 @@ def _instance() -> PersonaInstance:
         persona_id="dev",
         role="dev",
         display_name="Dev",
-        profile_id=None,
         runtime_root="runtime",
         state=WorkerSessionState.IDLE,
         updated_at=now(),

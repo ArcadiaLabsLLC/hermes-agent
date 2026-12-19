@@ -13,7 +13,6 @@ def _instance(spawned_by: str | None) -> PersonaInstance:
         persona_id="dev",
         role="dev",
         display_name="Dev",
-        profile_id=None,
         runtime_root="runtime",
         state=WorkerSessionState.IDLE,
         spawned_by=spawned_by,

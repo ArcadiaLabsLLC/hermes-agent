@@ -32,7 +32,7 @@ MISSION = f"{persona_instance_id_for(PERSONA)}_agent_3"
 
 def _seed(instance_id: str, *, task: str | None, goal: str | None, mode: str = "task_bound") -> None:
     row = PersonaInstance(
-        id=instance_id, persona_id=PERSONA, role=PERSONA, display_name="Dev", profile_id=None,
+        id=instance_id, persona_id=PERSONA, role=PERSONA, display_name="Dev",
         runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, mode=mode,
         current_task_id=task, goal_id=goal,
     )

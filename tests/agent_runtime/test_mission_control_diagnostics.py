@@ -44,7 +44,6 @@ def _instance(session_id, *, persona_id="dev", mode="chat", task_id=None):
         persona_id=persona_id,
         role="dev",
         display_name=persona_id,
-        profile_id=None,
         runtime_root="runtime",
         state=WorkerSessionState.IDLE,
         mode=mode,

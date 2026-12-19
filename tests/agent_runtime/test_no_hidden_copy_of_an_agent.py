@@ -102,7 +102,7 @@ def test_retire_acts_on_an_adopted_hidden_copy_with_no_guard():
 
     legacy_id = persona_instance_id_for("dev")
     row = PersonaInstance(
-        id=legacy_id, persona_id="dev", role="dev", display_name="Dev", profile_id=None,
+        id=legacy_id, persona_id="dev", role="dev", display_name="Dev",
         runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, mode="configured",
         workspace_id=DEFAULT_WORKSPACE_ID, adopted_from_global="2026-11-21",
     )

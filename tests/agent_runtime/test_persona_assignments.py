@@ -79,7 +79,6 @@ def test_free_floating_instance_mint_reuses_canonical_idle_placement(isolate_age
     assert first.id == second.id == persona_instance_id_for("profile_reviewer")
     assert first.persona_id == "profile_reviewer"
     assert first.role == "profile"
-    assert first.profile_id == "reviewer"
     assert first.mode == "free_floating"
     assert first.state == WorkerSessionState.IDLE
     assert first.current_task_id is None
@@ -113,8 +112,6 @@ def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_
     assert first.mode == "chat"
     assert second.mode == "chat"
     assert first.persona_id == "profile_reviewer"
-    assert first.profile_id == "reviewer"
-    assert second.profile_id == "reviewer"
     assert first.display_name == "Reviewer One"
     assert second.display_name == "Reviewer Two"
 
@@ -938,7 +935,6 @@ def test_add_instance_mints_distinct_placement_backed_instance(isolate_agent_run
     assert primary.id == "personainst_profile_reviewer"
     assert additional.id == "personainst_reviewer_agent_2"
     assert additional.persona_id == "profile_reviewer"
-    assert additional.profile_id == "reviewer"
     assert additional.default_chat_session_id.startswith("persona_chat_personainst_reviewer_agent_2_")
     assert store.get(primary.id).default_chat_session_id == primary.default_chat_session_id
 

@@ -42,7 +42,7 @@ def target_for(persona, instance=None, *, kind=None, canonical_id=None, installa
         "kind": kind or ("instance" if instance is not None else "persona"),
         "persona_id": persona.id,
         "persona_instance_id": (canonical_id or instance.id) if instance is not None else None,
-        "profile_id": getattr(instance, "profile_id", None) or persona.hermes_profile or None,
+        "profile_id": persona.hermes_profile or None,
         "workspace_id": getattr(instance, "workspace_id", None) or None,
         "realm_id": getattr(instance, "realm_id", None) or None,
     }
@@ -154,7 +154,7 @@ class _Batch:
             client_scope=scope,
         )
 
-    def _placement(self, target: dict, seat: PersonaInstance, canonical: str) -> None:
+    def _placement(self, target: dict, seat: PersonaInstance, canonical: str, profile: str | None) -> None:
         from agent_runtime.office import OfficeStore
 
         workspace = target["workspace_id"]
@@ -171,7 +171,7 @@ class _Batch:
             raise TargetRefused(_Status.AMBIGUOUS, "ambiguous_instance")
         actor = actors[0]
         if (actor.workspace_id != workspace or actor.persona_id != seat.persona_id
-                or (actor.backing_profile and actor.backing_profile != seat.profile_id)):
+                or (actor.backing_profile and actor.backing_profile != profile)):
             raise TargetRefused(_Status.DENIED, "target_mismatch")
 
     def _parents(self, workspace: str | None, canonical: str) -> list[dict]:
@@ -214,8 +214,6 @@ class _Batch:
         persona = self.personas.get(seat.persona_id)
         if persona is None:
             raise TargetRefused(_Status.MISSING, "persona_not_found")
-        if seat.profile_id and seat.profile_id != persona.hermes_profile:
-            raise TargetRefused(_Status.DENIED, "target_mismatch")
         if resolve_persona_profile(persona).readiness != "ready":
             raise TargetRefused(_Status.MISSING, "profile_missing")
         subject = target_for(persona, seat, canonical_id=canonical, installation=self.installation)
@@ -227,7 +225,7 @@ class _Batch:
                 raise TargetRefused(_Status.DENIED, "target_mismatch")
             subject["realm_id"] = workspace.realm_id
         if "placement_id" in target:
-            self._placement(target, seat, canonical)
+            self._placement(target, seat, canonical, persona.hermes_profile)
         parents = self._parents(seat.workspace_id, canonical)
         if "parent_instance_id" in target:
             self._child(target, parents)

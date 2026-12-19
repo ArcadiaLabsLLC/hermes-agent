@@ -216,7 +216,9 @@ class PersonaInstance:
     persona_id: str
     role: str
     display_name: str
-    profile_id: str | None
+    # No ``profile_id``: an instance's profile is its persona's ``hermes_profile``, held
+    # once, so a persona rebind moves every placement at once. Rows still carrying the
+    # retired key load without it (``serde._coerce`` ignores unknown keys).
     runtime_root: str
     state: WorkerSessionState
     mode: str = "configured"

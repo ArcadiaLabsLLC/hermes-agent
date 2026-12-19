@@ -55,7 +55,6 @@ INSTANCE_IDENTITY_FIELDS: tuple[str, ...] = (
     "model",
     "model_override_issued_at",
     "persona_id",
-    "profile_id",
     "provider",
     "realm_id",
     "reasoning_effort",

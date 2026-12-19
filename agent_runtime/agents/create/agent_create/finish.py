@@ -35,11 +35,15 @@ def finish_seated(attempt: CreateAttempt, minted: SeatedMint) -> AgentCreateOutc
     """Place the instance, shape the reply, run the skills phase, mark ``done``
     and announce the roster."""
 
+    from agent_runtime.agents.identity.roster import persona_profiles
+
     placement_started = time.monotonic()
-    actor = place(attempt, minted.instance)
+    # The instance holds no profile: its persona's is the seat's and the reply's.
+    profile = persona_profiles().get(minted.instance.persona_id)
+    actor = place(attempt, minted.instance, profile=profile)
     if isinstance(actor, AgentCreateOutcome):
         return actor
-    result = seated_result(attempt, minted, actor, placement_ms=attempt.elapsed_ms(placement_started))
+    result = seated_result(attempt, minted, actor, profile=profile, placement_ms=attempt.elapsed_ms(placement_started))
     refusal = skills_step(
         attempt, result, instance_id=minted.instance.id,
         record_request=attempt.request.skills is not None, since=time.monotonic(),
@@ -50,7 +54,7 @@ def finish_seated(attempt: CreateAttempt, minted: SeatedMint) -> AgentCreateOutc
     return answer(result)
 
 
-def place(attempt: CreateAttempt, instance: Any) -> Any:
+def place(attempt: CreateAttempt, instance: Any, *, profile: str | None) -> Any:
     """The second durable write; a store fault compensates the mint away.
 
     D2/M10: the aim if there was one, otherwise the policy, resolved by the
@@ -69,7 +73,7 @@ def place(attempt: CreateAttempt, instance: Any) -> Any:
             return committed
         return write_seat(
             attempt.store, request, display_name=instance.display_name,
-            persona_id=instance.persona_id, profile_id=instance.profile_id,
+            persona_id=instance.persona_id, profile_id=profile,
             updated_by=attempt.updated_by,
             before_insert=lambda actor: recovery.journal_actor(attempt, actor),
         )
@@ -92,7 +96,7 @@ def place(attempt: CreateAttempt, instance: Any) -> Any:
 
 
 def seated_result(
-    attempt: CreateAttempt, minted: SeatedMint, actor: Any, *, placement_ms: int
+    attempt: CreateAttempt, minted: SeatedMint, actor: Any, *, profile: str | None, placement_ms: int
 ) -> dict[str, Any]:
     """The seated reply: what this call DECIDED (identity and timings) here,
     and what it OBSERVED (``actor``/``position``/``revision``/``actor_fresh``)
@@ -103,7 +107,7 @@ def seated_result(
     result: dict[str, Any] = {
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,
-        "profile_id": instance.profile_id,
+        "profile_id": profile,
         "placement_id": request.placement_id,
         "display_name": instance.display_name,
         "default_chat_session_id": instance.default_chat_session_id,

@@ -61,7 +61,9 @@ def observer() -> dict[str, Any]:
     }
 
 
-def _instance_row(instance: Any) -> dict[str, Any]:
+def _instance_row(instance: Any, profiles: dict[str, str | None]) -> dict[str, Any]:
+    """One instance's row; ``profiles`` is the roster's ``persona_profiles``, read once per answer."""
+
     state = getattr(instance, "state", None)
     return {
         "persona_instance_id": instance.id,
@@ -70,7 +72,7 @@ def _instance_row(instance: Any) -> dict[str, Any]:
         "display_name": instance.display_name,
         "state": getattr(state, "value", state),
         "mode": instance.mode,
-        "profile_id": instance.profile_id,
+        "profile_id": profiles.get(instance.persona_id),
         "workspace_id": instance.workspace_id,
         "default_chat_session_id": instance.default_chat_session_id,
     }
@@ -105,8 +107,11 @@ def resolve_instance(token: str | None) -> Any | None:
 def _roster(_args: dict[str, Any]) -> dict[str, Any]:
     from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 
+    from agent_runtime.agents.identity.roster import persona_profiles
+
     scan = PersonaInstanceStore().scan_all()
-    rows = [_instance_row(instance) for instance in scan.instances]
+    profiles = persona_profiles()
+    rows = [_instance_row(instance, profiles) for instance in scan.instances]
     return {"instances": rows, "count": len(rows), "unreadable_rows": scan.unreadable}
 
 
@@ -143,12 +148,14 @@ def _mcp_resolution(instance: Any) -> dict[str, Any]:
 
 
 def _instance(args: dict[str, Any]) -> dict[str, Any]:
+    from agent_runtime.agents.identity.roster import persona_profiles
+
     instance = resolve_instance(args.get("instance"))
     if instance is None:
         return _miss(args)
     return {
         "instance": {
-            **_instance_row(instance),
+            **_instance_row(instance, persona_profiles()),
             "steered_by": list(instance.steered_by),
             "chat_head_home": instance.chat_head_home,
             "chat_head_kind": instance.chat_head_kind,

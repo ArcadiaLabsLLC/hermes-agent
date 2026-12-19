@@ -21,6 +21,7 @@ from agent_runtime.agents import (
     normalize_persona_or_template_id,
     persona_instance_id_for,
     persona_instance_path,
+    persona_profiles,
     personas_equal,
     placed_instance_for,
 )
@@ -152,7 +153,7 @@ def open_persona_chat(ask: OpenChatAsk) -> VerbAnswer:
         "ok": True,
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,
-        "profile_id": instance.profile_id,
+        "profile_id": persona_profiles().get(instance.persona_id),
         "mode": instance.mode,
         "default_chat_session_id": instance.default_chat_session_id,
         "session_id": instance.default_chat_session_id,

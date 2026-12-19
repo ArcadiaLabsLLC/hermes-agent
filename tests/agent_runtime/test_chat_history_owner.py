@@ -14,7 +14,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.agents import PersonaInstanceStore, persona_profiles
 from agent_runtime.serve.rpc.serve_rpc import channel
 from agent_runtime.serve import ERR_CONFLICT, RpcContext
 from agent_runtime.upstream_doors import session_store
@@ -173,7 +173,7 @@ def test_the_agent_list_says_role_profile_and_loaded_chat(tmp_path, monkeypatch)
     device_b = rows(_device(monkeypatch, ACCOUNT_B))
     for label, chat in chats.items():
         row, instance = device_b[chat["persona_instance_id"]], store.get(chat["persona_instance_id"])
-        assert (row["role"], row["profile_id"]) == (instance.role, instance.profile_id) != (None, None)
+        assert (row["role"], row["profile_id"]) == (instance.role, persona_profiles().get(instance.persona_id)) != (None, None)
         assert row["loaded_chat_session_id"] == (None if label == "a" else chat["session_id"])
     console = rows(_console())
     assert {console[chat["persona_instance_id"]]["loaded_chat_session_id"] for chat in chats.values()} == {

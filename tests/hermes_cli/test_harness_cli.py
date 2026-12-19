@@ -719,8 +719,7 @@ def test_agent_set_profile_dry_run_writes_nothing(tmp_path, monkeypatch, capsys)
     assert AgentStore().get("widget").hermes_profile == "alpha"
 
 
-def test_agent_set_profile_applies_and_cascades(tmp_path, monkeypatch, capsys):
-    from agent_runtime.agents import PersonaInstanceStore
+def test_agent_set_profile_applies(tmp_path, monkeypatch, capsys):
     from agent_runtime.agents import AgentStore
 
     _seed_rebind_fixture(tmp_path, monkeypatch)
@@ -734,7 +733,6 @@ def test_agent_set_profile_applies_and_cascades(tmp_path, monkeypatch, capsys):
     assert data["binding_files"]["hermes_profile"] == "beta"
     assert data["realm_artifact_delta"]["measured"] is True
     assert AgentStore().get("widget").hermes_profile == "beta"
-    assert PersonaInstanceStore().get("personainst_widget").profile_id == "beta"
 
 
 def test_agent_set_profile_reports_typed_refusal(tmp_path, monkeypatch, capsys):

@@ -411,7 +411,6 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
 
     assert updated.id == instance.id
     assert updated.persona_id == "profile_alice"
-    assert updated.profile_id == "alice"
     assert updated.display_name == "Alice Mission Lead"
     assert updated.current_chat_goal == "Keep the operator channel warm."
     assert updated.goal_id == "task_123"
@@ -439,7 +438,6 @@ def test_persona_chat_history_summary_ignores_task_bound_worker_sessions(isolate
         persona_id="dev",
         role="dev",
         display_name="Launcher Dev Agent",
-        profile_id=None,
         runtime_root="runtime",
         state=WorkerSessionState.IDLE,
         mode="task_bound",
@@ -475,7 +473,6 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
         persona_id="qa",
         role="qa",
         display_name="QA Agent",
-        profile_id=None,
         runtime_root="runtime",
         state=WorkerSessionState.IDLE,
         mode="task_bound",

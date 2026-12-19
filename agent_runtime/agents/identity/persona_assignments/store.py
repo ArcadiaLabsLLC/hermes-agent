@@ -16,14 +16,13 @@ from agent_runtime.agents.locations import persona_instances_dir, persona_instan
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import agent_record_write_lock
 from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed, instance_may_have_changed
 from agent_runtime.agents.identity.persona_assignments import chat_binding as chat_binding_lane, profile_writes as profile_writes_lane, repair as repair_lane, replicate as replicate_lane, retire as retire_lane, retire_archive, retire_office, retire_receipt, retired_ids, steering as steering_lane
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
-from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, persona_chat_session_id_for, persona_instance_id_for_placement
+from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, canonical_persona_instance_id, persona_chat_session_id_for, persona_instance_id_for_placement
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan
 from agent_runtime.vocabulary import (
     from_jsonable,
@@ -317,7 +316,6 @@ class PersonaInstanceStore:
     #: ``chat_head_home`` (and ``chat_head_kind`` beside it) count as a mutation for that gate.
     _OPEN_CHAT_TRACKED_STORE_FIELDS: tuple[str, ...] = (
         "display_name",
-        "profile_id",
         "workspace_id",
         "realm_id",
         "mode",
@@ -412,7 +410,6 @@ class PersonaInstanceStore:
             ),
             display_name=display_name,
             default_display_name=default_display_name,
-            profile_id=_profile_id_for_persona_or_template(normalized_persona, ensure_persisted_personas),
             workspace_id=workspace_id,
             realm_id=realm_id,
             correlation_id=correlation_id,
@@ -651,7 +648,6 @@ class PersonaInstanceStore:
         except FileNotFoundError:
             return False
         return raw.get("id") == instance_id and raw.get("chat_model_resets", {}).get(session) == choice
-    set_backing_profile = profile_writes_lane.set_backing_profile
 
     # retire
     _archive_office_placements = retire_office._archive_office_placements

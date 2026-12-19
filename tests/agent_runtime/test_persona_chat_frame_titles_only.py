@@ -29,7 +29,7 @@ INSTANCE = "personainst_dev_agent_1"
 
 def _instance(session_id: str) -> PersonaInstance:
     return PersonaInstance(
-        id=INSTANCE, persona_id="dev", role="dev", display_name=INSTANCE, profile_id=None,
+        id=INSTANCE, persona_id="dev", role="dev", display_name=INSTANCE,
         runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat",
         default_chat_session_id=session_id,
     )

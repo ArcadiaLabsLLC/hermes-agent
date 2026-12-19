@@ -67,11 +67,22 @@ def _conflict(reason: str, *, clean: bool = True):
     return refused(ERR_CONFLICT, reason, {"reason": reason, "phase": PHASE_INSTANCE, "rolled_back": clean})
 
 
+def _persona_profile(persona_id) -> str | None:
+    """The reserved persona's profile, or ``None`` when it is not on the roster (or unreadable)."""
+
+    from agent_runtime.agents.identity.roster import persona_profiles
+
+    try:
+        return persona_profiles().get(str(persona_id)) if persona_id else None
+    except Exception:  # an interrupted create still answers its refusal
+        return None
+
+
 def uncertain(record, phase: str = PHASE_INSTANCE):
     artifacts = record.artifacts
     return refused(ERR_HANDLER_FAILED, "Creation interrupted. Retry the same key.", {
         "reason": "reservation_corrupt", "phase": phase, "rolled_back": False,
-        "persona_id": artifacts.get("persona_id"), "profile_id": artifacts.get("profile_id"),
+        "persona_id": artifacts.get("persona_id"), "profile_id": _persona_profile(artifacts.get("persona_id")),
         "persona_instance_id": record.persona_instance_id, "placement_id": record.placement_id,
         "default_chat_session_id": artifacts.get("session_id"), "actor_key": artifacts.get("actor_key"),
     })
@@ -111,15 +122,14 @@ def admit(attempt, *, method: str, caller, independent: bool):
     record = reservation.record
     intent = _intent(attempt, method, caller)
     skills = None if request.skills is None else list(request.skills)
-    persona_id, profile_id = (planned_identity(request.placement_id, request.idempotency_key)
-                              if independent else (request.persona_id, None))
+    # An independent create's planned profile shares its persona id's digest, so the persona id alone binds it.
+    persona_id = planned_identity(request.placement_id, request.idempotency_key)[0] if independent else request.persona_id
     if not record.is_new:
         if not record.intent:
             return uncertain(record)
         if record.intent != intent or (record.state != STATE_PLACED and skills != record.skills):
             raise AgentCreateReservationError("idempotency_conflict", "Retry intent differs from the reserved operation.")
         if (record.artifacts.get("persona_id") != persona_id or
-                (independent and record.artifacts.get("profile_id") != profile_id) or
                 record.placement_id != (request.placement_id or None) or
                 record.persona_instance_id != (request.persona_instance_id if request.seated else None)):
             return uncertain(record)
@@ -133,7 +143,7 @@ def admit(attempt, *, method: str, caller, independent: bool):
             return _conflict("placement_conflict")
     if record.is_new:
         reservation.mark_intent(intent, request, artifacts={
-            "independent": independent, "persona_id": persona_id, "profile_id": profile_id,
+            "independent": independent, "persona_id": persona_id,
             "original_skills": skills,
             "session_id": persona_chat_session_id_for(request.persona_instance_id) if request.seated else None,
         })
@@ -230,12 +240,11 @@ def journal_instance(attempt, instance):
 
     with timed_create_subphase("spawned_by_write_ms"):
         instance.record_creator(attempt.requested_by)
-        attempt.reservation.journal(instance_hash=_hash(to_jsonable(instance)), profile_id=instance.profile_id)
+        attempt.reservation.journal(instance_hash=_hash(to_jsonable(instance)))
 
 
 def require_owned(record, instance, *, unchanged=True):
-    if (not _binding(record, instance) or record.artifacts.get("profile_id") != instance.profile_id
-            or not record.artifacts.get("instance_hash")):
+    if not _binding(record, instance) or not record.artifacts.get("instance_hash"):
         raise ValueError("Unverified instance owner.")
     if unchanged:
         raw = json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8"))

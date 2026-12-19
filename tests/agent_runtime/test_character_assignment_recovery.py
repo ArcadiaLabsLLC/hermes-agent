@@ -35,7 +35,7 @@ def recovery_subject(isolate_agent_runtime_root):
     instances = []
     for suffix in ("aabbccdd", "11223344"):
         instance = PersonaInstance(id=f"personainst_recovery_agent_{suffix}", persona_id=persona.id,
-            role="dev", display_name=suffix, profile_id=None, runtime_root="",
+            role="dev", display_name=suffix, runtime_root="",
             current_chat_goal="Keep this goal", skill_overrides=["existing-skill"], state=WorkerSessionState.IDLE)
         store._write(instance)
         instances.append(instance)

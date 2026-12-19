@@ -1946,7 +1946,7 @@ def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
     assert (retry["persona_id"], retry["profile_id"]) == (first["persona_id"], first["profile_id"])
     assert retry["idempotent_replay"]
     instance = PersonaInstanceStore().get(first["persona_instance_id"])
-    assert (instance.persona_id, instance.profile_id) == (first["persona_id"], first["profile_id"])
+    assert instance.persona_id == first["persona_id"]
     persona = AgentStore().get(instance.persona_id)
     assert persona.hermes_profile == first["profile_id"]
     assert persona.skills == ["local/example-skill"]

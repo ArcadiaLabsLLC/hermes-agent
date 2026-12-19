@@ -155,7 +155,7 @@ def persona_instance_list_row(
         "persona_instance_id": instance_id,
         "persona_id": instance.persona_id,
         "role": instance.role,
-        "profile_id": instance.profile_id or getattr(visibility_persona, "hermes_profile", None),
+        "profile_id": getattr(visibility_persona, "hermes_profile", None),
         "loaded_chat_session_id": instance.default_chat_session_id,
         "display_name": instance.display_name,
         **instance_activity(instance, in_turn, instance_id=instance_id),
@@ -188,7 +188,7 @@ def persona_instance_summary(
     """
     instance_id = instance_id or instance.id
     visibility_persona = persona or profile_visibility_persona(instance, roster)
-    profile_id = instance.profile_id or getattr(visibility_persona, "hermes_profile", None)
+    profile_id = getattr(visibility_persona, "hermes_profile", None)
     # Each skill as its pointer row ({pointer, skill, source}); a stored bare name is no pointer and drops out.
     skills = [skill_pointer_row(pointer) for pointer in skill_pointers(
         instance.skill_overrides
@@ -463,38 +463,46 @@ def instance_activity(instance: PersonaInstance, in_turn: frozenset[str], *,
 def profile_visibility_persona(
     instance: PersonaInstance, roster: PersonaRoster | None
 ) -> AgentPersona | None:
-    """The persona a ``profile_``-backed instance with no persona row is shown as.
+    """The persona an instance is shown as when the caller passed none.
 
-    The configured persona binding its profile when ``roster`` (the ``stores``
-    caller's ``config.ensure_persisted_personas``) names one, else a standin
-    built from the instance. ``roster=None`` is the standin by construction:
-    this module is ``policy`` and never reads the store itself, so a caller that
-    wants the configured persona passes the roster.
+    Its own persona (the one ``instance.persona_id`` names) when ``roster`` (the
+    ``stores`` caller's ``config.ensure_persisted_personas``) holds it: an
+    instance's profile is its persona's. A ``profile_<name>`` channel with no
+    persona row is shown as the configured persona binding ``<name>``, else a
+    standin built from the instance. ``roster=None`` is the standin by
+    construction: this module is ``policy`` and never reads the store itself,
+    so a caller that wants the configured persona passes the roster.
     """
 
-    profile_id = (instance.profile_id or "").strip()
     persona_id = (instance.persona_id or "").strip()
-    if not profile_id and not persona_id.lower().startswith("profile_"):
-        return None
-    if not profile_id and persona_id.lower().startswith("profile_"):
-        profile_id = persona_id[len("profile_"):].strip()
-    resolved_persona_id = persona_id or (f"profile_{profile_id}" if profile_id else "profile_unknown")
-    display_name = instance.display_name or display_name_for_profile(profile_id or resolved_persona_id)
     try:
         persisted_personas = list(roster()) if roster is not None else []
     except Exception:
         persisted_personas = []
-    configured = next(
+    own = next(
         (
             candidate
             for candidate in persisted_personas
-            if safe_assignment_token(getattr(candidate, "id", None))
-            == safe_assignment_token(resolved_persona_id)
-            or (
-                profile_id
-                and safe_assignment_token(getattr(candidate, "hermes_profile", None))
-                == safe_assignment_token(profile_id)
-            )
+            if persona_id and safe_assignment_token(getattr(candidate, "id", None)) == safe_assignment_token(persona_id)
+        ),
+        None,
+    )
+    if own is None and not persona_id.lower().startswith("profile_"):
+        return None
+    profile_id = (
+        str(getattr(own, "hermes_profile", None) or "").strip()
+        if own is not None
+        else persona_id[len("profile_"):].strip()
+    )
+    resolved_persona_id = persona_id or (f"profile_{profile_id}" if profile_id else "profile_unknown")
+    display_name = instance.display_name or display_name_for_profile(profile_id or resolved_persona_id)
+    configured = own or next(
+        (
+            candidate
+            for candidate in persisted_personas
+            if profile_id
+            and safe_assignment_token(getattr(candidate, "hermes_profile", None))
+            == safe_assignment_token(profile_id)
         ),
         None,
     )

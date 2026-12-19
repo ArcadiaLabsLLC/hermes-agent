@@ -33,7 +33,6 @@ def _row(instance_id: str, persona_id: str, *, workspace_id: str | None = None) 
         persona_id=persona_id,
         role=persona_id,
         display_name=persona_id,
-        profile_id=None,
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="configured",

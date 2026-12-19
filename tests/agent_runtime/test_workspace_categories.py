@@ -29,7 +29,7 @@ def _setup(tmp_path, *names):
         folder.mkdir()
         bind(workspace, name, str(folder), issued_at=T0)
     PersonaInstanceStore()._write(PersonaInstance(
-        id="personainst_a", persona_id="dev", role="dev", display_name="a", profile_id=None,
+        id="personainst_a", persona_id="dev", role="dev", display_name="a",
         runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now()))
     set_instance_slots("personainst_a", [names[0]], issued_at=T1)
     return workspace

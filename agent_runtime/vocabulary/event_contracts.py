@@ -375,28 +375,13 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     ),
     # The persona ⇄ Hermes-profile rebind chokepoint
     # (``persona_profile_binding.rebind_persona_profile``). ONE event per
-    # operation: it moves the persona authority through ``AgentStore.save`` AND
-    # cascades every ``persona_instance.profile_id`` projection, so the payload
-    # names each moved row (bounded; the overflow is accounted in
-    # ``instances_truncated``, never dropped silently).
+    # operation: it moves the persona authority through ``AgentStore.save``;
+    # every placement reads its persona's profile, so none is named.
     "persona.profile_rebound": EventContract(
         "persona.profile_rebound",
         "Persona rebound to a different Hermes profile",
         ("persona_id", "from_profile", "to_profile"),
-        (
-            "actor",
-            "instance_count",
-            "instances",
-            "instances_truncated",
-            # Partial-apply accounting: the persona authority moved but these
-            # projection rows did not. Emitted ON the run that stranded them —
-            # the `_agent_*` placement rows have no self-heal, so this event is
-            # the only durable record that they need a retry.
-            "status",
-            "failed_count",
-            "failed",
-            "failed_truncated",
-        ),
+        ("actor",),
     ),
     # Synthetic watchdog event: appended by stream_frames when the scope/catalog
     # fingerprint changed while the EventLog offset did not — an event-less write

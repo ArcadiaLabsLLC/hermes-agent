@@ -179,10 +179,13 @@ def seat_added_instance(
         return outcome(NOT_A_PLACEMENT)
     if dry_run:
         return outcome(WOULD_SEAT)
+    from agent_runtime.agents.identity.roster import persona_profiles
+
     try:
         actor = write_seat(
             office, request, display_name=instance.display_name or "",
-            persona_id=instance.persona_id, profile_id=instance.profile_id, updated_by=updated_by,
+            persona_id=instance.persona_id, profile_id=persona_profiles().get(instance.persona_id),
+            updated_by=updated_by,
         )
     except Exception as exc:  # the mint stays; the refusal is named on the reply
         return outcome(REFUSED, error=f"{type(exc).__name__}: {exc}")

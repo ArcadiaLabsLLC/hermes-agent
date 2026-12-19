@@ -533,8 +533,8 @@ def apply_persona_instance_pull(
     """THE mint door: a pulled desk that has no agent here gets one.
 
     Runs inside ``pull_realm_sync`` AFTER the persona-definition and
-    profile-file lanes (the mint reads the definition to derive ``role`` and
-    ``profile_id``, and a mint from a definition that has not landed yet builds
+    profile-file lanes (the mint reads the definition to derive ``role``, and
+    the replica's profile is that definition's; a mint from a definition that has not landed yet builds
     the wrong agent) and BEFORE the workspace-tombstone lane (so a replica is
     never minted into a workspace the same pull is about to archive).
 

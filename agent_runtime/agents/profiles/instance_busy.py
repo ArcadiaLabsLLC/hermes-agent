@@ -82,7 +82,6 @@ def _classified_row(store: Any, instance: Any) -> dict[str, Any]:
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,
         "mode": instance.mode,
-        "profile_id": instance.profile_id,
         "state": _state_text(raw.get("state")),
         "busy_reason": instance_busy_reason(raw, live_binding=_verified_live(store, instance)),
     }

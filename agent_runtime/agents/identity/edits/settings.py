@@ -202,7 +202,7 @@ def _instance_model(params: dict, cfg) -> dict:
         "cleared": bool(request["use_default"]) and status == "applied",
         "persona_instance_id": updated.id,
         "persona_id": updated.persona_id,
-        "backing_profile": updated.profile_id,
+        "backing_profile": getattr(persona, "hermes_profile", None),
         "provider": updated.provider,
         "model": updated.model,
         "api_mode": updated.api_mode,
@@ -423,7 +423,7 @@ def _instance_profile(params: dict) -> dict:
         "ok": True,
         "persona_instance_id": updated.id,
         "persona_id": updated.persona_id,
-        "backing_profile": updated.profile_id,
+        "backing_profile": getattr(persona, "hermes_profile", None),
         "updated_instance": to_jsonable(persona_instance_summary(updated, persona, roster=ensure_persisted_personas)),
         "next_expected": "refresh the instance to see its overrides",
     }

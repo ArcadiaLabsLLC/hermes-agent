@@ -17,7 +17,7 @@ def character_records(isolate_agent_runtime_root):
     persona = AgentPersona(id="profile_character_test", display_name="Character Test", role="dev", model=None, provider=None, api_mode=None)
     AgentStore().save(persona)
     store = PersonaInstanceStore()
-    instance = PersonaInstance(id="personainst_character_agent_aabbccdd", persona_id=persona.id, role="dev", display_name="First", profile_id=None, runtime_root="", state=WorkerSessionState.IDLE)
+    instance = PersonaInstance(id="personainst_character_agent_aabbccdd", persona_id=persona.id, role="dev", display_name="First", runtime_root="", state=WorkerSessionState.IDLE)
     store._write(instance)
     return persona, instance
 
@@ -39,7 +39,7 @@ def test_inheritance_tracks_persona_but_a_sibling_override_does_not(character_re
     persona, instance = character_records
     store = PersonaInstanceStore()
     inherited = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, "inherit", None, "inherit"))
-    sibling = PersonaInstance(id="personainst_character_agent_11223344", persona_id=persona.id, role="dev", display_name="Sibling", profile_id=None, runtime_root="", state=WorkerSessionState.IDLE)
+    sibling = PersonaInstance(id="personainst_character_agent_11223344", persona_id=persona.id, role="dev", display_name="Sibling", runtime_root="", state=WorkerSessionState.IDLE)
     store._write(sibling)
     fixed = store.set_character_assignment(sibling.id, CharacterAssignmentChange(0, "assigned", "other", "sibling"))
     for revision, asset in enumerate(["amelia", "chara:aura"]):

@@ -16,10 +16,9 @@ from hermes_time import now
 from agent_runtime.install_roots import roots
 from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
-from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona, _profile_id_for_persona_or_template, canonical_persona_instance_id, chat_session_owner_instance_id, is_reserved_channel, persona_chat_session_id_for, persona_instance_id_for
+from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona, canonical_persona_instance_id, chat_session_owner_instance_id, is_reserved_channel, persona_chat_session_id_for, persona_instance_id_for
 from agent_runtime.agents.identity.persona_assignments.vocabulary import _CHAT_MODES
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import WorkerSessionState
@@ -238,7 +237,6 @@ def open_chat(
     persona_instance_id: str | None = None,
     display_name: str | None = None,
     default_display_name: str | None = None,
-    profile_id: str | None = None,
     workspace_id: str | None = None,
     realm_id: str | None = None,
     correlation_id: str | None = None,
@@ -284,21 +282,17 @@ def open_chat(
     safe_default_display_name = (
         safe_assignment_text(default_display_name, limit=120) if default_display_name is not None else None
     )
-    safe_profile_id = safe_assignment_token(profile_id) if profile_id is not None else None
     instance, created = _load_or_mint_chat_instance(
         store,
         instance_id,
         normalized_persona,
         display_name=safe_display_name or safe_default_display_name,
-        profile_id=safe_profile_id,
     )
     before = None if created else _tracked_fields(store, instance)
     _apply_open_fields(
         instance,
-        normalized_persona=normalized_persona,
         display_name=safe_display_name if created else None,
         default_display_name=safe_default_display_name if created else None,
-        profile_id=safe_profile_id,
         workspace_id=workspace_id,
         realm_id=realm_id,
     )
@@ -338,7 +332,6 @@ def _load_or_mint_chat_instance(
     normalized_persona: str,
     *,
     display_name: str | None,
-    profile_id: str | None,
 ) -> tuple[PersonaInstance, bool]:
     """The row to bind, and whether this open mints it."""
     try:
@@ -365,7 +358,6 @@ def _load_or_mint_chat_instance(
         persona_id=normalized_persona,
         role=role,
         display_name=display_name or display_name_for_profile(normalized_persona.removeprefix("profile_")),
-        profile_id=profile_id or (normalized_persona[len("profile_"):] if normalized_persona.startswith("profile_") else None),
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         updated_at=ts,
@@ -380,14 +372,12 @@ def _load_or_mint_chat_instance(
 def _apply_open_fields(
     instance: PersonaInstance,
     *,
-    normalized_persona: str,
     display_name: str | None,
     default_display_name: str | None,
-    profile_id: str | None,
     workspace_id: str | None,
     realm_id: str | None,
 ) -> None:
-    """Name, profile and scope pointers of one bind (the chat pointers are
+    """Name and scope pointers of one bind (the chat pointers are
     ``open_chat``'s own)."""
     # Only a mint receives a name. Reopening a chat never renames its seat.
     if display_name:
@@ -396,10 +386,6 @@ def _apply_open_fields(
         getattr(instance, "display_name", None), limit=120
     ):
         instance.display_name = default_display_name
-    if profile_id:
-        instance.profile_id = profile_id
-    elif normalized_persona.startswith("profile_") and not instance.profile_id:
-        instance.profile_id = normalized_persona[len("profile_"):]
     # Scope-provenance pointers: a provided workspace/realm is the caller's
     # authoritative placement-scope claim (the launcher stamps its active
     # scope when minting a placement) and applies on create AND re-open; an
@@ -643,5 +629,4 @@ def create_operator_chat(
             client_scope=client_scope,
         ),
         display_name=display_name,
-        profile_id=_profile_id_for_persona_or_template(normalized_persona, ensure_persisted_personas),
     )

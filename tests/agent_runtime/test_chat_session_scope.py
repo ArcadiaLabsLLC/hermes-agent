@@ -98,7 +98,6 @@ def _instance(session_id: str) -> PersonaInstance:
         persona_id="qa",
         role="qa",
         display_name="QA Agent",
-        profile_id=None,
         runtime_root="test-runtime",
         state=WorkerSessionState.IDLE,
         mode="chat",

@@ -21,11 +21,15 @@ _SAID: set[str] = set()
 
 
 def profile_missing(instance: Any) -> str | None:
-    """The profile name of a profile-backed instance whose profile directory is gone, else ``None``."""
+    """The profile name of a profile-backed instance whose profile directory is gone, else ``None``.
+
+    A profile-backed instance's persona is the profile's own ``profile_<name>`` persona, so its
+    profile is read off that persona id (the persona record itself may be gone with the profile).
+    """
 
     if getattr(instance, "role", None) != "profile":
         return None
-    profile = str(getattr(instance, "profile_id", None) or "").strip()
+    profile = str(getattr(instance, "persona_id", None) or "").strip().removeprefix("profile_").strip()
     if not profile:
         return None
     try:

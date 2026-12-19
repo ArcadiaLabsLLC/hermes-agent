@@ -394,7 +394,7 @@ def _pull_workspace_tombstones(run: _PullRun) -> bool:
 #: Every applier a pull runs after the generic overwrite loop, IN ORDER — and the
 #: order is the argument, not a preference. The persona-definition and
 #: profile-file lanes run before the instance mint, because the mint reads the
-#: definition to derive ``role``/``profile_id`` and a mint from a definition that
+#: definition to derive ``role`` (the replica's profile is the definition's) and a mint from a definition that
 #: has not landed yet builds the wrong agent. The mint runs before the canvas
 #: (owner liveness decides what a canvas is) and before the workspace tombstone
 #: lane, so a replica is never minted into a workspace this same pull is about

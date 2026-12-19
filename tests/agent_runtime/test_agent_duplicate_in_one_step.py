@@ -110,7 +110,6 @@ def test_an_instance_moves_to_the_copy_and_keeps_its_chats(shipped_neko):
     after = store.get(seat.id)
     assert reply["instance_id"] == seat.id
     assert after.persona_id == reply["persona_id"]
-    assert after.profile_id == AgentStore().get(reply["persona_id"]).hermes_profile
     assert (after.default_chat_session_id, after.chat_head_home, after.workspace_id) == (
         before.default_chat_session_id, before.chat_head_home, before.workspace_id,
     )

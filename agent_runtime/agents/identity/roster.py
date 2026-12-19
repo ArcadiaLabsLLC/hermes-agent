@@ -8,13 +8,13 @@ that needs the roster takes it as an argument from its ``stores``-layer caller
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Iterable
 
 from agent_runtime.store import AgentRuntimeConfig, load_agent_runtime_config, merge_persisted_personas, skill_sources_for
 
 __layer__ = "stores"
 
-__all__ = ["ensure_persisted_personas", "persona_skill_sources"]
+__all__ = ["ensure_persisted_personas", "persona_profiles", "persona_skill_sources"]
 
 
 def _stored_personas():
@@ -28,6 +28,18 @@ def ensure_persisted_personas(cfg: AgentRuntimeConfig | None = None):
 
     cfg = cfg or load_agent_runtime_config()
     return merge_persisted_personas(_stored_personas(), cfg)
+
+
+def persona_profiles(personas: Iterable[Any] | None = None) -> dict[str, str | None]:
+    """Each persona id's ``hermes_profile``: the one place an agent's profile is held.
+
+    An instance's profile is ``persona_profiles().get(instance.persona_id)``, so a persona
+    rebind moves every placement at once. Read once per call, never per row; a caller that
+    already holds the roster passes it as ``personas``.
+    """
+
+    rows = ensure_persisted_personas() if personas is None else personas
+    return {str(p.id): (getattr(p, "hermes_profile", None) or None) for p in rows}
 
 
 def persona_skill_sources(cfg: AgentRuntimeConfig | None = None) -> dict[str, dict[str, Any]]:

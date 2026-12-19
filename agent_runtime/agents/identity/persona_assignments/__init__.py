@@ -88,7 +88,7 @@ from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPla
 
 from agent_runtime.agents.identity.persona_assignments.profile import safe_skill_overrides
 
-from agent_runtime.agents.identity.persona_assignments.identity import canonical_chat_instance_id, canonical_persona_instance_id, chat_session_is_foreign_to_instance, chat_session_owner_instance_id, is_machine_local_instance, normalize_persona_id, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, display_name_for_profile, _normalize_instance_source_persona, _profile_id_for_persona_or_template
+from agent_runtime.agents.identity.persona_assignments.identity import canonical_chat_instance_id, canonical_persona_instance_id, chat_session_is_foreign_to_instance, chat_session_owner_instance_id, is_machine_local_instance, normalize_persona_id, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, display_name_for_profile, _normalize_instance_source_persona
 
 from agent_runtime.agents.identity.persona_assignments.summary import active_persona_instance_agent_summaries, persona_instance_summary, persona_instance_tool_detail, PERSONA_INSTANCE_VISIBILITY_FIELDS, persona_instance_visibility_ref, profile_visibility_persona
 
@@ -121,7 +121,6 @@ __all__ = [
     "StaleModelOverrideWrite",
     "display_name_for_profile",
     "_normalize_instance_source_persona",
-    "_profile_id_for_persona_or_template",
     "active_persona_instance_agent_summaries",
     "canonical_chat_instance_id",
     "canonical_persona_instance_id",

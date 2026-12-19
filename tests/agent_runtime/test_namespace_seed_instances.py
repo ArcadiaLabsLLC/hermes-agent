@@ -40,7 +40,7 @@ def _write(path: Path, body: object) -> None:
 def _instance(base: Path, instance_id: str, **overrides) -> dict:
     record = PersonaInstance(
         id=instance_id, persona_id="neko_supervisor", role="neko_supervisor", display_name="Neko Mission Lead",
-        profile_id="neko", runtime_root=str(base / "agent-runtime"), state=WorkerSessionState.RUNNING,
+        runtime_root=str(base / "agent-runtime"), state=WorkerSessionState.RUNNING,
         mode="chat", realm_id="realm-1", workspace_id="ws_a", spawned_by="operator", model="claude-opus-5-5",
         provider="anthropic", api_mode="anthropic_messages", reasoning_effort="high", assigned_slots=["app"],
         primary_slot="app", default_chat_session_id=f"persona_chat_{instance_id}_1",
@@ -95,7 +95,7 @@ def test_a_carried_record_is_rebased_cleared_and_keeps_its_definition(base: Path
     kept = {"model": "claude-opus-5-5", "provider": "anthropic", "api_mode": "anthropic_messages",
             "reasoning_effort": "high", "realm_id": "realm-1", "workspace_id": "ws_a", "assigned_slots": ["app"],
             "primary_slot": "app", "display_name": "Neko Mission Lead", "persona_id": "neko_supervisor",
-            "profile_id": "neko", "role": "neko_supervisor", "mode": "chat", "spawned_by": "operator"}
+            "role": "neko_supervisor", "mode": "chat", "spawned_by": "operator"}
     assert {name: row[name] for name in kept} == kept
     assert str(base).casefold() not in json.dumps(row).casefold().replace("\\\\", "\\")
 

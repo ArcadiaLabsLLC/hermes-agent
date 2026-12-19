@@ -19,7 +19,7 @@ from agent_runtime.skills import SkillResolutionCandidate, skill_runtime_compati
 def seed(root, name, **fields):
     root.mkdir(parents=True, exist_ok=True)
     row = PersonaInstance(id=name, persona_id=name, role="developer", display_name=name,
-                          profile_id=None, runtime_root=str(root), state=WorkerSessionState.IDLE, **fields)
+                          runtime_root=str(root), state=WorkerSessionState.IDLE, **fields)
     (root / f"{name}.json").write_text(json.dumps(to_jsonable(row)), encoding="utf-8")
     return row
 

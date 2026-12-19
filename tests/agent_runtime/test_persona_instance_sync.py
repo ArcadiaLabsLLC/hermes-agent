@@ -35,7 +35,6 @@ def _placement_instance(**overrides) -> PersonaInstance:
         persona_id="dev",
         role="developer",
         display_name="Neko",
-        profile_id="alice",
         runtime_root=r"X:\Eternia\.hermes\agent-runtime",
         state=WorkerSessionState.IDLE,
         realm_id="realm_home",
@@ -66,7 +65,8 @@ def test_every_persona_instance_field_is_classified():
     # 42 since RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE (2026-11-21):
     # adopted_from_global, local-only (an adopted row never travels).
     # 41 since the chat pointer collapsed to default_chat_session_id: the mirror field session_id is gone.
-    assert len(names) == 41, "the contract classifies the adoption stamp with the existing 40 fields"
+    # 40 since an instance's profile is its persona's: the profile_id copy is gone.
+    assert len(names) == 40, "the contract classifies every field of the record"
 
     # Fields, so the travelling set in FIELD names (one set with the allowlist since
     # RT-WS-RECALL-RENAME-S3-PUBLISH: every field publishes under its own name).
@@ -97,8 +97,9 @@ def test_every_persona_instance_field_is_classified():
     # +1 display_name_custom (RT-PERSONA-ENSURE-REVERTS-INSTANCE-RENAME), +1 adopted_from_global
     # (RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE).
     # -1 session_id (the mirror field is gone; default_chat_session_id is the one chat pointer).
-    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 21
-    assert len(PERSONA_INSTANCE_DERIVED_KEYS) == 6
+    # -1 profile_id (an instance's profile is its persona's).
+    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 20
+    assert len(PERSONA_INSTANCE_DERIVED_KEYS) == 5
 
 
 def test_the_fields_the_ruling_named_are_on_the_side_it_named():
@@ -119,7 +120,7 @@ def test_the_fields_the_ruling_named_are_on_the_side_it_named():
     assert "current_chat_goal" in PERSONA_INSTANCE_LOCAL_ONLY_KEYS
     # Derived rather than carried, so a stale copy cannot shadow the persona
     # definition that arrived in the SAME pull.
-    assert {"role", "profile_id"} <= PERSONA_INSTANCE_DERIVED_KEYS
+    assert "role" in PERSONA_INSTANCE_DERIVED_KEYS
 
 
 def test_every_travelling_field_has_a_cleared_value_for_the_adopt_arm():
@@ -155,7 +156,6 @@ def test_the_projection_carries_the_travelling_fields_and_drops_runtime_root():
     assert "instances.personainst_dev_agent_9682caf4.default_chat_session_id" in dropped
     assert "runtime_root" not in body
     assert "role" not in body
-    assert "profile_id" not in body
 
 
 def test_a_live_binding_never_reaches_the_wire():
@@ -201,7 +201,7 @@ def test_the_supersession_clock_travels_as_a_parseable_timestamp():
         _placement_instance(model="claude-x", provider="anthropic", model_override_issued_at=issued)
     )
     assert isinstance(body["model_override_issued_at"], str)
-    round_tripped = from_jsonable(PersonaInstance, {**body, "role": "", "profile_id": None,
+    round_tripped = from_jsonable(PersonaInstance, {**body, "role": "",
                                                    "runtime_root": "", "state": "idle"})
     assert round_tripped.model_override_issued_at == issued
 
@@ -461,7 +461,7 @@ def test_a_body_with_no_persona_id_is_refused_rather_than_accounted():
     """Unlike a persona definition — which is ACCOUNTED as incomplete so one
     under-declared row cannot brick a whole realm publish — an instance with no
     persona pointer cannot be adopted at all: the mint reads the definition to
-    derive ``role`` and ``profile_id``."""
+    derive ``role``."""
 
     body = _admissible_body()
     body.pop("persona_id")

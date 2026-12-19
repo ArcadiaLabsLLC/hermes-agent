@@ -50,8 +50,6 @@ class RealmImpact:
             if persona.hermes_profile:
                 self.owners[persona.hermes_profile].add(persona.id)
         for instance in inventory.scan.instances:
-            if instance.profile_id:
-                self.owners[instance.profile_id].add(instance.persona_id)
             realm = self.workspace_realms.get(instance.workspace_id) or instance.realm_id
             if instance.realm_id and realm != instance.realm_id:
                 self.complete = False
@@ -87,7 +85,7 @@ class RealmImpact:
     def for_subject(self, persona: AgentPersona, instance: PersonaInstance | None = None, *,
                     kind: str | None = None) -> dict[str, Any]:
         """An instance changes one seat. An avatar changes every binding of its profile."""
-        profile = (instance.profile_id if instance else None) or persona.hermes_profile
+        profile = persona.hermes_profile
         owners = self.owners.get(profile, set()) | {persona.id}
         own = self.references.get(persona.id, set())
         # A persona can have a profile in common with agents in other realms.

@@ -23,7 +23,7 @@ from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
-from agent_runtime.agents.identity.persona_assignments.identity import _coerce_travel_value, _MISSING_TRAVEL_FIELD, _profile_id_for_persona_or_template, _role_for_persona_or_template, persona_chat_session_id_for
+from agent_runtime.agents.identity.persona_assignments.identity import _coerce_travel_value, _MISSING_TRAVEL_FIELD, _role_for_persona_or_template, persona_chat_session_id_for
 from agent_runtime.agents.identity.request_actor import REALM_SYNC_ACTOR, removal_activity
 from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text, safe_optional_token
 from agent_runtime.vocabulary import WorkerSessionState
@@ -71,7 +71,7 @@ def replicate_instance(
       consumer while one that ARCHIVES a card emits (open queue row). A
       replicated instance that needs an app restart to appear has not been
       replicated as far as the operator is concerned.
-    * the §1.3 DERIVATIONS. ``role`` / ``profile_id`` / ``runtime_root`` /
+    * the §1.3 DERIVATIONS. ``role`` / ``runtime_root`` /
       ``state`` / the durable chat root are this machine's answers, and an
       applier deriving them would be a second authority over what a
       persona-instance row means.
@@ -136,7 +136,7 @@ def replicate_instance(
 def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str, body: dict[str, Any]) -> PersonaInstance:
     """A brand-new replica's LOCAL half — plan §1.3, derived, never carried.
 
-    ``role`` and ``profile_id`` come from the persona definition that
+    ``role`` comes from the persona definition that
     arrived in the SAME pull (the applier runs after
     ``apply_persona_config_pull`` for exactly this reason); travelling them
     would let a stale copy shadow the definition beside it. The chat root is
@@ -153,7 +153,6 @@ def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str,
         persona_id=persona_id,
         role=str(_role_for_persona_or_template(persona_id, ensure_persisted_personas) or ""),
         display_name=display_name,
-        profile_id=_profile_id_for_persona_or_template(persona_id, ensure_persisted_personas),
         runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         default_chat_session_id=_durable_chat_root(
