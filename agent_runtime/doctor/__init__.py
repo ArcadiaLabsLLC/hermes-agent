@@ -1,5 +1,10 @@
 """``harness doctor`` — the chat runtime's health report (the package map, rule 16).
 
+The door of the fork feature ``doctor``: the doctor commands (``harness doctor`` and upstream's
+``hermes doctor`` downstream checks) import only the names in ``__all__``; the modules here import
+one another, never this door. Served lazily (PEP 562, ``lazy_door``) so reading the door loads
+nothing until a name is read.
+
 Entry points (what calls in):
 
 * ``run_harness_doctor`` (``harness_parts/doctor_commands``) → ``run`` → the
@@ -89,7 +94,37 @@ payload literal's comment, 2026-09-25):
     snapshot frame they inspected (row
     RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL).
 
-Outside code imports ``agent_runtime.console``, never this folder.
+Outside code imports this door, never its modules.
 """
 
+from agent_runtime.vocabulary import lazy_door
+
 __layer__ = "lanes"
+
+# name -> module owning it (the single source of truth for __all__ and __getattr__).
+_LAZY_EXPORTS: dict[str, str] = {
+    "_census_duplicate_placements": "agent_runtime.doctor.census",
+    "_census_join_workspace": "agent_runtime.doctor.census",
+    "_census_live_actor_bindings": "agent_runtime.doctor.census",
+    "_check_gateway_launcher_interpreter": "agent_runtime.doctor.doctor_extensions",
+    "_duplicate_placement_reason": "agent_runtime.doctor.census",
+    "_persona_binding_report": "agent_runtime.doctor.probes",
+    "_root_config_misplacement_report": "agent_runtime.doctor.probes",
+    "CENSUS_REMEDIATION": "agent_runtime.doctor.census",
+    "check_gateway_launcher": "agent_runtime.doctor.doctor_extensions",
+    "doctor_detail_sources": "agent_runtime.doctor.run",
+    "DoctorSection": "agent_runtime.doctor.model",
+    "HEALTH_DEFECT": "agent_runtime.doctor.model",
+    "HEALTH_NOTICE": "agent_runtime.doctor.model",
+    "HEALTH_OK": "agent_runtime.doctor.model",
+    "HEALTH_UNKNOWN": "agent_runtime.doctor.model",
+    "ORPHAN_ACTOR_INSTANCE_UNKNOWN": "agent_runtime.doctor.census",
+    "run_harness_doctor": "agent_runtime.doctor.run",
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
+
+
+def __dir__() -> list[str]:
+    return __all__

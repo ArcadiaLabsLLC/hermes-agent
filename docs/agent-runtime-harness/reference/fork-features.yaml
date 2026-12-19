@@ -1107,8 +1107,7 @@ features:
   - id: console
     name: Console helpers
     does: >-
-      The Mission Control runtime strip, draft suggestions, one-shot text summaries and the
-      diagnostics census (the harness doctor).
+      The Mission Control runtime strip, draft suggestions and one-shot text summaries.
     layer: L2
     home: agent_runtime/console/
     door: agent_runtime/console/__init__.py
@@ -1136,15 +1135,23 @@ features:
           - runtime.text.summarize
         paths:
           - agent_runtime/console/drafts/
-      - id: console.doctor
-        name: The harness doctor
-        does: >-
-          The diagnostics census of this install, its probes and runner, and the downstream
-          checks `hermes doctor` shows.
-        commands:
-          - harness doctor
-        paths:
-          - agent_runtime/console/doctor/
+
+  - id: doctor
+    name: The harness doctor
+    does: >-
+      The diagnostics census of this install, its probes and runner, and the downstream
+      checks `hermes doctor` shows; it reads agents, the office, running work and messaging,
+      and only the doctor commands use it.
+    layer: L3
+    home: agent_runtime/doctor/
+    door: agent_runtime/doctor/__init__.py
+    truth: none
+    extraction: RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    commands:
+      - harness doctor
+    paths:
+      - agent_runtime/doctor/
 
   - id: launcher-supervision
     name: Hermes supervises Eternia

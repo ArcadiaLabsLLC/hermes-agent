@@ -286,6 +286,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RetryAdmission": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "persona_chat_session_messages": "agent_runtime.chats.sessions.persona_chat_history.messages",
     "persona_chat_session_owner": "agent_runtime.chats.sessions.persona_chat_session",
+    "explicit_root_owner": "agent_runtime.chats.sessions.persona_chat_session",
     "PERSONA_CHAT_SESSION_SOURCE": "agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts",
     "persona_chat_tool_io": "agent_runtime.chats.live_log.chat_verbs.history",
     "persona_chat_trace_summary": "agent_runtime.chats.sessions.persona_chat_history.trace",

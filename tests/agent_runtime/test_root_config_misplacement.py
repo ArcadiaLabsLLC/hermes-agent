@@ -25,7 +25,7 @@ from __future__ import annotations
 from agent_runtime.store import config as cfgpkg
 from agent_runtime.store import loader as cfgmod
 from tests._downstream.split_package_source import patch_where_bound
-from agent_runtime.console import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, _root_config_misplacement_report
+from agent_runtime.doctor import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, _root_config_misplacement_report
 
 ROOT_WITH_KEY = "agent_runtime:\n  mission_chat:\n    lean_operative_rules: true\n"
 ROOT_WITHOUT_KEY = "agent_runtime:\n  redaction_mode: observe\n"

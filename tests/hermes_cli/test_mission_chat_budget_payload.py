@@ -45,6 +45,7 @@ from hermes_cli.harness_parts.persona import (
 from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_commit, chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as commit_stream
 from tests._downstream.persona_source import package_source, turn_body
 from tests.chat_turn_request import unserved_turn
 
@@ -353,7 +354,7 @@ def test_a_pre_boundary_failure_is_retryable_on_the_same_id(
 
     _seed(monkeypatch, _wall_budget_provider(_WALL_BUDGET))
     monkeypatch.setattr(
-        commit_run,
+        commit_stream,
         "mark_stale_inflight_turns_interrupted",
         lambda **kwargs: (_ for _ in ()).throw(RuntimeError("sweep exploded")),
     )

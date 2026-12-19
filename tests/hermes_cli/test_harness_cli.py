@@ -338,7 +338,7 @@ def test_the_doctor_detail_line_derives_from_the_section_table(tmp_path, monkeyp
     ``doctor_detail_sources``.
     """
 
-    from agent_runtime.console import doctor as harness_doctor
+    import agent_runtime.doctor as harness_doctor
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "agent-runtime"))
     synthetic = harness_doctor.model.DoctorSection(
