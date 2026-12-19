@@ -8,7 +8,7 @@ the refusal escapes the ``except``.
 
 from __future__ import annotations
 
-from hermes_cli.fork_install import NamespaceRefused
+from agent_runtime.install_roots import NamespaceRefused
 from hermes_cli.harness_parts.serve.in_memory import configure_app_folder
 
 

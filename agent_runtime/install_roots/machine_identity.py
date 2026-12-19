@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 
-from hermes_cli.fork_install import NamespaceRefused, base_root, namespaces_dir
+from .namespace_layout import NamespaceRefused, base_root, namespaces_dir
 
 __layer__ = "stores"
 
