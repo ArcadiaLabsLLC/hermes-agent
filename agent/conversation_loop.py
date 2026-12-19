@@ -1172,7 +1172,6 @@ def _invalid_tool_name_error_content(name: str, valid_tool_names) -> str:
     suggestion = _suggest_tool_name(name, valid_tool_names, registered)
     hint = f" Did you mean `{suggestion}`?" if suggestion else ""
     return f"Tool '{name}' does not exist.{hint} Available tools: {available}"
-_invalid_tool_name_error_content = __import__("agent_runtime.chat_tools").chat_tools.route_deferred_name(_invalid_tool_name_error_content)  # fork seam: RT-DIRECT-CALL-TO-A-DEFERRED-TOOL-SAYS-IT-DOES-NOT-EXIST
 
 
 def _content_policy_blocked_result(
