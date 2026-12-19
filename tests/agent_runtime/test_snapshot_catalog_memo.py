@@ -172,8 +172,13 @@ def test_the_template_rows_read_the_profiles_as_they_are_now(monkeypatch):
             self.name = name
             self.description = ""
 
+    class _Owner:  # the stored profile_<name> row discovery saves for each profile
+        def __init__(self, name):
+            self.id, self.hermes_profile = f"profile_{name}", name
+
     def names() -> list[str]:
-        return [row["hermes_profile"] for row in template_rows.available_persona_summary([])]
+        owners = [_Owner("alpha"), _Owner("beta")]
+        return [row["hermes_profile"] for row in template_rows.available_persona_summary(owners)]
 
     monkeypatch.setattr(template_rows, "available_profile_templates", lambda: [_Template("alpha")])
     assert names() == ["alpha"]

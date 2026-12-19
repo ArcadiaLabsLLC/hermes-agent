@@ -31,6 +31,7 @@ from hermes_cli.harness_parts import agent_commands
 from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
 from tests.chat_turn_request import unserved_turn
+from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -136,6 +137,8 @@ def _chat_lane(monkeypatch, db):
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
+    for profile in ("alice", "bob"):
+        save_discovered_profile_persona(profile)
     return harness_tree
 
 

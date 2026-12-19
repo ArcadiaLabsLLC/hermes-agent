@@ -83,7 +83,8 @@ def _profile_reason(persona: AgentPersona, instance: PersonaInstance | None) -> 
 
 
 def _agent_action_subject(persona_id: str, roster: dict[str, AgentPersona]) -> tuple[AgentPersona | None, str | None]:
-    """An exact persona wins. Only a unique template owner may supply a persona target."""
+    """An exact persona wins, then a ``profile_<name>`` id's one stored owner. Nothing else is a
+    subject: profile discovery stores the row for a profile no persona owns."""
     if persona_id in roster:
         return roster[persona_id], None
     if not isinstance(persona_id, str) or not persona_id.startswith("profile_"):
@@ -96,7 +97,9 @@ def _agent_action_subject(persona_id: str, roster: dict[str, AgentPersona]) -> t
         return None, "ambiguous_profile_persona"
     if owners:
         return owners[0], None
-    return AgentPersona(persona_id, name, "profile", None, None, None, hermes_profile=name), None
+    # MUTATION: answer an in-memory profile persona here and
+    # test_an_addressed_action_on_a_profile_id_no_stored_persona_holds_is_refused reddens.
+    return None, "persona_not_found"
 
 
 def _chat_reason(instance: PersonaInstance | None, readable: frozenset[str]) -> str | None:
@@ -164,14 +167,14 @@ class _ActionRead:
             _Action.EDIT: edit_problem,
             _Action.COPY: problem,
             _Action.DELETE: self.deletions[persona.id] or impact["reason"],
-            _Action.PLACE: problem or ("persona_not_persisted" if persona.id not in self.roster else None),
+            _Action.PLACE: problem,
             _Action.OPEN: problem or _chat_reason(instance, self.readable),
         }
         requirements = {
             _Action.EDIT: "copy" if edit_problem == "persona_not_persisted" else "review",
             _Action.COPY: "none",
             _Action.DELETE: "review" if impact["shared_across_realms"] else "none",
-            _Action.PLACE: "copy" if reasons[_Action.PLACE] == "persona_not_persisted" else "select_workspace",
+            _Action.PLACE: "select_workspace",
             _Action.OPEN: "none" if instance else "select_instance",
         }
         actions = {}
@@ -304,8 +307,6 @@ def authorize_action_ids(action: str, persona_id: str, instance_id: str | None =
             return reason
         if persona.id != persona_id and (instance_id is not None or action != _Action.COPY):
             return "target_mismatch"
-        if persona.id not in roster and action == _Action.PLACE:
-            return _profile_reason(persona, None) or "persona_not_persisted"
         instance = None
         if instance_id is not None:
             canonical, instance = ExactInstances().resolve(instance_id)

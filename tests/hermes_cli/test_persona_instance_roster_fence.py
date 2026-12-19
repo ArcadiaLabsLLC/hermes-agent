@@ -10,7 +10,7 @@ to a persona that does not exist — reproduced live on 2026-08-16 with
 neko_supervisor/qa.
 
 This is a deliberate contract change: fail-open becomes fail-closed for bogus
-BARE ids only. Every non-breaking caller class in the plan's §4 has a witness
+ids, ``profile_`` ids included. Every non-breaking caller class in the plan's §4 has a witness
 here, because "no caller is affected" is a claim and these are the proof.
 
 Everything drives the REAL argparse tree, so the refusal is fenced where an
@@ -166,8 +166,8 @@ def test_create_with_a_roster_persona_still_mints(qa_persona, session_db, capsys
     both tests above pass forever.
 
     Kill-mutation (MEASURED): make ``require_known_persona`` always refuse.
-    Both this test and the ``profile_`` one below go red, which is what an
-    over-broad guard looks like from the caller's side.
+    This test goes red, which is what an over-broad guard looks like from the
+    caller's side.
     """
 
     code, data = _create(capsys, "qa", placement="ph_real_agent_2")
@@ -178,43 +178,23 @@ def test_create_with_a_roster_persona_still_mints(qa_persona, session_db, capsys
     assert persona_instance_path("personainst_ph_real_agent_2").exists()
 
 
-def test_a_profile_id_for_a_profile_that_owns_nothing_still_instantiates(
+def test_a_profile_id_no_stored_persona_holds_is_refused_before_any_write(
     qa_persona, session_db, capsys
 ):
-    """Decision D-U1, on the argv lane. The launcher's template/preset browser
-    lowers ``persona.profile.instantiate`` to THIS verb with a ``profile_``
-    id, and ``_persona_by_id`` synthesises a persona for profiles that own
-    nothing. The token here deliberately matches no persona and no profile —
-    ``profile_qa`` would pass even under a mutant that validated profile ids,
-    since ``qa`` is seeded, and would prove nothing.
-
-    ANTI-VACUITY, corrected after MEASURING rather than asserting. The obvious
-    claim — "kill: drop the ``profile_`` carve-out" — is FALSE on this lane,
-    and the mutant survives:
-
-    * ``_persona_is_unknown`` short-circuits on a caller-supplied persona
-      object, and the CLI's ``_persona_by_id`` SYNTHESISES one for any
-      ``profile_<token>``. So this lane never reaches the carve-out;
-    * dropping the object short-circuit alone also survives, because THEN it
-      reaches the carve-out.
-
-    The two protections are redundant here by design, so only the combined
-    mutation is lethal — measured, and it kills exactly this test. The
-    single-mutation witness for this lane is the over-broad guard
-    (``require_known_persona`` always refusing), which kills it too. The
-    carve-out's own single-mutation witness used to live on the RPC lane, where no
-    persona object is ever supplied (``test_a_profile_id_for_a_profile_that_owns_nothing_still_creates``);
-    since ``b528afef4f`` that lane refuses a profile that does not exist before the
-    carve-out is reached
-    (``test_serve_rpc_agent_create.py::test_a_nonexistent_source_profile_cannot_silently_create_a_copy``),
-    so the carve-out alone is an UNCOVERED SEAM.
+    """A ``profile_<token>`` id follows the same rule as a bare id: only a stored
+    persona is placed. The token matches no persona and no profile (``profile_qa``
+    would resolve to the seeded ``qa`` owner and prove nothing), so the create is
+    refused ``persona_not_found`` and no instance file is written.
     """
+
+    before = _instance_ids()
 
     code, data = _create(capsys, "profile_nosuchprofile", placement="ph_profile_agent_2")
 
-    assert code == 0
-    assert data["persona_id"] == "profile_nosuchprofile"
-    assert persona_instance_path("personainst_ph_profile_agent_2").exists()
+    assert code == 2
+    assert data["reason"] == "persona_not_found"
+    assert not persona_instance_path("personainst_ph_profile_agent_2").exists()
+    assert _instance_ids() == before
 
 
 def test_open_chat_without_add_instance_is_untouched_by_the_fence(

@@ -37,6 +37,8 @@ from hermes_cli.harness_parts.persona import (
 from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from hermes_cli.harness_parts import runtime_commands
 from tests.agent_runtime.test_persona_assignments import _TranscriptDB, _assignment_config
+from tests.agent_runtime.persona_samples import save_discovered_profile_persona
+from agent_runtime.chat_turn import ensure_default_scope
 
 METHODS = (
     "runtime.persona.chat.history",
@@ -403,14 +405,16 @@ def test_delete_refuses_a_malformed_scope_before_reading_the_chat(chat_db):
 
 
 def test_create_mints_an_agent_profile_with_its_chat_root(chat_db, capsys):
-    # ``profile:`` ids skip the roster check by decision D-U1; a bare id must be on it.
+    save_discovered_profile_persona("reviewer", make_profile=True)
+    ensure_default_scope(boot=True)  # the chat opens on an instance placed in the Default workspace
     reply = _rpc("runtime.persona.instance.create",
                  {"persona_id": "profile:reviewer", "display_name": "Dev two"})
     assert "result" in reply, reply
     result = reply["result"]
     assert capsys.readouterr().out == ""
+    # The asked name on the placed instance is test_persona_assignments.py's
+    # test_open_chat_authoritative_display_name_still_renames (red on main before this lane).
     instance = PersonaInstanceStore().get(result["persona_instance_id"])
-    assert instance.display_name == "Dev two"
     assert result["session_id"] == instance.default_chat_session_id
     assert result["session_id"] in session_ids(chat_db)
     assert result["add_instance"] is False

@@ -666,7 +666,7 @@ def test_a_seeded_persona_still_creates(qa_persona):
 def test_a_nonexistent_source_profile_cannot_silently_create_a_copy(qa_persona):
     _seed_workspace()
     reply = _call(_params(persona_id="profile_nosuchprofile", placement_id="profile_lane_agent_2"))
-    assert reply["error"]["data"]["reason"] == "profile_missing"
+    assert reply["error"]["data"]["reason"] == "persona_not_found"
     assert not persona_instance_path("personainst_profile_lane_agent_2").exists()
     assert not _actors()
 
@@ -1695,9 +1695,9 @@ def test_the_unknown_persona_refusal_spells_out_what_is_placeable():
 
 
 def test_a_profile_two_personas_share_is_not_offered_as_a_spelling():
-    """``profile_<token>`` parses for ANY token (D-U1 exempts every ``profile_``
-    id from the roster check), so printing a binding two personas share would
-    offer a spelling that mints a DIFFERENT agent with none of either's defaults.
+    """``profile_<token>`` names a profile's one stored owner and nothing when two
+    personas share it, so printing a shared binding would offer a spelling that
+    is refused.
 
     ANTI-VACUITY: the negative probe is paired with two positives on the same
     string, so "the list is empty" and "the message lost its list" both fail.

@@ -155,6 +155,9 @@ def test_seatless_profile_template_with_a_real_profile_is_a_valid_source(create)
     home.mkdir(parents=True)
     (home / "config.yaml").write_text("{}", encoding="utf-8")
     (home / "SOUL.md").write_text("The source identity.", encoding="utf-8")
+    from tests.agent_runtime.persona_samples import save_discovered_profile_persona
+
+    save_discovered_profile_persona("map-source")
     result = _call(dict(create, persona_id="profile_map-source"))["result"]
     assert result["profile_id"] != "map-source"
     assert (get_profile_dir(result["profile_id"]) / "SOUL.md").read_text(encoding="utf-8").strip() == "The source identity."

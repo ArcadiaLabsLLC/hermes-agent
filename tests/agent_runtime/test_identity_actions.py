@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_action_facts
+from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_action_facts, authorize_action_ids
 from agent_runtime.devices import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
@@ -139,5 +139,11 @@ def test_a_profile_token_with_two_owners_never_copies_an_unrelated_default(insta
     before = {p.id for p in AgentStore().list_all()}
     refused = _rpc("agent.create", persona_id="profile_default", display_name="Wrong source",
                    idempotency_key="ambiguous-profile")["error"]
-    assert refused["data"]["reason"] == "ambiguous_profile_persona"
+    assert refused["data"]["reason"] == "persona_not_found"
     assert {p.id for p in AgentStore().list_all()} == before
+
+
+@pytest.mark.parametrize("action", ["place", "copy", "open"])
+def test_an_addressed_action_on_a_profile_id_no_stored_persona_holds_is_refused(installed, action):
+    """Every addressed action asks for a stored persona; an unowned ``profile_<token>`` names none."""
+    assert authorize_action_ids(action, "profile_nobody_owns", caller=STDIO_OWNER) == "persona_not_found"

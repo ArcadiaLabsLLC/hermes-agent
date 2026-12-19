@@ -353,24 +353,19 @@ def test_an_unknown_persona_is_refused_with_the_CREATE_s_own_reason():
     assert _probe_rounds() == before, "a refused id must not probe anything"
 
 
-def test_a_profile_id_is_refused_with_its_own_reason_not_persona_not_found():
-    """``runtime.agent.create`` ACCEPTS ``profile_`` ids (decision D-U1) and then
-    resolves the wire row's visibility persona from the freshly minted INSTANCE.
-    No instance exists at prewarm time, so the memo keys that resolution will hit
-    are unknowable here.
+def test_a_profile_id_no_stored_persona_holds_is_persona_not_found():
+    """A ``profile_<token>`` id is held to the same rule as any id: only a stored
+    persona warms, so an unstored one is ``persona_not_found`` and probes nothing."""
 
-    Refused with a reason of its own rather than ``persona_not_found``, because
-    the two need opposite responses: one says "send a different id", this one
-    says "this id is fine, there is just nothing to warm for it".
-    """
+    from agent_runtime.agents import PERSONA_NOT_FOUND_REASON
 
+    before = _probe_rounds()
     reply = _prewarm({"persona_id": "profile_gpt-launcher"})
 
     assert reply["error"]["code"] == -32602
-    assert (
-        reply["error"]["data"]["reason"] == "profile_persona_not_prewarmable"
-    )
+    assert reply["error"]["data"]["reason"] == PERSONA_NOT_FOUND_REASON
     assert reply["error"]["data"]["persona_id"] == "profile_gpt-launcher"
+    assert _probe_rounds() == before
 
 
 # ── the "fills memos and NOTHING else" property ──────────────────────────────

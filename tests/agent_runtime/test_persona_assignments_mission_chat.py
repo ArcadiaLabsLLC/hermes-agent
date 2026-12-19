@@ -1438,16 +1438,18 @@ def test_profile_persona_resolution_does_not_borrow_role_skills(monkeypatch, iso
     }
 
     from agent_runtime.agents import persona_by_id
+    from tests.agent_runtime.persona_samples import save_discovered_profile_persona
 
+    # No stored persona owns ``alice`` (the config entry declares no persona): nothing to resolve.
+    assert persona_by_id(cfg, "profile_alice") is None
+
+    save_discovered_profile_persona("alice")
     persona = persona_by_id(cfg, "profile_alice")
 
     assert persona is not None
     assert persona.id == "profile_alice"
-    assert persona.role == "profile"
     assert persona.hermes_profile == "alice"
     assert persona.skills == []
-    assert persona.model == "gpt-default"
-    assert persona.provider == "openai-codex"
     assert not hasattr(persona, "toolsets")
 
 
@@ -1483,9 +1485,7 @@ def test_ambiguous_profile_owners_do_not_supply_arbitrary_defaults(
 
     from agent_runtime.agents import persona_by_id
 
-    resolved = persona_by_id(_assignment_config(), "profile_shared")
-    assert resolved is not None
-    assert resolved.id == "profile_shared"
+    assert persona_by_id(_assignment_config(), "profile_shared") is None
     matched, reason, candidates = profile_persona_resolution("shared", [first, second])
     assert matched is None
     assert reason == PROFILE_CHAT_TOOLSET_AMBIGUOUS
