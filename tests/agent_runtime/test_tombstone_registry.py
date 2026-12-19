@@ -214,10 +214,10 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.roots_commands",
     "hermes_cli.harness_parts.skills_commands",
     "hermes_cli.harness_parts.usage.commands",
-    "hermes_cli.harness_parts.usage.detect",
-    "hermes_cli.harness_parts.usage.lanes",
-    "hermes_cli.harness_parts.usage.providers",
-    "hermes_cli.harness_parts.usage.serialize",
+    "agent_runtime.providers.usage_lanes.detect",
+    "agent_runtime.providers.usage_lanes.fetch",
+    "agent_runtime.providers.usage_lanes.table",
+    "agent_runtime.providers.usage_lanes.serialize",
     "hermes_cli.harness_parts.workspace_commands",
 )
 

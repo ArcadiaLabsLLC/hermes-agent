@@ -2,7 +2,7 @@
 
 Program rule 12: a provider id reaches its behaviour through ``USAGE_LANES``, never
 through an ``if provider_id == ...`` ladder. Detection (``detect._usage_lane_detected``)
-and fetching (``lanes._fetch_usage_lane``) both read this ONE table, so a provider
+and fetching (``fetch._fetch_usage_lane``) both read this ONE table, so a provider
 cannot have a detector without a fetcher; the emission order is the table's key
 order (``detect._USAGE_LANE_PROVIDERS``).
 
@@ -114,13 +114,13 @@ def _nous_usage_login_detected() -> bool:
 
 
 def _fetch_nous_usage():
-    from agent_runtime.providers import nous_usage_snapshot
+    from agent_runtime.providers.account_metadata import nous_usage_snapshot
 
     return nous_usage_snapshot()
 
 
 def _fetch_codex_usage():
-    from agent_runtime.providers import usage_snapshot
+    from agent_runtime.providers.account_metadata import usage_snapshot
 
     return usage_snapshot("openai-codex", codex_account_usage())
 

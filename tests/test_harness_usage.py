@@ -17,9 +17,9 @@ import pytest
 from agent.account_usage import AccountUsageSnapshot, AccountUsageWindow
 from hermes_cli import harness
 from hermes_cli.harness_parts.usage import commands as usage_commands
-from hermes_cli.harness_parts.usage import detect as usage_detect
-from hermes_cli.harness_parts.usage import lanes as usage_lanes
-from hermes_cli.harness_parts.usage import providers as usage_providers
+from agent_runtime.providers.usage_lanes import detect as usage_detect
+from agent_runtime.providers.usage_lanes import fetch as usage_lanes
+from agent_runtime.providers.usage_lanes import table as usage_providers
 
 
 def _snapshot(provider="openai-codex"):
@@ -1066,7 +1066,7 @@ def test_every_usage_window_carries_its_scope():
     """RT-USAGE-WINDOW-SCOPE-SERIALIZE: ``scope`` reaches the wire, so the launcher can tell an
     Opus-only week from the account cap. KILLING MUTATION: drop ``"scope": window.scope`` from
     ``_serialize_usage_window`` -> KeyError, red."""
-    from hermes_cli.harness_parts.usage.serialize import _serialize_usage_window
+    from agent_runtime.providers.usage_lanes.serialize import _serialize_usage_window
 
     account = _serialize_usage_window(AccountUsageWindow(label="Current week", used_percent=10.0))
     opus = _serialize_usage_window(AccountUsageWindow(label="Opus week", used_percent=95.0, scope="model"))

@@ -7,7 +7,7 @@ import time
 from typing import Optional
 
 from .detect import UnknownUsageLaneError, _usage_failure_reason
-from .providers import USAGE_LANES
+from .table import USAGE_LANES
 from .serialize import _serialize_usage_lane, _serialize_usage_window, _unavailable_usage_lane
 
 __layer__ = "lanes"
@@ -20,7 +20,7 @@ __all__ = [
 
 def _fetch_usage_lane(provider_id: str):
     """Fetch the account-usage snapshot for one provider (may return None or
-    raise; callers isolate failures) through its ``providers.USAGE_LANES`` row.
+    raise; callers isolate failures) through its ``table.USAGE_LANES`` row.
     Nous flows through the portal-account + credits-snapshot path; the rest
     dispatch DIRECTLY to their per-provider fetcher. An id outside
     ``_USAGE_LANE_PROVIDERS`` raises ``UnknownUsageLaneError``.
@@ -55,7 +55,7 @@ def _fetch_sourced_usage_lane(provider_id: str):
     """[_fetch_usage_lane] under the provider's ``credential_source``: an API key effective reads
     no balance and the Account's plan windows instead (``agent_runtime/providers/usage_source.py``,
     the same answer ``runtime.provider.usage`` gives)."""
-    from agent_runtime.providers import sourced_usage
+    from agent_runtime.providers.usage_source import sourced_usage
 
     return sourced_usage(provider_id, lambda: _fetch_usage_lane(provider_id))
 

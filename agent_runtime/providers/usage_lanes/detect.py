@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .providers import USAGE_LANES
+from .table import USAGE_LANES
 
 __layer__ = "policy"
 __all__ = [
@@ -28,7 +28,7 @@ __all__ = [
 # nothing in `_cmd_usage` may raise (worst case: envelope with empty lanes).
 USAGE_SCHEMA = "hermes.account_usage/v1"
 DEFAULT_USAGE_TIMEOUT = 20.0
-# Candidate lanes, in stable emission order: the keys of ``providers.USAGE_LANES``,
+# Candidate lanes, in stable emission order: the keys of ``table.USAGE_LANES``,
 # which is the one place a provider gets a lane. A lane is only emitted when the
 # operator is detected as signed-in / holding credentials for that provider.
 _USAGE_LANE_PROVIDERS: tuple[str, ...] = tuple(USAGE_LANES)
@@ -100,7 +100,7 @@ def _usage_lane_detected(provider_id: str) -> bool:
 class UnknownUsageLaneError(LookupError):
     """``_fetch_usage_lane`` was handed a provider id it has no fetcher for.
 
-    ``providers.USAGE_LANES`` covers ``_USAGE_LANE_PROVIDERS`` exactly (the tuple
+    ``table.USAGE_LANES`` covers ``_USAGE_LANE_PROVIDERS`` exactly (the tuple
     is its keys), and that tuple
     is the ONLY producer of ids (``_detect_usage_candidates`` filters it and
     never adds). So this is unreachable today — and it is raised rather than

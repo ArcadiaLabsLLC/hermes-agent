@@ -1,7 +1,7 @@
 """The usage lane under ``providers.<id>.credential_source``: what the chip can honestly show per pool.
 
 Both usage doors — ``runtime.provider.usage`` (``provider_account.provider_usage``) and the argv
-``hermes harness usage --json`` lane (``hermes_cli/harness_parts/usage/lanes.py``) — fetch
+``hermes harness usage --json`` lane (``agent_runtime/providers/usage_lanes/fetch.py``) — fetch
 through :func:`sourced_usage`, so the two answer one shape:
 
 * the Account effective (or no table): the provider's own fetch, unchanged;

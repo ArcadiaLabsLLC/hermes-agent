@@ -95,7 +95,7 @@ def anthropic_account_usage(api_key: Optional[str] = None):
     """The Account's ``/api/oauth/usage`` read (``_fetch_anthropic_account_usage``), with *api_key* or the
     resolved credential, called DIRECTLY: ``fetch_account_usage`` writes the picker's cache (the plan half
     of an API-key lane must not become the picker's Anthropic gauge) and its blanket ``except`` erases the
-    failure class the usage lanes report (``harness_parts/usage/lanes._fetch_usage_lane``)."""
+    failure class the usage lanes report (``agent_runtime/providers/usage_lanes/fetch._fetch_usage_lane``)."""
     from agent.account_usage import _fetch_anthropic_account_usage
 
     return _fetch_anthropic_account_usage(api_key=api_key)

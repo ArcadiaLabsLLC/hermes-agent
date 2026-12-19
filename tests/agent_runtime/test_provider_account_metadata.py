@@ -8,7 +8,7 @@ from agent.account_usage import AccountUsageSnapshot
 from agent_runtime.providers import account_metadata as metadata
 from agent_runtime.providers.account import _usage_view
 from agent_runtime.providers.account_render import account_view
-from hermes_cli.harness_parts.usage.serialize import _serialize_usage_lane
+from agent_runtime.providers.usage_lanes.serialize import _serialize_usage_lane
 
 
 def snapshot(provider, **kw):
