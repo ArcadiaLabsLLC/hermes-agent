@@ -1163,19 +1163,6 @@ features:
       - agent_runtime/observability/
     rows: []
 
-  - id: snapshot
-    name: The snapshot frame
-    does: >-
-      What is left of the snapshot frame once its builder, stream and patch rows are gone:
-      the parity watermark a read is taken at.
-    layer: L3
-    home: agent_runtime/parity.py
-    door: agent_runtime/parity.py
-    truth: hermes
-    paths:
-      - agent_runtime/parity.py
-    rows: [RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL]
-
   - id: console
     name: Console helpers
     does: >-

@@ -264,7 +264,7 @@ def _runtime_office_subscribe(
 
 
 def _office_watch(rid: Any, params: dict, context: RpcContext, workspace_id: str, fold_entities: list[str]) -> dict:
-    from agent_runtime.parity import events_watermark
+    from agent_runtime.store import events_watermark
     from agent_runtime.serve.socket.serve_workspace_subscriptions import OFFICE_SUBSCRIPTIONS
 
     if (refused := _office_refused(rid, params, context, workspace_id)) is not None:
@@ -314,7 +314,7 @@ def _declared_fold_entities(declared: Any) -> list[str]:
 
 
 def _event_offset_of(watermark: Any) -> int | None:
-    """The offset ``parity.events_watermark()`` states, or ``None`` when it states none (never a fabricated 0)."""
+    """The offset ``store.events_watermark()`` states, or ``None`` when it states none (never a fabricated 0)."""
 
     if not isinstance(watermark, dict):
         return None

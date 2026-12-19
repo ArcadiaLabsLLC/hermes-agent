@@ -41,6 +41,8 @@ Stores:
 - ``event_rotation``: seals the event log's live slice at its size cap and keeps the manifest and offsets valid
   across rotation.
 - ``event_cursor``: this store's journal id and a bounded page of events read after a durable cursor.
+- ``event_watermark``: where the event log ends now and when that was read, the watermark a read is taken at
+  (never a fabricated 0).
 - ``store_events``: the one way a store write appends its domain event and tells its listeners.
 - ``base``: reads and writes the model files (``_write_model`` is the one writer), the active-pointer
   compare-and-set, and the run and incident stores.
@@ -158,6 +160,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "events_journal_path": "agent_runtime.store.locations",
     "events_manifest_path": "agent_runtime.store.locations",
     "events_path": "agent_runtime.store.locations",
+    "events_watermark": "agent_runtime.store.event_watermark",
     "file_io": "agent_runtime.store.file_io",
     "file_io_windows": "agent_runtime.store.file_io_windows",
     "flush_disk_tiers": "agent_runtime.store.parse_cache",

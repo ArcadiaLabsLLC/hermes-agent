@@ -147,7 +147,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # Unlike run.opened / repo_bundle.delivered there is no operator-summary row
     # or formatter arm to retire with it. See
     # tests/agent_runtime/test_s32_decision_contract_parity_retirement.py.
-    # NOT the same thing: agent_runtime/parity.py is the read-model
+    # NOT the same thing: agent_runtime/vocabulary/projection_accountant.py is the read-model
     # ProjectionAccountant and never emitted this (or any) event type.
     # S44 de-registered the six role_envelope.* / role_checklist.* contracts that
     # sat on this line. Their ONLY emitters were RoleEnvelopeStore.save and

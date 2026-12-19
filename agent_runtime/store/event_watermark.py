@@ -23,7 +23,7 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.store import event_rotation
+import agent_runtime.store.event_rotation as event_rotation
 from agent_runtime.vocabulary import safe_text
 
 __layer__ = "stores"

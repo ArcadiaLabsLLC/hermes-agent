@@ -9,7 +9,7 @@ alone. (This list used to read ``stream.py``, ``projector.py``, ``liveness.py``,
 projection lane and re-checked the rest while it was here: ``liveness.py`` no
 longer exists and ``child_events.py`` does not tail by offset at all, so both
 were already stale.) The checkpoint watermark keys on
-``event_offset`` (``checkpoint.py`` / ``parity.events_watermark``), which is the
+``event_offset`` (``event_watermark.events_watermark``), which is the
 log's total byte size. Renaming or truncating the live file resets that cursor
 to zero and silently drops or duplicates every event.
 

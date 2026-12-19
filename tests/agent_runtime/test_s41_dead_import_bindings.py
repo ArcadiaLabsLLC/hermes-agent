@@ -102,7 +102,7 @@ REMOVED_BINDINGS = {
     },
     "agent_runtime/checkpoint.py": {"os"},
     "agent_runtime/observability/health.py": {"timedelta"},
-    "agent_runtime/parity.py": {"paths"},
+    "agent_runtime/store/event_watermark.py": {"paths"},
     "agent_runtime/chat_tools/terminal_envelope/records.py": {"field", "Sequence"},
     # RETIRED at S56 (2026-08-01): the row was
     # ``"agent_runtime/worker_sessions.py": {"Path"}`` — a dead ``Path`` binding
@@ -130,7 +130,7 @@ RETAINED_BINDINGS = {
     # chat-lane scope family to ``chat_lane_bundle``; its annotation was the only reader).
     "agent_runtime/agents/identity/persona_runtime.py": {"Callable"},
     "agent_runtime/observability/health.py": {"datetime"},
-    "agent_runtime/parity.py": {"event_rotation"},
+    "agent_runtime/store/event_watermark.py": {"event_rotation"},
     # ``Mapping`` left with ``_ROLE_ALIASES`` (lane 2B-B moved the alias pair to its
     # owner in ``personas``), so the retained half is three names now.
     "agent_runtime/chat_tools/terminal_envelope/records.py": {"dataclass", "Any", "Iterator"},
