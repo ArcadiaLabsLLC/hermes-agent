@@ -2175,6 +2175,15 @@ sorts:
     why: 'The chat frame writer, split by job from the event-log publishes, moved out of the command-line layer behind the chat-turn door with its heartbeat and redactor.'
     by: modules lane (w1218yj-hmmods, RT-PKG-THE-CHAT-FRAME-WRITER-LIVES-IN-THE-CHAT-TURN-FOLDER)
   - paths:
+      - agent_runtime/providers/usage_lanes/__init__.py
+      - agent_runtime/providers/usage_lanes/table.py
+      - agent_runtime/providers/usage_lanes/detect.py
+      - agent_runtime/providers/usage_lanes/fetch.py
+      - agent_runtime/providers/usage_lanes/serialize.py
+    kind: good
+    why: 'The command line''s every-provider usage read, moved out of the command-line layer behind the providers door; it repeats account.provider_usage''s provider set and window shaping, which RT-PKG-ONE-USAGE-READ-ANSWERS-EVERY-SIGNED-IN-PROVIDER folds.'
+    by: modules lane (w1218yj-hmmods, RT-PKG-THE-COMMAND-LINES-USAGE-READ-LIVES-BEHIND-THE-PROVIDERS-DOOR)
+  - paths:
       - agent_runtime/serve/lifecycle/serve_busy.py
       - agent_runtime/serve/lifecycle/serve_idle.py
     kind: good
@@ -2314,10 +2323,6 @@ sorts:
       - hermes_cli/harness_parts/start_time_setup.py
       - hermes_cli/harness_parts/usage/__init__.py
       - hermes_cli/harness_parts/usage/commands.py
-      - hermes_cli/harness_parts/usage/detect.py
-      - hermes_cli/harness_parts/usage/lanes.py
-      - hermes_cli/harness_parts/usage/providers.py
-      - hermes_cli/harness_parts/usage/serialize.py
       - hermes_cli/harness_parts/verb_runner.py
       - hermes_cli/harness_parts/verify_commands.py
       - hermes_cli/harness_parts/work_commands.py

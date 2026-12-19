@@ -15,7 +15,7 @@ Extraction: done (`RT-PKG-THE-DOORS-ONTO-UPSTREAM-INTERNALS-LIVE-IN-ONE-FOLDER-B
 - Waits on: nothing.
 - Waited on by: agents, chat-tools, chat-turn, chats, console, devices, discussions, harness-cli, install-and-update, install-roots, lens, mcp, messaging, observability, phone, prompt-observability, providers, running-work, serve, skills, speech, store, vocabulary.
 - Uses (links): nothing.
-- Used by (links): chats (104), harness-cli (32), providers (30), agents (27), discussions (19), chat-turn (16), running-work (10), mcp (9), chat-tools (7), install-and-update (7), skills (7), prompt-observability (6), install-roots (5), console (2), devices (2), lens (2), messaging (2), observability (1), phone (1), serve (1), speech (1), store (1), vocabulary (1).
+- Used by (links): chats (104), providers (30), harness-cli (29), agents (27), discussions (19), chat-turn (16), running-work (10), mcp (9), chat-tools (7), install-and-update (7), skills (7), prompt-observability (6), install-roots (5), console (2), devices (2), lens (2), messaging (2), observability (1), phone (1), serve (1), speech (1), store (1), vocabulary (1).
 
 ### Upward edges it owns
 
