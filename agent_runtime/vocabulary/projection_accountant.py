@@ -41,6 +41,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
+from agent_runtime.vocabulary.serde import safe_text
+
 __layer__ = "models"
 
 # Cap the per-projection sample of concrete drop records carried in the snapshot
@@ -153,8 +155,8 @@ class ProjectionAccountant:
                 DropRecord(
                     hop=hop or self.projection,
                     code=str(code),
-                    entity_id=_safe_text(entity_id),
-                    detail=_safe_text(detail),
+                    entity_id=safe_text(entity_id, limit=_TEXT_LIMIT),
+                    detail=safe_text(detail, limit=_TEXT_LIMIT),
                     by_design=bool(by_design),
                 )
             )
@@ -209,12 +211,3 @@ class ProjectionAccountant:
 
         joined = [*self._drops_anomalous, *self._drops_by_design]
         return [record.as_dict() for record in joined[:_MAX_DROP_SAMPLE]]
-
-
-def _safe_text(value: Any) -> str | None:
-    if value is None:
-        return None
-    text = " ".join(str(value).split())
-    if not text:
-        return None
-    return text[: _TEXT_LIMIT - 1] + "…" if len(text) > _TEXT_LIMIT else text

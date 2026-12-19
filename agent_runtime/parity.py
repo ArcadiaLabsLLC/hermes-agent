@@ -24,7 +24,7 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.store import event_rotation
-from agent_runtime.vocabulary import _safe_text
+from agent_runtime.vocabulary import safe_text
 
 __layer__ = "stores"
 
@@ -84,7 +84,7 @@ def events_position() -> dict[str, Any]:
     except OSError as exc:
         return {
             "event_offset": None,
-            "event_offset_error": _safe_text(f"{type(exc).__name__}: {exc}"),
+            "event_offset_error": safe_text(f"{type(exc).__name__}: {exc}", limit=200),
             "captured_at": now(),
         }
     return {"event_offset": offset, "captured_at": now()}

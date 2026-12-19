@@ -2075,15 +2075,10 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # snapshot
   - paths:
-      - agent_runtime/docs/mission_control_chat_parity_stages.md
-    kind: needs rewrite
-    why: A design doc whose own header says half of it describes a removed goal-room subsystem; the stale half is cut and the rest kept with the code it describes.
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/vocabulary/projection_accountant.py
-    kind: needs rewrite
-    why: "Defines its own _safe_text, repeated in events.py and persona_templates/rows.py (duplicate-bodies baseline), and parity.py imports that private name."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "A pure drop counter: what one projection considered, kept and dropped, and why; its text bound is serde's safe_text, the one owner, and parity reads that door name instead of a private copy."
+    by: lane w1219ai-hmdomain
   - paths:
       - agent_runtime/vocabulary/event_contracts.py
       - agent_runtime/parity.py

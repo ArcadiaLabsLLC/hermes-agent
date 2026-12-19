@@ -1102,7 +1102,6 @@ features:
     truth: hermes
     paths:
       - agent_runtime/parity.py
-      - agent_runtime/docs/mission_control_chat_parity_stages.md
     rows: [RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL]
 
   - id: console
