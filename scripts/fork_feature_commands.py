@@ -98,18 +98,22 @@ def package_and_module(home: str) -> tuple[str, str]:
     return dotted.split(".")[0], dotted
 
 
-def links(features: list, calls: dict[str, Owning], commands: dict[str, Owning]) -> str:
-    """The registry Eternia copies: per feature, its package, module, door, calls and commands."""
+def links(features: list, calls: dict[str, Owning], commands: dict[str, Owning],
+          pushes: dict[str, set[str]] | None = None) -> str:
+    """The registry Eternia copies: per feature, its package, module, door, calls, commands and pushes (the
+    ``runtime.*`` / ``peer.*`` names its files hold that are no registered call: the events it pushes)."""
     out = {}
     for f in features:
         package, module = package_and_module(f.home)
         out[f.id] = {"package": package, "module": module, "door": f.door,
                      "calls": sorted(m for m, o in calls.items() if o.feature == f.id),
-                     "commands": sorted(c for c, o in commands.items() if o.feature == f.id)}
+                     "commands": sorted(c for c, o in commands.items() if o.feature == f.id),
+                     "pushes": sorted((pushes or {}).get(f.id, ()))}
     return json.dumps({
         "generatedBy": "python scripts/fork_feature_map.py --write",
         "about": "Each fork feature's Python package, module (its home, dotted) and door, and the serve-RPC "
-                 "calls and CLI commands it owns. Eternia's capability map copies this file "
+                 "calls and CLI commands it owns, and the names it pushes (events: names in its files that are no "
+                 "registered call). Eternia's capability map copies this file "
                  "(dart tool/monorepo/capability_map.dart --refresh-hermes <hermes checkout>).",
         "features": out,
     }, indent=1, sort_keys=False) + "\n"

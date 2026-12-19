@@ -901,7 +901,12 @@ def _caller_sections(m: Map) -> list[str]:
 
 def outputs(m: Map) -> dict[str, str]:
     back = importers(m)
-    out = {INDEX: render_index(m, back), LINKS: links(m.features, m.calls, m.commands)}
+    pushes: dict[str, set[str]] = defaultdict(set)
+    registered = set(m.registered)
+    for path, text in m.tree.text.items():
+        if path in m.owner:
+            pushes[m.owner[path].feature].update(n for n in _NAMED.findall(text) if n not in registered)
+    out = {INDEX: render_index(m, back), LINKS: links(m.features, m.calls, m.commands, pushes)}
     for f in m.features:
         out[f"{TABLES}/{f.id}.md"] = render_table(m, f, back)
     return out
