@@ -97,6 +97,8 @@ def safe_exit_code(value: Any) -> int | None:
     """:func:`strict_int` within ``-256..256``: exit codes can be negative (signal terminations), and ``True`` is
     not exit code 1."""
 
+    # MUTATION: read a bool with int() here and
+    # test_a_saved_tool_exit_code_keeps_signed_codes_and_drops_bools_and_out_of_range reddens.
     parsed = strict_int(value)
     return parsed if parsed is not None and -256 <= parsed <= 256 else None
 

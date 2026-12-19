@@ -179,6 +179,8 @@ def _whole_line_at(offset: int) -> tuple[int, int] | None:
     """The logical span of the first committed non-blank line at or after ``offset``, or ``None``
     when there is none yet (only a torn tail, still being appended, or the end)."""
 
+    # MUTATION: return None at the first torn line (the old own-walk) and
+    # test_a_torn_line_sealed_into_a_slice_does_not_stop_the_pages_past_it reddens.
     for end, raw in event_rotation.committed_lines(offset):
         return end - len(raw), end
     return None
