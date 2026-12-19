@@ -125,7 +125,7 @@ def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
 ):
     from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
     from agent_runtime.chats.sessions.persona_chat_continuity import wire as wire_module
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as run_module
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as run_module
 
     monkeypatch.setattr(run_module, "redone_message_ids", lambda records, **_kw: journal_redone)
     monkeypatch.setattr(run_module, "is_turn_message", lambda pid, ids: pid in ids)
@@ -173,7 +173,7 @@ def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
         turn_phases=types.SimpleNamespace(mark=marks.append, label=lambda name, value: None),
     )
 
-    run_module._RunPhases._build_context(commit)
+    run_module._ContextPhases._build_context(commit)
 
     assert db.lineage_reads == 1 and db.tip_resolves == 1
     assert len(passes) == safe_passes

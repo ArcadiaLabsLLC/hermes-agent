@@ -2246,14 +2246,17 @@ sorts:
     by: design sweep (w1127m-hmsort1)
   - paths:
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py
-    kind: needs rewrite
-    why: '894 lines over the 800-line ceiling, one class carrying build, observe, stream and model-run phases.'
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/context.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py
+    kind: good
+    why: 'Split by phase from the 923-line run.py (2026-12-19, w1219ak-hmdomain2): context.py builds and observes the turn context, stream.py opens the stream and writes the turn ahead, run.py runs the provider call and folds its timing.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py
-    kind: needs rewrite
-    why: '816 lines over the 800-line ceiling, one class carrying failure settling, commit and projection.'
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle_failure.py
+    kind: good
+    why: 'Split by phase from the 838-line settle.py (2026-12-19, w1219ak-hmdomain2): settle.py commits and projects a returned reply, settle_failure.py settles a raised or refused run.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - hermes_cli/harness_parts/serve/boot_phases.py
     kind: needs rewrite

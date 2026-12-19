@@ -47,7 +47,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
 from hermes_cli.harness_parts.persona import chat_delete
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission, chat_turn_commit, chat_turn_message
 from agent_runtime.chat_turn.engine import persona_chat_events
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit as commit_admit, run as commit_run, settle as commit_settle
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit as commit_admit, run as commit_run, settle as commit_settle, stream as commit_stream, settle_failure as commit_settle_failure
 from tests._downstream.persona_source import package_source, turn_body
 from tests.chat_turn_request import unserved_turn
 
@@ -331,7 +331,9 @@ def test_a_non_clean_turn_journal_write_is_accounted_for(
     monkeypatch.setattr(persona_chat_events, "transition_mission_chat_turn", _flaky)
     monkeypatch.setattr(commit_admit, "transition_mission_chat_turn", _flaky)
     monkeypatch.setattr(commit_run, "transition_mission_chat_turn", _flaky)
+    monkeypatch.setattr(commit_stream, "transition_mission_chat_turn", _flaky)
     monkeypatch.setattr(commit_settle, "transition_mission_chat_turn", _flaky)
+    monkeypatch.setattr(commit_settle_failure, "transition_mission_chat_turn", _flaky)
 
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("journal_turn"))) == 0
     payload = json.loads(capsys.readouterr().out)

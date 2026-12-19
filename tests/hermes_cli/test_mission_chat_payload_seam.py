@@ -24,7 +24,7 @@ from agent_runtime.chat_turn import with_turn_request
 from hermes_cli.harness_parts.persona import chat_delete
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission
 from agent_runtime.chat_turn.engine import persona_chat_events
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as commit_run
 
 PAYLOAD = {"ok": False, "error": "boom", "error_kind": "unsupported_persona"}
 

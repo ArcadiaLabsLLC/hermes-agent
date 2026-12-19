@@ -29,7 +29,7 @@ from tests.agent_runtime.test_native_revision_of_read import (  # lineage_home i
 
 def _run_build_context(monkeypatch, builder_sleep_s: float, home):
     from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as run_module
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as run_module
 
     monkeypatch.setattr(run_module, "redone_message_ids", lambda records, **_kw: set())
     monkeypatch.setattr(run_module, "persona_chat_runtime_registry", lambda: None)
@@ -49,7 +49,7 @@ def _run_build_context(monkeypatch, builder_sleep_s: float, home):
         client_message_id="turn-ctx-1", redo_of=None, turn_record=ChatTurnRecord(),
         turn_phases=types.SimpleNamespace(mark=lambda name: None, label=lambda name, value: None),
     )
-    run_module._RunPhases._build_context(commit)
+    run_module._ContextPhases._build_context(commit)
 
 
 def _receipt(caplog) -> dict[str, str]:

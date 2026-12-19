@@ -7133,8 +7133,8 @@
     },
     {
       "id": "rev22-write-ahead-claims-a-model-call",
-      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py",
-      "symbol": "_RunPhases._write_ahead",
+      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stream.py",
+      "symbol": "_StreamPhases._write_ahead",
       "operator": "false-provider-submitted",
       "find": "                # No ``provider_submitted``: its one writer is the provider boundary (``turn_may_have_run``).\n",
       "replace": "                \"provider_submitted\": True,\n",

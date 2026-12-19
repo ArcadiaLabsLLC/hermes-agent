@@ -6,7 +6,7 @@ references stored by ``agent_runtime.chat_turn.engine.operator_files``. The requ
 the user row this lane mirrors are compared: both carry the ``FILE:`` lines, and the write-ahead
 record keeps ``pending_user_files``.
 
-Killing mutation: ``chat_message = self.message`` in ``chat_turn_commit/run.py::_build_context``
+Killing mutation: ``chat_message = self.message`` in ``chat_turn_commit/context.py::_build_context``
 (the request text skips ``with_file_lines``) -> the request carries no ``FILE:`` line and differs
 from the mirrored row.
 """
@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as commit_run
 
 from agent_runtime.chat_turn import operator_files as of
 from agent_runtime.chat_turn import ChatErrorKind

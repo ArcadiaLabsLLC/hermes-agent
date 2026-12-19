@@ -14,7 +14,7 @@ from types import SimpleNamespace
 from agent_runtime.workspaces import DEFAULT_AGENTS_HAS_OWN_CONTENT, _default_file_receipts
 from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.prompt_observability.mission_chat import mission_chat_prompt_observability
-from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as turn_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as turn_run
 
 PERSONA = SimpleNamespace(id="dev", hermes_profile="dev", display_name="Dev", role="dev")
 
@@ -76,6 +76,6 @@ def test_the_turn_hands_its_workspace_receipt_to_the_row(tmp_path, monkeypatch):
     )
     instance = SimpleNamespace(id="inst_1", skill_overrides=None)
 
-    row = turn_run._RunPhases._prompt_observability_row(commit, turn_context, instance)
+    row = turn_run._ContextPhases._prompt_observability_row(commit, turn_context, instance)
 
     assert _by_file(row["workspace_context_receipt"])["AGENTS.md"]["default_choice"] == DEFAULT_AGENTS_HAS_OWN_CONTENT

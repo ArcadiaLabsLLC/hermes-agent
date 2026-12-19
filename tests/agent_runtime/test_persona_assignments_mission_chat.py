@@ -38,6 +38,8 @@ from hermes_cli.harness_parts.persona import (
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_target, chat_turn_message
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as commit_context
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import stream as commit_stream
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import settle as commit_settle
 from tests.agent_runtime.persona_assignments_helpers import (
     REPO_ROOT,
@@ -938,13 +940,13 @@ def test_mission_chat_success_persist_sequence_has_single_terminal_write(
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
 
     recorded: list[tuple[str | None, bool]] = []
-    real_persist = commit_run.persist_mission_chat_turn
+    real_persist = commit_stream.persist_mission_chat_turn
 
     def _recording_persist(**kwargs):
         recorded.append((kwargs.get("state"), bool(kwargs.get("write_ahead"))))
         return real_persist(**kwargs)
 
-    monkeypatch.setattr(commit_run, "persist_mission_chat_turn", _recording_persist)
+    monkeypatch.setattr(commit_stream, "persist_mission_chat_turn", _recording_persist)
 
     class _FakeRuntime:
         def __init__(self, *args, **kwargs):
@@ -1386,7 +1388,7 @@ def test_persona_chat_context_uses_native_structured_prior_turns(isolate_agent_r
     db.messages.append(session_id, NewMessage(role="user", content="remember the blue button"))
     db.messages.append(session_id, NewMessage(role="assistant", content="I will remember the blue button."))
 
-    history = commit_run.safe_native_history(
+    history = commit_context.safe_native_history(
         chat_session.persona_chat_native_history(db, session_id)
     )
 
