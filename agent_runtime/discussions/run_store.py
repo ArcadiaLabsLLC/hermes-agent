@@ -20,15 +20,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
 
 from agent_runtime.install_roots import get_hermes_head_home
 
 from .definition_store import DefinitionStore
 from .definitions import DefinitionError, ParticipantRef, identifier, revision
-from .run_values import DiscussionError, encode, text, digest, member_id
-from .run_schema import run_schema_ready, initialize_runs
+from .run_values import DiscussionError, encode, digest, member_id
+from .run_schema import open_runs, run_schema_ready
 from .run_records import read_run_record, advance_run, expect_run_revision, add_member, claim_table_member
 from .run_admission import admit, table_admission, room_admission
 from .room_definition import RoomSpec, execution_spec
@@ -114,8 +113,7 @@ class RunStore:
         self._cursor_key = secrets.token_bytes(32)
 
     def connect(self) -> sqlite3.Connection:
-        return connect(self.db_path, db_label="native-discussions", ready=run_schema_ready,
-                       initialize=initialize_runs, lock_retries=4)
+        return open_runs(self.db_path, "native-discussions")
 
     def keep_wal(self) -> sqlite3.Connection:
         """An idle connection the caller holds for the store's life (RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED).
@@ -312,8 +310,7 @@ class RunStore:
     def _model_writer(self):
         # A durable claim must precede the independent model effect. Only
         # these two short G9 transactions opt into the receipt durability floor.
-        return connect(self.db_path, db_label="discussion-model-claim", ready=run_schema_ready,
-                       initialize=initialize_runs, lock_retries=4, synchronous="FULL")
+        return open_runs(self.db_path, "discussion-model-claim", synchronous="FULL")
 
     def claim_model(self, params, member, signature, placement):
         """Reserve the G9 key before crossing the effect boundary. Never enqueue a model write."""

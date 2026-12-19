@@ -25,8 +25,8 @@ from .attempt_store import AttemptStore
 from .definition_store import DefinitionStore
 from .native_context import NativeContext
 from .session_rpc import NativeSessionRPC
-from .run_store import DiscussionError, RunStore
-from .run_values import digest
+from .run_store import RunStore
+from .run_values import DiscussionError, digest
 from .room_definition import RoomSpec
 from .executions import Executions
 from .room_state import PLACEMENT, RoomState

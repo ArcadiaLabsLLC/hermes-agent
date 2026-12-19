@@ -138,8 +138,9 @@ def conclude_discussion(room, events, discussion, active, decision) -> _discussi
 def task_round_index(identity: driver.TaskIdentity, *, limits: DiscussionLimits | None = None) -> int:
     """Read a durable task coordinate, including after the room has ended.
 
-    ``limits`` is accepted for callers' symmetry but no longer bounds the round: upstream v0.23.1
-    made the round budget owner-configurable, and a lowered budget must not invalidate history.
+    ``limits`` bounds nothing (upstream v0.23.1 made the round budget owner-configurable, and a lowered
+    budget must not invalidate history); it stays only because upstream's ``gateway/hosted_room_discussion.py``
+    still passes ``limits=room.limits`` and upstream files are not edited. Fork callers pass none.
     """
     del limits
     match = discussion_turn_id_match(identity.turn_id)
