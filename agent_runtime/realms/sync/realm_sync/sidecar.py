@@ -19,7 +19,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realms.sync.realm_sync.families import REALM_MANIFEST_FILENAME
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact, _canonicalize_text_bytes, _safe_display_path
+from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact, _safe_display_path
+from agent_runtime.vocabulary import canonicalize_text_bytes
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_state
 from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
 from agent_runtime.realms.sync.realm_sync.artifacts import (
@@ -227,7 +228,7 @@ def _write_sync_metadata(subtree: Path, *, realm: Realm, artifacts: list[RealmSy
         "artifacts": [artifact.row() for artifact in artifacts],
     }
     (subtree / REALM_MANIFEST_FILENAME).write_bytes(
-        _canonicalize_text_bytes(json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8"))
+        canonicalize_text_bytes(json.dumps(manifest, indent=2, sort_keys=True).encode("utf-8"))
     )
 
 

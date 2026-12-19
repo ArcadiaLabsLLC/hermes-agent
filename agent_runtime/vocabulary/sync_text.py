@@ -1,12 +1,10 @@
 """The ONE line-ending canonicalization for realm sync.
 
-Lifted VERBATIM out of ``realm_sync._canonicalize_text_bytes`` on 2026-09-12,
-when the SKILL family joined the three-way pull model
+Lifted VERBATIM out of realm sync on 2026-09-12, when the SKILL family joined
+the three-way pull model
 (``EterniaLauncher/docs/archive/mission_control/held-skill-publish-direction.md``
-§4.1). ``realm_sync._canonicalize_text_bytes`` is now an alias of
-:func:`canonicalize_text_bytes`, so the publish path's behaviour is unchanged
-and the lift is proven by the existing EOL suite
-(``tests/agent_runtime/test_realm_sync_eol.py``) passing unmodified.
+§4.1); every realm-sync caller imports :func:`canonicalize_text_bytes` from the
+vocabulary door, proven by the EOL suite (``tests/agent_runtime/test_realm_sync_eol.py``).
 
 Why it lives here: the skill feature's EOL-agnostic package hash
 (:func:`agent_runtime.skills.content_hash.skill_package_sync_hash`) needs the same rule without importing

@@ -21,8 +21,8 @@ from agent_runtime.realms.sync.realm_sync.models import (
     RealmMembershipProvider,
     RealmSyncArtifact,
     RealmSyncError,
-    _canonicalize_text_bytes,
 )
+from agent_runtime.vocabulary import canonicalize_text_bytes
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
 from agent_runtime.realms.sync.realm_sync.git_plumbing import (
@@ -543,12 +543,12 @@ def _desired_bytes(artifacts: list[RealmSyncArtifact]) -> dict[str, bytes]:
     """What the publish writes, by subtree-relative path.
 
     Canonicalized to LF at this single write/copy chokepoint (binary assets pass
-    through untouched — see ``_canonicalize_text_bytes``). The store lane writes
+    through untouched — see ``canonicalize_text_bytes``). The store lane writes
     CRLF on Windows while the pull lane writes LF; copying those raw bytes made
     every publish a whole-file EOL churn and reported changed=true on no-op runs."""
 
     return {
-        artifact.relative_path.replace("\\", "/"): _canonicalize_text_bytes(artifact.read_bytes())
+        artifact.relative_path.replace("\\", "/"): canonicalize_text_bytes(artifact.read_bytes())
         for artifact in artifacts
     }
 
