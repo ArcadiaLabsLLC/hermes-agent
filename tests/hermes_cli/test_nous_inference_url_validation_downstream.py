@@ -7,12 +7,18 @@ Same names, same bodies; neither upstream file carries a fork test (the roundtri
 
 from __future__ import annotations
 
-from tests.hermes_cli import test_nous_inference_url_validation as _upstream
-
 
 class TestCallSiteWiring:
-    # upstream's source reader, imported by name (one reader, not a copy)
-    _read_auth_source = _upstream.TestCallSiteWiring._read_auth_source
+    def _read_auth_source(self):
+        # Upstream v1.0.7 dropped its TestCallSiteWiring reader; this is it. The Nous
+        # refresh sites live in auth_nous.py (split out of auth.py); read both so the
+        # guard tolerates relocation but still fires on deletion.
+        import hermes_cli.auth as _auth_mod
+        import hermes_cli.auth_nous as _nous_mod
+        from pathlib import Path
+        return "".join(
+            Path(m.__file__).read_text(encoding="utf-8") for m in (_auth_mod, _nous_mod)
+        )
 
     def _auth_tree(self):
         import ast

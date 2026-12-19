@@ -87,22 +87,37 @@ def test_a_genuinely_unknown_flag_still_errors():
     assert excinfo.value.code == 2
 
 
-def test_the_cli_wires_this_same_parser_factory():
+def test_the_cli_wires_this_same_parser_factory(monkeypatch):
     """The factory under test must be the one an old app shell's argv reaches.
 
-    Textual rather than an import of ``hermes_cli.main``: that module is ~12.8k
-    lines with a heavy import graph, and paying it to learn one wiring fact
-    would make a parser test the slowest file in this directory.
+    ``hermes_cli.main`` builds every subcommand from the registry
+    (``hermes_cli.subcommands._registry``: ``_SUBCOMMAND_BY_NAME[name].register``);
+    the ``dashboard`` entry is driven here and must call this factory. Textual
+    for ``main`` only: that module is ~12.8k lines with a heavy import graph.
     """
+    import hermes_cli.subcommands.dashboard as dashboard_module
+    from hermes_cli.subcommands import _registry
+
+    calls = []
+    real = dashboard_module.build_dashboard_parser
+    monkeypatch.setattr(
+        dashboard_module,
+        "build_dashboard_parser",
+        lambda *args, **kwargs: calls.append(1) or real(*args, **kwargs),
+    )
+    parser = argparse.ArgumentParser(prog="hermes")
+    handlers = _registry.CliHandlers(
+        **{name: (lambda _args: None) for name in _registry.CliHandlers.__dataclass_fields__}
+    )
+    _registry.SUBCOMMAND_BY_NAME["dashboard"].register(
+        parser.add_subparsers(dest="command"), parser, handlers
+    )
+
+    assert calls == [1], "the registry's dashboard entry no longer builds this parser"
+    assert parser.parse_args(OLD_APP_SHELL_ARGV).port == 39997
     source = (REPO_ROOT / "hermes_cli" / "main.py").read_text(
         encoding="utf-8", errors="replace"
     )
-
-    assert (
-        "from hermes_cli.subcommands.dashboard import build_dashboard_parser"
-        in source
-    ), "hermes_cli.main no longer imports the dashboard parser factory"
-    assert "build_dashboard_parser(" in source, (
-        "hermes_cli.main imports the factory but never calls it — the argv this "
-        "file parses would reach a different parser than the CLI builds"
+    assert "from hermes_cli.subcommands._registry import" in source, (
+        "hermes_cli.main no longer builds its subcommands from the registry"
     )

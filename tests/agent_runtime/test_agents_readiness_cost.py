@@ -7,9 +7,10 @@ persona per build that need not be:
 * ``get_all_skills_dirs`` re-parsed each persona's ``config.yaml`` — upstream's
   config cache held ONE entry and every persona binds a different profile; the
   fork memoized ``skill_resolution.skill_search_roots`` per profile until v0.23.1's
-  multi-entry raw-config cache in ``agent.skill_utils`` made it redundant
-  (FH-SKILL-SEARCH-ROOTS-CACHE-REDUNDANT): the once-per-profile count now guards
-  upstream's cache;
+  multi-entry raw-config cache made it redundant (FH-SKILL-SEARCH-ROOTS-CACHE-REDUNDANT;
+  ``hermes_cli.config._RAW_CONFIG_CACHE`` since v1.0.7, read through
+  ``hermes_cli.config_effective.load_user_config_raw_last_good``): the once-per-profile count
+  now guards upstream's cache;
 * ``resolve_skills`` scanned every registry entry for every name (~200 x ~1,150
   Path compares a persona) and paid a ``realpath`` per candidate; the registry
   now indexes its entries by path and carries their realpaths;
@@ -17,7 +18,7 @@ persona per build that need not be:
   the walk it answers once per package list.
 
 Named sabotage, one per guarantee:
-* make ``agent.skill_utils._RAW_CONFIG_CACHE`` hold one entry -> the once-per-profile
+* make ``hermes_cli.config._RAW_CONFIG_CACHE`` hold one entry -> the once-per-profile
   count reds;
 * drop the ``manifests_by_path`` lookup in ``resolve_skills`` -> the
   equivalence row reds (direct-path matches vanish);
@@ -67,12 +68,15 @@ class _home:
 
 @pytest.fixture(autouse=True)
 def _fresh_memos():
+    # v1.0.7: skill_utils reads config.yaml through hermes_cli.config's shared raw-read cache.
+    from hermes_cli.config_store import _evict_caches
+
     root_registry.clear_root_registry_cache()
-    skill_utils._raw_config_cache_clear()
+    _evict_caches(None)
     skill_utils._external_dirs_cache_clear()
     yield
     root_registry.clear_root_registry_cache()
-    skill_utils._raw_config_cache_clear()
+    _evict_caches(None)
     skill_utils._external_dirs_cache_clear()
 
 
@@ -163,11 +167,12 @@ def _profiles(tmp_path, count):
 def test_each_profile_config_is_parsed_once_across_builds(tmp_path, monkeypatch):
     homes = _profiles(tmp_path, 3)
     parses = []
-    # skill_utils reads config.yaml through the config backend (v0.23.1; no longer its yaml_load).
-    from hermes_cli import config_backend
+    # skill_utils reads config.yaml through hermes_cli.config's raw read (v1.0.7), which parses with the
+    # config backend's read_config_doc bound at its import.
+    from hermes_cli import config as hermes_config
 
-    real_read = config_backend.read_config_doc
-    monkeypatch.setattr(config_backend, "read_config_doc", lambda path: parses.append(1) or real_read(path))
+    real_read = hermes_config.read_config_doc
+    monkeypatch.setattr(hermes_config, "read_config_doc", lambda path: parses.append(1) or real_read(path))
 
     answers = {}
     for _build in range(4):

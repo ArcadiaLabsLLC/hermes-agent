@@ -19,7 +19,6 @@ import sys
 import pytest
 
 from tests._downstream.id_markers.reasons import (
-    _CONTAINER_SPELLING,
     _LIFECYCLE_SCAN,
     _PATH_SPELLING,
     _SEPARATOR_SPELLING,
@@ -89,18 +88,6 @@ if _WIN:
         "tests/hermes_cli/test_kanban_db.py::"
         "test_worktree_workspace_explicit_target_materializes_linked_worktree": (
             pytest.mark.xfail(reason=_SEPARATOR_SPELLING, strict=True),
-        ),
-        "tests/tools/test_file_tools_cwd_resolution.py::test_container_absolute_input_path_does_not_follow_host_symlink": (
-            pytest.mark.xfail(reason=_CONTAINER_SPELLING, strict=True),
-        ),
-        "tests/tools/test_file_tools_cwd_resolution.py::test_container_relative_path_keeps_container_cwd_symlink": (
-            pytest.mark.xfail(reason=_CONTAINER_SPELLING, strict=True),
-        ),
-        "tests/tools/test_file_tools_cwd_resolution.py::test_warning_fires_when_relative_path_escapes_workspace": (
-            pytest.mark.xfail(reason=_CONTAINER_SPELLING, strict=True),
-        ),
-        "tests/tools/test_file_tools_cwd_resolution.py::test_warning_fires_from_terminal_cwd_when_registry_empty": (
-            pytest.mark.xfail(reason=_CONTAINER_SPELLING, strict=True),
         ),
         **{
             f"tests/hermes_cli/test_gateway.py::{test}": (
@@ -181,11 +168,6 @@ if _WIN:
         "test_infrastructure_spawn_refusal_never_charges_the_card": (
             _up_red("the refused spawn auto-blocks the card; no Windows marker in the text"),
         ),
-        "tests/hermes_cli/test_mcp_config.py::TestMcpRemoveEvictsManager::"
-        "test_remove_evicts_in_memory_provider": (
-            _up_red("fakes a console with isatty(); _stdin_is_console() also asks "
-                    "GetConsoleMode of the real handle (class e-TTY)"),
-        ),
         "tests/hermes_cli/test_profiles.py::TestFindAliasForProfile::"
         "test_list_profiles_surfaces_custom_alias": (
             _up_red("the alias is read back with its .bat suffix; issue #83938"),
@@ -222,9 +204,6 @@ if _WIN:
         "tests/scripts/test_run_tests_parallel.py::test_scratch_root_is_per_user": (
             _up_red("calls os.getuid, which Windows does not have"),
         ),
-        "tests/tools/test_file_write_safety.py::TestBomHandling::test_a_dangling_symlink_destination_is_occupied": (
-            _up_red(r"readlink hands back the extended-length \\?\ spelling (class c-D)"),
-        ),
         # Red on pure upstream/main 067fa1a257 on this box too (coordinator's
         # pure_upstream_rerun.log): upstream Windows reds, byte-identical files.
         "tests/hermes_cli/test_shallow_boundary_repair.py::test_failed_shallow_maintenance_restores_original_bytes": (
@@ -242,11 +221,6 @@ if _WIN:
             'tests/hermes_cli/test_old_updater_takeover.py::test_historical_payload_maps_to_takeover_request_schema[None-True]',
             'tests/hermes_cli/test_old_updater_takeover.py::test_historical_payload_maps_to_takeover_request_schema[resume1-False]',
             'tests/hermes_cli/test_old_updater_takeover.py::test_historical_payload_maps_to_takeover_request_schema[resume1-True]',
-            'tests/hermes_cli/test_shared_profile_warning.py::test_cli_entrypoint_registers_and_warns_once_for_live_shared_home[cli]',
-            'tests/hermes_cli/test_shared_profile_warning.py::test_cli_entrypoint_registers_and_warns_once_for_live_shared_home[serve]',
-            'tests/hermes_cli/test_shared_profile_warning.py::test_cli_startup_quarantines_corrupt_ledger[\\xff]',
-            'tests/hermes_cli/test_shared_profile_warning.py::test_cli_startup_quarantines_corrupt_ledger[{broken]',
-            'tests/hermes_cli/test_shared_profile_warning.py::test_warning_tracks_live_other_install_in_same_home',
             'tests/hermes_cli/test_source_channel_integration.py::test_retirement_refuses_to_downgrade_newer_source[shallow]',
             'tests/hermes_cli/test_update_target_identity.py::test_branch_update_uses_real_refs_and_completion_request[fork-late-reverted]',
             'tests/hermes_cli/test_update_target_identity.py::test_branch_update_uses_real_refs_and_completion_request[fork-late-wrong-branch]',
@@ -301,63 +275,6 @@ if _WIN:
         **{node: (_up_red('bash invocation with Windows paths inside a POSIX command string (class c-E, #121226)'),) for node in (
             'tests/hermes_cli/test_agent_env_advertisement.py::TestWrapCommandAdvertisesHarness::test_shell_sets_default_and_preserves_outer',
         )},
-        # Lane h10-fhrel 2026-09-29 (fork-hygiene row 'Upstream-owned Windows reds'): the MCP OAuth
-        # tests mock sys.stdin.isatty(), but upstream's _stdin_is_console() also asks GetConsoleMode of
-        # the real handle, so every interactive-flow test raises OAuthNonInteractiveError. Upstream
-        # PRs are paused (owner 2026-09-24), so these are rows, not a PR.
-        **{node: (_up_red('fakes a console with isatty(); _stdin_is_console() also asks '
-                          'GetConsoleMode of the real handle (class e-TTY)'),) for node in (
-            'tests/tools/mcp/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-supports-cimd]',
-            'tests/tools/mcp/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-does-not]',
-            'tests/tools/mcp/test_mcp_cimd.py::test_sdk_chooses_cimd_only_when_the_server_advertises_it[server-silent]',
-            'tests/tools/mcp/test_mcp_cimd.py::test_manager_forwards_the_document_url',
-            'tests/tools/mcp/test_mcp_cimd.py::test_rejected_document_stops_being_presented',
-            'tests/tools/mcp/test_mcp_cimd.py::test_rejected_document_stays_rejected_after_a_restart',
-            'tests/tools/mcp/test_mcp_cimd.py::test_rejected_dcr_client_leaves_cimd_available',
-            'tests/tools/mcp/test_mcp_oauth.py::TestOAuthProvider::test_scope_passed_through',
-            'tests/tools/mcp/test_mcp_oauth.py::TestOAuthProvider::test_token_response_accepts_201_created',
-            'tests/tools/mcp/test_mcp_oauth.py::TestOAuthProvider::test_failed_token_exchange_carries_a_bounded_redacted_excerpt',
-            'tests/tools/mcp/test_mcp_oauth.py::TestIsInteractive::test_suppress_interactive_oauth_disables_stdin_prompts',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_restore_entry_preserves_newer_concurrent_entry',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_invalid_client_metadata_does_not_trip',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_bridge_forwards_requests_and_poisons_on_token_endpoint_400',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_provider_token_exchange_includes_dcr_secret',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_malformed_201_token_response_does_not_expose_body',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_token_read_error_does_not_expose_body',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_malformed_201_refresh_response_clears_tokens',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_manager_refresh_read_error_clears_tokens',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_response_without_refresh_token_keeps_stored_one',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_response_with_new_refresh_token_rotates',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_recovers_token_rotated_by_peer',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_rejects_disk_token_without_refresh_token',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_still_clears_when_disk_is_same_token',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_does_not_recover_expired_disk_token',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_does_not_recover_tokenless_disk_entry',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_recovery_never_logs_token_material',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_concurrent_refresh_presents_single_use_token_exactly_once',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_fails_closed_while_a_peer_holds_the_fence',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_adopts_expired_peer_pair_and_posts_its_refresh_token',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_adopts_peer_pair_without_expiry_and_skips_the_post',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_restarts_flow_when_disk_pair_is_from_another_issuer',
-            'tests/tools/mcp/test_mcp_oauth_manager.py::test_refresh_400_recovery_rejects_disk_pair_from_another_issuer',
-            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_token_requests_carry_the_configured_user_agent[build_oauth_auth]',
-            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_token_requests_carry_the_configured_user_agent[oauth_manager]',
-            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_unconfigured_user_agent_falls_back_to_the_hermes_default[build_oauth_auth]',
-            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_unconfigured_user_agent_falls_back_to_the_hermes_default[oauth_manager]',
-            'tests/tools/mcp/test_mcp_oauth_user_agent.py::test_user_agent_does_not_disturb_token_auth_preparation',
-        )},
-        'tests/tools/mcp/test_mcp_startup_summary_names_failures.py::test_register_summary_names_failed_server_with_reason': (
-            _up_red('the summary carries the OS error text, `[WinError 2] The system cannot find the file specified`, not the missing binary name'),
-        ),
-        'tests/tools/mcp/test_mcp_windows_orphan_fix.py::TestWindowsTreeKillHelpers::test_tree_kill_terminates_descendants': (
-            _up_red('the fake psutil.Process tree is never terminated (`assert [] == [2, 3]`) on this host'),
-        ),
-        'tests/tools/mcp/test_mcp_shared_connection_resolved_identity.py::test_profile_with_other_secret_source_value_gets_its_own_stdio_connection': (
-            _up_red_skip('its secrets command is `cat <file>`; the stdio discovery hangs past the 30 s per-test cap on Windows and the thread-method timeout kills the whole process'),
-        ),
-        'tests/tools/mcp/test_mcp_shared_connection_resolved_identity.py::test_profile_with_other_profile_identity_header_gets_its_own_http_connection': (
-            _up_red_skip('polls 30 s for the spawned HTTP server port file, which never appears on this host; the 30 s per-test cap kills the whole process'),
-        ),
         **{node: (_up_red('an open handle or read-only file blocks the delete, WinError 5 (class c-H)'),) for node in (
             'tests/hermes_cli/test_shallow_boundary_repair.py::test_repair_does_not_mask_unrelated_object_loss',
         )},
@@ -370,7 +287,6 @@ if _WIN:
             'tests/hermes_cli/test_plugins_cmd_catalog.py::test_catalog_platform_mismatch_refuses_before_install',
         )},
         **{node: (_up_red('a same-size, pinned-mtime replacement keeps the NTFS file id and creation ctime (class e-ID)'),) for node in (
-            'tests/hermes_cli/test_cli_mcp_config_watch.py::test_pinned_mtime_same_size_replacement_triggers_reload',
             'tests/hermes_cli/test_config_cache_signature.py::test_load_config_sees_replacement_with_pinned_mtime_and_size',
         )},
         **{node: (_up_red('the fixture path carries characters Windows rejects, WinError 123 (class e-NAME)'),) for node in (

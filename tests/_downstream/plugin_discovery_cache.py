@@ -191,12 +191,23 @@ def install_if_imported() -> bool:
 
 
 @pytest.fixture(autouse=True)
-def _plugin_discovery_cache():
-    """Autouse: keep bundled discovery between tests once the plugin stack is imported."""
+def _plugin_discovery_cache(request):
+    """Autouse: keep bundled discovery between tests once the plugin stack is imported; a test marked
+    ``cold_plugin_discovery`` by id gets the fixture's bypass for its whole body."""
+
+    from tests._downstream.id_markers.reasons import COLD_PLUGIN_DISCOVERY_MARK
 
     next_test()
     install_if_imported()
-    yield
+    if request.node.get_closest_marker(COLD_PLUGIN_DISCOVERY_MARK) is None:
+        yield
+        return
+    set_bypass(True)
+    try:
+        yield
+    finally:
+        set_bypass(False)
+        clear()
 
 
 @pytest.fixture

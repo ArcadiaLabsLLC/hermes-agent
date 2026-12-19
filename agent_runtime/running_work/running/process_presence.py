@@ -69,9 +69,12 @@ def install_process_presence() -> bool:
             return False
         try:
             from terminal_backends.process_registry import process_registry
+
+            # A switched-off registry's stand-in (agent_runtime/chat_tools/loop_tool_lifecycles.py) refuses here.
+            add_listener = process_registry.add_lifecycle_listener
         except Exception:
             return False
-        process_registry.add_lifecycle_listener(_on_lifecycle)
+        add_listener(_on_lifecycle)
         _installed = True
         return True
 

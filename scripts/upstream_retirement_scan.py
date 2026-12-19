@@ -117,6 +117,13 @@ def _is_ancestor(commit: str, of: str) -> bool:
                           capture_output=True, check=False).returncode == 0
 
 
+def _ancestor_dirs(paths: frozenset[str]) -> frozenset[str]:
+    """Every directory above a tracked file, intermediate ones included: a directory holding only
+    subpackages (``tests/fixtures/call_graph/``) is a namespace module too."""
+    return frozenset(str(parent).replace("\\", "/") for p in paths for parent in Path(p).parents
+                     if str(parent) != ".")
+
+
 class Tree:
     """One commit's paths and blobs, read through one ``cat-file --batch`` process."""
 
@@ -124,7 +131,7 @@ class Tree:
         self.ref = ref
         listing = _run_git("-c", "core.quotepath=off", "ls-tree", "-r", "--name-only", ref)
         self.paths = frozenset(listing.splitlines())
-        self.dirs = frozenset(str(Path(p).parent).replace("\\", "/") for p in self.paths)
+        self.dirs = _ancestor_dirs(self.paths)
 
     def read(self, path: str) -> str | None:
         if path not in self.paths:
@@ -181,7 +188,7 @@ class WorkTree:
     def __init__(self):
         self.ref = "WORKTREE"
         self.paths = frozenset(_run_git("-c", "core.quotepath=off", "ls-files").splitlines())
-        self.dirs = frozenset(str(Path(p).parent).replace("\\", "/") for p in self.paths)
+        self.dirs = _ancestor_dirs(self.paths)
 
     def read(self, path: str) -> str | None:
         try:

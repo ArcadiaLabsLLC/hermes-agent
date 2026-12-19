@@ -4,7 +4,8 @@ Upstream's ``tests/gateway/test_journey_compress_restart_fifo.py`` pins PRESSURE
 middle. Under the fork's larger system prompt the compaction fires one pressure turn earlier, so the
 middle is ACK_PRESSURE_0 and PRESSURE_1 stays in the protected tail; upstream's node is a strict xfail
 (``_fork_replaces`` in ``tests/_downstream/id_markers/fork_marks.py``). This journey makes every
-upstream claim, with the summarised middle derived from the transcript instead of pinned.
+upstream claim, with the summarised middle derived from the transcript instead of pinned. Since v1.0.7 the
+recovery drain pops the three waiting followers into ONE ordered follow-up turn (upstream's ``BATCH``).
 """
 import asyncio
 from contextlib import closing
@@ -18,11 +19,13 @@ import threading
 import pytest
 
 from tests.gateway.fixtures.local_recovery_probe import child_env, daemon, rpc, websocket
-from tests.gateway.test_journey_compress_restart_fifo import FOLLOWERS, CompactingModel
+from tests.gateway.test_journey_compress_restart_fifo import BATCH, FOLLOWERS, CompactingModel
 from tests.waiting import async_wait_until
 
 
 @pytest.mark.platforms('linux')
+# Two real daemon boots and a compaction: 28-30 s each at -j 8 (2026-12-19, v1.0.7 merge); three times that.
+@pytest.mark.timeout(90)
 @pytest.mark.parametrize('restart', ['graceful', 'crash'])
 def test_followers_survive_compression_and_restart_with_the_forks_prompt(tmp_path, restart):
     root = Path(__file__).resolve().parents[2]
@@ -57,7 +60,8 @@ def test_followers_survive_compression_and_restart_with_the_forks_prompt(tmp_pat
             return [dict(row) for row in db.execute(sql, args)]
 
     def admissions():
-        return rows('SELECT admission_id,request_id,target_session_id,status,outcome,seq FROM session_admissions ORDER BY seq')
+        return rows('SELECT admission_id,request_id,target_session_id,status,outcome,generation,seq '
+                    'FROM session_admissions ORDER BY seq')
 
     def transcript(session_id):
         return [(r['id'], r['role'], r['content']) for r in rows(
@@ -65,6 +69,9 @@ def test_followers_survive_compression_and_restart_with_the_forks_prompt(tmp_pat
 
     def executed(marker):
         return sum(r['model'] == 'original' and r['text'].startswith(marker) for r in peer.requests)
+
+    def reached(name):
+        return sum(r['model'] == 'original' and name in r['text'] for r in peer.requests)
 
     before = {}
 
@@ -112,7 +119,7 @@ def test_followers_survive_compression_and_restart_with_the_forks_prompt(tmp_pat
             before['stopped'] = {r['request_id']: (r['status'], r['outcome']) for r in admissions()}
             before['compacted'] = transcript(before['child'])
             peer.release.set()
-        assert all(executed(name) == 0 for name in FOLLOWERS), [r['text'] for r in peer.requests]
+        assert all(reached(name) == 0 for name in FOLLOWERS), [r['text'] for r in peer.requests]
 
     async def second(desc):
         sid = before['sid']
@@ -120,11 +127,13 @@ def test_followers_survive_compression_and_restart_with_the_forks_prompt(tmp_pat
             resumed = await call(ws, 'session.resume', session_id=sid)
             unknown = [r for r in resumed['pending'] if r['status'] == 'unknown']
             head = before['receipts'][before['compacting']['input_id']]
+            # Either stop leaves every follower queued, untouched by the head's settlement.
+            assert {before['stopped'][n] for n in FOLLOWERS} == {('queued', None)}, before['stopped']
             if restart == 'crash':
                 # Started work that lost its owner is unknown and holds the FIFO; nothing ran yet.
                 assert [r['admission_id'] for r in unknown] == [head], resumed['pending']
                 assert [r['input_id'] for r in resumed['pending'] if r['status'] == 'queued'] == list(FOLLOWERS)
-                assert all(executed(name) == 0 for name in FOLLOWERS)
+                assert all(reached(name) == 0 for name in FOLLOWERS)
             else:
                 assert before['stopped'][before['compacting']['input_id']] == ('terminal', 'interrupted'), before['stopped']
                 assert not unknown, resumed['pending']
@@ -144,8 +153,10 @@ def test_followers_survive_compression_and_restart_with_the_forks_prompt(tmp_pat
         with daemon(root, home, env, barrier=False) as (_, desc):
             final = asyncio.run(second(desc))
         sid, compacting = before['sid'], before['compacting']
-        order = [r['text'] for r in peer.requests if r['model'] == 'original' and r['text'] in FOLLOWERS]
-        assert order == list(FOLLOWERS), order
+        # One pop, one turn: the three followers reach the model once, together, in FIFO order, and
+        # never also as turns of their own.
+        order = [r['text'] for r in peer.requests if r['model'] == 'original' and any(n in r['text'] for n in FOLLOWERS)]
+        assert order == [BATCH], order
         assert executed(compacting['text'][:12]) == before['compacting_requests'], 'compacted turn replayed'
         # The compacted middle: every row the last pre-summary request carried that the committed compaction no
         # longer holds verbatim. Read from the transcript, not pinned to PRESSURE_1 -- which turn the trigger
@@ -153,30 +164,38 @@ def test_followers_survive_compression_and_restart_with_the_forks_prompt(tmp_pat
         # upstream's and the middle is ACK_PRESSURE_0 alone).
         last = max(i for i, r in enumerate(peer.requests) if r['model'] == 'summary')
         before_summary = json.loads(next(r['wire'] for r in reversed(peer.requests[:last]) if r['model'] == 'original'))
-        kept = {str(c) for _, _, c in before['compacted']}
-        summarized = [str(m.get('content', '')) for m in before_summary
-                      if m.get('role') != 'system' and str(m.get('content', '')) not in kept]
+        # Compared stripped: the wire sends a user turn without the trailing space the transcript row keeps.
+        kept = {str(c).strip() for _, _, c in before['compacted']}
+        summarized = [str(m.get('content', '')).strip() for m in before_summary
+                      if m.get('role') != 'system' and str(m.get('content', '')).strip() not in kept]
         assert summarized, before['compacted']
-        for name in FOLLOWERS:
-            wire = next(r['wire'] for r in peer.requests if r['text'] == name)
-            # protect_first_n keeps PRESSURE_0 verbatim; the compacted middle is only inside the summary.
-            turns = [str(m.get('content', '')) for m in json.loads(wire)]
-            assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t in summarized for t in turns), name
+        wire = next(r['wire'] for r in peer.requests if r['text'] == BATCH)
+        # protect_first_n keeps PRESSURE_0 verbatim; the compacted middle is only inside the summary.
+        turns = [str(m.get('content', '')).strip() for m in json.loads(wire)]
+        assert 'SUMMARY_RETAINED_FACTS' in wire and not any(t in summarized for t in turns), [
+            t[:80] for t in turns if t in summarized]
         settled = admissions()
         assert {r['target_session_id'] for r in settled} == {sid}
+        # Each follower keeps its own receipt row (checked above: a retry returns the same admission),
+        # settles on it, and all three were one execution (one generation, distinct from the head's).
         assert [r['request_id'] for r in settled][-3:] == list(FOLLOWERS)
+        assert [r['admission_id'] for r in settled][-3:] == [before['receipts'][n] for n in FOLLOWERS]
         assert [r['outcome'] for r in settled][-3:] == ['completed'] * 3, settled
+        assert len({r['generation'] for r in settled[-3:]}) == 1, settled
+        assert settled[-3]['generation'] != settled[-4]['generation'], settled
         # Compaction state is the one committed before the restart: same single continuation, the root
         # still closed by compression, the summarized transcript a verbatim prefix of the live one.
         assert rows('SELECT id FROM sessions WHERE parent_session_id=?', (sid,)) == [{'id': before['child']}]
         assert rows('SELECT end_reason FROM sessions WHERE id=?', (sid,)) == [{'end_reason': 'compression'}]
         assert any('SUMMARY_RETAINED_FACTS' in str(c) for _, _, c in before['compacted'])
         assert transcript(before['child'])[:len(before['compacted'])] == before['compacted']
-        stored = rows("SELECT session_id FROM messages WHERE role='user' AND content IN (?,?,?)", FOLLOWERS)
-        assert [r['session_id'] for r in stored] == [before['child']] * 3, stored
+        stored = [r for r in rows("SELECT session_id,content FROM messages WHERE role='user'")
+                  if any(n in str(r['content']) for n in FOLLOWERS)]
+        assert stored == [{'session_id': before['child'], 'content': BATCH}], stored
         assert sum(r['model'] == 'summary' for r in peer.requests) == 1
         history = json.dumps(final['messages'])
         assert 'SUMMARY_RETAINED_FACTS' in history and all(name in history for name in FOLLOWERS)
+        assert json.dumps('ACK_' + BATCH[:40])[1:-1] in history, history[-2000:]
         print(json.dumps({'admissions': settled, 'follower_order': order, 'child': before['child']}))
     finally:
         peer.release.set()

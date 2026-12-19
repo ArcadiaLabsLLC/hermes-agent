@@ -10,7 +10,6 @@ retires it. Register the table in ``hooks._merge`` and the map
 from __future__ import annotations
 
 import os
-import sys
 
 import pytest
 
@@ -36,18 +35,6 @@ _LIVE_CATALOGUE = {
     'TestCommandCodeFetchModelsPickerContract::test_resolve_provider_full': (
         _up_red_skip("reads live models.dev, which names commandcode's key CMD_API_KEY; "
                      "the test pins the plugin's COMMANDCODE_API_KEY"),
-    ),
-}
-
-# Windows 10 (build < 22000) maps ``nul.<ext>`` to the NUL device: upstream's fixture file
-# ``nul.txt`` is never written and read_file reports ``not_found``. Windows 11 dropped the
-# extension rule, so the row is keyed on the build (r-reds-a 2026-10-16).
-_NUL_IS_A_DEVICE = _WIN and sys.getwindowsversion().build < 22000
-_RESERVED_NAME = {
-    'tests/tools/test_read_file_utf8_binary_regression.py::'
-    'TestReadFileBinaryClassification::test_nul_byte_in_text_stays_binary': (
-        _up_red_when(_NUL_IS_A_DEVICE, "the fixture file is named nul.txt, a reserved device "
-                     "name on Windows 10; the write goes to NUL and read_file reports not_found"),
     ),
 }
 
@@ -100,4 +87,4 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = (
     {node: (_up_red(_REASON),) for node in _NODES}
     | _COMPLETION_ROWS
     if _WIN else {}
-) | _LIVE_CATALOGUE | _RESERVED_NAME | _ROOT_TMP_LITERAL
+) | _LIVE_CATALOGUE | _ROOT_TMP_LITERAL

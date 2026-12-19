@@ -227,10 +227,9 @@ def _ic_signal_tool_workers(agent, active: bool, **kw) -> None:
 def _reset_interrupt_flags(agent, *, preserve_redirect: bool) -> None:
     """Clear the published interrupt state (caller holds ``_pending_redirect_lock``)."""
     agent._interrupt_requested = False
-    if getattr(agent, "_tool_interrupt_reason", None):
-        # Fork: kept past the clear for the failed-turn closer, which runs after the finalizer
-        # cleared the interrupt (``conversation_loop._stopped_by_the_person``).
-        agent._turn_cleared_interrupt_reason = agent._tool_interrupt_reason
+    from agent_runtime.chat_turn import keep_cleared_interrupt_reason  # fork: read by the failed-turn closer
+
+    keep_cleared_interrupt_reason(agent)
     agent._interrupt_message = agent._tool_interrupt_reason = None
     getattr(agent, "_hard_interrupt_requested", threading.Event()).clear()
     if not preserve_redirect:

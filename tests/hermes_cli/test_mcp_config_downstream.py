@@ -1,16 +1,51 @@
 """Fork-owned tests moved out of ``tests/hermes_cli/test_mcp_config.py`` (lane CARRY2A).
 
-Same names, same bodies; the upstream file is byte-identical to upstream. The
-upstream autouse ``_isolate_config`` is imported by name so it applies here too.
+Upstream v1.0.7 deleted ``test_mcp_config.py``, so its config-isolation fixture
+and the two helpers these tests used are kept here.
 """
 
+import argparse
+from pathlib import Path
 from typing import Any, Dict
 
-from tests.hermes_cli.test_mcp_config import (  # upstream fixture + helpers
-    _isolate_config,
-    _make_args,
-    _seed_config,
-)
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _isolate_config(tmp_path, monkeypatch):
+    """Redirect all config I/O to a temp directory."""
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    monkeypatch.setattr("hermes_cli.config.get_hermes_home", lambda: tmp_path)
+    config_path = tmp_path / "config.yaml"
+    env_path = tmp_path / ".env"
+    monkeypatch.setattr("hermes_cli.config.get_config_path", lambda: config_path)
+    monkeypatch.setattr("hermes_cli.config.get_env_path", lambda: env_path)
+    return tmp_path
+
+
+def _make_args(**kwargs):
+    """Build a minimal argparse.Namespace."""
+    defaults = {
+        "name": "test-server",
+        "url": None,
+        "mcp_command": None,
+        "args": None,
+        "auth": None,
+        "preset": None,
+        "env": None,
+        "mcp_action": None,
+    }
+    defaults.update(kwargs)
+    return argparse.Namespace(**defaults)
+
+
+def _seed_config(tmp_path: Path, mcp_servers: dict):
+    """Write a config.yaml with the given mcp_servers."""
+    import hermes_yaml as yaml
+
+    config = {"mcp_servers": mcp_servers, "_config_version": 9}
+    with open(tmp_path / "config.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump(config, f)
 
 
 

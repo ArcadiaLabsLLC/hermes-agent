@@ -585,7 +585,7 @@ def test_claim_refuses_a_subtask_whose_task_is_not_ready(work):
 
 
 def test_capabilities_say_a_run_can_keep_going_until_done(work):
-    assert work.caps["until_done_runs"] is True and work.caps["until_done_max_passes"] == 20
+    assert work.caps["until_done_runs"] is True and work.caps["until_done_max_passes"] == 250  # upstream DEFAULT_MAX_TURNS
 
 
 def test_a_claim_keeps_the_goal_mode_it_asked_for_and_refuses_an_unknown_one(work):

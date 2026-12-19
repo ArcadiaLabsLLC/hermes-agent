@@ -92,6 +92,7 @@ def adopt_keepalive_http_client(client: Any, key: Any) -> bool:
         shared = build_keepalive_http_client(url, verify=turn_pool_verify(url))
         if shared is None:
             return False
+        _carry_redirect_policy(own, shared)
         client._client = shared
         setattr(client, _ADOPTED_ATTR, True)
         _record_template(client, key)
@@ -103,6 +104,22 @@ def adopt_keepalive_http_client(client: Any, key: Any) -> bool:
     except Exception:
         logger.debug("anthropic keep-alive adoption skipped", exc_info=True)
         return False
+
+
+def _carry_redirect_policy(own: Any, shared: Any) -> None:
+    """Give the keep-alive view the redirect policy of the SDK client it replaces.
+
+    Upstream builds every anthropic client with ``follow_redirects`` on (the SDK default) and its
+    same-origin request hook (``agent/anthropic_adapter.py::_refuse_cross_origin_redirects``): a
+    307/308 re-sends the conversation and ``x-api-key``, so a hop to another origin must fail
+    before it is sent. The view keeps its own hooks; the replaced client's request hooks it lacks
+    are appended."""
+
+    shared.follow_redirects = own.follow_redirects
+    hooks = shared.event_hooks
+    request = list(hooks.get("request", []))
+    request += [hook for hook in own.event_hooks.get("request", []) if hook not in request]
+    shared.event_hooks = {**hooks, "request": request}
 
 
 def _poolable_key(key: Any) -> bool:
@@ -140,6 +157,7 @@ def _copy_onto_pool(source: Any, key: tuple) -> Any | None:
         view = build_keepalive_http_client(url, verify=turn_pool_verify(url))
         if view is None:
             return None
+        _carry_redirect_policy(source._client, view)
         copied = source.copy(http_client=view)
         setattr(copied, _ADOPTED_ATTR, True)
         return copied

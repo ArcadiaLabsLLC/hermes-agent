@@ -18,6 +18,7 @@ from tests._downstream.id_markers.reasons import (
     __layer__,
     _NEEDS_ACP,
     _NEEDS_CHROME_DESKTOP_ENTRY,
+    _NEEDS_GIT_2_44,
     _NEEDS_GIT_ISO_STRICT_UTC_Z,
     _NEEDS_NODE,
     _NEEDS_NODE_AND_PNPM,
@@ -42,6 +43,15 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "TestWecomCallbackPollLoop::test_poll_loop_dispatches_handle_message",
         )
     },
+    # DISTRIBUTION-bound the other way: v1.0.7's test matches "message to edit not found", but with
+    # python-telegram-bot installed _error() builds a real BadRequest, which strips "Bad Request: " and
+    # capitalizes the rest ("Message to edit not found"). Upstream's test bug; a case-insensitive match retires it.
+    "tests/gateway/test_telegram_stale_callback.py::TestExpiredCallbackAnswer::test_other_answer_errors_still_raise": (
+        pytest.mark.xfail(
+            importlib.util.find_spec("telegram") is not None, strict=True,
+            reason="upstream test's lowercase match; python-telegram-bot's BadRequest capitalizes the message",
+        ),
+    ),
     # A system tool, not a distribution: the live classic-CLI tests type into tmux
     # (FH-HERMES-CLI-GATEWAY-UPDATE-REDS-REMAINDER: red `FileNotFoundError: 'tmux'` on the Linux box).
     "tests/hermes_cli/test_gateway_chat_native.py::test_native_classic_fresh_resume_and_oneshot": (_NEEDS_TMUX,),
@@ -55,7 +65,16 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     },
     # Host tools for upstream's desktop/web build tests (FH-LINUX-BOX-SCRIPTS-NEED-NODE): each
     # asserts or spawns `node` and reds `assert None` / exit 127 on a box without it.
-    "tests/scripts/test_bundle_npm.py::test_bundle_npm_runs_workspace_from_unrelated_directory": (_NEEDS_NODE,),
+    "tests/scripts/test_bundle_pnpm.py::test_bundle_pnpm_runs_workspace_from_unrelated_directory": (_NEEDS_NODE,),
+    # Upstream v1.0.7: the renderer freshness receipt, the per-arch MSIX bundle assembly and the install-e2e
+    # matrix normalizer each run a node script.
+    "tests/scripts/test_webapp_renderer_freshness.py::test_webapp_receipt_tracks_the_renderer_environment": (
+        _NEEDS_NODE,
+    ),
+    "tests/scripts/test_per_arch_msixbundle.py::"
+    "test_channel_artifacts_assemble_validates_per_arch_bundles_and_rejects_incomplete": (_NEEDS_NODE,),
+    "tests/ci/test_install_e2e_macos_arch.py::"
+    "test_install_e2e_normalizes_legacy_three_key_matrix_into_macos_gui": (_NEEDS_NODE,),
     "tests/scripts/test_desktop_build_cache.py::"
     "test_restored_npm_cache_installs_offline_and_excludes_job_secrets": (_NEEDS_NODE,),
     "tests/scripts/test_agent_build.py::test_payload_smoke_uses_relocated_manifest_commands": (_NEEDS_NODE,),
@@ -63,17 +82,6 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_posix_build_children_stamp_old_and_new_without_changing_parent[node]": (_NEEDS_NODE,),
     "tests/scripts/test_source_driver.py::"
     "test_pm_observer_accepts_ready_fixture_and_leaves_failed_fixture_untouched": (_NEEDS_NODE,),
-    # Node rows, not the file: the file already carries fork_marks' timeout row (one class per key).
-    **{
-        f"tests/scripts/test_icon_flavors.py::{node}": (_NEEDS_NODE,)
-        for node in (
-            "test_canary_changes_only_desktop_background_preserving_art_and_native_geometry",
-            "test_commit_icons_are_red_and_print_only_the_actual_seven_digit_prefix",
-            "test_layered_macos_icon_mono_layer_and_flavor_stays_in_the_fill",
-            "test_invalid_or_conflicting_build_identity_cannot_emit_icons",
-            "test_msix_logos_resolve_every_slot_windows_draws",
-        )
-    },
     # Node (and pnpm) for upstream's photon sidecar, source-launch, web-build and desktop-reuse tests
     # (FH-LINUX-BOX-NO-NODE-UPSTREAM-REDS): red at setup or on spawn on a box without them; the
     # tests of the same files that need neither keep running.
@@ -84,6 +92,8 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_spectrum_patch_rewrites_the_imessage_mapper",
         )
     },
+    # The send-format verdicts run the sidecar module under node in a module fixture.
+    "tests/plugins/platforms/photon/test_url_send_path.py::test_send_builder_selection": (_NEEDS_NODE,),
     **{
         f"tests/hermes_cli/test_desktop_build_reuse.py::{node}": (_NEEDS_NODE,)
         for node in (
@@ -107,6 +117,11 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_tui_rebuild_preserves_the_prepared_desktop_and_web_union",
         )
     },
+    # scripts/pre_push.py builds no JS/TS jobs without node and pnpm on PATH, so the snapshot test's
+    # faked typecheck never runs and main() answers 0 (upstream v1.0.7).
+    "tests/scripts/test_pre_push.py::test_snapshot_fallback_runs_js_lane_isolated_from_dirty_or_other_checkout": (
+        _NEEDS_NODE_AND_PNPM,
+    ),
     **{
         f"tests/hermes_cli/test_web_ui_build.py::{node}": (_NEEDS_NODE_AND_PNPM,)
         for node in (
@@ -155,6 +170,17 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_hidden_probe_prunes_dependency_trees_and_keeps_local_ignored",
         )
     },
+    # Upstream v1.0.7's search file: the grep fallback keeps the whole giant line, cannot run from a
+    # deleted session cwd (native rg can), gives no zero-match hint and ignores .gitignore for files.
+    **{
+        f"tests/tools/builtin/files/test_search.py::{node}": (_NEEDS_RIPGREP,)
+        for node in (
+            "test_giant_line_containment_and_dash_named_file_preview",
+            "test_dead_session_cwd_still_searches_absolute_path",
+            "test_auto_multiline_zero_match_hints_and_multipath_search",
+            "test_git_fsmonitor_hardening_hidden_dirs_and_permission_helpers",
+        )
+    },
     **{
         f"tests/hermes_cli/test_doctor_pm_store_probe.py::{node}": (_NEEDS_RIPGREP,)
         for node in (
@@ -169,8 +195,18 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         for outcome in ("success", "error")
     },
     # Not a tool's absence: the host's git (2.43) spells a UTC date `+00:00`, the test pins 2.45's `Z`.
-    "tests/website/test_extract_plugins.py::"
+    "tests/docs_site/test_extract_plugins.py::"
     "test_git_dates_added_is_first_commit_updated_is_last_and_renames_keep_added": (_NEEDS_GIT_ISO_STRICT_UTC_Z,),
+    # Upstream v1.0.7's worktree space gate sizes a checkout with `git --no-lazy-fetch ls-tree`; git 2.43
+    # refuses the option, the size reads 0 and only the floor gates, so the sized-checkout pins red.
+    **{
+        f"tests/hermes_cli/test_worktree_space.py::{node}": (_NEEDS_GIT_2_44,)
+        for node in (
+            "test_shortfall_boundary_off_switch_and_fail_open",
+            "test_measuring_a_blobless_clone_fetches_nothing",
+            "test_the_gate_sizes_the_branch_git_will_check_out_not_head",
+        )
+    },
     "tests/acp_adapter/test_acp_dashboard_model_switch_validation.py": (_NEEDS_ACP,),
     "tests/acp_adapter/test_edit_approval.py::"
     "test_acp_permission_tool_call_uses_edit_kind_and_diff_content": (_NEEDS_ACP,),

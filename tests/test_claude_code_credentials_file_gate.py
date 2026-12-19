@@ -310,7 +310,7 @@ def test_gated_seed_from_singletons_route_lands_in_the_stub(
     anthropic`` in the test's own hermetic ``auth.json``) opens it, and the
     suite already writes exactly that line elsewhere. Both states are asserted.
     """
-    from agent import credential_pool as CP
+    from agent.credential_pool import seeding as CP  # upstream v1.0.7 split the pool into a package
 
     _synthetic_home(monkeypatch, tmp_path, seed_credentials=True)
     counts = _neutralize_claude_code_credentials_file

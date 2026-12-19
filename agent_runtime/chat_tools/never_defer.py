@@ -99,7 +99,7 @@ def never_defer_tool_names(config=None) -> frozenset[str]:
     from agent_runtime.chat_tools.app_functions.launcher_app_functions import always_loaded_app_function_tools
 
     return (_NEVER_DEFER_TOOLS | always_loaded_app_function_tools() |
-            frozenset(config.never_defer or ()))
+            frozenset(getattr(config, "never_defer", None) or ()))
 
 
 logger = logging.getLogger("tools.deferral")

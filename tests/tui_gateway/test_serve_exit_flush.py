@@ -204,7 +204,7 @@ def test_shutdown_mid_tool_kills_the_command_and_keeps_its_result(monkeypatch, t
 
     import psutil
 
-    from terminal_backends.environment import kill_live_foreground_processes
+    from terminal_backends.environment_foreground import kill_live_foreground_processes
     from terminal_backends.local import LocalEnvironment
     from tools.context import set_interrupt
 
@@ -279,7 +279,7 @@ def test_sigterm_grace_hard_exit_kills_a_sigterm_ignoring_command(monkeypatch):
 
     import psutil
 
-    from terminal_backends.environment import kill_live_foreground_processes
+    from terminal_backends.environment_foreground import kill_live_foreground_processes
     from terminal_backends.local import LocalEnvironment
     from tui_gateway import entry
 

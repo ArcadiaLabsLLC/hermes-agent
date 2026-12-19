@@ -118,7 +118,6 @@ from tests._env_gap_fence import (
     EnvGapSkipRegistry,
     KnownDefectTracker,
     apply_skips,
-    bare_bash_is_not_posix,
     resolved_bash_spells_posix_mount_paths,
 )
 
@@ -165,72 +164,9 @@ def _no_process_groups() -> bool:
 # tests/test_env_gap_registry.py still refuses it if it comes back.
 
 _ENV_GAP_SKIPS: EnvGapSkipRegistry = {
-    # ── NTFS records no POSIX mode bits ────────────────────────────────────
-    'test_file_operations.py': [
-        (
-            _no_posix_file_modes,
-            'asserts the umask-derived mode of a newly created file; umask and '
-            'chmod "=rw" are inert on this filesystem, so the mode under test '
-            'can never appear',
-            {
-                'TestAtomicWriteNewFilePermissions::test_new_file_gets_umask_default_permissions[2]',
-                'TestAtomicWriteNewFilePermissions::test_new_file_gets_umask_default_permissions[18]',
-                'TestAtomicWriteNewFilePermissions::test_new_file_gets_umask_default_permissions[63]',
-                'TestAtomicWriteNewFilePermissions::test_overwrite_still_preserves_existing_mode',
-            },
-        ),
-    ],
-    'test_file_write_safety.py': [
-        (
-            _no_posix_file_modes,
-            'asserts atomic_write preserves a POSIX mode across the replace; '
-            'the mode cannot be set in the first place on this filesystem. NB '
-            'the SENSITIVE-PATH rows that used to sit beside this one were not '
-            'gaps at all — they were the _check_sensitive_path defect above, '
-            'and they now pass',
-            {
-                'TestAtomicWrite::test_patch_routes_through_atomic_write',
-            },
-        ),
-    ],
     # ── Shell premise (class U3, triage-561; lane h12-fix 2026-09-29) ───────
     # Red identically on pure upstream ee5f49b943. Keyed on the shell the test
     # REACHES (tests/_env_gap_fence.py, "Shared shell-premise probes").
-    'test_file_ops_cwd_tracking.py': [
-        (
-            bare_bash_is_not_posix,
-            'its fake environment runs every command as argv ["bash", "-c", ...], '
-            'which reaches the System32 WSL launcher (E_UNEXPECTED, UTF-16) rather '
-            'than a POSIX bash, so each stat / cd reads as a failure',
-            {
-                'TestShellFileOpsCwdTracking::test_exec_follows_env_cwd_after_cd',
-                'TestShellFileOpsCwdTracking::test_env_without_cwd_attribute_falls_back_to_self_cwd',
-                'TestShellFileOpsCwdTracking::test_wrapper_cd_failure_names_the_invalid_working_directory',
-                'TestShellFileOpsCwdTracking::test_wrapper_cd_failure_is_reported_as_such_on_every_read_path[read_file]',
-                'TestShellFileOpsCwdTracking::test_wrapper_cd_failure_is_reported_as_such_on_every_read_path[read_file_raw]',
-                'TestShellFileOpsCwdTracking::test_wrapper_cd_failure_is_reported_as_such_on_every_read_path[read_file_bytes]',
-                'TestShellFileOpsCwdTracking::test_wrapper_cd_failure_is_reported_as_such_on_every_read_path[patch]',
-                'TestShellFileOpsCwdTracking::test_wrapper_cd_failure_is_reported_as_such_on_every_read_path[search]',
-                'TestShellFileOpsCwdTracking::test_container_hint_only_for_container_backends',
-            },
-        ),
-    ],
-    'test_search_giant_line_containment.py': [
-        (
-            bare_bash_is_not_posix,
-            'its fake environment runs the search as argv ["bash", "-c", ...] '
-            '(the System32 WSL launcher on this host), so the target stat fails '
-            'and the search never runs',
-            {
-                'test_giant_single_line_match_is_bounded[rg]',
-                'test_giant_single_line_match_is_bounded[grep]',
-                'test_line_cap_skipped_for_path_and_count_modes[files_only-rg]',
-                'test_line_cap_skipped_for_path_and_count_modes[files_only-grep]',
-                'test_line_cap_skipped_for_path_and_count_modes[count-rg]',
-                'test_line_cap_skipped_for_path_and_count_modes[count-grep]',
-            },
-        ),
-    ],
     'test_terminal_foreground_timeout_cap.py': [
         (
             resolved_bash_spells_posix_mount_paths,

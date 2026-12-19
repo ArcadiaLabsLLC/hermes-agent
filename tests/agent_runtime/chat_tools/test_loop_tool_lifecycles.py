@@ -41,8 +41,14 @@ UNSHIPPED_TOOLS = ("tools.terminal_tool", "tools.browser", "browser.", "terminal
 # The delegate tool is one module: the phone switches off ``agent.subagents.spawn`` but ships
 # ``agent.subagents.config`` (the tool build reads ``delegation.backend`` through it).
 UNSHIPPED_MODULES = ("agent.subagents.spawn",)
+# The phone ships the backends package's light modules: bundled-phone.yaml switches its environments off one
+# by one (argv[2]), and upstream v1.0.7's turn binds the per-turn terminal task scope (agent.turn_facade) and
+# the user-device descriptor its backend config (tools.user_device) at module level.
+OFF_BACKENDS = frozenset(json.loads(sys.argv[2]))
 
 def unshipped(name):
+    if name == "terminal_backends" or (name.startswith("terminal_backends.") and name not in OFF_BACKENDS):
+        return False
     return name.split(".")[0] in UNSHIPPED or name.startswith(UNSHIPPED_TOOLS) or name in UNSHIPPED_MODULES
 
 class NotShipped:
@@ -125,8 +131,12 @@ print(json.dumps({
 
 
 def test_the_loop_runs_a_turn_without_sdks_or_desktop_tool_lifecycles(tmp_path):
+    from agent_runtime.install_roots import load_profile
+
+    off_backends = sorted(m for m in load_profile("bundled-phone").switched_off_modules
+                          if m.startswith("terminal_backends."))
     proc = subprocess.run(
-        [sys.executable, "-c", _CHILD, str(tmp_path)], cwd=REPO_ROOT, capture_output=True, text=True,
+        [sys.executable, "-c", _CHILD, str(tmp_path), json.dumps(off_backends)], cwd=REPO_ROOT, capture_output=True, text=True,
         encoding="utf-8", errors="replace",
         timeout=240, env={**__import__("os").environ, "HERMES_HOME": str(tmp_path), "PYTHONPATH": str(REPO_ROOT)},
         check=False,
@@ -145,7 +155,9 @@ def test_the_loop_runs_a_turn_without_sdks_or_desktop_tool_lifecycles(tmp_path):
                                 "terminal_backends.lifecycle", "browser.session_lifecycle", "agent.subagents.spawn",
                                 "tools.computer_use.tool", "browser.session_cloud",
                                 "terminal_backends.local",
-                                "terminal_backends.hosted_scope"]  # blocked here; file_tools is not
+                                "terminal_backends.hosted_scope",  # blocked here; file_tools is not
+                                # v1.0.7: every tool call's dispatch binds the user-device bridge's names
+                                "tools.terminal_tool", "terminal_backends.process_registry"]
     assert report["loaded"] == []
 
 
@@ -195,7 +207,7 @@ import speech.synthesis.lifecycle as tts_lifecycle, tools.tts_tool  # noqa: F401
 from agent.image_routing import _probe_managed_runtime
 out["managed_probe"] = _probe_managed_runtime("custom", "m", {})
 out["model_caches"] = dict(tts_lifecycle._LOCAL_TTS_MODEL_CACHES)
-for name, fn in (("acp", acp.hermes_subprocess_env), ("app_server", app_server.hermes_subprocess_env)):
+for name, fn in (("acp", acp.hermes_subprocess_env), ("app_server", app_server.served_model_cli_env)):
     try:
         fn()
         out[name] = "ran"
@@ -232,7 +244,7 @@ def test_upstream_importers_of_a_switched_off_module_load_on_its_stand_in_unedit
     assert out["placed"] == ["hermes_cli.local_runtime.capabilities", "speech.synthesis.local",
                              "terminal_backends.environment", "terminal_backends.hosted_scope",
                              "terminal_backends.lifecycle",
-                             "terminal_backends.local"]
+                             "terminal_backends.local", "terminal_backends.process_registry"]
     assert out["managed_probe"] is None
     assert out["model_caches"] == {}
     assert out["acp"] == out["app_server"] == "refused"

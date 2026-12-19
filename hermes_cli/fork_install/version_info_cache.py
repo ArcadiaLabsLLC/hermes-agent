@@ -4,7 +4,7 @@ Fork-owned (lane q-version, owner ruling 2026-10-17, route 1). Every hermes proc
 spawn ~7 git processes for its version info (and the fleet updater's ``refresh=True`` 7 more);
 on a large Windows clone that is 0.9-3.6 s per process start.
 
-Mechanism, installed by two rebinding lines at the bottom of ``version_info``:
+Mechanism, installed by rebinding lines at the bottom of ``version_info``:
 
 * ``memoize_run_git`` wraps ``_run_git``. ``rev-parse HEAD`` and ``branch --show-current`` are
   answered from the ``.git`` files (HEAD -> loose ref -> packed-refs; a worktree's ``.git`` file
@@ -13,6 +13,8 @@ Mechanism, installed by two rebinding lines at the bottom of ``version_info``:
   pyproject) are answered from ``<git dir>/hermes-version-cache.json`` when its key matches,
   else run once and recorded. Anything else passes straight through. ``dirty`` is not a
   ``_run_git`` call and stays live.
+* ``memoize_merged_release`` wraps ``_merged_release`` (its ancestry checks are ``_git`` calls,
+  not ``_run_git``) and records its (release, distance) under the same key.
 * ``record_release`` wraps ``_git_version_info`` to record the derived ``base_version`` under
   the same key, which ``release_version`` (built here, bound in ``version_info`` with the
   resolvers it owns) reads for a User-Agent without spawning git.
@@ -31,6 +33,7 @@ import hashlib
 import json
 import os
 import re
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
@@ -134,9 +137,9 @@ def _tags_state(common_dir: Path) -> str:
 
 def _memoizable(args: tuple[str, ...]) -> bool:
     """A query whose answer only HEAD's commit and the tag refs decide."""
-    if args == ("rev-parse", "--short=7", "HEAD") or args == ("log", "-1", "--format=%ct", "HEAD"):
+    if args == ("log", "--no-show-signature", "-1", "--abbrev=7", "--format=%H%n%h%n%ct", "HEAD"):
         return True
-    if args[:3] == ("tag", "--merged", "HEAD"):
+    if args[:3] == ("tag", "--merged", "HEAD") or args[:2] == ("tag", "--list"):
         return True
     if len(args) == 3 and args[:2] == ("rev-list", "--count") and args[2].endswith("..HEAD"):
         return args[2][: -len("..HEAD")].startswith("v")
@@ -170,10 +173,25 @@ class _Entry:
 
 
 _entries: dict[Path, _Entry] = {}
+# ``version_info`` runs its git probes on a thread pool (v1.0.7): one entry per git dir, built and
+# written under this lock, or two threads each start an empty entry and the last save drops the
+# other's answers.
+_LOCK = threading.Lock()
 
 
 def _head_entry(head: _Head) -> _Entry:
     """The cache entry for HEAD's current key; a stale, missing or corrupt file starts empty."""
+    with _LOCK:
+        return _head_entry_locked(head)
+
+
+def _record(entry: _Entry, store: Callable[[_Entry], None]) -> None:
+    with _LOCK:
+        store(entry)
+        entry.save()
+
+
+def _head_entry_locked(head: _Head) -> _Entry:
     tags = _tags_state(head.common_dir)
     path = head.git_dir / CACHE_NAME
     current = _entries.get(path)
@@ -216,12 +234,36 @@ def memoize_run_git(run_git: Callable[..., str | None]) -> Callable[..., str | N
             return entry.answers[key]
         value = run_git(repo_dir, *args)
         if value is not None:  # None may be a timeout: never pin it for the commit's lifetime
-            entry.answers[key] = value
-            entry.save()
+            _record(entry, lambda e: e.answers.__setitem__(key, value))
         return value
 
     cached_run_git.__wrapped_run_git__ = run_git  # type: ignore[attr-defined]
     return cached_run_git
+
+
+def memoize_merged_release(merged_release: Callable[..., Any]) -> Callable[..., Any]:
+    """Wrap ``_merged_release``: its ancestry checks run through ``_git`` (no ``_run_git`` memo), and
+    its answer is fixed by HEAD's commit and the tag refs, so it is recorded under the same key."""
+
+    @functools.wraps(merged_release)
+    def cached_merged_release(repo_dir: Path, *args: Any) -> Any:
+        try:
+            head = read_head(Path(repo_dir))
+            entry = _head_entry(head) if head is not None else None
+        except (OSError, UnicodeDecodeError, ValueError):
+            entry = None
+        if entry is not None:
+            known = entry.fields.get("merged_release")
+            if (isinstance(known, list) and len(known) == 2 and isinstance(known[0], str)
+                    and isinstance(known[1], int)):
+                return known[0], known[1]
+        release = merged_release(repo_dir, *args)
+        # None, or a None distance, may be a timeout: never pin it for the commit's lifetime.
+        if entry is not None and release is not None and release[1] is not None:
+            _record(entry, lambda e: e.fields.__setitem__("merged_release", [release[0], release[1]]))
+        return release
+
+    return cached_merged_release
 
 
 def record_release(git_version_info: Callable[..., Any]) -> Callable[..., Any]:
@@ -233,8 +275,7 @@ def record_release(git_version_info: Callable[..., Any]) -> Callable[..., Any]:
             if head is not None and head.commit == info.commit and info.base_version != "unknown":
                 entry = _head_entry(head)
                 if entry.fields.get("base_version") != info.base_version:
-                    entry.fields["base_version"] = info.base_version
-                    entry.save()
+                    _record(entry, lambda e: e.fields.__setitem__("base_version", info.base_version))
         except (OSError, UnicodeDecodeError, ValueError):
             pass
         return info
@@ -296,4 +337,5 @@ def make_release_version(
 
 
 def _reset_for_tests() -> None:
-    _entries.clear()
+    with _LOCK:
+        _entries.clear()

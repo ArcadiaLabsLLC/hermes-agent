@@ -189,7 +189,8 @@ def anthropic_effort_levels(model: str) -> tuple[str, ...]:
 
 def read_declared_efforts(profile: Any, model: str | None, base_url: Any = None, allow_warm: bool = True) -> Any:
     """``profile.supported_reasoning_efforts(model)``, threading ``allow_warm=False`` and ``base_url``
-    only to a hook whose signature takes them. ``None`` profile -> ``None``.
+    only to a hook whose profile declares them in ``reasoning_effort_options`` (the router plugin
+    declares ``allow_warm``). ``None`` profile -> ``None``.
 
     Called by ``agent/transports/codex.py::_profile_declared_efforts`` for the endpoint-inferred
     profile and the named one, and by :func:`codex_declared_or_static_efforts`.
@@ -202,13 +203,11 @@ def read_declared_efforts(profile: Any, model: str | None, base_url: Any = None,
         return cached_control_efforts(profile.name, model, base_url=base_url or None)
     hook = profile.supported_reasoning_efforts
     options = {}
-    if not allow_warm or base_url:
-        import inspect
-        parameters = inspect.signature(hook).parameters
-        if not allow_warm and "allow_warm" in parameters:
-            options["allow_warm"] = False
-        if base_url and "base_url" in parameters:
-            options["base_url"] = base_url
+    declared = getattr(profile, "reasoning_effort_options", frozenset())
+    if not allow_warm and "allow_warm" in declared:
+        options["allow_warm"] = False
+    if base_url and "base_url" in declared:
+        options["base_url"] = base_url
     return hook(model, **options)
 
 

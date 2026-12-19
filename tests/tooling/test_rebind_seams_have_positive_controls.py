@@ -43,12 +43,6 @@ CONTROLS = {
     "terminal_backends/local.py::_find_bash": (
         "tests/agent_runtime/chat_tools/test_bash_resolution_memo.py::test_upstreams_own_caller_reaches_the_memo"
     ),
-    # Upstream's own caller is ``dispatch_tool_search``, which looks ``search_catalog`` up by module
-    # name at call time; a rarity tie answered by upstream alone drops the editor's echo.
-    "tools/deferral.py::search_catalog": (
-        "tests/agent_runtime/chat_tools/test_tool_search_downstream.py"
-        "::TestRarityTieKeepsEveryTiedWord::test_the_bridge_search_finds_the_tool_a_tie_used_to_drop"
-    ),
 }
 
 _UPSTREAM_REBIND = re.compile(r"^([A-Za-z_]\w*) = [A-Za-z_][\w.]*\(\1\)\s*#\s*fork seam")

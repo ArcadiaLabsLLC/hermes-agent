@@ -99,6 +99,15 @@ def registration_rows(tree: ast.Module):
     yield from walk(tree.body, {})
 
 
+def _in_packages(folder: Path, root: Path) -> bool:
+    """Every folder from *folder* up to (not including) *root* is a package."""
+    while folder != root:
+        if not (folder / "__init__.py").is_file():
+            return False
+        folder = folder.parent
+    return True
+
+
 class ToolScan(NamedTuple):
     tools: dict[str, str]
     modules: dict[str, list[str]]
@@ -141,7 +150,9 @@ def scan_registered_tools(tools_dir: Optional[Path] = None) -> ToolScan:
     unresolved: list[str] = []
 
     paths = list(tools_path.glob("*.py"))
-    paths.extend(path for path in tools_path.glob("*/tool.py") if (path.parent / "__init__.py").is_file())
+    # A package's ``tool.py`` at any depth under package folders: upstream v1.0.7 moved the file
+    # tools to ``tools/builtin/files/tool.py`` (``tools/registry.py::_TOOL_MODULES``).
+    paths.extend(path for path in tools_path.glob("*/**/tool.py") if _in_packages(path.parent, tools_path))
     for path in sorted(paths):
         if path.name in {"__init__.py", "registry.py", "mcp_tool.py"}:
             continue

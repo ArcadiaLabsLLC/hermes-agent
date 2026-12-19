@@ -65,11 +65,6 @@
   "reason": "footprint move at the v0.23.1 release merge (owner goal 2026-11-10: fewer fork lines in upstream files): the commit takes fork lines OUT of this upstream file toward upstream's bytes; it adds none"
  },
  {
-  "commit": "88e57b6b0018dac2d77a1a672dc026245fbc66b0",
-  "path": "tools/file_tools_read_tracking.py",
-  "reason": "footprint move at the v0.23.1 release merge (owner goal 2026-11-10: fewer fork lines in upstream files): the commit takes fork lines OUT of this upstream file toward upstream's bytes; it adds none"
- },
- {
   "commit": "5d7f2dd3b5ea4de5fea622e2941fe00e707d8935",
   "path": "hermes_cli/plugins_state.py",
   "reason": "footprint move at the v0.23.1 release merge (owner goal 2026-11-10: fewer fork lines in upstream files): the commit takes fork lines OUT of this upstream file toward upstream's bytes; it adds none"

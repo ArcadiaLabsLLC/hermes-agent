@@ -151,11 +151,12 @@ def record_dispatched_route(
         ledger.dispatch(provider, model, request_id)
 
 
-def record_reply_route(agent: Any, response_model: object = None, *, request_id: object = None) -> None:
-    """An accepted response contained text from the same execution attempt."""
+def record_reply_route(agent: Any, response: object = None, *, request_id: object = None) -> None:
+    """An accepted ``response`` contained text from the same execution attempt; its ``model``, when the
+    provider's response names one, is the route that answered."""
     ledger = getattr(agent, _LEDGER_ATTR, None)
     if isinstance(ledger, TransportAttempts):
-        ledger.record_reply(response_model, request_id)
+        ledger.record_reply(getattr(response, "model", None), request_id)
 
 
 def note_attempt(agent: Any, fact: AttemptFact) -> None:

@@ -183,11 +183,12 @@ def _model_catalog_is_offline(monkeypatch):
     seam both paths share; ``fetch_model_metadata`` catches the refusal and answers its
     cache, so the behaviour under test is unchanged and nothing waits on a socket. A test
     that exercises the HTTP path itself patches ``model_metadata_http.get`` after this and
-    wins. A LOOPBACK URL, or an RFC 2606 ``.invalid`` host (it never resolves, so only a
-    configured proxy can answer it), is not the live catalog and passes through: upstream's
-    transport tests serve their own 127.0.0.1 server and proxy (test_model_metadata_http) or
-    mock the httpx transport under ``get`` for a local llama.cpp ``/props`` follow-up
-    (test_probe_cache_followups).
+    wins. A LOOPBACK URL, or an RFC 2606 ``.invalid`` / ``.example`` host (neither resolves, so
+    only a configured proxy or a mocked transport can answer it), is not the live catalog and
+    passes through: upstream's transport tests serve their own 127.0.0.1 server and proxy
+    (test_model_metadata_http), mock the httpx transport under ``get`` for a local llama.cpp
+    ``/props`` follow-up (test_probe_cache_followups) or for an IDN ``bücher.example`` host
+    (test_model_metadata_http, v1.0.7).
     """
     from urllib.parse import urlsplit
 
@@ -197,7 +198,7 @@ def _model_catalog_is_offline(monkeypatch):
 
     def _offline(url, **kwargs):
         host = urlsplit(str(url)).hostname or ""
-        if host in ("127.0.0.1", "localhost", "::1") or host.endswith(".invalid"):
+        if host in ("127.0.0.1", "localhost", "::1") or host.endswith((".invalid", ".example")):
             return live_get(url, **kwargs)
         raise ConnectionError(f"tests/agent is offline: live model catalog refused ({url})")
 

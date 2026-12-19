@@ -106,6 +106,8 @@ from tests._downstream.fork_readonly_readers import file_reads_through
 from tests._downstream.id_markers.reasons import (
     ALLOW_CLAUDE_CODE_CREDENTIALS_FILE_MARK as _ALLOW_CLAUDE_CODE_CREDENTIALS_FILE_MARK,
     CLAUDE_HOME_IS_TMP_PATH_MARK as _CLAUDE_HOME_IS_TMP_PATH_MARK,
+    COLD_PLUGIN_DISCOVERY_MARK as _COLD_PLUGIN_DISCOVERY_MARK,
+    PLATFORM_HOME_IS_TMP_PATH_MARK as _PLATFORM_HOME_IS_TMP_PATH_MARK,
     NO_REAL_ORPHAN_REAP_MARK as _NO_REAL_ORPHAN_REAP_MARK,
     REAL_PROCESS_TABLE_MARK as _REAL_PROCESS_TABLE_MARK,
     SCOPED_MONKEYPATCH_UNDO_MARK as _SCOPED_MONKEYPATCH_UNDO_MARK,
@@ -747,6 +749,25 @@ def _claude_home_is_tmp_path(request, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: home)
 
 
+@pytest.fixture(autouse=True)
+def _platform_home_is_tmp_path(request, monkeypatch):
+    """Point ``$HOME`` (and ``Path.home()``) at a fresh directory under ``tmp_path``, by id.
+
+    For an upstream test whose child resolves the platform default home: the fork's borrowed-home
+    activation (``hermes_cli/fork_install/borrowed_home.py``) asks ``pm.environments.owning_home_root``,
+    which reads ``~/.hermes/installs/<checkout key>``, so on a machine where this checkout is installed
+    the child borrows that real environment. ``tmp_path`` is resolved only for marked tests.
+    """
+    if request.node.get_closest_marker(_PLATFORM_HOME_IS_TMP_PATH_MARK) is None:
+        return
+    from pathlib import Path
+
+    home = request.getfixturevalue("tmp_path") / "platform-home"
+    home.mkdir(exist_ok=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setattr(Path, "home", lambda: home)
+
+
 
 
 def _is_own_load_config(config_module) -> bool:
@@ -1034,6 +1055,18 @@ def pytest_configure(config):  # pytest hook
         f"{_NO_REAL_ORPHAN_REAP_MARK}: the gateway orphan reap finds nothing, so the "
         "test never waits on this machine's real unsupervised gateways (applied by "
         "id from tests/_downstream/id_markers/).",
+    )
+    config.addinivalue_line(
+        "markers",
+        f"{_PLATFORM_HOME_IS_TMP_PATH_MARK}: $HOME and Path.home() are a fresh directory under the "
+        "test's tmp_path, so children never read this machine's real installs (applied by id from "
+        "tests/_downstream/id_markers/).",
+    )
+    config.addinivalue_line(
+        "markers",
+        f"{_COLD_PLUGIN_DISCOVERY_MARK}: the plugin discovery cache and the bundled-module keep are "
+        "bypassed for the whole test, as the cold_plugin_discovery fixture does (applied by id from "
+        "tests/_downstream/id_markers/).",
     )
     config.addinivalue_line(
         "markers",

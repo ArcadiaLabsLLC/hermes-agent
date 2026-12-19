@@ -97,7 +97,7 @@ class SuggestionSettings:
                     ".".join((*SETTINGS_PATH, "console_suggestions_mode")))
                 return policy_snapshot(raw, writable=writable)
             except (OSError, ValueError, TypeError, AttributeError, YAMLError):
-                return {**policy_snapshot({}), "enabled": False, "writable": False, "reason": "config_unreadable"}
+                return {**policy_snapshot({}, writable=False), "enabled": False, "reason": "config_unreadable"}
 
     def write(self, params: dict) -> dict:
         changes = {key: value for key, value in params.items() if key in FIELDS or key == "auxiliary_override"}

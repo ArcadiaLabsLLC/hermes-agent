@@ -178,6 +178,8 @@ lazy-deps, profile-archive and blob-size guards (`tests/scripts/test_code_health
 | `scripts/check_packaged_imports.py` | `tests/scripts/test_check_packaged_imports.py` | packaged code imports no package the wheel would not ship (upstream, v0.23.6) |
 | `scripts/check_profile_create_entry.py` | — | only `hermes_cli/profile_provision.py` uses `create_profile` (upstream, v0.23.6) |
 | `scripts/check_tool_discovery.py` | `tests/scripts/test_check_tool_discovery.py` | the built-in tool module list and the modules that register a tool agree (upstream, v0.23.6) |
+| `scripts/check_desktop_design_tokens.py` | `tests/scripts/test_check_desktop_design_tokens.py` | desktop redesign CSS reads design tokens and restates no value outside `tokens/` (upstream, v1.0.7) |
+| `scripts/check_dotenv_readers.py` | `tests/scripts/test_check_dotenv_readers.py` | a `.env` file is parsed only through `hermes_cli/dotenv_parser.py` (upstream, v1.0.7) |
 | — | `tests/scripts/test_no_machine_paths_in_fork_scripts.py` | fork scripts never hard-code one machine's paths |
 
 ## Cost

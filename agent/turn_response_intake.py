@@ -289,5 +289,5 @@ def normalize_model_response(
         # Durability follows accepted replies even when no lifecycle plugins are loaded.
         from agent_runtime.observability import record_reply_route
 
-        record_reply_route(agent, getattr(response, "model", None), request_id=api_request_id)
+        record_reply_route(agent, response, request_id=api_request_id)
     return _verdict("fallthrough")

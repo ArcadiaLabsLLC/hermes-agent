@@ -233,7 +233,7 @@ def _parity_resolvers():
 
     return MissionChatTurnResolvers(
         consume_queued_skills=lambda **_kw: [],
-        required_preload_skills=lambda skills: [],
+        required_preload_skills=lambda skills, root_registries=None: [],
         build_preloaded_skills_prompt=lambda names, **_kw: ("", list(names), []),
         load_workspace_agents=lambda _agents_file: None,
         capability_block=lambda _persona, **_kw: {},

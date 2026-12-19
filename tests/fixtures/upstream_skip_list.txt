@@ -853,7 +853,6 @@ tests/scripts/test_contributor_map.py · unused: upstream updater and release to
 tests/scripts/test_desktop_cli_wrapper.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/scripts/test_desktop_update_target.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/scripts/test_dispatch_log.py · unused: upstream updater and release tooling (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
-tests/scripts/test_icon_flavors.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/scripts/test_install_ps1_chosen_channel.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/scripts/test_install_ps1_desktop_stage.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
 tests/scripts/test_install_sh_chosen_channel.py · unused: desktop/Electron app and installers (ADR 0015; agent-read 2026-10-17, catalogue) · e6899c8090
@@ -964,4 +963,4 @@ tests/hermes_cli/test_gateway_first_run_live.py::test_headless_first_run_exits_w
 tests/hermes_cli/test_gateway_first_run_live.py::test_headless_first_run_exits_with_setup_guidance_before_gateway[argv2] · env: gh auth token answers, so a provider reads as configured (copilot via `gh auth token`) · 4d04303818
 tests/pm/test_environment_build.py::test_a_checkout_venv_built_on_an_external_python_is_not_a_pre_pm_install · env: the box's test python is a uv-managed CPython, so uv writes the managed bin dir as the venv home; red on the pure tag (classify_reds_on_tag v0.23.1, 2026-11-10) · 3b42157858
 tests/hermes_cli/test_vault_key_cli.py · env: cannot collect without keyring (the optional keychain extra the test venv does not carry), 2026-11-10 · 3b42157858
-tests/gateway/test_session_tui_ops.py::test_voice_record_follows_the_sessions_gateway_voice_mode · env: hung past 300 s on voice.record start under the 16-worker release gate (real audio stack); green alone on the merge tip and on main 0338812f8b, 2026-11-10 · 3b42157858
+tests/gateway/test_session_tui_ops_rollback_voice.py::test_voice_record_follows_the_sessions_gateway_voice_mode · env: hung past 300 s on voice.record start under the 16-worker release gate (real audio stack); green alone on the merge tip and on main 0338812f8b, 2026-11-10 · 3b42157858

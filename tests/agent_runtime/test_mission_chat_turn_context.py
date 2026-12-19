@@ -109,7 +109,7 @@ def _resolvers(**overrides) -> MissionChatTurnResolvers:
 
     base = dict(
         consume_queued_skills=lambda **_kw: ["queued-skill"],
-        required_preload_skills=lambda skills: ["harness-dev-delivery"],
+        required_preload_skills=lambda skills, root_registries=None: ["harness-dev-delivery"],
         build_preloaded_skills_prompt=lambda names, **_kw: (
             "SKILL BODY for " + ",".join(names),
             list(names),

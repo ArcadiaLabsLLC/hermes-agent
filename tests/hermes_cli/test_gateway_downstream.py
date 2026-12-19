@@ -22,6 +22,13 @@ def _install_fake_gateway_run(monkeypatch, start_gateway):
 
     module._exit_after_graceful_shutdown = _exit_after_graceful_shutdown
     monkeypatch.setitem(sys.modules, "gateway.run", module)
+    # ``run_gateway()`` hands ``start_gateway`` to ``exit_after_teardown`` (#165416), which calls it
+    # only once ``asyncio.run`` drives it, and arms a hard-exit timer when it ends. These tests stub
+    # ``asyncio.run``: call the start eagerly instead, so its arguments are seen and no timer arms.
+    monkeypatch.setattr(
+        "gateway.run_exit_backstop.exit_after_teardown",
+        lambda start, *args, **kwargs: start(*args, **kwargs),
+    )
     # ``run_gateway()`` calls ``refresh_systemd_unit_if_needed()`` on every
     # invocation so that restart settings stay current after exit-code-75
     # respawns. That helper writes to ``Path.home() / ".config/systemd/user
@@ -86,7 +93,7 @@ def test_command_matches_profile_home_uses_path_boundary():
 def test_run_gateway_windows_foreground_keeps_ctrl_c_enabled(monkeypatch):
     calls = []
 
-    def fake_start_gateway(*, replace, verbosity, force=False, idle_exit=False):
+    def fake_start_gateway(*, replace, verbosity, force=False, idle_exit=False, sessions_only=False):
         calls.append((replace, verbosity))
         return object()
 
@@ -118,7 +125,7 @@ def test_run_gateway_windows_foreground_keeps_ctrl_c_enabled(monkeypatch):
 def test_run_gateway_windows_detached_absorbs_console_controls(monkeypatch):
     calls = []
 
-    def fake_start_gateway(*, replace, verbosity, force=False, idle_exit=False):
+    def fake_start_gateway(*, replace, verbosity, force=False, idle_exit=False, sessions_only=False):
         calls.append((replace, verbosity))
         return object()
 

@@ -63,6 +63,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 SKIP_DIRS = (
     ".git", ".venv", "venv", "build", "dist", "__pycache__",
     "node_modules", ".hermes", ".pytest_cache", "tests", "web",
+    # evals/postmortem/live_ab/: hand-run scripts whose module body runs a live provider turn.
+    "live_ab",
 )
 
 # Module-level names whose value is resolved from HERMES_HOME at import time,
@@ -82,7 +84,6 @@ FROZEN_LEDGER: dict[str, tuple[frozenset[str], str]] = {
     "cron/jobs.py": (
         frozenset({
             "CRON_DIR", "HERMES_DIR", "JOBS_FILE", "OUTPUT_DIR",
-            "TICKER_HEARTBEAT_FILE", "TICKER_SUCCESS_FILE",
         }),
         "upstream: cron store layout, all derived from one frozen HERMES_DIR",
     ),
@@ -117,19 +118,6 @@ FROZEN_LEDGER: dict[str, tuple[frozenset[str], str]] = {
     "run_agent.py": (
         frozenset({"_hermes_home"}),
         "upstream: process entry resolves the home once at startup",
-    ),
-    "skills/productivity/google-workspace/scripts/google_api.py": (
-        frozenset({"CLIENT_SECRET_PATH", "HERMES_HOME", "TOKEN_PATH"}),
-        "upstream skill script: google credential paths. Not importable by "
-        "dotted name (dashed directory) — loaded by path, and it freezes the "
-        "same way, which is why the probe loads it at all",
-    ),
-    "skills/productivity/google-workspace/scripts/setup.py": (
-        frozenset({
-            "CLIENT_SECRET_PATH", "HERMES_HOME", "PENDING_AUTH_PATH", "TOKEN_PATH",
-        }),
-        "upstream skill script: google oauth setup paths, same dashed-directory "
-        "case as google_api.py",
     ),
     # ``tools/environments/modal.py`` used to sit here for ``_SNAPSHOT_STORE``,
     # for exactly the reason recorded for ``singularity.py`` below and on the

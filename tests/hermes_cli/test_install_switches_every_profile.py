@@ -111,6 +111,18 @@ DESKTOP_ON = {"adopt_external_logins": True, "external_backends": True, "voice_m
               "qwen_disabled": False, "resolver_qwen_enabled": True}
 
 
+def _loader_dict() -> dict:
+    """The loader's own cached dict for a read-only load (``load_config_readonly`` reads under
+    ``_FORK_READONLY_LOAD``, so no home scaffold and no backup), un-overlaid."""
+    from hermes_cli import config as _config
+
+    token = _config._FORK_READONLY_LOAD.set(True)
+    try:
+        return _config._load_config_impl(want_deepcopy=False)
+    finally:
+        _config._FORK_READONLY_LOAD.reset(token)
+
+
 def test_a_developer_install_reads_its_config_unchanged(homes, install):
     from hermes_cli import config as _config
 
@@ -121,7 +133,7 @@ def test_a_developer_install_reads_its_config_unchanged(homes, install):
     assert _desktop_reads() == DESKTOP_ON
     with _scoped(second):
         assert _reads() == DEFAULTS
-    cached = _config._load_config_impl(want_deepcopy=False, ensure_home=False)
+    cached = _loader_dict()
     assert _config.load_config_readonly() is cached  # no overlay at all: the loader's own dict
 
 
@@ -271,7 +283,7 @@ def test_the_cached_config_and_the_shipped_switches_are_not_mutated(homes, insta
     switches = config_switches.install_switches()
     before = json.dumps([[list(path), value] for path, value in switches])
     with _scoped(second):
-        cached = _config._load_config_impl(want_deepcopy=False, ensure_home=False)  # the loader's own dict
+        cached = _loader_dict()  # the loader's own dict
         held = _config.load_config_readonly()
         assert held["auth"]["adopt_external_logins"] is False
         assert _config.load_config_readonly() is held  # one overlay per cached dict

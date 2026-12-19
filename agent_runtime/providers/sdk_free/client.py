@@ -59,6 +59,7 @@ __all__ = [
     "ProviderStreamError",
     "SdkFreeClient",
     "SdkFreeWireUnavailable",
+    "SdkImportFailed",
     "SdkRecord",
     "chat_tool_call_factories",
     "completion_record",
@@ -169,6 +170,12 @@ class SdkFreeWireUnavailable(RuntimeError):
     """The profile has no provider SDKs and this api_mode has no SDK-free client."""
 
 
+class SdkImportFailed(SdkFreeWireUnavailable, ImportError):
+    """An SDK import that failed: still an ``ImportError``, as upstream's own import raises, so an
+    upstream ``except ImportError`` (``agent/process_bootstrap.py::_load_openai_cls`` callers) keeps
+    matching it."""
+
+
 def sdk_import_failure(package: str, exc: ImportError) -> SdkFreeWireUnavailable:
     """The error for an SDK import that failed: absent only when *package* itself is not found.
 
@@ -178,9 +185,9 @@ def sdk_import_failure(package: str, exc: ImportError) -> SdkFreeWireUnavailable
     wrong way. The chained cause stays attached either way.
     """
     if isinstance(exc, ModuleNotFoundError) and exc.name == package:
-        return SdkFreeWireUnavailable(f"the {package} SDK is not installed; a profile without it must set "
+        return SdkImportFailed(f"the {package} SDK is not installed; a profile without it must set "
                                       "agent.provider_sdks: false")
-    return SdkFreeWireUnavailable(f"the {package} SDK is installed but failed to import "
+    return SdkImportFailed(f"the {package} SDK is installed but failed to import "
                                   f"({type(exc).__name__}: {exc}); its environment is broken or was built "
                                   "for another Python -- run `hermes pm repair`")
 

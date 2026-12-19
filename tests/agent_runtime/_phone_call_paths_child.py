@@ -68,6 +68,14 @@ from agent_runtime.chat_tools import bundled_toolsets
 
 installed_profile.PHONE_PLATFORMS = frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform})
 
+# The phone's embedded entry rebinds the upstream functions that start a process before any request
+# (EmbeddedServe.start -> agent_runtime.phone.ensure_spawn_stand_ins): upstream v1.0.7's MCP auth coordinator
+# reads get_version_info at import, reached through every tool call's connectors facade, and a phone answers
+# it "unknown" without git. A spawn no stand-in answers is still refused and recorded below.
+from agent_runtime.phone import ensure_spawn_stand_ins
+
+assert ensure_spawn_stand_ins(), "the phone profile's spawn stand-ins were not installed"
+
 # The phone ships a switched-off module of a listed package in the sibling tree (``phone_forced/``,
 # agent_runtime/install_roots/bundle_profiles/forced_tree.py), where tool discovery never looks: here, in one checkout,
 # discovery imports only what the phone's app/ holds: shipped and not switched off. (Since v0.23.6

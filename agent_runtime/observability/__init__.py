@@ -74,6 +74,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "default_baseline_path": "agent_runtime.observability.turn_timing_census",
     "default_launcher_log": "agent_runtime.observability.turn_timing_census",
     "emit_send_prep_receipt": "agent_runtime.observability.send_prep_receipt",
+    "emit_turn_context_timing": "agent_runtime.observability.conversation",
     "format_check": "agent_runtime.observability.turn_latency_check",
     "format_report": "agent_runtime.observability.turn_timing_census",
     "init_timing_callback": "agent_runtime.observability.agent_init",

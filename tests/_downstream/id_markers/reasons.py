@@ -32,6 +32,12 @@ _WIN = sys.platform == "win32"
 # ``real_windows_gateway_pause`` is ``tests/hermes_cli/_gateway_fence.REAL_PAUSE_MARK``.
 ALLOW_CLAUDE_CODE_CREDENTIALS_FILE_MARK = "allow_claude_code_credentials_file"
 CHILDREN_DIE_WITH_THE_TEST_MARK = "children_die_with_the_test"
+#: The test asserts a forced rediscovery RE-EXECUTES a bundled plugin module, so it runs with
+#: ``plugin_discovery_cache``'s bypass on (the ``cold_plugin_discovery`` fixture, by id).
+COLD_PLUGIN_DISCOVERY_MARK = "cold_plugin_discovery"
+#: The test's children read the platform default home (``$HOME``): it is a fresh directory under
+#: ``tmp_path``, so this machine's real installs (``~/.hermes/installs``) are out of their reach.
+PLATFORM_HOME_IS_TMP_PATH_MARK = "platform_home_is_tmp_path"
 CLAUDE_HOME_IS_TMP_PATH_MARK = "claude_home_is_tmp_path"
 HOST_DISK_HAS_ROOM_MARK = "host_disk_has_room"
 NO_REAL_ORPHAN_REAP_MARK = "no_real_orphan_reap"
@@ -70,11 +76,6 @@ _SEPARATOR_SPELLING = (
     "the tool under test (git worktree --porcelain, find via the POSIX shell) "
     "echoes forward slashes, upstream compares against str(Path) backslashes; "
     "a test-side spelling fix, PR candidate class win-path-spelling"
-)
-_CONTAINER_SPELLING = (
-    "upstream spells a container path as str(tmp_path) and a warning's path via "
-    "{!r}; on Windows tmp_path is drive-anchored (not POSIX-absolute) and repr "
-    "doubles backslashes. Test-side spelling, PR candidate class win-path-spelling"
 )
 _TMP_LITERAL = (
     "upstream mocks gettempdir() as the literal \"/tmp\" and spells the operand "
@@ -143,6 +144,8 @@ _HOST_DISK_HAS_ROOM = getattr(pytest.mark, HOST_DISK_HAS_ROOM_MARK)
 _STORE_PNPM_ON_PATH = getattr(pytest.mark, STORE_PNPM_ON_PATH_MARK)
 _UPSTREAM_WIRE_UNBRIEFED = getattr(pytest.mark, UPSTREAM_WIRE_UNBRIEFED_MARK)
 _CRON_DRAIN_PINNED = getattr(pytest.mark, SHUTDOWN_CRON_DRAIN_PINNED_MARK)
+_COLD_PLUGIN_DISCOVERY = getattr(pytest.mark, COLD_PLUGIN_DISCOVERY_MARK)
+_PLATFORM_HOME_TMP = getattr(pytest.mark, PLATFORM_HOME_IS_TMP_PATH_MARK)
 
 _CLAUDE_HOME_TMP = getattr(pytest.mark, CLAUDE_HOME_IS_TMP_PATH_MARK)
 _GATE = getattr(pytest.mark, GATE_MARK)
@@ -292,6 +295,33 @@ _NEEDS_GIT_ISO_STRICT_UTC_Z = pytest.mark.skipif(
     _GitSpellsUtcAsOffset(),
     reason="REQUIRES git 2.45+: this git spells a UTC `%cI` date `+00:00`, the test pins `Z`; "
     "runs once the host's git spells it `Z`",
+)
+
+class _GitLacksNoLazyFetch:
+    """A LAZY probe like :class:`_GitSpellsUtcAsOffset`: does this host's ``git`` refuse the
+    ``--no-lazy-fetch`` global option (added in git 2.44; the Linux box's 2.43.0 says
+    ``unknown option``)? Memoized; run only when a marked test is set up."""
+
+    _answer: bool | None = None
+
+    def __bool__(self) -> bool:
+        if self._answer is None:
+            import subprocess
+
+            git = shutil.which("git")
+            type(self)._answer = git is not None and subprocess.run(
+                [git, "--no-lazy-fetch", "version"], capture_output=True, timeout=30, check=False
+            ).returncode != 0
+        return bool(self._answer)
+
+
+#: The host's ``git`` predates 2.44 and refuses ``--no-lazy-fetch``, so upstream v1.0.7's worktree
+#: space gate cannot size a checkout (``_checkout_bytes`` answers 0 by design: "the floor alone
+#: gates") and the tests that pin the sized checkout red. Runs again the day the box's git is 2.44+.
+_NEEDS_GIT_2_44 = pytest.mark.skipif(
+    _GitLacksNoLazyFetch(),
+    reason="REQUIRES git 2.44+: this git refuses `--no-lazy-fetch`, so the checkout cannot be sized "
+    "without fetching and the gate falls back to its floor; runs once the host's git is 2.44 or later",
 )
 
 _NEEDS_ACP = pytest.mark.skipif(

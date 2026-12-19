@@ -13,7 +13,7 @@ from gateway.session import SessionSource
 
 # Repo root: tests/gateway/relay/ -> repo root is parents[3]
 _CONTRACT_DOC = (
-    Path(__file__).resolve().parents[3] / "website" / "docs" / "developer-guide" / "relay-connector-contract.md"
+    Path(__file__).resolve().parents[3] / "apps" / "docs" / "content" / "en" / "developer-guide" / "relay-connector-contract.md"
 )
 
 

@@ -1,8 +1,8 @@
 """The turn's skill preload: consume the queued skills, load the required and queued ones, wrap them in their envelope.
 
 Holds :class:`MissionChatSkillPreload` (what was asked for, what loaded, what is missing) and the one resolve
-that builds it, ``_resolve_skill_preload``, with ``_required_preload_skills`` (the resolver call that offers
-CP-5's shared root map only to a resolver that takes it). Consuming the queue is a real mutation and happens
+that builds it, ``_resolve_skill_preload``, with ``_required_preload_skills`` (the resolver call that hands it
+CP-5's shared root map when the turn has one). Consuming the queue is a real mutation and happens
 once per turn, here, ahead of every other resolution of the turn's context.
 
 Pinned semantics (do not "tidy" these)
@@ -60,23 +60,16 @@ def _required_preload_skills(
     skills: Sequence[Any],
     root_registries: dict[str, Any] | None,
 ) -> list[str]:
-    """Call the preload resolver, passing CP-5's shared map only if it takes one.
+    """Call the preload resolver, passing CP-5's shared map when the turn has one.
 
-    ``MissionChatTurnResolvers`` is an injection seam and its fakes are written
-    across a dozen test modules against the old one-positional-argument shape.
-    Widening the contract by force would red every one of them for a reason that
-    has nothing to do with what they assert, so the keyword is offered and a
-    resolver that does not accept it is called exactly as before. The production
-    default accepts it, which is the path that matters for the walk count.
+    ``MissionChatTurnResolvers.required_preload_skills`` takes ``(skills, *, root_registries=None)``
+    (``_default_required_preload_skills``); a fake resolver declares the same keyword.
     """
 
     fn = resolvers.required_preload_skills
     if root_registries is None:
         return list(fn(skills))
-    try:
-        return list(fn(skills, root_registries=root_registries))
-    except TypeError:
-        return list(fn(skills))
+    return list(fn(skills, root_registries=root_registries))
 
 
 def _resolve_skill_preload(

@@ -1660,7 +1660,7 @@ def test_a_pass_of_an_until_done_run_says_its_pass_and_can_be_stopped(home, isol
 
     _until_done_pass()
     [row] = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
-    assert row["goal"] == {"pass": 3, "max_passes": 20} and row["work_request"] == "run-1"
+    assert row["goal"] == {"pass": 3, "max_passes": 250} and row["work_request"] == "run-1"  # upstream DEFAULT_MAX_TURNS
     assert row["cancellable"] is True
 
 

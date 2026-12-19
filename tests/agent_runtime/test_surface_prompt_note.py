@@ -87,7 +87,7 @@ class UpstreamShapedRunner:
             request.agent_ready_callback(agent)
         history = list(request.conversation_history or [])
         _restore_or_build_system_prompt(agent, request.system_message, history)
-        notes = _merge_gateway_notes(agent, [], -1, "")
+        notes = _merge_gateway_notes(agent, [], -1, "", "")  # v1.0.7: no spoken-turn note
         wire_user = f"{request.user_message}\n\n{notes}" if notes else request.user_message
         self.turns.append({"system_prompt": agent._cached_system_prompt, "user": wire_user})
         return AgentRunResult(final_response="ok", session_id=SESSION, provider="openai-codex",

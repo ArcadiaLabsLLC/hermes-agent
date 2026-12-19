@@ -1,6 +1,6 @@
 """Contract conformance: every session-key discriminator in the relay contract doc has a per-platform column.
 
-website/docs/developer-guide/relay-connector-contract.md is the formal
+apps/docs/content/en/developer-guide/relay-connector-contract.md is the formal
 interface the connector repo implements against. §3 marks some
 ``SessionSource`` fields as session-key discriminators; the per-platform
 table below it tells the connector how to fill each one. A column silently
@@ -18,7 +18,7 @@ from pathlib import Path
 
 # Repo root: tests/gateway/relay/ -> repo root is parents[3]
 _CONTRACT_DOC = (
-    Path(__file__).resolve().parents[3] / "website" / "docs" / "developer-guide" / "relay-connector-contract.md"
+    Path(__file__).resolve().parents[3] / "apps" / "docs" / "content" / "en" / "developer-guide" / "relay-connector-contract.md"
 )
 
 

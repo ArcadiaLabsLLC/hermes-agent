@@ -218,6 +218,33 @@ def test_gateway_attach_without_start_is_not_a_backend_start():
     assert backend_spawn_subcommand(["hermes", "gateway"], str) == "gateway"
 
 
+# ``hermes gateway tickets`` (v1.0.7) discovers the running gateway and mints tickets; it starts none.
+def test_gateway_tickets_is_not_a_backend_start():
+    tickets = [sys.executable, "-m", "hermes_cli.main", "gateway", "tickets"]
+    assert backend_spawn_subcommand([*tickets, "--serve", "--json"], str) is None
+    assert backend_spawn_subcommand([*tickets, "--probe", "--json"], str) is None
+    assert backend_spawn_subcommand([sys.executable, "-m", "hermes_cli.main", "gateway", "run"], str) == "gateway"
+
+
+# ``hermes gateway service-status`` (v1.0.7) prints one read-only JSON line; it starts nothing.
+def test_gateway_service_status_is_not_a_backend_start():
+    entry = [sys.executable, "-m", "hermes_cli.main", "--profile", "default", "gateway"]
+    assert backend_spawn_subcommand([*entry, "service-status", "--json"], str) is None
+    assert backend_spawn_subcommand([*entry, "service-status"], str) is None
+    assert backend_spawn_subcommand([*entry, "run"], str) == "gateway"
+    assert backend_spawn_subcommand([*entry, "start"], str) == "gateway"
+
+
+# argparse prints the help and exits: ``serve --help`` starts nothing, ``serve`` still does.
+def test_a_help_request_is_not_a_backend_start():
+    entry = [sys.executable, "-m", "hermes_cli.main"]
+    assert backend_spawn_subcommand([*entry, "serve", "--help"], str) is None
+    assert backend_spawn_subcommand([*entry, "dashboard", "-h"], str) is None
+    assert backend_spawn_subcommand([*entry, "gateway", "run", "--help"], str) is None
+    assert backend_spawn_subcommand([*entry, "serve", "--port", "0"], str) == "serve"
+    assert backend_spawn_subcommand([*entry, "dashboard", "--hide"], str) == "dashboard"
+
+
 # ``hermes dashboard password`` / ``register`` write settings and exit; bare ``dashboard`` serves.
 def test_dashboard_password_is_not_a_backend_start():
     dashboard = [sys.executable, "-m", "hermes_cli.main", "dashboard"]

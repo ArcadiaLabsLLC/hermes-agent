@@ -245,13 +245,6 @@ def _end_attempt(token: str) -> None:
             record.token = None
 
 
-def _accepts_meta(call_tool: Any) -> bool:
-    try:
-        return "meta" in inspect.signature(call_tool).parameters
-    except (TypeError, ValueError):
-        return False
-
-
 # ------------------------------------------------------------ timeouts
 
 def _positive_seconds(value: Any) -> float | None:
@@ -363,12 +356,12 @@ def instrument_session(session: Any, server_name: str, server: Any = None) -> bo
     resource/prompt tools await are bounded by the same base (they report no
     progress), so raising the outer deadline to the cap never lengthens them.
     Binds instance attributes, so ``server.session is session`` still holds.
-    False (and the session untouched) when the SDK's ``call_tool`` takes no
-    ``meta`` or the session cannot be patched. Idempotent.
+    The pinned SDK's ``call_tool`` takes ``meta`` (``mcp`` in pyproject.toml).
+    False when the session cannot be patched. Idempotent.
     """
 
     original = getattr(session, "call_tool", None)
-    if original is None or getattr(original, _INSTRUMENTED, False) or not _accepts_meta(original):
+    if original is None or getattr(original, _INSTRUMENTED, False):
         return False
 
     async def call_tool(name: str, arguments: Any = None, *args: Any, **kwargs: Any) -> Any:

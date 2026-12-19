@@ -19,6 +19,8 @@ import pytest
 from tests._downstream.id_markers.reasons import (
     _CHILDREN_DIE_WITH_THE_TEST,
     _CLAUDE_HOME_TMP,
+    _COLD_PLUGIN_DISCOVERY,
+    _PLATFORM_HOME_TMP,
     _CREDENTIALS_FILE,
     _CRON_DRAIN_PINNED,
     _FORK_LIVE_GUARD_ENSURE,
@@ -112,6 +114,13 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # lookup (70.6 s measured 2026-09-29); the fork's --timeout=30 cannot hold it.
     "tests/agent/test_nt_namespace_guard.py::TestNtNamespaceGuard::"
     "test_predicate_and_both_chokepoint_classifiers": (pytest.mark.timeout(240),),
+    # v1.0.7 approval corpora that run upstream's command detection thousands of times: the quoted-word
+    # corpus (2,333 commands, twice) took 35.8 s and the guard-invariant trace (the whole state product,
+    # computed by whichever test of the file runs first) 67.0 s, alone, 2026-12-19. Profiled: upstream's
+    # detection variants and HERMES_HOME fold are the cost; the fork's read_only_code hook is ~3%.
+    "tests/approval/test_approval_quoted_words.py::"
+    "test_corpus_head_equals_base_except_quoted_command_and_option_words": (pytest.mark.timeout(120),),
+    "tests/approval/test_guard_invariants.py": (pytest.mark.timeout(210),),
     # MCF-66: these classes exercise the real ~/.claude/.credentials.json
     # reader/writer; each redirects Path.home() at its tmp_path (enforced by
     # tests/test_claude_code_credentials_file_gate.py, which reads this table).
@@ -165,17 +174,20 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # runner's 30 s default killed the file. 90 s sits above the test's own 60 s wait.
     "tests/tui_gateway/test_hosted_room_two_gateway_peer.py::"
     "test_lost_admission_reply_and_refused_replay_run_the_turn_once": (pytest.mark.timeout(90),),
-    # FH-TOOLING-LANE-TIMEOUTS-ICON-INSTALL (2026-10-25, measured alone): the icon file's module
-    # fixture builds the icon runtime in 159 s of setup and two renders take ~50 s each; the
-    # installer file's three git-staging tests take 29-70 s. The fork's --timeout=30 killed every
-    # one, so both files only ever reported "no tests ran". Each bound sits above its own
-    # subprocess bound (180 s); the runner's file bound comes from scripts/fork_heavy_test_files.txt.
-    "tests/scripts/test_icon_flavors.py": (pytest.mark.timeout(600),),
+    # FH-TOOLING-LANE-TIMEOUTS-ICON-INSTALL (2026-10-25, measured alone): the installer file's three
+    # git-staging tests take 29-70 s. The fork's --timeout=30 killed every one, so the file only ever
+    # reported "no tests ran". The bound sits above its own subprocess bound (180 s); the runner's file
+    # bound comes from scripts/fork_heavy_test_files.txt.
     "tests/scripts/install/test_install_ps1_native_calls.py": (pytest.mark.timeout(400),),
     # v0.23.6: two full approval evaluations of a 500-line grep script; 36 s alone on the Linux box,
     # past the fork's --timeout=30.
     "tests/approval/test_approval_scan_incomplete_human_only.py::"
     "test_approvals_test_matches_the_runtime": (pytest.mark.timeout(120),),
+    # v1.0.7: the retry's second `import openai` meets the first Gate again, which waits out its own
+    # 30 s release bound before falling through (by the test's design): 31.9 s alone, 2026-12-19,
+    # past the fork's --timeout=30. 120 s sits above that wait and below the test's 300 s child bound.
+    "tests/agent/test_openai_loader_first_init.py::"
+    "test_failed_first_import_publishes_nothing_and_retries": (pytest.mark.timeout(120),),
     # v0.23.6: the patched 0.05 s batch timeout is raised to terminal's own 180 s deadline floor
     # (upstream tools/terminal_tool.py::_terminal_deadline_floor), so the guard fires at ~188 s.
     "tests/agent/test_interrupt_issuer_attribution.py::"
@@ -242,6 +254,9 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_anthropic_foundry_pool_rotation",
             "test_anthropic_pool_bound_refresh",
             "test_auxiliary_anthropic_foundry_key",
+            # v1.0.7: a Hermes refresh writes the borrowed login back to a tmp CLAUDE_CONFIG_DIR and
+            # reads it again; the fixture's stubbed writer would leave the file unwritten.
+            "test_anthropic_credfile_writeback",
         )
     },
     "tests/hermes_cli/test_runtime_provider_anthropic_foundry_pool.py": (_CREDENTIALS_FILE, _CLAUDE_HOME_TMP),
@@ -297,6 +312,26 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     "test_a_quote_in_the_hermes_path_still_proves_ownership_of_our_serve": (_LOOKALIKE,),
     "tests/hermes_cli/test_gateway_connections_ssh.py::"
     "test_spawn_command_refuses_while_an_update_marker_is_live": (_LOOKALIKE, _LIVE_GUARD_BYPASS),
+    # v1.0.7's deprecation-notice tests start a real ``python -m hermes_cli.main serve --port 0`` (or one
+    # refused on an occupied port) with HERMES_HOME=tmp_path/home and HOME=tmp_path, and terminate it in the
+    # test; the root guard's backend-spawn arm (fork) admits only an ``--isolated`` serve on such a home, and
+    # the tests/hermes_cli gateway fence refuses any serve: the lookalike mark is that fence's exemption.
+    **{
+        f"tests/hermes_cli/test_dashboard_serve_deprecation_notice.py::{test}": (_LOOKALIKE, _LIVE_GUARD_BYPASS)
+        for test in (
+            "test_a_real_serve_keeps_stdout_and_says_it_once_on_a_terminal",
+            "test_on_one_terminal_the_ready_line_comes_first_and_the_notice_after_it",
+            "test_on_one_terminal_a_port_in_use_refusal_prints_no_notice_and_its_sentinel_first",
+        )
+    },
+    # v1.0.7's managed cron toolsets expect exactly the job's own {cronjob, file}; the fork's eternia-lens
+    # plugin adds the default-on plugin toolset ``lens`` to every resolved set.
+    "tests/cron/test_cron_plugin_api_agent_scheduling.py::test_managed_toolsets_and_scheduling_agree_with_cron": (
+        _fork_replaces(
+            "plugins/eternia-lens toolset 'lens' (a default-on plugin toolset)",
+            "tests/hermes_cli/test_plugin_toolset_defaults_downstream.py",
+        ),
+    ),
     # v0.23.6's explicit-empty platform toolsets expect no toolset; the fork's eternia-lens plugin
     # registers the default-on plugin toolset ``lens``, which upstream keeps on an explicit empty list.
     **{
@@ -308,6 +343,33 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         )
         for test in ("test_explicit_empty_platform_toolsets_merge_no_mcp_servers",
                      "test_explicit_empty_gateway_platform_toolsets_keep_mcp_controls")
+    },
+    # v1.0.7's Microsoft Store launcher tests (#154335) steer the interpreter through gateway.get_python_path
+    # (the folder conftest's ``store`` fixture); the fork's resolve_managed_python ignores it and, finding no
+    # Hermes virtualenv beside the package's bundled python, raises ManagedPythonUnavailable (in the test or
+    # in the ``broken`` fixture's render). Lane decision on Store installs pending (w1219ap-hmv1).
+    **{
+        f"tests/hermes_cli/gateway_windows_store/{test}": (
+            pytest.mark.xfail(reason=_FORK_MANAGED_PYTHON, strict=True),
+        )
+        for test in (
+            "test_render.py::test_install_refuses_without_the_alias_and_writes_nothing",
+            "test_render.py::test_repairs_and_drift_report_the_missing_alias_without_raising",
+            "test_render.py::test_starts_from_a_running_hermes_keep_running_python",
+            "test_repair.py::test_a_gone_alias_is_never_swapped_for_the_shared_one",
+            "test_repair.py::test_a_home_that_cannot_be_resolved_leaves_the_launcher",
+            "test_repair.py::test_ensure_heals_the_task_launcher_then_runs_the_task",
+            "test_repair.py::test_ensure_skips_a_task_that_cannot_start_while_the_alias_is_off",
+            "test_repair.py::test_ensure_skips_the_task_when_the_alias_is_turned_off_after_install",
+            "test_repair.py::test_the_repair_replaces_a_launcher_that_runs_python_inside_the_package",
+            "test_repair.py::test_with_the_alias_off_the_repair_leaves_the_launcher",
+            "test_repair.py::test_a_store_install_leaves_a_script_install_s_launcher_alone",
+            "test_repair.py::test_a_task_drift_repair_keeps_a_script_install_s_working_launcher",
+            "test_repair.py::test_a_task_drift_repair_renders_a_launcher_that_cannot_run",
+            "test_status.py::test_status_does_not_call_a_blocked_or_alias_less_auto_start_healthy",
+            "test_status.py::test_status_names_the_alias_when_only_the_shared_one_is_there",
+            "test_status.py::test_status_judges_the_program_the_installed_launcher_runs",
+        )
     },
     # v0.23.6's Store-update launcher repair steers the interpreter through gateway.get_python_path;
     # the fork's resolve_managed_python renders the launcher instead (test_an_unstattable_... passes).
@@ -334,6 +396,49 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/agent/test_credential_pool_least_used_durability.py",
         ),
     ),
+    # v1.0.7 reads a round-robin pick back as auth.json's renumbered priorities; the fork's MCF-44 cursor
+    # keeps the rotation in a typed sidecar and leaves auth.json's order alone (fork-diverged by ruling;
+    # row RT-FU-THE-ANTHROPIC-POOL-ROTATES-ON-UPSTREAMS-STORED-ORDER-OR-SAYS-WHY-NOT).
+    **{
+        f"tests/agent/test_credential_pool_disk_order.py::{test}": (
+            _fork_replaces(
+                "agent_runtime/providers/pool_rotation.py PoolRotationMixin (round-robin cursor in a sidecar, no "
+                "auth.json reorder per pick)",
+                "tests/agent/test_credential_pool_rotation_cursor.py",
+            ),
+        )
+        for test in ("test_stale_cooldown_write_keeps_concurrent_round_robin_order",
+                     "test_round_robin_pick_still_rotates_disk_order")
+    },
+    # v1.0.7 expects two waited retries before an exhausted 429 with Retry-After 90 s; the test caps each
+    # wait (RETRY_AFTER_CAP_S) far below 90 s, so the fork's retry ladder ends the cycle after attempt 1
+    # (a reset no remaining capped wait reaches is not slept into; RT-RETRY-AFTER-CAP-RETRIES-WEEK-LIMIT).
+    "tests/agent/test_turn_end_failure_class.py::"
+    "test_exhausted_rate_limit_is_one_classified_event_without_provider_text": (
+        _fork_replaces(
+            "agent_runtime/providers/retry_wait.py reset_outlasts_retries",
+            "tests/agent_runtime/test_provider_retry_wait.py",
+        ),
+    ),
+    # v1.0.7 recognizes an upstream v0.23.6 Desktop launcher by rebuilding it from the CURRENT launcher
+    # template minus one fragment; the fork's template passes ``python=sys.executable`` to
+    # print_runtime_command (RT-PRINT-RUNTIME-COMMAND-NAMES-OTHER-STORE), so the rebuild never equals
+    # upstream's v0.23.6 bytes and the switch defers. No legacy-launcher work (owner 2026-11-22/23).
+    **{
+        f"tests/hermes_cli/test_bundle_migration.py::{test}[{legacy}]": (
+            pytest.mark.xfail(strict=True, reason=(
+                "the fork's hermes_cli/_launchers.py launcher template (print_runtime_command(..., "
+                "python=sys.executable)) is not upstream's, so upstream's v0.23.6 launcher is not recognized; "
+                "no legacy-launcher support (owner ruling)")),
+        )
+        for test, legacy in (
+            ("test_desktop_switch_recognizes_generated_local_launchers_without_permitting_deletion", "v0.23.6"),
+            ("test_desktop_switch_requires_unmodified_windows_bootstrap", "v0.23.6-.cmd"),
+            ("test_desktop_switch_requires_unmodified_windows_bootstrap", "v0.23.6-.exe"),
+            ("test_desktop_switch_verifies_windows_user_bin_separately", "v0.23.6-.cmd"),
+            ("test_desktop_switch_verifies_windows_user_bin_separately", "v0.23.6-.exe"),
+        )
+    },
     # v0.23.6: the backend under test is a test-owned stand-in (a sleeper written to
     # tmp_path/checkout/hermes_cli/main.py; a systemd-run recorder on a tmp PATH) whose argv
     # spells ``dashboard`` / ``gateway``; the fork's backend-spawn arm and the tests/hermes_cli
@@ -524,6 +629,15 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/agent_runtime/chat_tools/test_tool_search_downstream.py",
         ),
     ),
+    # Same admission: since v1.0.7 the test process registers read_file (tools.builtin.files.tool) before its
+    # last row, so the fork dispatches it by name instead of "directly-listed tool"; the unknown-name and
+    # did-you-mean corrections it also pins stay upstream's (test_tool_search_downstream's eager/unknown case).
+    "tests/tools/test_connector_bridge_wiring.py::test_resolve_unknown_name_points_at_tool_search_not_direct_call": (
+        _fork_replaces(
+            "tools.deferral.resolve_underlying_call via agent_runtime.chat_tools.bridge_rebinds.admit_direct_in_resolve",
+            "tests/agent_runtime/chat_tools/test_tool_search_downstream.py",
+        ),
+    ),
     "tests/tools/test_tool_search_multiquery.py::TestBatchedDescribe::"
     "test_registered_direct_surface_name_keeps_exact_error": (
         _fork_replaces(
@@ -691,7 +805,9 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/hermes_cli/test_config_yaml_comment_preservation.py",
             "tests/scripts/test_bash_shebangs.py",
             "tests/scripts/test_case_collision_check.py",
+            "tests/scripts/test_check_desktop_design_tokens.py",
             "tests/scripts/test_check_detached_spawns.py",
+            "tests/scripts/test_check_dotenv_readers.py",
             "tests/scripts/test_check_no_tmp_literals.py",
             "tests/scripts/test_check_packaged_imports.py",
             "tests/scripts/test_check_profile_scope_patterns.py",
@@ -699,6 +815,31 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/scripts/test_code_health_cli.py",
             "tests/scripts/test_footgun_subprocess_encoding.py",
             "tests/tools/test_subprocess_stdin_guard.py",
+        )
+    },
+    # Upstream's own deadline, not a fork change: v1.0.7 (the running release, read off the tag) is past
+    # hermes_state._REMOVAL_RELEASE v0.27.0 while v1.0.7 still ships the hermes_state stand-in. Removing
+    # it is upstream's multi-file removal (hermes_state.py, plugin_api.json, the docs); retired when
+    # upstream drops the stand-in or moves the release.
+    "tests/test_hermes_state_standin.py::test_the_stand_in_is_removed_before_its_removal_release_ships": (
+        pytest.mark.xfail(strict=True, reason=(
+            "upstream v1.0.7 is past its own hermes_state removal release (v0.27.0) and still ships the "
+            "stand-in; red on the pure tag")),
+    ),
+    # Upstream v1.0.7's reap-mid-check tests: the leader/child is reaped inside the guard's ancestry
+    # walk. The fork's guard (tests/_fixtures/live_system_guard.py ``_own_children``) snapshots this
+    # test's children lazily at the first guarded kill, so the second kill of the same PID is allowed
+    # off that snapshot without a walk: no check runs for the reap to race, and the real kill of the
+    # zombie succeeds. The verdict (own subtree, allowed) is upstream's.
+    **{
+        node: (pytest.mark.xfail(strict=True, reason=(
+            "the fork's lazy children snapshot (tests/_fixtures/live_system_guard.py _own_children) "
+            "allows a kill of this test's own child without the ancestry walk the reap races")),)
+        for node in (
+            "tests/test_live_system_guard.py::"
+            "test_killing_an_own_group_whose_leader_is_reaped_mid_check_is_not_blocked",
+            "tests/test_live_system_guard_self_test.py::"
+            "test_a_kill_whose_target_is_reaped_mid_check_answers_like_the_real_kill",
         )
     },
     # FH-W1108C-WAVE-END-REDS (first Linux whole-tree run, 2026-11-08): upstream files red on
@@ -808,135 +949,39 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_refused_gateway_resume_after_commit_is_a_followup_not_exit_1",
         )
     },
+    # The store-Python "no generation" premise: the fork's borrowed-home activation finds this checkout's
+    # real install under ~/.hermes (owning_home_root) and boots on it, so the children get a tmp $HOME.
+    **{
+        f"tests/tui_gateway/test_ink_helper_dependencies.py::{node}": (_PLATFORM_HOME_TMP,)
+        for node in (
+            "test_store_python_without_a_generation_names_the_remedy",
+            "test_clipboard_helper_without_a_generation_answers_false",
+        )
+    },
+    # v1.0.7's #161877 test releases the sudo worker in its finally by answering every frame again with
+    # ``{}``; the fork's answer receipts (tui_gateway/server_requests.py ``_answer_receipts``) refuse a
+    # settled question re-answered differently with ValueError, so the cleanup raises after the pass.
+    "tests/tui_gateway/test_display_methods.py::"
+    "test_install_sudo_answer_settles_only_on_the_socket_that_clicked_install": (
+        _fork_replaces(
+            "answer receipts (agent_runtime/chat_turn/engine/gateway/answer_receipts.py: a differing re-answer raises)",
+            "tests/tui_gateway/test_native_answer_ack.py",
+        ),
+    ),
+    # v1.0.7's basic dashboard-auth tests assert a forced discover_plugins() evicts and re-executes
+    # the plugin module; the fork's tests/_downstream/plugin_module_keep.py hands the kept module back
+    # instead, so these run cold.
+    **{
+        f"tests/plugins/dashboard_auth/test_basic_provider.py::TestRegister::{node}": (_COLD_PLUGIN_DISCOVERY,)
+        for node in (
+            "test_forced_discover_plugins_without_secret_keeps_sessions",
+            "test_forced_discover_plugins_preserves_unsaved_logout_after_write_failure",
+        )
+    },
 }
 
 
-# Upstream real-gateway end-to-end files (each test boots one or more python -m gateway.run
-# daemons, often twice across a restart, or runs real managed-worker / pm subprocesses) whose
-# slowest test fills the fork's 30 s per-test default on this box. Upstream's runner sets no
-# per-test default; these files are bounded upstream by their own waits and the runner's file cap.
-# Seen 2026-11-21 (daily full run, hermes origin/main, -j 24): 57 such files killed at 30 s with
-# no result ("never ended") and 64 more killed once and green on the serial retry, which then
-# outran the step's 5400 s cap. Run again at -j 24 with --timeout=600 (lane w1118a-hmA), every
-# one finished: none blocks; the wall is real daemon boots (~5-12 s each), turns and restarts.
-# Each value is the slowest test's wall (s) in that -j 24 run; the bound is three times it
-# (the runner's own file-cap rule), never under 90 s, so a test that truly blocks is still
-# killed with its stacks, and each bound sits above the shared daemon helpers' own ready waits
-# (40 s in test_native_http_auth.daemon, 120 s in fixtures/local_recovery_probe.daemon only
-# for files measured past 40 s).
-# Each row is (wall, upstream blob): the file's blob at the upstream base the wall was measured
-# against -- the upstream manifest's `# base` (tests/fixtures/upstream_manifest.txt), which every
-# release merge re-bases. These are upstream-owned files, so a merge that brings a new version of
-# one turns tests/tooling/test_measured_e2e_limits_track_upstream.py red until its wall is
-# re-measured and its blob moved (owner 2026-11-21: "a don't forget to track upstream code";
-# Harness_Brain/50 — Agent Handoffs/Merging upstream.md, step 5e).
-# The first measurement (2026-11-21) was on base 3b42157858 (v0.23.1).
-_MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
-    "tests/acp_adapter/test_gateway_editor_mcp.py": (46, "71806deb00d8"),
-    "tests/acp_adapter/test_gateway_new_cold.py": (26, "4df587ba1e0e"),
-    "tests/cron/test_scheduled_occurrence.py": (23, "c75c90904e59"),
-    "tests/gateway/test_api_authority_controls.py": (11, "852438730f57"),
-    "tests/gateway/test_api_authority_daemon.py": (34, "6db06c34060f"),
-    "tests/gateway/test_api_authority_execution.py": (15, "7c690c910bba"),
-    "tests/gateway/test_api_authority_retry.py": (11, "938950737783"),
-    "tests/gateway/test_api_authority_runs.py": (10, "a3dfc95a47b9"),
-    "tests/gateway/test_api_crash_recovery.py": (24, "a0ff847d571b"),
-    "tests/gateway/test_api_hosted_daemon.py": (48, "789942bb920c"),
-    "tests/gateway/test_api_pending_daemon.py": (12, "610a80795df7"),
-    "tests/gateway/test_authority_automation.py": (83, "2451e8f19171"),
-    "tests/gateway/test_authority_stream.py": (61, "02b73e0ec2f2"),
-    "tests/gateway/test_bot_authority.py": (54, "a2dcaa8e3f1f"),
-    "tests/gateway/test_bot_roster_fleet.py": (21, "eadf03fae534"),
-    "tests/gateway/test_branch_after_compressed_root_delete.py": (14, "8c1bc97846c3"),
-    "tests/gateway/test_child_notice_profile_admission.py": (18, "503864acff8c"),
-    "tests/gateway/test_clarify_lock_owner.py": (37, "d3dd8dc165fb"),
-    "tests/gateway/test_cli_plugin_command_in_gateway.py": (31, "8cfca5b6d2cd"),
-    "tests/gateway/test_command_discovery.py": (37, "879564eb9499"),
-    "tests/gateway/test_config_policy_daemon.py": (32, "5070e4e855c8"),
-    "tests/gateway/test_failure_writer_ownership.py": (42, "6eea1102bc4d"),
-    "tests/gateway/test_handoff_completion_parent_context.py": (45, "a776db27e541"),
-    "tests/gateway/test_hosted_room_auth_daemon.py": (25, "e7ebeaec43e3"),
-    "tests/gateway/test_journey_restart_open_prompts.py": (25, "ef79235df501"),
-    "tests/gateway/test_kanban_recovery.py": (48, "508509652ba0"),
-    "tests/gateway/test_local_automation.py": (73, "7992d3166a5e"),
-    "tests/gateway/test_local_review_without_cached_agent.py": (38, "42eabe245d8a"),
-    "tests/gateway/test_local_session.py": (32, "01d170cb8dfa"),
-    "tests/gateway/test_local_session_recovery.py": (58, "b201e7c14a63"),
-    "tests/gateway/test_local_session_voice_tts.py": (12, "b9e9fc998599"),
-    "tests/gateway/test_managed_worker_background_output.py": (53, "288cbdfde4cc"),
-    "tests/gateway/test_managed_worker_checkpoint_limits.py": (26, "680b6166df59"),
-    "tests/gateway/test_managed_worker_construct.py": (48, "150306a95c22"),
-    "tests/gateway/test_managed_worker_delegation.py": (50, "764194fedf38"),
-    "tests/gateway/test_managed_worker_frozen_config.py": (56, "a13800a7c2ce"),
-    "tests/gateway/test_managed_worker_images.py": (24, "c65f0f000ed3"),
-    "tests/gateway/test_managed_worker_launch.py": (38, "20e71666c7ab"),
-    "tests/gateway/test_managed_worker_lineage.py": (32, "7c88c1d89eb0"),
-    "tests/gateway/test_managed_worker_turn_flags.py": (39, "2645263bdba6"),
-    "tests/gateway/test_multiplex_hot_serve_live.py": (43, "931084c08292"),
-    "tests/gateway/test_native_fifo_compression_identity.py": (29, "3462504e0a63"),
-    "tests/gateway/test_native_http_auth.py": (34, "89dc44e37d16"),
-    "tests/gateway/test_native_ingress_media.py": (17, "dc8eace4319e"),
-    "tests/gateway/test_native_pause_notice.py": (22, "6c9181d28f72"),
-    "tests/gateway/test_native_profile_registry_grant.py": (22, "32f7a3e9d99a"),
-    "tests/gateway/test_native_reply_crash_recovery.py": (33, "9588d716790c"),
-    "tests/gateway/test_native_startup_recovery.py": (66, "4a510f00d7e1"),
-    "tests/gateway/test_native_telegram_startup_recovery.py": (42, "b5427423905a"),
-    "tests/gateway/test_plugin_keyless_inject.py": (31, "241247d4e779"),
-    "tests/gateway/test_pre_command_in_gateway.py": (20, "4256ce3e8a70"),
-    "tests/gateway/test_session_approval_commands.py": (17, "29f36b37f4ce"),
-    "tests/gateway/test_session_authoring_commands.py": (20, "a7712b61e475"),
-    "tests/gateway/test_session_authority.py": (31, "9b070ac29ef8"),
-    "tests/gateway/test_session_commands.py": (21, "6b87ecbd939a"),
-    "tests/gateway/test_session_deferred_pick_restart.py": (45, "7d7c8f98a627"),
-    "tests/gateway/test_session_events_overflow.py": (17, "b390b5a66b99"),
-    "tests/gateway/test_session_group_peer_approvals.py": (33, "aefcc419b220"),
-    "tests/gateway/test_session_group_peer_daemons.py": (59, "b924a1f4caa2"),
-    "tests/gateway/test_session_group_peer_setup_daemons.py": (70, "5ed5e4c3048b"),
-    "tests/gateway/test_session_hosted_daemon.py": (62, "521384b86e4f"),
-    "tests/gateway/test_session_kanban.py": (30, "7500fc97a06f"),
-    "tests/gateway/test_session_llm_oneshot.py": (13, "c1894cd66f35"),
-    "tests/gateway/test_session_model_command_commits.py": (19, "9e8f6b6a20de"),
-    "tests/gateway/test_session_mutation_branch.py": (26, "40e2db178956"),
-    "tests/gateway/test_session_mutation_cold.py": (20, "f6b2a94f5bd6"),
-    "tests/gateway/test_session_mutation_compress.py": (158, "92c4f577e238"),
-    "tests/gateway/test_session_mutation_compress_managed.py": (152, "6342d5798a52"),
-    "tests/gateway/test_session_mutation_compress_plugin_engine.py": (18, "c629e8b4a2de"),
-    "tests/gateway/test_session_mutation_import_owner.py": (10, "4cd72041a057"),
-    "tests/gateway/test_session_mutation_lineage_delete.py": (12, "356acbfcb999"),
-    "tests/gateway/test_session_mutation_model.py": (35, "8758c657be99"),
-    "tests/gateway/test_session_mutation_reset.py": (21, "07522cbfb677"),
-    "tests/gateway/test_session_mutation_retirement.py": (36, "938cb43ad046"),
-    "tests/gateway/test_session_open_hook.py": (23, "cff70817f25a"),
-    "tests/gateway/test_session_policy_workspace_readiness.py": (22, "6c7f9a2471b4"),
-    "tests/gateway/test_session_read_commands.py": (21, "df568a8b4f74"),
-    "tests/gateway/test_session_setting_commands.py": (22, "bd999bfb0151"),
-    "tests/gateway/test_session_subagent_live.py": (14, "ea22d05cc201"),
-    "tests/gateway/test_session_transcript_handoff_owner.py": (8, "1e24d69c7287"),
-    "tests/gateway/test_session_tui_config.py": (18, "af84cd613878"),
-    "tests/gateway/test_session_tui_ops.py": (19, "9ecf4404c475"),
-    "tests/gateway/test_static_token_session_mutations.py": (17, "77d36b22126f"),
-    "tests/gateway/test_surface_admission.py": (43, "e7b051d958e3"),
-    "tests/gateway/test_terminal_commit_crash.py": (34, "5bc215fc864d"),
-    "tests/gateway/test_unified_gateway_native_live.py": (46, "79cabc107c23"),
-    "tests/gateway/test_used_delete_restart.py": (34, "52891416db3d"),
-    "tests/gateway/test_worker_compression_admission.py": (72, "c09965d9ceee"),
-    "tests/gateway/test_worker_rotation_adoption.py": (38, "9febd61d9539"),
-    "tests/hermes_cli/test_gateway_chat_flags_live.py": (43, "4373f597e79a"),
-    "tests/hermes_cli/test_oneshot_streamed_live.py": (25, "d22d5f2daf7f"),
-    "tests/hermes_cli/test_update_restore_authority.py": (38, "e9a346c1343a"),
-    "tests/pm/test_cold_runtime_e2e.py": (25, "7938ad817897"),
-    "tests/pm/test_pip_check.py": (33, "368325434663"),
-    "tests/pm/test_takeover_preparation.py": (23, "cc7b049fd1cf"),
-    "tests/scripts/test_boundary_lint.py": (88, "9950df74bf6a"),
-    "tests/tui_gateway/test_hosted_room_discussion_limits.py": (8, "2c9666820f02"),
-    "tests/tui_gateway/test_hosted_room_discussion_retry_budget.py": (9, "88f4032736d1"),
-}
-
-
-def _measured_bound(wall: int) -> int:
-    """Three times the measured wall, rounded up to 30 s, floor 90 s."""
-    return max(90, -(-3 * wall // 30) * 30)
-
+from tests._downstream.id_markers.measured_walls import _MEASURED_E2E_WALLS, _measured_bound  # noqa: E402
 
 ROWS.update({path: (pytest.mark.timeout(_measured_bound(wall)),)
              for path, (wall, _blob) in _MEASURED_E2E_WALLS.items()})

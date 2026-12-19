@@ -167,19 +167,15 @@ def _supports_for_session(log: Any) -> bool:
 
 
 def _fetch_trace_events(fetch: Any, key: str, *, limit: int) -> list[Any]:
-    """Fetch trace-lane events with a type-aware limit when the log supports it.
+    """Fetch trace-lane events with a type-aware limit.
 
     ``types=_TRACE_EVENT_TYPES`` makes ``limit`` count matched trace rows, so a
     task whose recent event tail is flooded with non-trace rows (e.g. a
-    budget-incident loop) cannot starve the window. Test fakes (and any legacy
-    log) without the ``types`` keyword fall back to the untyped fetch — same
-    tolerance pattern as ``list_chat_sessions``.
+    budget-incident loop) cannot starve the window. Every event log's
+    ``for_session`` takes ``types`` (``agent_runtime/store/events.py``).
     """
 
-    try:
-        return list(fetch(key, limit=limit, types=_TRACE_EVENT_TYPES))
-    except TypeError:
-        return list(fetch(key, limit=limit))
+    return list(fetch(key, limit=limit, types=_TRACE_EVENT_TYPES))
 
 
 class _TraceAccumulator:

@@ -26,7 +26,10 @@ def test_arbitrary_future_model_catalog_drives_transport_and_read_model(monkeypa
     assert route_supported_efforts("openai-codex", "future-model") == caps.levels
     assert route_supported_efforts("openai-codex", "future-model", "codex_app_server") == (*caps.levels, "ultra")
     assert reasoning_capabilities("openai-codex", "future-model", default_effort="low").default_effort == "low"
-    assert cached_control_capabilities("openai-codex", "future-model-900k") is None
+    # Upstream v1.0.7: a ``-900k`` id is the base model for everything but its context budget
+    # (agent.model_metadata.strip_codex_context_variant_suffix is syntactic now).
+    assert cached_control_capabilities("openai-codex", "future-model-900k") == cached_control_capabilities(
+        "openai-codex", "future-model")
 
     persona = replace(_persona(model="future-model"), hermes_profile=None)
     store = PersonaInstanceStore()

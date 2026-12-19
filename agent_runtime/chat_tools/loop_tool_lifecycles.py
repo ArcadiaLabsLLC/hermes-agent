@@ -29,6 +29,7 @@ Beyond the loop, four upstream modules import a switched-off module's names at m
 ask it one question, and a stand-in answers them the same way, so those upstream files keep
 upstream's bytes (lane h11-fp, 2026-09-29): ``agent.copilot_acp_client`` and
 ``agent.transports.codex_app_server`` bind ``terminal_backends.local.hermes_subprocess_env``
+(``served_model_cli_env`` in the app-server since upstream v1.0.7)
 (a loud stand-in: they start a child process only where it is shipped); ``tools.tts_tool`` and
 ``tools.tts_tool_lifecycle`` bind the local TTS engines (no engine, no model cache to warm or
 release); ``agent.image_routing`` asks ``hermes_cli.local_runtime.capabilities`` whether the
@@ -80,6 +81,7 @@ BASE_ENVIRONMENT = "terminal_backends.environment"
 HERMES_TOOLS_MCP_SERVER = "agent.transports.hermes_tools_mcp_server"
 WAKE = "gateway.wake"
 TERMINAL_TOOL = "tools.terminal_tool"
+PROCESS_REGISTRY = "terminal_backends.process_registry"
 #: ``HERMES_TOOLS_MCP_SERVER_NAME`` as upstream spells it (``agent/transports/hermes_tools_mcp_server.py``);
 #: ``tests/agent_runtime/chat_tools/test_loop_tool_lifecycles.py`` holds the two equal.
 HERMES_TOOLS_MCP_SERVER_NAME = "hermes-tools"
@@ -158,6 +160,19 @@ def _loud(module: str, *names: str) -> dict[str, Any]:
     return {name: not_shipped(module, name) for name in names}
 
 
+def _absent_object(module: str, name: str) -> Any:
+    """A stand-in for a module-level instance of *module* where *module* is not shipped: any attribute raises."""
+
+    class Absent:
+        def __getattr__(self, attr: str) -> Any:
+            raise LifecycleNotShipped(f"{module}.{name}.{attr} is not in this installation")
+
+        def __repr__(self) -> str:
+            return f"<{module}.{name}: not in this installation>"
+
+    return Absent()
+
+
 def _absent_class(module: str, name: str) -> type:
     """A stand-in for a class of *module* where *module* is not shipped: constructing one raises."""
 
@@ -183,7 +198,9 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     FILE_TOOLS: {"clear_file_ops_cache": _no_cleanup},
     COMPUTER_USE_TOOL: {"release_computer_use_session": _no_cleanup},
     BROWSER_CLOUD: {"is_headed_mode": _not_headed},
-    LOCAL_ENVIRONMENT: _loud(LOCAL_ENVIRONMENT, "hermes_subprocess_env"),
+    # ``agent.transports.codex_app_server`` binds ``served_model_cli_env`` (upstream v1.0.7; ``hermes_subprocess_env``
+    # before it, which ``agent.copilot_acp_client`` still asks for lazily).
+    LOCAL_ENVIRONMENT: _loud(LOCAL_ENVIRONMENT, "hermes_subprocess_env", "served_model_cli_env"),
     # Upstream v0.23.6 keys the tool-definitions memo and the hosted tool refusal on
     # ``terminal_backends.hosted_scope.hosted_scope()`` (tools.schemas, tools.context); a phone serves no
     # hosted tenant, so it answers as a local install does: no hosted scope.
@@ -223,8 +240,13 @@ _LOOP_NAMES: dict[str, dict[str, Any]] = {
     # The terminal tool's task keys and session cwd (upstream v1.0.7): gateway.session_authority imports the
     # user-device bridge, whose binding imports these at module level. A phone runs no shell and serves no
     # device="user" route (the bridge binds one only when the session has a connected device), so each raises.
+    # Every tool call's dispatch (``tools.calls``) imports the same bridge's ``device_dispatch``, which binds
+    # three more of the terminal tool's names and the process registry at module level; a call with no
+    # ``device`` (or ``device="agent"``) runs as before and never reaches them.
     TERMINAL_TOOL: _loud(TERMINAL_TOOL, "_qualify_task_key", "_resolve_container_alias", "_shell_state_chain",
-                         "get_session_cwd", "record_session_cwd"),
+                         "clear_session_cwd", "get_session_cwd", "record_session_cwd", "register_task_env_overrides",
+                         "resolve_task_overrides"),
+    PROCESS_REGISTRY: {"process_registry": _absent_object(PROCESS_REGISTRY, "process_registry")},
 }
 
 #: module -> the module whose presence decides it, when that is its switched-off PACKAGE: probing the

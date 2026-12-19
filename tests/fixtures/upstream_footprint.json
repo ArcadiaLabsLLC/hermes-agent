@@ -1,7 +1,7 @@
 {
   "measured_at": "2026-12-19",
   "base": "364f658202",
-  "files": 234,
+  "files": 236,
   "deleted_lines": 935,
   "heavy": 2,
   "reasons": [
@@ -1759,11 +1759,11 @@
         "heavy": 2
       },
       "after": {
-        "files": 234,
+        "files": 236,
         "deleted_lines": 935,
         "heavy": 2
       },
-      "reason": "A shrink: upstream v1.0.7 deleted or rewrote files the fork edited, and several fork hunks dropped where upstream now does the job (host_supervisor pid check, the sqlite_util synchronous keyword, the BM25 tie rebind).",
+      "reason": "A shrink: upstream v1.0.7 deleted or rewrote files the fork edited, and several fork hunks dropped where upstream now does the job (host_supervisor pid check, the sqlite_util synchronous keyword, the BM25 tie rebind). Net 236 -> 236 files: two upstream test files gain a one-line `# Fork:` copy line for scripts/_fork_runner.py (as test_run_tests_parallel.py has), equal to fork main's count, no raise.",
       "owner_ruling": "2026-12-19 \u00b7 owner asked for the fork on upstream's latest release so no old forked code is kept beside upstream's (row FH-UP-THE-FORK-TAKES-UPSTREAM-V1-0-7)"
     }
   ]

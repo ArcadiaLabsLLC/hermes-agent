@@ -105,6 +105,12 @@
     "browser_vault_tool": [
       "browser_vault"
     ],
+    "builtin.files.tool": [
+      "patch",
+      "read_file",
+      "search_files",
+      "write_file"
+    ],
     "clarify_tool": [
       "clarify"
     ],
@@ -138,12 +144,6 @@
     ],
     "drive_preview_tool": [
       "drive_preview"
-    ],
-    "file_tools": [
-      "patch",
-      "read_file",
-      "search_files",
-      "write_file"
     ],
     "focus_pane_tool": [
       "focus_pane"

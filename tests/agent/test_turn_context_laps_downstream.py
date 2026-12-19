@@ -65,7 +65,9 @@ def test_one_receipt_partitions_real_build_without_changing_state(receipt_probe,
     assert int(parsed["total_ms"]) == sum(int(parsed[key]) for key in expected) == 18
     assert parsed["unfinished_ms"] == "0"
     assert order == ["refresh", "persist"]
-    assert result.messages == history + [{"role": "user", "content": "hello", "timestamp": 101.125}]
+    uid = result.messages[-1].get("message_uid")  # upstream v1.0.7 mints it at turn start
+    assert uid and result.messages == history + [
+        {"role": "user", "content": "hello", "message_uid": uid, "timestamp": 101.125}]
     assert history == [{"role": "user", "content": "prior"}, {"role": "assistant", "content": "answer"}]
     assert result.active_system_prompt == agent._cached_system_prompt == "SYSTEM"
     assert agent._persist_calls == 1

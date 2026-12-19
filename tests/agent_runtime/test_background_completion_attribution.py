@@ -103,6 +103,10 @@ def _background_spawn_session_key(monkeypatch, task_id: str) -> str:
                 notify_on_complete=False,
             )
 
+        def arm_completion_notice(self, session):
+            # Upstream v1.0.7 arms the completion notice through the registry after the spawn.
+            session.notify_on_complete = True
+
     registry = FakeRegistry()
     monkeypatch.setattr(terminal_tool, "_active_environments", {task_id: FakeEnv()})
     monkeypatch.setattr(terminal_tool, "_last_activity", {})

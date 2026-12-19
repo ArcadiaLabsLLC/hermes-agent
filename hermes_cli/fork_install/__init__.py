@@ -106,6 +106,7 @@ _EXPORTS: dict[str, str] = {
     "mark_main_entered": "boot_clock",
     "mark_main_import_completed": "boot_clock",
     "mark_main_import_started": "boot_clock",
+    "memoize_merged_release": "version_info_cache",
     "memoize_run_git": "version_info_cache",
     "missing_runtime_packages_for": "runtime_environment",
     "parse_cli_commands": "plugins_manifest_cli_commands",

@@ -111,6 +111,8 @@ ALLOWED_FREE_NAMES = {
     "chr",
     "_msys_to_windows_path",
     "_windows_to_msys_path",
+    # v1.0.7: ``_msys_to_windows_path`` delegates to this host-independent converter, held pure below.
+    "msys_drive_to_windows",
 }
 
 
@@ -147,6 +149,11 @@ def test_translators_touch_no_host_state(win, name):
     assert free <= ALLOWED_FREE_NAMES, (
         f"{name} gained host-state reads: {sorted(free - ALLOWED_FREE_NAMES)}"
     )
+    if "msys_drive_to_windows" in free:
+        helper = _free_global_names(win.msys_drive_to_windows)
+        assert helper <= ALLOWED_FREE_NAMES, (
+            f"msys_drive_to_windows gained host-state reads: {sorted(helper - ALLOWED_FREE_NAMES)}"
+        )
 
 
 # ---------------------------------------------------------------------------

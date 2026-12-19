@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from agent import skill_utils
 from agent_runtime.install_roots import get_shared_skills_dir
+from hermes_cli.config_store import _evict_caches
 from hermes_cli.profiles_initialization import finish_profile_layout as _finish_profile_layout
 
 
@@ -37,7 +38,7 @@ def test_two_profile_layouts_keep_user_roots_and_search_the_shared_root_as_local
         )
         before = config.read_bytes()
         _finish_profile_layout(home, no_skills=True, clone_all=True, description=None)
-        skill_utils._raw_config_cache_clear()
+        _evict_caches(None)  # v1.0.7: skill_utils reads config through hermes_cli.config's raw cache
 
         assert config.read_bytes() == before
         assert get_shared_skills_dir() == shared

@@ -1,6 +1,6 @@
 """The measured time limits on inherited real-gateway e2e files follow upstream's copy of each file.
 
-``tests/_downstream/id_markers/fork_marks.py::_MEASURED_E2E_WALLS`` gives 99 upstream-owned test
+``tests/_downstream/id_markers/measured_walls.py::_MEASURED_E2E_WALLS`` gives 99 upstream-owned test
 files a ``pytest.mark.timeout`` of three times their measured slowest-test wall. Each row carries
 the file's upstream blob the wall was measured against. Upstream owns these files, so a release
 merge can bring a slower (or faster) version and the limit would silently describe a file that no
@@ -72,7 +72,7 @@ def test_every_limit_was_measured_on_the_upstream_copy_main_now_holds():
                        f"upstream base {base}")
     assert not stale, (
         "upstream changed an e2e file whose time limit was measured on an older copy; re-measure each "
-        "(Merging upstream.md step 5e) and write its new wall and blob in fork_marks._MEASURED_E2E_WALLS:\n"
+        "(Merging upstream.md step 5e) and write its new wall and blob in measured_walls._MEASURED_E2E_WALLS:\n"
         + "\n".join(stale)
     )
 
@@ -84,6 +84,6 @@ def test_every_limit_was_measured_on_the_file_in_the_tree():
     stale = stale_rows(fork_marks._MEASURED_E2E_WALLS, tree_blob, "the tree")
     assert not stale, (
         "an e2e file whose time limit was measured on another copy changed in the tree; re-measure each "
-        "(Merging upstream.md step 5e) and write its new wall and blob in fork_marks._MEASURED_E2E_WALLS:\n"
+        "(Merging upstream.md step 5e) and write its new wall and blob in measured_walls._MEASURED_E2E_WALLS:\n"
         + "\n".join(stale)
     )

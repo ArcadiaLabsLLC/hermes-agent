@@ -54,6 +54,8 @@ RUNNER_GLOBS = (
     "scripts/_fork_test_env.sh", "scripts/fork_test_env.txt", "scripts/ensure_fork_dev_deps.py",
     # upstream v0.23.1 (ddd63dde0d) moved how the parallel runner starts each file into this module
     "scripts/run_tests_launch.py",
+    # upstream v1.0.7 (82e9b1e795): a slow file runs as several ``-k`` chunk processes this module plans
+    "scripts/run_tests/split.py",
 )
 #: the interpreter's lock inputs
 LOCK_FILES = ("uv.lock", "pyproject.toml", "requirements-fork-dev.txt")

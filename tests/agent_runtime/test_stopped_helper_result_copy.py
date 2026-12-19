@@ -14,10 +14,10 @@ person to send anything again; its tail is now closed with the hidden interrupt 
 is, so the result quotes only what the helper really wrote.
 
 Killing mutations (reds recorded in the commit body):
-* ``_close_durable_failed_turn`` drops ``or _helper_ended_by_its_delegation(agent, result)`` → the
+* ``_close_durable_failed_turn`` drops ``or helper_ended_by_its_delegation(agent, result)`` → the
   nothing-written case red (the sentence is back; a helper that had written half a reply has a closed tail
   and never got the boundary — that case pins that its own words are what the result quotes);
-* ``_helper_ended_by_its_delegation`` drops its ``_delegate_depth`` check, or answers for any recorded
+* ``turn_stop.helper_ended_by_its_delegation`` drops its ``_delegate_depth`` check, or answers for any recorded
   reason → the control red.
 """
 
@@ -30,7 +30,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent.conversation_loop import _helper_ended_by_its_delegation
+from agent_runtime.chat_turn import helper_ended_by_its_delegation as _helper_ended_by_its_delegation
 from agent.interrupt_control import HELPER_DELEGATION_ENDED_REASON
 from agent_runtime.serve import serve_rpc
 from agent_runtime.running_work import start_delivery_drain

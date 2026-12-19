@@ -13,8 +13,8 @@ the authority over both halves of what those ports need:
 * the user's settings (``voice.barge_in`` and the rest), read here from the loaded config and served
   by ``runtime.speech.call_settings``. A client adds no setting of its own.
 
-Upstream reads these settings in two private places (``tui_gateway/methods_voice.py``
-``_fd_barge_params`` / ``_voice_cfg_dict`` and ``tools/voice_mode_transcript.py``
+Upstream reads these settings in two private places (``tui_gateway/methods_voice_listener.py``
+``_fd_barge_params`` / ``_voice_cfg_dict`` and ``speech/voice_mode_transcript.py``
 ``_load_voice_stop_phrases``), and no fork module may import an upstream ``_private`` name, so
 :func:`call_settings` reads them once more with the same meaning, and
 ``tests/agent_runtime/test_voice_call_rules.py`` holds it equal to both upstream readers over every

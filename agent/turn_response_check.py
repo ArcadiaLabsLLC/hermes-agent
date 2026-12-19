@@ -138,8 +138,7 @@ def check_api_response(
     _emit_conversation_timing(agent, "response_validate", validation_started,
         status="failed" if response_invalid else "completed",
         error_detail_count=len(error_details or ()), api_call_count=api_call_count,
-        api_mode=getattr(agent, "api_mode", None), provider=getattr(agent, "provider", None),
-        model=getattr(agent, "model", None))
+        api_mode=agent.api_mode, provider=agent.provider, model=agent.model)
     if response_invalid:
         _iv = retry_invalid_response(
             agent, response=response, error_details=error_details, _retry=_retry,

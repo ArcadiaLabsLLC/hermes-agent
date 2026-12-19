@@ -3,8 +3,8 @@
 ``runtime.speech.call_settings`` (read tier) answers ``voice.barge_in``, the grace, the multiplier and
 the stop phrases, and the rules revision a client port must match. The fork may not import upstream's
 private readers, so ``agent_runtime.chat_turn.engine.voice_call_rules`` reads the same settings once more; these tests
-hold it equal to upstream's two readers (``tui_gateway/methods_voice.py`` ``_fd_barge_params`` and the
-``barge_in`` arm check, ``tools/voice_mode_transcript.py`` ``_load_voice_stop_phrases``) over every
+hold it equal to upstream's two readers (``tui_gateway/methods_voice_listener.py`` ``_fd_barge_params`` and the
+``barge_in`` arm check, ``speech/voice_mode_transcript.py`` ``_load_voice_stop_phrases``) over every
 shape they handle, and drive the method through the real dispatcher.
 
 Killing mutations (each watched red):
@@ -57,10 +57,11 @@ VOICE_BLOCKS = [
 
 
 def _upstream_barge(voice: dict) -> tuple[bool, float, int]:
-    """What the gateway's own full-duplex listener reads from this block."""
-    from tui_gateway import methods_voice
+    """What the gateway's own full-duplex listener reads from this block (upstream v1.0.7 split it into
+    ``tui_gateway/methods_voice_listener.py``, whose bodies run on ``tui_gateway.server``'s globals)."""
+    from tui_gateway import server
 
-    mult, grace_ms = methods_voice._fd_barge_params(voice)
+    mult, grace_ms = server._fd_barge_params(voice)
     return bool(voice.get("barge_in", True)), mult, grace_ms
 
 
@@ -80,15 +81,15 @@ def test_the_settings_read_as_hermes_own_voice_mode_reads_them(voice, monkeypatc
 
 def test_the_upstream_arm_check_reads_barge_in_as_this_does(monkeypatch):
     """``_arm_barge_listener_if_enabled`` is the gateway's one ``barge_in`` decision."""
-    from tui_gateway import methods_voice
+    from tui_gateway import server
 
     armed: list[bool] = []
-    monkeypatch.setattr(methods_voice, "_voice_mode_enabled", lambda: True)
-    monkeypatch.setattr(methods_voice, "_arm_full_duplex_listener", lambda: armed.append(True))
+    monkeypatch.setattr(server, "_voice_mode_enabled", lambda: True)
+    monkeypatch.setattr(server, "_arm_full_duplex_listener", lambda *_a: armed.append(True))
     for voice in VOICE_BLOCKS:
         armed.clear()
-        monkeypatch.setattr(methods_voice, "_voice_cfg_dict", lambda voice=voice: voice)
-        methods_voice._arm_barge_listener_if_enabled()
+        monkeypatch.setattr(server, "_voice_cfg_dict", lambda voice=voice: voice)
+        server._arm_barge_listener_if_enabled()
         assert bool(armed) is call_settings(voice)["barge_in"], voice
 
 

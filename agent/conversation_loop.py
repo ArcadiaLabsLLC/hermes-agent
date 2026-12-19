@@ -36,7 +36,7 @@ from agent.runtime_cwd import resolve_agent_cwd
 from agent.surface_switch import (
     identity_line_value, note_inert_pinned_tools, runtime_host_value, stage_surface_switch_note,
 )
-from agent_runtime.observability import _emit_conversation_timing, _emit_phase_marker
+from agent_runtime.observability import _emit_conversation_timing, _emit_phase_marker, emit_turn_context_timing
 from agent_runtime.chat_turn import take_prewarmed_system_prompt  # fork seam: h-turn1 A3
 from agent_runtime.chat_turn import defer_prewarmed_turn_persist  # fork seam: h-turn1-conn
 from agent_runtime.observability import (
@@ -1746,8 +1746,7 @@ def _run_conversation_turn(
         )
     except PreflightCompressionTimedOut as _preflight_timeout_exc:
         return _preflight_timeout_result(agent, _preflight_timeout_exc, conversation_history)
-    _emit_conversation_timing(agent, "turn_context", _turn_context_started,
-        system_prompt_restored=bool(getattr(agent, "_system_prompt_restored_from_session", False)))
+    emit_turn_context_timing(agent, _turn_context_started)
     _emit_phase_marker(agent, CONVERSATION_TURN_CONTEXT_BUILT_STEP)
 
     # Voice turns may run on auxiliary.voice_chat: bound after the prompt/row/compaction were settled
@@ -1968,34 +1967,6 @@ def _redact_display_metadata(metadata: dict) -> dict:
     return {k: _redact(v) for k, v in metadata.items()}
 
 
-def _stopped_by_the_person(agent, result: dict) -> bool:
-    """The person pressed Stop: the turn ended ``interrupted`` on a RECORDED reason in
-    ``interrupt_control.PERSON_STOP_REASONS`` (kept by ``clear_interrupt``). The console's Stop
-    arrives as a hard stop carrying the words "Stopped by the user", so the result's
-    ``interrupt_message`` is no signal. An agent that recorded no reason counts when the result
-    names nothing. Every other interrupt (a restart, a watchdog, a run budget, a correction)
-    keeps the notice."""
-    from agent.interrupt_control import PERSON_STOP_REASONS
-
-    if result.get("failed") or result.get("interrupted") is not True:
-        return False
-    reason = getattr(agent, "_turn_cleared_interrupt_reason", None)
-    return reason in PERSON_STOP_REASONS if reason else not result.get("interrupt_message")
-
-
-def _helper_ended_by_its_delegation(agent, result: dict) -> bool:
-    """A delegated child (``_delegate_depth`` > 0) stopped because its delegation ended — the operator
-    cancelled the helper, its parent stopped, it ran out of time (``delegate_tool_child_run.
-    _signal_child_stop``'s reason, kept by ``clear_interrupt``). Nobody sent it a request to send again:
-    the failed-turn notice in its transcript was quoted back to the parent as the helper's "Partial
-    output" (RT-STOPPED-HELPER-RESULT-SAYS-NOT-PROCESSED)."""
-    from agent.interrupt_control import HELPER_DELEGATION_ENDED_REASON
-
-    if result.get("failed") or result.get("interrupted") is not True or not getattr(agent, "_delegate_depth", 0) > 0:
-        return False
-    return getattr(agent, "_turn_cleared_interrupt_reason", None) == HELPER_DELEGATION_ENDED_REASON
-
-
 def _close_durable_failed_turn(agent, result: Any) -> None:
     """Append a Hermes-authored assistant boundary when a failed turn left its durable tail open
     (``OPEN_TURN_TAIL_ROLES``: the accepted ``user`` row, or a ``tool`` row when a call ran before
@@ -2047,7 +2018,9 @@ def _close_durable_failed_turn(agent, result: Any) -> None:
         }
         if failure := _failed_turn_display_metadata(agent, result):
             boundary["display_metadata"] = failure
-        if _stopped_by_the_person(agent, result) or _helper_ended_by_its_delegation(agent, result):
+        from agent_runtime.chat_turn import helper_ended_by_its_delegation, stopped_by_the_person  # fork seam
+
+        if stopped_by_the_person(agent, result) or helper_ended_by_its_delegation(agent, result):
             # Nothing failed: the person pressed Stop (or a helper's delegation ended). The tail is still
             # closed (the next prompt must not merge into this one), with the row no transcript shows —
             # the host says "stopped".

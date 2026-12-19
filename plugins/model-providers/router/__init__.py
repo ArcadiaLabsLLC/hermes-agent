@@ -265,6 +265,9 @@ def _warm_efforts_async() -> None:
 class RouterProfile(ProviderProfile):
     """Ramp Router — Responses-only gateway with catalog-declared efforts."""
 
+    # Fork: the keywords ``supported_reasoning_efforts`` takes beyond ``model`` (agent_runtime/providers/reasoning.py).
+    reasoning_effort_options = frozenset({"allow_warm"})
+
     def fetch_models(
         self, *, api_key: Optional[str] = None, base_url: Optional[str] = None, timeout: float = 8.0
     ) -> Optional[list[str]]:

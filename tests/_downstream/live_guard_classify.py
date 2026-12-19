@@ -382,16 +382,32 @@ def _is_parse_only_shell(cmd) -> bool:
 _ATTACH_STARTING_FLAGS = ("--start", "--recover")
 
 
+#: ``hermes gateway`` actions that never start a gateway, in every mode (v1.0.7): ``tickets`` only
+#: discovers the running gateway and mints tickets for it
+#: (``hermes_cli.gateway_runtime_tickets.cmd_gateway_tickets``); ``service-status`` prints one
+#: read-only JSON line about the login service (``hermes_cli.gateway_runtime_cli.cmd_gateway_service_status``).
+_GATEWAY_READ_ONLY_ACTIONS = ("tickets", "service-status")
+
+
 def _is_discovery_only_attach(rest: list) -> bool:
-    """True when *rest* (the tokens after ``gateway``) is ``attach`` with no starting flag.
+    """True when *rest* (the tokens after ``gateway``) is ``attach`` with no starting flag, or one
+    of :data:`_GATEWAY_READ_ONLY_ACTIONS`.
 
     ``hermes gateway attach`` (v0.23.1, #142159) prints a ready owner's URL and a ticket, or the
     bootstrap's verdict; it ensures the owner only under ``--start`` or ``--recover``
     (``hermes_cli.gateway_runtime_attach.attach_gateway``)."""
     words = [str(token) for token in rest if not str(token).startswith("-")]
+    # MUTATION: drop ``tickets`` from _GATEWAY_READ_ONLY_ACTIONS and test_gateway_tickets_is_not_a_backend_start
+    # reddens; drop ``service-status`` and test_gateway_service_status_is_not_a_backend_start reddens.
+    if words and words[0].lower() in _GATEWAY_READ_ONLY_ACTIONS:
+        return True
     if not words or words[0].lower() != "attach":
         return False
     return not any(str(token).split("=", 1)[0] in _ATTACH_STARTING_FLAGS for token in rest)
+
+
+#: argparse prints the help and exits at ``-h`` / ``--help``, before any subcommand handler runs.
+_HELP_FLAGS = ("-h", "--help")
 
 
 #: ``hermes dashboard`` actions that write settings and exit, never serving (``hermes_cli/subcommands/dashboard.py``):
@@ -427,6 +443,9 @@ def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
     if entry is None:
         return None
     rest = tokens[entry + 1:]
+    # MUTATION: drop this early return and test_a_help_request_is_not_a_backend_start reddens.
+    if any(str(token) in _HELP_FLAGS for token in rest):
+        return None
     for index, token in enumerate(rest):
         text = str(token)
         if text.startswith("-"):

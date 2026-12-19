@@ -89,6 +89,14 @@ def _emit_conversation_timing(
             logger.debug("conversation timing callback failed", exc_info=True)
     return duration_ms
 
+def emit_turn_context_timing(agent: Any, started: float) -> None:
+    """The ``conversation_turn_context`` span, naming whether the system prompt came back from the session
+    row (``_system_prompt_restored_from_session``: upstream sets it only when the turn restored or built
+    the prompt; a prewarmed agent never ran that, so it may be unset)."""
+
+    _emit_conversation_timing(agent, "turn_context", started,
+        system_prompt_restored=bool(getattr(agent, "_system_prompt_restored_from_session", False)))
+
 def _emit_request_assembled_marker(agent: Any, **extra: Any) -> None:
     """Announce the dispatch instant: every byte hermes will send now exists.
 
