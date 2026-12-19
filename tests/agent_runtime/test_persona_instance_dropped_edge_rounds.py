@@ -25,7 +25,7 @@ from agent_runtime.realms import (
     write_persona_instance_baseline,
 )
 from agent_runtime.realms import revert_realm_sync
-from agent_runtime.realms import DRIFT_FAMILY_PERSONA_INSTANCE, DRIFT_KIND_CHANGED
+from agent_runtime.realms import DRIFT_KIND_CHANGED, SyncFamily
 from tests.agent_runtime.test_persona_instance_drift import (
     INSTANCE_ID,
     _body,
@@ -78,7 +78,7 @@ def test_the_owners_three_rounds_pull_revert_all_pull_never_show_the_agent_chang
         assert _drift(realm_id, ws) == [], f"round {round_no}: the untouched agent reads as changed"
 
         reverted = revert_realm_sync(realm_id, revert_all=True)
-        assert [row for row in reverted["items"] if row["family"] == DRIFT_FAMILY_PERSONA_INSTANCE] == []
+        assert [row for row in reverted["items"] if row["family"] == SyncFamily.PERSONA_INSTANCE] == []
         assert _drift(realm_id, ws) == []
         assert _baseline(realm_id) == persona_instance_def_hash(remote)
 
@@ -98,7 +98,7 @@ def test_a_real_edit_reverted_leaves_the_baseline_the_next_pull_agrees_with(tmp_
     PersonaInstanceStore()._write(instance)
     assert [(item.item_key, item.kind) for item in _drift(realm_id, ws)] == [(INSTANCE_ID, DRIFT_KIND_CHANGED)]
 
-    result = revert_realm_sync(realm_id, item_specs=[f"{DRIFT_FAMILY_PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
+    result = revert_realm_sync(realm_id, item_specs=[f"{SyncFamily.PERSONA_INSTANCE}:{ws}:{INSTANCE_ID}"])
     assert [row["outcome"] for row in result["items"]] == ["reverted_to_upstream"]
     assert PersonaInstanceStore().get(INSTANCE_ID).display_name == "Neko"
     assert _drift(realm_id, ws) == []

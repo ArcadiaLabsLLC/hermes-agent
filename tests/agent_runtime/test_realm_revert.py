@@ -43,17 +43,11 @@ from agent_runtime.realms import (
     revert_realm_sync,
 )
 from agent_runtime.realms import (
-    DRIFT_FAMILY_BOARD,
-    DRIFT_FAMILY_BOARD_CARD,
-    DRIFT_FAMILY_FLOW_GRAPH,
-    DRIFT_FAMILY_OFFICE_ACTOR,
-    DRIFT_FAMILY_OFFICE_SURFACE,
-    DRIFT_FAMILY_PERSONA_INSTANCE,
-    DRIFT_FAMILY_SKILL,
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
     RealmSyncError,
+    SyncFamily,
     store_drift_items,
 )
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
@@ -171,28 +165,28 @@ def _synced_office(tmp_path) -> tuple[str, str, object]:
     [
         # rows (office_actor / board_card): the only families with a
         # local-only archive lane.
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_REMOVED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_CHANGED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_ADDED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        (DRIFT_FAMILY_BOARD_CARD, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
-        (DRIFT_FAMILY_BOARD_CARD, DRIFT_KIND_REMOVED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (DRIFT_FAMILY_BOARD_CARD, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_BOARD_CARD, DRIFT_KIND_CHANGED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        (DRIFT_FAMILY_BOARD_CARD, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_BOARD_CARD, DRIFT_KIND_ADDED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
+        (SyncFamily.BOARD_CARD, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
+        (SyncFamily.BOARD_CARD, DRIFT_KIND_REMOVED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
+        (SyncFamily.BOARD_CARD, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.BOARD_CARD, DRIFT_KIND_CHANGED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
+        (SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
         # containers (board def / office surface): no local-only archive lane,
         # so "no upstream to revert to" is a REFUSAL, never a delete.
-        (DRIFT_FAMILY_OFFICE_SURFACE, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_OFFICE_SURFACE, DRIFT_KIND_CHANGED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (DRIFT_FAMILY_OFFICE_SURFACE, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_OFFICE_SURFACE, DRIFT_KIND_ADDED, False, RevertAction.REFUSE, REFUSED_NO_UPSTREAM),
-        (DRIFT_FAMILY_BOARD, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_BOARD, DRIFT_KIND_CHANGED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (DRIFT_FAMILY_BOARD, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_BOARD, DRIFT_KIND_ADDED, False, RevertAction.REFUSE, REFUSED_NO_UPSTREAM),
+        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_CHANGED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
+        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_ADDED, False, RevertAction.REFUSE, REFUSED_NO_UPSTREAM),
+        (SyncFamily.BOARD, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.BOARD, DRIFT_KIND_CHANGED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
+        (SyncFamily.BOARD, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.BOARD, DRIFT_KIND_ADDED, False, RevertAction.REFUSE, REFUSED_NO_UPSTREAM),
     ],
 )
 def test_transition_table(family, kind, upstream_present, action, outcome):
@@ -207,7 +201,7 @@ def test_an_added_row_the_realm_already_has_is_adopted_not_archived():
     archiving it would delete a row the realm actually has."""
 
     assert classify_revert(
-        family=DRIFT_FAMILY_OFFICE_ACTOR, kind=DRIFT_KIND_ADDED, upstream_present=True
+        family=SyncFamily.OFFICE_ACTOR, kind=DRIFT_KIND_ADDED, upstream_present=True
     ).action is RevertAction.ADOPT
 
 
@@ -232,8 +226,8 @@ def test_restores_the_actor_the_census_archived_and_zeroes_the_drift(tmp_path):
     result = revert_realm_sync(realm_id, revert_all=True)
 
     outcomes = {(row["family"], row["outcome"]) for row in result["items"]}
-    assert (DRIFT_FAMILY_OFFICE_ACTOR, OUTCOME_RESTORED) in outcomes
-    assert (DRIFT_FAMILY_OFFICE_SURFACE, OUTCOME_REVERTED) in outcomes
+    assert (SyncFamily.OFFICE_ACTOR, OUTCOME_RESTORED) in outcomes
+    assert (SyncFamily.OFFICE_SURFACE, OUTCOME_REVERTED) in outcomes
     assert store.actor_exists(ws, "dev")
     # The desk is back AND the resurrection guard let go of it — a live row
     # still named in the ledger would publish a tombstone for itself.
@@ -447,8 +441,8 @@ def test_a_malformed_item_selector_is_a_request_fault(tmp_path):
     "raw",
     [
         ":ws_x:dev",  # no family
-        f"{DRIFT_FAMILY_OFFICE_ACTOR}:ws_x:",  # no key
-        f"{DRIFT_FAMILY_OFFICE_ACTOR}:ws_x: ",  # a key of whitespace is no key
+        f"{SyncFamily.OFFICE_ACTOR}:ws_x:",  # no key
+        f"{SyncFamily.OFFICE_ACTOR}:ws_x: ",  # a key of whitespace is no key
     ],
 )
 def test_the_family_and_the_key_are_still_required(raw):
@@ -467,8 +461,8 @@ def test_a_blank_container_parses_to_the_empty_container():
     record. It parses; whether it MATCHES is the drift set's answer, not the
     parser's."""
 
-    assert parse_item_spec(f"{DRIFT_FAMILY_PERSONA_INSTANCE}::personainst_x") == (
-        DRIFT_FAMILY_PERSONA_INSTANCE,
+    assert parse_item_spec(f"{SyncFamily.PERSONA_INSTANCE}::personainst_x") == (
+        SyncFamily.PERSONA_INSTANCE,
         "",
         "personainst_x",
     )
@@ -549,12 +543,12 @@ def test_counts_are_derived_from_the_items_one_walk(tmp_path):
     def rows(family, kind=None):
         return [i for i in items if i.family == family and (kind is None or i.kind == kind)]
 
-    assert counts["office"]["actors_changed"] == len(rows(DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_CHANGED)) == 1
-    assert counts["office"]["actors_added"] == len(rows(DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_ADDED)) == 1
-    assert counts["office"]["actors_removed"] == len(rows(DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_REMOVED)) == 1
-    assert counts["office"]["offices_changed"] == len(rows(DRIFT_FAMILY_OFFICE_SURFACE)) == 1
-    assert counts["boards"]["cards_added"] == len(rows(DRIFT_FAMILY_BOARD_CARD, DRIFT_KIND_ADDED)) == 1
-    assert counts["boards"]["boards_changed"] == len(rows(DRIFT_FAMILY_BOARD)) == 1
+    assert counts["office"]["actors_changed"] == len(rows(SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED)) == 1
+    assert counts["office"]["actors_added"] == len(rows(SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED)) == 1
+    assert counts["office"]["actors_removed"] == len(rows(SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED)) == 1
+    assert counts["office"]["offices_changed"] == len(rows(SyncFamily.OFFICE_SURFACE)) == 1
+    assert counts["boards"]["cards_added"] == len(rows(SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED)) == 1
+    assert counts["boards"]["boards_changed"] == len(rows(SyncFamily.BOARD)) == 1
     # Every row lands in exactly one counter — so the totals cannot drift apart.
     assert sum(counts["office"].values()) + sum(counts["boards"].values()) == len(items)
 
@@ -579,7 +573,7 @@ def test_status_carries_the_items_beside_the_unchanged_counts(tmp_path, monkeypa
     assert set(drift["office"]) == {"offices_changed", "actors_changed", "actors_added", "actors_removed"}
     assert drift["office"]["actors_removed"] == 1
     assert {
-        "family": DRIFT_FAMILY_OFFICE_ACTOR,
+        "family": SyncFamily.OFFICE_ACTOR,
         "container": ws,
         "item_key": "dev",
         "kind": DRIFT_KIND_REMOVED,
@@ -674,7 +668,7 @@ def _canvas_x():
 
 
 def _canvas_rows(realm_id):
-    return [item for item in _drift(realm_id) if item.family == DRIFT_FAMILY_FLOW_GRAPH]
+    return [item for item in _drift(realm_id) if item.family == SyncFamily.FLOW_GRAPH]
 
 
 def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
@@ -699,7 +693,7 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     for family in SyncFamily:
         assert (family in FAMILY_ARMS) == (family in _BASELINE_KEY_OF), family
     assert set(PROCESS_ORDER) == FAMILIES == set(FAMILY_ARMS)
-    assert DRIFT_FAMILY_FLOW_GRAPH in FAMILIES
+    assert SyncFamily.FLOW_GRAPH in FAMILIES
 
 
 def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
@@ -715,7 +709,7 @@ def test_a_canvas_is_reverted_after_the_agents_its_nodes_bind():
 
     from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER
 
-    assert PROCESS_ORDER[DRIFT_FAMILY_FLOW_GRAPH] > PROCESS_ORDER[DRIFT_FAMILY_PERSONA_INSTANCE]
+    assert PROCESS_ORDER[SyncFamily.FLOW_GRAPH] > PROCESS_ORDER[SyncFamily.PERSONA_INSTANCE]
 
 
 def test_an_edited_canvas_is_reverted_to_the_published_drawing(tmp_path):
@@ -897,7 +891,7 @@ def _skill_repo(tmp_path):
 
 def _skill_rows(realm_id: str):
     return [(item.item_key, item.kind, item.container) for item in _drift(realm_id)
-            if item.family == DRIFT_FAMILY_SKILL]
+            if item.family == SyncFamily.SKILL]
 
 
 def _edit_the_realm_skills(skills) -> None:

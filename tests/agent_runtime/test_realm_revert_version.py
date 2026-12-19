@@ -29,12 +29,11 @@ from agent_runtime.realms import (
 )
 from agent_runtime.realms import OUTCOME_RESTORED, OUTCOME_REVERTED, RevertAction
 from agent_runtime.realms import (
-    DRIFT_FAMILY_OFFICE_ACTOR,
-    DRIFT_FAMILY_OFFICE_SURFACE,
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
     RealmSyncError,
+    SyncFamily,
 )
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
 from agent_runtime.realms.sync.realm_sync.drift_counts import office_store_drift
@@ -113,8 +112,8 @@ def test_restores_version_x_keeps_later_rows_and_writes_no_baseline(two_versions
     result = revert_realm_sync_to_version(realm_id, to=version_x, revert_all=True)
 
     by_key = {(row["family"], row["item_key"]): row["outcome"] for row in result["items"]}
-    assert by_key[(DRIFT_FAMILY_OFFICE_ACTOR, "dev")] == OUTCOME_REVERTED
-    assert by_key[(DRIFT_FAMILY_OFFICE_ACTOR, "late")] == OUTCOME_KEPT_CREATED_AFTER
+    assert by_key[(SyncFamily.OFFICE_ACTOR, "dev")] == OUTCOME_REVERTED
+    assert by_key[(SyncFamily.OFFICE_ACTOR, "late")] == OUTCOME_KEPT_CREATED_AFTER
     store = OfficeStore()
     assert store.get_actor(ws, "dev").items[0].position[0] == 1.0
     # Created after X: kept exactly where it was — never archived, never deleted.
@@ -158,12 +157,12 @@ def test_an_unknown_or_hostile_version_is_refused_typed(two_versions, to):
 @pytest.mark.parametrize(
     "family,kind,present,action,outcome",
     [
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
-        (DRIFT_FAMILY_OFFICE_SURFACE, DRIFT_KIND_REMOVED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_ADDED, False, None, OUTCOME_KEPT_CREATED_AFTER),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_CHANGED, False, None, OUTCOME_KEPT_CREATED_AFTER),
-        (DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_KIND_REMOVED, False, None, OUTCOME_ALREADY_AT_VERSION),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
+        (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_REMOVED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, False, None, OUTCOME_KEPT_CREATED_AFTER),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, False, None, OUTCOME_KEPT_CREATED_AFTER),
+        (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, False, None, OUTCOME_ALREADY_AT_VERSION),
     ],
 )
 def test_version_restore_table(family, kind, present, action, outcome):

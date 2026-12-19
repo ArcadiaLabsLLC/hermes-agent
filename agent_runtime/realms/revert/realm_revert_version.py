@@ -58,14 +58,6 @@ from agent_runtime.realms.revert.realm_revert_decision import (
 )
 from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER, Upstream
 from agent_runtime.realms.sync.realm_sync import (
-    DRIFT_FAMILY_BOARD,
-    DRIFT_FAMILY_BOARD_CARD,
-    DRIFT_FAMILY_FLOW_GRAPH,
-    DRIFT_FAMILY_OFFICE_ACTOR,
-    DRIFT_FAMILY_OFFICE_SURFACE,
-    DRIFT_FAMILY_PERSONA_DEFINITION,
-    DRIFT_FAMILY_PERSONA_INSTANCE,
-    DRIFT_FAMILY_SKILL,
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
@@ -191,28 +183,28 @@ def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream
     rows: list[StoreDriftItem] = []
     for ws in workspaces:
         cur, ver = current._office(ws.id), version._office(ws.id)
-        rows += _pair_rows(DRIFT_FAMILY_OFFICE_SURFACE, ws.id,
+        rows += _pair_rows(SyncFamily.OFFICE_SURFACE, ws.id,
                            {DRIFT_KEY_OFFICE_SURFACE: cur.surface} if cur.surface is not None else {},
                            {DRIFT_KEY_OFFICE_SURFACE: ver.surface} if ver.surface is not None else {})
-        rows += _pair_rows(DRIFT_FAMILY_OFFICE_ACTOR, ws.id, dict(cur.actors), dict(ver.actors))
+        rows += _pair_rows(SyncFamily.OFFICE_ACTOR, ws.id, dict(cur.actors), dict(ver.actors))
     for board_id in _container_dirs(current_subtree, version_subtree, kind="boards"):
         cur, ver = current._board(board_id), version._board(board_id)
-        rows += _pair_rows(DRIFT_FAMILY_BOARD, board_id,
+        rows += _pair_rows(SyncFamily.BOARD, board_id,
                            {DRIFT_KEY_BOARD_DEF: cur.board} if cur.board is not None else {},
                            {DRIFT_KEY_BOARD_DEF: ver.board} if ver.board is not None else {})
-        rows += _pair_rows(DRIFT_FAMILY_BOARD_CARD, board_id, dict(cur.cards), dict(ver.cards))
+        rows += _pair_rows(SyncFamily.BOARD_CARD, board_id, dict(cur.cards), dict(ver.cards))
 
     cur_i, cur_src = read_remote_persona_instances(current_subtree)
     ver_i, ver_src = read_remote_persona_instances(version_subtree)
     if "unreadable" not in (cur_src, ver_src):
-        rows += _pair_rows(DRIFT_FAMILY_PERSONA_INSTANCE,
+        rows += _pair_rows(SyncFamily.PERSONA_INSTANCE,
                            lambda key: str(((ver_i.get(key) or cur_i.get(key)) or {}).get("workspace_id") or ""),
                            cur_i, ver_i)
     cur_g, cur_gsrc = read_remote_flow_graphs(current_subtree)
     ver_g, ver_gsrc = read_remote_flow_graphs(version_subtree)
     if "unreadable" not in (cur_gsrc, ver_gsrc):
-        rows += _pair_rows(DRIFT_FAMILY_FLOW_GRAPH, owner_instance_id_of, cur_g, ver_g)
-    rows += _pair_rows(DRIFT_FAMILY_PERSONA_DEFINITION, "",
+        rows += _pair_rows(SyncFamily.FLOW_GRAPH, owner_instance_id_of, cur_g, ver_g)
+    rows += _pair_rows(SyncFamily.PERSONA_DEFINITION, "",
                        read_remote_persona_defs(current_subtree)[0], read_remote_persona_defs(version_subtree)[0])
     rows += _level_moved_rows(realm.id, current_subtree, version_subtree)
 
@@ -220,7 +212,7 @@ def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream
         return {slug: skill_package_sync_hash(pkg) for slug, pkg in iter_skill_packages(root)}
 
     # The realm's skills folder as it stands against X's: a skill the two hold differently is one to move.
-    rows += _pair_rows(DRIFT_FAMILY_SKILL, "", _skill_hashes(current_subtree / "skills"),
+    rows += _pair_rows(SyncFamily.SKILL, "", _skill_hashes(current_subtree / "skills"),
                        _skill_hashes(version_subtree / "skills"))
     return rows
 

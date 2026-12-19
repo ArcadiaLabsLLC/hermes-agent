@@ -59,7 +59,7 @@ crashes on the way and the Launcher's mirror changes in the same landing.
   `refuse_door`. `_PROCESS_ORDER`, the lookup ladder and `_apply_revert`'s
   ladder read the table. A gate asserts every `SyncFamily` that appears in
   `store_drift` has an arm — enumerated from `SyncFamily` itself.
-- **Level arm:** `DRIFT_FAMILY_LEVEL`; upstream lookup = the level artifact in
+- **Level arm:** `SyncFamily.LEVEL`; upstream lookup = the level artifact in
   the realm; baseline = `read_level_baseline`; RESTORE/ADOPT write through
   `LevelStore`; ARCHIVE_LOCAL per the level conflict folder (`held`).
 - **One count:** `store_drift.levels` replaces the top-level `levels` key;

@@ -304,7 +304,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
     from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
     from agent_runtime.office import OfficeStore
     from agent_runtime.realms import OUTCOME_ARCHIVED_LOCAL_ONLY
-    from agent_runtime.realms import DRIFT_FAMILY_OFFICE_ACTOR, DRIFT_FAMILY_PERSONA_INSTANCE
+    from agent_runtime.realms import SyncFamily
     from hermes_cli.harness_parts.persona.chat_coordinator import _coordinator_removal_refusal
 
     def _desk_seat(workspace: str, actor_key: str) -> str | None:
@@ -320,9 +320,9 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
                 continue
             # MUTATION: skip the instance arm and
             # test_an_agents_terminal_realm_revert_that_would_archive_an_agent_asks_you reddens.
-            if row.get("family") == DRIFT_FAMILY_PERSONA_INSTANCE:
+            if row.get("family") == SyncFamily.PERSONA_INSTANCE:
                 yield "persona.instance.retire", row.get("item_key")
-            elif row.get("family") == DRIFT_FAMILY_OFFICE_ACTOR:
+            elif row.get("family") == SyncFamily.OFFICE_ACTOR:
                 yield OFFICE_ACTOR_REMOVE_ACTION, _desk_seat(row.get("container"), row.get("item_key"))
 
     return _coordinator_removal_refusal(args, _removals)
