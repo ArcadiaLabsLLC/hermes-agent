@@ -3,6 +3,10 @@
 The turn's only frame channel: turn start and end, reply segments, tool elements, reasoning,
 compaction and retry-wait frames, spoken sentences and the pre-trace ack. The turn's event-log
 publishes and its terminal payload exit are ``persona_chat_events``.
+
+This module keeps the one frame writer, the turn's lifecycle and the progress dispatch; the class
+is composed from its parts: reply segments (``chat_frame_text``), side frames
+(``chat_frame_side_frames``) and tool elements (``chat_frame_tools``).
 """
 
 from __future__ import annotations
@@ -10,17 +14,18 @@ from __future__ import annotations
 from types import MappingProxyType
 from typing import Callable, Final, Mapping
 import json
-import re
 import sys
 import time
 import uuid
-from agent_runtime.vocabulary import elapsed_ms, now_iso_micro
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_block, safe_int, safe_text
+from agent_runtime.vocabulary import elapsed_ms
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.observability import compaction_state
+from agent_runtime.chat_turn.engine.chat_frame_side_frames import ChatFrameSideFrames
+from agent_runtime.chat_turn.engine.chat_frame_text import ChatFrameTextSegments
+from agent_runtime.chat_turn.engine.chat_frame_tools import ChatFrameToolElements
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import safe_handler_anchor
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import turn_counts
-from agent_runtime.providers import PROVIDER_RETRY_WAIT_FRAME, safe_provider_retry_wait
-from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
+from agent_runtime.providers import safe_provider_retry_wait
 from agent_runtime.chat_turn.engine.tool_heartbeat import ToolHeartbeat
 
 __layer__ = "stores"
@@ -40,7 +45,7 @@ def _emit_chat_frame(payload: dict[str, object]) -> None:
 _CHAT_TURN_INCREMENTAL_FLUSH_INTERVAL_SECONDS = 0.25
 
 
-class ChatProtocolV2Emitter:
+class ChatProtocolV2Emitter(ChatFrameTextSegments, ChatFrameSideFrames, ChatFrameToolElements):
     """Mission Control chat stream protocol v2 — the ONLY delta wire shape.
 
     C8 retired the legacy ``chat.delta`` lane (ruling 0: one shape per token);
@@ -156,63 +161,6 @@ class ChatProtocolV2Emitter:
 
         return self._provider_first_byte_marked
 
-    def first_reply_text(self, delta: str | None) -> None:
-        """Mark ``provider_first_byte`` on the turn's FIRST reply-text delta; nothing else.
-
-        Not the provider's first byte, whatever the phase key says: reasoning,
-        tool calls and response headers all precede it. This is the earliest
-        REPLY site the turn owns. An empty delta is not reply text.
-
-        The whole of :meth:`delta`'s timing duty, split out so a turn that
-        streams no frames still gets the stamp: the run wires THIS as its
-        stream callback when the request did not ask for ``--stream``
-        (h-turn1-again: turn ``b00deebf`` ran on the argv fallback lane without
-        ``--stream``, so no callback reached the emitter and the record carried
-        no ``provider_first_byte`` though the codex stream logged its first
-        substantive progress).
-        """
-
-        if not delta or self._provider_first_byte_marked:
-            return
-        self._provider_first_byte_marked = True
-        if self._turn_phases is not None:
-            self._turn_phases.mark("provider_first_byte")
-
-    def delta(self, delta: str | None) -> None:
-        if not delta or self._finished:
-            return
-        self.first_reply_text(delta)
-        segment = self._ensure_segment()
-        text = str(delta)
-        segment["text"] = str(segment.get("text") or "") + text
-        self._emit_chat_frame(
-            {
-                "type": "segment.delta",
-                "protocol_version": 2,
-                "turn_id": self.turn_id,
-                "seq": segment["seq"],
-                "id": segment["id"],
-                "text": text,
-                # Emit time, ms since this turn's emitter started (monotonic):
-                # lets a consumer tell which hop bunches streamed text
-                # (RT-SEGMENT-DELTA-TMS, launcher MC-STREAM-CHOPPY).
-                "t_ms": elapsed_ms(self._started_at),
-            }
-        )
-        if self._spoken is not None:
-            with self._spoken_lock:
-                if not self._finished:
-                    self._speak(self._spoken.feed(text))
-        self._notify_update(immediate=False)
-
-    def _speak(self, sentences: list[str]) -> None:
-        for text in sentences:
-            self._emit_chat_frame({
-                "type": "reply.spoken_sentence", "protocol_version": 2,
-                "turn_id": self.turn_id, "sentence_index": self._sentence_index, "text": text,
-            })
-            self._sentence_index += 1
-
     def progress(self, payload: dict[str, object] | None) -> None:
         if not isinstance(payload, dict):
             return
@@ -236,121 +184,6 @@ class ChatProtocolV2Emitter:
         # A tool start: the segment before it is stored as the tool-call row the run named.
         self.end_segment(state="settled", row_id=payload.get("said_row_id"))
         handler(self, payload)
-        self._notify_update()
-
-    def _reasoning_summary(self, payload: dict[str, object]) -> None:
-        """One ``reasoning.summary`` v2 frame, the moment the thinking callback fires.
-
-        Before this the summaries reached the console only through the stored
-        trace read at turn end, so every "Thinking" row burst in at once.
-
-        Presentation-only, like ``turn.ack``: not an element, no turn-store
-        flush. The durable copy is the trace row
-        (``persona_chat_history.trace_rows``, ``reasoning_summary``), bounded at
-        the same 500 so the live and the reloaded row say the same thing. It
-        takes NO element ``seq`` — that is the element ordering key and a frame
-        that is not an element must not punch holes in it. ``after_seq`` is the
-        newest element seq issued when the frame was written, so the console
-        places it exactly: after that element, before the next.
-        """
-
-        text = payload.get("reasoning_summary")
-        if text == "_thinking":
-            # The thinking channel's placeholder, never content (trace_rows
-            # drops it for the same reason).
-            return
-        text = safe_text(text, limit=500)
-        if not text:
-            return
-        self._reasoning_count += 1
-        # The id the progress sink minted and PERSISTED on the stored trace row
-        # (`ChatProgressSink._stamp_reasoning_id`) — the launcher pairs the live
-        # and the stored Thinking row on it. The emitter's own count is only the
-        # fallback for a payload that never crossed the sink.
-        index = payload.get("reasoning_index")
-        if not isinstance(index, int) or isinstance(index, bool) or index < 1:
-            index = self._reasoning_count
-        row_id = safe_assignment_text(payload.get("reasoning_id"), limit=200)
-        self._emit_chat_frame(
-            {
-                "type": "reasoning.summary",
-                "protocol_version": 2,
-                "turn_id": self.turn_id,
-                "id": row_id or f"{self.turn_id}_reasoning_{index}",
-                "reasoning_id": row_id or f"{self.turn_id}_reasoning_{index}",
-                "index": index,
-                "after_seq": self._seq,
-                "text": text,
-            }
-        )
-
-    def _compaction(self, state: str | None) -> None:
-        """One ``context.compaction`` v2 frame per lifecycle edge (``compacting`` once per
-        pause, however many heartbeats repeat it; then ``compacted``). Presentation-only,
-        like ``reasoning.summary``: no element seq, no segment end. It says the model's
-        context was summarised, never that the visible transcript changed."""
-
-        if state is None or state == self._compaction_state:
-            return
-        self._compaction_state = state
-        self._emit_chat_frame(
-            {
-                "type": "context.compaction",
-                "protocol_version": 2,
-                "turn_id": self.turn_id,
-                "state": state,
-                "after_seq": self._seq,
-            }
-        )
-
-    def _provider_retry_wait(self, wait: dict[str, object]) -> None:
-        """One ``provider.retry_wait`` v2 frame per retry the turn sits out: the provider's
-        refusal (when the waited-on error is one) and when the retry runs, so the console
-        stops reading a 600 s wait as "Thinking". Presentation-only, like
-        ``context.compaction``: no element seq, no segment end; the next frame of any kind
-        (a reply delta, a tool, ``turn.end``) supersedes it."""
-
-        frame: dict[str, object] = {
-            "type": PROVIDER_RETRY_WAIT_FRAME,
-            "protocol_version": 2,
-            "turn_id": self.turn_id,
-            "after_seq": self._seq,
-            "retry_in_seconds": wait["retry_in_seconds"],
-            "attempt": wait["attempt"],
-            "max_attempts": wait["max_attempts"],
-        }
-        if "provider_refusal" in wait:
-            frame["provider_refusal"] = wait["provider_refusal"]
-        self._emit_chat_frame(frame)
-
-    def end_segment(self, *, state: str = "settled", row_id: object = None) -> None:
-        """Close the open segment. ``row_id`` is the id the history read gives the stored row
-        these words became (``curation_state.stored_row_id``), when it is stored by now: the tool-call
-        row a tool start names, or the reply row at ``finish``
-        (RT-FU-A-RUNNING-TURNS-STORED-SAID-THINGS-CARRY-THEIR-ELEMENT-ID). Absent when not stored."""
-
-        segment = self._current_segment
-        if segment is None:
-            return
-        segment["state"] = state
-        segment["duration_ms"] = elapsed_ms(segment.get("started_at"))
-        segment["settled_at"] = now_iso_micro()
-        stored_id = safe_assignment_text(row_id, limit=120) if isinstance(row_id, str) else None
-        if stored_id:
-            segment["row_id"] = stored_id
-        self._emit_chat_frame(
-            {
-                "type": "segment.end",
-                "protocol_version": 2,
-                "turn_id": self.turn_id,
-                "seq": segment["seq"],
-                "id": segment["id"],
-                "state": state,
-                "duration_ms": segment["duration_ms"],
-                **({"row_id": stored_id} if stored_id else {}),
-            }
-        )
-        self._current_segment = None
         self._notify_update()
 
     def finish(
@@ -420,283 +253,6 @@ class ChatProtocolV2Emitter:
         """An accepted input is a real row between elements of this same turn."""
         return {"turn_id": self.turn_id, "turn_seq": self._next_sequence()}
 
-    def _ensure_segment(self) -> dict[str, object]:
-        if self._current_segment is not None:
-            return self._current_segment
-        if self._spoken is not None and self._segment_count:
-            with self._spoken_lock:
-                if not self._finished:
-                    self._speak(self._spoken.next_segment())
-        seq = self._next_sequence()
-        self._segment_count += 1
-        segment = {
-            "turn_id": self.turn_id,
-            "seq": seq,
-            "id": f"{self.turn_id}_seg_{self._segment_count}",
-            "kind": "segment",
-            "seg_type": "answer" if self._tool_count else "plan",
-            "state": "streaming",
-            "text": "",
-            "started_at": time.monotonic(),
-        }
-        segment["ttft_ms"] = elapsed_ms(self._started_at)
-        self._current_segment = segment
-        self.elements.append(segment)
-        self._emit_chat_frame(
-            {
-                "type": "segment.start",
-                "protocol_version": 2,
-                "turn_id": self.turn_id,
-                "seq": segment["seq"],
-                "id": segment["id"],
-                "seg_type": segment["seg_type"],
-                "ttft_ms": segment["ttft_ms"],
-            }
-        )
-        # No on_update here: the only caller is delta(), which notifies right
-        # after appending its text — flushing before the append would burn the
-        # debounce window on an empty segment.
-        return segment
-
-    def _tool_started(self, payload: dict[str, object]) -> None:
-        seq = self._next_sequence()
-        self._tool_count += 1
-        name = _tool_name_from_progress(payload)
-        command = safe_text(payload.get("command_full"), limit=_STREAM_TEXT_LIMIT) or safe_text(
-            payload.get("command_label"), limit=_STREAM_TEXT_LIMIT
-        )
-        tool = {
-            "turn_id": self.turn_id,
-            "seq": seq,
-            "id": f"{self.turn_id}_tool_{self._tool_count}",
-            "kind": "tool",
-            "name": name,
-            "state": "started",
-            "args": safe_text(payload.get("summary"), limit=_STREAM_TEXT_LIMIT),
-            "command": command,
-            "status": safe_text(payload.get("status"), limit=_STREAM_TEXT_LIMIT),
-            "summary": safe_text(payload.get("summary"), limit=_STREAM_TEXT_LIMIT),
-        }
-        # Generic input record (already scrubbed/bounded at the progress sink).
-        # Block-preserving: key-per-line structure is the rendering contract.
-        tool_input = safe_block(payload.get("tool_input"), limit=1200)
-        if tool_input:
-            tool["tool_input"] = tool_input
-        # The runner's call id (the identity `_match_started_tool` prefers) and
-        # the foreground deadline the call runs under; `started_mono` is this
-        # process's clock for elapsed/duration and never leaves it.
-        call_id = safe_assignment_token(payload.get("tool_call_id"))
-        if call_id:
-            tool["tool_call_id"] = call_id
-        timeout_seconds = safe_int(payload.get("timeout_seconds"))
-        if timeout_seconds is not None:
-            tool["timeout_seconds"] = timeout_seconds
-        tool["started_mono"] = time.monotonic()
-        self.elements.append(tool)
-        self._active_tools.setdefault(name, []).append(tool)
-        self._emit_chat_frame(
-            {
-                "type": "tool.started",
-                "protocol_version": 2,
-                "turn_id": self.turn_id,
-                "seq": tool["seq"],
-                "id": tool["id"],
-                "name": name,
-                "args": safe_text(payload.get("summary"), limit=_STREAM_TEXT_LIMIT),
-                "command": command,
-                "tool_input": tool.get("tool_input"),
-                "tool_call_id": tool.get("tool_call_id"),
-                "timeout_seconds": tool.get("timeout_seconds"),
-            }
-        )
-        if self._heartbeat is not None:
-            self._heartbeat.ensure_running()
-
-    def _match_started_tool(self, name: str, payload: dict[str, object]) -> dict[str, object] | None:
-        """Which STARTED element this finished event belongs to.
-
-        Measured defect (turn-efficiency plan bucket f, Stage 6): two tools of
-        the same name started concurrently and this matched by NAME alone, then
-        `pop()`ed — LIFO. So finish-A landed on the element started SECOND and
-        finish-B on the element started first, and because a finished payload's
-        `tool_input` overrides the started one, the elements came out crossed:
-        `[0]`'s summary naming one skill while its `tool_input` named the other,
-        and `[1]` the reverse. Two `skill_view` calls, two `read_file` calls and
-        two more `read_file` calls all landed that way in one live turn record.
-
-        The plan said "key by tool-call id". **There is no tool-call id here**:
-        the runner's progress contract is `(event, tool_name, invocation,
-        result)` (`agent_runtime/chat_turn/engine/profile_runner/progress.py`
-        `_progress_payload_from_callback`) and carries no identifier at all. The
-        identity that DOES reach both events is the invocation itself — rendered
-        to the `tool_input` block for most tools, and to `command_full` /
-        `command_label` for the terminal class, whose `tool_input` is
-        deliberately suppressed against the event cap. So the match is on those,
-        in that order.
-
-        The fallback when neither side carries an identity is FIFO, not the old
-        LIFO: concurrent starts of one tool finish in start order often enough
-        that arrival order is the better guess, and it is the guess that was
-        measurably wrong before.
-        """
-        pending = self._active_tools.get(name) or []
-        if not pending:
-            return None
-        call_id = safe_assignment_token(payload.get("tool_call_id"))
-        if call_id:
-            for index, candidate in enumerate(pending):
-                if candidate.get("tool_call_id") == call_id:
-                    return pending.pop(index)
-        finished_command = safe_text(payload.get("command_full"), limit=_STREAM_TEXT_LIMIT) or safe_text(
-            payload.get("command_label"), limit=_STREAM_TEXT_LIMIT
-        )
-        identities = (
-            ("tool_input", safe_block(payload.get("tool_input"), limit=1200)),
-            ("command", finished_command),
-        )
-        for field, value in identities:
-            if not value:
-                continue
-            for index, candidate in enumerate(pending):
-                if candidate.get(field) == value:
-                    return pending.pop(index)
-        return pending.pop(0)
-
-    def _tool_finished(self, payload: dict[str, object]) -> None:
-        name = _tool_name_from_progress(payload)
-        tool = self._match_started_tool(name, payload)
-        if tool is None:
-            seq = self._next_sequence()
-            self._tool_count += 1
-            tool = {
-                "turn_id": self.turn_id,
-                "seq": seq,
-                "id": f"{self.turn_id}_tool_{self._tool_count}",
-                "kind": "tool",
-                "name": name,
-            }
-            self.elements.append(tool)
-        tool["state"] = "finished"
-        tool["settled_at"] = now_iso_micro()
-        # A settled element must not keep saying "Started tool <name>: …"
-        # (RT-TOOL-ROW-SAYS-STARTED): `args` keeps what the call was ABOUT —
-        # the started line minus its lead-in — and `summary` takes the
-        # finished payload's own line ("Finished tool <name>: passed in <n>ms"),
-        # falling back to that same lead-in-free text when the finish has none.
-        settled_args = _without_started_lead_in(tool.get("args"))
-        if settled_args is not None:
-            tool["args"] = settled_args
-        finished_summary = safe_text(payload.get("summary"), limit=_STREAM_TEXT_LIMIT)
-        settled_summary = finished_summary or _without_started_lead_in(tool.get("summary"))
-        if settled_summary is not None:
-            tool["summary"] = settled_summary
-        tool["status"] = safe_text(payload.get("status"), limit=_STREAM_TEXT_LIMIT) or "ok"
-        tool["duration_ms"] = payload.get("duration_ms")
-        started = tool.get("started_mono")
-        if tool["duration_ms"] is None and isinstance(started, float):
-            # The `run.tool.finished` lane carries no duration (upstream's
-            # completion callback has none to give); this process timed the call.
-            tool["duration_ms"] = int(max(0.0, time.monotonic() - started) * 1000)
-        tool.update(carried_tool_outcome(payload))
-        files = payload.get("changed_files") or payload.get("files_touched") or []
-        if isinstance(files, list):
-            tool["files"] = [safe_assignment_text(item, limit=240) for item in files if safe_assignment_text(item, limit=240)]
-        # Carry-through started command if the finished payload omits it.
-        command = (
-            safe_text(payload.get("command_full"), limit=_STREAM_TEXT_LIMIT)
-            or safe_text(payload.get("command_label"), limit=_STREAM_TEXT_LIMIT)
-            or tool.get("command")
-        )
-        if command:
-            tool["command"] = command
-        detail = safe_text(payload.get("detail"), limit=_STREAM_TEXT_LIMIT)
-        if detail:
-            tool["detail"] = detail
-        output = safe_text(payload.get("output"), limit=8000)
-        if output:
-            tool["output"] = output
-        exit_code = safe_int(payload.get("exit_code"))
-        if exit_code is not None:
-            tool["exit_code"] = exit_code
-        # T7: the todo tool's structured checklist rides the finished event so the
-        # operator console can render it (the store is otherwise in-memory only).
-        # Producer-bounded already (profile_runner `_todo_state_payload`); the
-        # turn-store re-bounds it in `_safe_elements`.
-        # T9d: carry an explicit EMPTY list too (`isinstance(...)`, not
-        # `and todo_state`) — a cleared checklist emits `todo_state: []`, which the
-        # launcher resolver distinguishes from absence to clear the panel. A
-        # non-todo tool never carries the key (the producer returns None for it).
-        todo_state = payload.get("todo_state")
-        if isinstance(todo_state, list):
-            tool["todo_state"] = todo_state
-        # Hermes' own count of that checklist, sink-bounded (RT-FU-A-SAVED-AGENT-PLAN-CARRIES-HERMES-OWN-COUNT):
-        # the turn store saves it from this element, so the live frame and a reopened chat show one count.
-        plan_progress = payload.get("plan_progress")
-        if isinstance(plan_progress, dict):
-            tool["plan_progress"] = plan_progress
-        # Generic input/result record (scrubbed/bounded at the progress sink;
-        # block-preserving). Input carries through from the started element when
-        # the finished payload omits it, mirroring the command carry-through.
-        tool_input = safe_block(payload.get("tool_input"), limit=1200) or tool.get("tool_input")
-        if tool_input:
-            tool["tool_input"] = tool_input
-        # The result half of that record. Only the FINISHED payload carries it,
-        # so there is nothing to carry through. Same grade as the turn store's
-        # `_tool_fields` (1800 sits above the progress sink's ceiling plus its
-        # truncation marker, so this never re-cuts what the sink kept). The
-        # frame below always NAMED `tool_result`; nothing set it, so every MCP
-        # card read null (events.81417412 line 17588 carries one).
-        tool_result = safe_block(payload.get("tool_result"), limit=1800)
-        if tool_result:
-            tool["tool_result"] = tool_result
-        # Patch observability: the local diff artifact's path (same
-        # `safe_text` grade `command` rides — paths survive it) plus the
-        # +/− counts and the grammar. Scrubbed and bounded at the progress sink;
-        # this is the live-turn carrier of the same four fields the snapshot
-        # lane carries, so a streaming tile and a reloaded one agree.
-        patch_artifact = safe_text(payload.get("patch_artifact"), limit=500)
-        if patch_artifact:
-            tool["patch_artifact"] = patch_artifact
-        for count_key in ("patch_adds", "patch_dels"):
-            count = payload.get(count_key)
-            if isinstance(count, int) and not isinstance(count, bool):
-                tool[count_key] = count
-        patch_mode = safe_text(payload.get("patch_mode"), limit=20)
-        if patch_mode:
-            tool["patch_mode"] = patch_mode
-        self._emit_chat_frame(
-            {
-                "type": "tool.finished",
-                "protocol_version": 2,
-                "turn_id": self.turn_id,
-                "seq": tool["seq"],
-                "id": tool["id"],
-                "name": name,
-                "status": tool["status"],
-                "outcome": tool.get("outcome"),
-                "timed_out": bool(tool.get("timed_out")),
-                "tool_call_id": tool.get("tool_call_id"),
-                "duration_ms": tool.get("duration_ms"),
-                "files": tool.get("files") or [],
-                "command": tool.get("command"),
-                "detail": tool.get("detail"),
-                "output": tool.get("output"),
-                "exit_code": tool.get("exit_code"),
-                "tool_input": tool.get("tool_input"),
-                "tool_result": tool.get("tool_result"),
-                **({"todo_state": tool["todo_state"]} if "todo_state" in tool else {}),
-                **({"plan_progress": tool["plan_progress"]} if "plan_progress" in tool else {}),
-                # Absent-when-absent, like todo_state: a non-patch tool never
-                # carries these keys at all, so the launcher's "no affordance"
-                # branch is reached by absence rather than by a null sentinel.
-                **{
-                    key: tool[key]
-                    for key in ("patch_artifact", "patch_adds", "patch_dels", "patch_mode")
-                    if key in tool
-                },
-            }
-        )
-
     def _notify_update(self, *, immediate: bool = True) -> None:
         # Debounced (immediate=False) callers are the streamed-delta path:
         # they flush at most once per interval. Segment boundaries and tool
@@ -763,21 +319,3 @@ _PROGRESS_EVENTS: Final[Mapping[str, Callable[[ChatProtocolV2Emitter, dict[str, 
         "run.tool.finished": lambda emitter, payload: emitter._tool_finished(payload),
     }
 )
-
-#: The mission-chat stream's one-line text bound (``safe_text``'s limit on this lane).
-_STREAM_TEXT_LIMIT = 800
-
-#: The started progress line's lead-in (`agent_runtime.chat_turn.engine.profile_runner.tool_payloads._tool_started_payload`:
-#: "Started tool <name>" then ": <target>" when there is one).
-_STARTED_LEAD_IN = re.compile(r"^\s*Started tool\b[^:]*:?\s*")
-
-
-def _without_started_lead_in(text: object) -> str | None:
-    """``text`` minus a "Started tool <name>: " lead-in; ``None`` when it carried none."""
-    if not isinstance(text, str) or not _STARTED_LEAD_IN.match(text):
-        return None
-    return _STARTED_LEAD_IN.sub("", text, count=1)
-
-
-def _tool_name_from_progress(payload: dict[str, object]) -> str:
-    return safe_assignment_token(payload.get("tool_name") or payload.get("tool")) or "tool"

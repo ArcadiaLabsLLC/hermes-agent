@@ -515,7 +515,7 @@ def test_chat_emitter_carries_explicit_empty_todo_state_on_both_lanes():
     # explicit empty list, and it must ride BOTH the turn-store element and the
     # live tool.finished frame so the launcher can clear its panel. A non-todo
     # tool still gains no key on either lane.
-    # The emitter lives in `agent_runtime/chat_turn/engine/chat_frame_emitter.py`.
+    # The tool-element part lives in `agent_runtime/chat_turn/engine/chat_frame_tools.py`.
 
     def _drive(payload):
         frames: list[dict] = []

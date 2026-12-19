@@ -2,7 +2,7 @@
 
 The retirements are pinned with AST/source guards over the persona package's
 source (`tests/_downstream/persona_source.py`; see test_mission_chat_title_offpath.py)
-and the chat frame emitter's (`agent_runtime/chat_turn/engine/chat_frame_emitter.py`):
+and the chat frame emitter's (`agent_runtime/chat_turn/engine/chat_frame_*.py`):
 
 * the legacy ``chat.delta`` wire lane is GONE — no emitter method, no frame
   writer, no double-emit per token (ruling 0: one shape);
@@ -31,6 +31,11 @@ _EMITTER = Path(__file__).resolve().parents[2] / "agent_runtime" / "chat_turn" /
 
 def _emitter_source() -> str:
     return _EMITTER.read_text(encoding="utf-8")
+
+
+def _frame_modules_source() -> str:
+    # The emitter's class is composed from its parts (chat_frame_text, _side_frames, _tools).
+    return "\n".join(path.read_text(encoding="utf-8") for path in sorted(_EMITTER.parent.glob("chat_frame_*.py")))
 
 
 def _func(tree: ast.AST, name: str) -> ast.FunctionDef:
@@ -67,7 +72,7 @@ def _call_names(node: ast.AST) -> set[str]:
 
 
 def test_legacy_chat_delta_lane_is_retired():
-    source = _persona_commands_source() + "\n" + _emitter_source()
+    source = _persona_commands_source() + "\n" + _frame_modules_source()
     assert "emit_legacy_delta" not in source, (
         "the legacy chat.delta emitter method must stay deleted (C8 ruling 0)"
     )
@@ -85,7 +90,14 @@ def test_emitter_has_no_legacy_method():
     method_names = {
         node.name for node in emitter.body if isinstance(node, ast.FunctionDef)
     }
-    assert "emit_legacy_delta" not in method_names
+    part_methods = {
+        node.name
+        for part in ast.walk(ast.parse(_frame_modules_source()))
+        if isinstance(part, ast.ClassDef)
+        for node in part.body
+        if isinstance(node, ast.FunctionDef)
+    }
+    assert "emit_legacy_delta" not in method_names | part_methods
     assert "ack" in method_names, "the presentation-only ack frame method must exist"
 
 

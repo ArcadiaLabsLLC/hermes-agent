@@ -15,14 +15,17 @@ from __future__ import annotations
 import itertools
 
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn
-from agent_runtime.chat_turn.engine import chat_frame_emitter
+from agent_runtime.chat_turn.engine import chat_frame_emitter, chat_frame_text, chat_frame_tools
 
 
 def _stamps(monkeypatch):
     counter = itertools.count(1)
-    monkeypatch.setattr(
-        chat_frame_emitter, "now_iso_micro", lambda: f"2026-10-26T10:00:0{next(counter)}.000000Z"
-    )
+
+    def stamp():
+        return f"2026-10-26T10:00:0{next(counter)}.000000Z"
+
+    monkeypatch.setattr(chat_frame_text, "now_iso_micro", stamp)
+    monkeypatch.setattr(chat_frame_tools, "now_iso_micro", stamp)
 
 
 def _drive_turn():

@@ -2270,6 +2270,9 @@ sorts:
     by: serve lifetime slice (2026-12-11)
   - paths:
       - agent_runtime/chat_turn/engine/chat_frame_emitter.py
+      - agent_runtime/chat_turn/engine/chat_frame_side_frames.py
+      - agent_runtime/chat_turn/engine/chat_frame_text.py
+      - agent_runtime/chat_turn/engine/chat_frame_tools.py
       - agent_runtime/chat_turn/engine/persona_chat_events.py
       - agent_runtime/chat_turn/engine/tool_heartbeat.py
       - agent_runtime/chat_turn/engine/chat_text.py
