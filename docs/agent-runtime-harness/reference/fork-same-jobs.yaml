@@ -154,6 +154,13 @@ groups:
     keeps: hermes_cli/commands.py (upstream's /queue list)
     goes: []
     rec: Done (w1219aq-hmjobs, RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS) - the fork's /queue-status (/qstatus) verb and its pre_gateway_dispatch hook are deleted; upstream's /queue list answers.
+  - id: profile-home-path
+    side: upstream
+    sort: twice
+    job: Work out a profile's home path under a root.
+    keeps: hermes_cli/home_layout.py (HomeLayout.for_profile)
+    goes: []
+    rec: Done (w1219aq-hmjobs) - install_roots/namespace_layout.py's Layout.home asks HomeLayout.for_profile for the path under the namespace root; the namespace rules (ids, base-root, budget, classify) stay the fork's.
   - id: token-estimate
     side: eternia
     sort: twice

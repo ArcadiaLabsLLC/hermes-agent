@@ -270,7 +270,11 @@ class Layout:
         return len(str(self.root))
 
     def home(self, profile: str = BASE_PROFILE) -> Path:
-        return self.root / "profiles" / profile
+        """*profile*'s home under this namespace root: upstream's ``HomeLayout.for_profile`` lays it out
+        (imported here, so the module stays stdlib-only at import)."""
+        from hermes_cli.home_layout import HomeLayout
+
+        return HomeLayout.for_profile(profile, root=self.root).home
 
     def classify(self, path: Path | str) -> str:
         """``own`` | ``base`` | ``namespace:<id>`` | ``outside`` — only ``own`` is ever admitted."""
