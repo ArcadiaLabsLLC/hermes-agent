@@ -194,7 +194,7 @@ def test_a_drain_the_reader_outran_is_declared_abandoned_in_a_frame(monkeypatch)
     with it, so widening the wait cannot hand the race to the monitor instead.
     """
 
-    monkeypatch.setattr(serve_module.session, "_DRAIN_ABANDON_GRACE_SECONDS", 2.0)
+    monkeypatch.setattr(serve_module.serve_ending, "_DRAIN_ABANDON_GRACE_SECONDS", 2.0)
 
     pipe, sink = _Pipe(), _Sink()
     result = _run_serve(
@@ -369,7 +369,7 @@ def test_a_completed_drain_is_never_relabelled_abandoned(monkeypatch):
     latched and is mid-publish, and the reader reaches its EOF path first.
     """
 
-    monkeypatch.setattr(serve_module.session, "_DRAIN_ABANDON_GRACE_SECONDS", 0.2)
+    monkeypatch.setattr(serve_module.serve_ending, "_DRAIN_ABANDON_GRACE_SECONDS", 0.2)
     monkeypatch.setattr(serve_module.drain, "_DRAIN_EXIT_DEADLINE_SECONDS", 30.0)
 
     release = threading.Event()

@@ -2270,11 +2270,6 @@ sorts:
     why: '816 lines over the 800-line ceiling, one class carrying failure settling, commit and projection.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/harness_parts/serve/boot_sockets.py
-    kind: needs rewrite
-    why: '1097 lines in one class holding a dozen unrelated boot steps (greeting blocks, sockets, registry row, prunes, sweeps) with repeated best-effort patching.'
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - hermes_cli/harness_parts/serve/drain_ops.py
       - hermes_cli/harness_parts/serve/handle_message.py
       - hermes_cli/harness_parts/serve/handshake.py
@@ -2288,10 +2283,19 @@ sorts:
     why: "Sorted 2026-12-19 (lane w1219ag-hmserve): the two facts the serve session hands console drafts (the process probe and this install's id), each through its feature's door; the phone's single-process stand-in is the fork's own phone design (runbook: phone copies stay)."
     by: lane w1219ag-hmserve
   - paths:
+      - hermes_cli/harness_parts/serve/background_workers.py
+      - hermes_cli/harness_parts/serve/boot_greeting.py
+      - hermes_cli/harness_parts/serve/boot_records.py
+      - hermes_cli/harness_parts/serve/boot_sockets.py
+      - hermes_cli/harness_parts/serve/boot_steps.py
+      - hermes_cli/harness_parts/serve/boot_sweeps.py
+      - hermes_cli/harness_parts/serve/ready_frame.py
+      - hermes_cli/harness_parts/serve/serve_ending.py
+      - hermes_cli/harness_parts/serve/serve_homes.py
       - hermes_cli/harness_parts/serve/session.py
-    kind: needs rewrite
-    why: '1282 lines holding one session object with boot order, end reason, registry row, stdio owner and the serve_loop entry, a god object rebuilt from captured closures.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rewritten 2026-12-19 (RT-PKG-THE-SERVES-BOOT-STEPS-AND-SESSION-EACH-DO-ONE-JOB-PER-MODULE): the old boot_phases and session split by job, each under 500 lines; the greeting blocks, records, sweeps, ready frame and homes are plain functions taking what they read and returning what they found, one best-effort wrapper replaces the repeated try/except, and the session keeps its fields and boot order."
+    by: lane w1219al-hmserve2
   - paths:
       - hermes_cli/harness_support.py
     kind: needs rewrite

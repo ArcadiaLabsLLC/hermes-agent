@@ -196,15 +196,12 @@ def test_a_slot_document_write_rewrites_the_list(monkeypatch):
 
 
 def test_the_list_is_written_once_at_serve_boot_before_the_heavy_steps(monkeypatch):
-    """Mutation: drop the call in ``BootPhases._boot_store_and_identity`` -> red."""
-    from hermes_cli.harness_parts.serve.boot_sockets import BootPhases
+    """Mutation: drop the call in ``boot_greeting.read_greeting`` -> red."""
+    from hermes_cli.harness_parts.serve.boot_greeting import read_greeting
 
     seen: list[str] = []
     monkeypatch.setattr(brain_paths, "changed", lambda reason: seen.append(reason) or True)
-    phases = BootPhases()
-    phases.timeline = type("T", (), {"mark": lambda self, name: seen.append(name)})()
-    phases.shell = None
-    phases._boot_store_and_identity()  # every later step is best effort; a missing shell refuses its own block
+    read_greeting(None, mark=seen.append)  # every later step is best effort; a missing shell refuses its own block
     assert seen[:2] == ["store_root_ms", "serve.boot"]
 
 

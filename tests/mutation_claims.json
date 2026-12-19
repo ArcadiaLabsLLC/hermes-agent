@@ -4584,7 +4584,7 @@
     {
       "id": "llama-h-serve-binds-the-adapter",
       "path": "hermes_cli/harness_parts/serve/boot_sockets.py",
-      "symbol": "BootPhases._open_socket_lane",
+      "symbol": "SocketBoot._open_socket_lane",
       "operator": "weaken-serve",
       "find": "        bind_local_llama(self.store_root_path, harness_root_config_path())\n",
       "replace": "        pass\n",

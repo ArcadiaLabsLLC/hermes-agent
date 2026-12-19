@@ -86,7 +86,7 @@ def _owner() -> subprocess.Popen:
 @pytest.fixture
 def no_console_handler(monkeypatch):
     # Arming the end-reason recorder installs a process-wide console handler on Windows.
-    monkeypatch.setattr(serve_module.boot_sockets, "_install_console_ctrl_reason_handler", lambda recorder: None)
+    monkeypatch.setattr(serve_module.boot_records, "_install_console_ctrl_reason_handler", lambda recorder: None)
 
 
 def _serve(parent_pid):
