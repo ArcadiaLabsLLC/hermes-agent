@@ -5,8 +5,8 @@
 ``getpass.getpass`` on a non-tty stdin (``secret_prompt.py:56-81``). ``getpass``
 on a piped Windows stdin emits a ``GetPassWarning`` to stderr and echoes its
 prompt — behaviour a GUI cannot parse and must not have to. So this module owns
-one deterministic entry point instead: read the secret as the FIRST LINE of
-stdin, ourselves, with no prompt and no warning.
+one deterministic entry point instead: the CLI verb (``harness_parts.auth_commands``) reads the secret as
+the FIRST LINE of stdin, with no prompt and no warning, and hands it to :func:`set_key`.
 
 Three properties are the whole point of this module, and every one of them is
 a test in ``tests/cli/test_auth_noninteractive.py``:
@@ -40,8 +40,6 @@ from __future__ import annotations
 
 __layer__ = "stores"
 
-import json
-import sys
 import uuid
 from typing import Any, Optional
 
@@ -53,24 +51,6 @@ class NonInteractiveAuthError(Exception):
         super().__init__(reason)
         self.reason = reason
         self.code = code
-
-
-def _read_secret_from_stdin() -> str:
-    """The first line of stdin, stripped of its newline. Deterministic.
-
-    Uses ``readline`` rather than ``read``: a caller that keeps the pipe open
-    (to send a cancel, or because it reuses the handle) must not make this
-    block forever waiting for EOF. Trailing ``\\r`` is stripped so a Windows
-    caller writing ``\\r\\n`` does not store a credential with a carriage
-    return welded to it — a failure that would present as an unexplained 401.
-    """
-    line = sys.stdin.readline()
-    if not line:
-        raise NonInteractiveAuthError(
-            "No secret on stdin. Write the value followed by a newline.",
-            code="empty_stdin",
-        )
-    return line.rstrip("\n").rstrip("\r").strip()
 
 
 def resolve_target_home(profile: Optional[str]) -> tuple[str, Optional[str]]:
@@ -238,58 +218,6 @@ def set_key(
     return ack
 
 
-def auth_set_key_command(args) -> int:
-    """``hermes harness auth set-key <provider> --stdin [--label L] [--profile P]``."""
-    if not getattr(args, "stdin", False):
-        # The ONLY way in. Refusing to fall back to a prompt keeps the verb
-        # non-interactive by construction: there is no path where this command
-        # blocks a GUI on a terminal that will never be typed into.
-        print(
-            json.dumps(
-                {
-                    "ok": False,
-                    "error": "set-key reads the secret from stdin; pass --stdin.",
-                    "code": "stdin_required",
-                }
-            )
-        )
-        return 2
-
-    try:
-        secret = _read_secret_from_stdin()
-        ack = set_key(
-            str(getattr(args, "provider", "") or ""),
-            secret,
-            label=getattr(args, "label", None),
-            profile=getattr(args, "profile", None),
-        )
-    except NonInteractiveAuthError as exc:
-        print(json.dumps({"ok": False, "error": exc.reason, "code": exc.code}))
-        return 1
-    except Exception as exc:
-        # CLASS NAME ONLY. An exception raised anywhere on this path has had a
-        # credential value in scope; its message is not safe to print.
-        print(
-            json.dumps(
-                {
-                    "ok": False,
-                    "error": f"set-key failed ({type(exc).__name__})",
-                    "code": "internal_error",
-                }
-            )
-        )
-        return 1
-    finally:
-        # Drop the reference promptly. This is hygiene, not a guarantee —
-        # CPython gives no way to wipe a str's backing buffer — and the real
-        # protection is that the value was never written anywhere but the
-        # store.
-        secret = None
-
-    print(json.dumps(ack))
-    return 0
-
-
 def _login_flow_for(provider: str) -> tuple[Optional[str], Optional[str]]:
     """``(flow, cli_command)`` for ``provider`` from the login catalog."""
     # Imported outside the try: a moved catalog must fail loudly, not report every
@@ -313,39 +241,29 @@ def _login_flow_for(provider: str) -> tuple[Optional[str], Optional[str]]:
     return None, f"hermes auth add {provider}"
 
 
-def auth_login_command(args) -> int:
-    """NDJSON browser sign-in; unsupported providers fail without prompting."""
+def sign_in(provider: str, *, emit: Any, profile: Optional[str] = None, flow: Optional[str] = None) -> int:
+    """A browser sign-in for ``provider`` in ``profile``'s home (the current one by default), its events handed
+    to ``emit`` one dict each; the exit code. A provider with no browser flow fails without prompting
+    (``unknown_provider`` / ``unsupported_flow``, naming the CLI command that does sign it in)."""
     from agent_runtime.providers.browser_login import browser_login_command, supports_browser_login
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-    provider = str(getattr(args, "provider", "") or "").strip().lower()
-    flow, cli_command = _login_flow_for(provider)
-    home, applied_profile = resolve_target_home(getattr(args, "profile", None))
-
+    provider = str(provider or "").strip().lower()
+    login_flow, cli_command = _login_flow_for(provider)
+    home, applied_profile = resolve_target_home(profile)
     if supports_browser_login(provider):
         token = set_hermes_home_override(home) if applied_profile is not None else None
         try:
-            return browser_login_command(provider, home=home, flow=getattr(args, "flow", None))
+            return browser_login_command(provider, home=home, flow=flow)
         finally:
             if token is not None:
                 reset_hermes_home_override(token)
-
-    def emit(event: dict) -> None:
-        print(json.dumps(event), flush=True)
-
-    if flow is None:
-        emit(
-            {
-                "event": "error",
-                "ok": False,
-                "reason": f"Unknown provider: {provider}",
-                "code": "unknown_provider",
-            }
-        )
+    if login_flow is None:
+        emit({"event": "error", "ok": False, "reason": f"Unknown provider: {provider}", "code": "unknown_provider"})
         return 1
     emit({
         "event": "error", "ok": False, "code": "unsupported_flow",
         "reason": "This provider does not support browser sign-in from this app.",
-        "flow": flow, "cli_command": cli_command, "home": home,
+        "flow": login_flow, "cli_command": cli_command, "home": home,
     })
     return 1

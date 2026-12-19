@@ -13,6 +13,24 @@
 
 sorts:
   - paths:
+      - agent_runtime/workspaces/access.py
+      - agent_runtime/agents/identity/__init__.py
+      - agent_runtime/agents/identity/skill_repoint.py
+    kind: good
+    why: "w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only"
+    by: lane w1219aj-hmmods3
+  - paths:
+      - agent_runtime/providers/qa_credential_marks.py
+      - hermes_cli/harness_parts/auth_commands.py
+    kind: good
+    why: "w1219aj-hmmods3: the QA mark is the providers feature's (mark_qa_credential, on its door); the `hermes harness auth set-key|login|mark` verbs moved out of providers into harness-cli's auth_commands, which reads stdin and the flags, calls set_key / sign_in / mark_qa_credential and prints"
+    by: lane w1219aj-hmmods3
+  - paths:
+      - hermes_cli/harness_parts/__init__.py
+    kind: good
+    why: "w1219aj-hmmods3: harness-cli's door, the map the fork feature map names: a docstring naming each part and module, binding nothing"
+    by: lane w1219aj-hmmods3
+  - paths:
       - hermes_cli/harness_parts/query_serve_route.py
     kind: good
     why: "w1219aj-hmmods3: harness query's one serve hop, read through the serve door's relay_argv with the read fallback policy; argv building and the fallback reasons only"
