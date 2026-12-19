@@ -37,12 +37,12 @@ from enum import StrEnum
 from typing import Any
 
 __all__ = [
+    "OPERATOR",
     "Access",
     "AccessCheck",
     "AccessReader",
     "AccountWorkspace",
-    "OPERATOR",
-    "ReadableWorkspaces",
+    "Readable",
     "WorkspaceAccessUnknown",
     "account_reader",
     "account_workspaces",
@@ -86,9 +86,9 @@ def account_reader(scope: str | None) -> AccessReader:
 
 
 @dataclass(frozen=True, slots=True)
-class ReadableWorkspaces:
-    """What one reader may read across the store: ``ids`` (``None`` for the operator: every workspace) and
-    whether any workspace's membership was :attr:`Access.UNKNOWN` (a list built from ``ids`` is then incomplete)."""
+class Readable:
+    """What one reader may read of one kind (workspaces, or realms): ``ids`` (``None`` for the operator: every one)
+    and whether any answer was :attr:`Access.UNKNOWN` (a list built from ``ids`` is then incomplete)."""
 
     ids: frozenset[str] | None
     unknown: bool
@@ -113,6 +113,7 @@ class AccessCheck:
         self.reader, self.write = reader, write
         self._membership: dict[tuple[str, bool], Access] = {}
         self._realms: dict[str, Any] = {}
+        self._readable: Readable | None = None
 
     def workspace(self, workspace: Any) -> Access:
         """The rule for one workspace, given by id or as the stored workspace."""
@@ -153,22 +154,53 @@ class AccessCheck:
             return Access.DENIED
         return self._member(realm, write=self.write)
 
-    def readable(self) -> ReadableWorkspaces:
+    def instance(self, seat: Any) -> Access:
+        """The rule for one agent: its workspace's answer (``None``: no such agent). An agent placed in no
+        workspace is the operator's alone."""
+
+        if seat is None:
+            return Access.MISSING
+        if not getattr(seat, "workspace_id", None):
+            # MUTATION: answer ALLOWED here and test_read_accounts' stranger reads an unplaced agent.
+            return Access.ALLOWED if self.reader.operator else Access.DENIED
+        answer = self.workspace(seat.workspace_id)
+        if answer is Access.MISSING:
+            # The operator reads an agent whose workspace was deleted; an account never does.
+            return Access.ALLOWED if self.reader.operator else Access.DENIED
+        return answer
+
+    def readable(self) -> Readable:
         """Every workspace this reader may read (archived ones too), with whether any was unknown."""
 
         if self.reader.operator:
-            return ReadableWorkspaces(None, False)
-        from agent_runtime.store import RealmStore, WorkspaceStore
+            return Readable(None, False)
+        if self._readable is None:
+            from agent_runtime.store import WorkspaceStore
 
+            try:
+                workspaces = WorkspaceStore().list_all(include_archived=True)
+                self._load_realms()
+            except Exception:
+                return Readable(frozenset(), True)
+            self._readable = _readable({item.id: self.workspace(item) for item in workspaces})
+        return self._readable
+
+    def readable_realms(self) -> Readable:
+        """Every realm this reader may read, with whether any was unknown."""
+
+        if self.reader.operator:
+            return Readable(None, False)
         try:
-            workspaces = WorkspaceStore().list_all(include_archived=True)
-            for realm in RealmStore().list_all(include_archived=True):
-                self._realms[realm.id] = realm
+            self._load_realms()
         except Exception:
-            return ReadableWorkspaces(frozenset(), True)
-        answers = {item.id: self.workspace(item) for item in workspaces}
-        return ReadableWorkspaces(frozenset(key for key, answer in answers.items() if answer is Access.ALLOWED),
-                                  any(answer is Access.UNKNOWN for answer in answers.values()))
+            return Readable(frozenset(), True)
+        return _readable({key: self.realm(realm) for key, realm in self._realms.items() if realm is not _UNREADABLE})
+
+    def _load_realms(self) -> None:
+        from agent_runtime.store import RealmStore
+
+        for realm in RealmStore().list_all(include_archived=True):
+            self._realms[realm.id] = realm
 
     def _scoped(self, workspace: Any, *, write: bool) -> Access:
         if not self.reader.scope:
@@ -197,6 +229,11 @@ class AccessCheck:
         if key not in self._membership:
             self._membership[key] = _membership(realm, self.reader.scope, write=write)
         return self._membership[key]
+
+
+def _readable(answers: dict[str, Access]) -> Readable:
+    return Readable(frozenset(key for key, answer in answers.items() if answer is Access.ALLOWED),
+                    any(answer is Access.UNKNOWN for answer in answers.values()))
 
 
 def _holds(realm: Any, workspace: Any) -> bool:

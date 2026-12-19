@@ -18,6 +18,7 @@ __layer__ = "stores"
 
 __all__ = [
     "UNSCOPED_RECENT_FLOW_CHARTS",
+    "flow_chart_access",
     "flow_chart_edge_origins",
     "read_flow_chart",
     "read_flow_chart_list",
@@ -31,13 +32,22 @@ def _stored_charts(store: FlowGraphStore) -> list[dict[str, Any]]:
     return [stored for graph_id in store.list_ids() if (stored := store.get(graph_id)) is not None]
 
 
+def flow_chart_access(graph_id: str, reader=None, *, stored: Any = False) -> Access:
+    """The rule's answer for reading one chart: over its owner and every agent its nodes bind (``stored``: the
+    chart as already read, ``None`` when none is stored; omitted, it is read)."""
+
+    if stored is False:
+        stored = FlowGraphStore().get(graph_id)
+    owner = owner_instance_id_of(stored["graph_id"] if stored else graph_id)
+    return chart_access(reader, {owner} | bound_agent_ids_of_stored(stored))
+
+
 def read_flow_chart(graph_id: str, *, reader=None) -> dict[str, Any]:
     """One saved chart: ``{found: true, graph_id, owner_instance_id, revision, doc, updated_at}``, the document as it
     was applied; ``{found: false, graph_id}`` when none is stored under *graph_id*."""
 
     stored = FlowGraphStore().get(graph_id)
-    owner = owner_instance_id_of(stored["graph_id"] if stored else graph_id)
-    if (refused := chart_refusal(chart_access(reader, {owner} | bound_agent_ids_of_stored(stored)))) is not None:
+    if (refused := chart_refusal(flow_chart_access(graph_id, reader, stored=stored))) is not None:
         return refused
     if stored is None:
         return {"found": False, "graph_id": graph_id}

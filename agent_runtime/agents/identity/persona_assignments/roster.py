@@ -80,7 +80,7 @@ def _persona_for(instance: PersonaInstance, personas_by_id: Mapping[str, AgentPe
 
 
 def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str | None = None,
-                               client_scope: str | None = None) -> list[dict[str, Any]]:
+                               client_scope: str | None = None, admits: Any = None) -> list[dict[str, Any]]:
     """The agent list one screen shows: lean rows (``persona_instance_list_row``), never the full row.
 
     One row per agent, named by its canonical id (``identity_lookup.instances_by_identity``), as the
@@ -90,11 +90,15 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
     Neither: the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated, newest first, never every
     instance. Only the answered instances' rows are built. With *client_scope* (the account a paired
     device acts as), a row's ``loaded_chat_session_id`` is null unless that account may read the chat
-    (``chats.readable_chat_ids``)."""
+    (``chats.readable_chat_ids``). With *admits* (``workspaces.Readable.admits``), only the agents placed in a
+    workspace it admits are listed, before the unscoped cut."""
 
     # MUTATION: list ``(instance.id, instance)`` per stored record here and
     # test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call reddens (it lists twice, once by its alias).
     agents = instances_by_identity(offered_persona_instances())
+    if admits is not None:
+        # MUTATION: drop this filter and test_read_accounts' stranger lists another account's agents.
+        agents = [(agent_id, instance) for agent_id, instance in agents if admits(instance.workspace_id)]
     if realm_id is not None:
         realm_workspaces = {item.id for item in WorkspaceStore().list_all(include_archived=True)
                             if item.realm_id == realm_id}
@@ -138,7 +142,7 @@ def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
                                     roster=ensure_persisted_personas, instance_id=agent_id)
 
 
-def read_persona_instance_steering(workspace_id: str) -> dict[str, Any]:
+def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> dict[str, Any]:
     """Who steers whom among one workspace's agents, as Hermes holds it: one row per agent (canonical id, the
     workspace's agents in the frame's order) ``{persona_instance_id, parents: [{persona_instance_id,
     flow_graph_id}], steers: [persona_instance_id]}``.
@@ -146,7 +150,11 @@ def read_persona_instance_steering(workspace_id: str) -> dict[str, Any]:
     ``parents`` is the agent's ``steered_by`` in fan-in order (first drawn first), each by its canonical id,
     non-instance tokens dropped. ``flow_graph_id`` is the saved chart that
     draws the edge (the parent's own: a chart asserts only its owner's edges), null when no chart does.
-    ``steers`` is the inverse over this workspace's agents."""
+    ``steers`` is the inverse over this workspace's agents.
+
+    With *check* (``workspaces.AccessCheck``, the asking reader's), a parent the reader may not read is left
+    out and a chart it may not read is null, as ``runtime.flow.get`` answers them; a parent whose membership
+    could not be checked makes the answer incomplete (``membership_unavailable``)."""
 
     from agent_runtime.board import flow_chart_edge_origins
 
@@ -163,6 +171,7 @@ def read_persona_instance_steering(workspace_id: str) -> dict[str, Any]:
     refs = sorted({ref for _, instance in agents for ref in instance.steered_by if looks_like_persona_instance_id(ref)})
     canonical = resolve_persona_instance_ids(refs, instances=offered_instances) if refs else {}
     origins = flow_chart_edge_origins()
+    fence = _SteeringFence(check, offered_instances)
     rows: list[dict[str, Any]] = []
     steers: dict[str, list[str]] = {}
     for agent_id, instance in agents:
@@ -171,7 +180,10 @@ def read_persona_instance_steering(workspace_id: str) -> dict[str, Any]:
             if not looks_like_persona_instance_id(ref):
                 continue
             parent = canonical.get(ref, ref)
-            graph_id = origins.get((parent, agent_id)) or origins.get((ref, instance.id))
+            # MUTATION: keep every parent here and test_read_accounts' steering names another account's agent.
+            if not fence.parent(parent):
+                continue
+            graph_id = fence.chart(origins.get((parent, agent_id)) or origins.get((ref, instance.id)))
             parents.append({"persona_instance_id": parent, "flow_graph_id": graph_id})
             steers.setdefault(parent, []).append(agent_id)
         rows.append({"persona_instance_id": agent_id, "parents": parents})
@@ -179,4 +191,34 @@ def read_persona_instance_steering(workspace_id: str) -> dict[str, Any]:
         row["steers"] = steers.get(row["persona_instance_id"], [])
     if scan.unreadable:
         return {"steering": rows, "complete": False, "reason": "instance_scan_partial"}
+    if fence.unknown:
+        return {"steering": rows, "complete": False, "reason": "membership_unavailable"}
     return {"steering": rows, "complete": True}
+
+
+class _SteeringFence:
+    """Which parents and charts one reader's steering answer may name (no check: every one)."""
+
+    def __init__(self, check: Any, instances: Any):
+        self.check, self.unknown = check, False
+        self._open = check is None or check.reader.operator
+        self._seats = {} if self._open else dict(instances_by_identity(instances))
+
+    def parent(self, agent_id: str) -> bool:
+        if self._open:
+            return True
+        from agent_runtime.workspaces import Access
+
+        answer = self.check.instance(self._seats.get(agent_id))
+        self.unknown |= answer is Access.UNKNOWN
+        return answer is Access.ALLOWED
+
+    def chart(self, graph_id: str | None) -> str | None:
+        if self._open or graph_id is None:
+            return graph_id
+        from agent_runtime.board import flow_chart_access
+        from agent_runtime.workspaces import Access
+
+        answer = flow_chart_access(graph_id, self.check.reader)
+        self.unknown |= answer is Access.UNKNOWN
+        return graph_id if answer is Access.ALLOWED else None

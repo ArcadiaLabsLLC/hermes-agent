@@ -325,7 +325,7 @@ def manifest() -> dict[str, Any]:
                 "runtime.home.next_chat.get": HOME_GET_PARAMS,
                 **TWIN_METHOD_PARAMS,
                 "runtime.realm.revoked": ("install_id", "occurred_at", "realm_id", "reason", "server_name"),
-                "runtime.realm.skills.list": ("expected_binding", "install_id", "realm_id", "workspace_id"),
+                "runtime.realm.skills.list": ("client_scope", "expected_binding", "install_id", "realm_id", "workspace_id"),
                 "runtime.realm.skills.share": ("credential", "dry_run", "expected_binding", "expected_share_revision", "install_id", "pointer", "realm_id", "workspace_id"),
                 **COURSE_METHOD_PARAMS,
                 **PERSONA_TOOLSET_METHOD_PARAMS,

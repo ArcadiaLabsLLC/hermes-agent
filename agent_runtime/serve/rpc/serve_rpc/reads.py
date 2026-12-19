@@ -156,6 +156,9 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ok,
 )
 from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.account_fence import (
+    InstancePlaces, access_check, list_notice_readable, readable_placements, refusal,
+)
 
 __layer__ = "lanes"
 
@@ -186,6 +189,8 @@ def _list_read(rid: Any, params: dict, context: RpcContext | None, method_name: 
         try:
             with runtime_resolution_scope():
                 result = read()
+        except _Refused as refused:
+            return refused.frame
         except Exception as exc:  # class name only, never the message (a store path rides it)
             return err(
                 rid,
@@ -224,7 +229,13 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
         # MUTATION: skip this check and test_an_unknown_realm_scope_is_not_found reddens (an empty list).
         if realm_id is not None and not realm_exists(realm_id):
             return None
-        rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker)
+        check = access_check(params, context)
+        if realm_id is not None:
+            _fence(rid, check.realm(realm_id), "realm_id", realm_id)
+        elif workspace_id is not None:
+            _fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
+        rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker,
+                                          admits=None if check.reader.operator else check.readable().admits)
         return enrich_agent_read({"persona_instances": rows}, caller=getattr(context, "caller", None),
                                  client_scope=asker, workspace_id=workspace_id, realm_id=realm_id)
 
@@ -263,6 +274,11 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
     def read() -> dict:
         from agent_runtime.agents import enrich_agent_read, read_persona_instance_list
 
+        frame = refusal(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
+        if frame is not None:
+            # MUTATION: keep the watch here and test_read_accounts' stranger hears another account's agents move.
+            PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(context.connection_key, workspace_id)
+            raise _Refused(frame)
         rows = read_persona_instance_list(workspace_id=workspace_id, client_scope=asker)
         return enrich_agent_read({"subscribed": True, "workspace_id": workspace_id, "persona_instances": rows},
                                  caller=context.caller, client_scope=asker, workspace_id=workspace_id)
@@ -280,9 +296,9 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
         from agent_runtime.agents import read_persona_list_with_new_profiles
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        return read_persona_list_with_new_profiles(
+        return readable_placements(read_persona_list_with_new_profiles(
             skill_resolver=_SkillObservabilityResolver(root_registries=None),
-            caller=getattr(context, "caller", None), client_scope=asker)
+            caller=getattr(context, "caller", None), client_scope=asker), access_check(params, context))
 
     good, asker = _client_scope_param(params)
     if not good:
@@ -298,9 +314,14 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
         from agent_runtime.agents import read_persona_template
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
-        return read_persona_template(
-            persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None),
-            caller=getattr(context, "caller", None), client_scope=asker)
+        from agent_runtime.workspaces import Access, WorkspaceAccessUnknown
+
+        try:
+            return readable_placements(read_persona_template(
+                persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None),
+                caller=getattr(context, "caller", None), client_scope=asker), access_check(params, context))
+        except WorkspaceAccessUnknown as unknown:
+            _fence(rid, Access.UNKNOWN, "workspace_id", str(unknown))
 
     good, asker = _client_scope_param(params)
     if not good:
@@ -312,22 +333,23 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
 #: The honoured ``params`` of the lean list and detail calls, published in the manifest's ``params`` block.
 READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.instance.list": ("workspace_id", "realm_id", "client_scope"),
-    "runtime.workspace.list": ("realm_id", "limit"),
-    "runtime.realm.list": ("limit",),
-    "runtime.persona.instance.steering": ("workspace_id",),
+    "runtime.workspace.list": ("realm_id", "limit", "client_scope"),
+    "runtime.realm.list": ("limit", "client_scope"),
+    "runtime.persona.instance.steering": ("workspace_id", "client_scope"),
     "runtime.persona.instance.subscribe": ("workspace_id", "client_scope"),
     "runtime.persona.list": ("client_scope",),
     "runtime.persona.get": ("persona_id", "client_scope"),
-    "runtime.workspace.get": ("workspace_id",),
-    "runtime.realm.get": ("install_id", "realm_id"),
+    "runtime.workspace.get": ("workspace_id", "client_scope"),
+    "runtime.realm.get": ("install_id", "realm_id", "client_scope"),
     "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
-    "runtime.board.list": ("workspace_id",),
-    "runtime.board.get": ("board_id",),
+    "runtime.board.list": ("workspace_id", "client_scope"),
+    "runtime.board.get": ("board_id", "client_scope"),
     "runtime.persona.chat.list": ("persona_instance_id", "client_scope"),
     "runtime.persona.chat.get": ("session_id", "client_scope"),
     "runtime.persona.chat.trace": ("persona_instance_id", "client_scope"),
-    "runtime.operator.channel.get": ("channel_id",),
-    "runtime.operator.channel.deliveries.subscribe": ("watch",),
+    "runtime.operator.channel.list": ("client_scope",),
+    "runtime.operator.channel.get": ("channel_id", "client_scope"),
+    "runtime.operator.channel.deliveries.subscribe": ("watch", "client_scope"),
     "runtime.lists.subscribe": ("watch", "client_scope"),
     "runtime.prompt_observability.revision": ("instance_id", "client_scope"),
     "runtime.persona.instance.resolve": ("persona_instance_ids", "install_id", "client_scope", "targets"),
@@ -366,6 +388,8 @@ def _scoped_list_read(rid: Any, context: RpcContext | None, method_name: str, ke
         try:
             with runtime_resolution_scope():
                 result = read()
+        except _Refused as refused:
+            return refused.frame
         except Exception as exc:  # class name only, never the message (a store path rides it)
             return err(rid, ERR_HANDLER_FAILED, f"{method_name} failed",
                        {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__})
@@ -401,7 +425,8 @@ def _client_scope_param(params: dict) -> tuple[bool, str | None]:
 
 
 class _Refused(Exception):
-    """A read's own refusal frame, answered as is by :func:`_detail_read`."""
+    """A read's own refusal frame, answered as is by :func:`_list_read`, :func:`_scoped_list_read` and
+    :func:`_detail_read`."""
 
     def __init__(self, frame: dict):
         super().__init__(frame["error"]["data"]["reason"])
@@ -538,6 +563,8 @@ def _runtime_lists_subscribe(rid: Any, params: dict, context: RpcContext | None 
         check = audience.get(kind)
         if check and not check(context.caller, asker):
             return
+        if not list_notice_readable(frame["params"], params, context):
+            return
         if kind == list_changes.ListKind.FLOW:
             from agent_runtime.serve.rpc.serve_rpc.console_operations import flow_notice
 
@@ -563,6 +590,8 @@ def _runtime_prompt_observability_revision(rid: Any, params: dict, context: RpcC
 
         from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
 
+        _fence(rid, InstancePlaces(access_check(params, context)).answer(instance_id), "instance_id", instance_id,
+               readable_missing=True)
         return read_prompt_revision(instance_id, reader=artifact_reader(params, context))
 
     return _one_item(rid, params, context, "runtime.prompt_observability.revision", "revision", "instance_id", read)
@@ -589,7 +618,9 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
 
             try:
                 with runtime_resolution_scope():
-                    result = resolve_agent_targets(params, caller=context.caller if context else None)
+                    check = access_check(params, context)
+                    result = resolve_agent_targets(params, caller=context.caller if context else None,
+                                                   check=None if check.reader.operator else check)
             except ValueError:
                 return _bad_param(rid, "targets")
             return ok(rid, to_jsonable(result))
@@ -603,8 +634,17 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
 
     def read() -> dict:
         from agent_runtime.agents import resolve_persona_instance_ids
+        from agent_runtime.workspaces import Access
 
-        return {"canonical": resolve_persona_instance_ids(ids)}
+        canonical = resolve_persona_instance_ids(ids)
+        check = access_check(params, context)
+        if check.reader.operator:
+            return {"canonical": canonical}
+        places = InstancePlaces(check)
+        # An agent the reader may not read has no alias it may learn: the asked id is answered as itself.
+        # MUTATION: answer every alias and test_read_accounts' stranger resolves another account's agent.
+        return {"canonical": {asked: (found if places.answer(found) is Access.ALLOWED else asked)
+                              for asked, found in canonical.items()}}
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -672,3 +712,16 @@ def _detail_read(rid: Any, context: RpcContext | None, method_name: str, field: 
         return ok(rid, {field: to_jsonable(row)})
 
     return defer_read(rid, method_name, context, answer)
+
+
+def _fence(rid: Any, answer, key: str, value: Any, *, readable_missing: bool = False) -> None:
+    """Raise the read's refusal unless the rule allows it (``account_fence.refusal``). ``readable_missing``: a
+    missing agent is left to the read's own missing answer (the operator's ``not_found`` is unchanged)."""
+
+    from agent_runtime.workspaces import Access
+
+    if readable_missing and answer is Access.MISSING:
+        return
+    frame = refusal(rid, answer, key, value)
+    if frame is not None:
+        raise _Refused(frame)

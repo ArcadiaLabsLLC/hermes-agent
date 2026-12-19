@@ -138,7 +138,7 @@ def _valid(item: Any) -> bool:
 
 
 class _Batch:
-    def __init__(self, installation: str, scope: str | None):
+    def __init__(self, installation: str, scope: str | None, check: Any = None):
         from agent_runtime.chats import readable_chat_ids
 
         self.installation = installation
@@ -148,6 +148,7 @@ class _Batch:
         self.actors: dict[str, Any] = {}
         self.steering: dict[str, dict] = {}
         self.running = instances_in_turn()
+        self.check = check
         self.readable = readable_chat_ids(
             (record.default_chat_session_id for records in self.index.records.values() for record in records),
             client_scope=scope,
@@ -177,7 +178,7 @@ class _Batch:
         if not workspace:
             return []
         if workspace not in self.steering:
-            coverage = read_persona_instance_steering(workspace)
+            coverage = read_persona_instance_steering(workspace, check=self.check)
             if not coverage["complete"]:
                 raise TargetRefused(_Status.UNAVAILABLE, coverage["reason"])
             self.steering[workspace] = {
@@ -198,6 +199,15 @@ class _Batch:
         asked = (persona_instance_id_for_placement(target["placement_id"]) if "placement_id" in target
                  else target["persona_instance_id"])
         canonical, seat = self.index.resolve(asked)
+        if self.check is not None:
+            from agent_runtime.workspaces import Access
+
+            answer = self.check.instance(seat)
+            if answer is Access.UNKNOWN:
+                raise TargetRefused(_Status.UNAVAILABLE, "membership_unavailable")
+            # MUTATION: skip this refusal and test_read_accounts' stranger resolves another account's agent.
+            if answer is not Access.ALLOWED:
+                raise TargetRefused(_Status.MISSING, "instance_not_found")
         if (target.get("persona_id", seat.persona_id) != seat.persona_id
                 or target.get("workspace_id", seat.workspace_id) != seat.workspace_id):
             raise TargetRefused(_Status.DENIED, "target_mismatch")
@@ -227,8 +237,9 @@ class _Batch:
         return {"status": _Status.RESOLVED, "reason": None, "target": subject, "instance": row, "parents": parents}
 
 
-def resolve_agent_targets(params: dict, *, caller=None) -> dict:
-    """One ordered result for every exact target, including redacted negative answers."""
+def resolve_agent_targets(params: dict, *, caller=None, check: Any = None) -> dict:
+    """One ordered result for every exact target, including redacted negative answers. With *check* (the asking
+    reader's ``workspaces.AccessCheck``), an agent it may not read is ``instance_not_found``."""
     from agent_runtime.chat_tools import service_backstop
     from agent_runtime.chats import ConversationOwnerError, current_chat_principal, request_client_scope
 
@@ -250,7 +261,7 @@ def resolve_agent_targets(params: dict, *, caller=None) -> dict:
             raise TargetRefused(_Status.UNAVAILABLE, "authority_unavailable")
         if installation != params["install_id"]:
             raise TargetRefused(_Status.DENIED, "installation_changed")
-        batch = _Batch(installation, scope)
+        batch = _Batch(installation, scope, check)
         for target in targets:
             try:
                 rows.append(batch.resolve(target))

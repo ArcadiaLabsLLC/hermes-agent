@@ -134,6 +134,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_flow_graph_doc": "agent_runtime.board.flow_graph",
     "read_board": "agent_runtime.board.summary",
     "read_board_list": "agent_runtime.board.summary",
+    "flow_chart_access": "agent_runtime.board.flow_graph_reads",
     "read_flow_chart": "agent_runtime.board.flow_graph_reads",
     "read_flow_chart_list": "agent_runtime.board.flow_graph_reads",
     "reconcile_departed_agents": "agent_runtime.board.flow_graph",

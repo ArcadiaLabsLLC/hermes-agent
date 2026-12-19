@@ -83,10 +83,15 @@ def realm_list(
     }
 
 
-def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None) -> dict[str, Any] | None:
+def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None,
+                        readable: Any = None) -> dict[str, Any] | None:
     """Lean inventory and active id, scope and completeness. Archived workspaces included, most
     recently used first. With *realm_id*: that realm's workspaces (``None`` when no realm has that id); without:
-    every workspace. Completeness is relative to that scope, before the requested limit."""
+    every workspace. Completeness is relative to that scope, before the requested limit.
+
+    With *readable* (``workspaces.Readable``, an account's): only the workspaces it admits, before the limit;
+    an unscoped answer's scope is ``account``, ``complete`` is false when any membership could not be checked,
+    and an active workspace it may not read is null."""
 
     realms = RealmStore().list_all(include_archived=True)
     if realm_id is not None and not any(realm.id == realm_id for realm in realms):
@@ -94,7 +99,8 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
     store = WorkspaceStore()
     # MUTATION: drop the realm filter and test_the_workspace_list_is_scoped_by_realm_newest_first reddens.
     workspaces = [item for item in store.list_all(include_archived=True)
-                  if realm_id is None or item.realm_id == realm_id]
+                  if (realm_id is None or item.realm_id == realm_id)
+                  and (readable is None or readable.admits(item.id))]
     used = {item.id: work.read_activity(item.id)["last_activity_at"] for item in workspaces}
     # The same stamp orders the row and reaches the client, even if activity changes mid-read.
     ordered = sorted(workspaces, key=lambda item: (used[item.id] or "", item.id), reverse=True)
@@ -107,11 +113,14 @@ def read_workspace_list(*, realm_id: str | None = None, limit: int | None = None
         card = workspace_card(item, agent_count=len(placed.get(item.id, ())), machine=machine,
                               last_activity_at=used[item.id])
         rows.append({**_lean(card, WORKSPACE_LIST_FIELDS), "actions": actions[item.id]})
+    active_id = store.active_id()
+    kind = "realm" if realm_id is not None else "install" if readable is None else "account"
     return {
         "workspaces": rows,
-        "active_workspace_id": store.active_id(),
-        "scope": {"kind": "realm" if realm_id is not None else "install", "realm_id": realm_id, "limit": limit},
-        "complete": len(kept) == len(ordered),
+        "active_workspace_id": active_id if readable is None or readable.admits(active_id) else None,
+        "scope": {"kind": kind, "realm_id": realm_id, "limit": limit},
+        # MUTATION: drop the unknown arm and test_read_accounts' unreachable list answers complete.
+        "complete": len(kept) == len(ordered) and not (readable is not None and readable.unknown),
     }
 
 
@@ -146,19 +155,24 @@ def _realm_actions(realm: Realm, workspaces: Sequence[Workspace], active_id: str
     }
 
 
-def read_realm_list(*, limit: int | None = None) -> dict[str, Any]:
+def read_realm_list(*, limit: int | None = None, readable: Any = None) -> dict[str, Any]:
     """``{realms, active_realm_id, default_realm_id}``, lean: every realm (archived too) as its
     :data:`REALM_LIST_FIELDS`, most recently updated first; *limit* cuts it, and the kept rows are then picked
-    from ``realm_summary``, with the workspace store read once per call."""
+    from ``realm_summary``, with the workspace store read once per call.
+
+    With *readable* (``workspaces.Readable`` over realms, an account's): only the realms it admits, before the
+    limit; ``complete`` says whether every membership was checked, and an active or default realm it may not
+    read is null."""
 
     store = RealmStore()
     realms = store.list_all(include_archived=True)
-    ordered = sorted(realms, key=lambda item: (to_jsonable(item.updated_at) or "", item.id), reverse=True)
+    shown = [item for item in realms if readable is None or readable.admits(item.id)]
+    ordered = sorted(shown, key=lambda item: (to_jsonable(item.updated_at) or "", item.id), reverse=True)
     kept = ordered[:limit]
     active_id = store.active_id()
     workspaces = WorkspaceStore().list_all(include_archived=True) if kept else []
     default_id = default_realm_id(realms)
-    return {
+    answer = {
         "realms": [
             {**_lean(realm_summary(item, workspaces=workspaces, active_id=active_id), REALM_LIST_FIELDS),
              "actions": _realm_actions(item, workspaces, active_id, default_id)}
@@ -167,6 +181,11 @@ def read_realm_list(*, limit: int | None = None) -> dict[str, Any]:
         "active_realm_id": active_id,
         "default_realm_id": default_id,
     }
+    if readable is not None:
+        answer["active_realm_id"] = active_id if readable.admits(active_id) else None
+        answer["default_realm_id"] = default_id if readable.admits(default_id) else None
+        answer["complete"] = not readable.unknown
+    return answer
 
 
 def read_realm(realm_id: str) -> dict[str, Any] | None:

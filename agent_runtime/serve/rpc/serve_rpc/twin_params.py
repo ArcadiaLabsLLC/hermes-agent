@@ -54,7 +54,7 @@ GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
 #: ``runtime.profiles.avatar`` (``serve_rpc/profiles.py``), a profile's avatar bytes for a remote reader.
 PROFILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.profiles.avatar": ("profile",),
-    "runtime.character.portrait": ("id", "kind", "persona_id"),
+    "runtime.character.portrait": ("client_scope", "id", "kind", "persona_id"),
 }
 
 #: ``runtime.health`` (``serve_rpc/health.py``) takes none and refuses any.

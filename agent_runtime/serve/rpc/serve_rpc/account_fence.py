@@ -1,0 +1,268 @@
+"""Whose facts a read answers, declared for every read-tier method, and the workspace fence for the account-owned ones.
+
+Row ``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE`` (owner ruling 2026-12-18). A read
+that answers a fact placed in a workspace (the workspace itself, its realm, its agents, boards, office, skills, an
+agent's steering or operator channel) answers it only where THE workspace access rule
+(``agent_runtime/workspaces/access.py::AccessCheck``) allows the asking reader: the dispatcher's checked account
+(``chat_prompt_context.artifact_reader``; a paired device's is the one its pairing bound, whether or not it named one)
+or this install's own unscoped operator. A workspace the reader may not read answers exactly as a missing one does
+(``not_found``), and a membership the rule could not check answers ``membership_unavailable`` (a single read) or
+``complete: false`` (a list), never "not yours".
+
+:data:`READ_ACCOUNTS` declares every read-tier method, with its evidence:
+
+* :attr:`Answers.WORKSPACE`: through this fence (or, for discussions, through ``account_workspaces``, the same rule);
+* :attr:`Answers.CHAT`: a chat's or mission's record, through the chats' owner rule (``ArtifactReader.admits``,
+  ``readable_chat_ids``), outside the workspace ruling;
+* :attr:`Answers.INSTALL`: facts no account owns (this install's catalogs, health, providers, characters, pets);
+* :attr:`Answers.LOCAL`: ``LOCAL_CONSOLE_METHODS``, the machine owner's alone, so no paired account reaches it;
+* :attr:`Answers.CALLER`: the calling device's or peer's own record, answered as that authenticated caller.
+
+``test_read_accounts.py`` fails for a read-tier method with no declaration, and for a WORKSPACE method a paired
+device's account would not reach (its published params must list ``client_scope``).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from enum import StrEnum
+from typing import Any
+
+from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_HANDLER_FAILED, ERR_NOT_FOUND, RpcContext, err
+
+__layer__ = "lanes"
+
+__all__ = [
+    "READ_ACCOUNTS",
+    "Answers",
+    "InstancePlaces",
+    "access_check",
+    "list_notice_readable",
+    "readable_placements",
+    "refusal",
+]
+
+
+class Answers(StrEnum):
+    WORKSPACE = "workspace"
+    CHAT = "chat"
+    INSTALL = "install"
+    LOCAL = "local"
+    CALLER = "caller"
+
+
+_W, _C, _I, _L, _P = Answers.WORKSPACE, Answers.CHAT, Answers.INSTALL, Answers.LOCAL, Answers.CALLER
+_DISCUSSION = (_W, "discussions: native_context.authorized_workspaces -> workspaces.account_workspaces (the rule), "
+                   "records by their owner")
+
+#: method -> (whose facts it answers, the evidence). Every read-tier method, none left unchecked.
+READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
+    "peer.ping": (_P, "PEER_METHOD_ALLOWLIST: a peer's liveness answer about this install, no workspace fact"),
+    "peer.roster.list": (_P, "PEER_METHOD_ALLOWLIST: the roster this install shares with that proven peer"),
+    "runtime.admission.status": (_I, "this machine's model-load pools and reservations"),
+    "runtime.board.get": (_W, "fenced: the board's workspace"),
+    "runtime.board.list": (_W, "fenced: the workspace asked, or the readable workspaces' newest boards"),
+    "runtime.build.status": (_I, "this install's build"),
+    "runtime.character.assignment.get": (_W, "fenced for kind instance (the agent's workspace); a persona's "
+                                             "assignment is its install-wide template's"),
+    "runtime.character.portrait": (_W, "fenced: an agent's portrait, by the agent's workspace"),
+    "runtime.characters.cells": (_I, "the install's character library"),
+    "runtime.characters.list": (_I, "the install's character library"),
+    "runtime.characters.sprite": (_I, "the install's character library"),
+    "runtime.characters.status": (_I, "the install's character library"),
+    "runtime.characters.thumb": (_I, "the install's character library"),
+    "runtime.default_model.get": (_I, "the install's default model"),
+    "runtime.discussion.capabilities": (_I, "which discussion verbs this install serves"),
+    "runtime.discussion.preset.get": _DISCUSSION,
+    "runtime.discussion.preset.list": _DISCUSSION,
+    "runtime.discussion.roster": _DISCUSSION,
+    "runtime.discussion.run.active": _DISCUSSION,
+    "runtime.discussion.run.get": _DISCUSSION,
+    "runtime.discussion.run.list": _DISCUSSION,
+    "runtime.discussion.subscribe": _DISCUSSION,
+    "runtime.discussion.table.get": _DISCUSSION,
+    "runtime.discussion.table.list": _DISCUSSION,
+    "runtime.discussion.workspaces": _DISCUSSION,
+    "runtime.events.after": (_C, "lens._caller_store: the asking account's own Lens journal"),
+    "runtime.gateway.call.calls": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.devices.list": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.id": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.listen.get": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.listen.subscribe": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.peers.list": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.peers.subscribe": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.reverse.held": (_P, "what this computer holds from the authenticated phone itself"),
+    "runtime.gateway.reverse.lanes": (_L, "LOCAL_CONSOLE_METHODS"),
+    "runtime.gateway.reverse.offer": (_P, "the authenticated phone's own grant offer"),
+    "runtime.gateway.reverse.withdraw": (_P, "the authenticated phone's own grant withdrawal"),
+    "runtime.health": (_I, "this serve's health"),
+    "runtime.lists.subscribe": (_W, "fenced at delivery: workspaces, realms and agents notices by the rule; chats "
+                                    "and missions by their owner rule"),
+    "runtime.local_llama.setup.capabilities": (_I, "this machine's local model runtime"),
+    "runtime.local_llama.status": (_I, "this machine's local model runtime"),
+    "runtime.messaging.status": (_I, "this install's messaging gateways"),
+    "runtime.messaging.status.subscribe": (_I, "this install's messaging gateways"),
+    "runtime.messaging.status.unsubscribe": (_I, "this install's messaging gateways"),
+    "runtime.office.get": (_W, "fenced: the workspace's office"),
+    "runtime.office.subscribe": (_W, "fenced: the workspace's office, at subscribe"),
+    "runtime.office.unsubscribe": (_I, "drops this connection's own watch; answers no fact"),
+    "runtime.operator.channel.deliveries.subscribe": (_W, "fenced at delivery: the delivered agent's workspace"),
+    "runtime.operator.channel.get": (_W, "fenced: the channel's agent's workspace"),
+    "runtime.operator.channel.list": (_W, "fenced: the readable workspaces' agents' channels"),
+    "runtime.persona.chat.get": (_C, "chats.read_persona_chat(client_scope): the chat's owner rule"),
+    "runtime.persona.chat.list": (_C, "chats.read_persona_chat_list(client_scope): the chat's owner rule"),
+    "runtime.persona.chat.trace": (_C, "chats.read_owned_persona_chat_trace: the chat's owner rule"),
+    "runtime.persona.get": (_W, "the install's template; its placements fenced to the readable workspaces"),
+    "runtime.persona.instance.detail": (_W, "fenced: the agent's workspace (a persona id answers its template)"),
+    "runtime.persona.instance.list": (_W, "fenced: the workspace or realm asked, or the readable workspaces' newest"),
+    "runtime.persona.instance.resolve": (_W, "fenced: an id the reader may not read is not resolved"),
+    "runtime.persona.instance.steering": (_W, "fenced: the workspace, and each parent's own workspace"),
+    "runtime.persona.instance.subscribe": (_W, "fenced: the workspace, at subscribe"),
+    "runtime.persona.list": (_W, "the install's templates; their placements fenced to the readable workspaces"),
+    "runtime.persona.prewarm": (_I, "warms a template's visibility memos; answers no fact"),
+    "runtime.pets.gallery": (_I, "the install's pet library"),
+    "runtime.pets.sprite": (_I, "the install's pet library"),
+    "runtime.pets.thumb": (_I, "the install's pet library"),
+    "runtime.profile.identity.get": (_I, "an agent profile's identity, an install-wide template"),
+    "runtime.profiles.avatar": (_I, "an agent profile's avatar, an install-wide template"),
+    "runtime.prompt_observability.agent": (_W, "fenced: the agent's workspace; then only its own chat's prompt "
+                                               "(ArtifactReader.admits)"),
+    "runtime.prompt_observability.revision": (_W, "fenced: the agent's workspace; then only its own chat's prompt "
+                                                  "(ArtifactReader.admits)"),
+    "runtime.provider.list": (_I, "the install's model providers"),
+    "runtime.provider.models": (_I, "the install's model providers"),
+    "runtime.provider.usage": (_I, "the install's model providers"),
+    "runtime.realm.agent_rekeys.resolve": (_C, "realm.py: resource-checked rekeys, hidden and unknown alike"),
+    "runtime.realm.get": (_W, "fenced: the realm, by the rule's realm answer"),
+    "runtime.realm.list": (_W, "fenced: the readable realms"),
+    "runtime.realm.skills.list": (_W, "fenced: the realm, by the rule's realm answer"),
+    "runtime.skills.catalog": (_C, "ArtifactReader.admits: a catalog hash an account's own chat carried"),
+    "runtime.skills.installed.get": (_I, "the install's skill catalog"),
+    "runtime.skills.installed.list": (_I, "the install's skill catalog"),
+    "runtime.speech.call_settings": (_I, "the install's speech settings"),
+    "runtime.speech.status": (_I, "the install's speech engines"),
+    "runtime.workspace.get": (_W, "fenced: the workspace"),
+    "runtime.workspace.list": (_W, "fenced: the readable workspaces, scope.kind 'account'"),
+    "runtime.workspace.skills.list": (_W, "fenced: the workspace"),
+}
+
+
+def access_check(params: dict, context: RpcContext | None):
+    """The rule's check for this request's reader (no context: this install's own code, the operator)."""
+
+    from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
+    from agent_runtime.workspaces import AccessCheck
+
+    return AccessCheck(artifact_reader(params, context or RpcContext()))
+
+
+def refusal(rid: Any, answer, key: str, value: Any, missing: Callable[[], dict] | None = None) -> dict | None:
+    """The frame a read answers for a rule answer that is not ALLOWED (``None`` when it is): ``membership_unavailable``
+    for UNKNOWN, else exactly the method's own answer for a missing id (*missing*; default ``not_found``)."""
+
+    from agent_runtime.workspaces import Access
+
+    if answer is Access.ALLOWED:
+        return None
+    if answer is Access.UNKNOWN:
+        return err(rid, ERR_HANDLER_FAILED, "Membership could not be checked; try again.",
+                   {"reason": "membership_unavailable", key: value})
+    if missing is not None:
+        return missing()
+    # MUTATION: answer a distinct reason for DENIED and test_read_accounts' stranger tells it from a missing id.
+    return err(rid, ERR_NOT_FOUND, f"No such {key.removesuffix('_id')}.", {"reason": "not_found", key: value})
+
+
+class InstancePlaces:
+    """Each agent by its canonical id or an alias, read once per operation, and the rule's answer for it."""
+
+    def __init__(self, check):
+        from agent_runtime.agents import PersonaInstanceStore
+
+        self.check = check
+        self._instances = list(PersonaInstanceStore().scan_all().instances)
+        self._found: dict[str, Any] = {}
+
+    def seat(self, instance_id: Any):
+        """The agent *instance_id* names (its canonical id or an alias), or ``None``."""
+
+        from agent_runtime.agents import instance_for_id
+
+        if not isinstance(instance_id, str) or not instance_id:
+            return None
+        if instance_id not in self._found:
+            found = instance_for_id(instance_id, self._instances)
+            self._found[instance_id] = None if found is None else found[1]
+        return self._found[instance_id]
+
+    def answer(self, instance_id: Any):
+        return self.check.instance(self.seat(instance_id))
+
+
+def readable_placements(result: Any, check) -> Any:
+    """A persona list's or template's answer with only the placements (and unlisted agents) in a workspace the
+    reader may read; a list answer adds ``complete``, false when a placement's membership could not be checked
+    (a template with one raises ``WorkspaceAccessUnknown``)."""
+
+    from agent_runtime.workspaces import Access, WorkspaceAccessUnknown
+
+    if not isinstance(result, dict) or check.reader.operator:
+        return result
+    unknown: list[str] = []
+
+    def keep(workspace_id: Any) -> bool:
+        if not isinstance(workspace_id, str) or not workspace_id:
+            return False  # placed nowhere: the operator's alone
+        answer = check.workspace(workspace_id)
+        if answer is Access.UNKNOWN:
+            unknown.append(workspace_id)
+        return answer is Access.ALLOWED
+
+    def placed(row: Any) -> Any:
+        if not isinstance(row, dict) or not isinstance(row.get("placements"), list):
+            return row
+        # MUTATION: keep every placement and test_read_accounts' stranger sees another account's placement.
+        return {**row, "placements": [item for item in row["placements"]
+                                      if isinstance(item, dict) and keep(item.get("workspace_id"))]}
+
+    answer = placed(result)
+    listing = any(isinstance(answer.get(field), list) for field in ("agents", "available_personas"))
+    for field in ("agents", "available_personas"):
+        if isinstance(answer.get(field), list):
+            answer[field] = [placed(row) for row in answer[field]]
+    if isinstance(answer.get("unlisted_instances"), list):
+        answer["unlisted_instances"] = [row for row in answer["unlisted_instances"]
+                                        if isinstance(row, dict) and keep(row.get("workspace_id"))]
+    if listing:
+        answer["complete"] = not unknown
+    elif unknown:
+        raise WorkspaceAccessUnknown(unknown[0])
+    return answer
+
+
+def list_notice_readable(facts: dict, params: dict, context: RpcContext) -> bool:
+    """Whether a ``runtime.lists.changed`` notice about workspaces, realms or agents may reach this connection's
+    reader, rechecked at delivery (other kinds keep their own audience). A workspace no longer stored is heard by
+    whoever reads the realm it named, or by every account for a local one (it named none); a notice whose
+    membership could not be checked is not sent (the next read answers ``complete: false``)."""
+
+    from agent_runtime.serve.socket.list_changes import ListKind
+    from agent_runtime.workspaces import Access
+
+    kind = facts.get("kind")
+    if kind not in (ListKind.WORKSPACES, ListKind.REALMS, ListKind.AGENTS):
+        return True
+    check = access_check(params, context)
+    if check.reader.operator:
+        return True
+    if kind == ListKind.WORKSPACES:
+        answer = check.workspace(facts.get("workspace_id") or None)
+        if answer is Access.MISSING:
+            realm_id = facts.get("realm_id")
+            return not realm_id or check.realm(realm_id) is Access.ALLOWED
+        # MUTATION: return True here and test_read_accounts' stranger hears another account's workspace move.
+        return answer is Access.ALLOWED
+    if kind == ListKind.REALMS:
+        return check.realm(facts.get("realm_id") or "") is Access.ALLOWED
+    return any(check.workspace(item) is Access.ALLOWED
+               for item in facts.get("workspace_ids") or () if isinstance(item, str) and item)

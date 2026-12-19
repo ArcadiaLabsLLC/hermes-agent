@@ -13,6 +13,7 @@ from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_INVALID_REQUEST,
     RpcContext,
+    defer_read,
     err,
     logger,
     ok,
@@ -120,6 +121,22 @@ def _runtime_office_get(
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:
         return workspace_id_required(rid)
+    return defer_read(rid, "runtime.office.get", context, lambda: _office_answer(rid, params, context, workspace_id))
+
+
+def _office_refused(rid: Any, params: dict, context: RpcContext | None, workspace_id: str) -> dict | None:
+    """The reader may not read the workspace: answered as an unknown one (``membership_unavailable`` when unknown)."""
+
+    from agent_runtime.serve.rpc.serve_rpc.account_fence import access_check, refusal
+
+    # MUTATION: answer None here and test_read_accounts' stranger reads another account's office.
+    return refusal(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id,
+                   missing=lambda: unknown_workspace(rid, workspace_id))
+
+
+def _office_answer(rid: Any, params: dict, context: RpcContext | None, workspace_id: str) -> dict:
+    if (refused := _office_refused(rid, params, context, workspace_id)) is not None:
+        return refused
     with office_lock(workspace_id):
         projection = _office_projection(workspace_id)
     if projection is None:
@@ -243,6 +260,16 @@ def _runtime_office_subscribe(
             {"reason": "push_channel_unavailable", "transport": context.transport},
         )
 
+    return defer_read(rid, "runtime.office.subscribe", context,
+                      lambda: _office_watch(rid, params, context, workspace_id, fold_entities))
+
+
+def _office_watch(rid: Any, params: dict, context: RpcContext, workspace_id: str, fold_entities: list[str]) -> dict:
+    from agent_runtime.parity import events_watermark
+    from agent_runtime.serve.socket.serve_workspace_subscriptions import OFFICE_SUBSCRIPTIONS
+
+    if (refused := _office_refused(rid, params, context, workspace_id)) is not None:
+        return refused
     key = context.connection_key
     replaced = OFFICE_SUBSCRIPTIONS.watches(key, workspace_id)
     if not OFFICE_SUBSCRIPTIONS.register(key, context.emit, workspace_id):

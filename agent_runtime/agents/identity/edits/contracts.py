@@ -60,7 +60,7 @@ EDIT_METHOD_PARAMS = {
     "runtime.agent.edit.preview": ("subject", "client_scope", "intent", "expected_profile_revision", "copy"),
     "runtime.agent.directory": ("client_scope",),
     "runtime.persona.instance.detail": ("instance_id", "client_scope"),
-    "runtime.character.assignment.get": SUBJECT_KEYS,
+    "runtime.character.assignment.get": (*SUBJECT_KEYS, "client_scope"),
 }
 
 

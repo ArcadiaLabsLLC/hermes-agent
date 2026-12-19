@@ -265,14 +265,16 @@ class BoardList(NamedTuple):
     unreadable: int
 
 
-def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = None) -> BoardList:
+def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = None,
+                    admits: Any = None) -> BoardList:
     """The board list one screen shows: lean rows (:func:`board_list_row`), no cards.
 
     With *workspace_id*: that workspace's boards, in the store's order. Without: the
     :data:`UNSCOPED_RECENT_BOARDS` most recently updated boards, newest first, never
     every board. Every workspace (archived too) decides ``orphaned``, as the frame's
     ``resolve_scope`` list does. ``unreadable`` counts every board that would not
-    read (an unreadable ``board.json`` names no workspace).
+    read (an unreadable ``board.json`` names no workspace). With *admits* (``workspaces.Readable.admits``,
+    an account's), only the boards of a workspace it admits, before the unscoped cut.
     """
 
     from agent_runtime.board.store import BoardStore
@@ -282,11 +284,13 @@ def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = 
     # test_a_board_list_row_is_the_frames_board_for_that_id reddens (an archived workspace's board reads orphaned).
     workspace_ids = {getattr(w, "id", None) for w in WorkspaceStore().list_all(include_archived=True)}
     scan = BoardStore(event_log=event_log).scan_all()
+    # MUTATION: keep every board here and test_read_accounts' stranger lists another account's boards.
+    shown = [board for board in scan.boards if admits is None or admits(board.workspace_id)]
     if workspace_id is not None:
-        boards = [board for board in scan.boards if board.workspace_id == workspace_id]
+        boards = [board for board in shown if board.workspace_id == workspace_id]
     else:
         # MUTATION: return every board here and test_an_unscoped_board_list_is_the_five_newest reddens.
-        boards = sorted(scan.boards, key=lambda board: (to_jsonable(board.updated_at) or "", board.board_id), reverse=True)
+        boards = sorted(shown, key=lambda board: (to_jsonable(board.updated_at) or "", board.board_id), reverse=True)
         boards = boards[:UNSCOPED_RECENT_BOARDS]
     rows = [board_list_row(board, orphaned=board.workspace_id not in workspace_ids) for board in boards]
     return BoardList(boards=rows, unreadable=scan.unreadable)

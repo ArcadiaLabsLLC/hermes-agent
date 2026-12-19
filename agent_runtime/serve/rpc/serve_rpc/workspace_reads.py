@@ -1,8 +1,10 @@
 """The reads about a workspace, a realm, a board, an operator channel and a workspace's steering.
 
-Moved verbatim from ``reads.py`` (row ``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE``,
-which scopes them by the asking account next); ``reads.py``'s module doc and :data:`READ_METHOD_PARAMS` still
-describe and publish them.
+Each answers only what THE workspace access rule lets the asking reader read (``account_fence``; row
+``RT-PKG-A-READ-ABOUT-A-WORKSPACE-ANSWERS-ONLY-WHAT-THE-ASKING-ACCOUNT-MAY-SEE``): a workspace, realm, board or
+channel it may not read is answered as a missing one, and a membership that could not be checked is
+``membership_unavailable`` (a list: ``complete: false``). ``reads.py``'s module doc and
+:data:`READ_METHOD_PARAMS` describe and publish them.
 """
 
 from __future__ import annotations
@@ -12,9 +14,10 @@ from typing import Any
 from agent_runtime.vocabulary import TIER_READ
 from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_HANDLER_FAILED, RpcContext, defer_read, err, ok
 from agent_runtime.serve.rpc.serve_rpc.registry import method
+from agent_runtime.serve.rpc.serve_rpc.account_fence import InstancePlaces, access_check, refusal
 from agent_runtime.serve.rpc.serve_rpc.reads import (
-    _bad_limit, _bad_param, _detail_read, _id_param, _list_read, _one_item, _params_refused, _row_limit_param,
-    _scoped_list_read,
+    _bad_limit, _bad_param, _detail_read, _fence, _id_param, _list_read, _one_item, _params_refused,
+    _row_limit_param, _scoped_list_read,
 )
 
 __layer__ = "lanes"
@@ -48,7 +51,10 @@ def _runtime_persona_instance_steering(rid: Any, params: dict, context: RpcConte
     def read() -> dict:
         from agent_runtime.agents import read_persona_instance_steering
 
-        return {"workspace_id": workspace_id, **read_persona_instance_steering(workspace_id)}
+        check = access_check(params, context)
+        # MUTATION: skip this fence and test_read_accounts' stranger reads another account's steering.
+        _fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
+        return {"workspace_id": workspace_id, **read_persona_instance_steering(workspace_id, check=check)}
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -71,7 +77,11 @@ def _runtime_workspace_list(rid: Any, params: dict, context: RpcContext | None =
     def read() -> dict | None:
         from agent_runtime.workspaces import read_workspace_list
 
-        return read_workspace_list(realm_id=realm_id, limit=limit)
+        check = access_check(params, context)
+        if realm_id is not None:
+            _fence(rid, check.realm(realm_id), "realm_id", realm_id)
+        readable = None if check.reader.operator else check.readable()
+        return read_workspace_list(realm_id=realm_id, limit=limit, readable=readable)
 
     if realm_id is None:
         return _list_read(rid, {}, context, method_name, read)  # type: ignore[arg-type]
@@ -85,6 +95,7 @@ def _runtime_workspace_get(rid: Any, params: dict, context: RpcContext | None = 
     def read(workspace_id: str) -> dict | None:
         from agent_runtime.workspaces import read_workspace
 
+        _fence(rid, access_check(params, context).workspace(workspace_id), "workspace_id", workspace_id)
         return read_workspace(workspace_id)
 
     return _one_item(rid, params, context, "runtime.workspace.get", "workspace", "workspace_id", read)
@@ -106,7 +117,8 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
     def read() -> dict:
         from agent_runtime.workspaces import read_realm_list
 
-        return read_realm_list(limit=limit)
+        check = access_check(params, context)
+        return read_realm_list(limit=limit, readable=None if check.reader.operator else check.readable_realms())
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -115,14 +127,29 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
 def _runtime_realm_get(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """One realm's detail and actions."""
 
-    from agent_runtime.serve.rpc.serve_rpc.realm import _request, _run_verb, operator_realm_row
+    from agent_runtime.serve.rpc.serve_rpc.realm import _refusal, _request, _run_verb, operator_realm_row
+
+    method_name = "runtime.realm.get"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
+    asked = {key: value for key, value in params.items() if key != "client_scope"}
 
     def read():
-        data = _request("get", params, context=context)
+        data = _request("get", asked, context=context)
         data["realm"] = operator_realm_row(data["realm"], context)
         return data
 
-    return defer_read(rid, "runtime.realm.get", context, lambda: _run_verb(rid, read))
+    def answer() -> dict:
+        realm_id = asked.get("realm_id")
+        if isinstance(realm_id, str):
+            frame = refusal(rid, access_check(params, context).realm(realm_id), "realm_id", realm_id,
+                            missing=lambda: _refusal(rid, "not_found", "Realm not found."))
+            if frame is not None:
+                return frame
+        return _run_verb(rid, read)
+
+    return defer_read(rid, method_name, context, answer)
 
 
 @method("runtime.board.list", tier=TIER_READ)
@@ -140,8 +167,15 @@ def _runtime_board_list(rid: Any, params: dict, context: RpcContext | None = Non
     def read() -> dict:
         from agent_runtime.board import read_board_list
 
-        listing = read_board_list(workspace_id=workspace_id)
-        return {"boards": listing.boards, "boards_unreadable": listing.unreadable}
+        check = access_check(params, context)
+        if workspace_id is not None:
+            _fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
+        readable = None if check.reader.operator or workspace_id is not None else check.readable()
+        listing = read_board_list(workspace_id=workspace_id, admits=None if readable is None else readable.admits)
+        answer = {"boards": listing.boards, "boards_unreadable": listing.unreadable}
+        if readable is not None:
+            answer["complete"] = not readable.unknown
+        return answer
 
     return _list_read(rid, {}, context, method_name, read)
 
@@ -161,21 +195,39 @@ def _runtime_board_get(rid: Any, params: dict, context: RpcContext | None = None
     def read() -> dict | None:
         from agent_runtime.board import read_board
 
-        return read_board(board_id)
+        row = read_board(board_id)
+        check = access_check(params, context)
+        if row is not None and not check.reader.operator:
+            # MUTATION: skip this fence and test_read_accounts' stranger reads another account's board.
+            _fence(rid, check.workspace(row.get("workspace_id") or None), "board_id", board_id)
+        return row
 
     return _detail_read(rid, context, method_name, "board", "board_id", board_id, read)
 
 
-@method("runtime.operator.channel.list", tier=TIER_READ, takes_client_scope=False)
+@method("runtime.operator.channel.list", tier=TIER_READ)
 def _runtime_operator_channel_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """Every agent's operator channel as a lean row, in the frame's order (one per agent, so unscoped)."""
+    """Every agent's operator channel the reader may read, as a lean row, in the frame's order (one per agent)."""
+
+    method_name = "runtime.operator.channel.list"
+    refused = _params_refused(rid, method_name, params)
+    if refused is not None:
+        return refused
 
     def read() -> dict:
         from agent_runtime.chats import read_operator_channel_list
+        from agent_runtime.workspaces import Access
 
-        return {"channels": read_operator_channel_list()}
+        channels = read_operator_channel_list()
+        check = access_check(params, context)
+        if check.reader.operator:
+            return {"channels": channels}
+        places = InstancePlaces(check)
+        answers = [places.answer(row.get("persona_instance_id")) for row in channels]
+        return {"channels": [row for row, answer in zip(channels, answers) if answer is Access.ALLOWED],
+                "complete": not any(answer is Access.UNKNOWN for answer in answers)}
 
-    return _list_read(rid, params, context, "runtime.operator.channel.list", read)
+    return _list_read(rid, {}, context, method_name, read)
 
 
 @method("runtime.operator.channel.get", tier=TIER_READ)
@@ -193,7 +245,11 @@ def _runtime_operator_channel_get(rid: Any, params: dict, context: RpcContext | 
     def read() -> dict | None:
         from agent_runtime.chats import read_operator_channel
 
-        return read_operator_channel(channel_id)
+        row = read_operator_channel(channel_id)
+        if row is not None:
+            answer = InstancePlaces(access_check(params, context)).answer(row.get("persona_instance_id"))
+            _fence(rid, answer, "channel_id", channel_id)
+        return row
 
     return _detail_read(rid, context, method_name, "channel", "channel_id", channel_id, read)
 
@@ -218,7 +274,24 @@ def _runtime_operator_channel_deliveries_subscribe(rid: Any, params: dict, conte
     if not watching:
         DISPATCH_DELIVERY_SUBSCRIPTIONS.unwatch(key, DISPATCH_DELIVERY_WATCH_KEY)
         return ok(rid, {"subscribed": False})
-    if context is None or not DISPATCH_DELIVERY_SUBSCRIPTIONS.register(key, context.emit, DISPATCH_DELIVERY_WATCH_KEY):
+    emit = None if context is None or context.emit is None else _delivery_emit(params, context)
+    if emit is None or not DISPATCH_DELIVERY_SUBSCRIPTIONS.register(key, emit, DISPATCH_DELIVERY_WATCH_KEY):
         return err(rid, ERR_HANDLER_FAILED, f"{method_name} needs a connection that can be pushed to; read "
                    "runtime.operator.channel.get instead.", {"reason": "no_push_channel"})
     return ok(rid, {"subscribed": True})
+
+
+def _delivery_emit(params: dict, context: RpcContext):
+    """The connection's sink, rechecking at delivery that its reader may read the delivered agent."""
+
+    def emit(frame: dict) -> None:
+        from agent_runtime.workspaces import Access
+
+        check = access_check(params, context)
+        # MUTATION: send every delivery and test_read_accounts' stranger hears another account's delivery.
+        if check.reader.operator or InstancePlaces(check).answer(
+                frame["params"].get("persona_instance_id")) is Access.ALLOWED:
+            context.emit(frame)
+
+    return emit
+

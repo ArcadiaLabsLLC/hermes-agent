@@ -128,6 +128,22 @@ def prompt_context(rid, params, context=None):
     return _operation(rid, params, context, "runtime.prompt_context.show", read)
 
 
+def _agent_refused(p, context):
+    """``{found: false}`` for an agent the reader may not read (as for one that does not exist), or the
+    ``membership_unavailable`` refusal; ``None`` when it may read it or no agent has that id (a persona id
+    answers its install-wide template)."""
+    from agent_runtime.serve.rpc.serve_rpc.account_fence import InstancePlaces, access_check
+    from agent_runtime.workspaces import Access
+
+    places = InstancePlaces(access_check(p, context))
+    seat = places.seat(p["instance_id"])
+    answer = Access.ALLOWED if seat is None else places.check.instance(seat)
+    if answer is Access.UNKNOWN:
+        return {"ok": False, "reason": "membership_unavailable", "instance_id": p["instance_id"]}
+    # MUTATION: answer the agent here and test_read_accounts' stranger reads another account's agent.
+    return None if answer is Access.ALLOWED else {"found": False, "instance_id": p["instance_id"]}
+
+
 @method("runtime.persona.instance.detail", tier=TIER_READ)
 def instance_detail(rid, params, context=None):
     def read(p):
@@ -135,6 +151,8 @@ def instance_detail(rid, params, context=None):
         from agent_runtime.prompt_observability import _SkillObservabilityResolver
 
         _console_text(p, "instance_id", required=True)
+        if (refused := _agent_refused(p, context)) is not None:
+            return refused
         result = persona_instance_detail_for_id(
             p["instance_id"], client_scope=p.get("client_scope"), caller=getattr(context, "caller", None),
             skill_resolver=_SkillObservabilityResolver(root_registries=None))
@@ -153,6 +171,8 @@ def prompt_observability_agent(rid, params, context=None):
     def read(p):
         from agent_runtime.prompt_observability import prompt_observability_for_instance
         _console_text(p, "instance_id", required=True)
+        if (refused := _agent_refused(p, context)) is not None:
+            return refused
         result = prompt_observability_for_instance(p["instance_id"], reader=artifact_reader(p, context))
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
