@@ -2114,7 +2114,7 @@ sorts:
     kind: good
     why: "Used receipt, trace, redaction and latency-check modules with one job each; correlation_acceptance.py is run by scripts/correlation_id_acceptance.py and turn_latency_budgets.json is read by turn_latency_check.py, so neither is unreached."
     by: sort sweep (w1127m-hmsort1)
-  # snapshot
+  # what the snapshot frame left (now vocabulary and store)
   - paths:
       - agent_runtime/vocabulary/projection_accountant.py
     kind: good
@@ -2122,9 +2122,9 @@ sorts:
     by: lane w1219ai-hmdomain
   - paths:
       - agent_runtime/vocabulary/event_contracts.py
-      - agent_runtime/parity.py
+      - agent_runtime/store/event_watermark.py
     kind: good
-    why: "Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry."
+    why: "Used read-side modules with one job each: the event log's watermark (read by the office subscribe; moved from parity.py into the store by w1219ax-hmreach2, its two unread names deleted) and the append-time Mission Control event contract registry."
     by: sort sweep (w1127m-hmsort1)
   # serve
   - paths:

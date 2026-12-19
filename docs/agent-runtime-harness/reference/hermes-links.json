@@ -864,14 +864,6 @@
    ],
    "pushes": []
   },
-  "snapshot": {
-   "package": "agent_runtime",
-   "module": "agent_runtime.parity.py",
-   "door": "agent_runtime/parity.py",
-   "calls": [],
-   "commands": [],
-   "pushes": []
-  },
   "console": {
    "package": "agent_runtime",
    "module": "agent_runtime.console",

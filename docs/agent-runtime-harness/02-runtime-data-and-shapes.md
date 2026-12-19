@@ -247,16 +247,16 @@ session files, 234 locks, beside 18 persona instances and 19 prompt contexts.
 ## The event log is the ordering authority
 
 `event_offset` is a **byte position**, and every watermark in the runtime is one.
-`parity.events_watermark` (`agent_runtime/parity.py:284`) reads it via `stat`, in
+`store.events_watermark` (`agent_runtime/store/event_watermark.py`) reads it via `stat`, in
 O(1), without scanning the log.
 
-**An unreadable log yields `None`, never `0`** (`parity.py:244-256`). Zero is the
+**An unreadable log yields `None`, never `0`** (`event_watermark.py`, `events_position`). Zero is the
 single most damaging value the field can carry: every reader treats it as a real
 position, so a swallowed stat error replays the entire log as fresh activity.
 
 `read_model.snapshot_watermark` used to restate this rule on the write side and
 was deleted with its module at Stage 6 (2026-08-22). The rule did not go with it
-— it is a property of the producer, and `parity.events_watermark`'s docstring is
+— it is a property of the producer, and `store.events_watermark`'s docstring is
 now its only home, which is why that docstring states the argument in full rather
 than pointing at a neighbour.
 

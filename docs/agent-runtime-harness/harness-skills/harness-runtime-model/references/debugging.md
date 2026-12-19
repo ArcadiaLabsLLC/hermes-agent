@@ -24,7 +24,7 @@ Two version numbers, measured live **2026-08-28** — read them, do not quote th
   `<store_root>/serve_read_model/` instead. If a note, a consumer, or your own memory
   talks about rebuilding or reading a projection, it is describing a retired lane.
 
-Primitives: `agent_runtime/parity.py` + `agent_runtime/snapshot/`.
+Primitives: `agent_runtime/store/event_watermark.py` (the event log's watermark).
 
 **Sections that no longer exist:** `goals`, `stage_verification`, `runs`, `proofs`,
 `incidents`, `mission_plan`, `agent_topology`, and `agent_instances.task_id` were removed

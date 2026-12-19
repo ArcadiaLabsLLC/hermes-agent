@@ -1,4 +1,4 @@
-from agent_runtime.parity import events_watermark
+from agent_runtime.store import events_watermark
 from agent_runtime.vocabulary import ProjectionAccountant
 
 
@@ -180,7 +180,7 @@ def test_events_watermark_reports_offset(isolate_agent_runtime_root):
 
 
 def test_events_watermark_reports_unknown_when_the_log_cannot_be_read(monkeypatch):
-    import agent_runtime.parity as parity_mod
+    import agent_runtime.store.event_watermark as parity_mod
 
     def _boom():
         raise OSError(32, "The process cannot access the file")
