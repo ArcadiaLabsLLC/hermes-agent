@@ -26,8 +26,8 @@ from agent_runtime.chats import (
     ensure_persona_chat_session as _ensure_persona_chat_session,
 )
 from ..chat_admission import _may_have_run_payload
-from ..chat_events import _mission_chat_emit, _publish_persona_chat_projection_event
-from ..chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit, _publish_persona_chat_projection_event
+from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
 from ..chat_history_writes import (
     _persona_chat_existing_turn,
 )

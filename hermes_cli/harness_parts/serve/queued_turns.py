@@ -57,7 +57,7 @@ class QueuedTurnStream:
         # printing it, so ``chat.final`` is printed here — through the same
         # proxy, in this request's context — exactly once.
         if isinstance(payload, dict):
-            from hermes_cli.harness_parts.persona.chat_events import _emit_chat_final
+            from agent_runtime.chat_turn.engine.chat_frame_emitter import _emit_chat_final
 
             _emit_chat_final(payload)
         self.session.stdout_proxy.flush_request(self.rid)

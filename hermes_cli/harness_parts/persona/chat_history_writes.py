@@ -12,7 +12,7 @@ from persistence.conversation.messages import NewMessage, TranscriptRead, Transc
 import json
 import logging
 import os
-from .chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import chat_session_held_by

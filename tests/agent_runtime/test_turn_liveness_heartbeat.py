@@ -3,7 +3,7 @@ import threading
 import time
 from types import SimpleNamespace
 import pytest
-from hermes_cli.harness_parts.persona.tool_heartbeat import ToolHeartbeat
+from agent_runtime.chat_turn.engine.tool_heartbeat import ToolHeartbeat
 
 
 def test_quiet_turn_heartbeat_runs_without_live_tools_and_stops():
@@ -27,13 +27,13 @@ def test_quiet_turn_heartbeat_runs_without_live_tools_and_stops():
 
 @pytest.mark.parametrize("blocked_type", ["turn.progress", "tool.progress"])
 def test_inflight_heartbeat_cannot_emit_progress_after_real_finish(monkeypatch, blocked_type):
-    from hermes_cli.harness_parts.persona import chat_events
+    from agent_runtime.chat_turn.engine import chat_frame_emitter
     frames, errors = [], []
     entered, release = threading.Event(), threading.Event()
-    monkeypatch.setattr(chat_events, "_emit_chat_frame", lambda frame: frames.append(frame))
+    monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", lambda frame: frames.append(frame))
     # Schedule the real beat ourselves so the race never depends on wall time.
     monkeypatch.setattr(ToolHeartbeat, "ensure_running", lambda self: None)
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id="finish-race", client_message_id="finish-race")
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="finish-race", client_message_id="finish-race")
     emitter.delta("reply")
     emitter.elements.append({"kind": "tool", "state": "started", "name": "terminal", "id": "tool", "seq": 2})
     real_emit = emitter._emit_chat_frame
@@ -70,16 +70,16 @@ def test_an_emitter_dropped_without_finish_stops_its_heartbeat(monkeypatch):
     """The owner bounds the beat: no ``finish`` call, and still no beat after teardown."""
     import functools
     import gc
-    from hermes_cli.harness_parts.persona import chat_events
+    from agent_runtime.chat_turn.engine import chat_frame_emitter
     frames = []
     beat = threading.Event()
     def emit(frame):
         frames.append(frame)
         if frame["type"] == "turn.progress":
             beat.set()
-    monkeypatch.setattr(chat_events, "_emit_chat_frame", emit)
-    monkeypatch.setattr(chat_events, "ToolHeartbeat", functools.partial(ToolHeartbeat, interval=0.02))
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id="dropped", client_message_id="dropped")
+    monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", emit)
+    monkeypatch.setattr(chat_frame_emitter, "ToolHeartbeat", functools.partial(ToolHeartbeat, interval=0.02))
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="dropped", client_message_id="dropped")
     assert beat.wait(2), "the heartbeat never beat"
     thread = emitter._heartbeat._thread
     del emitter
@@ -100,7 +100,7 @@ def test_quiet_gap_beats_reach_the_serve_request_lane(monkeypatch):
     import functools
     import json
     import sys
-    from hermes_cli.harness_parts.persona import chat_events
+    from agent_runtime.chat_turn.engine import chat_frame_emitter
     from hermes_cli.harness_parts.serve.frames import _LineFrameProxy, _request_id
 
     class _Sink:
@@ -112,12 +112,12 @@ def test_quiet_gap_beats_reach_the_serve_request_lane(monkeypatch):
 
     sink = _Sink()
     monkeypatch.setattr(sys, "stdout", _LineFrameProxy(sink, "stdout"))
-    monkeypatch.setattr(chat_events, "ToolHeartbeat", functools.partial(ToolHeartbeat, interval=0.02))
+    monkeypatch.setattr(chat_frame_emitter, "ToolHeartbeat", functools.partial(ToolHeartbeat, interval=0.02))
     beats = threading.Event()
 
     def handler():  # the serve worker: request id bound, then the turn runs on it
         _request_id.set("req-quiet")
-        emitter = chat_events._ChatProtocolV2Emitter(turn_id="quiet-gap", client_message_id="quiet-gap")
+        emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="quiet-gap", client_message_id="quiet-gap")
         emitter.delta("thinking about it")
         deadline = time.monotonic() + 5
         while time.monotonic() < deadline and sum(

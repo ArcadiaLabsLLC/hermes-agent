@@ -22,7 +22,7 @@ from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.chat_turn import ExecutionState
-from .chat_events import _mission_chat_emit
+from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit
 
 __layer__ = "lanes"
 __all__ = [

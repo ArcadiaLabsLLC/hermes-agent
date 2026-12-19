@@ -1872,7 +1872,7 @@
     },
     {
       "id": "dcw-h4-concurrent-tool-elements-pair-by-arrival-again",
-      "path": "hermes_cli/harness_parts/persona/chat_events.py",
+      "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
       "symbol": "_ChatProtocolV2Emitter._match_started_tool",
       "operator": "drop-the-identity-match",
       "find": "        for field, value in identities:\n            if not value:\n                continue\n            for index, candidate in enumerate(pending):\n                if candidate.get(field) == value:\n                    return pending.pop(index)\n",
@@ -1887,7 +1887,7 @@
     },
     {
       "id": "dcw-h4-an-identity-free-finish-settles-the-newest-start",
-      "path": "hermes_cli/harness_parts/persona/chat_events.py",
+      "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
       "symbol": "_ChatProtocolV2Emitter._match_started_tool",
       "operator": "restore-the-lifo-fallback",
       "find": "        return pending.pop(0)\n",
@@ -1902,7 +1902,7 @@
     },
     {
       "id": "dcw-h4-a-matched-start-stays-pending-and-can-be-settled-twice",
-      "path": "hermes_cli/harness_parts/persona/chat_events.py",
+      "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
       "symbol": "_ChatProtocolV2Emitter._match_started_tool",
       "operator": "read-the-match-without-removing-it",
       "find": "                if candidate.get(field) == value:\n                    return pending.pop(index)\n",
@@ -1917,7 +1917,7 @@
     },
     {
       "id": "dcw-h4-a-terminal-finish-has-no-identity-to-match-on",
-      "path": "hermes_cli/harness_parts/persona/chat_events.py",
+      "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
       "symbol": "_ChatProtocolV2Emitter._match_started_tool",
       "operator": "drop-the-command-identity",
       "find": "            (\"command\", finished_command),\n",
@@ -7148,7 +7148,7 @@
     },
     {
       "id": "rev22-tool-start-not-journaled",
-      "path": "hermes_cli/harness_parts/persona/chat_events.py",
+      "path": "agent_runtime/chat_turn/engine/chat_frame_emitter.py",
       "symbol": "_ChatProtocolV2Emitter.progress",
       "operator": "skip-tool-start-persist",
       "find": "        handler(self, payload)\n        self._notify_update()\n",

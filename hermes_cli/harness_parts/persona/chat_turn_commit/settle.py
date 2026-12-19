@@ -32,12 +32,12 @@ from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_turn import VERDICT_FAILED
 from agent_runtime.chat_turn import TurnVisibility, printable_reply_text
 from agent_runtime.chat_turn import TURN_USAGE_KEY, turn_usage_block
-from ..chat_events import (
+from agent_runtime.chat_turn.engine.chat_frame_emitter import (
     _mission_chat_emit,
     _publish_persona_chat_metadata_event,
     _publish_persona_chat_projection_event,
 )
-from ..chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
 from ..chat_history_writes import (
     _append_persona_operator_turn,
     _chat_turn_tool_names,

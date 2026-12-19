@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import json
 
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 
 def test_every_frame_has_the_next_frame_seq_while_deltas_share_one_element_seq(capsys):
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1")
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1")
     emitter.delta("Hel")
     emitter.delta("lo")
     emitter.end_segment()
@@ -29,11 +29,11 @@ def test_every_frame_has_the_next_frame_seq_while_deltas_share_one_element_seq(c
 
 def test_every_segment_delta_carries_an_int_monotonic_t_ms(capsys, monkeypatch):
     """RT-SEGMENT-DELTA-TMS: each delta is stamped at emit with ms since ``_started_at``."""
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1")
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1")
     emitter._started_at = 100.0
-    monkeypatch.setattr(chat_events.time, "monotonic", lambda: 100.25)
+    monkeypatch.setattr(chat_frame_emitter.time, "monotonic", lambda: 100.25)
     emitter.delta("Hel")
-    monkeypatch.setattr(chat_events.time, "monotonic", lambda: 101.5)
+    monkeypatch.setattr(chat_frame_emitter.time, "monotonic", lambda: 101.5)
     emitter.delta("lo")
     frames = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip()]
     deltas = [frame for frame in frames if frame["type"] == "segment.delta"]

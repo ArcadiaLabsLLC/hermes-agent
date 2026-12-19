@@ -47,10 +47,10 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
 from hermes_cli.harness_parts.persona import (
     chat_admission,
     chat_delete,
-    chat_events,
     chat_turn_commit,
     chat_turn_message,
 )
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 from hermes_cli.harness_parts.persona.chat_turn_commit import admit as commit_admit, run as commit_run, settle as commit_settle
 from tests._downstream.persona_source import package_source, turn_body
 
@@ -323,7 +323,7 @@ def test_a_non_clean_turn_journal_write_is_accounted_for(
     from agent_runtime.chat_turn import MissionChatTurnPersistOutcome
 
     _seed(monkeypatch, _ReplyProvider)
-    real = chat_events.transition_mission_chat_turn
+    real = chat_frame_emitter.transition_mission_chat_turn
 
     def _flaky(*args, **kwargs):
         outcome = real(*args, **kwargs)
@@ -331,7 +331,7 @@ def test_a_non_clean_turn_journal_write_is_accounted_for(
             return MissionChatTurnPersistOutcome.SKIPPED_LOCK_TIMEOUT
         return outcome
 
-    monkeypatch.setattr(chat_events, "transition_mission_chat_turn", _flaky)
+    monkeypatch.setattr(chat_frame_emitter, "transition_mission_chat_turn", _flaky)
     monkeypatch.setattr(commit_admit, "transition_mission_chat_turn", _flaky)
     monkeypatch.setattr(commit_run, "transition_mission_chat_turn", _flaky)
     monkeypatch.setattr(commit_settle, "transition_mission_chat_turn", _flaky)

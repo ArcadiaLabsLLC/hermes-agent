@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 TURN = "agent-chat-send-be095523-7fb2-473b-a96f-2a24a64b6416"
 
@@ -88,12 +88,12 @@ REPLAY = (
 @pytest.fixture
 def frames(monkeypatch):
     captured: list[dict] = []
-    monkeypatch.setattr(chat_events, "_emit_chat_frame", captured.append)
+    monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", captured.append)
     return captured
 
 
 def _replay(frames):
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     for payload in REPLAY:
         emitter.progress(payload)
     emitter.finish(state="completed")
@@ -130,7 +130,7 @@ def test_the_stored_element_keeps_the_tool_result(frames):
 
 
 def test_an_oversized_result_is_bounded_like_the_store_bounds_it(frames):
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     huge = "line\n" * 2000
     emitter.progress(_tool("started", RUNTIME, "started", tool_call_id="c1"))
     emitter.progress(_tool("finished", RUNTIME, "failed", tool_result=huge, tool_call_id="c1"))
@@ -186,7 +186,7 @@ def test_reasoning_frames_place_themselves_without_taking_an_element_seq(frames)
 
 
 def test_reasoning_does_not_split_a_streaming_answer(frames):
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     emitter.delta("No. The Stage C ")
     emitter.progress(_thinking(REASONING[2]))
     emitter.delta("QA profile has no live session.")
@@ -198,7 +198,7 @@ def test_reasoning_does_not_split_a_streaming_answer(frames):
     # Positive control: a TOOL event at the same point does end the segment,
     # so the single segment above is the reasoning branch's doing.
     frames.clear()
-    other = chat_events._ChatProtocolV2Emitter(turn_id="t2", client_message_id="t2", emit_frames=True)
+    other = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="t2", client_message_id="t2", emit_frames=True)
     other.delta("before ")
     other.progress(_tool("started", RUNTIME, "started", tool_call_id="c9"))
     other.delta("after")
@@ -207,7 +207,7 @@ def test_reasoning_does_not_split_a_streaming_answer(frames):
 
 
 def test_the_thinking_placeholder_and_empty_text_emit_nothing(frames):
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     emitter.progress(_thinking("_thinking"))
     emitter.progress(_thinking("   "))
     emitter.progress({key: value for key, value in _thinking("x").items() if key != "reasoning_summary"})
@@ -218,7 +218,7 @@ def test_the_thinking_placeholder_and_empty_text_emit_nothing(frames):
 
 
 def test_reasoning_is_bounded_at_the_trace_rows_limit(frames):
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     emitter.progress(_thinking("word " * 400))
     [frame] = _of(frames, "reasoning.summary")
     assert len(frame["text"]) == 500

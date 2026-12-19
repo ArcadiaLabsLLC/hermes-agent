@@ -111,7 +111,7 @@ def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, iso
     from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
     from agent_runtime.chats.sessions.persona_chat_history.markers import _ordered_message_rows
     from tests._downstream.state_db_scope import open_test_store
-    from hermes_cli.harness_parts.persona.chat_events import _ChatProtocolV2Emitter
+    from agent_runtime.chat_turn.engine.chat_frame_emitter import _ChatProtocolV2Emitter
 
     class NativeAgent(Agent, SessionPersistenceMixin):
         pass

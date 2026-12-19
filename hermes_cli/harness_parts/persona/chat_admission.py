@@ -17,8 +17,8 @@ from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import ChatTurnReservationError, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, refuse_rerun
 from agent_runtime.vocabulary import safe_assignment_token
-from .chat_events import _mission_chat_emit, _publish_persona_chat_send_refused_event
-from .chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit, _publish_persona_chat_send_refused_event
+from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
 from .chat_history_writes import (
     _persona_chat_existing_turn,
 )

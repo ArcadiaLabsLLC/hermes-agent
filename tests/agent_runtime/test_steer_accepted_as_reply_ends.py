@@ -35,7 +35,7 @@ def test_an_absorbed_steer_is_found_in_a_real_session_db_under_its_own_id(tmp_pa
     from agent.agent_runtime_helpers import apply_pending_steer_to_tool_results
     from agent.interrupt_control import InterruptControlMixin
     from agent.session_persistence import SessionPersistenceMixin
-    from hermes_cli.harness_parts.persona.chat_events import _ChatProtocolV2Emitter
+    from agent_runtime.chat_turn.engine.chat_frame_emitter import _ChatProtocolV2Emitter
     from hermes_cli.harness_parts.persona.chat_history_writes import _persona_chat_existing_turn
     from tests._downstream.state_db_scope import open_test_store
 

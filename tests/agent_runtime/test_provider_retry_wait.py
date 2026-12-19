@@ -25,7 +25,7 @@ from agent_runtime.providers.retry_wait import (
     emit_provider_retry_wait,
     safe_provider_retry_wait,
 )
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 
 class _Err(Exception):
@@ -74,14 +74,14 @@ class _Agent:
 @pytest.fixture
 def frames(monkeypatch):
     captured: list[dict] = []
-    monkeypatch.setattr(chat_events, "_emit_chat_frame", captured.append)
+    monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", captured.append)
     return captured
 
 
 @pytest.fixture
 def stream(frames):
     """(agent, emitter, event log) wired exactly as the mission-chat handler wires a turn."""
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
     log = EventLog()
     sink = ChatProgressSink(session_id="chat_1", persona_id="dev", event_log=log, on_trace=emitter.progress)
     status = StatusEmitter(SimpleNamespace(progress_callback=sink.callback()), {})
