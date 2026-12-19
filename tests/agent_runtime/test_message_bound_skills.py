@@ -1,7 +1,8 @@
 """Composer selections travel with their message; session queues keep their existing owner."""
 import pytest
 
-from agent_runtime.chat_turn import CHAT_MESSAGE_PARAMS, ChatTurnInvalid, lower_chat_message, read_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import CHAT_MESSAGE_PARAMS, read_chat_message
 from agent_runtime.chats import require_loadable_turn_skills
 from agent_runtime.skills import pending_skills_for_next_turn, queue_skills_for_next_turn
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override

@@ -152,7 +152,8 @@ def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str
 
 def _send_turn(rid: Any, params: dict, context: RpcContext | None, session: dict, message: str,
                channel_key: str) -> dict:
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn_from_params
+    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
+    from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
 
     turn = {
         "turn_request_id": params.get("turn_request_id"),

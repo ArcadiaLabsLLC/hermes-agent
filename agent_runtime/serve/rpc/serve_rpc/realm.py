@@ -7,7 +7,7 @@ from functools import partial
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.vocabulary import read_flag, read_strings, read_text
+from agent_runtime.serve.rpc.serve_rpc.param_readers import read_flag, read_strings, read_text
 
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -101,7 +101,7 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
         return _refusal(rid, "not_found", "Realm not found.")
 
 
-# ── param readers: ``agent_runtime.vocabulary.param_readers``, refusing _Refused("invalid_request") ──
+# ── param readers: ``agent_runtime.serve.rpc.serve_rpc.param_readers``, refusing _Refused("invalid_request") ──
 
 
 def _params(params: Any) -> dict:

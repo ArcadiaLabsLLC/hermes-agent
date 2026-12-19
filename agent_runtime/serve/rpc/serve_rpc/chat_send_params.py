@@ -32,7 +32,7 @@ from agent_runtime.chat_turn.engine.chat_turn import (
 from agent_runtime.chat_turn.engine.operator_files import OperatorFilesInvalid, normalize_files
 from agent_runtime.chat_turn.engine.operator_images import OperatorImagesInvalid, normalize_images
 from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
-from agent_runtime.vocabulary import read_flag, read_text
+from agent_runtime.serve.rpc.serve_rpc.param_readers import read_flag, read_text
 
 __layer__ = "lanes"
 __all__ = [

@@ -31,7 +31,8 @@ import json
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.vocabulary import emit_json, read_text
+from agent_runtime.vocabulary import emit_json
+from agent_runtime.serve.rpc.serve_rpc.param_readers import read_text
 from agent_runtime.serve.rpc.serve_rpc.params import ParamRefused
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_CONFLICT,

@@ -13,7 +13,8 @@ import pytest
 
 from agent_runtime.chat_turn import turn_secrets
 from agent_runtime.chat_turn import chat_turn_reservations_dir
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, lower_chat_message, read_chat_message, perform_chat_turn_from_params
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, lower_chat_message
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message, perform_chat_turn_from_params
 from agent_runtime.realms import RealmSyncCredential
 from hermes_cli.harness_parts.serve.lanes import _run_with_turn_secrets
 
