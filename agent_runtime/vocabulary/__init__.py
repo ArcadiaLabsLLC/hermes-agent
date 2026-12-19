@@ -55,7 +55,6 @@ Process helpers
 - ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
   (FH-ONE-HOST-TOOL-RESOLVER, task one-tool-resolver-per-host).
 - ``process_env_defaults``: The harness's process-env defaults, applied where the fork composes a process.
-- ``process_notifications``: Downstream process-registry policy: the mission-chat wait ceiling.
 - ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
 - ``process_identity``: Whether a recorded process is still the same process: the one stale-owner verdict.
 - ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
@@ -208,7 +207,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mask_secret_lines": "agent_runtime.vocabulary.redaction",
     "merge_archived_ledgers": "agent_runtime.vocabulary.sync_merge",
     "merge_archived_ledgers_by_origin": "agent_runtime.vocabulary.sync_merge",
-    "MISSION_CHAT_WAIT_MAX_SECONDS": "agent_runtime.vocabulary.process_notifications",
     "node_executable": "agent_runtime.vocabulary.host_tools",
     "non_negative_int": "agent_runtime.vocabulary.serde",
     "normalize_permission_mode": "agent_runtime.vocabulary.permission_modes",
@@ -255,7 +253,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ProbeIsolationViolation": "agent_runtime.vocabulary.errors",
     "process_alive": "agent_runtime.vocabulary.parent_watch",
     "process_env_defaults": "agent_runtime.vocabulary.process_env_defaults",
-    "process_notifications": "agent_runtime.vocabulary.process_notifications",
     "process_start": "agent_runtime.vocabulary.process_start",
     "process_start_ticks": "agent_runtime.vocabulary.process_start",
     "process_started": "agent_runtime.vocabulary.process_start",
@@ -378,7 +375,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "UNTRACKED_PATHS_Z": "agent_runtime.vocabulary.git_cmd",
     "validate_agent_publish_mode": "agent_runtime.vocabulary.place_records",
     "validate_event_payload": "agent_runtime.vocabulary.event_contracts",
-    "wait_ceiling_seconds": "agent_runtime.vocabulary.process_notifications",
     "WINDOWS_PATH_SEP": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path_dirs": "agent_runtime.vocabulary.windows_system_path",

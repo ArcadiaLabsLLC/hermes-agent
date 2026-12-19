@@ -42,6 +42,7 @@ The agent's terminal
 - ``terminal_envelope_explain``: the operator's read of why a command was allowed or refused.
 - ``terminal_block_class``: classifies a terminal refusal into the guidance the model reads.
 - ``terminal_timeout``: the Windows timeout result of a terminal command.
+- ``terminal_wait_ceiling``: the longest ``process wait`` a lane may block for (the mission-chat floor).
 - ``terminal_pinned_hermes``: puts the serving install's ``hermes`` first on an agent terminal's PATH.
 - ``bash_resolution_memo``: remembers the resolved bash so a command does not probe for it again.
 - ``flutter_build_guard``: refuses a Flutter build an agent's terminal must not start.
@@ -231,6 +232,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "unresolved_message": "agent_runtime.chat_tools.self_repo_guard_vars",
     "unresolved_operation": "agent_runtime.chat_tools.self_repo_guard_vars",
     "windows_timeout_result": "agent_runtime.chat_tools.terminal_timeout",
+    "MISSION_CHAT_WAIT_MAX_SECONDS": "agent_runtime.chat_tools.terminal_wait_ceiling",
+    "wait_ceiling_seconds": "agent_runtime.chat_tools.terminal_wait_ceiling",
     "wire_tool_chars": "agent_runtime.chat_tools.downstream_schema",
     "with_tool_describe": "agent_runtime.chat_tools.tool_defs_observability",
     "with_turn_defer": "agent_runtime.chat_tools.turn_defer",

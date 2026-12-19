@@ -620,7 +620,6 @@ sorts:
       - agent_runtime/vocabulary/param_readers.py
       - agent_runtime/vocabulary/permission_modes.py
       - agent_runtime/vocabulary/process_env_defaults.py
-      - agent_runtime/vocabulary/process_notifications.py
       - agent_runtime/vocabulary/process_identity.py
       - agent_runtime/vocabulary/process_start.py
       - agent_runtime/vocabulary/process_state.py
@@ -1389,6 +1388,7 @@ sorts:
       - agent_runtime/chat_tools/terminal_envelope_explain.py
       - agent_runtime/chat_tools/terminal_pinned_hermes.py
       - agent_runtime/chat_tools/terminal_timeout.py
+      - agent_runtime/chat_tools/terminal_wait_ceiling.py
       - agent_runtime/chat_tools/tool_permissions.py
       - agent_runtime/chat_tools/tool_surface.py
       - agent_runtime/chat_tools/toolset_census.py

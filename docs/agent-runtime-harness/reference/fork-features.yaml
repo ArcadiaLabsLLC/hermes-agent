@@ -139,7 +139,6 @@ features:
           - agent_runtime/vocabulary/lazy_door.py
           - agent_runtime/vocabulary/process_start.py
           - agent_runtime/vocabulary/process_identity.py
-          - agent_runtime/vocabulary/process_notifications.py
           - agent_runtime/vocabulary/parent_watch.py
           - agent_runtime/vocabulary/client_requests.py
           # workspace_feeds.py moved down from the serve's serve_workspace_subscriptions (lane w1127m-hmdoors-work,
