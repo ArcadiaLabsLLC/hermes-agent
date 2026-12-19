@@ -9,8 +9,8 @@
   each verb's tier.
 - ``status_feed.py``: the settled messaging lane and its connection-scoped status feed.
 - ``transport.py``: the ``Transport`` protocol every platform transport implements, and its values.
-- ``upstream_adapter_transport.py``: wraps upstream's Telegram, Signal and Discord adapters behind the fork's
-  ``Transport``, with the fork's sender gate at each adapter's intake.
+- ``upstream_adapter_transport.py``: wraps upstream's Telegram adapter behind the fork's ``Transport``, with
+  the fork's sender gate at the adapter's intake.
 - ``bridge.py``: turns a platform message into a queued turn of a bound persona instance and sends the reply back.
 - ``approvals.py``: shows an exec approval on a bound root to the operator as a platform card.
 - ``serve_lane.py``: the bridge as a serve lane, reconciled per tick.
