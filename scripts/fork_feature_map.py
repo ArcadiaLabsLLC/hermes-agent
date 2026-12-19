@@ -272,6 +272,13 @@ def assign(paths: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner],
     return taken, problems, used
 
 
+def unowned(files: Iterable[str], owner: dict[str, Owner]) -> list[str]:
+    """A mapped fork file no feature or part owns (owner 2026-12-19: "shouldnt that be sorted or deleted now"; row
+    RT-PKG-EVERY-MAPPED-FORK-FILE-HAS-AN-OWNING-PART): a new file names its part in the same slice."""
+    # MUTATION: return [] and test_fork_feature_map's "a fork file no part owns is a problem" goes red
+    return [f"{path}: a fork file no feature or part owns" for path in files if path not in owner]
+
+
 def claim_calls(methods: Iterable[str], owners: list[Owner]) -> tuple[dict[str, Owner], list[str]]:
     """Each registered method's owner (the longest pattern wins) and the problems."""
     claimed: dict[str, Owner] = {}
@@ -596,7 +603,7 @@ def draw(root: Path = ROOT) -> Map:
     files = population(tree, list(data.get("scope") or []), root)
     owners = [o for f in features for o in f.owners]
     owner, owned_twice, used = assign(files, owners)
-    problems += owned_twice
+    problems += owned_twice + unowned(files, owner)
     problems += [f"{key.split('|')[0]}: path {key.split('|')[1]!r} owns no file" for key, n in used.items() if not n]
     graph = build_graph(tree, frozenset(owner))
     registered = set(graph.methods)

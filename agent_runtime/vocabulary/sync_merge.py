@@ -42,22 +42,49 @@ class PullDecision:
     reason: str
 
 
-def _local_state(local_hash: str | None, baseline_hash: str | None, locally_archived: bool) -> str:
-    if locally_archived:
-        return "archived"
-    if local_hash is None:
-        return "absent"
-    if baseline_hash is None:
-        return "new"
-    return "unchanged" if local_hash == baseline_hash else "changed"
+class SideState(Enum):
+    """One side's state against the never-synced baseline (the local side alone can be archived)."""
+
+    ARCHIVED = "archived"
+    ABSENT = "absent"
+    NEW = "new"
+    UNCHANGED = "unchanged"
+    CHANGED = "changed"
 
 
-def _remote_state(remote_hash: str | None, baseline_hash: str | None) -> str:
-    if remote_hash is None:
-        return "absent"
+def _side_state(side_hash: str | None, baseline_hash: str | None, *, archived: bool = False) -> SideState:
+    if archived:
+        return SideState.ARCHIVED
+    if side_hash is None:
+        return SideState.ABSENT
     if baseline_hash is None:
-        return "new"
-    return "unchanged" if remote_hash == baseline_hash else "changed"
+        return SideState.NEW
+    return SideState.UNCHANGED if side_hash == baseline_hash else SideState.CHANGED
+
+
+_A, _N, _U, _C = SideState.ABSENT, SideState.NEW, SideState.UNCHANGED, SideState.CHANGED
+
+#: The exhaustive table, (local state, remote state) -> decision. A remote ``new`` beside a local baseline (and the
+#: reverse) cannot follow from one baseline hash; those cells keep the answer the ladder this table replaced gave.
+#: A locally archived entity never comes back: the ledger blocks resurrection, and a remote EDIT is a loud conflict.
+_TABLE: dict[tuple[SideState, SideState], PullDecision] = {
+    **{(SideState.ARCHIVED, rs): PullDecision(PullAction.NOOP, REASON_ARCHIVED_LOCAL) for rs in (_A, _U)},
+    **{(SideState.ARCHIVED, rs): PullDecision(PullAction.CONFLICT, REASON_ARCHIVE_VS_EDIT) for rs in (_N, _C)},
+    (_U, _U): PullDecision(PullAction.NOOP, "unchanged"),
+    (_U, _C): PullDecision(PullAction.WRITE_REMOTE, "take_remote"),
+    (_U, _N): PullDecision(PullAction.WRITE_REMOTE, "take_remote"),
+    (_U, _A): PullDecision(PullAction.ARCHIVE_LOCAL, "remote_removed"),
+    (_C, _U): PullDecision(PullAction.KEEP_LOCAL, "unpublished"),
+    (_C, _C): PullDecision(PullAction.CONFLICT, "both_changed"),
+    (_C, _N): PullDecision(PullAction.CONFLICT, "both_changed"),
+    (_C, _A): PullDecision(PullAction.CONFLICT, "edit_vs_remove"),
+    (_N, _A): PullDecision(PullAction.KEEP_LOCAL, "new_local"),
+    **{(_N, rs): PullDecision(PullAction.CONFLICT, "new_both") for rs in (_N, _U, _C)},
+    (_A, _A): PullDecision(PullAction.NOOP, "absent_both"),
+    **{(_A, rs): PullDecision(PullAction.WRITE_REMOTE, "adopt_remote") for rs in (_N, _U, _C)},
+}
+#: Both sides moved to the same content: converged, whatever the baseline says.
+_CONVERGES = frozenset({(_C, _C), (_N, _N)})
 
 
 def classify_three_way_pull(
@@ -72,49 +99,10 @@ def classify_three_way_pull(
     side. ``locally_archived`` is the resurrection-guard ledger membership.
     """
 
-    ls = _local_state(local_hash, baseline_hash, locally_archived)
-    rs = _remote_state(remote_hash, baseline_hash)
-
-    if ls == "archived":
-        # Ledger blocks resurrection: a pulled remote copy never re-creates a
-        # locally archived entity. A remote EDIT of it is a loud conflict.
-        if rs in ("absent", "unchanged"):
-            return PullDecision(PullAction.NOOP, REASON_ARCHIVED_LOCAL)
-        return PullDecision(PullAction.CONFLICT, REASON_ARCHIVE_VS_EDIT)
-
-    if ls == "unchanged":
-        if rs == "unchanged":
-            return PullDecision(PullAction.NOOP, "unchanged")
-        if rs == "changed":
-            return PullDecision(PullAction.WRITE_REMOTE, "take_remote")
-        if rs == "absent":
-            return PullDecision(PullAction.ARCHIVE_LOCAL, "remote_removed")
-        return PullDecision(PullAction.WRITE_REMOTE, "take_remote")
-
-    if ls == "changed":
-        if rs == "unchanged":
-            return PullDecision(PullAction.KEEP_LOCAL, "unpublished")
-        if rs == "changed":
-            if local_hash == remote_hash:
-                return PullDecision(PullAction.WRITE_REMOTE, REASON_CONVERGED)
-            return PullDecision(PullAction.CONFLICT, "both_changed")
-        if rs == "absent":
-            return PullDecision(PullAction.CONFLICT, "edit_vs_remove")
-        return PullDecision(PullAction.CONFLICT, "both_changed")
-
-    if ls == "new":  # local present, no baseline
-        if rs == "absent":
-            return PullDecision(PullAction.KEEP_LOCAL, "new_local")
-        if rs == "new":
-            if local_hash == remote_hash:
-                return PullDecision(PullAction.WRITE_REMOTE, REASON_CONVERGED)
-            return PullDecision(PullAction.CONFLICT, "new_both")
-        return PullDecision(PullAction.CONFLICT, "new_both")
-
-    # ls == "absent"
-    if rs == "absent":
-        return PullDecision(PullAction.NOOP, "absent_both")
-    return PullDecision(PullAction.WRITE_REMOTE, "adopt_remote")
+    cell = (_side_state(local_hash, baseline_hash, archived=locally_archived), _side_state(remote_hash, baseline_hash))
+    if cell in _CONVERGES and local_hash == remote_hash:
+        return PullDecision(PullAction.WRITE_REMOTE, REASON_CONVERGED)
+    return _TABLE[cell]
 
 
 def merge_archived_ledgers(peer_keys, local_keys, *, cap: int) -> list[str]:

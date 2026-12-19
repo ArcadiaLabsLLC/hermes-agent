@@ -503,10 +503,9 @@ sorts:
     by: w1127m-hmdoors-providers-3
   - paths:
       - agent_runtime/vocabulary/sync_merge.py
-    kind: needs rewrite
-    why: Sync decisions branch by string-compare ladders on the action, rather than a decision table keyed on 
-      a typed enum.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "Rebuilt 2026-12-19 (w1219am-hmowners): one exhaustive decision table keyed on typed side states (SideState), with the two equal-content cells converging; the string-compare ladders on the side states are gone"
+    by: lane w1219am-hmowners
   - paths:
       - agent_runtime/mcp/server_templates.py
     kind: good
@@ -2644,3 +2643,57 @@ sorts:
     kind: good
     why: "Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade."
     by: identity13
+  - paths:
+      - agent_runtime/agents/__init__.py
+      - agent_runtime/agents/identity/__init__.py
+      - agent_runtime/chat_tools/__init__.py
+      - agent_runtime/chats/__init__.py
+      - agent_runtime/console/__init__.py
+      - agent_runtime/devices/__init__.py
+      - agent_runtime/realms/__init__.py
+      - agent_runtime/serve/__init__.py
+      - agent_runtime/workspaces/__init__.py
+      - agent_runtime/mcp/__init__.py
+      - agent_runtime/peer_calls/__init__.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/__init__.py
+    kind: good
+    why: "w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves"
+    by: lane w1219am-hmowners
+  - paths:
+      - agent_runtime/agents/identity/skill_repoint.py
+      - agent_runtime/agents/identity/persona_assignments/replicate.py
+    kind: good
+    why: "w1219am-hmowners: one job each through the agent stores' own writers (a moved skill's pointers follow it, handed to skills so skills never imports agents; the realm pull's write door onto the roster)"
+    by: lane w1219am-hmowners
+  - paths:
+      - agent_runtime/install_roots/this_address.py
+      - agent_runtime/providers/qa_credential_marks.py
+      - agent_runtime/workspaces/access.py
+      - agent_runtime/observability/agent_log_files.py
+      - agent_runtime/prompt_observability/revision.py
+      - agent_runtime/peer_calls/pair_call/changes.py
+      - agent_runtime/chat_turn/engine/message_admission.py
+    kind: good
+    why: "w1219am-hmowners: each reads or writes through the owner of its facts and keeps no copy (this process's typed address, the QA mark through the pool's own writer, the one account access rule with typed enums, the agent log reader, the prompt revision from two held facts, the call-list listener, the never-re-run rule)"
+    by: lane w1219am-hmowners
+  - paths:
+      - hermes_cli/harness_parts/query_serve_route.py
+    kind: good
+    why: "w1219am-hmowners: carries the CLI query to the live serve over the shared relay route with a typed read fallback and no second transport"
+    by: lane w1219am-hmowners
+  - paths:
+      - agent_runtime/install_roots/build_watch.py
+    kind: needs rewrite
+    why: "w1219am-hmowners: the one watcher thread sits in a module-global slot that outlives its owner, so a second watch_build caller's on_change is dropped while the first runs; it belongs on the serve's context"
+    by: lane w1219am-hmowners
+  - paths:
+      - agent_runtime/agents/identity/persona_assignments/store.py
+      - agent_runtime/agents/identity/persona_assignments/chat_binding.py
+    kind: needs rewrite
+    why: "w1219am-hmowners: a god class with about 40 lane functions bound on as attributes reaching its private writer, two near-duplicate stale-copy clock rules, a legacy task_bound decode, and instance modes as raw strings with startswith(\"profile_\") standing in for a typed instance kind"
+    by: lane w1219am-hmowners
+  - paths:
+      - agent_runtime/office/rows.py
+    kind: needs rewrite
+    why: "w1219am-hmowners: a second office surface projection beside the serve's _office_projection (both carry the actor bound and truncation accounting); its one caller, the CLI, re-keys the row, so one projection should serve both"
+    by: lane w1219am-hmowners

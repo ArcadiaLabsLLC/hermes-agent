@@ -168,7 +168,7 @@ def render_index(m: Map, back: dict[str, set[str]]) -> str:
     out += ["", f"Not reached by the import graph from the entry points and not yet sorted: {len(unreached)} files "
             f"({m.lines(unreached):,} lines). Registered calls: {len(m.registered)}, "
             f"{len(m.calls)} claimed by a feature. Fork commands: {len(m.commands)}, each owned by a feature "
-            f"(`--check` reds an unowned call or command).", "",
+            f"(`--check` reds an unowned file, call or command).", "",
             "## Features", "",
             "Counts are files / lines.", "",
             "| feature | layer | does | home and door | truth | files / lines | "
