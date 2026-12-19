@@ -57,9 +57,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, install-roots, office, running-work, skills, store, vocabulary.
-- Waited on by: chats, harness-cli, messaging, realms, serve, workspaces.
-- Uses (links): vocabulary (116), chat-turn (27), install-roots (18), store (12), office (1), running-work (1), skills (1).
+- Waits on: chat-turn, install-roots, store, vocabulary, workspaces.
+- Waited on by: harness-cli, messaging, serve.
+- Uses (links): workspaces (55), vocabulary (33), chat-turn (27), install-roots (18), store (12), chats (10), agents (8), realms (6), chat-tools (2), devices (2), office (1), running-work (1), skills (1).
 - Used by (links): serve (26), harness-cli (15), messaging (13), chats (12), realms (10), workspaces (8), chat-turn (7).
 
 ### Upward edges it owns

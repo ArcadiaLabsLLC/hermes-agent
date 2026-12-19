@@ -11,7 +11,7 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 - **terminal** (The agent's terminal): The terminal safety envelope, its timeouts, and guards against risky commands.
 - **file-tools** (Fork file-tool helpers): File identity, version clocks and long-call bookkeeping for the file and MCP tools.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 860; good 55 / 11,910; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 860; good 56 / 11,973; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.action-relay, hermes-connection.agent-doors, hermes-connection.per-call-reads
@@ -24,12 +24,12 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, install-roots, mcp, running-work, skills, store, upstream-doors, vocabulary.
-- Waited on by: install-and-update.
-- Uses (links): vocabulary (102), mcp (25), install-roots (13), chat-turn (10), store (9), skills (7), upstream-doors (7), running-work (2).
-- Used by (links): install-and-update (1).
+- Waits on: install-roots, mcp, store, upstream-doors, vocabulary.
+- Waited on by: agents, console, harness-cli, install-and-update, serve.
+- Uses (links): vocabulary (62), mcp (25), agents (24), install-roots (13), chat-turn (10), console (9), store (9), skills (7), upstream-doors (7), chats (4), devices (3), running-work (2).
+- Used by (links): agents (31), harness-cli (25), chat-turn (23), chats (22), serve (16), console (9), lens (7), running-work (3), install-roots (2, up), work (2), devices (1), install-and-update (1), mcp (1), messaging (1), observability (1, up).
 
 ### Upward edges it owns
 
@@ -81,6 +81,7 @@ None.
 | `agent_runtime/chat_tools/terminal_pinned_hermes.py` | terminal | 73 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/terminal_policy.py` | terminal | 238 | good | move whole | Rebuilt: the terminal tool's gate reads its refusals from terminal_envelope/classes.py's one pattern table (ungoverned_block_reason) and logs under its own name. | other |  |
 | `agent_runtime/chat_tools/terminal_timeout.py` | terminal | 29 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
+| `agent_runtime/chat_tools/terminal_wait_ceiling.py` | terminal | 63 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/tool_blocks.py` | permissions | 207 | good | move whole | Rebuilt: every run's blocked-tool set lives in one owned ToolBlockStore (its lock, session map and context variable), declared with its reset. | other |  |
 | `agent_runtime/chat_tools/tool_defs_observability.py` | scope | 94 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | other |  |
 | `agent_runtime/chat_tools/tool_describe.py` | scope | 99 | good | move whole | Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds. | other |  |

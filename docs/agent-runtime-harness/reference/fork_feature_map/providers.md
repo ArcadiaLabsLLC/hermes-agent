@@ -73,8 +73,8 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, observability, store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chats, harness-cli, phone, running-work, serve, speech.
-- Uses (links): upstream-doors (33), vocabulary (24), install-and-update (12, up), install-roots (11), store (10), chat-turn (5), observability (2).
+- Waited on by: agents, chat-turn, chats, harness-cli, phone, serve, speech.
+- Uses (links): upstream-doors (33), vocabulary (17), install-and-update (12, up), install-roots (11), store (10), agents (6), chat-turn (5), observability (2), devices (1).
 - Used by (links): chat-turn (35), serve (30), chats (19), agents (17), harness-cli (17), phone (6), speech (4), running-work (2).
 
 ### Upward edges it owns

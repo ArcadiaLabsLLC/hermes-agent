@@ -25,12 +25,12 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: board, install-roots, office, running-work, store, upstream-doors, vocabulary.
-- Waited on by: nothing.
-- Uses (links): vocabulary (43), store (13), install-roots (3), board (2), upstream-doors (2), office (1), running-work (1).
-- Used by (links): nothing.
+- Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
+- Waited on by: discussions, harness-cli, prompt-observability, serve.
+- Uses (links): vocabulary (14), store (13), chat-tools (9), agents (8), install-roots (3), workspaces (3), board (2), chats (2), devices (2), messaging (2), upstream-doors (2), office (1), running-work (1).
+- Used by (links): harness-cli (30), serve (18), chat-tools (9), chat-turn (7), discussions (6), chats (2), prompt-observability (2), agents (1), running-work (1).
 
 ### Upward edges it owns
 

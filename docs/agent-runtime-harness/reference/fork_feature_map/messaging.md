@@ -29,12 +29,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-MESSAGING-PLATFORMS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, install-and-update, install-roots, store, upstream-doors, vocabulary, work.
-- Waited on by: nothing.
-- Uses (links): vocabulary (22), work (13), install-roots (5), store (4), chat-turn (2), upstream-doors (2), install-and-update (1, up).
-- Used by (links): nothing.
+- Waits on: agents, chat-turn, chats, install-roots, store, upstream-doors, vocabulary, work.
+- Waited on by: harness-cli, install-and-update, peer-calls, serve.
+- Uses (links): work (13), vocabulary (9), install-roots (5), agents (4), store (4), chats (3), chat-turn (2), upstream-doors (2), chat-tools (1), devices (1), install-and-update (1, up), workspaces (1).
+- Used by (links): serve (9), harness-cli (3), console (2), devices (2), install-and-update (1), peer-calls (1).
 
 ### Upward edges it owns
 

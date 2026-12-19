@@ -18,12 +18,13 @@ Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-O
 
 - Waits on: store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, providers.
-- Uses (links): vocabulary (10), store (1), upstream-doors (1).
+- Uses (links): vocabulary (9), chat-tools (1, up), store (1), upstream-doors (1).
 - Used by (links): harness-cli (17), chat-turn (16), agents (3), providers (2), chats (1).
 
 ### Upward edges it owns
 
-None.
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **chat-tools** (L2, 1): `agent_runtime/observability/agent_init.py` 21
 
 ## Files
 

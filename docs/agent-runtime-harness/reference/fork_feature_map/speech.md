@@ -25,7 +25,7 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-SPEECH-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: providers, upstream-doors, vocabulary.
-- Waited on by: chat-turn, harness-cli, serve.
+- Waited on by: harness-cli, serve.
 - Uses (links): providers (4), upstream-doors (1), vocabulary (1).
 - Used by (links): chat-turn (1), harness-cli (1), serve (1).
 

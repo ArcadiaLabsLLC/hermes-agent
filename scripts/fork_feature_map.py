@@ -544,7 +544,22 @@ def feature_homes(root: Path = ROOT) -> dict[str, Home]:
     files = _picked(_git_files(root), upstream, list(data.get("scope") or []))
     owner, _twice, _used = assign(files, [o for f in features for o in f.owners])
     layer = {f.id: f.layer for f in features}
-    return {p: Home(o.feature, layer[o.feature]) for p, o in owner.items() if layer[o.feature] in domain.LAYERS}
+    homes = {p: Home(o.feature, layer[o.feature]) for p, o in owner.items() if layer[o.feature] in domain.LAYERS}
+    return with_doors(homes, features, root)
+
+
+def with_doors(homes: dict[str, Home], features: list[Feature], root: Path) -> dict[str, Home]:
+    """``homes`` plus each feature's door file that sits in none of its parts, so an import through a door
+    counts against the door's feature (row
+    ``RT-PKG-THE-LAYER-GATE-COUNTS-AN-IMPORT-OF-A-FEATURES-DOOR-EVEN-WHEN-THE-DOOR-FILE-SITS-IN-NO-PART``)."""
+    # MUTATION: return homes unchanged and test_fork_import_layers's
+    # test_an_import_through_a_door_in_no_part_counts_against_its_feature reddens.
+    doors = {
+        f.door: Home(f.id, f.layer)
+        for f in features
+        if f.door.endswith(".py") and f.layer in domain.LAYERS and f.door not in homes and (root / f.door).is_file()
+    }
+    return {**homes, **doors}
 
 
 def open_rows(root: Path) -> tuple[set[str], set[str]]:
@@ -563,7 +578,8 @@ def open_rows(root: Path) -> tuple[set[str], set[str]]:
 def build_deps(features: list[Feature], owner: dict[str, Owner], parsed: dict[str, ast.Module],
                root: Path, live: set[str], closed: frozenset[str] = frozenset()) -> Deps:
     layers = {f.id: f.layer for f in features if f.layer in domain.LAYERS}
-    homes = {p: Home(o.feature, layers[o.feature]) for p, o in owner.items() if o.feature in layers}
+    homes = with_doors({p: Home(o.feature, layers[o.feature]) for p, o in owner.items() if o.feature in layers},
+                       features, root)
     edges = domain.feature_edges(homes, parsed.get, module_name, resolve_from)
     nodes = sorted(layers)
     cuts = cut_cycles(nodes, edges, layers)

@@ -192,6 +192,29 @@ def test_the_domain_arm_flags_an_upward_feature_edge_and_a_new_one_fails():
     assert domain.compare({"a|b": 3, "c|d": 1}, {"a|b": 2}) == (["c|d"], ["a|b: 2 -> 3"], [])
 
 
+def test_an_import_through_a_door_in_no_part_counts_against_its_feature(tmp_path):
+    """A feature's door that sits in none of its parts still owns the imports made through it: a
+    vocabulary module importing the chat-tools door is upward. KILLING MUTATION: ``with_doors``
+    returning ``homes`` unchanged (the import resolves to no feature and the census is empty)."""
+    import ast
+    from types import SimpleNamespace
+
+    from scripts import fork_feature_map as feature_map
+
+    (tmp_path / "rt" / "tools").mkdir(parents=True)
+    (tmp_path / "rt" / "tools" / "__init__.py").write_text("", encoding="utf-8")
+    features = [
+        SimpleNamespace(id="chat-tools", door="rt/tools/__init__.py", layer="L2"),
+        SimpleNamespace(id="vocabulary", door="rt/vocab/__init__.py", layer="L0"),
+    ]
+    homes = feature_map.with_doors({"rt/vocab/wait.py": domain.Home("vocabulary", "L0")}, features, tmp_path)
+    trees = {"rt/vocab/wait.py": ast.parse("def ceiling():\n    from rt.tools import scope\n")}
+    edges = domain.feature_edges(homes, trees.get, probe.module_name, probe._resolve_from)
+    assert domain.census(edges, {"chat-tools": "L2", "vocabulary": "L0"}) == {
+        "vocabulary|chat-tools": [("rt/vocab/wait.py", 2)],
+    }
+
+
 def test_the_attribute_arm_sees_an_alias_a_package_member_and_a_class_but_not_a_fork_module():
     """Positive control for ``private_upstream_attributes`` (fork-hygiene M1.05/M1.07)."""
     import ast

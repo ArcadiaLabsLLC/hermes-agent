@@ -1,9 +1,15 @@
 {
  "domain_upward": {
+  "chat-turn|serve": 1,
+  "chats|serve": 5,
   "devices|install-and-update": 2,
+  "install-roots|agents": 3,
+  "install-roots|chat-tools": 2,
+  "install-roots|chats": 2,
   "install-roots|install-and-update": 42,
   "install-roots|office": 1,
   "messaging|install-and-update": 1,
+  "observability|chat-tools": 1,
   "providers|install-and-update": 12,
   "serve|harness-cli": 5,
   "serve|install-and-update": 1,

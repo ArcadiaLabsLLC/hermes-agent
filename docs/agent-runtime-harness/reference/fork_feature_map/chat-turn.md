@@ -39,16 +39,17 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, mcp, observability, providers, skills, speech, store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-tools, chats, devices, discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, work, workspaces.
-- Uses (links): vocabulary (415), install-roots (36), providers (35), store (25), running-work (22), upstream-doors (21), skills (17), observability (16), work (7), mcp (6), lens (1), speech (1).
+- Waits on: agents, chats, install-roots, observability, providers, skills, store, upstream-doors, vocabulary.
+- Waited on by: discussions, harness-cli, messaging, prompt-observability, running-work, serve, work.
+- Uses (links): chats (159), vocabulary (142), agents (67), install-roots (36), providers (35), store (25), chat-tools (23), running-work (22), upstream-doors (21), skills (17), observability (16), workspaces (9), console (7), devices (7), work (7), mcp (6), lens (1), serve (1, up), speech (1).
 - Used by (links): chats (119), harness-cli (80), running-work (64), serve (43), agents (36), work (27), chat-tools (10), lens (8), realms (8), prompt-observability (7), devices (6), providers (5), discussions (4), messaging (2), workspaces (2).
 
 ### Upward edges it owns
 
-None.
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 1): `agent_runtime/chat_turn/engine/turn_pipeline/chat_send_queue.py` 136
 
 ## Files
 

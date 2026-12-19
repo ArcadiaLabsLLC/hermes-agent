@@ -13,11 +13,11 @@ Fixed homes (outside the home for good, read as home for the done state):
 
 ## Dependencies
 
-Extraction: done; wave 10 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, lens, vocabulary.
+- Waits on: agents, install-roots, lens, vocabulary.
 - Waited on by: harness-cli.
-- Uses (links): lens (7), vocabulary (2), install-roots (1).
+- Uses (links): lens (7), agents (1), install-roots (1), vocabulary (1).
 - Used by (links): harness-cli (64).
 
 ### Upward edges it owns

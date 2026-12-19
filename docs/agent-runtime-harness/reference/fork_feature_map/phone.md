@@ -10,11 +10,11 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,7
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-HERMES-ON-A-PHONE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-HERMES-ON-A-PHONE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, providers, upstream-doors, vocabulary.
+- Waits on: install-roots, providers, upstream-doors, vocabulary, workspaces.
 - Waited on by: harness-cli, serve.
-- Uses (links): vocabulary (24), providers (6), install-roots (3), upstream-doors (1).
+- Uses (links): workspaces (23), providers (6), install-roots (3), upstream-doors (1), vocabulary (1).
 - Used by (links): harness-cli (7), serve (1).
 
 ### Upward edges it owns

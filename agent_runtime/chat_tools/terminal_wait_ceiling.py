@@ -51,10 +51,8 @@ def wait_ceiling_seconds() -> int:
 
     ceiling = _configured_wait_ceiling()
     try:
-        from agent_runtime.chat_tools import (
-            LANE_MISSION_CHAT,
-            current_terminal_envelope_scope,
-        )
+        from .terminal_envelope import current_terminal_envelope_scope
+        from .terminal_envelope.classes import LANE_MISSION_CHAT
 
         scope = current_terminal_envelope_scope()
         on_lane = scope is not None and str(getattr(scope, "lane", "")) == LANE_MISSION_CHAT

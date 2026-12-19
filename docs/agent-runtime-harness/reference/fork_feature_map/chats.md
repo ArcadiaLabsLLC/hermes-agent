@@ -102,16 +102,17 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work.
-- Waited on by: nothing.
-- Uses (links): vocabulary (309), chat-turn (119), upstream-doors (104), install-roots (34), store (30), running-work (20), providers (19), work (12), skills (9), observability (1).
-- Used by (links): nothing.
+- Waits on: agents, install-roots, observability, providers, store, upstream-doors, vocabulary, workspaces.
+- Waited on by: chat-turn, discussions, harness-cli, messaging, prompt-observability, serve.
+- Uses (links): vocabulary (151), chat-turn (119), upstream-doors (104), agents (92), install-roots (34), store (30), workspaces (23), chat-tools (22), running-work (20), providers (19), work (12), skills (9), devices (6), serve (5, up), console (2), observability (1).
+- Used by (links): chat-turn (159), serve (136), harness-cli (71), agents (55), discussions (25), running-work (11), devices (10), work (10), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), install-roots (2, up), realms (1).
 
 ### Upward edges it owns
 
-None.
+Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
+- to **serve** (L4, 5): `agent_runtime/chats/sessions/conversations/in_process_peer.py` 157; `agent_runtime/chats/sessions/conversations/worker_app_functions.py` 36; `agent_runtime/chats/sessions/conversations/worker_permissions.py` 101; `agent_runtime/chats/sessions/conversations/worker_skills.py` 126; `agent_runtime/chats/sessions/conversations/worker_subagents.py` 112
 
 ## Files
 

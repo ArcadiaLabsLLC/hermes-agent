@@ -13,11 +13,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
-- Waited on by: devices, harness-cli, messaging, serve.
-- Uses (links): install-roots (8), upstream-doors (7), store (5), vocabulary (3), chat-tools (1).
+- Waits on: chat-tools, install-roots, messaging, store, upstream-doors, vocabulary.
+- Waited on by: harness-cli.
+- Uses (links): install-roots (8), upstream-doors (7), store (5), vocabulary (2), chat-tools (1), messaging (1).
 - Used by (links): install-roots (44, up), harness-cli (24), providers (12, up), devices (2, up), messaging (1, up), serve (1, up).
 
 ### Upward edges it owns

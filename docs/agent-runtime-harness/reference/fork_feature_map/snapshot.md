@@ -10,10 +10,10 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 416; good 1 / 1
 
 ## Dependencies
 
-Extraction: not started; wave 5 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: not started; wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: store, vocabulary.
-- Waited on by: serve.
+- Waited on by: nothing.
 - Uses (links): store (1), vocabulary (1).
 - Used by (links): serve (1, up).
 

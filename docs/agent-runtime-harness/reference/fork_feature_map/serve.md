@@ -26,12 +26,12 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 13 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: board, chat-turn, discussions, harness-cli, install-and-update, install-roots, lens, office, peer-calls, phone, prompt-observability, providers, running-work, skills, snapshot, speech, store, upstream-doors, vocabulary, work.
-- Waited on by: nothing.
-- Uses (links): vocabulary (624), lens (81), chat-turn (43), install-roots (36), providers (30), work (26), office (23), skills (17), running-work (16), peer-calls (15), prompt-observability (15), store (15), discussions (13), board (11), harness-cli (5, up), install-and-update (1, up), phone (1), snapshot (1, up), speech (1), upstream-doors (1).
-- Used by (links): nothing.
+- Waits on: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, install-roots, lens, messaging, office, phone, prompt-observability, providers, realms, running-work, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
+- Waited on by: harness-cli, peer-calls.
+- Uses (links): vocabulary (190), chats (136), lens (81), workspaces (72), devices (71), agents (70), chat-turn (43), realms (42), install-roots (36), providers (30), work (26), office (23), console (18), skills (17), chat-tools (16), running-work (16), peer-calls (15), prompt-observability (15), store (15), discussions (13), board (11), messaging (9), harness-cli (5, up), install-and-update (1, up), phone (1), snapshot (1, up), speech (1), upstream-doors (1).
+- Used by (links): harness-cli (79), peer-calls (38), chats (5, up), chat-turn (1, up).
 
 ### Upward edges it owns
 
