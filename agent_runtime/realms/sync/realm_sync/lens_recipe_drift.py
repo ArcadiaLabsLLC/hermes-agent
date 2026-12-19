@@ -3,7 +3,7 @@
 Plan ``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §3 (Drift, Revert):
 the ``level`` family's pair (``level_drift.py``, ``realm_revert_level.py``) over the shelf, joined in
 one change, because a drift row the revert lane cannot address is an exit that does not exist.
-``drift.DRIFT_WALKS`` / ``drift._BASELINE_KEY_OF`` and ``realm_revert_families.FAMILY_ARMS`` register it.
+``drift.DRIFT_WALKS`` / ``drift_items._BASELINE_KEY_OF`` and ``realm_revert_families.FAMILY_ARMS`` register it.
 
 Every write goes through the shelf's one door, ``DocumentStore(LENS_RECIPE_FAMILY)``, so a revert
 writes nothing a pull could not have written and touches no monitor (a shelf write moves only the
@@ -20,7 +20,7 @@ from agent_runtime.vocabulary import Workspace
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.sync.realm_sync.drift import StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.drift_items import StoreDriftItem
 
 __layer__ = "stores"
 
@@ -40,7 +40,7 @@ def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) ->
 
     from agent_runtime.lens import LENS_RECIPE_FAMILY, lens_recipe_publish_scan
     from agent_runtime.realms.sync.realm_sync.document_family import DocumentStore, read_document_baseline
-    from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
+    from agent_runtime.realms.sync.realm_sync.drift_items import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
 
     family = LENS_RECIPE_FAMILY
     scan = lens_recipe_publish_scan(workspace.id for workspace in workspaces)

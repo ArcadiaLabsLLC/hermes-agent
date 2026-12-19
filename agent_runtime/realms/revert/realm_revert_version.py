@@ -76,7 +76,7 @@ from agent_runtime.realms.sync.realm_sync import (
     _workspaces_for_realm,
     store_drift_items,
 )
-from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+from agent_runtime.realms.sync.realm_sync.drift_items import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
 from agent_runtime.realms.sync.realm_sync.status import store_drift_family_counts

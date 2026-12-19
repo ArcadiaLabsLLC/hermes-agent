@@ -1,7 +1,7 @@
 """Positive controls for two realm-sync dispatch tables whose killing mutation no
 existing test reached (lane R4's CHANGE, recorded in its commit body):
 
-* ``drift._BASELINE_KEY_OF`` — which baseline-sidecar key a drift row realigns.
+* ``drift_items._BASELINE_KEY_OF`` — which baseline-sidecar key a drift row realigns.
   Dropping the ``board`` entry fell through to the office-actor key and every
   test stayed green, so the revert lane could have realigned the wrong entry.
 * ``publish.BASELINE_FAMILIES`` — dropping the ``board`` record left a publish

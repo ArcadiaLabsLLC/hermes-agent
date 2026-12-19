@@ -214,12 +214,12 @@ def test_an_unreadable_store_contributes_no_accounting_rather_than_removals():
 
 
 def test_the_counts_are_derived_from_the_rows(tmp_path):
-    from agent_runtime.realms.sync.realm_sync.drift import _drift_counts, _PERSONA_INSTANCE_DRIFT_COUNTS
+    from agent_runtime.realms.sync.realm_sync.drift_counts import drift_counts, PERSONA_INSTANCE_DRIFT_COUNTS
 
     realm_id, ws = _realm_workspace()
     _local(ws)
     _local(ws, "personainst_qa_agent_11112222")
-    counts = _drift_counts(_drift(realm_id, ws), _PERSONA_INSTANCE_DRIFT_COUNTS)
+    counts = drift_counts(_drift(realm_id, ws), PERSONA_INSTANCE_DRIFT_COUNTS)
     assert counts == {"instances_changed": 0, "instances_added": 2, "instances_removed": 0}
 
 

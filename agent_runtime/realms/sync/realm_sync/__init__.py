@@ -65,7 +65,9 @@ Stores and reviews:
   entity three ways.
 - ``record_merge``: merges the workspace and realm records field by field against the last-published baseline on
   pull.
-- ``drift``: walks every family for unpublished local changes and counts them.
+- ``drift``: walks every family for unpublished local changes.
+- ``drift_items``: the drift words, the one drifted-item shape and each family's baseline key.
+- ``drift_counts``: the per-family unpublished-change count tables and the any-drift check.
 - ``level_drift``: the workspace level family's part of the drift walk.
 - ``lens_recipe_drift``: the shared Lens recipe family's drift rows and its revert arm.
 - ``settle``: after adopting the team's copy, records each adopted key's baseline hash so nothing is left to publish.
@@ -170,7 +172,7 @@ from agent_runtime.realms.sync.realm_sync.artifacts import (
     resolve_realm_sync_artifacts,
     sync_artifacts_for_workspace_agent,
 )
-from agent_runtime.realms.sync.realm_sync.drift import (
+from agent_runtime.realms.sync.realm_sync.drift_items import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
     DRIFT_FAMILY_FLOW_GRAPH,
@@ -184,16 +186,20 @@ from agent_runtime.realms.sync.realm_sync.drift import (
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
-    DRIFT_WALKS,
     StoreDriftItem,
-    _PERSONA_INSTANCE_DRIFT_COUNTS,
-    _any_store_drift,
-    _board_store_drift,
-    _drift_counts,
-    _office_store_drift,
+)
+from agent_runtime.realms.sync.realm_sync.drift import (
+    DRIFT_WALKS,
     _persona_instance_store_drift_items,
     skill_store_drift_items,
     store_drift_items,
+)
+from agent_runtime.realms.sync.realm_sync.drift_counts import (
+    PERSONA_INSTANCE_DRIFT_COUNTS,
+    any_store_drift,
+    board_store_drift,
+    drift_counts,
+    office_store_drift,
 )
 from agent_runtime.realms.sync.realm_sync.sidecar import (
     _append_realm_sync_event,
@@ -249,7 +255,7 @@ __all__ = [
     "PULL_APPLIERS",
     "SECRET_PATH_MARKERS",
     "SYNC_PATH_FAMILIES",
-    "_PERSONA_INSTANCE_DRIFT_COUNTS",
+    "PERSONA_INSTANCE_DRIFT_COUNTS",
     "BoardPublishScan",
     "LevelPublishScan",
     "MapPublishScan",
@@ -262,23 +268,23 @@ __all__ = [
     "StoreDriftItem",
     "SyncFamily",
     "SyncPathFamily",
-    "_any_store_drift",
+    "any_store_drift",
     "_append_realm_sync_event",
     "_apply_workspace_tombstones",
     "_assert_no_raw_profile_config",
     "_assert_no_secret_artifacts",
     "_assert_portable_artifacts",
-    "_board_store_drift",
+    "board_store_drift",
     "_canonicalize_text_bytes",
     "_destination_for_sync_path",
-    "_drift_counts",
+    "drift_counts",
     "_flow_graph_row",
     "_flow_graph_status_row",
     "_git_clone",
     "_is_hard_excluded_path",
     "_kind_for_sync_path",
     "_office_publish_scan",
-    "_office_store_drift",
+    "office_store_drift",
     "_office_wanted_persona_ids",
     "_persona_artifacts",
     "_persona_instance_row",

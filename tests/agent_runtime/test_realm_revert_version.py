@@ -37,7 +37,7 @@ from agent_runtime.realms import (
     RealmSyncError,
 )
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realms.sync.realm_sync.drift import _office_store_drift
+from agent_runtime.realms.sync.realm_sync.drift_counts import office_store_drift
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -101,7 +101,7 @@ def two_versions(tmp_path):
 
 
 def _office_drift(realm_id):
-    return _office_store_drift(realm_id, _workspaces_for_realm(RealmStore().get(realm_id)))
+    return office_store_drift(realm_id, _workspaces_for_realm(RealmStore().get(realm_id)))
 
 
 def test_restores_version_x_keeps_later_rows_and_writes_no_baseline(two_versions):
