@@ -17,7 +17,6 @@ from agent_runtime.serve import ProcessProbe, list_serve_instances, read_serve_e
 from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
 from agent_runtime.serve.registry import prune as prune_module
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling
-from agent_runtime.serve.lifecycle.serve_idle import serve_drain_for_restart
 from hermes_cli.harness_parts.serve.recover_command import _replacement_prefix
 from tests.waiting import wait_until
 
@@ -58,7 +57,7 @@ def test_restart_refuses_an_admitted_chat_turn_before_claiming_drain():
                               drain_deadline_seconds=30, drain_socket_minimum_deadline_seconds=30)
     session._request_drain = MessageHandling._request_drain.__get__(session)
     frames = []
-    serve_drain_for_restart(session, {"boot_id": "boot", "id": "restart"},
+    MessageHandling._op_drain_for_restart(session, {"boot_id": "boot", "id": "restart"},
                                           SimpleNamespace(emit=frames.append), None)
     assert frames == [{"event": "drain_deferred", "id": "restart", "reason": "busy", "held_by": "chat_turn"}]
     assert session.drain_state is None

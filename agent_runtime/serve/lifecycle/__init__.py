@@ -1,6 +1,8 @@
 """Local serve recovery: reconciles one local runtime root and reports the authenticated boot or replaces it on request.
 
 - ``serve_lifecycle/``: local serve lifetime; recovery coordinates discovery and operator restart.
+- ``serve_busy``: the ``busy`` frame, when the liveness pump announces it, and the quiet-request ``request_progress`` frame.
+- ``serve_idle``: what holds an idle drain or a drain for restart (``IdleDrainHold``).
 
 Outside code imports ``agent_runtime.serve``, never this folder.
 """

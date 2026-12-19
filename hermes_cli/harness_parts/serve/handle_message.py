@@ -34,7 +34,7 @@ from hermes_cli.harness_parts.serve.constants import (
 )
 from hermes_cli.harness_parts.serve.drain import _drain_deadline_seconds, _DrainState
 from hermes_cli.harness_parts.serve.manifest import _access_block, _is_gateway, _pairing_block, ops_manifest, refuse_gateway_denied_op
-from agent_runtime.serve.lifecycle.serve_idle import claim_idle_drain, serve_drain, serve_drain_if_idle, serve_drain_for_restart
+from agent_runtime.serve import claim_idle_drain, claim_restart_drain
 from hermes_cli.harness_parts.serve.launcher_supervision import LauncherSupervision
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 
@@ -95,6 +95,24 @@ class MessageHandling:
         if refuse_gateway_denied_op(op, sink, connection):  # the gateway manifest's tuple, enforced at the door
             return None
         return handler(self, message, sink, connection)
+
+    def _op_drain(
+        self, message: dict[str, Any], sink: Any, connection: Any
+    ) -> str | None:
+        return self._request_drain(message, sink, connection, only_if_idle=False)
+
+    def _op_drain_if_idle(
+        self, message: dict[str, Any], sink: Any, connection: Any
+    ) -> str | None:
+        return self._request_drain(message, sink, connection, only_if_idle=True)
+
+    def _op_drain_for_restart(
+        self, message: dict[str, Any], sink: Any, connection: Any
+    ) -> str | None:
+        if message.get("boot_id") != self.boot_id:
+            sink.emit({"event": "drain_deferred", "reason": "boot_changed"})
+            return None
+        return self._request_drain(message, sink, connection, only_if_idle=False, for_restart=True)
 
     def _op_ping(
         self, message: dict[str, Any], sink: Any, connection: Any
@@ -294,9 +312,10 @@ class MessageHandling:
         # Claim admission and drain together; concurrent clients share one monitor.
         with self.inflight_lock:
             existing = self.drain_state
-            if for_restart and any(item.is_chat_turn for item in self.inflight.values()):
+            restart_hold = claim_restart_drain(self.inflight.values()) if for_restart else None
+            if restart_hold is not None:
                 sink.emit({"event": "drain_deferred", "id": message.get("id"),
-                           "reason": "busy", "held_by": "chat_turn"})
+                           "reason": restart_hold.reason, "held_by": restart_hold.value})
                 return None
             if existing is None and only_if_idle:
                 hold = claim_idle_drain(self)
@@ -874,9 +893,9 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
     {
         "cancel": MessageHandling._op_cancel,
         "connections": MessageHandling._op_connections,
-        "drain": serve_drain,
-        "drain_if_idle": serve_drain_if_idle,
-        "drain_for_restart": serve_drain_for_restart,
+        "drain": MessageHandling._op_drain,
+        "drain_if_idle": MessageHandling._op_drain_if_idle,
+        "drain_for_restart": MessageHandling._op_drain_for_restart,
         "hello": MessageHandling._op_hello,
         "launcher_beat": LauncherSupervision._op_launcher_beat,
         "ping": MessageHandling._op_ping,

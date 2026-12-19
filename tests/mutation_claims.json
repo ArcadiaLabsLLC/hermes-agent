@@ -3195,11 +3195,11 @@
     },
     {
       "id": "longrun-busy-frame-drops-the-long-run-count",
-      "path": "hermes_cli/harness_parts/serve/liveness.py",
-      "symbol": "LivenessPump._busy_frame",
+      "path": "agent_runtime/serve/lifecycle/serve_busy.py",
+      "symbol": "busy_frame",
       "operator": "zero-the-long-run-count",
-      "find": "            long_runs = sum(1 for item in self.inflight.values() if item.is_long_run)",
-      "replace": "            long_runs = 0",
+      "find": "        long_runs = sum(1 for item in inflight.values() if item.is_long_run)",
+      "replace": "        long_runs = 0",
       "test": [
         "{python}",
         "-m",

@@ -2179,7 +2179,7 @@ Worktree `X:/wt/servediag` off `4ab953df89`; nothing pushed, primary untouched.
   "no drafts", "still queued" and "the serve is gone" were one observation. The
   loop now emits `{"id":…,"event":"request_progress","state":"queued"|"running",
   "waited_ms":…,"running_ms":…,"pending":…,"pool_size":…}` on the lane that
-  asked, once a request has produced nothing for `_REQUEST_SILENCE_SECONDS`
+  asked, once a request has produced nothing for `REQUEST_SILENCE_SECONDS`
   (15 s — longer than a warm `snapshot`, so the normal path pays no frames at
   all). `state` is the field that matters: `queued` means no handler code has
   run and a retry is free.

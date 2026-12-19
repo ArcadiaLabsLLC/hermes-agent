@@ -6,7 +6,7 @@ The door of the fork feature ``serve``: upstream code and every other fork featu
 - ``registry/``: which serves run on this root, who started them, their secret and boot timeline.
 - ``socket/``: one durable socket per runtime root (``serve_socket/``), its subscriptions, request control and pushes: ``list_changes`` (``runtime.lists.changed``: tells a subscribed Eternia which list moved, so it re-reads only that list) and ``instance_push`` (``runtime.persona.instance.changed``: pushes an agent's working state to the connections watching its workspace).
 - ``rpc/``: the registry of named calls and one handler file per area (``serve_rpc/``), the fork's native-gateway modules (``gateway/``) and ``gateway_extensions``, the serve's wiring on upstream's ``tui_gateway`` server.
-- ``lifecycle/``: reconciles one local runtime root and reports the authenticated boot or replaces it on request (``serve_lifecycle/``).
+- ``lifecycle/``: reconciles one local runtime root and reports the authenticated boot or replaces it on request (``serve_lifecycle/``); decides whether the serve is busy or idle: the ``busy`` and ``request_progress`` frames (``serve_busy``) and what holds an idle or restart drain (``serve_idle``).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -124,6 +124,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REALM_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.twin_params",
     "REALM_METHODS": "agent_runtime.serve.rpc.serve_rpc.realm",
     "GatewayListener": "agent_runtime.serve.lifecycle.gateway_listener",
+    "announces_busy": "agent_runtime.serve.lifecycle.serve_busy",
+    "busy_frame": "agent_runtime.serve.lifecycle.serve_busy",
+    "quiet_request_frames": "agent_runtime.serve.lifecycle.serve_busy",
+    "REQUEST_SILENCE_SECONDS": "agent_runtime.serve.lifecycle.serve_busy",
+    "claim_idle_drain": "agent_runtime.serve.lifecycle.serve_idle",
+    "claim_restart_drain": "agent_runtime.serve.lifecycle.serve_idle",
+    "IdleDrainHold": "agent_runtime.serve.lifecycle.serve_idle",
     "recover_serve": "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
     "refuse_door_line": "agent_runtime.serve.socket.serve_socket.server",
     "register_serve_instance": "agent_runtime.serve.registry.instance_row",
