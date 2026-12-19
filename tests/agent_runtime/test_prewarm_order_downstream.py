@@ -17,7 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests._downstream.split_package_source import patch_where_bound
-from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+from agent_runtime.prompt_observability import chat_turn_resolvers
 
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
 from agent_runtime.chats import persona_chat_continuity

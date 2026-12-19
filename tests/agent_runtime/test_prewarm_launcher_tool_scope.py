@@ -6,7 +6,7 @@ Launcher tool, and the next turn reused that incomplete actor.
 """
 
 from __future__ import annotations
-from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+from agent_runtime.prompt_observability import chat_turn_resolvers
 
 import json
 import threading

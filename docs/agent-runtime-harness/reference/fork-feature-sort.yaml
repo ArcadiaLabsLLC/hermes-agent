@@ -13,6 +13,16 @@
 
 sorts:
   - paths:
+      - hermes_cli/harness_parts/query_serve_route.py
+    kind: good
+    why: "w1219aj-hmmods3: harness query's one serve hop, read through the serve door's relay_argv with the read fallback policy; argv building and the fallback reasons only"
+    by: lane w1219aj-hmmods3
+  - paths:
+      - agent_runtime/prompt_observability/turn_resolvers.py
+    kind: good
+    why: "w1219aj-hmmods3: chat-turn's resolvers filled with prompt-observability's readers and writers, moved from the harness CLI into the feature that owns every name it hands in (chat-turn below cannot import it); the harness and the serve bind it from above"
+    by: lane w1219aj-hmmods3
+  - paths:
       - agent_runtime/agents/subagents/return_summary.py
     kind: good
     why: "w1219aj-hmmods3: a child's summary returned to its parent chat, in the agents feature beside child_events, whose one ref bound and limits it uses (the second _bounded_refs is gone)"
@@ -2454,10 +2464,9 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   - paths:
       - hermes_cli/namespace_cmd.py
-    kind: needs rewrite
-    why: Filters the serve registry inline to ask whether another serve is live on this store; an upstream file, so
-      the fold onto listing.another_serve_is_live waits (fork-same-jobs.yaml live-serve-check).
-    by: same-job sweep (w1127m-hmdedupe1)
+    kind: good
+    why: "w1219aj-hmmods3: the namespace verbs' parser and runner table only; which serve rows hold a namespace is install-roots' (6e1091ce82), the CLI hands it the serve's evidence through four serve doors. A fork file (not upstream's), kept at the path upstream main.py's fork line reaches."
+    by: lane w1219aj-hmmods3
   - paths:
       - agent_runtime/vocabulary/git_cmd.py
     kind: good

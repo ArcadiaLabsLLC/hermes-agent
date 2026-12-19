@@ -22,7 +22,7 @@ mechanism, so it is no longer a kill for the yield alone.
 """
 
 from __future__ import annotations
-from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+from agent_runtime.prompt_observability import chat_turn_resolvers
 
 import threading
 import time

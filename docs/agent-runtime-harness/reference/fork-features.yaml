@@ -1290,6 +1290,10 @@ features:
     home: hermes_cli/harness_parts/
     door: hermes_cli/harness_parts/__init__.py
     truth: none
+    fixed_homes:
+      # `hermes namespace …` is reached by the fork line in upstream hermes_cli/main.py (stdlib-fast, before
+      # application imports) by this path; moving it would edit an upstream file (coordinator 2026-12-19).
+      - {path: hermes_cli/namespace_cmd.py, reason: upstream discovery path}
     commands:
       - harness
       - harness execution-identity

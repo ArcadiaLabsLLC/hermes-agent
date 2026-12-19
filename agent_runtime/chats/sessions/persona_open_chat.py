@@ -37,9 +37,7 @@ __all__ = [
     "INSTALLATION_CHANGED",
     "INVALID_CONVERSATION_OWNER",
     "KILL_ACTIVE_RETIRED",
-    "MISSION_CHAT_DOOR_UNBOUND",
     "OPEN_CHAT_METHOD",
-    "OPEN_CHAT_PAYLOAD_MISSING",
     "PERSONA_ID_REQUIRED",
     "ChannelChatInstanceMissing",
     "PersonaOpenChatOutcome",
@@ -82,8 +80,6 @@ KILL_ACTIVE_RETIRED_MESSAGE = (
 INSTALLATION_CHANGED = "installation_changed"
 INVALID_CONVERSATION_OWNER = "invalid_conversation_owner"
 PERSONA_ID_REQUIRED = "persona_id_required"
-MISSION_CHAT_DOOR_UNBOUND = "mission_chat_door_unbound"
-OPEN_CHAT_PAYLOAD_MISSING = "open_chat_payload_missing"
 
 CREATE_CONVERSATION_METHOD = "runtime.agent.conversation.create"
 CREATE_CONVERSATION_METHOD_PARAMS = (

@@ -26,7 +26,7 @@ gesture, so row 1's order alone no longer proves the wait); delete the ``self._p
 """
 
 from __future__ import annotations
-from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+from agent_runtime.prompt_observability import chat_turn_resolvers
 
 from types import SimpleNamespace
 

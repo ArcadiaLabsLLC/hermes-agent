@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 127 / 27,477; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 127 / 27,473; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -107,7 +107,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 - Waits on: agents, chat-tools, install-roots, observability, providers, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, discussions, harness-cli, messaging, prompt-observability, serve, work.
 - Uses (links): vocabulary (159), chat-turn (126), agents (115), upstream-doors (106), install-roots (35), store (31), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), serve (5, up), console (2), observability (1).
-- Used by (links): chat-turn (163), serve (136), agents (59), harness-cli (37), discussions (25), work (12), running-work (11), devices (10), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), install-roots (2, up), realms (1).
+- Used by (links): chat-turn (163), serve (134), agents (59), harness-cli (37), discussions (25), work (12), running-work (11), devices (10), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), install-roots (2, up), realms (1).
 
 ### Upward edges it owns
 
@@ -237,7 +237,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/sessions/persona_chat_mints.py` | sessions | 245 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_move.py` | sessions | 251 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_session.py` | sessions | 653 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/sessions/persona_open_chat.py` | sessions | 376 | good | move whole | Opens or mints an agent chat and answers a typed refusal kind; the serve_rpc methods pick the code. | other |  |
+| `agent_runtime/chats/sessions/persona_open_chat.py` | sessions | 372 | good | move whole | Opens or mints an agent chat and answers a typed refusal kind; the serve_rpc methods pick the code. | other |  |
 | `agent_runtime/chats/sessions/session_extensions.py` | sessions | 110 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/session_lineage_stamp.py` | sessions | 188 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/session_model_catalog.py` | sessions | 148 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |

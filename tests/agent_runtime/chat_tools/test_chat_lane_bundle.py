@@ -136,7 +136,7 @@ def test_the_whole_turn_path_walks_the_toolset_chokepoint_exactly_once(monkeypat
     and four times per turn.
     """
 
-    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+    from agent_runtime.prompt_observability import chat_turn_resolvers
 
     DEFAULT_RESOLVERS = chat_turn_resolvers()
 

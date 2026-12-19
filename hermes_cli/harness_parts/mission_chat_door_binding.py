@@ -5,7 +5,8 @@ them with what stays in the CLI: ``persona instance create``. The turn itself an
 live in the chat-turn feature, and opening and deleting a chat in the chats feature; the door and its
 callers run them without a binding.
 
-It also binds the turn's context-resolver composer (``chat_turn_resolvers``, above chat-turn), so the
+It also binds the turn's context-resolver composer (prompt-observability's ``chat_turn_resolvers``, above
+chat-turn), so the
 turn asks the door for its resolvers instead of importing the harness; composed per turn, as before.
 
 Called from the plugin's ``register`` (and so from every ``hermes harness`` entry's
@@ -27,7 +28,7 @@ def _instance_create_via_cli(args) -> int:
 
 
 def bind_mission_chat_door() -> None:
-    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+    from agent_runtime.prompt_observability import chat_turn_resolvers
 
     bind_turn_resolvers(chat_turn_resolvers)
     bind_chat_verb(INSTANCE_CREATE_VERB, _instance_create_via_cli)

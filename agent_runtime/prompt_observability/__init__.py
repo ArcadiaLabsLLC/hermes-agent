@@ -25,7 +25,8 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   ``skills_resolver`` (which skills a persona reaches; the installed-catalog
   memo and ``warm_skill_catalog``, a first-turn warm step the harness hands chat-turn), ``skills_context`` (the available and used skill rows), ``installed_skills``
   (the installed catalog on its own: the lean list and one skill's row, no agent asked).
-* lanes — ``mission_chat``, ``turn_results``, ``agent_section`` (one agent's section, built on demand), ``revision`` (one agent's prompt
+* lanes — ``mission_chat``, ``turn_results``, ``turn_resolvers`` (chat-turn's resolvers filled with this
+  package's readers and writers, bound into chat-turn from above), ``agent_section`` (one agent's section, built on demand), ``revision`` (one agent's prompt
   revision token, ``runtime.prompt_observability.revision``).
 
 Stores written: ``prompt_observability_dir`` / ``_index_path`` /
@@ -57,6 +58,7 @@ from .safe_views import turn_usage_from_result
 from .skills_resolver import _SkillObservabilityResolver, warm_skill_catalog
 from .spans import PROMPT_OBSERVABILITY_TIMINGS_KEY
 from .turn_results import attach_prompt_observability_turn_results, slim_chat_final_observability
+from .turn_resolvers import chat_turn_resolvers
 from .workspace_agents import load_workspace_agents_context
 
 __layer__ = "lanes"
@@ -66,6 +68,7 @@ __all__ = [
     "attach_prompt_observability_turn_results",
     "capture_answer",
     "chat_context_fill",
+    "chat_turn_resolvers",
     "load_chat_latest_context_row",
     "load_latest_prompt_observability_contexts",
     "load_persisted_context_row",

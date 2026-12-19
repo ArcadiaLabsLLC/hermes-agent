@@ -700,7 +700,7 @@ def test_the_default_resolvers_bind_the_canonical_authorities():
     import inspect
 
     from agent_runtime.chat_turn import mission_chat_turn_resolvers
-    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+    from agent_runtime.prompt_observability import chat_turn_resolvers
     from agent_runtime import console as runtime_hud
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.prompt_observability import load_workspace_agents_context

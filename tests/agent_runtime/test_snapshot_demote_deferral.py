@@ -21,7 +21,7 @@ edge without the suite sleeping for a second.
 """
 
 from __future__ import annotations
-from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+from agent_runtime.prompt_observability import chat_turn_resolvers
 
 import pytest
 

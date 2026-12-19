@@ -174,7 +174,7 @@ def test_the_prewarm_builds_the_first_turns_system_message_and_receipt(tmp_path)
     instance = _slot_instance(workspace, ["backend", "launcher"], primary="launcher")
     persona = _CorePersona()
     context, _prompt = _turn(instance, persona=persona)
-    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+    from agent_runtime.prompt_observability import chat_turn_resolvers
 
     first = prewarm._first_turn_workspace(chat_turn_resolvers(), persona, instance)
     assert prewarm._first_turn_system_message(persona, first) == mission_chat_surface_message(

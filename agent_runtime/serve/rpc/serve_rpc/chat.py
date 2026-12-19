@@ -47,8 +47,6 @@ def open_chat_refusal_codes() -> dict[str, int]:
         INSTALLATION_CHANGED,
         INVALID_CONVERSATION_OWNER,
         KILL_ACTIVE_RETIRED,
-        MISSION_CHAT_DOOR_UNBOUND,
-        OPEN_CHAT_PAYLOAD_MISSING,
         PERSONA_ID_REQUIRED,
     )
     from agent_runtime.serve.rpc.serve_rpc.protocol import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
@@ -94,8 +92,6 @@ def open_chat_refusal_codes() -> dict[str, int]:
         # -- the runtime could not do it -------------------------------------
         ChatErrorKind.CHAT_SESSION_PERSIST_FAILED: ERR_HANDLER_FAILED,
         ChatErrorKind.CHAT_SESSION_DB_UNAVAILABLE: ERR_HANDLER_FAILED,
-        MISSION_CHAT_DOOR_UNBOUND: ERR_HANDLER_FAILED,
-        OPEN_CHAT_PAYLOAD_MISSING: ERR_HANDLER_FAILED,
     }
     # Plain strings out: the map is READ against a refusal's raw ``error_kind``
     # text and is iterated by tests.

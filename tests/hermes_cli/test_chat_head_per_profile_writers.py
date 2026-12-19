@@ -179,7 +179,7 @@ def _components(instance) -> dict:
     import dataclasses
 
     from agent_runtime.chat_turn import mission_chat_runtime_signature_components
-    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+    from agent_runtime.prompt_observability import chat_turn_resolvers
 
     resolvers = dataclasses.replace(
         chat_turn_resolvers(), tool_contract=lambda *a, **k: {},

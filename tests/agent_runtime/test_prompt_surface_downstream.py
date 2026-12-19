@@ -14,7 +14,7 @@ helpers, so they agree; the end-to-end check rides the real prewarm assembly.
 """
 
 from __future__ import annotations
-from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+from agent_runtime.prompt_observability import chat_turn_resolvers
 
 
 import pytest

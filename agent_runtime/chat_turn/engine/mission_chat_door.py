@@ -33,7 +33,7 @@ deleting a chat are the chats feature's own (``agent_runtime.chats``), called wi
 handler raises :class:`MissionChatDoorUnbound` — a typed refusal, never a silent no-op.
 
 The same binding hands the turn its context resolvers: :func:`bind_turn_resolvers` takes the harness's
-composer (``hermes_cli.harness_parts.chat_turn_resolvers.chat_turn_resolvers``, above chat-turn) once at
+composer (``agent_runtime.prompt_observability.chat_turn_resolvers``, above chat-turn) once at
 start-up, and the turn asks :func:`bound_turn_resolvers` for a fresh
 :class:`MissionChatTurnResolvers` per turn. Unbound, it raises :class:`MissionChatDoorUnbound`.
 

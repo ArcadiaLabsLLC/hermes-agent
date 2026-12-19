@@ -405,7 +405,7 @@ class ServeSession(
         if persona_chat_cfg.hot_sessions_enabled:
             # The chat-actor prewarm worker, handed the turn's resolvers from above chat-turn.
             from agent_runtime.chat_turn import start_chat_actor_prewarm
-            from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+            from agent_runtime.prompt_observability import chat_turn_resolvers
 
             start_chat_actor_prewarm(chat_turn_resolvers())
         self.timeline.mark("chat_registry_ms")

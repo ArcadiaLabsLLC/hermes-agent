@@ -84,7 +84,7 @@ def test_an_unassigned_instance_gets_the_workspaces_guidance_and_keeps_its_agent
     """
     from agent_runtime.chat_turn import workspace_content
     from agent_runtime.chat_turn.engine.mission_chat_workspace_context import _turn_workspace
-    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+    from agent_runtime.prompt_observability import chat_turn_resolvers
 
     workspace = _setup(tmp_path, "launcher")
     set_category(workspace, "guidance", slot=None, subpath=None, shared=True, issued_at=T0)

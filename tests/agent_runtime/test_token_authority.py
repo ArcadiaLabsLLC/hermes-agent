@@ -381,6 +381,6 @@ def test_the_turn_run_phase_binds_turn_usage_from_result():
     the composed resolvers, not its spelling — and it is the one ``prompt_observability`` owns.
     """
     from agent_runtime import prompt_observability
-    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+    from agent_runtime.prompt_observability import chat_turn_resolvers
 
     assert chat_turn_resolvers().turn_usage_from_result is prompt_observability.turn_usage_from_result

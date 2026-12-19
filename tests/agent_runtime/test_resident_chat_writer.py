@@ -8,7 +8,7 @@ layer's holder generation (``persistence.sqlite._registry``).
 from agent_runtime.upstream_doors import session_record_row
 from persistence.conversation.sessions import NewSession
 from types import SimpleNamespace
-from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+from agent_runtime.prompt_observability import chat_turn_resolvers
 from unittest.mock import Mock
 
 import pytest
