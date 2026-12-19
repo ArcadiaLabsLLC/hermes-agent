@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads a project folder directly, with a native matcher where one is built.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 47 / 9,026; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 48 / 9,425; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `crates/project_files_match/`: native crate
@@ -70,8 +70,8 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 5 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, store, vocabulary.
-- Waited on by: chats, discussions, harness-cli, phone, prompt-observability, realms, serve, work.
-- Uses (links): store (32), vocabulary (25), realms (22), install-roots (17), work (8), agents (4), board (4), chats (4), running-work (4), office (3), chat-turn (2), devices (1).
+- Waited on by: discussions, harness-cli, phone, prompt-observability, realms, serve, work.
+- Uses (links): store (40), realms (27), vocabulary (26), install-roots (17), work (8), agents (4), board (4), chats (4), running-work (4), office (3), chat-turn (2), devices (1).
 - Used by (links): serve (72), work (55), realms (43), harness-cli (30), chats (23), phone (23), discussions (13), running-work (11), chat-turn (9), agents (7), board (7), console (3), devices (2), messaging (1), prompt-observability (1).
 
 ### Upward edges it owns
@@ -82,6 +82,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
+| `agent_runtime/workspaces/access.py` | manage | 399 | good | move whole | w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only | other |  |
 | `agent_runtime/workspaces/manage/__init__.py` | manage | 15 | good | move whole | Part folder docstrings naming each module's job; no imports, no behaviour. |  |  |
 | `agent_runtime/workspaces/manage/scope_activation.py` | manage | 426 | good | move whole | Rebuilt: the RPC-shaped shim (perform_scope_activation and its outcome/refusal types, which imported serve_rpc's error codes upward) is deleted; the scope verbs' RPC methods check, call activate_workspace / activate_realm and shape the row. | other |  |
 | `agent_runtime/workspaces/manage/workspace_categories.py` | manage | 313 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. | other |  |

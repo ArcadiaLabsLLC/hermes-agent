@@ -64,7 +64,7 @@ Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 - Waits on: agents, board, install-roots, lens, office, store, vocabulary, workspaces.
 - Waited on by: harness-cli, prompt-observability, serve.
 - Uses (links): vocabulary (125), store (111), agents (65), workspaces (43), install-roots (42), board (32), office (25), lens (20), work (10), chat-turn (8), skills (8), devices (4), running-work (2), chats (1).
-- Used by (links): serve (42), harness-cli (36), workspaces (22), office (20), lens (19), agents (9), skills (9), work (6), board (4), prompt-observability (2).
+- Used by (links): serve (42), harness-cli (36), workspaces (27), office (20), lens (19), agents (9), skills (9), work (6), board (4), prompt-observability (2).
 
 ### Upward edges it owns
 

@@ -107,6 +107,11 @@ features:
           - agent_runtime/vocabulary/row_envelopes.py
           # The skill pointer word (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES, owner 2026-12-11).
           - agent_runtime/vocabulary/skill_pointer.py
+          # The three-way realm-sync words moved down from realms (b4bb5d0964): the merge classifier, which side a
+          # held conflict takes, and the one line-ending canonicalization.
+          - agent_runtime/vocabulary/sync_merge.py
+          - agent_runtime/vocabulary/sync_take.py
+          - agent_runtime/vocabulary/sync_text.py
           # projection_accountant.py moved down from snapshot (lane w1127m-hmdoors-work, S5a): a stdlib-only
           # counter of what a projection dropped and why, recorded into by running work, chat history and
           # the snapshot alike.
@@ -302,6 +307,11 @@ features:
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
           - agent_runtime/agents/identity/harness_query/
+          - agent_runtime/agents/identity/__init__.py
+          - agent_runtime/agents/identity/agent_store.py
+          - agent_runtime/agents/identity/mission_chat_turn_inputs.py
+          - agent_runtime/agents/identity/roster.py
+          - agent_runtime/agents/identity/skill_repoint.py
       - id: agents.profiles
         name: Agent profiles
         does: >-
@@ -568,6 +578,10 @@ features:
         paths:
           - agent_runtime/providers/__init__.py
           - agent_runtime/providers/account.py
+          - agent_runtime/providers/anthropic_source.py
+          - agent_runtime/providers/billed_lane.py
+          - agent_runtime/providers/qa_credential_marks.py
+          - agent_runtime/providers/visibility.py
           - agent_runtime/providers/account_metadata.py
           - agent_runtime/providers/account_render.py
           - agent_runtime/providers/agent_scope.py
@@ -669,6 +683,7 @@ features:
           - harness workspace *
         paths:
           - agent_runtime/workspaces/manage/
+          - agent_runtime/workspaces/access.py
       - id: workspaces.slots
         name: Repository slots
         does: >-
