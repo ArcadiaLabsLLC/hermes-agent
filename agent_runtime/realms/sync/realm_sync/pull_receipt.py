@@ -45,6 +45,14 @@ def last_pull(realm):
     return _load_pull_receipt(realm)["value"]
 
 
+def last_pull_at(realm):
+    """When this install last took a pull of ``realm``: the taken receipt's ``at``; None before any
+    pull, after an unfinished one, or when the receipt cannot be read."""
+
+    value = last_pull(realm)
+    return value.get("at") if value.get("state") == "taken" else None
+
+
 def _store_pull_receipt(realm, sequence, value):
     path = state_path(realm.id, "pull")
     payload = {"sequence": sequence, "value": value}

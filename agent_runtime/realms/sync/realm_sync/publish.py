@@ -59,6 +59,7 @@ from agent_runtime.realms.sync.realm_sync.sidecar import (
     _write_timestamp,
 )
 from agent_runtime.realms.sync.realm_sync.pull_overwrite import _pulled_artifact_bytes
+from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull_at
 from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.realms.sync.realm_sync.record_merge import STAMP_FIELDS
 from agent_runtime.realms.sync.realm_sync.workspace_changes import realm_published_in_clone
@@ -191,7 +192,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
     if warnings:
         result["warnings"] = warnings
     _write_sync_sidecar(realm, repo=repo, git=git_after, artifacts=artifacts, agent_state=resolved.agent_state,
-                        workspace_statuses=result["workspace_statuses"])
+                        workspace_statuses=result["workspace_statuses"], last_pull=last_pull_at(realm))
     _append_realm_sync_event(
         "realm.sync.published",
         realm,

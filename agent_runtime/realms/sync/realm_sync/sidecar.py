@@ -182,6 +182,7 @@ def _write_sync_sidecar(
     agent_state: dict[str, Any] | None = None,
     workspace_statuses: list[dict] | None = None,
     sync_state: str | None = None,
+    last_pull: str | None = None,
 ) -> str:
     """Write the realm's sync sidecar; answers the ``checked_at`` it stamped.
 
@@ -203,7 +204,7 @@ def _write_sync_sidecar(
         "agent_selection": agent_state["selection"],
         "agents_published": len(agent_state["published"]),
         "conflicts": git["conflicts"],
-        "last_pull": _timestamp_file(repo, "last_pull.txt"),
+        "last_pull": last_pull,
         "last_publish": _timestamp_file(repo, "last_publish.txt"),
         "artifacts": len(artifacts),
         "checked_at": checked_at,

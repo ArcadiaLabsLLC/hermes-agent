@@ -15,6 +15,7 @@ from agent_runtime.store import RealmStore, realm_write_lock
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
 from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError, _safe_display_path
 from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported, report_host_refusal
+from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull_at
 from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
 from agent_runtime.realms.sync.realm_sync.git_plumbing import (
     _git_state,
@@ -143,6 +144,7 @@ def realm_sync_status(
     prefab_row = _prefab_status_row(realm.id)
     lens_recipe_unpublished = _lens_recipe_unpublished(realm.id, workspaces)
     publish_changes = publish_set_changes(realm, repo, artifacts, counted_elsewhere=_COUNTED_BY_OWN_ROWS)
+    last_pull = last_pull_at(realm)
     checked_at = _write_sync_sidecar(
         realm,
         repo=repo,
@@ -152,6 +154,7 @@ def realm_sync_status(
         agent_state=resolved.agent_state,
         workspace_statuses=workspace_statuses,
         sync_state=state,
+        last_pull=last_pull,
     )
     return {
         "schema_version": 1,
@@ -175,7 +178,7 @@ def realm_sync_status(
         "remote_check_error": remote_check["error"],
         **_skill_and_agent_rows(realm, repo, resolved.agent_state),
         "conflicts": git["conflicts"],
-        "last_pull": _timestamp_file(repo, "last_pull.txt"),
+        "last_pull": last_pull,
         "last_publish": _timestamp_file(repo, "last_publish.txt"),
         "artifacts": len(artifacts),
         # Additive: the same total by kind (RT-REALM-SYNC-STATUS-ARTIFACT-COUNTS).
