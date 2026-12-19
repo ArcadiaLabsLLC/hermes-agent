@@ -8,8 +8,8 @@ domain arm's (``god_file_domain_layers.run_imports``: module-level and function-
 left out), and a target is the file of the deepest module the import names, so ``from pkg import mod`` reaching a
 module of ``pkg`` counts as reaching that module.
 
-What counts as a door: each feature's ``door`` file, plus, for the ``plugin-doors`` feature ("one door per fork
-plugin"), every module the fork's published plugin surface lists (``hermes_cli/data/plugin_api_fork.json``). A name a
+What counts as a door: each feature's ``door`` file, plus the files its ``doors:`` list names (a feature published one
+module per client: the fork plugins' doors, each in ``hermes_cli/data/plugin_api_fork.json``). A name a
 door publishes in its ``__all__`` is reached through the door even when it is one of the feature's modules
 (``from agent_runtime.install_roots import roots``: the door's lazy table hands the module out on purpose).
 
@@ -22,7 +22,6 @@ NEW, a higher count GREW, a lower count STALE until the same commit lowers its r
 from __future__ import annotations
 
 import ast
-import json
 from pathlib import Path
 from typing import Callable, Iterable, Mapping
 
@@ -33,20 +32,6 @@ except ImportError:  # run as a script: ``scripts/`` is sys.path[0]
 
 #: The fixture key this arm's baseline lives under.
 FIXTURE_KEY = "door_only"
-#: The feature whose published plugin surface lists its doors, and where that list lives.
-PLUGIN_DOORS_FEATURE = "plugin-doors"
-PLUGIN_API_FORK = "hermes_cli/data/plugin_api_fork.json"
-
-
-def published_plugin_doors(root: Path) -> set[str]:
-    """The module files the fork's published plugin surface lists (each a ``plugin-doors`` door)."""
-
-    path = root / PLUGIN_API_FORK
-    if not path.is_file():
-        return set()
-    data = json.loads(path.read_text(encoding="utf-8"))
-    entries = [entry for group in data.get("groups", []) for entry in group.get("entries", [])]
-    return {entry.replace(".", "/") + ".py" for entry in entries}
 
 
 def door_files(doors: Mapping[str, str], extra: Iterable[str] = ()) -> frozenset[str]:

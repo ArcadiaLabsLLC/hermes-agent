@@ -80,6 +80,14 @@ def extraction_state(feature: Any, files: list[str], live: set[str], root: Path,
     return "not started"
 
 
+def door_list_problems(features: list[Any], owner: dict[str, Any]) -> list[str]:
+    """Each file a feature's ``doors:`` lists is a file that feature owns."""
+    # MUTATION: return [] here and test_fork_feature_map's test_a_door_naming_another_features_file_is_a_problem
+    # reddens.
+    return [f"{f.id}: doors lists {d!r}, which is not a file of the feature"
+            for f in features for d in f.doors if getattr(owner.get(d), "feature", None) != f.id]
+
+
 def fixed_home_problems(features: list[Any], owner: dict[str, Any], verdict: dict[str, Any]) -> list[str]:
     """A fixed home names files of its own feature, none of them sorted dead: a dead file is deleted, not
     given a home."""
