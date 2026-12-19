@@ -79,10 +79,9 @@ def _pull_seating_base(tmp_path: Path):
 
 
 def _sort(capsys, *flags: str) -> dict:
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", "persona", "sort-shipped", *flags, "--json"])
     capsys.readouterr()
     assert args.func(args) == 0

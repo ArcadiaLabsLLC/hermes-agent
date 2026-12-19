@@ -594,10 +594,9 @@ def test_every_code_in_the_refusal_table_is_one_serve_rpc_declares():
 
 
 def _argv_parse(extra: list[str]):
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     root = argparse.ArgumentParser()
-    harness.build_parser(root.add_subparsers(dest="cmd"))
+    build_parser(root.add_subparsers(dest="cmd"))
     return root.parse_args(["harness", "persona", "instance", *extra])
 
 

@@ -1029,7 +1029,7 @@ def test_the_refusal_reaches_the_operator_typed_and_not_as_an_internal_error():
     import argparse
     import json as _json
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, emit_harness_error
 
     parser = argparse.ArgumentParser()

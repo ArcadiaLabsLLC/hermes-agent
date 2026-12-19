@@ -47,7 +47,7 @@ or registry entry names something real).
 | `tests/agent_runtime/test_host_tools_resolution.py` | ratchet | no fork product module looks up git, node, uv or python itself (any `which` binding, a bare `["git", …]` argv): it asks `agent_runtime/vocabulary/host_tools.py`; shrink-only baseline (FH-ONE-HOST-TOOL-RESOLVER) |
 | `tests/agent_runtime/test_bare_deadline_lint.py` | ratchet | no fork test adds a bare `monotonic() + N` deadline or a wall-time assert outside the idle-box set; waits use `tests/_downstream/load_wait.py`; shrink-only baseline (FH-BARE-DEADLINE-LINT, FH-PREPUSH-STEPS-REPORT-WORK-NOT-TIME) |
 | `tests/tooling/test_no_ladder_routing.py` | fence | routing is data: no new `if x == "…"` / `isinstance` ladder |
-| `tests/tooling/test_harness_namespace_is_thin.py` | fence | `hermes_cli.harness` has no exec'd parts and no re-export shims |
+| `tests/tooling/test_harness_namespace_is_thin.py` | fence | the harness entry (`hermes_cli.harness_parts.entry`) has no exec'd parts and no re-export shims |
 | `tests/tooling/test_refactor_stays_downstream.py` | fence | a `refactor(` commit never touches an upstream file |
 | `tests/tooling/test_refactor_reach_census.py` | runtime | the reach census's static pre-filter strikes rows with a production reference |
 | `tests/tooling/test_process_globals_declared.py` | ratchet | process-global state in fork modules is declared with its reset |

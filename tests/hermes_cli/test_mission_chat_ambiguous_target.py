@@ -18,7 +18,7 @@ import argparse
 import json
 import uuid
 
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 

@@ -6,13 +6,13 @@ import json
 
 import pytest
 
-from hermes_cli.harness import build_cli_parser
+from hermes_cli.harness_parts.entry import setup_harness_parser
 
 
 def harness_parser():
     root = argparse.ArgumentParser()
     command = root.add_subparsers(dest="command").add_parser("harness")
-    build_cli_parser(command)
+    setup_harness_parser(command)
     return root
 
 

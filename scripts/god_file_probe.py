@@ -22,7 +22,7 @@ Every arm below is a pure function of that population, and each gate under
   floor      W0-G7  functions over 150 lines or nested deeper than 4
   duplicates W0-G3  byte-identical bodies (alpha-renamed) and private helper
                     NAME collisions across modules
-  layers     W0-G6  undeclared ``__layer__`` modules, parts importing ``hermes_cli.harness``,
+  layers     W0-G6  undeclared ``__layer__`` modules, parts importing the harness entry,
                     ``_private`` upstream imports, upward runtime imports (``god_file_domain_layers``)
 
 Grandfathered fixtures only SHRINK: a site not in its fixture is NEW (red), a
@@ -87,6 +87,9 @@ FORK_ONLY_PARENTS = ("agent/", "tools/")
 #: and conftests stay outside until their own lane opens them.
 PACKAGE_PARENTS = ("scripts/", "tests/_downstream/")
 HARNESS_PARTS = "hermes_cli/harness_parts/"
+#: The `hermes harness` entry: the one part no other part imports (the plugin setup reaches it).
+HARNESS_ENTRY = "hermes_cli.harness_parts.entry"
+HARNESS_ENTRY_PATH = HARNESS_PARTS + "entry.py"
 
 SIZE_FIXTURE = FIXTURES / "size_ceiling_grandfathered.json"
 LADDER_FIXTURE = FIXTURES / "ladder_routing_grandfathered.json"
@@ -681,7 +684,7 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
     """The three W0-G6 populations, as sorted lists of rows.
 
     ``undeclared``: layered-root modules with no ``__layer__``.
-    ``harness_imports``: ``path -> hermes_cli.harness`` imports from a part.
+    ``harness_imports``: ``path -> hermes_cli.harness_parts.entry`` imports from another part.
     ``private_upstream_imports``: ``path|module|name`` for a ``_private`` name
     imported from an upstream module.
     ``private_upstream_attributes``: ``path|target|name`` for ``alias._private`` into one.
@@ -700,9 +703,7 @@ def layer_census(root: Path = ROOT, manifest: Path = MANIFEST) -> dict[str, list
         tree, _ = _operations.partition(path, tree)
         for module, name, _line in imports_of(path, tree):
             full = f"{module}.{name}" if name else module
-            if path.startswith(HARNESS_PARTS) and (
-                module == "hermes_cli.harness" or full == "hermes_cli.harness"
-            ):
+            if path.startswith(HARNESS_PARTS) and path != HARNESS_ENTRY_PATH and HARNESS_ENTRY in (module, full):
                 harness_imports.add(f"{path}|{full}")
             if path.startswith(HARNESS_PARTS + "update/") and _update_door.RECOVERY in (module, full):
                 private.add(f"{path}|{module}|{name}")

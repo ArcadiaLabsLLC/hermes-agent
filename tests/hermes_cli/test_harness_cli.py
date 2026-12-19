@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from hermes_time import now
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentRun, Incident
 from types import SimpleNamespace
@@ -168,9 +168,9 @@ def test_harness_parser_rejects_goal_run():
 
 
 def test_harness_no_longer_exports_mission_runtime_controller():
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import entry
 
-    assert not hasattr(harness, "MissionRuntimeController")
+    assert not hasattr(entry, "MissionRuntimeController")
 
 
 def test_harness_rejects_goal_run_archive_on_done():
@@ -777,12 +777,10 @@ def _stage42_lane_sources():
     which would have passed this gate while the harness lane ignored its own."""
 
     root = Path(__file__).resolve().parents[2]
-    yield root / "hermes_cli" / "harness.py"
     parts = root / "hermes_cli" / "harness_parts"
-    # Every command part, from the directory itself (never a copy of its
-    # listing) — `gateway_commands.py` included: its `harness gateway` verbs are
-    # stage42 verbs whose handlers do not live in `harness.py`. `serve.py` is
-    # the serve loop, not a verb family.
+    # Every command part and the entry, from the directory itself (never a copy of
+    # its listing) — `gateway_commands/` included: its `harness gateway` verbs are
+    # stage42 verbs. `serve.py` is the serve loop, not a verb family.
     yield from sorted(path for path in parts.rglob("*.py") if path.name != "serve.py")
 
 
@@ -792,7 +790,7 @@ def _stage42_source_module(path: Path) -> str:
     # the same function either way, and a part's handler is wired by its bare
     # name through its module (`inspect_commands._cmd_persona_list`, in the
     # `harness_parts/persona/` package).
-    if "harness_parts" in path.parts or path.name == "harness.py":
+    if "harness_parts" in path.parts:
         return "hermes_cli.harness"
     return ".".join(path.with_suffix("").parts[-2:])
 

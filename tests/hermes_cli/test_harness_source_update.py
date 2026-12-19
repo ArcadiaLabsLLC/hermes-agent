@@ -11,7 +11,7 @@ import pytest
 from hermes_cli import main, update_cmd, update_cmd_pause_gate, update_receipt
 from hermes_cli import update_cmd_commit as commit
 from hermes_cli.fork_install import update_history
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 from hermes_cli.harness_parts.update import commands
 
 

@@ -495,7 +495,7 @@ def _harness_parser() -> argparse.ArgumentParser:
     """The REAL parser tree, built the way `scripts/dump_cli_contract.py` builds
     it — so this gate reads the argparse objects the CLI actually runs on."""
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     root = argparse.ArgumentParser(prog="hermes")
     subparsers = root.add_subparsers(dest="command")

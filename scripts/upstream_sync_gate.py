@@ -32,7 +32,6 @@ DEFAULT_LAUNCHER_ROOT = Path(
 AGENT_TOOL_SEAMS = (
     "agent/",
     "agent_runtime/",
-    "hermes_cli/harness.py",
     "hermes_cli/harness_",
     "tools/",
 )

@@ -281,11 +281,10 @@ def test_the_cli_refuses_without_the_flag_and_re_adds_with_it(deleted, tmp_path,
 
     import argparse
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     def _run_cli(*extra: str) -> int:
         root = argparse.ArgumentParser(prog="hermes")
-        harness.build_parser(root.add_subparsers(dest="command"))
+        build_parser(root.add_subparsers(dest="command"))
         args = root.parse_args([
             "harness", "office", "actor-upsert",
             "--workspace", WORKSPACE,

@@ -71,13 +71,13 @@ def _dispatch(argv: list[str], *, account: str | None = ACCOUNT) -> int:
     """Run one ``harness`` argv. A person-device mint (``gateway pair``, ``introduce --for-device``)
     carries ``account`` as ``--client-scope`` unless it names one: every code binds an account
     (``pairing._account_scope_refusal``); ``account=None`` sends the argv bare."""
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     mints = argv[1:3] == ["gateway", "pair"] or (argv[1:3] == ["gateway", "introduce"] and "--for-device" in argv)
     if account is not None and mints and "--client-scope" not in argv:
         argv = [*argv[:3], "--client-scope", account, *argv[3:]]
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(argv)
     return args.func(args)
 
@@ -1490,11 +1490,11 @@ def test_a_dry_run_on_an_unpaired_install_refuses_rather_than_previewing_nothing
 def test_every_peer_verb_is_reachable_through_the_real_argparse_tree():
     """A handler nothing routes to is a verb no operator can run."""
 
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
     from hermes_cli.harness_parts import gateway_commands
 
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
 
     routed = {
         "pair": gateway_commands.cmd_gateway_peers_pair,
@@ -1521,10 +1521,10 @@ def test_the_peers_subtree_sits_beside_devices_rather_than_inside_it():
     discriminator standing in for the two verbs this tree already has room
     for."""
 
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
 
     assert root.parse_args(["harness", "gateway", "devices", "list"]).func.__name__ == (
         "cmd_gateway_devices_list"

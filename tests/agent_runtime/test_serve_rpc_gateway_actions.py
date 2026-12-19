@@ -68,10 +68,10 @@ def _rpc(method: str, **params) -> dict:
 
 
 def _cli(capsys, *argv: str) -> dict:
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     parser = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(parser.add_subparsers(dest="command"))
+    harness_tree.build_parser(parser.add_subparsers(dest="command"))
     args = parser.parse_args(["harness", "gateway", *argv, "--json"])
     args.func(args)
     out = capsys.readouterr().out

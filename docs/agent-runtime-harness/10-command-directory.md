@@ -10,7 +10,7 @@ palette and does not claim that QA MCP can attach to a normal Launcher window.
 
 The generated reference owns syntax. This page owns recipes, scope and cautions;
 the linked domain docs own behavior. CLI declarations live in
-`hermes_cli/harness_parts/parser/`; `hermes_cli.harness.build_parser` assembles them.
+`hermes_cli/harness_parts/parser/`; `hermes_cli.harness_parts.parser.build_parser` assembles them.
 
 ## Before you start
 

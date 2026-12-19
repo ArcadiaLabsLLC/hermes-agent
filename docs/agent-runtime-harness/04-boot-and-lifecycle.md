@@ -103,7 +103,7 @@ measured closure and its owner rulings of 2026-09-28 are in
 this section is the build as it stands.
 
 **What the profile ships.** `agent_runtime/install_roots/bundle_profiles/bundled-desktop.yaml` names the walk's
-`packaging.roots` (the serve entry `hermes_cli.main`, `hermes_cli.harness`, `run_agent`,
+`packaging.roots` (the serve entry `hermes_cli.main`, `hermes_cli.harness_parts.entry`, `run_agent`,
 `model_tools`, `agent_runtime`, `cron.scheduler`, `hermes_cli.local_runtime`, and the local speech
 roots), the switched-off modules the walk never enters, the bundled plugin directories, the
 resources (`skills`, `locales`, `docs/agent-runtime-harness/harness-skills`) and the extras the
@@ -196,7 +196,7 @@ package import) · `main_import_ms` (`main.py`'s 71 module-scope import statemen
 names) · `dispatch_ms`
 (`main()` entry → this command's first instruction) · and, as DURATIONS inside `dispatch_ms`,
 `bytecode_sweep_ms` (the launch-time stale-`__pycache__` sweep) and `harness_parser_ms`
-(importing `hermes_cli.harness` + parser registration).
+(importing the harness parser tree + parser registration).
 
 `_boot_clock` is **stdlib only, and must stay that way**: `main.py` imports it at its very top,
 so anything it reached for would be paid before the first anchor is readable — the measurement
@@ -244,12 +244,12 @@ harness plugin load, removed next. Pinned by `tests/hermes_cli/fork_install/test
 `cli_commands:` row may name its parser setup, `setup: "<module>:<function>"`
 (`hermes_cli/fork_install/plugins_manifest_cli_commands.py::cli_command_entry`); the CLI then builds that command's parser
 by importing the one function (`hermes_cli/fork_install/plugins_declared_cli.py::_run_declared_setup`) and loads no
-plugin. `plugins/eternia-harness/plugin.yaml` names `hermes_cli/harness_cli_setup.py::setup_harness_parser`
+plugin. `plugins/eternia-harness/plugin.yaml` names `hermes_cli/harness_parts/entry.py::setup_harness_parser`
 for `harness` (the same function `register(ctx)` registers); `postinstall` names none and keeps the
 transient load. What the load used to do as a side effect of the parse — the start-time migrations, the
 mission-chat door, `harness_core`, process presence, the registry-spelled filesystem reads — is one function,
 `hermes_cli/harness_parts/start_time_setup.py::run_start_time_setup`, the process entry's one call: every
-harness verb's entry (`hermes_cli/harness.py::_harness_entry`, before the handler) runs it. The plugin's
+harness verb's entry (`hermes_cli/harness_parts/entry.py::_harness_entry`, before the handler) runs it. The plugin's
 `register(ctx)` installs only the four globals (`install_harness_globals`, idempotent, every load) and runs no
 start-time migration (`RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS`, 2026-12-04): a plugin load happens
 wherever discovery first runs, and a conversation process's first chat close ran every migration inside

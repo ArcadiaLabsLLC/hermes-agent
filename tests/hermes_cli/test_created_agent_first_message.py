@@ -92,7 +92,7 @@ class _ProviderReached(RuntimeError):
 @pytest.fixture
 def harness_with_stub_provider(monkeypatch):
     from agent_runtime.store import AgentRuntimeConfig
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     class _Provider:
         def __init__(self, *args, **kwargs):
@@ -120,7 +120,7 @@ def harness_with_stub_provider(monkeypatch):
     # Deliberately NOT patching ``_default_persona_session_db``: the guard under
     # test only fires against CANONICAL persistence, so a stub store would make
     # every row here pass vacuously. The real per-test SessionDB is the point.
-    return harness
+    return harness_tree
 
 
 def _drag_in_an_agent(placement_id: str) -> dict:

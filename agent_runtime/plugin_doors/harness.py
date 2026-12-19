@@ -21,7 +21,7 @@ __layer__ = "wiring"
 #: door name -> ``"<module>"`` (same name there) or ``"<module>:<attr>"``.
 DOOR: dict[str, str] = {
     # CLI: the harness verb and postinstall (fork-only modules in upstream packages)
-    "setup_harness_parser": "hermes_cli.harness_cli_setup",
+    "setup_harness_parser": "hermes_cli.harness_parts.entry",
     "add_postinstall_arguments": "hermes_cli.fork_install",
     "cmd_postinstall": "hermes_cli.fork_install",
     "install_harness_globals": "hermes_cli.harness_parts.start_time_setup",

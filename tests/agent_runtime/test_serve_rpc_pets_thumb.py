@@ -124,11 +124,10 @@ def manifest_rows(monkeypatch):
 def test_the_gallery_answers_the_verbs_own_payload(home, manifest_rows, capsys):
     import argparse
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     _write_pet(home)
     parser = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(parser.add_subparsers(dest="command"))
+    build_parser(parser.add_subparsers(dest="command"))
     for flags, params in (([], {}), (["--local-only"], {"local_only": True}), (["--query", "bol"], {"query": "bol"})):
         args = parser.parse_args(["harness", "pets", "gallery", *flags, "--json"])
         args.func(args)
@@ -167,10 +166,9 @@ def test_the_gallery_is_read_tier_with_its_params():
 def _cli_pets(capsys, *argv: str) -> dict:
     import argparse
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     parser = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(parser.add_subparsers(dest="command"))
+    build_parser(parser.add_subparsers(dest="command"))
     args = parser.parse_args(["harness", "pets", *argv, "--json"])
     args.func(args)
     return json.loads(capsys.readouterr().out)

@@ -124,10 +124,9 @@ def test_a_reserved_channel_cannot_be_repointed(shipped_neko):
 
 
 def test_a_definition_write_to_a_shipped_agent_succeeds_and_is_flagged(shipped_neko, capsys):
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", "persona", "set-skills", NEKO, "--skill", "local/my-skill", "--json"])
     assert args.func(args) != 0
     assert "review_required" in capsys.readouterr().out

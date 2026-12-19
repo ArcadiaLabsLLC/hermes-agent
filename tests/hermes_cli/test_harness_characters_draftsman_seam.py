@@ -28,7 +28,7 @@ import pytest
 
 from agent_runtime.agents import pipeline
 from agent_runtime.agents import DRAFTSMAN_ENV, square_image
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 
 pytest.importorskip("PIL")
 

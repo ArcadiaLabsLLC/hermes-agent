@@ -24,7 +24,7 @@ def ensure_tool_registry_populated():
     ``tools.schemas`` is not a passive module. Its module scope runs
     ``discover_builtin_tools()`` — importing every module under ``tools/`` — and
     then ``discover_plugins()``, a walk over 54 plugin manifests. And the
-    visibility resolve is reachable at import time from ``hermes_cli.harness``,
+    visibility resolve is reachable at import time from ``hermes_cli.harness_parts.entry``,
     which ``hermes_cli.main`` imports while assembling the top-level argument
     parser. So EVERY ``hermes`` invocation paid a full builtin-tool import plus a
     full plugin discovery walk before it had even parsed its own argv: `hermes

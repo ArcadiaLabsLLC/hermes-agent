@@ -18,7 +18,7 @@ import io
 import pytest
 
 
-from hermes_cli import harness
+from hermes_cli.harness_parts.parser import build_parser
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -35,7 +35,7 @@ from agent_runtime.chats import chat_list_rows
 def parser():
     root = argparse.ArgumentParser()
     subs = root.add_subparsers()
-    harness.build_parser(subs)
+    build_parser(subs)
     return root
 
 

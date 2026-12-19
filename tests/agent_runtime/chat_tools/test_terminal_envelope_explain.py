@@ -246,7 +246,7 @@ def _tool_diff(argv: list[str]):
     import argparse
     import json
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))

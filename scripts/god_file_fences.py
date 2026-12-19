@@ -3,7 +3,7 @@
 Split from ``scripts/god_file_probe.py`` (whose population, parse cache and git
 helper it imports) so the probe stays under the 800-code-line ceiling it
 enforces. W0-G2 reads first-parent history after the Wave 0 landing; W0-G4
-reads the runtime ``hermes_cli.harness`` module. Gates:
+reads the runtime harness entry module (``hermes_cli.harness_parts.entry``). Gates:
 ``tests/tooling/test_refactor_stays_downstream.py`` and
 ``tests/tooling/test_harness_namespace_is_thin.py``.
 """
@@ -74,7 +74,7 @@ def admitted_crossings(path: Path = FENCE_ADMITTED) -> dict[tuple[str, str], str
 
 # ── W0-G4: the thin harness namespace ───────────────────────────────────────
 
-HARNESS_MODULE = "hermes_cli.harness"
+HARNESS_MODULE = "hermes_cli.harness_parts.entry"
 #: downstream-god-file-refactor.md §0.4: the names production imports FROM the harness.
 #: §0.4 also listed ``_cmd_characters_{list,status,sprite,thumb}``; their one
 #: importer (``agent_runtime.agents.characters.verbs.payload_contract``) imports them from

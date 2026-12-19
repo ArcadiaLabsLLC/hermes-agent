@@ -85,10 +85,9 @@ def instance_with_two_overrides():
 
 
 def _dispatch(argv: list[str]) -> int:
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(argv)
     return args.func(args)
 

@@ -163,7 +163,7 @@ HERMES_ROOT = Path(__file__).resolve().parents[2]
 #: coverage the shared exec'd namespace gave it for free. Lane H2 moved
 #: harness.py's own verb families into ``harness_parts`` too; they are listed.
 HARNESS_NAMESPACE = (
-    "hermes_cli.harness",
+    "hermes_cli.harness_parts.entry",
     "hermes_cli.harness_parts.board",
     "hermes_cli.harness_parts.checkpoint_commands",
     "hermes_cli.harness_parts.flow_commands",
@@ -2267,7 +2267,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_redact_paths",
         "_safe_error_message",
         "_table_output",
-        scope=("hermes_cli/harness.py",),
+        scope=("hermes_cli/harness_parts/entry.py",),
     ),
     # -- S59 / Round 2 — closed-loop readers and chat-busy residue ---------
     *rows(
@@ -2296,7 +2296,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "dead import bindings for an exception no production path can raise",
         "ChatBusyError",
         scope=(
-            "hermes_cli/harness.py",
+            "hermes_cli/harness_parts/entry.py",
             "hermes_cli/harness_parts/errors.py",
             "agent_runtime/chats/live_log/chat_verbs/chat_delete.py",
             "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/__init__.py",

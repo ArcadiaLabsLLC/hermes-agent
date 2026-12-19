@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from hermes_cli import harness
+from hermes_cli.harness_parts import entry as harness
 from hermes_cli.harness_parts import start_time_setup
 from hermes_cli.harness_parts.parser import machine
 

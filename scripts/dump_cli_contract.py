@@ -79,7 +79,7 @@ def _register_builders(subparsers: argparse._SubParsersAction) -> list[str]:
     """
     registered: list[str] = []
 
-    from hermes_cli.harness import build_parser as build_harness_parser
+    from hermes_cli.harness_parts.parser import build_parser as build_harness_parser
 
     build_harness_parser(subparsers)
     registered.append("harness")

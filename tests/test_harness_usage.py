@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent.account_usage import AccountUsageSnapshot, AccountUsageWindow
-from hermes_cli import harness
+from hermes_cli.harness_parts import parser as harness_tree
 from hermes_cli.harness_parts.usage import commands as usage_commands
 from agent_runtime.providers import account as provider_account
 from agent_runtime.providers.usage_lanes import fetch as usage_lanes
@@ -261,7 +261,7 @@ def test_usage_argparse_wires_json_provider_timeout():
     """The real parser build routes `harness usage --json --provider X --timeout N` to _cmd_usage."""
     parser = argparse.ArgumentParser()
     subs = parser.add_subparsers(dest="command")
-    harness.build_parser(subs)
+    harness_tree.build_parser(subs)
 
     args = parser.parse_args(["harness", "usage", "--json", "--provider", "openai-codex", "--timeout", "5"])
     assert args.func is usage_commands._cmd_usage

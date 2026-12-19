@@ -1382,8 +1382,6 @@ features:
       - harness update *
     paths:
       - hermes_cli/harness_parts/
-      - hermes_cli/harness.py
-      - hermes_cli/harness_cli_setup.py
       - hermes_cli/namespace_cmd.py
       - hermes_cli/data/plugin_api_fork.json
       - plugins/eternia-harness/

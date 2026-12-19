@@ -125,10 +125,9 @@ def test_a_delete_records_who_deleted_it(qa_persona):
 def _cli(argv: list[str], capsys) -> dict:
     import argparse
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args([*argv, "--json"])
     assert args.func(args) == 0
     return json.loads(capsys.readouterr().out)

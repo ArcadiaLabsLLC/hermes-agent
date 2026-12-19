@@ -1233,10 +1233,10 @@ def test_legacy_root_guard_helpers_are_removed(
 ):
     """No hidden compatibility helper can restore the removed route split."""
 
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     names = ["_" + "task_bound" + "_chat_root_refusal", "_mission_chat_" + "carries_mission_context"]
-    assert all(not hasattr(harness, name) for name in names)
+    assert all(not hasattr(harness_tree, name) for name in names)
 
 
 def test_a_chat_mode_instance_root_is_still_accepted(
@@ -1325,6 +1325,6 @@ def test_no_incoming_envelope_exemption_helper_remains(
     isolate_agent_runtime_root,
 ):
     """Chat routing no longer branches on mission-shaped envelope metadata."""
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
-    assert not hasattr(harness, "_mission_chat_" + "carries_mission_context")
+    assert not hasattr(harness_tree, "_mission_chat_" + "carries_mission_context")

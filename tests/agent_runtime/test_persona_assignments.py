@@ -279,10 +279,9 @@ def test_persona_instance_message_verb_is_gone_from_the_parser():
     vector with two rejected flags proves neither one is rejected."""
     import argparse
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    build_parser(root.add_subparsers(dest="command"))
     with pytest.raises(SystemExit):
         root.parse_args(
             ["harness", "persona", "instance", "message", "personainst_dev", "--message", "hi"]

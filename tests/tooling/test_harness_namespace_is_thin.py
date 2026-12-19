@@ -1,4 +1,4 @@
-"""W0-G4 — ``hermes_cli.harness`` is a thin namespace: no exec'd parts, no re-export shims.
+"""W0-G4 — the harness entry (``hermes_cli.harness_parts.entry``) is a thin namespace: no exec'd parts, no re-export shims.
 
 Plan: ``docs/agent-runtime-harness/archive/downstream-god-file-refactor.md`` §0.4
 and §2 Wave 0. Until lane H1 ``_load_command_parts`` ran the command parts with
@@ -12,7 +12,7 @@ Both arms read the RUNTIME module, never a spelling:
 
 * no ``_load_command_parts`` attribute, and no ``exec(`` call in any fork file
   under ``hermes_cli/``;
-* every callable ``hermes_cli.harness`` binds is defined there or is on the
+* every callable the entry binds is defined there or is on the
   §0.4 allowlist — READ OR NOT. This is the plan's full form: lane H1 had
   narrowed it to "or is read as a global by harness.py's own code" while the
   verb bodies still lived in the file; lane H2 moved them out and restored it.
@@ -56,13 +56,13 @@ def test_a_borrowed_callable_the_harness_reads_is_still_refused():
 
 
 def test_no_part_is_execd_into_the_harness_namespace():
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import entry as harness
 
     assert not hasattr(harness, "_load_command_parts")
     assert fences.exec_sites() == []
 
 
 def test_the_harness_binds_no_borrowed_callable():
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import entry as harness
 
     assert fences.borrowed_callables(harness) == []

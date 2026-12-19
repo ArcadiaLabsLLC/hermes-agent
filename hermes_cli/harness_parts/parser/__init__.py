@@ -1,6 +1,6 @@
 """The ``hermes harness`` argparse tree: ``PARSER_FAMILIES``, and the door onto it.
 
-This file is the MAP of the tree. Entry points: ``hermes_cli.harness.build_cli_parser``
+This file is the MAP of the tree. Entry points: ``hermes_cli.harness_parts.entry.setup_harness_parser``
 (the plugin door) calls :func:`populate_parser`; :func:`build_parser` starts from a
 subparsers action (the contract dump, the fixture generator, the serve argv lane,
 the tests).
@@ -21,7 +21,7 @@ its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler)
 Routing is data (program rule 12): the ORDER of ``PARSER_FAMILIES`` is the order
 ``hermes harness --help`` lists the families and the order
 ``tests/fixtures/hermes_cli_contract.json`` records them. Never imported from
-here: ``hermes_cli.harness`` (W0-G6).
+here: ``hermes_cli.harness_parts.entry`` (W0-G6).
 """
 
 from __future__ import annotations

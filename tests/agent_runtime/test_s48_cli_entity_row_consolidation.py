@@ -134,16 +134,16 @@ def _harness_function(name: str):
     import importlib
     from pathlib import Path
 
-    from hermes_cli import harness
+    from hermes_cli import harness_parts
 
-    parts_dir = Path(harness.__file__).with_name("harness_parts")
+    parts_dir = Path(harness_parts.__file__).parent
     dotted = (
         "hermes_cli.harness_parts."
         + p.relative_to(parts_dir).with_suffix("").as_posix().replace("/", ".").removesuffix(".__init__")
         for p in sorted(parts_dir.rglob("*.py"))
         if p.relative_to(parts_dir).as_posix() != "__init__.py"
     )
-    modules = [harness] + [importlib.import_module(name) for name in dotted]
+    modules = [importlib.import_module(name) for name in dotted]
     bound = {id(vars(m)[name]): vars(m)[name] for m in modules if name in vars(m)}
     assert len(bound) == 1, f"{name}: bound to {len(bound)} distinct objects across the harness modules"
     return next(iter(bound.values()))

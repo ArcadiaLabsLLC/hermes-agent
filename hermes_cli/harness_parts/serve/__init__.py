@@ -71,7 +71,7 @@ Stores written: ``<store_root>/serve_instances/`` (through ``instance_row``),
 the end-reason sidecar (through ``end_records``), the device and pairing
 stores (through ``serve_gateway_credentials`` -> ``serve_gateway_auth`` /
 ``gateway_peers``), the settle-push outbox ``<store_root>/chat_turn_settles/``
-(through ``chat_turn_settles``). Never imported from here: ``hermes_cli.harness``.
+(through ``chat_turn_settles``). Never imported from here: ``hermes_cli.harness_parts.entry``.
 
 Only PUBLIC names are re-exported below; a private helper is imported from the
 module that owns it.

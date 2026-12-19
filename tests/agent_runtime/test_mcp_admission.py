@@ -1318,7 +1318,7 @@ def test_explain_mcp_is_stable_machine_readable_and_registers_nothing(
     import json
 
     from tools.mcp import connection as mcp_tool
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     monkeypatch.setattr(
         _owner_tools_mcp_tool_discovery,
@@ -1346,7 +1346,7 @@ def test_tool_diff_without_the_flag_explains_the_disabled_state(qa_profile, caps
     import argparse
     import json
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))
@@ -1369,7 +1369,7 @@ def test_tool_diff_stays_silent_about_mcp_without_the_flag(qa_profile, capsys):
     import argparse
     import json
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))

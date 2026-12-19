@@ -27,7 +27,7 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
   searched; hits open through ``messages``).
 
 Stores written: none (reads SessionDB, the turn journal and the event log).
-Never imported from here: ``hermes_cli.harness``, and no module here imports a
+Never imported from here: ``hermes_cli.harness_parts.entry``, and no module here imports a
 layer above its own (W0-G6).
 """
 

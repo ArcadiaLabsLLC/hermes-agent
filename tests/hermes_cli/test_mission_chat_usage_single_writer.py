@@ -32,8 +32,7 @@ from tests._downstream.persona_source import package_source
 
 
 def _persona_commands_tree() -> ast.Module:
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     return ast.parse(package_source())
 
 

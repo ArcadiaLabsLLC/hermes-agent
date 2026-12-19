@@ -32,7 +32,7 @@ redactor.
 
 Stores written: the persona-instance and assignment stores, the persona chat
 session DB, the ``mission_chat_turns`` ledger, the event log. Never imported
-from here: ``hermes_cli.harness`` (W0-G6).
+from here: ``hermes_cli.harness_parts.entry`` (W0-G6).
 """
 
 from __future__ import annotations

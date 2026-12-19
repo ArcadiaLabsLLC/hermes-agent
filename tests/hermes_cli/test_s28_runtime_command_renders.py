@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import argparse
 
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 
 
 def _parser():

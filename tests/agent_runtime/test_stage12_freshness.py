@@ -16,9 +16,9 @@ from agent_runtime.store import EventLog
 
 
 def test_blueprint_save_command_is_removed_with_stage_graph():
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
-    assert not hasattr(harness, "_cmd_blueprint_save")
+    assert not hasattr(harness_tree, "_cmd_blueprint_save")
 
 
 def test_blueprint_catalog_store_is_removed_with_stage_graph():

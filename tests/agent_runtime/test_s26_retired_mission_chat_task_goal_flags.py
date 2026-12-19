@@ -37,7 +37,7 @@ from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 
 def _harness_commands() -> dict:
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="root"))

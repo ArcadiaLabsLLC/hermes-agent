@@ -21,7 +21,7 @@ boundaries:
 * ``MAIN_ENTERED`` — the first statement of ``main()``.
 * ``BYTECODE_SWEEP_MS`` / ``HARNESS_PARSER_MS`` — durations recorded by the two
   known-expensive steps between ``main()`` and the command's own entry: the
-  launch-time stale-``__pycache__`` sweep, and the ``hermes_cli.harness`` import
+  launch-time stale-``__pycache__`` sweep, and the ``hermes_cli.harness_parts.entry`` import
   that pulls in the whole of ``agent_runtime`` (and, through
   ``tool_visibility`` → ``model_tools``, a full plugin-discovery walk) while the
   top-level argument parser is being assembled.
@@ -56,7 +56,7 @@ MAIN_ENTERED: float | None = None
 #: Wall milliseconds spent in ``_sweep_stale_bytecode_if_checkout_changed``.
 BYTECODE_SWEEP_MS: int | None = None
 
-#: Wall milliseconds spent importing ``hermes_cli.harness`` and registering its
+#: Wall milliseconds spent importing ``hermes_cli.harness_parts.entry`` and registering its
 #: parser (``main.py``'s harness-parser block).
 HARNESS_PARSER_MS: int | None = None
 
@@ -103,7 +103,7 @@ def record_bytecode_sweep_ms(elapsed_ms: int) -> None:
 
 
 def record_harness_parser_ms(elapsed_ms: int) -> None:
-    """Record what importing ``hermes_cli.harness`` + parser registration cost."""
+    """Record what importing ``hermes_cli.harness_parts.entry`` + parser registration cost."""
 
     global HARNESS_PARSER_MS
     HARNESS_PARSER_MS = int(max(0, elapsed_ms)) + int(HARNESS_PARSER_MS or 0)

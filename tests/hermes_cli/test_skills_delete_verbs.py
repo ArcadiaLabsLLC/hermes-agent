@@ -56,11 +56,11 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
 
 def _parse(argv: list[str]):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     parser = argparse.ArgumentParser()
     subs = parser.add_subparsers()
-    harness.build_parser(subs)
+    harness_tree.build_parser(subs)
     return parser.parse_args(argv)
 
 

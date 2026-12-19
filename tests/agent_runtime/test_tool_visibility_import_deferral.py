@@ -5,7 +5,7 @@
 expensive statement in a hermes boot. ``tools.schemas`` is not a passive module: its
 module scope runs ``discover_builtin_tools()`` (importing every module under
 ``tools/``) and then ``discover_plugins()`` (a walk over 54 plugin manifests). And
-this module is reachable at import time from ``hermes_cli.harness``, which
+this module is reachable at import time from the harness parser tree (``hermes_cli.harness_parts.parser``), which
 ``hermes_cli.main`` imports while assembling the top-level argument parser — so
 EVERY ``hermes`` invocation paid the whole walk before parsing its own argv.
 
@@ -96,14 +96,14 @@ def test_registering_the_harness_parser_does_not_run_tool_discovery(tmp_path):
     machine.
 
     This also covers the whole chain rather than one edge: any FUTURE module-scope
-    ``tools.schemas`` import anywhere reachable from ``hermes_cli.harness`` reddens
+    ``tools.schemas`` import anywhere reachable from the harness parser tree reddens
     this test, which the structural gate below cannot do.
     """
 
     result = _run_probe(
         "import argparse\n"
         "import hermes_cli.main  # the entry-point module\n"
-        "from hermes_cli.harness import build_parser\n"
+        "from hermes_cli.harness_parts.parser import build_parser\n"
         "parser = argparse.ArgumentParser()\n"
         "build_parser(parser.add_subparsers(dest='command'))\n"
         "print(json.dumps({'probe': 'import_path',\n"
@@ -319,7 +319,7 @@ def test_the_toolset_lookup_shim_keeps_its_module_attribute_name(tmp_path):
     assert result["via_shim"] == "file", result
 
 
-@pytest.mark.parametrize("entry", ["hermes_cli.harness", "hermes_cli.main"])
+@pytest.mark.parametrize("entry", ["hermes_cli.harness_parts.parser", "hermes_cli.main"])
 def test_neither_boot_entry_module_loads_model_tools_at_import(entry, tmp_path):
     """Both halves of the boot import, separately, so a regression names itself."""
 

@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime import running_work
 from tests._downstream.split_package_source import patch_where_bound
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 
 
 def parser():
