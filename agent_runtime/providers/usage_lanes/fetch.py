@@ -18,8 +18,8 @@ from .detect import (
     USAGE_READ_FAILED,
     USAGE_SCHEMA,
     resolve_active_usage_provider,
-    signed_in_lanes,
     usage_failure,
+    usage_lane_scope,
 )
 from .table import USAGE_LANES
 from .serialize import _serialize_usage_lane, _serialize_usage_window, unavailable_usage_lane
@@ -28,9 +28,19 @@ __layer__ = "lanes"
 __all__ = [
     "fetch_usage_lanes",
     "provider_usage",
+    "signed_in_lanes",
     "usage_answer",
     "usage_envelope",
 ]
+
+
+def signed_in_lanes(only_provider: Optional[str]) -> list[str]:
+    """The lanes in scope whose provider the operator is signed in to, read through the providers
+    feature's one fenced sign-in fact (``account._signed_in``: a borrowed CLI login never counts)."""
+    from agent_runtime.providers.account import _signed_in
+
+    # MUTATION: drop the _signed_in filter and test_usage_with_no_provider_answers_only_signed_in_lanes reds.
+    return [provider for provider in usage_lane_scope(only_provider) if _signed_in(provider)]
 
 
 def _no_lane() -> None:
