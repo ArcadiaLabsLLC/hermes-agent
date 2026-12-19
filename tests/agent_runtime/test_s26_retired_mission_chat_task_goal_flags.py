@@ -160,7 +160,7 @@ def test_mission_chat_message_handler_never_writes_the_retired_task_bound_mode()
     # The command bodies live in harness_parts/persona/ (lanes H1/H3); the
     # parser wires each one from its module.
 
-    source = inspect.getsource(chat_turn_message._cmd_mission_chat_message)
+    source = inspect.getsource(chat_turn_message)  # the handler and its step functions
 
     assert 'instance.mode = "task_bound"' not in source
     assert "instance.current_task_id =" not in source

@@ -14,7 +14,7 @@ import json
 import logging
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, chat_session_owner_instance_id
+from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, chat_session_owner_instance_id, personas_equal
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import load_chat_moves
 from agent_runtime.chats.sessions.persona_chat_continuity import native_history_revision
@@ -32,6 +32,7 @@ __all__ = [
     "TURN_MODEL_RECEIPT",
     "_chat_effective_model_payload",
     "_chat_model_override_from_config",
+    "explicit_root_owner",
     "persona_chat_bound_owner",
     "persona_chat_native_history",
     "persona_chat_native_read",
@@ -176,6 +177,45 @@ def persona_chat_session_owner(session_db, session_id: str | None) -> str | None
         seen.add(owner)
         owner = aliases[owner]
     return canonical_persona_instance_id(owner) or owner
+
+
+def explicit_root_owner(
+    session_db, session_id: str | None, *, instance_store, persona_instance_id: str | None, persona_id
+) -> str | None:
+    """The instance owning an explicitly named chat root when it belongs to this target, else None.
+
+    The owner is ``persona_chat_session_owner``'s; an owner row the store cannot read counts as no
+    owner. Persona spelling has ONE authority on both sides (``personas_equal``): comparing a token
+    form with a colon form once refused every agent-to-agent reply for a profile persona as foreign
+    (2026-08-24, dispatch-2540634d5cf3).
+
+    A caller's instance pin is an identity check on the very field ownership is defined by, so it is
+    authoritative about OWNERSHIP but not about WHOSE BRAIN RUNS: *persona_id* picked this turn's
+    persona, model and profile, and a pin naming the owner while the caller named a different persona
+    would run that persona inside this instance's thread. The pin therefore overrides the persona
+    check only where the owner row's persona is missing or unreadable (the F1 note in the guard tests).
+    """
+
+    owner = persona_chat_session_owner(session_db, session_id)
+    owner_instance = None
+    try:
+        owner_instance = instance_store.get(owner) if owner else None
+    except Exception:
+        owner_instance = None
+    owner_persona = getattr(owner_instance, "persona_id", None)
+    pin_proves_ownership = bool(persona_instance_id) and owner == persona_instance_id
+    owner_persona_known = bool(safe_assignment_token(owner_persona))
+    persona_ok = personas_equal(owner_persona, persona_id) or (
+        pin_proves_ownership and not owner_persona_known
+    )
+    if (
+        not owner
+        or owner_instance is None
+        or not persona_ok
+        or (persona_instance_id and owner != persona_instance_id)
+    ):
+        return None
+    return owner
 
 
 def persona_chat_bound_owner(session_id: str | None) -> str | None:

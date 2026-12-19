@@ -31,11 +31,6 @@
    "unit": "hermes_cli/harness_parts/persona/chat_open.py|_cmd_persona_instance_open_chat"
   },
   {
-   "depth": 4,
-   "lines": 548,
-   "unit": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py|_cmd_mission_chat_message"
-  },
-  {
    "depth": 5,
    "lines": 84,
    "unit": "scripts/doc_cite_report.py|run"

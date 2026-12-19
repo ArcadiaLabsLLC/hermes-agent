@@ -2,6 +2,9 @@
 
 Separate because it resolves and admits a turn and hands the run to
 ``chat_turn_commit._mission_chat_commit_turn``.
+
+``_cmd_mission_chat_message`` reads as its steps. Each step returns its result, or an ``int`` exit
+code once it has emitted a refusal; the entry returns that code as is.
 """
 
 from __future__ import annotations
@@ -10,6 +13,8 @@ from agent_runtime.upstream_doors import session_record_row
 
 import time
 import uuid
+from dataclasses import dataclass, replace
+from typing import Any
 from agent_runtime.chats import (
     is_canonical_session_persistence,
 )
@@ -26,7 +31,7 @@ from agent_runtime.running_work import (
     resolve_dispatch_session_decision,
     session_established_payload,
 )
-from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal, resolve_default_chat_session_id_for_instance
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, resolve_default_chat_session_id_for_instance
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import (
     PersonaChatBusyError,
@@ -60,7 +65,7 @@ from .chat_request import (
     _resolve_mission_chat_clarify_binding,
     retired_persona_instance_payload,
 )
-from agent_runtime.chats import persona_chat_session_owner
+from agent_runtime.chats import explicit_root_owner
 from agent_runtime.agents import display_name_for_profile
 from .chat_send_queue import _mission_chat_queue_gate, _wake_queued_send_runner
 from .chat_turn_commit import _mission_chat_commit_turn
@@ -78,112 +83,150 @@ __all__ = [
 ]
 
 
+@dataclass(frozen=True)
+class _TurnAnchor:
+    """What the first statements of the turn fix: its phase marks, caller principal and baselines."""
+
+    phases: Any
+    principal: Any
+    peer: str | None
+    bundle_cursor: Any
+
+
+@dataclass(frozen=True)
+class _ResolvedTurn:
+    """The turn's resolved target, carried between steps (``replace`` rewrites a field)."""
+
+    cfg: Any
+    persona: Any
+    normalized_persona: str
+    relay_chain_in: Any
+    turn_relay_chain: Any
+    relay_deadline: Any
+    instance_store: Any
+    persona_instance_id: str | None
+    session_id: str | None
+    stated_session_id: str | None
+    clarify_binding: Any
+    session_established: Any
+    requested_by_session: str
+    client_message_id: str
+
+
 @_within_admitted_turn
 @with_chat_session_writer_owner
 def _cmd_mission_chat_message(args) -> int:
-    # Function-local: the convention from before lane H1, when this file was
-    # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
-    # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
-    from agent_runtime.chat_turn.engine.mission_chat_finalization import MissionChatDeferredFinalization
-    from agent_runtime.chat_turn.engine.mission_chat_turn_plan import MissionChatTurnPlan
-    from agent_runtime.chat_turn.engine.mission_chat_phases import TurnPhaseMarks
+    anchor = _anchor_turn(args)
+    turn = _resolve_turn_target(args, anchor)
+    if isinstance(turn, int):
+        return turn
+    opened = _open_turn_session_db(args, turn)
+    if isinstance(opened, int):
+        return opened
+    session_db, session_db_open_ms = opened
+    turn = _check_explicit_root(args, turn, session_db, anchor)
+    if isinstance(turn, int):
+        return turn
+    turn = _bind_turn_relay(args, turn)
+    if isinstance(turn, int):
+        return turn
+    if not turn.session_id:
+        turn = _establish_omitted_session(args, turn, session_db, anchor.peer)
+        if isinstance(turn, int):
+            return turn
+    return _run_turn_plan(args, turn, session_db, session_db_open_ms, anchor)
 
-    # ── the turn's monotonic anchor ────────────────────────────────────────
-    # FIRST statement of the handler, ahead of the capability bind, the config
-    # load and every resolution below, because everything below is admission
-    # cost the operator is waiting through. The emitter's own ``ttft_ms`` clock
-    # does not start until ~1,100 lines from here (after replay checks, the
-    # native-history load, the turn-context build and the observability row),
-    # so on a cold turn it cannot see the profile bootstrap at all — that gap
-    # is what this anchor closes. ``ttft_ms`` is unchanged and still means what
-    # it always meant; these phases are a superset of it.
-    #
-    # One ``time.monotonic()`` read. See ``agent_runtime.chat_turn.engine.mission_chat_phases``
-    # for the honesty contract every mark below obeys.
+
+def _anchor_turn(args) -> _TurnAnchor:
+    """The turn's monotonic anchor, its per-turn baselines and the caller's principal bind.
+
+    FIRST statement of the handler, ahead of the capability bind, the config load and every
+    resolution, because everything after it is admission cost the operator is waiting through. The
+    emitter's own ``ttft_ms`` clock starts far later (after replay checks, the native-history load,
+    the turn-context build and the observability row), so on a cold turn it cannot see the profile
+    bootstrap; this anchor closes that gap. ``ttft_ms`` keeps its meaning; these phases are a
+    superset of it. One ``time.monotonic()`` read; see ``agent_runtime.chat_turn.engine.mission_chat_phases``
+    for the honesty contract every mark obeys.
+
+    A peer turn takes the root the dispatcher resolved (an owned root or a fresh mint) and never
+    runs the ordinary default selection a second time on this side of the worker handoff.
+
+    The baselines are DELTA near ends, sampled on the turn's own thread before any of its work runs,
+    because each counter is thread-cumulative and serve reuses pooled threads: Stage 4's
+    ``registry_probe_rounds``; the chat-lane visibility bundle's build count (before the
+    turn-context build, where the first bundle lookup happens); and CP-7's moved-component cursor,
+    which says WHICH keyed input moved when the counter says a rebuild happened. The per-request
+    capability bind follows, so every path after it, refusals included, runs with the truthful
+    answer bound.
+    """
+    from agent_runtime.chat_turn.engine.mission_chat_phases import TurnPhaseMarks
+    from agent_runtime.chats import current_chat_principal, require_peer_chat
+
     turn_phases = TurnPhaseMarks()
     # h-prereq-window: the send_prep_receipt's join key, the one chat_turn_accept_to_anchor carries.
     turn_phases.receipt_turn = getattr(args, "client_message_id", None)
     # Home's ready chat is taken at the send's accept, before the ack (chat_turn._ready_on_first_message).
-    from agent_runtime.chats import current_chat_principal, require_peer_chat
-
     principal = current_chat_principal()
     peer = principal.peer_install_id if principal else None
     if principal is not None:
         principal.require_live()
     if peer:
-        # The dispatcher resolved either an owned root or a fresh mint. Never run the
-        # ordinary default selection a second time on this side of the worker handoff.
         args.session_id = principal.peer_session_id
         args.new_session = not args.session_id
         if args.session_id:
             require_peer_chat(args.session_id, peer)
-    # Baseline for Stage 4's ``registry_probe_rounds``. The registry's counter
-    # is cumulative and thread-local (serve reuses pooled threads across turns),
-    # so the turn's number is a DELTA and the near end of it has to be sampled
-    # here, on the turn's own thread, before any of the turn's work runs.
     turn_phases.set_baseline("registry_probe_rounds", _registry_probe_rounds())
-    # Same reasoning, one layer up: the chat-lane visibility bundle's build
-    # counter is thread-cumulative too, and its turn number is the delta across
-    # the same window. Sampled here so the baseline predates the turn-context
-    # build, which is where the first bundle lookup happens.
     turn_phases.set_baseline("visibility_bundle_builds", _visibility_bundle_builds())
-    # CP-7's near end, sampled in the same breath and for the same reason: the
-    # bundle module's moved-component list is thread-cumulative, so this turn's
-    # names are the tail since here. The counter says a rebuild HAPPENED; this
-    # is what says which keyed input moved — the question fifteen live turns
-    # since 2026-08-29 have carried a ``1`` for and never answered.
-    _bundle_diff_cursor = _bundle_cursor_after_plugin_discovery()
-    # Per-request capability binding, at the very top so every path below —
-    # including the refusals — runs with the truthful answer bound.
+    bundle_cursor = _bundle_cursor_after_plugin_discovery()
     _bind_mission_chat_delivery_capability()
     _normalize_deferred_thread_policy(args)
+    return _TurnAnchor(phases=turn_phases, principal=principal, peer=peer, bundle_cursor=bundle_cursor)
+
+
+def _resolve_turn_target(args, anchor: _TurnAnchor) -> _ResolvedTurn | int:
+    """The turn's persona, instance and caller-named thread: ONE instance identity for the turn.
+
+    Steps 1-3 are ``chat_turn_target``'s, the ONE resolver ``agent_chat_send``'s admission asks too
+    (RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-…). ``stated_session_id`` is what the CALLER named before
+    anything overwrites it, so the settlement can tell "answered in the right thread because they
+    named it" from "inherited it"; the retired lease re-entry once forced it onto ``args``.
+
+    CLARIFY CONTINUITY is resolved here, once, after the caller's session id is read and BEFORE the
+    target decision, and both consequences are free: a ticket-supplied session flows through the
+    EXISTING ``unknown_chat_session`` / ``foreign_chat_session`` guards (a token for another
+    instance's thread is refused as foreign with no new guard code), and a bound turn never reaches
+    the omitted-session branch, so it never mints, repoints the default-thread pointer or runs the
+    pre-mint gate. (It too was once stashed on ``args`` for the retired re-entry, which settled a
+    ticket twice.)
+
+    ``session_established`` says how this turn's thread was established, carried in the reply
+    envelope; it is decided here for the explicit-session lane and by policy in the omitted-session
+    step. No ``policy=`` here: an explicit session id outranks deployment policy, and the resolver
+    short-circuits before loading the root config.yaml UNCACHED for a field the
+    ``explicit_session_id`` reason never reads.
+
+    ``requested_by_session`` is the sender's chat root for workspace-scoped target resolution (an
+    agent relay threads it through; a bare operator CLI send omits it). A generated
+    ``client_message_id`` is written back so the serve lane and the turn store agree on it.
+
+    The ambiguous-target guard and the omitted-session target are decided BEFORE the SessionDB open,
+    so the open can resolve this instance's chat head (chat-head plan §7.2 decision 5). The target
+    projection's reuse ends before authoritative admission and binding.
+    """
+    from agent_runtime.chat_turn.engine.preparation_reads import InstanceReadEpoch
+
     cfg = load_agent_runtime_config()
-    # Steps 1-3 of the turn's target are ``chat_turn_target``'s, the ONE resolver
-    # ``agent_chat_send``'s admission asks too (RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-…).
     turn_target, refusal = resolve_turn_persona(args, cfg)
     if refusal is not None:
         mission_chat_emit(args, refusal)
         return 2
     normalized_persona, persona = turn_target.normalized_persona, turn_target.persona
     relay_chain_in, turn_relay_chain = turn_target.relay_chain_in, turn_target.turn_relay_chain
-    relay_deadline = turn_target.relay_deadline
-
-    from agent_runtime.chat_turn.engine.preparation_reads import InstanceReadEpoch
     instance_read_epoch = InstanceReadEpoch()
     instance_store = PersonaInstanceStore(preparation_epoch=instance_read_epoch)
     persona_instance_id = caller_instance_pin(args, normalized_persona)
     session_id, persona_instance_id = _session_target(args, persona_instance_id, normalized_persona)
-    # What the CALLER named, before anything on this turn overwrites it. Kept so
-    # the settlement can tell "they answered in the right thread because they
-    # named it" from "they inherited it" — the adoption signal this whole
-    # binding is measured by.
-    #
-    # It used to be stashed on `args._stated_session_id`, because the lease
-    # re-entry re-ran this line AFTER both the clarify bind and the
-    # omitted-session mint had written a session back onto `args.session_id` —
-    # so the second pass read every sticky continuation as a thread the caller
-    # had named. The plan/commit split runs this line exactly once, so a plain
-    # local is now the honest carrier.
     stated_session_id = session_id
-    # CLARIFY CONTINUITY. Resolved HERE — after the caller's session id is read,
-    # BEFORE the target decision below — and both consequences are free:
-    #
-    #   1. a ticket-supplied session flows through the EXISTING
-    #      `unknown_chat_session` / `foreign_chat_session` guards below, so a
-    #      token can never smuggle in a session the caller could not have named
-    #      legitimately (a token for another instance's thread is refused as
-    #      `foreign_chat_session`, reached without a line of new guard code);
-    #   2. a bound turn never reaches the omitted-session branch, so it never
-    #      mints, never repoints the instance's default-thread pointer, and
-    #      never runs the pre-mint gate.
-    #
-    # Resolved ONCE. It used to be stashed on `args._clarify_binding` because
-    # the handler re-entered itself to take the chat-root lease, and by then
-    # `args.session_id` had been rewritten — a second pass would rediscover "the
-    # caller named a session", report the turn as a plain `explicit_session_id`
-    # continuation, and settle the ticket TWICE. The plan/commit split retires
-    # the re-entry, so the local is the whole story.
     clarify_binding = _resolve_mission_chat_clarify_binding(
         args, session_id=session_id
     )
@@ -195,24 +238,8 @@ def _cmd_mission_chat_message(args) -> int:
     if clarify_session_id:
         session_id = clarify_session_id
         args.session_id = clarify_session_id
-    # How this turn's thread was established — typed, and carried in the reply
-    # envelope so a dispatching agent can tell "this is a fresh task thread,
-    # here is the one it superseded" from "this continued what we had". Decided
-    # here for the explicit-session lane; re-decided by policy below when the
-    # caller named no session.
-    #
-    # It used to be carried on `args._dispatch_session_established` because this
-    # handler RE-ENTERED itself once to take the chat-root lease, and by then
-    # the resolved session had been written back onto `args.session_id` — so a
-    # second pass would rediscover "the caller named a session" and report every
-    # freshly minted dispatch thread as a plain continuation. One pass now.
     session_established = None
     if session_id:
-        # No `policy=`: an explicit session id outranks deployment policy, and
-        # the resolver short-circuits before loading it — this lane runs on
-        # every mission-chat turn and `mission_chat_dispatch_session_policy()`
-        # parses the root config.yaml UNCACHED, to fill a field the
-        # `explicit_session_id` reason never reads.
         session_established = session_established_payload(
             resolve_dispatch_session_decision(
                 clarify_session_id=clarify_session_id or None, session_id=session_id
@@ -220,23 +247,13 @@ def _cmd_mission_chat_message(args) -> int:
             fresh=False,
             predecessor_session_id=None,
         )
-    # Sender identity for workspace-scoped target resolution: the chat-root
-    # session of the agent that requested this send (agent-to-agent relay
-    # threads it through the envelope; a bare operator CLI send omits it).
     requested_by_session = safe_assignment_text(
         getattr(args, "requested_by_session", None), limit=200
     )
     client_message_id = safe_assignment_text(
         getattr(args, "client_message_id", None), limit=200
     ) or f"agent-chat-send-{uuid.uuid4().hex[:12]}"
-    # Written back so the serve lane and the turn store agree on the id a
-    # generated fallback produced. (It also used to have to survive the lease
-    # recursion; that recursion is gone.)
     args.client_message_id = client_message_id
-
-    # The ambiguous-target guard, then the omitted-session target (decided BEFORE
-    # the SessionDB open so the open can resolve this instance's chat head,
-    # chat-head plan §7.2 decision 5): ONE instance identity for the turn.
     persona_instance_id, refusal = resolve_turn_instance(
         instance_store=instance_store,
         normalized_persona=normalized_persona,
@@ -249,38 +266,43 @@ def _cmd_mission_chat_message(args) -> int:
         relay_chain_in=relay_chain_in,
         place=True,
     )
-    # Target projection reuse ends before authoritative admission/binding.
     instance_read_epoch.close()
     if refusal is not None:
         mission_chat_emit(args, refusal)
         return 2
+    return _ResolvedTurn(
+        cfg=cfg, persona=persona, normalized_persona=normalized_persona,
+        relay_chain_in=relay_chain_in, turn_relay_chain=turn_relay_chain,
+        relay_deadline=turn_target.relay_deadline, instance_store=instance_store,
+        persona_instance_id=persona_instance_id, session_id=session_id,
+        stated_session_id=stated_session_id, clarify_binding=clarify_binding,
+        session_established=session_established, requested_by_session=requested_by_session,
+        client_message_id=client_message_id,
+    )
 
-    # The open runs once the target instance is known: the instance's chat head
-    # (its own profile for a ``per_profile`` record, the process head otherwise)
-    # names the store this turn writes. The timing moved with it.
-    #
-    # chat-turn-prep Stage 4: MEASURE the SessionDB open before deciding to pool
-    # it. H3 (§3) confirmed in CODE that every turn constructs a fresh
-    # ``SessionDB`` whose writer-path constructor runs ``_init_schema`` (DDL +
-    # FTS probe + column reconcile) plus the WAL checks, and confirmed just as
-    # plainly that its millisecond share of the ``request_received →
-    # context_built`` span was never measured. The pooling remedy is gated on
-    # this number, not on the code shape — the plan's own §6 rule about remedies
-    # measured against numbers nobody can re-take applies to its own stages.
-    #
-    # ``time.monotonic`` for the same reason ``mission_chat_phases`` uses it: an
-    # NTP step must not be able to poison a duration. The value is folded into
-    # the durable record's ``profile_timing`` block below; a turn that fails
-    # here never reaches that fold, so the key stays ABSENT rather than
-    # reporting the cost of an open that did not succeed.
+
+def _open_turn_session_db(args, turn: _ResolvedTurn):
+    """The timed SessionDB open: ``(session_db, open_ms)``, or 2 after a ``chat_session_db_unavailable`` refusal.
+
+    It runs once the target instance is known: the instance's chat head (its own profile for a
+    ``per_profile`` record, the process head otherwise) names the store this turn writes.
+
+    chat-turn-prep Stage 4 MEASURES the open before deciding to pool it: every turn constructs a
+    fresh ``SessionDB`` whose writer-path constructor runs ``_init_schema`` (DDL, FTS probe, column
+    reconcile) plus the WAL checks, and the pooling remedy is gated on this number, not on the code
+    shape. ``time.monotonic`` so an NTP step cannot poison a duration. The value is folded into the
+    durable record's ``profile_timing`` block; a turn that fails here never reaches that fold, so
+    the key stays ABSENT rather than reporting the cost of an open that did not succeed.
+    """
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+
     _session_db_open_started = time.monotonic()
-    _session_db_open_ms: int | None = None
     try:
         session_db = persona_session_db_for(
             resolve_conversation_chat_scope(
-                session_id=session_id or None,
-                persona_instance_id=persona_instance_id,
-                instance_store=instance_store,
+                session_id=turn.session_id or None,
+                persona_instance_id=turn.persona_instance_id,
+                instance_store=turn.instance_store,
             ),
             process=_default_persona_session_db,
         )
@@ -292,7 +314,7 @@ def _cmd_mission_chat_message(args) -> int:
             "error_kind": ChatErrorKind.CHAT_SESSION_DB_UNAVAILABLE,
             "persistence_operation": exc.operation,
             "error": str(exc),
-            "persona_id": normalized_persona,
+            "persona_id": turn.normalized_persona,
             "next_expected": "restore canonical persona chat transcript storage and retry the message",
         }
         mission_chat_emit(args, data)
@@ -300,6 +322,20 @@ def _cmd_mission_chat_message(args) -> int:
     _session_db_open_ms = max(
         0, int((time.monotonic() - _session_db_open_started) * 1000)
     )
+    return session_db, _session_db_open_ms
+
+
+def _check_explicit_root(args, turn: _ResolvedTurn, session_db, anchor: _TurnAnchor) -> _ResolvedTurn | int:
+    """An explicitly named root must exist, belong to the peer that named it and be owned by the target.
+
+    Unknown and foreign roots are pre-lease refusals, durably recorded the same way ``chat_busy``
+    is (``publish_persona_chat_send_refused_event``'s docstring): the send never reaches the lease,
+    so the event is the only trace it leaves. Ownership is the chats feature's rule
+    (``explicit_root_owner``); the turn adopts the owner it returns as its one instance identity.
+    """
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+
+    session_id, peer = turn.session_id, anchor.peer
     if (
         session_id
         and is_canonical_session_persistence(session_db)
@@ -314,298 +350,221 @@ def _cmd_mission_chat_message(args) -> int:
             "session_id": session_id,
             "next_expected": "open a server-minted chat root before sending",
         }
-        # Pre-lease refusal: durably recorded the same way `chat_busy` is (see
-        # `publish_persona_chat_send_refused_event`'s docstring) — the send
-        # never reaches the lease, so this is the only trace it leaves.
-        publish_persona_chat_send_refused_event(
-            session_id=session_id,
-            client_message_id=client_message_id,
-            persona_id=normalized_persona,
-            persona_instance_id=persona_instance_id,
-            error_kind=ChatErrorKind.UNKNOWN_CHAT_SESSION,
-        )
+        _publish_pre_lease_refusal(turn, session_id, ChatErrorKind.UNKNOWN_CHAT_SESSION)
         mission_chat_emit(args, data)
         return 2
     if peer and session_id:
         from agent_runtime.chats import require_peer_owner
 
-        if session_id != principal.peer_session_id:
+        if session_id != anchor.principal.peer_session_id:
             raise ConversationOwnerError("foreign_session")
         require_peer_owner(session_record_row(session_db, session_id), peer)
-    if session_id and is_canonical_session_persistence(session_db):
-        owner = persona_chat_session_owner(session_db, session_id)
-        owner_instance = None
-        try:
-            owner_instance = instance_store.get(owner) if owner else None
-        except Exception:
-            owner_instance = None
-        # ONE spelling authority on BOTH sides (``personas_equal``). This fence
-        # used to compare ``safe_assignment_token(owner.persona_id)`` against
-        # ``normalize_persona_or_template_id(caller_persona)`` — token form vs
-        # colon form, two normalizers, one persona — so ``profile_alice`` could
-        # never equal ``profile_alice`` and EVERY agent-to-agent reply delivery
-        # for a profile persona was refused as foreign
-        # (2026-08-24, dispatch-2540634d5cf3).
-        owner_persona = getattr(owner_instance, "persona_id", None)
-        # The PIN leg is an identity check on the very field ownership is
-        # defined by: the chat root's owner IS an instance id. When the caller
-        # supplies one it is authoritative about OWNERSHIP — but not about
-        # WHOSE BRAIN RUNS. ``normalized_persona`` (not the owner's persona) is
-        # what selected the persona, model and profile for this turn, so a pin
-        # that proved ownership while the caller named a genuinely DIFFERENT
-        # persona would run that persona's turn inside this instance's thread.
-        # The pin therefore overrides the persona leg only where the persona
-        # leg has nothing to say: an owner row whose persona is missing or
-        # unreadable. See the F1 note in the guard tests.
-        pin_proves_ownership = bool(persona_instance_id) and owner == persona_instance_id
-        owner_persona_known = bool(safe_assignment_token(owner_persona))
-        persona_ok = personas_equal(owner_persona, normalized_persona) or (
-            pin_proves_ownership and not owner_persona_known
-        )
-        if (
-            not owner
-            or owner_instance is None
-            or not persona_ok
-            or (persona_instance_id and owner != persona_instance_id)
-        ):
-            data = {
-                "ok": False,
-                "capability_id": "mission.chat.message",
-                "execution_state": ExecutionState.REJECTED,
-                "error_kind": ChatErrorKind.FOREIGN_CHAT_SESSION,
-                "error": f"explicit chat root is not owned by the target instance: {session_id}",
-                "session_id": session_id,
-                "persona_instance_id": persona_instance_id or None,
-                "next_expected": "use the server-minted root returned for this exact persona instance",
-            }
-            # Pre-lease refusal — same durable record as `chat_busy`. See
-            # `publish_persona_chat_send_refused_event`'s docstring.
-            publish_persona_chat_send_refused_event(
-                session_id=session_id,
-                client_message_id=client_message_id,
-                persona_id=normalized_persona,
-                persona_instance_id=persona_instance_id,
-                error_kind=ChatErrorKind.FOREIGN_CHAT_SESSION,
-            )
-            mission_chat_emit(args, data)
-            return 2
-        persona_instance_id = owner
+    if not (session_id and is_canonical_session_persistence(session_db)):
+        return turn
+    owner = explicit_root_owner(
+        session_db, session_id, instance_store=turn.instance_store,
+        persona_instance_id=turn.persona_instance_id, persona_id=turn.normalized_persona,
+    )
+    if owner is None:
+        data = {
+            "ok": False,
+            "capability_id": "mission.chat.message",
+            "execution_state": ExecutionState.REJECTED,
+            "error_kind": ChatErrorKind.FOREIGN_CHAT_SESSION,
+            "error": f"explicit chat root is not owned by the target instance: {session_id}",
+            "session_id": session_id,
+            "persona_instance_id": turn.persona_instance_id or None,
+            "next_expected": "use the server-minted root returned for this exact persona instance",
+        }
+        _publish_pre_lease_refusal(turn, session_id, ChatErrorKind.FOREIGN_CHAT_SESSION)
+        mission_chat_emit(args, data)
+        return 2
+    return replace(turn, persona_instance_id=owner)
+
+
+def _publish_pre_lease_refusal(turn: _ResolvedTurn, session_id, error_kind) -> None:
+    publish_persona_chat_send_refused_event(
+        session_id=session_id,
+        client_message_id=turn.client_message_id,
+        persona_id=turn.normalized_persona,
+        persona_instance_id=turn.persona_instance_id,
+        error_kind=error_kind,
+    )
+
+
+def _bind_turn_relay(args, turn: _ResolvedTurn) -> _ResolvedTurn | int:
+    """``bind_turn``'s relay chain for the resolved instance, or 2 after its refusal."""
     turn_relay_chain, refusal = bind_turn(
-        relay_chain_in=relay_chain_in, turn_relay_chain=turn_relay_chain,
-        persona_instance_id=persona_instance_id, normalized_persona=normalized_persona,
+        relay_chain_in=turn.relay_chain_in, turn_relay_chain=turn.turn_relay_chain,
+        persona_instance_id=turn.persona_instance_id, normalized_persona=turn.normalized_persona,
     )
     if refusal is not None:
         mission_chat_emit(args, refusal)
         return 2
-    if not session_id:
-        # Omitted session (agent_chat_send dispatch lane, and any first-turn
-        # open): the thread target is decided by policy below, not by this
-        # branch. Under the default `new_per_dispatch` a dispatch MINTS its own
-        # task-scoped thread; under `sticky` (or an explicit new_session=False)
-        # it continues the target's current default thread. Either way the
-        # session comes from the canonical resolve-or-mint chokepoint — never a
-        # new random session per send, which orphaned the relay lane in
-        # 2026-07-18 (unpointed session, invisible to the snapshot projection).
-        # `open_chat` below repoints the instance's default pointer onto
-        # whatever thread this turn established.
-        #
-        # BARE persona (no pin, no session): route through the "placements shadow
-        # canonical" ruling — a single in-scope placement is the default target,
-        # so the send lands on the deliberate placement instead of the plumbing
-        # canonical row. The guard above already refused two-or-more in-scope
-        # placements, so this resolves to at most one; with none it returns None
-        # and the canonical channel is the reachability fallback.
-        #
-        # ONE instance identity for the turn: whatever resolves the root/mint
-        # here is the instance `open_chat` BINDS below, so it is assigned back
-        # onto `persona_instance_id` rather than kept as a second local. Keeping
-        # them apart meant the bind received the RAW pin (`None` for a bare or
-        # instance-shaped send), fell back to the canonical channel, and the
-        # sibling-steal guard correctly refused the root this very turn had just
-        # minted for the placement ("chat session
-        # 'persona_chat_personainst_qa_agent_f24601ba_...' belongs to instance
-        # 'personainst_qa_agent_f24601ba'; it cannot be bound onto
-        # 'personainst_qa'") — refusing every placement-routed send, new-session
-        # and continue alike. The explicit-session branch above already adopts
-        # its resolved owner the same way; this is the omitted-session mirror.
-        # (``persona_instance_id`` was resolved above, before the SessionDB open.)
-        # Fresh-vs-continue is decided by ONE authority
-        # (agent_runtime.running_work.dispatch.dispatch_session_policy), not by an inline
-        # `not args.new_session` boolean: the flag is tri-state now (True /
-        # False / unset) and "unset" must be answerable by deployment policy.
-        # Default policy is new_per_dispatch — a dispatched task gets its own
-        # task-scoped thread instead of accumulating in one mega-thread per
-        # pair (which re-fed the whole transcript every turn). The CLI/serve
-        # lane's argparse `--new-session` is store_true, so an operator console
-        # send arrives as an explicit False and keeps continuing the target's
-        # current default thread, exactly as before this policy existed.
-        dispatch_decision = resolve_dispatch_session_decision(
-            session_id=None,
-            new_session=getattr(args, "new_session", None),
+    return replace(turn, turn_relay_chain=turn_relay_chain)
+
+
+def _establish_omitted_session(args, turn: _ResolvedTurn, session_db, peer) -> _ResolvedTurn | int:
+    """The thread of a turn that named no session: the target's current root, or a fresh mint.
+
+    The target is decided by policy, through the canonical resolve-or-mint chokepoint, never a new
+    random session per send (that orphaned the relay lane on 2026-07-18). Fresh-vs-continue has ONE
+    authority (``agent_runtime.running_work.dispatch.dispatch_session_policy``): the flag is
+    tri-state and "unset" is answered by deployment policy, by default ``new_per_dispatch`` (a
+    dispatched task gets its own thread instead of a mega-thread re-fed every turn). The CLI/serve
+    lane's ``--new-session`` is store_true, so an operator console send arrives as an explicit False
+    and keeps continuing the target's current default thread. ``open_chat`` repoints the instance's
+    default pointer onto whatever thread this turn established, and the instance that resolved the
+    root or mint is the one it binds (the omitted-session mirror of the explicit branch's adoption;
+    a second local once let the sibling-steal guard refuse every placement-routed send's own root).
+
+    The current root is resolved UNCONDITIONALLY, even before a mint, read-only: the thread a
+    dispatch supersedes is the lineage a later reader follows back (``_dispatched_from``,
+    ``predecessor_session_id``).
+
+    PRE-MINT GATE: the mint is this turn's first DURABLE side effect (a titled row, then a repoint
+    of the default-thread pointer), so the refusals decidable from ``args`` alone, and the read-only
+    retired-target pre-flight, run FIRST; otherwise every refused or retried dispatch littered an
+    empty thread and stole the pointer ``new_session:false`` follows. Their session-bearing sites
+    later stay as defense in depth for the explicit-session lane. Only the retired-target arm is a
+    pre-lease guard kind with a durable refusal event; the caller arms (missing message, invalid
+    model override) are argument validation.
+
+    The mint reports the lineage it actually RECORDED, so the envelope and ``_dispatched_from``
+    agree, including on a retry of the same client_message_id (whose ``existing_root`` is by then
+    this very thread).
+    """
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
+
+    normalized_persona, persona_instance_id = turn.normalized_persona, turn.persona_instance_id
+    dispatch_decision = resolve_dispatch_session_decision(
+        session_id=None,
+        new_session=getattr(args, "new_session", None),
+    )
+    existing_root = None if peer else resolve_default_chat_session_id_for_instance(
+        turn.instance_store,
+        persona_id=normalized_persona,
+        persona_instance_id=persona_instance_id,
+    )
+    if existing_root and not dispatch_decision.mint:
+        session_id = existing_root
+        session_established = session_established_payload(
+            dispatch_decision, fresh=False, predecessor_session_id=None
         )
-        # Resolved UNCONDITIONALLY, even when we are about to mint: the thread
-        # this dispatch supersedes is the lineage a later reader follows back
-        # (recorded as `_dispatched_from`, reported as `predecessor_session_id`).
-        # Read-only — `resolve_…` never mints.
-        existing_root = None if peer else resolve_default_chat_session_id_for_instance(
-            instance_store,
+    else:
+        premint_refusal = _mission_chat_caller_refusal(
+            args,
+            persona_id=normalized_persona,
+            persona_instance_id=persona_instance_id,
+        ) or _mission_chat_retired_target_refusal(
+            turn.instance_store,
             persona_id=normalized_persona,
             persona_instance_id=persona_instance_id,
         )
-        if existing_root and not dispatch_decision.mint:
-            session_id = existing_root
-            session_established = session_established_payload(
-                dispatch_decision, fresh=False, predecessor_session_id=None
-            )
-        else:
-            # PRE-MINT GATE. The mint below is this turn's first DURABLE side
-            # effect: a titled session row, and — once `open_chat` binds it —
-            # a REPOINT of the instance's default-thread pointer. Under the
-            # new_per_dispatch default, running it before the caller's own
-            # arguments have been checked meant every refused or retried
-            # dispatch littered an empty task thread AND stole the pointer that
-            # `new_session:false` follows. So the refusals decidable from
-            # `args` alone are evaluated FIRST. They need no session id, so
-            # ordering them here costs nothing; their original, session-bearing
-            # sites below stay put as defense in depth for the explicit-session
-            # lane (which never mints).
-            #
-            # A RETIRED target is the same defect one layer out: `open_chat`
-            # refuses it by raising, but the mint reaches `open_chat` only after
-            # creating and titling the row, so the refusal landed one durable
-            # thread too late — and outside the typed handler below, so it also
-            # escaped as a traceback. It needs the store rather than `args`, so
-            # it is its own read-only pre-flight, evaluated through the same gate.
-            premint_refusal = _mission_chat_caller_refusal(
-                args,
-                persona_id=normalized_persona,
-                persona_instance_id=persona_instance_id,
-            ) or _mission_chat_retired_target_refusal(
-                instance_store,
-                persona_id=normalized_persona,
-                persona_instance_id=persona_instance_id,
-            )
-            if premint_refusal is not None:
-                # Only the retired-target arm of this gate is one of the three
-                # pre-lease guard kinds this event exists for; the sibling
-                # `_mission_chat_caller_refusal` arms (missing message,
-                # invalid model override) are argument validation, not chat-
-                # root ownership, and are not routed here.
-                if premint_refusal.get("error_kind") == ChatErrorKind.RETIRED_PERSONA_INSTANCE:
-                    publish_persona_chat_send_refused_event(
-                        session_id=session_id,
-                        client_message_id=client_message_id,
-                        persona_id=normalized_persona,
-                        persona_instance_id=persona_instance_id,
-                        error_kind=ChatErrorKind.RETIRED_PERSONA_INSTANCE,
-                    )
-                mission_chat_emit(args, premint_refusal)
-                return 2
-            # A fresh thread is only navigable if it is NAMED: nine identical
-            # "QA Agent chat" rows are worse than the mega-thread they replaced.
-            # An explicit --title/`title` wins; otherwise a deliberate fresh
-            # dispatch is titled after the task it carries. A first-ever STICKY
-            # mint (the operator console's first message) keeps the durable
-            # per-persona title, so that lane is unchanged.
-            persona_thread_title = (
-                f"{safe_assignment_text(getattr(persona, 'display_name', None), limit=120) or normalized_persona} chat"
-            )
-            requested_title = safe_assignment_text(getattr(args, "title", None), limit=120)
-            mint_title = persona_thread_title
-            if dispatch_decision.mint:
-                mint_title = (
-                    requested_title
-                    or derive_dispatch_title(getattr(args, "message", None))
-                    or persona_thread_title
-                )
-            minted, refused = _mint_send_root(
-                args, instance_store=instance_store, session_db=session_db,
-                normalized_persona=normalized_persona, persona_instance_id=persona_instance_id,
-                client_message_id=client_message_id, session_id=session_id, mint_title=mint_title,
-                existing_root=existing_root, requested_by_session=requested_by_session, peer=peer,
-            )
-            if refused is not None:
-                return refused
-            session_id = minted.session_id
-            if peer:
-                from agent_runtime.chat_turn.engine.chat_turn_reservations import bind_peer_turn_root
-                from agent_runtime.chat_turn.engine import turn_secrets
+        if premint_refusal is not None:
+            if premint_refusal.get("error_kind") == ChatErrorKind.RETIRED_PERSONA_INSTANCE:
+                _publish_pre_lease_refusal(turn, turn.session_id, ChatErrorKind.RETIRED_PERSONA_INSTANCE)
+            mission_chat_emit(args, premint_refusal)
+            return 2
+        minted, refused = _mint_send_root(
+            args, instance_store=turn.instance_store, session_db=session_db,
+            normalized_persona=normalized_persona, persona_instance_id=persona_instance_id,
+            client_message_id=turn.client_message_id, session_id=turn.session_id,
+            mint_title=_mint_title(args, turn, dispatch_decision),
+            existing_root=existing_root, requested_by_session=turn.requested_by_session, peer=peer,
+        )
+        if refused is not None:
+            return refused
+        session_id = minted.session_id
+        if peer:
+            from agent_runtime.chat_turn.engine.chat_turn_reservations import bind_peer_turn_root
+            from agent_runtime.chat_turn.engine import turn_secrets
 
-                bind_peer_turn_root(turn_secrets.current_turn_request_id(), peer, session_id)
-            session_established = session_established_payload(
-                dispatch_decision,
-                fresh=True,
-                # The mint reports the lineage it actually RECORDED, so the
-                # envelope and `_dispatched_from` cannot disagree. It matters on
-                # a RETRY of the same client_message_id: that resolves the same
-                # idempotency-keyed receipt, by which time `existing_root` has
-                # become this very thread — reporting it here would claim "A
-                # superseded A", and reporting nothing would lose the real
-                # predecessor the first pass established.
-                predecessor_session_id=minted.dispatched_from.get(
-                    "predecessor_chat_session_id"
-                ),
-            )
-        args.session_id = session_id
-    # ── plan → commit ──────────────────────────────────────────────────────
-    # Everything above RESOLVED this turn; everything below WRITES it, once,
-    # under the chat-root lease.
-    #
-    # This boundary used to be a self-call re-entered under ``with lease:``; the
-    # split retired the double resolution, its three durable writes, and the
-    # ``args._*`` phase smuggling together.
+            bind_peer_turn_root(turn_secrets.current_turn_request_id(), peer, session_id)
+        session_established = session_established_payload(
+            dispatch_decision,
+            fresh=True,
+            predecessor_session_id=minted.dispatched_from.get(
+                "predecessor_chat_session_id"
+            ),
+        )
+    args.session_id = session_id
+    return replace(turn, session_id=session_id, session_established=session_established)
+
+
+def _mint_title(args, turn: _ResolvedTurn, dispatch_decision) -> str:
+    """A fresh thread is only navigable if it is NAMED (nine identical "QA Agent chat" rows are worse
+    than the mega-thread they replaced). A deliberate fresh dispatch takes the explicit title, else
+    the task it carries; a first-ever STICKY mint (the console's first message) keeps the durable
+    per-persona title."""
+    persona_thread_title = (
+        f"{safe_assignment_text(getattr(turn.persona, 'display_name', None), limit=120) or turn.normalized_persona} chat"
+    )
+    requested_title = safe_assignment_text(getattr(args, "title", None), limit=120)
+    if not dispatch_decision.mint:
+        return persona_thread_title
+    return (
+        requested_title
+        or derive_dispatch_title(getattr(args, "message", None))
+        or persona_thread_title
+    )
+
+
+def _run_turn_plan(args, turn: _ResolvedTurn, session_db, session_db_open_ms, anchor: _TurnAnchor) -> int:
+    """plan → commit: everything before RESOLVED this turn; this WRITES it, once, under the chat-root lease.
+
+    (The boundary was once a self-call re-entered under ``with lease:``; the split retired the
+    double resolution, its three durable writes and the ``args._*`` phase smuggling together.)
+
+    The lease covers the WRITES and nothing else: post-emit decoration (the auxiliary-LLM auto-title
+    and its metadata event) is packaged into ``deferred`` and run after the ``with`` exits; see
+    ``MissionChatDeferredFinalization`` for the 2026-08-09 46-second title tail that refused the
+    next message ``chat_busy``. C1h-bis: the turn's stream START is issued inside the commit, right
+    after the write-ahead record; END rides the ``finally``, the one place every exit of the commit
+    passes, after every write (``publish_ended`` is a fail-safe no-op unless START appended; see
+    ``chat_turn_presence``). Sends already waiting on this root keep arrival order
+    (``chat_send_queue``). Lease provenance is decided in ONE place
+    (``_mission_chat_lease_provenance``). A busy root is four answers, not one, depending on whether
+    the lease holder IS this message (``_mission_chat_busy_outcome``). Once the lease is released a
+    slow or failing deferred step delays nobody's next send, and ``run_once`` never raises: the exit
+    code is already decided.
+    """
+    from agent_runtime.chat_turn.engine.mission_chat_finalization import MissionChatDeferredFinalization
+    from agent_runtime.chat_turn.engine.mission_chat_turn_plan import MissionChatTurnPlan
+
+    session_id, client_message_id = turn.session_id, turn.client_message_id
     display_name = (
-        safe_assignment_text(getattr(persona, "display_name", None), limit=120)
-        or display_name_for_profile(normalized_persona)
+        safe_assignment_text(getattr(turn.persona, "display_name", None), limit=120)
+        or display_name_for_profile(turn.normalized_persona)
     )
     plan = MissionChatTurnPlan(
         args=args,
-        cfg=cfg,
+        cfg=turn.cfg,
         session_db=session_db,
-        instance_store=instance_store,
-        persona=persona,
-        normalized_persona=normalized_persona,
-        persona_instance_id=persona_instance_id,
+        instance_store=turn.instance_store,
+        persona=turn.persona,
+        normalized_persona=turn.normalized_persona,
+        persona_instance_id=turn.persona_instance_id,
         display_name=display_name,
         session_id=session_id,
         client_message_id=client_message_id,
-        session_established=session_established,
-        clarify_binding=clarify_binding,
-        stated_session_id=stated_session_id,
-        requested_by_session=requested_by_session,
-        turn_relay_chain=turn_relay_chain,
-        relay_chain_in=relay_chain_in,
-        relay_deadline=relay_deadline,
-        phases=turn_phases,
-        session_db_open_ms=_session_db_open_ms,
-        bundle_key_material_cursor=_bundle_diff_cursor,
+        session_established=turn.session_established,
+        clarify_binding=turn.clarify_binding,
+        stated_session_id=turn.stated_session_id,
+        requested_by_session=turn.requested_by_session,
+        turn_relay_chain=turn.turn_relay_chain,
+        relay_chain_in=turn.relay_chain_in,
+        relay_deadline=turn.relay_deadline,
+        phases=anchor.phases,
+        session_db_open_ms=session_db_open_ms,
+        bundle_key_material_cursor=anchor.bundle_cursor,
     )
-    # The lease covers the WRITES and nothing else. Post-emit decoration — the
-    # auxiliary-LLM auto-title and the metadata event that reports it — is
-    # packaged into ``deferred`` under the lease and run below, after the
-    # ``with`` has exited. See MissionChatDeferredFinalization for the 2026-08-09
-    # incident that made the distinction load-bearing: a 46-second title tail
-    # inside the lease refused the operator's next message ``chat_busy`` long
-    # after the reply it answered was on screen.
     deferred = MissionChatDeferredFinalization()
-    # C1h-bis: the turn's own two stream publishes. START is issued inside the
-    # commit, immediately after the write-ahead record that puts this turn in
-    # the ``running_work`` projection; END rides the ``finally`` below, which is
-    # the one place EVERY exit of the commit passes through — fourteen terminal
-    # journal transitions, a bare ``return`` on each refusal, and an exception
-    # that propagates all land there. Unpaired by construction: ``publish_ended``
-    # is a no-op unless START actually appended, so the busy/refused paths (which
-    # never reach a write-ahead) announce nothing. See
-    # ``agent_runtime.chat_turn.engine.chat_turn_presence``.
     presence = ChatTurnPresence()
-    # Sends already waiting on this root keep arrival order (``chat_send_queue``).
     queued_code = _mission_chat_queue_gate(args, session_id=session_id, client_message_id=client_message_id)
     if queued_code is not None:
         return queued_code
     try:
-        # Provenance decided in ONE place (owner id + observer kind from the
-        # same serve-request fact) — see _mission_chat_lease_provenance for the
-        # two diagnostic lies this line used to tell.
         from agent_runtime.chats import independent_chat_scope
 
         lease_owner_id, lease_observer_kind = _mission_chat_lease_provenance(args)
@@ -613,37 +572,21 @@ def _cmd_mission_chat_message(args) -> int:
             session_id,
             owner_id=safe_assignment_token(lease_owner_id),
             observer_kind=lease_observer_kind,
-        ), independent_chat_scope(session_db, persona_instance_id, session_id):
+        ), independent_chat_scope(session_db, turn.persona_instance_id, session_id):
             exit_code = _mission_chat_commit_turn(plan, deferred, presence)
     except PersonaChatBusyError as exc:
-        # "The root is busy" is not one answer, it is four — and which one it is
-        # depends on whether the turn holding the lease IS this message. The
-        # journal is readable without the lease, so that question is answerable
-        # here; see ``_mission_chat_busy_outcome`` for the incident that made
-        # collapsing all four into ``chat_busy`` a delivered-turn-painted-as-
-        # rejected bug.
         return _mission_chat_busy_outcome(
             args=args,
             session_db=session_db,
             session_id=session_id,
             client_message_id=client_message_id,
-            normalized_persona=normalized_persona,
-            persona_instance_id=persona_instance_id,
-            session_established=session_established,
+            normalized_persona=turn.normalized_persona,
+            persona_instance_id=turn.persona_instance_id,
+            session_established=turn.session_established,
             exc=exc,
         )
     finally:
-        # The turn has left the in-flight set (or never entered it). Publishing
-        # here rather than at each terminal transition is deliberate: the END
-        # frame must be built from a projection that no longer carries the row,
-        # and only this point is past every write the commit performs. Fail-safe
-        # and idempotent — see ``ChatTurnPresence.publish_ended``.
         presence.publish_ended()
-    # ── lease RELEASED ─────────────────────────────────────────────────────
-    # Everything the turn owed the root is committed and reported. The root is
-    # free from here, so a slow or failing deferred step delays nobody's next
-    # send. ``run_once`` never raises: this is past the point where the exit
-    # code is decided, and a decoration failure may not change it.
     _run_deferred_tail(deferred, turn_request_of(args), session_db=session_db)
     return exit_code
 

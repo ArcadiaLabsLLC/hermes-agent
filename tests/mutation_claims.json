@@ -2610,9 +2610,9 @@
     {
       "id": "ctp4-plan-drops-the-session-db-measurement",
       "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
-      "symbol": "_cmd_mission_chat_message",
+      "symbol": "_run_turn_plan",
       "operator": "drop-plan-field",
-      "find": "        session_db_open_ms=_session_db_open_ms,\n",
+      "find": "        session_db_open_ms=session_db_open_ms,\n",
       "replace": "",
       "test": [
         "{python}",
@@ -2640,10 +2640,10 @@
     {
       "id": "ctp4-the-session-db-open-is-never-timed",
       "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
-      "symbol": "_cmd_mission_chat_message",
+      "symbol": "_open_turn_session_db",
       "operator": "drop-measurement",
-      "find": "    _session_db_open_ms = max(\n        0, int((time.monotonic() - _session_db_open_started) * 1000)\n    )\n    if (\n        session_id\n",
-      "replace": "    if (\n        session_id\n",
+      "find": "    _session_db_open_ms = max(\n        0, int((time.monotonic() - _session_db_open_started) * 1000)\n    )\n    return session_db, _session_db_open_ms\n",
+      "replace": "    return session_db, None\n",
       "test": [
         "{python}",
         "-m",
