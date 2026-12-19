@@ -1,11 +1,6 @@
-"""Which profile this process serves, beside the CLI's sticky profile — one owner for both readers.
+"""Which profile this process serves, beside the CLI's sticky profile.
 
-Readers: the snapshot frame's ``parity.profile`` block
-(``snapshot/envelope.parity_envelope``, re-stamped by
-``core_cache/read.label_core``) and the ``runtime.profile.identity.get`` read
-(``serve_rpc/profile_identity.py``), so the two answers cannot disagree while
-the frame lives. Lives outside ``snapshot`` because a serve RPC never imports
-that package (W0-G6).
+Read by ``runtime.profile.identity.get`` (``serve_rpc/profile_identity.py``).
 """
 
 from __future__ import annotations

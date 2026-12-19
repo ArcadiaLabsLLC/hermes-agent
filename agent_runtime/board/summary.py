@@ -1,11 +1,10 @@
 """The boards as Eternia reads them: board rows with their card rows, and the
 boards that would not read.
 
-One builder for both readers: the snapshot frame's ``boards`` /
-``boards_unreadable`` (``SnapshotFrameBuild.boards_offices``) and
-``runtime.board.list`` / ``runtime.board.get`` (``serve_rpc/reads.py``), so a call
-and the frame never answer two boards (RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL). It moved down
-out of ``snapshot.boards``; the CLI rows (``rows``) build from here too.
+One builder for both calls: ``runtime.board.list`` answers lean board rows and
+``runtime.board.get`` one board's full row (``serve_rpc/reads.py``), so the two never
+answer two boards (RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL). The CLI rows (``rows``)
+build from here too.
 """
 
 from __future__ import annotations
@@ -104,7 +103,7 @@ def _board_conflict_card_ids(board_id: str) -> list[str]:
 
 
 def board_list_head(board) -> dict:
-    """The fields a board list row shows, in the frame row's own key order: one source for both."""
+    """The fields a board list row shows, in the full row's own key order: one source for both."""
 
     return {
         "board_id": board.board_id,
@@ -271,8 +270,8 @@ def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = 
 
     With *workspace_id*: that workspace's boards, in the store's order. Without: the
     :data:`UNSCOPED_RECENT_BOARDS` most recently updated boards, newest first, never
-    every board. Every workspace (archived too) decides ``orphaned``, as the frame's
-    ``resolve_scope`` list does. ``unreadable`` counts every board that would not
+    every board. Every workspace (archived too) decides ``orphaned``, as
+    :func:`read_board` does. ``unreadable`` counts every board that would not
     read (an unreadable ``board.json`` names no workspace). With *admits* (``workspaces.Readable.admits``,
     an account's), only the boards of a workspace it admits, before the unscoped cut.
     """
@@ -297,7 +296,7 @@ def read_board_list(*, workspace_id: str | None = None, event_log: Any | None = 
 
 
 def read_board(board_id: str, *, event_log: Any | None = None) -> dict | None:
-    """One board's detail: the frame's ``boards[board_id]`` row (columns, masked card rows, flags), or ``None``."""
+    """One board's detail: its full row from :func:`boards_summary` (columns, masked card rows, flags), or ``None``."""
 
     from agent_runtime.board.store import BoardStore
     from agent_runtime.store import WorkspaceStore

@@ -1,14 +1,12 @@
 """The workspace and realm lists as Eternia reads them, with the active and default ids.
 
-The snapshot frame (``SnapshotFrameBuild.frame``'s ``workspaces`` / ``active_workspace_id``
-and ``realms`` / ``active_realm_id`` / ``default_realm_id``) builds its rows here, and so do
-the calls (``serve_rpc/reads.py``): ``runtime.workspace.list`` / ``runtime.realm.list`` answer
-lean rows (:data:`WORKSPACE_LIST_FIELDS` / :data:`REALM_LIST_FIELDS`) with the same active and
-default ids, and ``runtime.workspace.get`` / ``runtime.realm.get`` one item's full frame row
+The calls build their rows here (``serve_rpc/reads.py``): ``runtime.workspace.list`` /
+``runtime.realm.list`` answer lean rows (:data:`WORKSPACE_LIST_FIELDS` / :data:`REALM_LIST_FIELDS`)
+with the active and default ids, and ``runtime.workspace.get`` / ``runtime.realm.get`` one item's full row
 (RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 
 The default inventory covers the install, including archived and unassigned workspaces.
-A limit only cuts the requested scope. Action decisions belong to the reads, never the frame.
+A limit only cuts the requested scope. Action decisions belong to the reads.
 """
 
 from __future__ import annotations
@@ -140,7 +138,7 @@ def realm_exists(realm_id: str) -> bool:
 
 
 def read_workspace(workspace_id: str) -> dict[str, Any] | None:
-    """One workspace's frame row plus its actions; ``None`` when no workspace has that id."""
+    """One workspace's full row plus its actions; ``None`` when no workspace has that id."""
 
     store = WorkspaceStore()
     workspace = next((item for item in store.list_all(include_archived=True) if item.id == workspace_id), None)
@@ -196,7 +194,7 @@ def read_realm_list(*, limit: int | None = None, check: Any = None) -> dict[str,
 
 
 def read_realm(realm_id: str) -> dict[str, Any] | None:
-    """One realm's frame row plus its actions; ``None`` when no realm has that id."""
+    """One realm's full row plus its actions; ``None`` when no realm has that id."""
 
     store = RealmStore()
     realms = store.list_all(include_archived=True)

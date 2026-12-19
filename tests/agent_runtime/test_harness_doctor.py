@@ -728,21 +728,9 @@ def test_a_short_world_is_unknown_rather_than_a_fabricated_orphan(
     assert census["placed"] is None
 
 
-# ── the generic desk is NOT a doctor finding (2026-09-18) ────────────────────
+# ── the generic desk is NOT a doctor finding ─────────────────────────────────
 #
-# Eight tests stood here, pinning the desk-litter census (DL-H1): its four-reason
-# vocabulary, the pure classifier, one fixture per reason, the healthy pair, and
-# the short-world `None`. All deleted with the census. They are not rewritten
-# into "the reason is never returned" assertions — a classifier that no longer
-# exists has no behaviour to assert about, and the constant that named its
-# vocabulary is gone, so such a test could only re-implement the deletion.
-#
-# The owner's ruling, 2026-09-18: a desk is one generic furniture object every
-# agent can use, addressed by its own synthetic id. Every one of the four
-# reasons was a statement about a desk's AGENT HALF, and a generic desk has none
-# — `agent_missing` would have fired on every correctly-placed desk, forever.
-#
-# What stands in their place is the one property the deletion has to earn: the
+# A desk is one generic furniture object addressed by its own synthetic id: the
 # doctor must be SILENT about desks, and must still be LOUD about everything
 # else in the same breath.
 
@@ -1507,13 +1495,6 @@ def test_the_join_sweep_reads_a_receipt_only_for_an_orphan(isolate_agent_runtime
     # The class-keyed actor referenced nothing — it names no instance to claim.
     assert referenced == {"i-live", "i-gone"}
     assert asked == ["i-gone"]
-
-
-# ``test_the_desk_sweep_needs_the_agent_items_of_actors_it_has_not_reached``
-# stood here. It pinned WHY the agent-item pass ran separately and first — a
-# fused pass would have called a desk widowed on any directory order that read
-# it before its agent. Both the sweep and the pass are deleted (2026-09-18) with
-# the pairing they existed to resolve; the reason no longer has a subject.
 
 
 def test_the_duplicate_sweep_counts_holders_and_not_mentions(

@@ -24,7 +24,7 @@ __layer__ = "lanes"
 # JOIN — ``harness doctor`` reported six sections and none of them was this
 # one, and ``persona instance reconcile`` prunes orphan ROWS without ever
 # opening the office. So a half-state (a retired instance whose actor survived,
-# a placement whose compensation archived the row and not the desk) was
+# a placement whose compensation archived the row and not the actor) was
 # representable, durable, and invisible to the tool an operator runs to find it.
 #
 # This section is a READ and only a read. The repairs already exist and are
@@ -101,33 +101,9 @@ def _census_unknown(detail: str, *, unreadable: list[str] | None = None) -> dict
     return report
 
 
-# The DESK-LITTER CENSUS stood here (plan DL-H1) — four ``DESK_LITTER_*``
-# reasons, the pure ``_desk_litter_reason`` classifier that filed a live
-# ``kind: "desk"`` item into one of them, and the ``_census_desk_litter`` /
-# ``_census_agent_item_bindings`` sweeps below that fed it. All retired
-# 2026-09-18 by owner ruling: *"i want desks to just be one type all agents can
-# use, no more per persona desk, just one single desk object."*
-#
-# Every one of the four reasons was a statement about a desk's AGENT HALF —
-# missing, scope-stale, persona-retired, or never a desk at all. A generic desk
-# has no agent half by construction: its ``persona_id`` is its own synthetic id
-# (``desk_<8 base36>``), so no ``kind: "agent"`` item will ever share it and
-# ``agent_missing`` would have fired on every correctly-placed desk, forever. A
-# notice an operator cannot clear is a notice they stop reading, which is the
-# failure this whole doctor is written against — so the class goes rather than
-# being re-keyed. The plan is
-# ``EterniaLauncher/docs/archive/mission_control/generic-desk-and-inspector-tables.md``
-# (slice 1).
-#
-# What KEPT its place, because none of it was about desks: ``orphan_actors``
-# (an ACTOR whose instance is retired or missing — kind-agnostic),
-# ``unplaced_rows``, and ``duplicate_placements`` (one item id held by two live
-# actor rows, which is a claim about ROWS and fires on any kind).
-
-
 #: The retire that archived this actor's roster row RECORDED that it could not
 #: archive this actor (H-H5's receipt names the key). This is the "row archived,
-#: desk still live" half-state the retire ack has reported since S5 and nothing
+#: actor still live" half-state the retire ack has reported since S5 and nothing
 #: could see afterwards — the ack was the only witness and it expired with the
 #: call. The repair is a re-retire (the replay sweeps live placements, D2) or
 #: ``runtime.office.remove``.
@@ -193,22 +169,15 @@ def _orphan_actor_reason(
 
 # ── duplicate placements: one item id, two live actor rows (H-H8) ────────────
 #
-# The residual the two write fences left between them, stated in doc 06's
-# write-verbs section: the class-key fence guards class-keyed payloads only (an
-# instance-keyed write "IS the migration's shape"), and the desk fence counted
-# DISTINCT desk ids per persona, so an instance-keyed write claiming an item id
-# another live actor already held passed both. Nothing server-side could see it
-# — the census joins on ``persona_instance_id`` and never opened
+# The residual the class-key write fence leaves, stated in doc 06's write-verbs
+# section: it guards class-keyed payloads only (an instance-keyed write "IS the
+# migration's shape"), so an instance-keyed write claiming an item id another
+# live actor already held passes. Nothing server-side could see it — the census joins on ``persona_instance_id`` and never opened
 # ``actor.items``, so both holders counted as ``placed`` and the section
 # reported ``ok``.
 #
-# One of those two fences is gone (2026-09-18) and THIS SWEEP IS UNCHANGED BY
-# THAT, which is worth stating because the desk-litter census beside it had to
-# be deleted on the same day. The difference is what each one asks. This asks
-# whether two live actor ROWS claim one item id — a question with no kind in it,
-# true of an agent, a desk, or whatever ``ITEM_KINDS`` grows next. The
-# desk-litter census asked whether a desk's AGENT HALF was present, and a
-# generic desk has none by construction.
+# It asks whether two live actor ROWS claim one item id — a question with no
+# kind in it, true of whatever ``ITEM_KINDS`` holds.
 #
 # It is a READER and was never a fence: a census row moves no write path.
 
@@ -222,7 +191,7 @@ DUPLICATE_PLACEMENT_SAME_INSTANCE = "same_instance"
 #: The holders are different instances. Reported, never a defect: D6 rules that
 #: "duplicate desks are fine and only a duplicate on the SAME INSTANCE is not —
 #: it's an instantiated system", and item ids are minted persona-scoped
-#: (``<persona>_<kind>``), so two instances of one persona each authoring a desk
+#: (``<persona>_<kind>``), so two instances of one persona each authoring one item
 #: produce exactly this. Calling it a defect would re-key this predicate to the
 #: persona, which is the move the ruling forbids.
 DUPLICATE_PLACEMENT_CROSS_INSTANCE = "cross_instance"
@@ -238,7 +207,7 @@ def _duplicate_placement_reason(bindings: tuple[str, ...]) -> str:
     """Which duplicate this is, from the holders' instance bindings alone.
 
     ``bindings`` is one entry per HOLDER, ``""`` for a class-keyed actor. Pure,
-    total over its input, and — like the desk classifier — the part worth unit
+    total over its input, and the part worth unit
     testing, so it must not be reachable only through a filesystem fixture.
 
     THE ORDER IS THE DESIGN: the unbound arm is asked first, because a
@@ -256,10 +225,6 @@ def _duplicate_placement_reason(bindings: tuple[str, ...]) -> str:
 
 
 # ── the census's per-workspace sweeps ────────────────────────────────────────
-#
-# THREE of them since 2026-09-18: the desk-litter sweep and the agent-item pass
-# that fed it left with the desk-litter census (see the note above the orphan
-# reasons). The extraction below is unchanged for the three that remain.
 #
 # Lifted out of :func:`_placement_census_report`, which read the two stores,
 # gated them, and then ran several different questions over one workspace loop
@@ -350,7 +315,7 @@ def _census_duplicate_placements(
     """ITEM ids held by more than one live actor, every holder named (H-H8).
 
     Over the SAME live actors of the SAME fully-read world. This is the pass
-    that opens ``actor.items`` for the JOIN's sake rather than the desk sweep's:
+    that opens ``actor.items``:
     the join is actor-level, so two live actors holding one item id were both
     counted ``placed`` and the section reported ``ok``.
 
@@ -420,12 +385,8 @@ class _CensusWorld:
 def _census_world() -> _CensusWorld | dict[str, Any]:
     """Read the roster and every workspace's actors; the unknown report on any gap."""
 
-    # ``_normalize_persona_id`` was imported here beside ``OfficeStore`` — the
-    # STORE's own spelling of a persona id, borrowed rather than re-derived so
-    # the two halves of a persona-level join could not disagree. Its only
-    # readers were the desk sweeps (2026-09-18), and the joins that remain are
-    # keyed on ``persona_instance_id`` through :func:`_census_instance_key`,
-    # which is that same borrow-the-authority rule applied to the other id.
+    # The joins are keyed on ``persona_instance_id`` through
+    # :func:`_census_instance_key`, the store's own spelling borrowed rather than re-derived.
     from agent_runtime.office import OfficeStore
     from agent_runtime.agents import PersonaInstanceStore, retired_persona_instance_ids
 
@@ -537,7 +498,7 @@ def _census_unplaced(
             continue
         if not row.workspace_id:
             # A row standing in no workspace (a profile's own channel, a held hidden copy, an
-            # unseated agent's instance) is not a placement and was never meant to hold a desk.
+            # unseated agent's instance) is not a placement and was never meant to hold one.
             # Counting it would report a finding the operator can never clear.
             continue
         entry = {
@@ -565,8 +526,7 @@ def _census_health(
     anything. Promoting either would turn ``needs_fix`` on for a store with no
     actual fault, and the doctor's whole contract is that its flags mean
     something. A duplicate placement splits on that same line — see
-    :func:`_duplicate_placement_reason`. (The ``desk_litter`` term rode the
-    notice arm until 2026-09-18 and left with the census that produced it.)
+    :func:`_duplicate_placement_reason`.
     """
 
     same_instance_duplicates = [
@@ -651,11 +611,7 @@ def _placement_census_report(_context: _DoctorProbeContext | None = None) -> dic
       ``retire_incomplete`` is the close-the-loop half of the retire's office
       report: a failure the ack named and nothing could see once the ack was
       gone now has a standing detector.
-    A fourth finding, ``desk_litter`` (plan DL-H1), lived here until 2026-09-18
-    and was REMOVED with the pairing it asked about — schema 10, and the note
-    above the orphan reasons has the ruling. Nothing below it is kind-aware:
-    every row this section still reports is a claim about an ACTOR or an item
-    ID, and a desk answers both exactly as an agent does.
+    Nothing here is kind-aware: every row is a claim about an ACTOR or an item ID.
 
     * ``duplicate_placements`` (H-H8) — an ITEM id held by more than one live
       actor, with every holder named and one of the three

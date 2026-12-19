@@ -1,13 +1,12 @@
 """The operator channels as Eternia reads them: one row per agent's channel, titles only.
 
-One builder for both readers: the snapshot frame's ``operator_channels``
-(``SnapshotFrameBuild.persona_chat``, which keys the rows by ``channel_id``) and
-``runtime.operator.channel.list`` / ``.get`` (``serve_rpc/reads.py``), so a call and
-the frame never answer two channel lists
+One builder for both calls: ``runtime.operator.channel.list`` answers each channel's lean row
+and ``.get`` one channel's full row (``serve_rpc/reads.py``), both off the same rows, so the
+two never answer two channel lists
 (RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL).
 
-A call names the account it reads for (``client_scope``; ``None``: this install's operator, whose rows are the
-frame's). Every chat part of a channel (its ``session_id``, ``conversation``, ``history``, ``trace`` and
+A call names the account it reads for (``client_scope``; ``None``: this install's operator, who reads every
+row). Every chat part of a channel (its ``session_id``, ``conversation``, ``history``, ``trace`` and
 ``dispatch_deliveries``) then comes only from chats the chats' one owner rule opens to that account
 (``conversation_owner.owner_admits``, through ``chat_owners.readable_chat_ids`` and the history read's own
 ``client_scope``): its own and untagged chats; another account's chat answers as no chat, as
@@ -35,7 +34,7 @@ __all__ = [
     "read_operator_channels",
 ]
 
-#: The fields a channel list row shows; the rest of the frame's row (the conversation,
+#: The fields a channel list row shows; the rest of the full row (the conversation,
 #: history pointer, trace, warnings) is the detail (``runtime.operator.channel.get``).
 CHANNEL_LIST_FIELDS = (
     "channel_id", "persona_instance_id", "persona_id", "session_id", "display_name", "state",
@@ -48,7 +47,7 @@ def operator_channel_rows(channels: list) -> list:
 
     Titles only (owner ruling 2026-11-23, "Yes, titles only";
     RT-FU-EVERY-NEKO-REPLY-RE-READS-THE-WHOLE-LIVE-CHAT-BEFORE-ETERNIA-SHOWS-IT): a channel's
-    conversation was the frame's last transcript, and a reply's overlay re-read the whole chat
+    conversation once carried the chat's last transcript, re-read whole after every reply
     to fill it. The conversation keeps its title, state and counts, flagged
     ``messages_evicted`` like the chat-list rows, so a reader takes the chat's own read
     (``runtime.persona.chat.history``) when it is opened. The live turn still rides the
@@ -60,19 +59,19 @@ def operator_channel_rows(channels: list) -> list:
         if not isinstance(row, dict):
             rows.append(row)
             continue
-        framed = dict(row)
+        shaped = dict(row)
         conversation = row.get("conversation")
         if isinstance(conversation, dict):
             # MUTATION: keep the conversation's messages and test_a_frame_channel_carries_no_transcript reddens.
-            framed["conversation"] = without_inline_messages(conversation)
+            shaped["conversation"] = without_inline_messages(conversation)
         history = row.get("history")
         if isinstance(history, dict):
             # The selected channel is opened through its bound history row.
-            framed["history"] = without_inline_messages(history)
+            shaped["history"] = without_inline_messages(history)
             deliveries = history.get("dispatch_deliveries")
             if isinstance(deliveries, list):
-                framed["dispatch_deliveries"] = deliveries
-        rows.append(framed)
+                shaped["dispatch_deliveries"] = deliveries
+        rows.append(shaped)
     return rows
 
 
@@ -83,11 +82,11 @@ def read_operator_channels(
     event_log: Any | None = None,
     client_scope: str | None = None,
 ) -> list[dict[str, Any]]:
-    """The channel list read on its own: the rows the frame's ``operator_channels`` carries, in its order.
+    """The channel rows, one per agent in ``operator_channel_summary``'s order: the full rows both calls answer from.
 
-    The same three reads the frame's ``persona_chat`` phase makes — the bounded chat
-    history (``persona_chat_frame_history``), the trace tail, the channel join — over
-    the roster the frame offers (*persona_instances* defaults to it), each as *client_scope* may read it.
+    Three reads — the bounded chat history (``persona_chat_frame_history``), the trace
+    tail, the channel join — over the offered roster (*persona_instances* defaults to it),
+    each as *client_scope* may read it.
     """
 
     from agent_runtime.store import CachedEventLog
@@ -114,7 +113,7 @@ def read_operator_channels(
         event_log=event_log if event_log is not None else CachedEventLog(),
         message_tail=DEFAULT_PERSONA_CHAT_MESSAGE_TAIL,
     )
-    # MUTATION: return the summary unframed and test_a_channels_detail_is_the_frames_channel reddens.
+    # MUTATION: return the summary as is and test_a_channels_detail_is_the_frames_channel reddens.
     return operator_channel_rows(
         operator_channel_summary(
             persona_instances=instances,
@@ -142,20 +141,20 @@ def _as_read_by(instances: list, client_scope: str | None, session_db: Any) -> l
 
 
 def operator_channel_list_row(row: dict) -> dict:
-    """One lean channel-list row: :data:`CHANNEL_LIST_FIELDS` off the frame's own row."""
+    """One lean channel-list row: :data:`CHANNEL_LIST_FIELDS` off the channel's full row."""
 
     return {key: row.get(key) for key in CHANNEL_LIST_FIELDS}
 
 
 def read_operator_channel_list(*, client_scope: str | None = None) -> list[dict[str, Any]]:
-    """Every agent's channel as a lean row, in the frame's order (one per agent), as *client_scope* reads it."""
+    """Every agent's channel as a lean row, in :func:`read_operator_channels`'s order, as *client_scope* reads it."""
 
     return [operator_channel_list_row(row) for row in read_operator_channels(client_scope=client_scope)
             if isinstance(row, dict)]
 
 
 def read_operator_channel(channel_id: str, *, client_scope: str | None = None) -> dict | None:
-    """One channel's detail as *client_scope* reads it: the frame's ``operator_channels[channel_id]`` row for that
+    """One channel's detail as *client_scope* reads it: its full row (:func:`read_operator_channels`) for that
     account, or ``None``."""
 
     for row in read_operator_channels(client_scope=client_scope):

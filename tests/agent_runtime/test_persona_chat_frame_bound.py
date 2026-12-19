@@ -17,7 +17,7 @@ import json
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import persona_chat_frame_history
-from agent_runtime.chats import FRAME_RECENT_CHATS
+from agent_runtime.chats import RECENT_CHATS_LIMIT
 from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 from tests.agent_runtime.chat_root_helpers import home
@@ -58,7 +58,7 @@ def test_the_frame_carries_the_ten_most_recent_chats(isolate_agent_runtime_root)
     sessions = _chats(30)
     kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
 
-    assert FRAME_RECENT_CHATS == 10
+    assert RECENT_CHATS_LIMIT == 10
     # The bound chat is the newest here; as a pin it rides beside ten, so eleven chats in all.
     assert kept == sorted(f"chat_{index:03d}" for index in range(19, 30))
 
@@ -93,7 +93,7 @@ def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runt
     kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
 
     assert "chat_002" in kept
-    assert len(kept) == FRAME_RECENT_CHATS + 2  # the bound chat and the live one, beside ten
+    assert len(kept) == RECENT_CHATS_LIMIT + 2  # the bound chat and the live one, beside ten
 
 
 def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_runtime_root):
@@ -108,7 +108,7 @@ def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_ru
     kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
 
     assert "chat_003" in kept
-    assert len(kept) == FRAME_RECENT_CHATS + 2
+    assert len(kept) == RECENT_CHATS_LIMIT + 2
 
 
 def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtime_root, home):
@@ -146,8 +146,8 @@ def test_the_frame_reads_one_recent_page_and_its_pins_by_id(isolate_agent_runtim
 
     kept = persona_chat_frame_history(persona_instances=instances, session_db=db, accountant=accountant)
 
-    assert rows_read <= FRAME_RECENT_CHATS * 4 + 1
-    assert sorted(row["session_id"] for row in kept) == sorted([roots[0], *roots[-FRAME_RECENT_CHATS:]])
+    assert rows_read <= RECENT_CHATS_LIMIT * 4 + 1
+    assert sorted(row["session_id"] for row in kept) == sorted([roots[0], *roots[-RECENT_CHATS_LIMIT:]])
     full = {
         row["session_id"]: row
         for row in persona_chat_history_summary(persona_instances=instances, session_db=db, limit=100, transcript=False)

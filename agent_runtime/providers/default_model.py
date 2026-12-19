@@ -30,10 +30,8 @@ text) and ``config_write_failed`` (the save raised; class name only).
 A write that moves the pair appends ``runtime.default_model.set``. An
 identical pick answers ``changed: false`` and appends nothing.
 
-The read, :func:`read_runtime_default_model`, answers what the snapshot frame's
-``runtime_default`` block carries (one builder,
-``runtime_default_summary``, which the snapshot frame imports from this door) for the same serve profile the
-write targets, so a client learns the default without the whole snapshot.
+The read, :func:`read_runtime_default_model`, answers the resolved default
+(:func:`runtime_default_summary`) for the same serve profile the write targets.
 """
 
 from __future__ import annotations
@@ -118,10 +116,8 @@ def _serve_profile() -> str:
 
 def runtime_default_summary(cfg) -> dict:
     """The runtime default an agent with no persona default or instance override follows, resolved and
-    provenance-stamped: the snapshot frame's ``runtime_default`` block and the body of
-    ``runtime.default_model.get`` (:func:`read_runtime_default_model`), built here once so the two never
-    differ. Pinned by ``tests/agent_runtime/test_runtime_default_model.py`` and the stream goldens
-    (``tests/agent_runtime/test_stream_contract_fixture.py``)."""
+    provenance-stamped: the body of ``runtime.default_model.get`` (:func:`read_runtime_default_model`).
+    Pinned by ``tests/agent_runtime/test_runtime_default_model.py``."""
 
     from agent_runtime.vocabulary import safe_model_label
 
@@ -136,8 +132,7 @@ def runtime_default_summary(cfg) -> dict:
 
 def read_runtime_default_model() -> dict:
     """The serve profile's resolved runtime default: ``{ok, profile, model, provider, api_mode,
-    model_source, provider_source}``, the block the snapshot frame carries under ``runtime_default``
-    (``model`` / ``provider`` null when none is set or the stored id is not a safe label). Read-only:
+    model_source, provider_source}`` (:func:`runtime_default_summary`; ``model`` / ``provider`` null when none is set or the stored id is not a safe label). Read-only:
     no write, no event, no catalog fetch."""
 
     from agent_runtime.store import load_agent_runtime_config

@@ -2,10 +2,8 @@
 
 Tier read, no params, answered on the read lane; read-only (no write, no
 event). Result: ``{contract, ok, name, cli_active_profile,
-cli_active_profile_differs}`` — the snapshot frame's ``parity.profile`` block,
-key for key, from its one owner
-:func:`agent_runtime.install_roots.profile_identity.runtime_profile_identity` (never imported
-from ``snapshot``, W0-G6). ``name`` is the profile this serve runs;
+cli_active_profile_differs}`` from its one owner
+:func:`agent_runtime.install_roots.profile_identity.runtime_profile_identity`. ``name`` is the profile this serve runs;
 ``cli_active_profile`` the one a bare ``hermes model`` in a terminal edits.
 """
 

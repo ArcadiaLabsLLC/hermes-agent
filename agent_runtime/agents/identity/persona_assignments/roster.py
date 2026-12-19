@@ -1,10 +1,9 @@
 """The agent roster as Eternia reads it: every instance the roster offers, as its wire row.
 
-The snapshot frame's ``persona_instances`` section (``SnapshotFrameBuild.persona_rows``)
-builds its rows here, and so do the calls (``serve_rpc/reads.py``):
+The calls build their rows here (``serve_rpc/reads.py``):
 ``runtime.persona.instance.list`` answers lean rows (``persona_instance_list_row``) for one
 workspace, or the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated when unscoped
-(owner 2026-12-03); ``runtime.persona.instance.detail`` carries the frame's full row
+(owner 2026-12-03); ``runtime.persona.instance.detail`` carries one agent's full row
 (:func:`read_persona_instance`). One roster, one row builder per shape
 (RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 """
@@ -85,8 +84,8 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
 
     One row per agent, named by its canonical id (``identity_lookup.instances_by_identity``), as the
     profile list's placements name it. With *workspace_id*: the offered agents placed in that
-    workspace, in the frame's order. With *realm_id*: the offered agents placed in any workspace whose
-    realm it is (archived ones too), in the frame's order (row RT-PKG-ETERNIA-LISTS-A-REALMS-AGENTS-WITH-ONE-CALL).
+    workspace, in roster order. With *realm_id*: the offered agents placed in any workspace whose
+    realm it is (archived ones too), in roster order (row RT-PKG-ETERNIA-LISTS-A-REALMS-AGENTS-WITH-ONE-CALL).
     Neither: the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated, newest first, never every
     instance. Only the answered instances' rows are built. With *client_scope* (the account a paired
     device acts as), a row's ``loaded_chat_session_id`` is null unless that account may read the chat
@@ -131,7 +130,7 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
 
 
 def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
-    """One offered agent's full row, as the frame's ``persona_instances`` carries it, named by its
+    """One offered agent's full row (``persona_instance_summary``), named by its
     canonical id; *instance_id* may be that id or an alias of it. ``None`` when none."""
 
     found = instance_for_id(instance_id, offered_persona_instances())
@@ -144,7 +143,7 @@ def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
 
 def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> dict[str, Any]:
     """Who steers whom among one workspace's agents, as Hermes holds it: one row per agent (canonical id, the
-    workspace's agents in the frame's order) ``{persona_instance_id, parents: [{persona_instance_id,
+    workspace's agents in roster order) ``{persona_instance_id, parents: [{persona_instance_id,
     flow_graph_id}], steers: [persona_instance_id]}``.
 
     ``parents`` is the agent's ``steered_by`` in fan-in order (first drawn first), each by its canonical id,

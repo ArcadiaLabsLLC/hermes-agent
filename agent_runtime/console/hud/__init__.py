@@ -50,7 +50,7 @@ Entry points, and the modules an agent opens to follow each:
 
 * the chat turn's HUD (``mission_chat_turn_context``) -> ``ambient`` ->
   ``hud`` -> ``fields``;
-* the observability frame (``prompt_observability/snapshot_frame``) ->
+* one agent's prompt observability read (``prompt_observability/agent_section``) ->
   ``hud.resolve_situational_hud`` + ``ambient.installs_block``;
 * the capability account (``chat_lane_bundle``) -> ``capability_account`` ->
   ``capability``;

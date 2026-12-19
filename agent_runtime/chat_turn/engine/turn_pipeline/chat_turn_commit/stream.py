@@ -1,4 +1,5 @@
-"""``TurnCommit`` phases ``emitter_created`` and ``write_ahead``: open the frame stream, write the turn ahead, publish its start.
+"""``TurnCommit`` phases ``emitter_created`` and ``write_ahead``: open the turn's protocol-v2 chat stream
+(``ChatProtocolV2Emitter``), write the turn ahead, publish its start.
 
 Separate from ``run`` because these phases stand the turn's live channel and durable record up before the
 provider call, and carry the steer-readiness the stream reports while it runs.
