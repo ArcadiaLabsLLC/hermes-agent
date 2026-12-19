@@ -29,10 +29,6 @@ def _parser():
 def _reconcile_report() -> dict:
     return {
         "applied": False,
-        "actions": [],
-        "merged_count": 0,
-        "renamed_count": 0,
-        "skipped_count": 0,
         "pruned": [],
         "held": [],
         "pruned_count": 0,
@@ -70,8 +66,6 @@ def _reconcile_report() -> dict:
             }
         ],
         "graph_departed_steering_count": 1,
-        "alias_count": 0,
-        "archive_dir": None,
         "prune_archive_dir": None,
         "graph_prune_archive_dir": None,
         "remaining_instance_ids": [],

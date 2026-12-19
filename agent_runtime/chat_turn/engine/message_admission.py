@@ -48,6 +48,6 @@ def require_new_message(root: str, key: str, client_scope: str | None) -> None:
         raise ChatTurnReservationError("chat_turn_history_unavailable",
                                        "The chat root or its history could not be verified.") from exc
     if recorded:
-        refuse_rerun(mission_chat_turn_record(session_id=root, client_message_id=key, read_only=True))
+        refuse_rerun(mission_chat_turn_record(session_id=root, client_message_id=key))
         raise ChatTurnReservationError("chat_turn_receipt_missing",
                                        "This message already exists without an accept receipt.")

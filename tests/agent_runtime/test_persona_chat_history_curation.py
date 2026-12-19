@@ -917,20 +917,12 @@ def test_mission_chat_turn_marks_stale_running_turns_interrupted(isolate_agent_r
 
 
 def test_mission_chat_turn_legacy_record_reads_as_completed(isolate_agent_runtime_root):
-    store_path = isolate_agent_runtime_root / "mission_chat_turns.json"
+    from agent_runtime.chat_turn import mission_chat_turns
+
+    store_path = mission_chat_turns.storage._session_file_path("s1")
     store_path.parent.mkdir(parents=True, exist_ok=True)
     store_path.write_text(
-        json.dumps(
-            {
-                "s1": {
-                    "client_legacy": {
-                        "schema_version": 1,
-                        "turn_id": "turn_legacy",
-                        "elements": [],
-                    }
-                }
-            }
-        ),
+        json.dumps({"client_legacy": {"schema_version": 1, "turn_id": "turn_legacy", "elements": []}}),
         encoding="utf-8",
     )
 

@@ -2,9 +2,8 @@
 
 Layout constants and every path; the per-session cross-process lock (yields
 ``acquired: bool`` — a chat turn never hangs on a stuck lock); read / write /
-archive of one session file; the per-session turn cap; the session-file GC; the
-one-time monolith migration. ``journal._mutate_session`` is the only writer
-that calls in from above.
+archive of one session file; the per-session turn cap; the session-file GC.
+``journal._mutate_session`` is the only writer that calls in from above.
 """
 
 from __future__ import annotations
@@ -19,7 +18,6 @@ from typing import Any, Iterator
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
-from agent_runtime.vocabulary import safe_assignment_text
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
 
@@ -35,17 +33,10 @@ __layer__ = "stores"
 # per-session lock ``mission_chat_turns/<safe_session_key>.lock``. Concurrent
 # turns in DIFFERENT chats never contend (they touch different files/locks);
 # same-session concurrency keeps today's exclusive read-modify-write semantics.
-# This retires the old single ``mission_chat_turns.json`` monolith, whose every
-# incremental flush rewrote the WHOLE store under one global lock — the store
-# now aligns with the per-actor "the store IS the checkpoint" model (operator
-# ruling 2026-07-17: "one file per chat is a good method for storage").
+# The store aligns with the per-actor "the store IS the checkpoint" model
+# (operator ruling 2026-07-17: "one file per chat is a good method for storage").
 _STORE_DIR_NAME = "mission_chat_turns"
 _ARCHIVE_DIR_NAME = "mission_chat_turns_archive"
-# Legacy monolith. Split ONCE into per-session files on first read/write that
-# finds it, then renamed aside (kept, never deleted).
-_LEGACY_STORE_NAME = "mission_chat_turns.json"
-_LEGACY_MIGRATED_NAME = "mission_chat_turns.legacy.json"
-_MIGRATE_LOCK_NAME = "mission_chat_turns.migrate.lock"
 _GC_LOCK_NAME = "mission_chat_turns.gc.lock"
 _SESSION_FILE_SUFFIX = ".json"
 _SESSION_LOCK_SUFFIX = ".lock"
@@ -59,9 +50,6 @@ _SESSION_KEY_HASH_LEN = 12
 
 _LOCK_TIMEOUT_SECONDS = 2.0
 _LOCK_POLL_SECONDS = 0.01
-# Migration is a one-time, bounded split — wait comfortably for whichever
-# process is doing it rather than racing a partial layout.
-_MIGRATE_LOCK_TIMEOUT_SECONDS = 10.0
 # The max-sessions GC is opportunistic (retention "can transiently exceed its
 # bound rather than lose live state"), so both its own lock and the per-file
 # probes it takes are short/non-blocking — a busy session is simply skipped and
@@ -161,65 +149,8 @@ def _archive_if_idle(path: Path) -> bool:
         return _archive_session_file(path)
 
 
-def _migrate_legacy_if_present() -> None:
-    """Split the legacy monolith into per-session files ONCE, crash-safely.
-
-    A single stat fast-paths the common case (no monolith). When the monolith
-    exists, the split runs under a global migration lock so two processes never
-    race it. For each legacy session, a per-session file is written ONLY when it
-    does not already exist — so a per-session file written by a live turn (or by
-    a partially-completed prior migration) is authoritative and never clobbered.
-    The monolith is then renamed aside (kept, not deleted). This is idempotent
-    and converges from a half-migrated state: a re-run skips the files already
-    split, writes the rest, and completes the rename.
-    """
-
-    legacy = _legacy_store_path()
-    try:
-        if not legacy.exists():
-            return
-    except OSError:
-        return
-    with try_session_lock(_migrate_lock_path(), timeout_seconds=_MIGRATE_LOCK_TIMEOUT_SECONDS) as acquired:
-        if not acquired:
-            return
-        try:
-            if not legacy.exists():
-                return
-        except OSError:
-            return
-        try:
-            data = json.loads(legacy.read_text(encoding="utf-8"))
-        except Exception:
-            data = None
-        if isinstance(data, dict):
-            _store_dir().mkdir(parents=True, exist_ok=True)
-            for raw_session_key, session_map in data.items():
-                if not isinstance(session_map, dict):
-                    continue
-                session_key = safe_assignment_text(raw_session_key, limit=240)
-                if not session_key:
-                    continue
-                target = _session_file_path(session_key)
-                if target.exists():
-                    # Authoritative per-session file already present (live write
-                    # or a prior partial migration) — never clobber it.
-                    continue
-                _write_session_file(target, session_map)
-        # Rename the monolith aside even if it was unreadable, so migration
-        # always converges instead of re-attempting a corrupt file forever.
-        try:
-            os.replace(str(legacy), str(_migrated_legacy_path()))
-        except OSError:
-            pass
-    # A legacy store could carry more sessions than the current bound; enforce
-    # it once after the split (best-effort, nothing is live under the migration
-    # lock we just released).
-    _gc_session_files(protected_session_key=None)
-
-
 # ---------------------------------------------------------------------------
-# Cross-process file lock (per session, plus migrate/GC coordination locks)
+# Cross-process file lock (per session, plus the GC coordination lock)
 # ---------------------------------------------------------------------------
 
 
@@ -277,18 +208,6 @@ def _archive_dir() -> Path:
     return roots.store_root() / _ARCHIVE_DIR_NAME
 
 
-def _legacy_store_path() -> Path:
-    return roots.store_root() / _LEGACY_STORE_NAME
-
-
-def _migrated_legacy_path() -> Path:
-    return roots.store_root() / _LEGACY_MIGRATED_NAME
-
-
-def _migrate_lock_path() -> Path:
-    return roots.store_root() / _MIGRATE_LOCK_NAME
-
-
 def _gc_lock_path() -> Path:
     return roots.store_root() / _GC_LOCK_NAME
 
@@ -328,10 +247,8 @@ def _iter_session_files() -> list[Path]:
         return []
 
 
-def _read_session(session_key: str, *, read_only: bool = False) -> dict[str, Any]:
-    """Read one session journal. A read-only caller never migrates disk state."""
-    if not read_only:
-        _migrate_legacy_if_present()
+def _read_session(session_key: str) -> dict[str, Any]:
+    """Read one session journal."""
     return _read_session_map(_session_file_path(session_key))
 
 
@@ -341,12 +258,11 @@ def journal_has_message(session_key: str, message_key: str) -> bool:
 
 
 def session_journal_bytes(session_key: str) -> bytes:
-    """One session's journal file as stored (migrate first), ``b""`` when absent or unreadable.
+    """One session's journal file as stored, ``b""`` when absent or unreadable.
 
     What :func:`_read_session` parses, for a reader that keys a memo on the journal's
     exact content (``persona_chat_history.curation_memo``'s per-chat memo, w1122f-agentlist).
     """
-    _migrate_legacy_if_present()
     try:
         return _session_file_path(session_key).read_bytes()
     except OSError:
@@ -354,7 +270,7 @@ def session_journal_bytes(session_key: str) -> bytes:
 
 
 def _read_session_map(path: Path, *, strict: bool = False) -> dict[str, Any]:
-    """Pure single-file read — never triggers migration (used by GC/migration)."""
+    """Pure single-file read."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:

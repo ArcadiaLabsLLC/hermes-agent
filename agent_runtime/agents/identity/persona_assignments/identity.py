@@ -85,10 +85,6 @@ def canonical_persona_instance_id(raw_id: Any, *, persona_id: str | None = None)
     - ``persona:<persona_id>`` selector tokens (launcher idle-row ids,
       mangled to ``persona_<persona_id>``) -> the persona's canonical
       operator-channel id.
-
-    The legacy ``personainst_operator_<hash>`` scheme is not structurally
-    derivable; the store reconciler (persona_instance_identity.py) retires
-    those rows and records their aliases.
     """
     token = safe_assignment_token(raw_id)
     if not token:

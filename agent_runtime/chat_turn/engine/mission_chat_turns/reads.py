@@ -12,7 +12,7 @@ from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_record
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
-from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _migrate_legacy_if_present, _read_session, _read_session_map
+from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _read_session, _read_session_map
 
 __layer__ = "stores"
 
@@ -50,14 +50,13 @@ def mission_chat_turn_record(
     *,
     session_id: str | None,
     client_message_id: str | None,
-    read_only: bool = False,
     origin_for=None,
 ) -> dict[str, Any] | None:
     session_key = safe_assignment_text(session_id, limit=240)
     message_key = safe_assignment_text(client_message_id, limit=240)
     if not session_key or not message_key:
         return None
-    record = _read_session(session_key, read_only=read_only).get(message_key)
+    record = _read_session(session_key).get(message_key)
     if not isinstance(record, dict):
         return None
     return _safe_record(record, client_message_id=message_key,
@@ -118,7 +117,6 @@ def inflight_chat_session_roots() -> list[str]:
     best-effort and retries on the next boot.
     """
 
-    _migrate_legacy_if_present()
     roots: list[str] = []
     seen: set[str] = set()
     for path in _iter_session_files():
@@ -226,7 +224,6 @@ def running_work_turn_rows(
 def _projected_turn_rows(keep) -> list[dict[str, Any]]:
     """Every journal record ``keep`` accepts, bounded and safe, with its root/active ``session_id``."""
 
-    _migrate_legacy_if_present()
     rows: list[dict[str, Any]] = []
     for path in _iter_session_files():
         for message_key, record in _read_session_map(path).items():
@@ -262,7 +259,6 @@ def last_turn_started_by_instance() -> dict[str, str]:
     all archived by the retention GC has no entry. Read-only; a torn file is skipped.
     """
 
-    _migrate_legacy_if_present()
     newest: dict[str, str] = {}
     for path in _iter_session_files():
         for record in _read_session_map(path).values():
@@ -283,7 +279,6 @@ def all_mission_chat_turn_records() -> list[dict[str, Any]]:
     names. Read-only; a torn or unreadable file is skipped, never repaired.
     """
 
-    _migrate_legacy_if_present()
     rows: list[dict[str, Any]] = []
     for path in _iter_session_files():
         for message_key, record in _read_session_map(path).items():

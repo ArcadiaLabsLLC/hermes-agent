@@ -1,31 +1,18 @@
 """Persona-instance identity aliases + store reconciliation.
 
-The persona-instance store historically persisted the SAME logical operator
-channel under several id-derivation schemes (live evidence 2026-07-10:
-``personainst_<persona>``, ``persona_personainst_<persona>``,
-``personainst_operator_<hash>``, ``personainst_profile_<name>``; the
-neko_supervisor channel had three rows, profile:alice two). Consumers then
-grew per-surface dedup heuristics.
+- :func:`identity_aliases_for_rows` — the id -> canonical-id map
+  emitted as ``identity_map`` (registry file plus structurally derivable
+  aliases for rows still live).
+- :func:`reconcile_persona_instances` — the store repair: archives orphan and
+  unplaced rows (the rules live in ``persona_instance_prune_rules``) and
+  owner-less flow graphs (``persona_instance_graph_prune``, ``flow_graph.pruned``),
+  and repairs dangling steering and chat-session pointers. Idempotent.
 
-This module retires the drift at the source:
-
-- :func:`identity_aliases_for_rows` — the legacy-id -> canonical-id map
-  emitted as ``identity_map`` on the snapshot and stream (registry file plus
-  structurally derivable aliases for rows still live).
-- :func:`reconcile_persona_instances` — the one-shot store repair: archives
-  (never deletes) legacy rows onto their canonical channel, records aliases
-  durably, emits ``persona_instance.reconciled`` events, and is idempotent. Its
-  later phases archive orphan and unplaced rows (the rules live in
-  ``persona_instance_prune_rules``) and owner-less flow graphs
-  (``persona_instance_graph_prune``, ``flow_graph.pruned``).
-
-Each phase is one named step over typed outcomes (:class:`_Fold`, :class:`_Reap`);
-the reconciler only orders them and assembles the report.
+Each phase is one named step over typed outcomes (:class:`_Reap`); the
+reconciler only orders them and assembles the report.
 
 Creation-path canonicalization lives in
-:func:`agent_runtime.agents.identity.persona_assignments.canonical_persona_instance_id` —
-new drifted rows can no longer be minted; this module cleans up the rows
-minted before that chokepoint existed.
+:func:`agent_runtime.agents.identity.persona_assignments.canonical_persona_instance_id`.
 """
 
 from __future__ import annotations
@@ -38,29 +25,16 @@ from pathlib import Path
 from typing import Any
 
 from hermes_time import now
-from utils import atomic_json_write
 
 from agent_runtime.agents.locations import persona_instance_path, persona_instances_archive_dir, persona_instance_aliases_path
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, canonical_persona_instance_id, persona_instance_id_for, safe_assignment_token
+from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore, canonical_persona_instance_id, safe_assignment_token
 from agent_runtime.agents.identity.persona_instance_graph_prune import prune_owner_less_flow_graphs
-from agent_runtime.agents.identity.persona_instance_prune_rules import HELD_REASON_ACTIVE, backed_persona_identity, classify_orphan_persona_instances, classify_unplaced_persona_instances, office_placement_evidence, recency
-from agent_runtime.vocabulary import from_jsonable, to_jsonable
+from agent_runtime.agents.identity.persona_instance_prune_rules import HELD_REASON_ACTIVE, backed_persona_identity, classify_orphan_persona_instances, classify_unplaced_persona_instances, office_placement_evidence
+from agent_runtime.vocabulary import to_jsonable
 
 __layer__ = "stores"
-
-# The retired operator-channel id scheme: personainst_operator_<hex>. Rows in
-# this scheme are the persona's operator channel persisted under a session
-# hash; they fold onto persona_instance_id_for(persona_id).
-_LEGACY_OPERATOR_PREFIX = "personainst_operator_"
-
-# Modes that represent a conversational channel (vs a task-bound worker
-# projection, which is legitimately distinct per task and never folded).
-_CONVERSATIONAL_MODES = frozenset({"chat", "free_floating", "configured", ""})
-
-_MOVED = frozenset({"merged", "renamed"})
-
 
 # --- the alias registry ----------------------------------------------------
 
@@ -90,35 +64,8 @@ def load_persona_instance_aliases(*, strict: bool = False) -> dict[str, str]:
     return aliases
 
 
-def _save_persona_instance_aliases(aliases: dict[str, str]) -> None:
-    atomic_json_write(
-        persona_instance_aliases_path(),
-        dict(sorted(aliases.items())),
-        indent=2,
-        sort_keys=True,
-    )
-
-
-def _is_conversational(mode: str | None) -> bool:
-    return (mode or "").lower() in _CONVERSATIONAL_MODES
-
-
-def _canonical_for_row(instance_id: str, persona_id: str | None, mode: str | None) -> str:
-    """Canonical id for a persisted row, including the legacy operator scheme.
-
-    Extends the structural :func:`canonical_persona_instance_id` with the
-    store-level rule that a ``personainst_operator_<hash>`` row in a
-    conversational mode IS the persona's operator channel.
-    """
-    canonical = canonical_persona_instance_id(instance_id, persona_id=persona_id) or instance_id
-    if (
-        canonical == instance_id
-        and instance_id.startswith(_LEGACY_OPERATOR_PREFIX)
-        and persona_id
-        and _is_conversational(mode)
-    ):
-        return persona_instance_id_for(persona_id)
-    return canonical
+def _canonical_for_row(instance_id: str, persona_id: str | None) -> str:
+    return canonical_persona_instance_id(instance_id, persona_id=persona_id) or instance_id
 
 
 def _row_ids(rows: list[dict[str, Any]] | None):
@@ -130,8 +77,7 @@ def _row_ids(rows: list[dict[str, Any]] | None):
         if not instance_id:
             continue
         persona_id = str(row.get("persona_id") or "").strip() or None
-        mode = str(row.get("mode") or "").strip() or None
-        yield instance_id, _canonical_for_row(instance_id, persona_id, mode)
+        yield instance_id, _canonical_for_row(instance_id, persona_id)
 
 
 def identity_aliases_for_rows(rows: list[dict[str, Any]] | None, *, strict: bool = False) -> dict[str, str]:
@@ -186,115 +132,6 @@ def _ids_of(entries: list[dict[str, Any]], key: str = "persona_instance_id") -> 
     return {item[key] for item in entries}
 
 
-# --- phase 1: the legacy-id fold -------------------------------------------
-
-
-@dataclass(frozen=True)
-class _FoldPlan:
-    """One legacy row's verdict: merge onto, rename to, or skip its canonical row."""
-
-    instance: PersonaInstance
-    canonical: str
-    target: PersonaInstance | None
-
-    @property
-    def conflict(self) -> bool:
-        return self.target is not None and self.target.persona_id != self.instance.persona_id
-
-    @property
-    def action(self) -> str:
-        if self.conflict:
-            return "skipped_persona_conflict"
-        return "merged" if self.target is not None else "renamed"
-
-    def as_action(self) -> dict[str, Any]:
-        entry = {"from_id": self.instance.id, "to_id": self.canonical, "action": self.action}
-        if self.conflict:
-            entry["detail"] = (
-                f"canonical row belongs to {self.target.persona_id}, legacy row to {self.instance.persona_id}"
-            )
-        return entry
-
-
-@dataclass
-class _Fold:
-    """Phase 1's outcome; ``by_id`` and ``aliases`` are the run's live views, kept current by later phases."""
-
-    by_id: dict[str, PersonaInstance]
-    aliases: dict[str, str]
-    archive_dir: Path
-    actions: list[dict[str, Any]] = field(default_factory=list)
-
-    def moved(self) -> list[dict[str, Any]]:
-        return [item for item in self.actions if item["action"] in _MOVED]
-
-
-def _decide_fold(instance: PersonaInstance, by_id: dict[str, PersonaInstance]) -> _FoldPlan | None:
-    canonical = _canonical_for_row(instance.id, instance.persona_id, instance.mode)
-    if canonical == instance.id:
-        return None
-    return _FoldPlan(instance=instance, canonical=canonical, target=by_id.get(canonical))
-
-
-def _legacy_surface_wins(legacy: PersonaInstance, target: PersonaInstance) -> bool:
-    """The newer conversational surface is kept on the canonical row."""
-    return (
-        recency(legacy.updated_at) > recency(target.updated_at)
-        and _is_conversational(legacy.mode)
-        and _is_conversational(target.mode)
-    )
-
-
-def _repair_canonical(store: PersonaInstanceStore, plan: _FoldPlan, by_id: dict[str, PersonaInstance]) -> None:
-    """Write the canonical row: the legacy row renamed, or the target given the newer surface."""
-    instance, target = plan.instance, plan.target
-    if target is None:
-        store.update(from_jsonable(PersonaInstance, {**to_jsonable(instance), "id": plan.canonical}))
-    elif _legacy_surface_wins(instance, target):
-        target.default_chat_session_id = instance.default_chat_session_id or target.default_chat_session_id
-        target.display_name = instance.display_name or target.display_name
-        target.profile_id = instance.profile_id or target.profile_id
-        if (instance.mode or "").lower() in {"chat", "free_floating"}:
-            target.mode = instance.mode
-        store.update(target)
-    else:
-        return
-    by_id[plan.canonical] = store.get(plan.canonical)
-
-
-def _apply_fold(store: PersonaInstanceStore, plan: _FoldPlan, fold: _Fold) -> None:
-    """Repair the canonical row, archive the legacy one, record its alias, emit the event."""
-    instance = plan.instance
-    _repair_canonical(store, plan, fold.by_id)
-    _archive_row(instance.id, fold.archive_dir)
-    fold.by_id.pop(instance.id, None)
-    fold.aliases[instance.id] = plan.canonical
-    store._event("persona_instance.reconciled", instance, plan.as_action())  # the reconciler IS store maintenance
-
-
-def _fold_legacy_ids(store: PersonaInstanceStore, apply: bool) -> _Fold:
-    """Phase 1: each legacy-id row merged onto, or renamed to, its canonical id; the aliases saved.
-
-    Decided row by row against the live ``by_id``, so an applied rename is the
-    canonical row a later legacy row of the same channel merges onto."""
-    instances = store.list_all()
-    fold = _Fold(
-        by_id={instance.id: instance for instance in instances},
-        aliases=load_persona_instance_aliases(),
-        archive_dir=_archive_dir("reconcile"),
-    )
-    for instance in instances:
-        plan = _decide_fold(instance, fold.by_id)
-        if plan is None:
-            continue
-        fold.actions.append(plan.as_action())
-        if apply and not plan.conflict:
-            _apply_fold(store, plan, fold)
-    if apply and fold.moved():
-        _save_persona_instance_aliases(fold.aliases)
-    return fold
-
-
 # --- phases 2 and 2b: the archive prunes -----------------------------------
 
 
@@ -341,7 +178,7 @@ def _prune_orphans(store, surviving, surviving_by_id, by_id, apply) -> _Reap:
     """Phase 2 — orphan / legacy-role prune. Rows whose backing persona/profile is absent
     (or a mothballed role) project as phantom "on level" agents. Archive them (never
     delete), emit a typed ``persona_instance.pruned`` event, and account the held ones.
-    Runs over the rows that survived the duplicate fold; live activity is always
+    Runs over the rows that survived phase 0; live activity is always
     protected, re-verified against the cross-store binding check as a belt."""
     template_names = _profile_template_names()
     backed_persona_ids, backed_profile_names = backed_persona_identity(profile_names=template_names)
@@ -393,18 +230,14 @@ def _prune_unplaced(store, surviving, surviving_by_id, by_id, already_pruned: se
 # --- phase 5's input ----------------------------------------
 
 
-def _final_live_ids(surviving: list[PersonaInstance], fold: _Fold, departed: set[str]) -> set[str]:
+def _final_live_ids(surviving: list[PersonaInstance], departed: set[str]) -> set[str]:
     """The live-instance set phase 5 asks "does this graph's owner exist?" against.
 
     Derived (not re-read) so the dry-run preview matches what an applied run would do:
-    rows phase 1 folds away and rows phases 0, 2 and 2b archive are already discounted,
-    which on ``apply`` they are anyway. It must be FINAL, or an owner-less canvas whose
-    agent this run just archived is held as "owner resolves"."""
-    live = {instance.id for instance in surviving}
-    for item in fold.moved():
-        live.discard(item["from_id"])
-        live.add(item["to_id"])
-    return live - departed
+    rows phases 0, 2 and 2b archive are already discounted, which on ``apply`` they are
+    anyway. It must be FINAL, or an owner-less canvas whose agent this run just archived
+    is held as "owner resolves"."""
+    return {instance.id for instance in surviving} - departed
 
 
 # --- the reconciler --------------------------------------------------------
@@ -416,7 +249,7 @@ class _Run:
 
     apply: bool
     task_bound: dict[str, list[dict[str, Any]]]
-    fold: _Fold
+    remaining: dict[str, PersonaInstance]
     orphans: _Reap
     unplaced: _Reap
     unplaced_skipped: list
@@ -425,13 +258,9 @@ class _Run:
     graphs: dict[str, Any]
 
     def report(self) -> dict[str, Any]:
-        actions, orphans, unplaced, graphs = self.fold.actions, self.orphans, self.unplaced, self.graphs
+        orphans, unplaced, graphs = self.orphans, self.unplaced, self.graphs
         return {
             "applied": bool(self.apply),
-            "actions": actions,
-            "merged_count": sum(1 for item in actions if item["action"] == "merged"),
-            "renamed_count": sum(1 for item in actions if item["action"] == "renamed"),
-            "skipped_count": sum(1 for item in actions if item["action"].startswith("skipped")),
             "pruned": orphans.pruned,
             "held": orphans.held,
             "pruned_count": len(orphans.pruned),
@@ -465,28 +294,17 @@ class _Run:
             "task_bound_archived": self.task_bound["archived"],
             "task_bound_normalised_count": len(self.task_bound["normalised"]),
             "task_bound_archived_count": len(self.task_bound["archived"]),
-            "alias_count": len(self.fold.aliases),
-            "archive_dir": str(self.fold.archive_dir) if self.apply and actions else None,
             "prune_archive_dir": orphans.archive_dir_report(self.apply),
             "unplaced_archive_dir": unplaced.archive_dir_report(self.apply),
             "graph_prune_archive_dir": graphs["archive_dir"],
-            "remaining_instance_ids": sorted(self.fold.by_id.keys()),
+            "remaining_instance_ids": sorted(self.remaining.keys()),
         }
 
 
 def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | None = None) -> dict[str, Any]:
-    """Collapse legacy-id persona-instance rows onto their canonical channel.
+    """Repair the persona-instance store; running twice is a no-op the second time.
 
-    For every live row whose id is not canonical: when the canonical row also
-    exists, the newer conversational surface (session/display/profile) is
-    kept on the canonical row and the legacy row is archived; when it does
-    not, the row is rewritten under its canonical id. Legacy files are moved
-    to ``persona_instances_archive/<ts>/`` — never deleted — and every
-    action emits ``persona_instance.reconciled``. Aliases are recorded in the
-    durable registry regardless, so the ``identity_map`` keeps resolving old
-    ids in archived history. Running twice is a no-op the second time.
-
-    The phases run in order: (0) stored ``task_bound`` retirement, (1) legacy-id fold, (2) orphan / legacy-role
+    The phases run in order: (0) stored ``task_bound`` retirement, (2) orphan / legacy-role
     prune, (2b) unplaced-instance prune, (3) missing steering-parent repair,
     (4) missing chat-session-binding repair, (5) owner-less flow-graph prune.
     ``apply=False`` (the CLI's ``--dry-run``) reports every phase and writes
@@ -503,7 +321,7 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     bindings SessionDB no longer has, which the read-only snapshot could only hide
     behind a permanent ``session_not_in_db`` parity drop.
 
-    Only phases 0-2 add or remove rows. Phases 3-4 only repair pointers
+    Only phases 0-2b remove rows. Phases 3-4 only repair pointers
     inside surviving rows, so by phase 5 the live-instance set is final and the
     "does this graph's owner still exist?" question is asked exactly once
     against it. Running after phase 3 also makes phase 5's departure settlement
@@ -514,21 +332,21 @@ def reconcile_persona_instances(*, apply: bool = True, event_log: EventLog | Non
     """
     store = PersonaInstanceStore(event_log=event_log)
     task_bound = store.retire_task_bound_rows(apply=apply)
-    fold = _fold_legacy_ids(store, apply)
     surviving = store.list_all()
     surviving_by_id = {instance.id: instance for instance in surviving}
-    orphans = _prune_orphans(store, surviving, surviving_by_id, fold.by_id, apply)
+    remaining = dict(surviving_by_id)
+    orphans = _prune_orphans(store, surviving, surviving_by_id, remaining, apply)
     unplaced, unplaced_skipped = _prune_unplaced(
-        store, surviving, surviving_by_id, fold.by_id, _ids_of(orphans.pruned), apply
+        store, surviving, surviving_by_id, remaining, _ids_of(orphans.pruned), apply
     )
     steering = store.repair_missing_steering_references(apply=apply)
     bindings = store.repair_missing_chat_session_bindings(apply=apply)
     departed = _ids_of(orphans.pruned) | _ids_of(unplaced.pruned) | _ids_of(task_bound["archived"])
     graphs = prune_owner_less_flow_graphs(
-        store=store, live_instance_ids=_final_live_ids(surviving, fold, departed), apply=apply
+        store=store, live_instance_ids=_final_live_ids(surviving, departed), apply=apply
     )
     return _Run(
-        apply=apply, task_bound=task_bound, fold=fold, orphans=orphans, unplaced=unplaced,
+        apply=apply, task_bound=task_bound, remaining=remaining, orphans=orphans, unplaced=unplaced,
         unplaced_skipped=unplaced_skipped, steering=steering, bindings=bindings,
         graphs=graphs,
     ).report()

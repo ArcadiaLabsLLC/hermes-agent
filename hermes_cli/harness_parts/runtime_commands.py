@@ -161,8 +161,7 @@ def _cmd_persona_instance_reconcile(args) -> int:
     else:
         mode = "applied" if data["applied"] else "dry-run"
         print(
-            f"persona-instance reconcile ({mode}): merged={data['merged_count']} "
-            f"renamed={data['renamed_count']} skipped={data['skipped_count']} "
+            f"persona-instance reconcile ({mode}): "
             f"pruned={data.get('pruned_count', 0)} held={data.get('held_count', 0)} "
             f"unplaced_pruned={data.get('unplaced_pruned_count', 0)} "
             f"unplaced_held={data.get('unplaced_held_count', 0)} "
@@ -172,11 +171,8 @@ def _cmd_persona_instance_reconcile(args) -> int:
             f"graphs_held={data.get('graphs_held_count', 0)} "
             f"graph_steering_settled={data.get('graph_departed_steering_count', 0)} "
             f"task_bound_normalised={data.get('task_bound_normalised_count', 0)} "
-            f"task_bound_archived={data.get('task_bound_archived_count', 0)} "
-            f"aliases={data['alias_count']}"
+            f"task_bound_archived={data.get('task_bound_archived_count', 0)}"
         )
-        for item in data["actions"]:
-            print(f"  - {item['action']}: {item['from_id']} -> {item['to_id']}")
         for item in [*(data.get("task_bound_normalised") or []), *(data.get("task_bound_archived") or [])]:
             print(f"  - {item['action']}: {item['persona_instance_id']} (task={item['current_task_id']})")
         for item in data.get("pruned") or []:

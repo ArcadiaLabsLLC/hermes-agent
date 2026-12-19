@@ -583,7 +583,6 @@ _READ_CACHE_MAX_AGE_SECONDS = 20.0
 
 _FINGERPRINT_ROOT_FILES = (
     "events.jsonl",
-    "mission_chat_turns.json",
     "active_realm.json",
     "active_workspace.json",
 )

@@ -157,14 +157,10 @@ _FINGERPRINT_TURN_FILE_CAP = 200  # session cap is 50; defensive bound only
 def _stat_turn_store_tree(root: Any, _stat) -> None:
     """Bounded stat of the per-session turn store (mission_chat_turns/<key>.json).
 
-    The turn-store split (one file per chat session) made the legacy
-    `mission_chat_turns.json` root-file stat a dead signal: after migration the
-    monolith is renamed aside and every streamed-turn flush rewrites ONE
-    session file in place — which does not reliably move the directory mtime.
-    Stat each session file individually (the board-tree pattern) so a cached
-    snapshot can never serve stale turn elements. The legacy root file stays in
-    _FINGERPRINT_ROOT_FILES so the one-time migration rename also flips the
-    fingerprint."""
+    Every streamed-turn flush rewrites ONE session file in place, which does
+    not reliably move the directory mtime. Stat each session file individually
+    (the board-tree pattern) so a cached snapshot can never serve stale turn
+    elements."""
 
     turns_root = root / "mission_chat_turns"
     _stat(turns_root)

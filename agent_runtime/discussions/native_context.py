@@ -228,10 +228,10 @@ class NativeContext:
             finally:
                 db.close()
 
-    def journal(self, session_id: str, native_id: str, *, read_only: bool = False) -> dict[str, Any] | None:
+    def journal(self, session_id: str, native_id: str) -> dict[str, Any] | None:
         from agent_runtime.chat_turn import mission_chat_turn_record
         with self.scope():
-            return mission_chat_turn_record(session_id=session_id, client_message_id=native_id, read_only=read_only)
+            return mission_chat_turn_record(session_id=session_id, client_message_id=native_id)
 
 
 def _invoke_native(args: Any) -> int:

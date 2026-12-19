@@ -1,5 +1,5 @@
 """The one database and everything that only reads it: the path, connect,
-schema + migrations, the always-close transaction, the read-only query and the
+schema, the always-close transaction, the read-only query and the
 six projections, and the process identity a row is stamped with (plus the
 store's event append).
 """
@@ -103,61 +103,6 @@ def _initialize_schema(conn: sqlite3.Connection) -> None:
             target_machine_name TEXT NOT NULL DEFAULT ''
         )"""
     )
-    # CREATE TABLE IF NOT EXISTS does nothing to a store that already exists, so
-    # a column added after the first release needs an explicit migration — or it
-    # is absent on every machine that ever ran the older build, and the reads
-    # below raise there while a fresh install stays green. That is the worst
-    # possible place to discover a schema change.
-    _add_missing_column(conn, "delivery_error", "TEXT")
-    # Gateway Stage 7. A column and not a key inside ``result_json``, because
-    # this fact is true from the moment the row is WRITTEN and the result blob
-    # is not written until the turn ends: an operator watching Activity has to
-    # be able to see that a dispatch left this machine while it is still
-    # running, which is precisely the window in which they would otherwise
-    # wonder why nothing is happening. Empty string means local, which is what
-    # every row that predates this line already means.
-    _add_missing_column(conn, "remote_install_id", "TEXT NOT NULL DEFAULT ''")
-    # Relay cancellation (2026-10-08). ``parent_turn_id`` is the turn whose Stop
-    # may cancel this row; ``started_at`` is when the child was spawned, which
-    # is the far end of the queue wait ``dispatched_at`` opens.
-    _add_missing_column(conn, "parent_turn_id", "TEXT NOT NULL DEFAULT ''")
-    _add_missing_column(conn, "started_at", "REAL")
-    # D1.07 (owner ruling a, 2026-10-10). A cancel asked of a dispatch this
-    # process does not supervise is WRITTEN here, and the supervising process
-    # polls for it (``agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py``): the reason,
-    # or "" for no request. Durable because the asker and the supervisor are two
-    # processes, and a column because the request exists while the row runs.
-    _add_missing_column(conn, "cancel_requested", "TEXT NOT NULL DEFAULT ''")
-    # Review w1118a.55. D10: the process group the child leads, so a Stop that finds its
-    # supervisor gone can end what it left. D11: when a cancel was asked and when a
-    # supervisor took it, so a cancel no process answers settles the row.
-    _add_missing_column(conn, "owner_group", "INTEGER")
-    _add_missing_column(conn, "cancel_requested_at", "REAL")
-    _add_missing_column(conn, "cancel_seen_at", "REAL")
-    # Review w1118a.56 D12: the serve supervising the child, so a serve that boots while that
-    # child still runs can tell a request whose supervisor is gone (re-adopt it) from one a
-    # live serve still holds (leave it).
-    _add_missing_column(conn, "supervisor_pid", "INTEGER")
-    _add_missing_column(conn, "supervisor_started_at", "INTEGER")
-    # RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-REQUEST-RUNS-AND-WHETHER-ITS-SENDER-WAITS: where the request
-    # went, as of its send — the target's instance address and, on a paired machine, that machine's name.
-    _add_missing_column(conn, "target_address", "TEXT NOT NULL DEFAULT ''")
-    _add_missing_column(conn, "target_machine_name", "TEXT NOT NULL DEFAULT ''")
-
-
-def _add_missing_column(conn: sqlite3.Connection, name: str, decl: str) -> None:
-    try:
-        existing = {
-            str(row[1]) for row in conn.execute(f"PRAGMA table_info({_TABLE})")
-        }
-    except Exception:  # pragma: no cover - defensive
-        return
-    if name in existing:
-        return
-    try:
-        conn.execute(f"ALTER TABLE {_TABLE} ADD COLUMN {name} {decl}")
-    except sqlite3.OperationalError:  # pragma: no cover - lost a concurrent race
-        pass
 
 
 class _transaction:
@@ -209,7 +154,7 @@ def _emit(event_type: str, **payload: Any) -> None:
     emit_store_event(EventLog(), event_type, payload, domain="dispatch store")
 
 
-def _query(where: str, params: tuple, *, _migrated: bool = False) -> list[dict[str, Any]]:
+def _query(where: str, params: tuple) -> list[dict[str, Any]]:
     path = dispatch_db_path()
     if not path.exists():
         # Read-only by contract: a projection asking "what is running" must
@@ -224,14 +169,7 @@ def _query(where: str, params: tuple, *, _migrated: bool = False) -> list[dict[s
     except sqlite3.OperationalError as exc:
         # A state.db that predates this table is a store with no dispatches, not
         # an unreadable store.
-        text = str(exc).lower()
-        if "no such column" in text and not _migrated:
-            # A store an older build wrote, read before this build wrote to it: the
-            # writer's connect adds the missing columns, then the read runs once more.
-            conn.close()
-            _connect().close()
-            return _query(where, params, _migrated=True)
-        if "no such table" not in text:
+        if "no such table" not in str(exc).lower():
             raise
         rows = []
     finally:
