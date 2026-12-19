@@ -892,10 +892,10 @@
     "runtime.operator.conversation.suggestions"
    ]
   },
-  "supervision": {
+  "launcher-supervision": {
    "package": "agent_runtime",
-   "module": "agent_runtime.supervision",
-   "door": "agent_runtime/supervision/__init__.py",
+   "module": "agent_runtime.launcher_supervision",
+   "door": "agent_runtime/launcher_supervision/__init__.py",
    "calls": [],
    "commands": []
   },
