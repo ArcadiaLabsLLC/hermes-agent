@@ -168,7 +168,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_machine_owner": "agent_runtime.chat_tools.call_authorization",
     "is_profile_subject": "agent_runtime.chat_tools.tool_permissions",
     "is_unresolved": "agent_runtime.chat_tools.self_repo_guard_vars",
-    "keep_tied_intent_words": "agent_runtime.chat_tools.bridge_rebinds",
     "key_material_moves_since": "agent_runtime.chat_tools.chat_lane_bundle",
     "key_material_moves_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
     "LANE_MISSION_CHAT": "agent_runtime.chat_tools.terminal_envelope.classes",

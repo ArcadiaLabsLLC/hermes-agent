@@ -60,7 +60,7 @@ def test_config_switch_absent_key_and_unreadable_config_are_the_default(monkeypa
 
 
 def test_stdio_mcp_servers_off_keeps_http_servers():
-    from tools.mcp.common import mcp_server_enabled
+    from tools.mcp.models import mcp_server_enabled
 
     stdio, http = {"command": "npx", "args": ["-y", "server"]}, {"url": "https://mcp.example/mcp"}
     assert mcp_server_enabled(stdio) and mcp_server_enabled(http)  # positive control
@@ -71,7 +71,8 @@ def test_stdio_mcp_servers_off_keeps_http_servers():
 
 
 def test_mcp_client_off_disables_every_server():
-    from tools.mcp.common import mcp_client_enabled, mcp_server_enabled
+    from agent_runtime.mcp import mcp_client_enabled
+    from tools.mcp.models import mcp_server_enabled
 
     http = {"url": "https://mcp.example/mcp"}
     assert mcp_client_enabled() and mcp_server_enabled(http)  # positive control

@@ -66,7 +66,7 @@ def _session(home: Path) -> None:
     from hermes_cli import auth, auth_nous, config, webhook
     from tests._downstream.state_db_scope import open_test_store
     from session_rescue import divert_session_transcript_jsonl
-    from tools.mcp import oauth as mcp_oauth
+    from tools.mcp.auth import storage as mcp_oauth
 
     store = auth._load_auth_store()
     store.setdefault("providers", {})["nous"] = {"access_token": ACCESS, "refresh_token": REFRESH}

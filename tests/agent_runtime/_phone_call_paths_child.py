@@ -122,7 +122,7 @@ def _tool_call():
     first = json.loads(tools.calls.handle_function_call("read_file", {"path": "notes/TODO.md"}))
     # The turn-end cleanup (agent.client_lifecycle forget_file_state) imports upstream's module lazily;
     # its module-level registrations must not take the four names back.
-    import tools.file_tools
+    import tools.builtin.files.tool
 
     again = json.loads(tools.calls.handle_function_call("read_file", {"path": "notes/TODO.md"}))
     return {"registered": registered, "first": first, "after_upstreams_import": again}

@@ -5,7 +5,8 @@ The narrowed pass lives in the fork's door, ``scripts/_fork_test_env.sh::fork_by
 
 In a fresh landing worktree the whole-tree ``compileall`` outran prepush's 120 s gates deadline
 before a gate ran. Two cuts: a small run naming only test files skips the pass (each process compiles
-what it imports, cached on first import), and the pass never compiles the files pytest rewrites.
+what it imports, cached on first import). The other cut, never compiling the files pytest rewrites, is
+upstream's own since v1.0.7 (``scripts/run_tests/precompile.py``, tested in ``tests/scripts/run_tests/test_precompile.py``).
 
 KILLING MUTATION: drop ``[ "$count" -le "$limit" ]`` from ``_is_small_file_run`` -> a 65-file run
 counts as small and skips the pass, red.
@@ -79,18 +80,8 @@ def test_a_directory_a_file_list_or_many_files_is_a_whole_run():
     assert _small(*files, env={"HERMES_TEST_PRECOMPILE_MAX_FILES": "65"})
 
 
-def test_the_whole_tree_pass_skips_what_pytest_rewrites():
-    pattern = re.search(r"grep -Ev '([^']+)'", SCRIPT).group(1)
-    rewritten = re.compile(pattern.replace(r"\\.", r"\."))
-    for path in ("tests/test_x.py", "tests/a/conftest.py", "tests/a/thing_test.py", "conftest.py"):
-        assert rewritten.search(path), path
-    for path in ("agent_runtime/chat_turn/engine/turn_attendance.py", "tests/agent_runtime/_serve_rpc_manifest.py",
-                 "tests/fixtures/latest_test_data.py", "agent/testing.py"):
-        assert not rewritten.search(path), path
-
-
 def test_run_tests_hands_the_pass_to_the_fork_door_and_skips_upstreams():
     door = RUNNER.index('fork_bytecode_precompile "$@"')
     guard = RUNNER.index('if [ "${_fork_precompile_owned:-0}" != 1 ]; then')
-    assert door < guard < RUNNER.index("-m compileall")
-    assert re.search(r"^  _fork_precompile_owned=1$", SCRIPT, re.MULTILINE)
+    assert door < guard < RUNNER.index('"$PYTHON" scripts/run_tests/precompile.py')
+    assert re.search(r"^    _fork_precompile_owned=1$", SCRIPT, re.MULTILINE)

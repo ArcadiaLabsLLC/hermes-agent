@@ -353,7 +353,7 @@ def _prefixed_tool_names(server: str, tool_names: Iterable[str]) -> list[str]:
     """Registry/wire names for raw MCP tool names, via the upstream builder.
 
     Imported lazily and only on an admitted read_only run: importing
-    ``tools.mcp.client`` pulls the whole MCP SDK (~200ms), which no preview or
+    ``tools.mcp.connection`` pulls the whole MCP SDK (~200ms), which no preview or
     disabled-flag path should ever pay. Mirroring the ``mcp__<server>__<tool>``
     convention locally was rejected — a silently drifting mirror is exactly the
     class of bug ``mcp_lane`` needed a guard test for.

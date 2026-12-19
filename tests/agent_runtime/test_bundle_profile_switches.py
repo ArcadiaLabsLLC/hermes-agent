@@ -51,7 +51,7 @@ def _install_profile() -> None:
 
 
 def test_stdio_mcp_servers_are_off_and_http_servers_kept():
-    from tools.mcp.common import mcp_server_enabled
+    from tools.mcp.models import mcp_server_enabled
 
     stdio, http = {"command": "npx", "args": ["-y", "server"]}, {"url": "https://mcp.example/mcp"}
     assert mcp_server_enabled(stdio) and mcp_server_enabled(http)  # positive control
@@ -68,7 +68,8 @@ def test_phone_profile_runs_no_mcp_client(monkeypatch):
 
     from hermes_cli import mcp_startup
     from hermes_constants import get_hermes_home
-    from tools.mcp.common import mcp_client_enabled, mcp_server_enabled
+    from agent_runtime.mcp import mcp_client_enabled
+    from tools.mcp.models import mcp_server_enabled
 
     http = {"url": "https://mcp.example/mcp"}
     home = Path(get_hermes_home())

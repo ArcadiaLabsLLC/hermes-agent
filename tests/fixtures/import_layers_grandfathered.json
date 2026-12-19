@@ -172,8 +172,6 @@
   "agent_runtime/upstream_doors/tool_guards.py|tools.terminal_tool_guards|_looks_like_help_or_version_command",
   "agent_runtime/upstream_doors/tool_guards.py|tools.terminal_tool_guards|_strip_quotes",
   "agent_runtime/upstream_doors/tool_guards.py|tools.terminal_tool|_ensure_terminal_env_bridged",
-  "agent_runtime/upstream_doors/tool_guards.py|tools.tool_search_catalog|_bm25_score",
-  "agent_runtime/upstream_doors/tool_guards.py|tools.tool_search_catalog|_corpus_stats",
   "agent_runtime/upstream_doors/transcription.py|speech.transcription.local|_join_confident_segments",
   "agent_runtime/upstream_doors/tui_sessions.py|tui_gateway.event_replay|_REPLAY_EPOCH",
   "agent_runtime/upstream_doors/tui_sessions.py|tui_gateway.event_replay|_replay_buffers",

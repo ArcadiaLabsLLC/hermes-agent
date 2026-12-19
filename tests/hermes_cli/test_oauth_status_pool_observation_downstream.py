@@ -22,7 +22,7 @@ from tests.hermes_cli.test_oauth_status_pool_observation import (
 def test_status_snapshot_leaves_the_rotation_cursor_and_the_pool_untouched(tmp_path, monkeypatch):
     home, _ = _pool_only_codex_home(
         tmp_path, monkeypatch, access_tokens=[_jwt_with_exp(3600), _jwt_with_exp(3600)])
-    monkeypatch.setattr(credential_pool, "get_pool_strategy", lambda provider: credential_pool.STRATEGY_ROUND_ROBIN)
+    monkeypatch.setattr(credential_pool.pool, "get_pool_strategy", lambda provider: credential_pool.STRATEGY_ROUND_ROBIN)
     sidecar = home / "credential_rotation.json"
     before = _persisted_pool(home)
 

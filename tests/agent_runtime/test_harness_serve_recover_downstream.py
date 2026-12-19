@@ -138,7 +138,7 @@ def test_hard_owner_death_ends_bound_detached_serve(local_serve, tmp_path):
     # model call or a user's profile declaration to trigger a connection.
     script = (
         "import runpy, sys; from hermes_cli.harness_parts.serve.session import ServeSession; "
-        "from tools.mcp.discovery import register_mcp_servers; "
+        "from tools.mcp.manager import register_mcp_servers; "
         "original = ServeSession._serve_until_eof\n"
         "def serve(session):\n"
         "    register_mcp_servers({'lifetime-fixture': {'command': sys.executable, "

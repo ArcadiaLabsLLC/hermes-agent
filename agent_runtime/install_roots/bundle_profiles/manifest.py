@@ -46,8 +46,8 @@ SCHEMA_VERSION = 1
 #: to that file.
 KEYS_READ_OUTSIDE_DEFAULTS = {
     "delegation.worktree_isolation": "tools/delegate_tool_config.py::_get_worktree_isolation",
-    "mcp.stdio_servers": "tools/mcp/common.py::mcp_stdio_servers_allowed",
-    "mcp.client": "tools/mcp/common.py::mcp_client_enabled",
+    "mcp.stdio_servers": "agent_runtime/mcp/environment.py::mcp_stdio_servers_allowed",
+    "mcp.client": "agent_runtime/mcp/environment.py::mcp_client_enabled",
     "tts.piper.download_voices": "speech/synthesis/local.py::_load_piper_voice_for_config",
     "terminal.external_backends": "terminal_backends/backends.py::external_backends_allowed",
     "gateway.platform_adapters": "gateway/run_adapters.py::platform_adapters_allowed",

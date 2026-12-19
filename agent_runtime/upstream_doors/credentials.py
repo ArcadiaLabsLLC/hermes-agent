@@ -56,10 +56,14 @@ def anthropic_token_unless_benched(token, model):
 
 
 def anthropic_prefer_refreshable_token(env_token: str, creds):
-    """A refreshable Claude Code token over a static env one (``_prefer_refreshable_claude_code_token``)."""
-    from agent.anthropic_credentials import _prefer_refreshable_claude_code_token
+    """A refreshable Claude Code token over a static env one (``_prefer_refreshable_claude_code_token``), read
+    with the refreshing resolver upstream's own runtime ladder (``resolve_anthropic_token``) hands it."""
+    from agent.anthropic_credentials import (
+        _prefer_refreshable_claude_code_token,
+        _resolve_claude_code_token_from_credentials,
+    )
 
-    return _prefer_refreshable_claude_code_token(env_token, creds)
+    return _prefer_refreshable_claude_code_token(env_token, creds, _resolve_claude_code_token_from_credentials)
 
 
 def anthropic_pool_account_token():

@@ -5,7 +5,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 - ``admission/``: selective, declared, per-run MCP admission for harness-lane persona runs (its own ``__init__`` is an
   inner sub-facade over its parts: outcomes, registration, resident, resolve, transport, vocabulary).
-- ``environment``: downstream MCP machine-root and transient environment overlays.
+- ``environment``: downstream MCP machine-root and transient environment overlays, and the ``mcp.client`` /
+  ``mcp.stdio_servers`` distribution switches.
 - ``lane``: entry-point lane identity and typed accounting for MCP a lane never registers.
 - ``server_templates``: the canonical MCP server templates, and the readiness scope that validates configured blocks.
 - ``guardrail_names``: the filesystem MCP read tools, spelled as the registry spells them, in the guardrail's
@@ -40,9 +41,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "last_good_credential_sources": "agent_runtime.mcp.environment",
     "MCP_HERMES_HOME_VALUE": "agent_runtime.mcp.server_templates",
     "mcp_lane_requirement_failures": "agent_runtime.mcp.lane",
+    "mcp_client_enabled": "agent_runtime.mcp.environment",
     "mcp_sdk_available": "agent_runtime.mcp.admission.transport",
     "MCP_SDK_UNAVAILABLE": "agent_runtime.mcp.admission.vocabulary",
     "mcp_server_issues": "agent_runtime.mcp.server_templates",
+    "mcp_server_allowed_here": "agent_runtime.mcp.environment",
+    "mcp_stdio_servers_allowed": "agent_runtime.mcp.environment",
     "mission_chat_mcp_lane_line": "agent_runtime.mcp.lane",
     "release_mcp_admission": "agent_runtime.mcp.admission.registration",
     "render_mcp_admission_line": "agent_runtime.mcp.admission.outcomes",

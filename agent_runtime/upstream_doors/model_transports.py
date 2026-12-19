@@ -84,8 +84,9 @@ def gguf_file_header(path: Path):
 
 
 def codex_ranked_models(entries: object) -> list[str]:
-    """``hermes_cli.codex_models._add_context_variants(_ranked_slugs(entries))``: the picker's Codex model ids from a
-    live catalog, ranked and with their context variants, as ``hermes model`` lists them."""
+    """``hermes_cli.codex_models._add_context_variants(_ranked_slugs(entries), _catalog_windows(entries))``: the
+    picker's Codex model ids from a live catalog, ranked and with the context variants the catalog's own windows
+    allow, as ``hermes model`` lists them."""
     from hermes_cli import codex_models
 
-    return codex_models._add_context_variants(codex_models._ranked_slugs(entries))
+    return codex_models._add_context_variants(codex_models._ranked_slugs(entries), codex_models._catalog_windows(entries))

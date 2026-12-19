@@ -31,8 +31,7 @@ from agent_runtime.running_work import BackgroundDrain
 from tests.agent_runtime.chat_tools.test_mcp_job_wake import (  # `registry` is the shared fixture
     JOB, READY_TEXT, SESSION, _Result, _call_qa_tool, _finished, _notify, _rebuilding_envelope, registry)
 from agent_runtime.chat_tools import mcp_job_wake
-from tools.mcp import client as mcp_tool
-from tools.mcp.client import MCPServerTask
+from tools.mcp.connection import MCPServerTask
 
 OWNER = ("launcher_dev", "personainst_launcher_dev_1")
 WAKE_CAP = {"eternia.job_wake": {"version": 1}}
@@ -74,8 +73,7 @@ def _negotiated_initialize_params() -> tuple[dict, object]:
     return seen[0], result
 
 
-def test_initialize_declares_job_wake_when_the_wake_route_is_installed(monkeypatch):
-    monkeypatch.setattr(mcp_tool, "_MCP_LOGGING_CALLBACK_SUPPORTED", True)
+def test_initialize_declares_job_wake_when_the_wake_route_is_installed():
     params, result = _negotiated_initialize_params()
     assert params["capabilities"].get("experimental") == WAKE_CAP
     # The scripted server knows nothing of the key, and the handshake still completes.
@@ -83,7 +81,7 @@ def test_initialize_declares_job_wake_when_the_wake_route_is_installed(monkeypat
 
 
 def test_positive_control_no_wake_route_no_declaration(monkeypatch):
-    monkeypatch.setattr(mcp_tool, "_MCP_LOGGING_CALLBACK_SUPPORTED", False)
+    monkeypatch.setattr(mcp_job_wake, "advertise_job_wake", lambda _session: False)
     params, _result = _negotiated_initialize_params()
     assert "experimental" not in params["capabilities"]
 

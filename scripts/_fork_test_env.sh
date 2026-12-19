@@ -383,11 +383,10 @@ if added:
 PY
 }
 
-# FH-PREPUSH-GATES-COLD-BYTECODE-DEADLINE: run_tests.sh's whole-tree `compileall`, narrowed.
+# FH-PREPUSH-GATES-COLD-BYTECODE-DEADLINE: run_tests.sh's whole-tree precompile, narrowed.
 # In a fresh worktree the cold precompile alone outran prepush's 120 s gates deadline. Two cuts:
-#  * Never the files pytest REWRITES (``test_*.py``, ``*_test.py``, ``conftest.py``): pytest
-#    loads those through its assertion-rewriting importer and its own ``-pytest-`` pyc, so
-#    compileall's pyc for them is never read. 8.2k of 12.8k tracked files; cold 42.9 s -> 21.4 s.
+#  * Never the files pytest REWRITES (``test_*.py``, ``*_test.py``, ``conftest.py``): upstream's
+#    own pass does this itself since v1.0.7 (scripts/run_tests/precompile.py), so it is not here.
 #  * Not at all for a SMALL run that names only test files (at most
 #    HERMES_TEST_PRECOMPILE_MAX_FILES, default 64): each process compiles only what it imports
 #    and Python caches every module on first import, so a whole-tree pass costs a small run far
@@ -396,7 +395,7 @@ PY
 #    values: prepush's gates step passes `--bundle-size`, its value read as a non-file argument, and
 #    every gates step since 32668e6ecf (2026-11-12) ran the whole-tree pass — 6 s warm and 50 s+ cold
 #    of its 10 s budget at load ~40 (FH-PREPUSH-GATES-OVER-BUDGET).
-# Sets _fork_precompile_owned=1 so upstream's own whole-tree pass (kept verbatim) is skipped.
+# Sets _fork_precompile_owned=1 only when it skips the pass; otherwise upstream's pass (kept verbatim) runs.
 _is_small_file_run() {
   local limit="${HERMES_TEST_PRECOMPILE_MAX_FILES:-64}" count=0 skip_next=0 arg
   for arg in "$@"; do
@@ -419,11 +418,8 @@ fork_bytecode_precompile() {
     never) precompile=0 ;;
     *) if _is_small_file_run "$@"; then precompile=0; else precompile=1; fi ;;
   esac
-  if [ "$precompile" = 1 ]; then
-    echo "▶ pre-compiling bytecode cache"
-    "$PYTHON" -m compileall -q -j 0 -- $(git ls-files '*.py' | grep -Ev '(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$') >/dev/null 2>&1 || true
-  else
+  if [ "$precompile" != 1 ]; then
     echo "▶ bytecode cache: a small file run compiles what it imports (no whole-tree pass)"
+    _fork_precompile_owned=1
   fi
-  _fork_precompile_owned=1
 }

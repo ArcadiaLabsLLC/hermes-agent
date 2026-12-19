@@ -34,6 +34,7 @@ __all__ = [
     "hosted_room_read",
     "hosted_room_require_authority",
     "hosted_room_row_with_bytes",
+    "hosted_room_synchronous",
     "hosted_room_table_exists",
     "hosted_room_with_bytes",
     "hosted_room_write",
@@ -65,6 +66,14 @@ def hosted_room_table_exists(conn: sqlite3.Connection, name: str) -> bool:
     from persistence.sqlite.gateway._hosted_rooms_common import table_exists
 
     return table_exists(conn, name)
+
+
+def hosted_room_synchronous(conn: sqlite3.Connection, level: str, *, db_label: str) -> None:
+    """Set ``conn``'s ``PRAGMA synchronous`` to ``level``, never below FULL on macOS (``sqlite_support._apply_synchronous_pragma``,
+    the setter the room store's own ``_connect_shared`` uses)."""
+    from sqlite_support import _apply_synchronous_pragma
+
+    _apply_synchronous_pragma(conn, level, db_label=db_label)
 
 
 # The SQLite room backend's row and authority checks.

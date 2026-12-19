@@ -40,9 +40,9 @@ def _admission() -> McpAdmission:
 
 @pytest.fixture
 def warm_probe(monkeypatch):
-    """A connected ``memo_probe`` in ``tools/mcp_tool._servers``: live session, 12 listed tools."""
+    """A connected ``memo_probe`` in ``tools/get_runtime_store().servers``: live session, 12 listed tools."""
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
     tools = [
         SimpleNamespace(
@@ -53,7 +53,7 @@ def warm_probe(monkeypatch):
         for index in range(12)
     ]
     server = SimpleNamespace(name=_SERVER, session=object(), tool_timeout=5.0, _tools=tools)
-    monkeypatch.setitem(mcp_tool._servers, _SERVER, server)
+    monkeypatch.setitem(get_runtime_store().servers, _SERVER, server)
     teardown_mcp_admission([_SERVER])
     yield server
     teardown_mcp_admission([_SERVER])

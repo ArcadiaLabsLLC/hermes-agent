@@ -41,8 +41,8 @@ def _counting_auth_reads(monkeypatch):
         return real(*args, **kwargs)
 
     monkeypatch.setattr(auth, "_load_auth_store", counted)
-    if hasattr(credential_pool, "_load_auth_store"):
-        monkeypatch.setattr(credential_pool, "_load_auth_store", counted)
+    for module in (credential_pool.pool, credential_pool.seeding):  # each imports it by name
+        monkeypatch.setattr(module, "_load_auth_store", counted)
     return reads
 
 

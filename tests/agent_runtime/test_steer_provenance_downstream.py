@@ -94,16 +94,6 @@ def test_requeue_keeps_arrival_order_and_notification_identity():
     assert [row.get("display_kind") for row in messages[1:]] == ["process_completed", "steer"]
 
 
-def test_separate_pre_api_drains_preserve_arrival_order():
-    from agent.turn_iteration_prep import _inject_steer_after_newest_tool_result
-    agent = Agent()
-    messages = [{"role": "tool", "content": "done"}]
-    _inject_steer_after_newest_tool_result(agent, messages, "first")
-    _inject_steer_after_newest_tool_result(agent, messages, "second")
-    assert "first" in messages[1]["content"]
-    assert "second" in messages[2]["content"]
-
-
 def test_real_inbox_flush_and_reopen_keep_user_and_notice_separate(tmp_path, isolate_agent_runtime_root):
     from agent.session_persistence import SessionPersistenceMixin
     from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer

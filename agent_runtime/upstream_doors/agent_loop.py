@@ -19,8 +19,8 @@ __all__ = [
 def main_model_and_provider() -> tuple[str, str]:
     """``agent.auxiliary_client._read_main_model`` / ``_read_main_provider`` — the active main model and
     provider (the runtime override first, then config.yaml), as upstream's V4A rule
-    (``tools.file_tools._is_openai_family_main``) reads them; the phone's file tools
-    (``agent_runtime/phone/file_tools.py``) apply the same rule where ``tools.file_tools`` is not shipped."""
+    (``tools.builtin.files.tool._is_openai_family_main``) reads them; the phone's file tools
+    (``agent_runtime/phone/file_tools.py``) apply the same rule where ``tools.builtin.files.tool`` is not shipped."""
 
     from agent.auxiliary_client import _read_main_model, _read_main_provider
 

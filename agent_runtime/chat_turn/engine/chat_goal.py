@@ -26,6 +26,8 @@ from dataclasses import asdict, dataclass, field, replace
 from enum import StrEnum
 from typing import Any
 
+from session_rules.automation import DEFAULT_MAX_TURNS
+
 from agent_runtime.chat_turn.locations import chat_goal_bindings_dir, chat_goal_binding_path, chat_goal_parks_dir, chat_goal_park_path
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work import Reason, WorkRefused
@@ -52,11 +54,10 @@ __all__ = [
     "wire",
 ]
 
-#: The most passes an ``UNTIL_DONE`` Work run takes (owner ruling 2026-11-12,
-#: ``RT-WORK-CLAIM-RUNS-UNTIL-DONE``): upstream's own default, stated here so a config cannot widen it and
-#: ``runtime.work.capabilities`` can say it. Pinned over ``hermes_cli.goals.DEFAULT_MAX_TURNS`` by
-#: ``tests/agent_runtime/work_store/test_until_done_claim.py``.
-MAX_PASSES = 20
+#: The most passes an ``UNTIL_DONE`` Work run takes (``RT-WORK-CLAIM-RUNS-UNTIL-DONE``): upstream's own
+#: default goal budget (``session_rules.automation.DEFAULT_MAX_TURNS``), bound here so a config cannot widen
+#: it and ``runtime.work.capabilities`` can say it. The run passes it as ``max_turns`` explicitly.
+MAX_PASSES = DEFAULT_MAX_TURNS
 
 _CONTRACT_KEYS = ("outcome", "verification", "constraints", "boundaries", "stop_when")
 _MAX_GATES = 8

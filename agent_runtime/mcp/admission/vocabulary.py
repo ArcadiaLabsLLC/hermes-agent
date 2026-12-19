@@ -76,7 +76,7 @@ MCP_ADMISSION_BUDGET_EXHAUSTED = "mcp_admission_budget_exhausted"
 MCP_SDK_UNAVAILABLE = "mcp_sdk_unavailable"
 #: This distribution runs no MCP client at all: config ``mcp.client`` is off
 #: (``bundled-phone.yaml``; its one reader is
-#: ``tools/mcp/common.py::mcp_client_enabled``). Its own code because the
+#: ``agent_runtime/mcp/environment.py::mcp_client_enabled``). Its own code because the
 #: client modules are not shipped there, so the SDK probe would import-fail and
 #: tell the operator to ``pip install`` a client this build deliberately omits.
 #: Asked at ``admit_mcp_servers`` before any client import.

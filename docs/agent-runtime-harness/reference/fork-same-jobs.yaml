@@ -144,7 +144,7 @@ groups:
     side: upstream
     sort: read-alike
     job: Know the MCP servers Hermes offers and what each entry should look like.
-    keeps: hermes_cli/mcp_catalog.py (upstream's curated catalog of third-party servers)
+    keeps: agent_runtime/mcp/server_templates.py (the one catalog; upstream deleted hermes_cli/mcp_catalog.py in a789234d31)
     goes: []
     rec: Different jobs (w1127m-hmdoors-mcp, 2026-12-11) — agent_runtime/mcp/server_templates.py holds only the fork-only launcher_qa block (Eternia's QA MCP server) and its drift check, which upstream's catalog never held; upstream deleted its in-tree catalog (a789234d31).
   - id: token-estimate

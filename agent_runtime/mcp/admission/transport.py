@@ -69,7 +69,7 @@ def _default_registrar(servers: Mapping[str, Mapping[str, Any]]) -> list[str]:
     for name, cfg in warm.items():
         names.extend(_reregister_warm_server(name, dict(cfg)))
     if cold:
-        from tools.mcp.discovery import register_mcp_servers
+        from tools.mcp.manager import register_mcp_servers
 
         names.extend(register_mcp_servers({name: dict(cfg) for name, cfg in cold.items()}) or [])
     return names
@@ -107,23 +107,23 @@ def classify_admission_transport(servers: Iterable[str] | None) -> dict[str, str
 def mcp_sdk_available() -> bool:
     """Does this RUNTIME have an MCP client at all?
 
-    The single place ``agent_runtime`` reads ``tools/mcp_tool._MCP_AVAILABLE``
+    The single place ``agent_runtime`` reads ``tools.mcp.connection._MCP_AVAILABLE``
     (through its door, ``upstream_doors.mcp_sdk_available_flag``).
-    That flag is set once at import from ``try: from mcp import ClientSession``,
+    That flag is set at import from ``find_spec("mcp")`` (and cleared if the lazy SDK import finds it missing),
     so it answers exactly one question — is the optional ``mcp`` pip extra in
     this venv — and it answers it for the life of the process. A pip install
     into a running serve does not change it; the runtime has to be restarted.
 
     Read HERE rather than inferred from an empty registration, because those two
     are the facts :data:`MCP_SDK_UNAVAILABLE` exists to separate. Fails to the
-    pessimistic side: an unimportable ``tools.mcp.client`` is a runtime that
+    pessimistic side: an unimportable ``tools.mcp.connection`` is a runtime that
     cannot register anything either, and reporting that as "the server did not
     connect" is the mislabelling this function was added to stop.
     """
 
     try:
         return mcp_sdk_available_flag()
-    except Exception:  # pragma: no cover - tools.mcp.client is importable in-process
+    except Exception:  # pragma: no cover - tools.mcp.connection is importable in-process
         logger.debug("MCP admission could not read the SDK availability flag", exc_info=True)
         return False
 
@@ -208,7 +208,7 @@ def _wake_parked_servers(names: Sequence[str]) -> frozenset[str]:
     nudged: dict[str, Any] = {}
     for name, server in parked.items():
         try:
-            from tools.mcp.loop import reconnect_mcp_server
+            from tools.mcp.runtime import reconnect_mcp_server
 
             if reconnect_mcp_server(name):
                 nudged[name] = server
@@ -250,7 +250,7 @@ def _wake_parked_servers(names: Sequence[str]) -> frozenset[str]:
 def _reregister_warm_server(name: str, config: dict[str, Any]) -> list[str]:
     """Re-register a connected server's tools under THIS run's tool filter.
 
-    The upstream seam (``tools.mcp.registration._register_server_tools``) is the same one
+    The upstream seam (``tools.mcp.handlers._register_server_tools``) is the same one
     dynamic ``notifications/tools/list_changed`` refresh uses to nuke-and-repave
     an MCP server's registry scope, which is exactly the operation R2 needs — it
     honours ``tools.include`` / ``tools.exclude``, re-registers the toolset alias,

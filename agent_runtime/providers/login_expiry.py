@@ -3,14 +3,15 @@
 RT-EXPIRED-LOGIN-REFUSAL-UNNAMED: an explicit provider with no usable credential was refused
 ``ProviderNotConfiguredError`` with no provider, so the console said "no model provider is
 configured" even when the provider's OAuth login had simply expired. Upstream
-``agent/agent_init.py::_routed_client_kwargs`` raises through :func:`named_missing_provider_error`
-(one fork seam, additive); everything else lives here, so ``agent/auxiliary_unavailable.py`` keeps
-its upstream bytes (FH-UPSTREAM-FOOTPRINT-UNLEDGERED-AUX-UNAVAILABLE).
+``agent/agent_init.py::_routed_client_kwargs`` raises upstream's refusal inside
+:func:`naming_provider_refusal` (one fork seam, additive); everything else lives here, so
+``agent/auxiliary_unavailable.py`` and ``agent/agent_init_fallback.py`` keep their upstream bytes (FH-UPSTREAM-FOOTPRINT-UNLEDGERED-AUX-UNAVAILABLE).
 """
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from contextlib import contextmanager
+from typing import Any, Iterator, Optional
 
 from agent.auxiliary_unavailable import ProviderNotConfiguredError, missing_provider_credentials_message
 
@@ -24,6 +25,7 @@ __all__ = [
     "NamedProviderNotConfiguredError",
     "expired_login_message",
     "named_missing_provider_error",
+    "naming_provider_refusal",
     "pool_key_refused",
     "pool_login_expired",
     "refused_key_error",
@@ -98,6 +100,35 @@ def named_missing_provider_error(provider_id: str, exhausted_pool: Optional[Any]
         return NamedProviderNotConfiguredError(
             refused_key_message(provider_id), provider=provider_id, credentials_reason=API_KEY_CONTROL_CHARACTER)
     return NamedProviderNotConfiguredError(missing_provider_credentials_message(provider_id), provider=provider_id)
+
+
+#: Providers upstream refuses with its generic setup message, not a provider-specific one.
+_UNNAMED_PROVIDERS = frozenset({"auto", "openrouter", "custom"})
+
+
+@contextmanager
+def naming_provider_refusal(agent: Any) -> Iterator[None]:
+    """Turn upstream's unnamed init refusal (``agent.agent_init_fallback.raise_init_provider_unresolved``)
+    for an explicit provider into :func:`named_missing_provider_error`. A billing/quota refusal of an
+    exhausted pool (``ProviderCredentialsExhaustedError``) and the generic no-provider message pass as is."""
+    try:
+        yield
+    except NamedProviderNotConfiguredError:
+        raise
+    except ProviderNotConfiguredError:
+        explicit = (getattr(agent, "provider", None) or "").strip().lower()
+        if not explicit or explicit in _UNNAMED_PROVIDERS:
+            raise
+        exhausted = None
+        try:
+            from agent.credential_pool import load_pool
+
+            pool = load_pool(explicit)
+            if pool.has_credentials() and not pool.has_available(model=getattr(agent, "model", None)):
+                exhausted = pool
+        except Exception:
+            pass
+        raise named_missing_provider_error(explicit, exhausted) from None
 
 
 def pool_key_refused(pool: Optional[Any]) -> bool:

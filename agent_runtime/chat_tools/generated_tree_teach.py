@@ -48,7 +48,7 @@ __all__ = [
 #: definition lives with the display redactor, which keeps these paths as labels.
 GENERATED_ROOTS = GENERATED_TREE_ROOTS
 
-#: The host's miss prefixes, as ``tools/file_tools.py`` spells them.
+#: The host's miss prefixes, as ``tools/builtin/files/tool.py`` spells them.
 _READ_MISS = "File not found:"
 _SEARCH_MISS = "Path not found:"
 
@@ -140,9 +140,11 @@ def _write_paths(tool_name: Any, args: dict) -> list[Any]:
 
     if tool_name == "write_file":
         return [args.get("path")]
-    if (args.get("mode") or "replace") != "patch":
+    from tools.builtin.files.v4a import PatchShape, parse_v4a_patch, patch_shape
+
+    # Upstream's own shape rule: the arguments pick the shape, ``mode`` only breaks a tie.
+    if patch_shape(args) is not PatchShape.V4A:
         return [args.get("path")]
-    from tools.patch_parser import parse_v4a_patch
 
     operations, error = parse_v4a_patch(str(args.get("patch") or ""))
     if error:

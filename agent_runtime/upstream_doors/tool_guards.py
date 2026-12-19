@@ -1,8 +1,7 @@
-"""The tools' private helpers: tool search's BM25 scorer, the terminal's guards, foreground timeouts, env bridge and host-pid kill, the file tools' path resolution and the smart-approval verdict setting.
+"""The tools' private helpers: the terminal's guards, foreground timeouts, env bridge and host-pid kill, the file tools' path resolution and the smart-approval verdict setting.
 
 Hook-PR rows (each door goes when upstream publishes its name):
 - ``FH-UP-THE-TOOL-REGISTRY-PUBLISHES-ITS-REGISTRATION-GENERATION``
-- ``FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER``
 - ``FH-UP-THE-TERMINAL-FILE-AND-APPROVAL-TOOLS-PUBLISH-THEIR-GUARDS-PATHS-AND-TIMEOUTS``
 """
 
@@ -20,29 +19,8 @@ __all__ = [
     "terminal_foreground_timeouts",
     "terminate_host_pid",
     "tool_registry_generation",
-    "tool_search_bm25_score",
-    "tool_search_corpus_stats",
     "valid_approval_modes",
 ]
-
-
-def tool_search_corpus_stats(catalog: list) -> tuple[list[int], float, dict[str, int], int]:
-    """``tools.tool_search_catalog._corpus_stats`` — the BM25 statistics tool search ranks a
-    catalog with (doc lengths, average length, document frequency, count). Hook-PR row
-    ``FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER``: publish ``corpus_stats``."""
-    from tools.tool_search_catalog import _corpus_stats
-
-    return _corpus_stats(catalog)
-
-
-def tool_search_bm25_score(query_tokens: list[str], doc_tokens: list[str], doc_lengths: list[int],
-                           avg_dl: float, doc_freq: dict[str, int], n_docs: int) -> float:
-    """``tools.tool_search_catalog._bm25_score`` — one document's BM25 score, upstream's
-    constants. Hook-PR row ``FH-UP-TOOL-SEARCH-PUBLISHES-ITS-BM25-SCORER``: publish
-    ``bm25_score``."""
-    from tools.tool_search_catalog import _bm25_score
-
-    return _bm25_score(query_tokens, doc_tokens, doc_lengths, avg_dl, doc_freq, n_docs)
 
 
 def looks_like_help_or_version_command(command: str) -> bool:

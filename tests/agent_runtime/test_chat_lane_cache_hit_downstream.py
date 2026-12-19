@@ -88,7 +88,7 @@ def chat(lane, monkeypatch):  # the imported fixture
     with the pinned names, ``get_tool_definitions`` reads)."""
     from tools import schemas
     import run_agent
-    import tools.mcp.client  # upstream's refresh slot is import-gated on it
+    import tools.mcp.manager  # upstream's refresh slot is import-gated on it
     from agent import tool_snapshot as mcp_tool_agent
     import tools.deferral as ts
     from agent.codex_responses_adapter import _responses_tools
@@ -116,7 +116,7 @@ def chat(lane, monkeypatch):  # the imported fixture
         return ts.assemble_tool_defs(defs, context_length=272_000, config=config).tool_defs
 
     monkeypatch.setattr(schemas, "get_tool_definitions", definitions)
-    monkeypatch.setattr("tools.mcp.discovery.has_registered_mcp_tools", lambda: True)
+    monkeypatch.setattr("tools.mcp.manager.has_registered_mcp_tools", lambda: True)
     monkeypatch.setattr(mcp_tool_agent, "persist_agent_tool_names", lambda agent: ledger["pins"].append(
         {"version": mcp_tool_agent.tool_pin_version(), "tools": json.loads(json.dumps(agent.tools))}))
     plugin = _plugin()

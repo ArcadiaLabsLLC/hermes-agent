@@ -10,7 +10,7 @@ took four back-to-back turns to see it.
 THE MECHANISM, and it is a two-turn cycle by construction:
 
 * R2 leaves the TRANSPORT warm across turns and tears the REGISTRY scope down
-  after each one. A server can therefore be cached in ``tools.mcp.client._servers``
+  after each one. A server can therefore be cached in ``tools.mcp.models.get_runtime_store().servers``
   with ``session is None`` — parked, or mid-reconnect — and with no registered
   tools at all.
 * ``_live_mcp_sessions`` calls that state COLD and routes it to
@@ -109,16 +109,16 @@ def impatient_wake(monkeypatch):
 
 
 def test_connections_with_the_same_name_stay_in_the_owning_profile(monkeypatch):
-    import tools.mcp.client as mcp
+    import tools.mcp.models as mcp
 
     own = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     other = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     monkeypatch.setattr(mcp, "_mcp_registry_scope", lambda: "own")
-    monkeypatch.setattr(mcp, "_servers", {
+    monkeypatch.setattr(mcp.get_runtime_store(), "servers", {
         ("own", "launcher_qa"): own,
         ("other", "launcher_qa"): other,
     })
-    monkeypatch.setattr(mcp, "_server_tool_scopes", {})
+    monkeypatch.setattr(mcp.get_runtime_store(), "tool_scopes", {})
     assert admission_module._current_mcp_servers() == {"launcher_qa": own}
     assert admission_module._wake_parked_servers(["launcher_qa"]) == {"launcher_qa"}
     assert own.nudges == 1
@@ -126,16 +126,16 @@ def test_connections_with_the_same_name_stay_in_the_owning_profile(monkeypatch):
 
 
 def test_admission_sees_an_adopted_connection_but_not_an_unrelated_one(monkeypatch):
-    import tools.mcp.client as mcp
+    import tools.mcp.models as mcp
 
     shared = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     unrelated = _ParkedServer("private", [])
     monkeypatch.setattr(mcp, "_mcp_registry_scope", lambda: "consumer")
-    monkeypatch.setattr(mcp, "_servers", {
+    monkeypatch.setattr(mcp.get_runtime_store(), "servers", {
         ("owner", "launcher_qa"): shared,
         ("other", "private"): unrelated,
     })
-    monkeypatch.setattr(mcp, "_server_tool_scopes", {
+    monkeypatch.setattr(mcp.get_runtime_store(), "tool_scopes", {
         ("owner", "launcher_qa"): {"consumer"},
     })
     assert admission_module._current_mcp_servers() == {"launcher_qa": shared}
@@ -152,11 +152,11 @@ def test_a_parked_server_is_woken_and_its_tools_are_registered(
     MCP tools while the reconnect it had just asked for was already landing.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
     from agent_runtime.mcp.admission.transport import _default_registrar
 
     parked = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
-    monkeypatch.setitem(mcp_tool._servers, "launcher_qa", parked)
+    monkeypatch.setitem(get_runtime_store().servers, "launcher_qa", parked)
 
     _default_registrar({"launcher_qa": {"command": "noop"}})
 
@@ -175,13 +175,13 @@ def test_the_wake_waits_for_a_reconnect_that_lands_late(monkeypatch, clean_regis
     exactly.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
     from agent_runtime.mcp.admission.transport import _default_registrar
 
     parked = _ParkedServer(
         "launcher_qa", _LAUNCHER_QA_FULL_SURFACE, revive_after=0.3
     )
-    monkeypatch.setitem(mcp_tool._servers, "launcher_qa", parked)
+    monkeypatch.setitem(get_runtime_store().servers, "launcher_qa", parked)
 
     _default_registrar({"launcher_qa": {"command": "noop"}})
 
@@ -206,14 +206,14 @@ def test_a_server_that_will_not_wake_is_bounded_and_registers_nothing(
     not the budget this test exists to hold and made a whole-call wall flaky.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
     from agent_runtime.mcp.admission.transport import _default_registrar
     import agent_runtime.mcp.admission.transport as transport
 
     parked = _ParkedServer(
         "launcher_qa", _LAUNCHER_QA_FULL_SURFACE, revives=False
     )
-    monkeypatch.setitem(mcp_tool._servers, "launcher_qa", parked)
+    monkeypatch.setitem(get_runtime_store().servers, "launcher_qa", parked)
 
     real_wake = transport._wake_parked_servers
     wakes: list[float] = []
@@ -243,12 +243,12 @@ def test_a_live_server_is_not_nudged(monkeypatch, clean_registry):
     The 3-turn of the cycle must keep costing what it costs today.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
     from agent_runtime.mcp.admission.transport import _default_registrar
 
     warm = _ParkedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
     warm.session = object()
-    monkeypatch.setitem(mcp_tool._servers, "launcher_qa", warm)
+    monkeypatch.setitem(get_runtime_store().servers, "launcher_qa", warm)
 
     _default_registrar({"launcher_qa": {"command": "noop"}})
 

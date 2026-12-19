@@ -61,15 +61,15 @@ def home(tmp_path, monkeypatch) -> Path:
     hermes_home.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("HERMES_HOME", str(hermes_home))
     monkeypatch.setattr(
-        "agent.credential_pool._seed_from_singletons",
+        "agent.credential_pool.seeding._seed_from_singletons",
         lambda provider, entries: (False, set()),
     )
     monkeypatch.setattr(
-        "agent.credential_pool._seed_from_env",
+        "agent.credential_pool.seeding._seed_from_env",
         lambda provider, entries: (False, set()),
     )
     monkeypatch.setattr(
-        "agent.credential_pool._prune_stale_seeded_entries",
+        "agent.credential_pool.seeding._prune_stale_seeded_entries",
         lambda *args, **kwargs: False,
     )
     # HERMES_HOME does not sandbox ~/.claude/.credentials.json, and the
@@ -94,7 +94,7 @@ def home(tmp_path, monkeypatch) -> Path:
 def _seed(home: Path, monkeypatch, entries, *, provider: str = PROVIDER) -> Path:
     """A quiescent round-robin store: nothing but a rotation can move it."""
     monkeypatch.setattr(
-        "agent.credential_pool.get_pool_strategy",
+        "agent.credential_pool.pool.get_pool_strategy",
         lambda _provider: "round_robin",
     )
     auth_path = home / "auth.json"

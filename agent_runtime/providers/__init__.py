@@ -143,6 +143,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "model_api_mode": "agent_runtime.providers.api_mode",
     "models_dev_entries": "agent_runtime.providers.account",
     "named_missing_provider_error": "agent_runtime.providers.login_expiry",
+    "naming_provider_refusal": "agent_runtime.providers.login_expiry",
     "next_turn_billed_lane": "agent_runtime.providers.billed_lane",
     "note_process_request_sent": "agent_runtime.providers.keep_warm",
     "nous_usage_snapshot": "agent_runtime.providers.account_metadata",

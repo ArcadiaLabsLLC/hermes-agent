@@ -20,7 +20,6 @@ __layer__ = "models"
 __all__ = [
     "PendingSteer",
     "RUNTIME_NOTE_ENVELOPE",
-    "insert_pending_steer_rows",
     "join_pending_steer",
     "join_steer_texts",
     "pending_steer_rows",
@@ -41,6 +40,9 @@ class _Input:
     code: str = ""
     platform_id: str | None = None
     metadata: dict[str, Any] | None = None
+    # ``(text, mode)`` per joined part when any part was said aloud (upstream
+    # ``voice_turn_route.VOICE_ASIDE_MODES``; None for a typed part); empty when all of it was typed.
+    spoken: tuple[tuple[str, str | None], ...] = ()
 
     def row(self) -> dict[str, Any]:
         metadata = dict(self.metadata or {})
@@ -60,7 +62,23 @@ class _Input:
             row["display_metadata"] = {**metadata, "steering": True}
         if self.platform_id:
             row["platform_message_id"] = self.platform_id
+        if self.spoken:
+            self._frame_spoken(row)
         return row
+
+    def _frame_spoken(self, row: dict[str, Any]) -> None:
+        """Upstream's spoken steer row (``voice_turn_route.spoken_steer_row``) on this input's parts:
+        spoken parts framed in ``api_content``, the row flagged a voice aside when all of it was spoken."""
+        from agent.prompt_builder import format_steer_marker
+        from agent.voice_turn_route import framed_steer_text, spoken_mode
+        from session_rules.turns import VOICE_ASIDE_DISPLAY_METADATA_KEY
+
+        row["api_content"] = format_steer_marker(framed_steer_text(self.spoken)).lstrip()
+        if spoken_mode(mode for _, mode in self.spoken):
+            row["display_metadata"] = {**(row.get("display_metadata") or {}), VOICE_ASIDE_DISPLAY_METADATA_KEY: True}
+
+    def voiced_parts(self) -> tuple[tuple[str, str | None], ...]:
+        return self.spoken or ((self.text, None),)
 
 
 class PendingSteer(str):
@@ -75,10 +93,11 @@ class PendingSteer(str):
 
     @classmethod
     def from_text(cls, text: str, *, platform_id: str | None = None,
-                  metadata: dict[str, Any] | None = None) -> PendingSteer:
+                  metadata: dict[str, Any] | None = None, voice: str | None = None) -> PendingSteer:
         if isinstance(text, cls):
             return text
-        item = _Input(str(text).strip(), platform_id=platform_id, metadata=metadata)
+        cleaned = str(text).strip()
+        item = _Input(cleaned, platform_id=platform_id, metadata=metadata, spoken=((cleaned, voice),) if voice else ())
         if isinstance(text, TimelineNotification):
             item = replace(item, kind=text.display_kind, title=text.display_text,
                            category=text.notification_category, code=getattr(text, "notice_code", ""))
@@ -101,22 +120,14 @@ def join_pending_steer(first: str | None, second: str) -> PendingSteer:
     # Preserve the established coalescing contract for ordinary text callers.
     # Addressed messages and notifications keep their individual identities.
     if (a.kind == b.kind == "steer" and not (a.platform_id or b.platform_id or a.metadata or b.metadata)):
-        return PendingSteer((*left.inputs[:-1], replace(a, text=a.text + "\n" + b.text), *right.inputs[1:]))
+        spoken = a.voiced_parts() + b.voiced_parts() if (a.spoken or b.spoken) else ()
+        return PendingSteer((*left.inputs[:-1], replace(a, text=a.text + "\n" + b.text, spoken=spoken),
+                             *right.inputs[1:]))
     return PendingSteer(left.inputs + right.inputs)
 
 
 def pending_steer_rows(text: str) -> list[dict[str, Any]]:
     return PendingSteer.from_text(text).rows()
-
-
-def insert_pending_steer_rows(messages: list, index: int, text: str) -> None:
-    """Insert ``text``'s rows at ``index``, past steer rows already there (arrival order)."""
-    while index < len(messages) and (
-        messages[index].get("display_kind") == "steer"
-        or (messages[index].get("display_metadata") or {}).get("steering")
-    ):
-        index += 1
-    messages[index:index] = pending_steer_rows(text)
 
 
 def _buffered(text: str) -> PendingSteer:

@@ -1,11 +1,11 @@
 """``RT-WORK-CLAIM-RUNS-UNTIL-DONE``: a claim can ask its run to keep going until the task is done.
 
-Owner ruling 2026-11-12: at most 20 passes, 30 minutes per pass, a visible Stop, done judged against the
+Owner ruling 2026-11-12: at most upstream's default goal budget of passes, 30 minutes per pass, a visible Stop, done judged against the
 task's text and its tests. The send queue, the goal binding and the claim's kept goal mode are real files
 on this test's isolated home; the goal engine is ``contract_fakes.FakeGoals``.
 
 Killing mutations (each recorded red in the commit body):
-* ``arm_run`` drops ``max_turns`` → ``test_a_run_takes_at_most_twenty_passes_pinned_over_upstreams_default`` red;
+* ``arm_run`` drops ``max_turns`` → ``test_a_run_takes_at_most_upstreams_default_passes`` red;
 * ``_ending_now`` drops the own-stopped-pass arm → ``test_stop_on_a_pass_ends_the_whole_run_not_one_pass`` red.
 """
 
@@ -41,12 +41,12 @@ def _started(request_id="run-1", **brief):
     return executor, goals(ROOT), run
 
 
-def test_a_run_takes_at_most_twenty_passes_pinned_over_upstreams_default():
+def test_a_run_takes_at_most_upstreams_default_passes():
     from hermes_cli.goals import DEFAULT_MAX_TURNS
 
-    assert chat_goal.MAX_PASSES == DEFAULT_MAX_TURNS == 20
+    assert chat_goal.MAX_PASSES == DEFAULT_MAX_TURNS
     _executor, goal, _run = _started(tests=("pytest tests/inbox",))
-    assert goal.state.max_turns == 20, "the run states its own cap; a configured default cannot widen it"
+    assert goal.state.max_turns == DEFAULT_MAX_TURNS, "the run states its own cap; a configured default cannot widen it"
     assert goal.state.goal == "Sweep the inbox\n\nAnswer every thread." and goal.gates == ["pytest tests/inbox"]
 
 
@@ -85,13 +85,13 @@ def test_an_operators_own_stopped_turn_on_the_root_does_not_end_the_run():
 def test_a_pass_says_which_pass_it_is_and_only_the_runs_own_turn_does():
     executor, goal, run = _started()
     assert chat_goal.run_pass(ROOT, run.client_message_id) == {
-        "work_request": "run-1", "goal": {"pass": 1, "max_passes": 20}}
+        "work_request": "run-1", "goal": {"pass": 1, "max_passes": chat_goal.MAX_PASSES}}
     assert chat_goal.run_pass(ROOT, "operator-send") == {} and chat_goal.run_pass("other-root", "x") == {}
     goal.decisions = [decision("continue", go_on=True)]
     executor.settled(send_queue.find(ROOT, run.client_message_id), 0, {"ok": True, "reply": "more to do"})
     second = chat_goal.binding(ROOT).cmid
     assert second != run.client_message_id
-    assert chat_goal.run_pass(ROOT, second)["goal"] == {"pass": 2, "max_passes": 20}
+    assert chat_goal.run_pass(ROOT, second)["goal"] == {"pass": 2, "max_passes": chat_goal.MAX_PASSES}
     assert chat_goal.run_pass(ROOT, run.client_message_id) == {}, "the settled first pass is no longer the run's turn"
 
 

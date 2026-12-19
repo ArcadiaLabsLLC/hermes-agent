@@ -16,11 +16,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from agent_runtime.chat_tools import mcp_job_wake
-from tools.mcp import client as mcp_tool
+from tools.mcp import models as _mcp_models
 from tools.mcp import handlers as _mcp_handlers
 from terminal_backends import process_registry as _pr_mod
 from approval.context import reset_current_session_key, set_current_session_key
-from tools.mcp.client import MCPServerTask
+from tools.mcp.connection import MCPServerTask
 
 SERVER = "launcher_qa"
 JOB = "qab-20261003-abc123"
@@ -56,7 +56,7 @@ def _run_on_loop(factory, timeout=30):
     loop = asyncio.new_event_loop()
     try:
         async def _go():
-            for srv in list(mcp_tool._servers.values()):
+            for srv in list(_mcp_models.get_runtime_store().servers.values()):
                 if getattr(srv, "_rpc_lock", None) is None:
                     srv._rpc_lock = asyncio.Lock()
             return await factory()
@@ -74,12 +74,12 @@ def registry(monkeypatch):
     mcp_job_wake.JOB_WAKES.clear()
     # The rebuilding envelope is isError, so three calls open the breaker (#10447) and later calls
     # never reach the server; every test starts closed.
-    mcp_tool._reset_server_error(SERVER)
+    _mcp_models._reset_server_error(SERVER)
     # Registration records a trust tier for every server; a server with none fails closed (v0.23.6).
-    monkeypatch.setitem(mcp_tool._server_trust_levels, SERVER, "full")
+    monkeypatch.setitem(_mcp_models.get_runtime_store().trust_levels, SERVER, "full")
     yield reg
     mcp_job_wake.JOB_WAKES.clear()
-    mcp_tool._reset_server_error(SERVER)
+    _mcp_models._reset_server_error(SERVER)
 
 
 def _call_qa_tool(session, envelope, *, task_id=SESSION):
@@ -88,8 +88,8 @@ def _call_qa_tool(session, envelope, *, task_id=SESSION):
     session.call_tool = AsyncMock(return_value=_Result(envelope))
     token = set_current_session_key(SESSION)
     try:
-        with patch.dict(mcp_tool._servers, {SERVER: fake_server}), \
-                patch("tools.mcp.loop._run_on_mcp_loop", side_effect=_run_on_loop):
+        with patch.dict(_mcp_models.get_runtime_store().servers, {SERVER: fake_server}), \
+                patch("tools.mcp.runtime._run_on_mcp_loop", side_effect=_run_on_loop):
             return _mcp_handlers._make_tool_handler(SERVER, "mcp_launcher_qa_launch_or_attach", 30.0)(
                 {}, task_id=task_id)
     finally:

@@ -1,4 +1,5 @@
-"""Downstream MCP machine-root and transient environment overlays."""
+"""Downstream MCP machine-root and transient environment overlays, and the distribution switches that say whether
+this Hermes runs the MCP client at all and may start stdio servers."""
 import logging
 import os
 import re
@@ -9,6 +10,39 @@ __layer__ = "policy"
 logger = logging.getLogger("tools.mcp.client")
 ENV_VAR_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _MCP_ENV_OVERRIDE_PREFIX = "HERMES_MCP_ENV_"
+
+
+def mcp_client_enabled() -> bool:
+    """Config ``mcp.client`` (default on): does this Hermes run the MCP client at all — discover,
+    connect to, authorise and run the configured ``mcp_servers``? A distribution that connects to
+    no MCP server (one that does not package the client runtime) turns it off. Callers on a kept
+    path ask this BEFORE importing the client runtime (``tools.mcp.connection`` / ``manager`` /
+    ``runtime``). The per-turn tool snapshot (``agent.tool_snapshot``) is not the client and is
+    unaffected. An unreadable config keeps today's behaviour (on)."""
+    try:
+        from hermes_cli.fork_install import config_switch
+    except ImportError:  # a config module without the reader (a stubbed one) is today's behaviour
+        return True
+    return config_switch("mcp", "client")
+
+
+def mcp_stdio_servers_allowed() -> bool:
+    """Config ``mcp.stdio_servers`` (default on): may this Hermes start stdio MCP servers (local
+    processes)? A distribution that starts none (an embedded desktop host) turns it off; HTTP
+    servers are unaffected. An unreadable config keeps today's behaviour (on)."""
+    from hermes_cli.fork_install import config_switch
+
+    return config_switch("mcp", "stdio_servers")
+
+
+def mcp_server_allowed_here(cfg: dict) -> bool:
+    """The fork's half of upstream's ``mcp_server_enabled``: every server is off while
+    :func:`mcp_client_enabled` says no, and a stdio server (no ``url``) is off while
+    :func:`mcp_stdio_servers_allowed` says no. One gate, so a server is never on for one surface
+    (discovery, the toolset resolver, the profile editor, list/status) and off for another."""
+    if not mcp_client_enabled():
+        return False
+    return "url" in cfg or mcp_stdio_servers_allowed()
 
 
 def last_good_credential_sources(names):

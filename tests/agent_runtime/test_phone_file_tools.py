@@ -142,7 +142,7 @@ def test_a_desktop_keeps_upstreams_file_tools():
 
 def test_the_phones_installed_profile_registers_them_though_upstreams_is_findable(monkeypatch):
     """RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS: the phone ships
-    ``tools.file_tools`` pinned in its forced tree, so it is findable there; the installed profile, which
+    ``tools.builtin.files.tool`` pinned in its forced tree, so it is findable there; the installed profile, which
     switches it off, decides. Killing mutation: drop the ``installed_switched_off`` check from
     ``upstream_file_tools_shipped`` -> the presence probe answers True and nothing registers, red."""
 
@@ -152,8 +152,8 @@ def test_the_phones_installed_profile_registers_them_though_upstreams_is_findabl
     from agent_runtime.install_roots import installed_profile
 
     monkeypatch.setattr(installed_profile, "PHONE_PLATFORMS", frozenset({*installed_profile.PHONE_PLATFORMS, sys.platform}))
-    assert importlib.util.find_spec("tools.file_tools") is not None  # findable, as in phone_forced/
-    assert installed_profile.installed_switched_off("tools.file_tools")
+    assert importlib.util.find_spec("tools.builtin.files.tool") is not None  # findable, as in phone_forced/
+    assert installed_profile.installed_switched_off("tools.builtin.files.tool")
     seen = []
     assert tools.register_phone_file_tools(lambda name, **kw: seen.append(name)) == [
         "read_file", "write_file", "patch", "search_files"]
@@ -166,7 +166,7 @@ def test_the_phone_profile_turns_the_file_toolset_on_and_still_ships_no_upstream
     phone = load_profile("bundled-phone", validate=False)
     assert "file" not in phone.disabled_toolsets
     excluded = Path("agent_runtime/install_roots/bundle_profiles/bundled-phone.yaml").read_text(encoding="utf-8")
-    for module in ("tools.file_tools", "tools.file_operations", "tools.terminal_tool"):
+    for module in ("tools.builtin.files.tool", "tools.builtin.files.operations", "tools.terminal_tool"):
         assert f"- {module}\n" in excluded or f"- {module} " in excluded, module
 
 
@@ -199,11 +199,11 @@ def _same_parameters(phone: dict, upstream: dict) -> None:
 
 
 def test_the_phone_schemas_equal_upstreams_parameters():
-    """Names, types, enums, defaults, minimum, maximum and required equal ``tools/file_tools.py``'s.
+    """Names, types, enums, defaults, minimum, maximum and required equal ``tools/builtin/files/tool.py``'s.
 
     Killing mutation: ``READ_LIMIT = 500`` (the old phone default) -> read_file's limit differs, red."""
 
-    from tools import file_tools as upstream
+    from tools.builtin.files import tool as upstream
 
     pairs = ((tools.READ_FILE_SCHEMA, upstream.READ_FILE_SCHEMA), (tools.WRITE_FILE_SCHEMA, upstream.WRITE_FILE_SCHEMA),
              (tools.PATCH_SCHEMA, upstream.PATCH_SCHEMA), (tools.SEARCH_FILES_SCHEMA, upstream.SEARCH_FILES_SCHEMA))
@@ -222,7 +222,7 @@ def test_the_v4a_layer_follows_upstreams_rule(monkeypatch, provider, model):
     Killing mutation: drop ``"o3"`` from the fork's slug prefixes -> openrouter o3-mini gets no layer, red."""
 
     import agent.auxiliary_client as auxiliary
-    from tools import file_tools as upstream
+    from tools.builtin.files import tool as upstream
 
     monkeypatch.setattr(auxiliary, "_read_main_provider", lambda: provider)
     monkeypatch.setattr(auxiliary, "_read_main_model", lambda: model)

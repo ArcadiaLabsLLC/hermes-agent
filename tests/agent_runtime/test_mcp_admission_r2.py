@@ -16,7 +16,7 @@ This file pins the three things that made R2 worth doing:
    through it, so the lifecycle is a cycle and not a one-way door.
 2. **``profile_default`` → ``read_only`` subtracts AT REGISTRATION TIME.** The
    headline defect R1 recorded as a known consequence. It is exercised through
-   the REAL ``tools/mcp/registration._register_server_tools``, not a mock, because the
+   the REAL ``tools/mcp/handlers._register_server_tools``, not a mock, because the
    whole claim is about what that upstream function does with a warm session.
 3. **The agent is told when it does not get what it declared** (design §D3), on
    the same volatile envelope tail the wall-budget line rides, and never on a
@@ -160,16 +160,16 @@ _LAUNCHER_QA_FULL_SURFACE = tuple(
 
 @pytest.fixture
 def warm_launcher_qa(monkeypatch, clean_registry):
-    """A warm ``launcher_qa`` in ``tools/mcp_tool._servers`` — no transport, no spawn.
+    """A warm ``launcher_qa`` in ``tools/get_runtime_store().servers`` — no transport, no spawn.
 
     This is the state R2 creates on purpose: the connection survives a run, its
     registry scope does not.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
     server = _FakeConnectedServer("launcher_qa", _LAUNCHER_QA_FULL_SURFACE)
-    monkeypatch.setitem(mcp_tool._servers, "launcher_qa", server)
+    monkeypatch.setitem(get_runtime_store().servers, "launcher_qa", server)
     return server
 
 
@@ -187,7 +187,7 @@ def _raw_tool_names(prefixed: set[str]) -> set[str]:
 
 
 def test_teardown_removes_the_tools_the_toolset_and_the_alias(clean_registry, warm_launcher_qa):
-    from tools.mcp.registration import _register_server_tools
+    from tools.mcp.handlers import _register_server_tools
 
     _register_server_tools("launcher_qa", warm_launcher_qa, {})
     assert _registered_launcher_qa_tools(clean_registry)
@@ -214,14 +214,14 @@ def test_teardown_keeps_the_transport_warm(clean_registry, warm_launcher_qa):
     handshake.
     """
 
-    from tools.mcp import client as mcp_tool
-    from tools.mcp.registration import _register_server_tools
+    from tools.mcp.models import get_runtime_store
+    from tools.mcp.handlers import _register_server_tools
 
     _register_server_tools("launcher_qa", warm_launcher_qa, {})
     teardown_mcp_admission(["launcher_qa"])
 
-    assert mcp_tool._servers.get("launcher_qa") is warm_launcher_qa
-    assert getattr(mcp_tool._servers["launcher_qa"], "session", None) is not None
+    assert get_runtime_store().servers.get("launcher_qa") is warm_launcher_qa
+    assert getattr(get_runtime_store().servers["launcher_qa"], "session", None) is not None
 
 
 def test_a_following_admission_re_registers_cleanly(clean_registry, warm_launcher_qa):
@@ -309,7 +309,7 @@ def test_teardown_failure_is_typed_and_never_raises(clean_registry, warm_launche
     stub at exactly the same moment, on exceptions too, and touches nothing else.
     """
 
-    from tools.mcp.registration import _register_server_tools
+    from tools.mcp.handlers import _register_server_tools
 
     _register_server_tools("launcher_qa", warm_launcher_qa, {})
 
@@ -338,7 +338,7 @@ def test_a_teardown_that_cannot_take_the_admission_mutex_is_typed(
     """
 
     import agent_runtime.mcp.admission as mcp_admission
-    from tools.mcp.registration import _register_server_tools
+    from tools.mcp.handlers import _register_server_tools
 
     _register_server_tools("launcher_qa", warm_launcher_qa, {})
     assert mcp_admission._ADMISSION_LOCK.acquire(blocking=False)
@@ -360,7 +360,7 @@ def test_unbounded_still_never_widens_after_a_teardown(clean_registry, warm_laun
     START depending on that: it holds while a scope is LIVE too.
     """
 
-    from tools.mcp.registration import _register_server_tools
+    from tools.mcp.handlers import _register_server_tools
 
     _register_server_tools("launcher_qa", warm_launcher_qa, {})
     live = ["file", "mcp-launcher_qa", "launcher_qa"]
@@ -396,7 +396,7 @@ def test_the_upstream_warm_registration_seam_exists():
     """Pin the ONE upstream private R2's warm path depends on.
 
     ``_default_registrar`` re-registers a torn-down warm server through
-    ``tools.mcp.registration._register_server_tools`` because ``register_mcp_servers``
+    ``tools.mcp.handlers._register_server_tools`` because ``register_mcp_servers``
     cannot: it returns ``_existing_tool_names()`` for any already-connected
     server. If upstream renames or reshapes either, this test fails loudly here
     instead of the QA lane silently losing its tools.
@@ -404,11 +404,11 @@ def test_the_upstream_warm_registration_seam_exists():
 
     import inspect
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
-    from tools.mcp import registration
+    from tools.mcp import handlers as registration
 
-    assert isinstance(mcp_tool._servers, dict)
+    assert isinstance(get_runtime_store().servers, dict)
     assert callable(registration._register_server_tools)
     params = list(inspect.signature(registration._register_server_tools).parameters)
     assert params[:3] == ["name", "server", "config"]
@@ -424,10 +424,10 @@ def test_a_missing_warm_seam_fails_closed(monkeypatch, clean_registry, warm_laun
     registered before.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
     from agent_runtime.mcp.admission.transport import _default_registrar
 
-    from tools.mcp import registration
+    from tools.mcp import handlers as registration
 
     monkeypatch.delattr(registration, "_register_server_tools")
 
@@ -452,12 +452,12 @@ def test_a_parked_server_is_not_live(monkeypatch, clean_registry):
     one's scope left room for.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
     from agent_runtime.mcp.admission.transport import _live_mcp_sessions
 
     parked = _FakeConnectedServer("launcher_qa", ("mcp_launcher_qa_get_auth_state",))
     parked.session = None
-    monkeypatch.setitem(mcp_tool._servers, "launcher_qa", parked)
+    monkeypatch.setitem(get_runtime_store().servers, "launcher_qa", parked)
 
     assert "launcher_qa" not in _live_mcp_sessions()
 

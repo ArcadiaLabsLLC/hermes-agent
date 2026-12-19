@@ -55,7 +55,7 @@ def pass_max_seconds() -> float:
     """The wall budget of ONE pass of a keep-going-until-done loop: the detached-dispatch budget.
 
     Owner ruling 2026-11-12 (``RT-UNTIL-DONE-PASS-FOUR-MINUTE-CLOCK``): 30 minutes per pass, at most
-    upstream's 20 passes (``hermes_cli.goals.DEFAULT_MAX_TURNS``). A pass is unattended work, so it runs
+    upstream's default goal budget of passes (``chat_goal.MAX_PASSES``). A pass is unattended work, so it runs
     on ``agent_runtime.mission_chat.dispatch_max_seconds`` (default 1800 s), not on the 240 s an
     unattended conversational turn gets (a pass was checkpointed at about 180 s).
     """

@@ -1,4 +1,4 @@
-"""Fork-owned clock check for ``tools/file_tools_read_tracking.py::_file_version``.
+"""Fork-owned clock check for ``tools/builtin/files/tracking.py::_file_version``.
 
 Windows Python can report creation time through ``stat(path).st_ctime`` and change time through
 ``fstat(fd).st_ctime``, so upstream's compare of the handle's stat against the path's stat never

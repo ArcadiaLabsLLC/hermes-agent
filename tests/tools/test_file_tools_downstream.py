@@ -22,7 +22,7 @@ class TestSensitivePathCheck:
         """
         # The config guard reads the ACTIVE home's config.yaml per call (upstream #107327); the
         # isolated test home is on none of the roots below.
-        from tools.file_tools import _check_sensitive_path
+        from tools.builtin.files.tool import _check_sensitive_path
 
         refused = (
             "/etc/hosts",
@@ -71,9 +71,9 @@ class TestSensitivePathCheck:
             raise OSError("resolution unavailable")
 
         monkeypatch.setattr(
-            "tools.file_tools._resolve_path_for_task", _resolution_unavailable
+            "tools.builtin.files.tool._resolve_path_for_task", _resolution_unavailable
         )
-        from tools.file_tools import _check_sensitive_path
+        from tools.builtin.files.tool import _check_sensitive_path
 
         error = _check_sensitive_path(str(innocent))
         assert error is not None and "Hermes config" in error

@@ -346,9 +346,9 @@ def _registered(registry, server: str = "bench") -> set[str]:
 
 
 def test_a_server_with_no_live_session_classifies_cold(monkeypatch):
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
-    monkeypatch.setattr(mcp_tool, "_servers", {}, raising=False)
+    monkeypatch.setattr(get_runtime_store(), "servers", {}, raising=False)
 
     assert classify_admission_transport(["bench"]) == {"bench": TRANSPORT_COLD}
 
@@ -363,13 +363,11 @@ def test_a_connected_server_classifies_warm_and_a_parked_one_does_not(monkeypatc
     describes — worse than no receipt.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
     parked = _FakeConnectedServer("parked", _SURFACE)
     parked.session = None
-    monkeypatch.setattr(
-        mcp_tool,
-        "_servers",
+    monkeypatch.setattr(get_runtime_store(), "servers",
         {"bench": _FakeConnectedServer("bench", _SURFACE), "parked": parked},
         raising=False,
     )
@@ -383,10 +381,9 @@ def test_a_connected_server_classifies_warm_and_a_parked_one_does_not(monkeypatc
 def test_the_outcome_carries_the_transport_path_the_turn_actually_took(
     monkeypatch, clean_registry
 ):
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
-    monkeypatch.setattr(
-        mcp_tool, "_servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
+    monkeypatch.setattr(get_runtime_store(), "servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
     )
 
     outcome = admit_mcp_servers(_admission())
@@ -399,10 +396,9 @@ def test_the_outcome_carries_the_transport_path_the_turn_actually_took(
 def test_a_caller_supplied_registrar_gets_no_transport_label(monkeypatch, clean_registry):
     """Silence beats a confident label for a path that was never taken."""
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
-    monkeypatch.setattr(
-        mcp_tool, "_servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
+    monkeypatch.setattr(get_runtime_store(), "servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
     )
 
     outcome = admit_mcp_servers(_admission(), register=lambda servers: [])
@@ -430,10 +426,9 @@ def test_a_warm_transport_re_registers_under_THIS_runs_tool_filter(
     would re-list from scratch and the leak could not appear.
     """
 
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
-    monkeypatch.setattr(
-        mcp_tool, "_servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
+    monkeypatch.setattr(get_runtime_store(), "servers", {"bench": _FakeConnectedServer("bench", _SURFACE)}, raising=False
     )
 
     wide = admit_mcp_servers(_admission())
@@ -442,7 +437,7 @@ def test_a_warm_transport_re_registers_under_THIS_runs_tool_filter(
     assert _registered(clean_registry) == set()
     # The transport itself survived the teardown — that is the state the reuse
     # path exists for, and the state a cache would have been tempted by.
-    assert mcp_tool._servers["bench"].session is not None
+    assert get_runtime_store().servers["bench"].session is not None
 
     narrow = admit_mcp_servers(_admission(include=["bench_read"]))
     try:

@@ -95,8 +95,8 @@ def _launcher_qa_registration():
     from types import SimpleNamespace
     from unittest.mock import MagicMock, patch
 
-    from tools.mcp.client import MCPServerTask
-    from tools.mcp.registration import _register_server_tools
+    from tools.mcp.connection import MCPServerTask
+    from tools.mcp.handlers import _register_server_tools
     from tools.registry import ToolRegistry
 
     server = MCPServerTask("launcher_qa")
@@ -646,7 +646,7 @@ class TestOneDoorForAnEagerName:
         )
 
         assert result is None
-        assert redispatch == ("agent_chat_send", {"target": "dev", "message": "hi"})
+        assert redispatch == ("agent_chat_send", {"target": "dev", "message": "hi"}, False)
 
     def test_a_search_names_the_eager_tool_that_answers_the_query(self):
         from tools.deferral import ToolSearchConfig, dispatch_tool_search
@@ -714,8 +714,8 @@ class TestRarityTieKeepsEveryTiedWord:
     word, so when two words tie on rarity the tools matching only the other were dropped.
     "owned echo" over a catalog where ``owned`` and ``echo`` each sit in one tool returned
     ``process_manage`` and never the editor's ``echo`` (seen as a hang in
-    ``tests/acp_adapter/test_gateway_editor_mcp.py``). The fork rebind
-    (``bridge_rebinds.keep_tied_intent_words``) ranks both instead."""
+    ``tests/acp_adapter/test_gateway_editor_mcp.py``). Upstream v1.0.7's coverage ranking
+    (8dd0b8d93b) ranks both itself, so the fork rebind is gone; these keep the behaviour pinned."""
 
     _register = staticmethod(_UpstreamToolsetScoping._register)
 
@@ -746,21 +746,3 @@ class TestRarityTieKeepsEveryTiedWord:
         ))
 
         assert "mcp__editor_tie__echo" in parsed["results"][0]["matches"], parsed["results"]
-
-    def test_a_query_with_one_rarest_word_is_upstreams_answer(self):
-        from tools.deferral import build_catalog, search_catalog
-        from tools.tool_search_catalog import search_catalog as upstream_search
-
-        catalog = build_catalog(self._defs())
-        for query in ("filler widget", "echo", "owned echo nothing", "mcp__editor_tie__echo", "widget 3"):
-            assert search_catalog(catalog, query, limit=3) == upstream_search(catalog, query, limit=3), query
-
-    def test_the_fork_tie_path_tokenizes_exactly_as_upstream(self):
-        """The tie path scores through upstream's own BM25 (``agent_runtime.upstream_doors``); its query
-        tokens come through the public ``build_catalog``, and must not drift from upstream's tokenizer.
-        Upstream's private ``_tokenize`` is read here, in a test, only to pin that parity."""
-        from tools.tool_search_catalog import _tokenize
-        from agent_runtime.chat_tools.bridge_rebinds import _query_tokens
-
-        for query in ("owned echo", "Managing Issues, e.g. GitHub's", "filler widget 3", "", "  _ - "):
-            assert _query_tokens(query) == _tokenize(query), query

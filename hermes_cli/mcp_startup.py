@@ -53,8 +53,8 @@ def get_mcp_server_filter() -> Optional[list[str]]:
 
 def _mcp_client_on() -> bool:
     """Fork seam: config ``mcp.client`` off (the bundled phone) starts no discovery, so the client
-    runtime is never imported (tools/mcp/common.py::mcp_client_enabled)."""
-    from tools.mcp.common import mcp_client_enabled
+    runtime is never imported (agent_runtime/mcp/environment.py::mcp_client_enabled)."""
+    from agent_runtime.mcp import mcp_client_enabled
 
     return mcp_client_enabled()
 
@@ -88,13 +88,13 @@ def _discovery_registered_servers(status) -> bool:
 
 
 def _any_mcp_connected() -> bool:
-    from tools.mcp.discovery import get_mcp_status
+    from tools.mcp.manager import get_mcp_status
 
     return _discovery_registered_servers(get_mcp_status() or [])
 
 
 def _servers_awaiting_connect() -> list[str]:
-    from tools.mcp.discovery import mcp_servers_awaiting_connect
+    from tools.mcp.manager import mcp_servers_awaiting_connect
 
     pending = mcp_servers_awaiting_connect()
     return pending if _mcp_server_filter is None else [n for n in pending if n in _mcp_server_filter]
@@ -210,12 +210,12 @@ def _discovery_gil_budget() -> Iterator[None]:
 def _discover_mcp_tools_without_interactive_oauth() -> None:
     """Run MCP discovery without letting OAuth read from the user's stdin."""
     try:
-        from tools.mcp.oauth import suppress_interactive_oauth
+        from tools.mcp.auth import suppress_interactive_oauth
     except Exception:
         suppress_interactive_oauth = nullcontext
 
     with _discovery_gil_budget(), suppress_interactive_oauth():
-        from tools.mcp.discovery import discover_mcp_tools
+        from tools.mcp.manager import discover_mcp_tools
 
         # Only pass the kwarg when a filter is set: many tests (and any
         # out-of-tree caller) stub discover_mcp_tools with a zero-arg

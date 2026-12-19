@@ -443,7 +443,8 @@ def test_a_picker_open_reads_auth_json_once_per_provider_pool(placed_agent, cata
     real = auth._load_auth_store
     counted = lambda *a, **k: reads.append(1) or real(*a, **k)
     monkeypatch.setattr(auth, "_load_auth_store", counted)
-    monkeypatch.setattr(credential_pool, "_load_auth_store", counted)  # imported by name there
+    for module in (credential_pool.pool, credential_pool.seeding):  # each imports it by name
+        monkeypatch.setattr(module, "_load_auth_store", counted)
     assert "result" in inspect("models", params)
     assert 0 < len(reads) <= PICKER_AUTH_READS_BAR, len(reads)
 

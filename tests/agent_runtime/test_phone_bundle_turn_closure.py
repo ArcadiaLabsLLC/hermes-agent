@@ -169,7 +169,7 @@ def test_three_phone_call_paths_run_on_only_what_the_phone_bundle_ships(phone_mo
     * drop ``"tools.connectors"`` from ``FACADE_TABLES`` -> the tool-call case reddens;
     * drop ``walk.profile_forced`` from ``plan.forced_modules`` -> the custom-endpoint case reddens;
     * drop the switched-off check from ``engine._default_workspaces`` -> the tick case reddens;
-    * skip ``import tools.file_tools`` in ``phone_file_tools.ensure_phone_file_tools`` -> the read after
+    * skip the upstream module import in ``phone_file_tools.ensure_phone_file_tools`` -> the read after
       upstream's module is imported (as the turn-end ``forget_file_state`` does) runs upstream's, red."""
     import json
     import os

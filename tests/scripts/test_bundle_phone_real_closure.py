@@ -42,7 +42,7 @@ pytestmark = pytest.mark.timeout(280)
 #: ``packaging.forced_modules``, its feature's switch, or a seam) and the count lowered; never raised.
 #: Killing mutation: drop ``recovery`` from ``bundled-phone.yaml``'s ``forced_modules`` -> 375 > 374, red.
 #: 375 -> 374 (RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS): the phone file tools ship
-#: through the embedded entry, and with them ``tools.patch_parser``, which ``generated_tree_teach`` imports lazily.
+#: through the embedded entry, and with them ``tools.builtin.files.v4a``, which ``generated_tree_teach`` imports lazily.
 #: Hermes v0.23.6 merge (owner 2026-12-03: never raised): its new pydantic / aiohttp / rich imports, pins and spawn
 #: sites were cut out of the phone path (profile switches, placeholders, spawn stand-ins). 374 -> 355: the Webapp's
 #: browser credential, its socket grants and listener switched off, which had forced the whole web server in.

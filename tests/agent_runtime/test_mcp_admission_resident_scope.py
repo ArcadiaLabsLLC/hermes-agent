@@ -168,10 +168,10 @@ _FULL_SURFACE = tuple(
 
 @pytest.fixture
 def warm_server(monkeypatch, registry):
-    from tools.mcp import client as mcp_tool
+    from tools.mcp.models import get_runtime_store
 
     server = _FakeConnectedServer(_SERVER, _FULL_SURFACE)
-    monkeypatch.setitem(mcp_tool._servers, _SERVER, server)
+    monkeypatch.setitem(get_runtime_store().servers, _SERVER, server)
     return server
 
 

@@ -3,7 +3,7 @@
 import pytest
 
 from agent.file_safety import is_blocked_device_path as _is_blocked_device_path
-from tools.file_tools_write_guards import _check_sensitive_path
+from tools.builtin.files.guards import _check_sensitive_path
 
 
 @pytest.mark.parametrize("path", ["/dev/zero", "/dev/stdin", "/proc/self/fd/0"])

@@ -52,7 +52,7 @@ def test_successful_save_remembers_the_reference_written_to_disk(tmp_path, monke
 
 def test_broken_profile_requests_only_the_allowed_source_from_the_resolver(tmp_path, monkeypatch):
     from hermes_cli.config import load_config_readonly
-    from tools.mcp.config import _build_safe_env
+    from tools.mcp.transport import _build_safe_env
 
     config = tmp_path / "config.yaml"
     config.write_text("model:\n  api_key: ${SAMPLE_KEY}\n", encoding="utf-8")

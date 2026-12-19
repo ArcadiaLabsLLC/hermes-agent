@@ -164,7 +164,7 @@ CUSTOM_POOL_KEY = "custom:lab-box"
 
 def _seed_custom(monkeypatch) -> None:
     monkeypatch.setattr(
-        "agent.credential_pool._iter_custom_providers",
+        "agent.credential_pool.providers._iter_custom_providers",
         lambda config=None: iter([("lab-box", {"name": "Lab Box", "base_url": CUSTOM_ENDPOINT})]),
     )
     row = PooledCredential(

@@ -94,7 +94,7 @@ def _settle_backoff(agent, err, *, retry_count=1, max_retries=3, is_rate_limited
     from agent.agent_runtime_helpers import extract_api_error_context
 
     with patch("agent.turn_api_error.interruptible_backoff_sleep", lambda *a, **k: None, create=True), \
-            patch("agent.turn_recovery.interruptible_backoff_sleep", lambda *a, **k: None):
+            patch("agent.turn_interrupt_exit.interruptible_backoff_sleep", lambda *a, **k: None):
         return settle_unrecovered_error(
             agent, api_error=err, classified=classified, _retry=TurnRetryState(primary_recovery_attempted=True),
             status_code=err.status_code, error_msg=str(err).lower(), is_context_length_error=False,

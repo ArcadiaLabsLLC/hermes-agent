@@ -13,7 +13,6 @@ from contextlib import closing
 from agent_runtime.discussions import AttemptStore
 from agent_runtime.discussions import DefinitionStore
 from agent_runtime.discussions import RunStore
-from gateway import hosted_rooms
 from persistence.sqlite.gateway._hosted_rooms_schema import ROOMS_STEP
 from persistence.sqlite.gateway._hosted_store import _connect_shared
 from persistence.sqlite.gateway.hosted_room_driver import DRIVER_STEP
@@ -33,7 +32,7 @@ def test_attempt_receipts_stay_full(tmp_path):
 
 
 def test_room_and_run_stores_commit_at_normal(tmp_path):
-    """Killing mutation: ``hosted_rooms_common.connect``'s ``synchronous`` default back to ``None`` (the build
+    """Killing mutation: ``agent_runtime.discussions.run_schema.connect``'s ``synchronous`` default back to ``None`` (the build
     default, FULL), or the ``# fork:`` line in ``persistence/sqlite/gateway/_hosted_store._connect_shared``
     removed -> red."""
 
@@ -41,7 +40,6 @@ def test_room_and_run_stores_commit_at_normal(tmp_path):
     definitions = DefinitionStore(db)
     assert _level(definitions._connect()) == NORMAL
     assert _level(RunStore(definitions).connect()) == NORMAL
-    assert _level(hosted_rooms._connect(db)) == NORMAL
     # The driver's and the policy checkpoint's tables moved into upstream's hosted-room store (v0.23.6):
     # each opens its write connection with its own schema step (the policy's is the rooms step).
     assert _level(_connect_shared(db, (DRIVER_STEP,))) == NORMAL
@@ -52,7 +50,7 @@ def test_macos_keeps_full_on_the_room_stores(tmp_path, monkeypatch):
     """The Darwin floor still wins: NORMAL is refused there, FULL kept."""
 
     monkeypatch.setattr(sys, "platform", "darwin")
-    assert _level(hosted_rooms._connect(tmp_path / "state.db")) == FULL
+    assert _level(_connect_shared(tmp_path / "state.db", (ROOMS_STEP,))) == FULL
 
 
 def test_model_claim_has_its_own_full_sync_writer(tmp_path):

@@ -12,9 +12,8 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any, Mapping
 
-from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
-from .run_schema import versioned_schema
+from .run_schema import connect, versioned_schema
 from .run_values import DiscussionError, digest, encode, text
 
 __layer__ = "stores"

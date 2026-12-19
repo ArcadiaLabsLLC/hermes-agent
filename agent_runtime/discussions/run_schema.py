@@ -7,12 +7,50 @@ import logging
 from .definitions import DefinitionError
 from collections.abc import Callable, Sequence
 
-from gateway.hosted_rooms_common import connect
-
 from .run_values import DiscussionError
 from .member_schema import MEMBER_COLUMNS
 
 __layer__ = "stores"
+
+def connect(
+    db_path, *, db_label: str, ready: Callable[[sqlite3.Connection], bool],
+    initialize: Callable[[sqlite3.Connection], None], lock_retries: int = 1,
+    synchronous: str | None = "NORMAL") -> sqlite3.Connection:
+    """Open the shared root store: WAL, foreign keys, then ``initialize`` in one IMMEDIATE txn if not ``ready``.
+
+    Multiple profile gateways share this database, so every schema transition is serialized in SQLite
+    itself: a crash rolls back the whole DDL/data migration and another process can safely retry it.
+    (Upstream dropped its copy from ``gateway/hosted_rooms_common.py`` at v1.0.7, b5a7f00a3d; the discussion
+    stores are its only callers.)
+
+    ``synchronous`` (set after open, the schema init committing at the build default) defaults to NORMAL for the room and run stores: a FULL commit's WAL fsync held the shared
+    write lock past the 10 s busy timeout under a disk storm (RT-FLAKE-NATIVE-DISCUSSION-ROOM-DB-LOCKED, owner
+    RULED 2026-11-09). WAL keeps them consistent; a power loss can roll back their last commits. A receipt store
+    passes ``"FULL"``.
+    """
+    def _initialize(conn: sqlite3.Connection) -> None:
+        if not ready(conn):
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                initialize(conn)
+                conn.commit()
+            except Exception:
+                conn.rollback()
+                raise
+    # Late import: a gateway that outlives an on-disk upgrade has the OLD sqlite_util cached.
+    from hermes_cli.sqlite_util import open_db
+    from agent_runtime.upstream_doors import hosted_room_synchronous
+
+    conn = open_db(db_path, db_label=db_label, busy_timeout_ms=10_000, foreign_keys=True,
+                   wal_lock_retries=lock_retries, initialize=_initialize)
+    if synchronous is not None:
+        try:
+            hosted_room_synchronous(conn, synchronous, db_label=db_label)
+        except BaseException:
+            conn.close()
+            raise
+    return conn
+
 
 def versioned_schema(version_table: str, version: int, ddl: Sequence[str], refusal: Callable[[], Exception],
                      ) -> tuple[Callable[[sqlite3.Connection], bool], Callable[[sqlite3.Connection], None]]:

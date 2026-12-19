@@ -6,8 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from tools import file_tools_read_tracking as tracking
-from tools.file_tools import clear_file_ops_cache
+from tools.builtin.files import tracking
+from tools.builtin.files.tool import clear_file_ops_cache
 from tools.registry import registry
 
 

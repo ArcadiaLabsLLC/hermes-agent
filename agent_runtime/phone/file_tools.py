@@ -2,7 +2,7 @@
 
 Eternia row ``MC-PHONE-FILES-A-PHONE-AGENT-READS-AND-WRITES-ITS-PROJECT-FILES`` (plan
 ``PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21.md`` §9 as corrected by review w1118a.79). Upstream's
-``tools/file_tools.py`` runs every call through ``ShellFileOperations`` on the terminal backend
+``tools/builtin/files/tool.py`` runs every call through ``ShellFileOperations`` on the terminal backend
 (``cat``, ``rg``, ``python3 -c``; ``_get_file_ops`` builds a terminal environment), and its lint and
 search halves spawn too. A phone starts no process, so the phone wheel ships none of them
 (``bundled-phone.yaml``). This module is the FORK-SIDE replacement, registered only where upstream's
@@ -36,6 +36,7 @@ from __future__ import annotations
 
 __layer__ = "lanes"
 
+import importlib
 import json
 import os
 from dataclasses import dataclass
@@ -118,7 +119,7 @@ def _locate(path: Any) -> _Located:
     return _Located(roots[name], relative, f"{name}/{relative}" if relative else name)
 
 
-#: Upstream's miss wording for a read and a search (``tools/file_tools.py``): a miss on a phone says
+#: Upstream's miss wording for a read and a search (``tools/builtin/files/tool.py``): a miss on a phone says
 #: it the same way, so the GenUI teach (``generated_tree_teach``: a ``/doc`` path handed to a host
 #: file tool is taught the app-function verb) applies unchanged.
 _MISSES = {"read_file": "File not found", "search_files": "Path not found"}
@@ -234,7 +235,7 @@ def patch(args: dict, **_kw: Any) -> str:
     def call() -> dict:
         from agent_runtime.workspaces import patch as replace
 
-        from tools.patch_parser import PatchShape, patch_shape
+        from tools.builtin.files.v4a import PatchShape, patch_shape
 
         # Upstream's handler takes both shapes from any model, whatever its schema advertised: the
         # arguments pick the shape (``patch_shape``), the unadvertised ``mode`` only breaks a tie.
@@ -275,7 +276,7 @@ def _apply_v4a(text: Any) -> dict:
 
     from agent_runtime.workspaces import ProjectFileRefusal
     from agent_runtime.workspaces import checked_text, write
-    from tools.patch_parser import OperationType, parse_v4a_patch
+    from tools.builtin.files.v4a import OperationType, parse_v4a_patch
 
     if not isinstance(text, str) or not text.strip():
         raise _refuse("a V4A edit needs the patch text in patch")
@@ -490,7 +491,7 @@ def search_files(args: dict, **_kw: Any) -> str:
     return _phone_tool_answer(call, "search_files", args.get("path"))
 
 
-# ---- Schemas: upstream's parameters exactly (``tools/file_tools.py``), phone-true descriptions ----
+# ---- Schemas: upstream's parameters exactly (``tools/builtin/files/tool.py``), phone-true descriptions ----
 #
 # Names, types, enums, defaults, minimum and maximum and required equal upstream's
 # (test_phone_file_tools: test_the_phone_schemas_equal_upstreams_parameters reds on any drift).
@@ -572,7 +573,7 @@ _PATCH_V4A_PARAM = {
 
 
 def _is_openai_family_main() -> bool:
-    """Upstream's rule (``tools.file_tools._is_openai_family_main``, not shipped on a phone): the V4A
+    """Upstream's rule (``tools.builtin.files.tool._is_openai_family_main``, not shipped on a phone): the V4A
     layer is advertised to OpenAI-family mains only; fail closed to the replace-only schema.
 
     test_phone_file_tools: test_the_v4a_layer_follows_upstreams_rule reds when the two disagree."""
@@ -647,14 +648,14 @@ PHONE_FILE_TOOLS: tuple[tuple[str, Any, dict], ...] = (
 
 #: Upstream's file tools: switched off on a phone, yet shipped there pinned in ``phone_forced/`` (kept code
 #: imports it lazily and unguarded: ``agent.client_lifecycle``'s turn-end ``forget_file_state``).
-UPSTREAM_MODULE = "tools.file_tools"
+UPSTREAM_MODULE = "tools.builtin.files.tool"
 
 
 def upstream_file_tools_shipped() -> bool:
     """Whether this install runs upstream's file tools (every desktop does; the phone does not).
 
     The INSTALLED profile answers first (``module_presence.runs_here``, the feature gate's one question):
-    the phone ships ``tools.file_tools`` pinned in its forced tree, mounted on ``tools.__path__``, so a
+    the phone ships ``tools.builtin.files.tool`` pinned in its forced tree, mounted on ``tools.__path__``, so a
     presence probe finds it there (row RT-FU-THE-PHONE-GATE-JUDGES-THE-CODE-BEHIND-A-PHONE-AGENTS-FILE-TOOLS)."""
 
     from agent_runtime.install_roots import runs_here
@@ -692,9 +693,12 @@ def ensure_phone_file_tools() -> list[str]:
     try:
         # MUTATION: skip this import and the phone's second turn runs upstream's read_file
         # (test_phone_bundle_turn_closure: test_three_phone_call_paths_run_on_only_what_the_phone_bundle_ships).
-        import tools.file_tools
-    except Exception:
-        pass
+        importlib.import_module(UPSTREAM_MODULE)
+    except ImportError as missing:
+        # Only an optional dependency of upstream's module may be absent here. Upstream's module itself (or
+        # its package) missing means upstream moved it: raise, or the phone silently loses its file tools.
+        if missing.name and (missing.name == UPSTREAM_MODULE or UPSTREAM_MODULE.startswith(missing.name + ".")):
+            raise
     from tools.registry import registry
 
     return register_phone_file_tools(registry.register)

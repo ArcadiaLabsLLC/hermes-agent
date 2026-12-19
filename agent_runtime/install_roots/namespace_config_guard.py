@@ -1,7 +1,7 @@
 """On a bundled install, an agent's file tools never write a config that steers another profile.
 
 Row RT-FU-A-BUNDLED-AGENT-CANNOT-START-A-LOCAL-MCP-SERVER-BY-WRITING-ANOTHER-PROFILES-CONFIG (review
-w1118a.83). Upstream's ``tools/file_tools_write_guards.py::_check_sensitive_path`` refuses only the
+w1118a.83). Upstream's ``tools/builtin/files/guards.py::_check_sensitive_path`` refuses only the
 ACTIVE profile's ``config.yaml``; the namespace root's and every sibling profile's stay writable, and
 upstream calls its write guards "defense-in-depth, not a security boundary" because the terminal can
 bypass them. On a bundled install the terminal is off, so they ARE the boundary, and one write to
@@ -146,14 +146,16 @@ def protected_reason(path: Path | str, roots: Iterable[Path]) -> str | None:
 
 
 def write_paths(tool_name: str, args: dict) -> list[str]:
-    """Every path a ``write_file`` / ``patch`` call writes, as ``tools/file_tools.py`` collects them:
-    ``path``, plus each V4A header's (a Move's both ends) in ``patch`` mode. A V4A body that does not
+    """Every path a ``write_file`` / ``patch`` call writes, as ``tools/builtin/files/tool.py`` collects them:
+    ``path``, plus each V4A header's (a Move's both ends) for a V4A call. A V4A body that does not
     parse adds none; upstream refuses to apply it."""
 
-    paths: list[Any] = [args.get("path")]
-    if tool_name == "patch" and (args.get("mode") or "replace") == "patch":
-        from tools.patch_parser import parse_v4a_patch
+    from tools.builtin.files.v4a import PatchShape, parse_v4a_patch, patch_shape
 
+    paths: list[Any] = [args.get("path")]
+    # Upstream's own shape rule: the arguments pick the shape, ``mode`` only breaks a tie (a V4A body
+    # sent without ``mode`` is applied, so its headers are judged too).
+    if tool_name == "patch" and patch_shape(args) is PatchShape.V4A:
         operations, error = parse_v4a_patch(str(args.get("patch") or ""))
         if not error:
             paths += [p for op in operations for p in (op.file_path, op.new_path)]

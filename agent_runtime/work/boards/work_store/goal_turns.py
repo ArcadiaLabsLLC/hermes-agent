@@ -94,7 +94,7 @@ def arm_run(root: str, a: Assignment, args: Mapping[str, Any], *, cwd: str | Non
     if bound is not None or goals(root).is_active():
         raise WorkRefused(Reason.EXECUTOR_BUSY, f"chat root {root} already works a goal")
     gates = a.brief.tests if a.goal_gates else ()
-    # MUTATION: drop ``max_turns`` and test_until_done_claim's "a run takes at most twenty passes" reddens.
+    # MUTATION: drop ``max_turns`` and test_until_done_claim's "a run takes at most upstream's default passes" reddens.
     chat_goal.arm(root, a.brief.objective or a.brief.title, acceptance=a.brief.acceptance, gates=gates,
                   max_turns=chat_goal.MAX_PASSES, goals=goals)
     rows = tuple(tuple(ref.items()) for ref in a.rows)

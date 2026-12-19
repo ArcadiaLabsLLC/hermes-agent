@@ -102,7 +102,7 @@ def _launcher_qa_server():
         _LAUNCHER_QA_CORE_VERBS,
         _LAUNCHER_QA_DEMOTED_VERB,
     )
-    from tools.mcp.client import MCPServerTask
+    from tools.mcp.connection import MCPServerTask
 
     server = MCPServerTask("launcher_qa")
     server._tools = [SimpleNamespace(name=verb, description="launcher_qa verb.", inputSchema=None)
@@ -127,7 +127,7 @@ def test_an_admitted_servers_tools_reach_a_reused_actor_once(chat):
     reaches the reused actor (and, once it has, the torn-down scope is served from the memo)."""
     import tools.deferral as ts
     from agent_runtime.mcp.admission.registration import teardown_mcp_admission
-    from tools.mcp.registration import _register_server_tools
+    from tools.mcp.handlers import _register_server_tools
     from agent_runtime.chat_tools.never_defer import PROMOTED_MCP_TOOLS
     from agent_runtime.chat_tools.turn_defer import scoped_turn_defer
 
