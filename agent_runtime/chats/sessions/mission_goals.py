@@ -129,25 +129,37 @@ def roots(scope, *, workspace=None, session=None, include_cleared=False):
     with chat_session_db.chat_session_db_read_scope() as process:
         _require_head(process, chat_session_db.chat_session_db_path())
         with chat_heads.holder_read_heads(roster.instances, retired=roster.retired, process_db=process) as heads:
-            unique = {id(head): head for head in heads.values()}
-            for head in unique.values():
-                if head.scope.refusal:
-                    raise MissionRefused()
-                _require_head(head.db, head.scope.db_path)
-            for db in [process, *(head.db for head in unique.values())]:
-                def local(holder, source=db):
-                    return (heads[holder].db if holder in heads else process) is source
-
-                for row in _mission_rows(db, session):
-                    owner = session_client_scope(row)
-                    if not owner_admits(owner, scope):
-                        continue
-                    root = roster.mission(row, owner, workspace, local, include_cleared)
-                    if root is not None:
-                        if root.session in found:
-                            raise MissionRefused()
-                        found[root.session] = root
+            for db in _readable_heads(process, heads):
+                _collect_roots(found, db, process, heads, roster, scope, workspace, session, include_cleared)
     return found
+
+
+def _readable_heads(process, heads):
+    """The process head and each distinct holder head, refusing when any of them cannot be read."""
+    unique = {id(head): head for head in heads.values()}
+    for head in unique.values():
+        if head.scope.refusal:
+            raise MissionRefused()
+        _require_head(head.db, head.scope.db_path)
+    return [process, *(head.db for head in unique.values())]
+
+
+def _collect_roots(found, db, process, heads, roster, scope, workspace, session, include_cleared):
+    """Add *db*'s admitted roots to *found*; a root seen in two heads is refused."""
+
+    def local(holder):
+        return (heads[holder].db if holder in heads else process) is db
+
+    for row in _mission_rows(db, session):
+        owner = session_client_scope(row)
+        if not owner_admits(owner, scope):
+            continue
+        root = roster.mission(row, owner, workspace, local, include_cleared)
+        if root is None:
+            continue
+        if root.session in found:
+            raise MissionRefused()
+        found[root.session] = root
 
 
 def visible_goal_ids(ids, scope):
