@@ -119,8 +119,7 @@ def _runtime_realm_list(rid: Any, params: dict, context: RpcContext | None = Non
     def read() -> dict:
         from agent_runtime.workspaces import read_realm_list
 
-        check = access_check(params, context)
-        return read_realm_list(limit=limit, readable=None if check.reader.unbounded else check.readable_realms())
+        return read_realm_list(limit=limit, check=access_check(params, context))
 
     return _list_read(rid, {}, context, method_name, read)
 

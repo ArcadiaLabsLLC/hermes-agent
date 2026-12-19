@@ -120,6 +120,10 @@ def _expected(journal, old=LEAD, requested=LEAD):
             "at": journal["done_at"], "status": "rekeyed"}
 
 
+def _listed(connection):
+    return {row["id"]: row for row in _rpc(connection, "runtime.realm.list", {})["result"]["realms"]}
+
+
 def _hidden(answer):
     assert answer.get("error") == {"code": 4001, "message": "Resource unavailable.",
                                     "data": {"reason": "not_found"}}, answer
@@ -164,6 +168,10 @@ def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_
         assert _rpc(connection, "runtime.realm.get", local)["result"]["realm"]["rekeyed_from"] is None
         with loopback_client(handle) as operator:
             assert _rpc(operator, "runtime.realm.get", local)["result"]["realm"]["rekeyed_from"]["agents"][LEAD] == copy
+            # The list carries the same history under the same rule (AccessCheck.rekey_history, row
+            # RT-PKG-THE-REALM-LIST-SAYS-WHICH-WORKSPACES-A-REALM-REKEYED): the operator reads it, the phone never.
+            assert _listed(operator)[local["realm_id"]]["rekeyed_from"]["agents"][LEAD] == copy
+        assert _listed(connection)[local["realm_id"]]["rekeyed_from"] is None
         _adopt(connection)
         assert _rows(connection) == [{"status": "ambiguous", "requested_id": LEAD}]
         assert "result" in _rpc(connection, "runtime.realm.sync.pull", {"realm_id": SOURCE})

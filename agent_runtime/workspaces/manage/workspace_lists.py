@@ -46,7 +46,10 @@ __all__ = [
 WORKSPACE_LIST_FIELDS = ("id", "name", "realm_id", "archived", "last_activity_at", "agents", "isolation", "repo_slots")
 #: A lean ``runtime.realm.list`` row: its id, name, whether it is archived, its default workspace, and what the
 #: scope band shows (slug, server binding, workspace count, sync — which carries ``revoked``), as on the detail row.
-REALM_LIST_FIELDS = ("id", "name", "archived", "default_workspace_id", "slug", "server_id", "workspaces", "sync")
+#: ``rekeyed_from`` rides the list for the operator only (``AccessCheck.rekey_history``; owner 2026-12-18 "yes add
+#: those fields", an exception to the 2026-12-03 lean list; row RT-PKG-THE-REALM-LIST-SAYS-WHICH-WORKSPACES-A-REALM-REKEYED).
+REALM_LIST_FIELDS = ("id", "name", "archived", "default_workspace_id", "slug", "server_id", "workspaces", "sync",
+                     "rekeyed_from")
 
 
 def workspace_list(
@@ -155,15 +158,18 @@ def _realm_actions(realm: Realm, workspaces: Sequence[Workspace], active_id: str
     }
 
 
-def read_realm_list(*, limit: int | None = None, readable: Any = None) -> dict[str, Any]:
+def read_realm_list(*, limit: int | None = None, check: Any = None) -> dict[str, Any]:
     """``{realms, active_realm_id, default_realm_id}``, lean: every realm (archived too) as its
     :data:`REALM_LIST_FIELDS`, most recently updated first; *limit* cuts it, and the kept rows are then picked
     from ``realm_summary``, with the workspace store read once per call.
 
-    With *readable* (``workspaces.Readable`` over realms, an account's): only the realms it admits, before the
-    limit; ``complete`` says whether every membership was checked, and an active or default realm it may not
-    read is null."""
+    *check* is the asking reader's ``AccessCheck`` (``None``: this install's own code, the operator). A reader
+    that is not unbounded sees only the realms it admits, before the limit; ``complete`` says whether every
+    membership was checked, and an active or default realm it may not read is null. ``rekeyed_from`` is null
+    unless the reader may see re-key history (``AccessCheck.rekey_history``)."""
 
+    readable = None if check is None or check.reader.unbounded else check.readable_realms()
+    history = check is None or check.rekey_history()
     store = RealmStore()
     realms = store.list_all(include_archived=True)
     shown = [item for item in realms if readable is None or readable.admits(item.id)]
@@ -175,6 +181,7 @@ def read_realm_list(*, limit: int | None = None, readable: Any = None) -> dict[s
     answer = {
         "realms": [
             {**_lean(realm_summary(item, workspaces=workspaces, active_id=active_id), REALM_LIST_FIELDS),
+             **({} if history else {"rekeyed_from": None}),
              "actions": _realm_actions(item, workspaces, active_id, default_id)}
             for item in kept
         ],

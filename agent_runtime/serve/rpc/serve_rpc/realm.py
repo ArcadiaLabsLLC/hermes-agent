@@ -238,10 +238,11 @@ def _rekey_reader(context: RpcContext | None):
 
 
 def operator_realm_row(row: dict | None, context: RpcContext | None) -> dict | None:
-    """Raw history belongs to the local operator. Devices use the resource-checked batch read."""
-    from agent_runtime.chat_tools import is_machine_owner
+    """Raw re-key history is shown only where the workspace access rule allows it (``AccessCheck.rekey_history``,
+    the one owner check ``runtime.realm.list`` reads too). Devices use the resource-checked batch read."""
+    from agent_runtime.serve.rpc.serve_rpc.account_fence import access_check
 
-    if row is not None and "rekeyed_from" in row and not is_machine_owner((context or RpcContext()).caller):
+    if row is not None and "rekeyed_from" in row and not access_check({}, context).rekey_history():
         return {**row, "rekeyed_from": None}
     return row
 

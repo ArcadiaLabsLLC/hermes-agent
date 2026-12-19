@@ -192,6 +192,14 @@ class AccessCheck:
             return Access.DENIED
         return self._member(realm, write=self.write)
 
+    def rekey_history(self) -> bool:
+        """Whether this reader sees a realm's raw re-key history (``rekeyed_from``, the old workspace ids a re-key
+        replaced): this computer's operator alone, on ``runtime.realm.get`` and ``runtime.realm.list`` alike. A
+        paired device resolves its own old ids through the resource-checked ``runtime.realm.*_rekeys.resolve``."""
+
+        # MUTATION: answer True and test_persisted_leave_restart_rejoin_and_repeat's phone reads it.
+        return self.reader.operator
+
     def instance(self, seat: Any) -> Access:
         """The rule for one agent: its workspace's answer (``None``: no such agent), as :meth:`placed` answers it."""
 
