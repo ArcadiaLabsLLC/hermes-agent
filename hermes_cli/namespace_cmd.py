@@ -109,14 +109,13 @@ def serve_evidence():
     from agent_runtime.serve import (
         CLASSIFICATION_LIVE,
         CLASSIFICATION_UNKNOWN,
-        list_serve_instances,
         serve_instances_dir,
+        serve_rows_in,
     )
     from agent_runtime.serve import socket_lock_path, socket_owner_path
 
     def busy_rows(store_root: Path) -> list[dict]:
-        return [row for row in list_serve_instances(store_root)
-                if row.get("classification") in (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN)]
+        return serve_rows_in(store_root, (CLASSIFICATION_LIVE, CLASSIFICATION_UNKNOWN))
 
     return ServeEvidence(socket_lock_path, socket_owner_path, busy_rows, serve_instances_dir)
 
