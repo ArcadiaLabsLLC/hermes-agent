@@ -16,10 +16,8 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
-from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import Realm
-from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills, install_harness_skills_for_personas
+from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills
 from agent_runtime.store import RealmStore, realm_write_lock
 from .preview import preview_checkout
 from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError
@@ -133,10 +131,8 @@ def _pull_realm_sync(realm, repo: Path, *, dry_run: bool, credential, operation=
         from agent_runtime.work import brain_paths_changed as changed
 
         changed("realm.pulled")
-    install_results = [
-        *install_harness_skills(skills=sorted(HARNESS_SKILLS)),
-        *install_harness_skills_for_personas(ensure_persisted_personas(load_agent_runtime_config())),
-    ]
+    # Every Harness skill, once: a persona's list only points into this same set (harness_required_skills_for_persona).
+    install_results = install_harness_skills(skills=sorted(HARNESS_SKILLS))
     git_after = _git_state(repo)
     result = _sync_result(run.realm, "pull", "pulled", artifacts, repo=repo, git=git_after, changed=run.changed)
     families = _pull_accounting(run, install_results)
