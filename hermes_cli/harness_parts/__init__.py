@@ -66,6 +66,8 @@ Shared pieces:
 
 - ``chat_turn_argv``: the two chat-turn verbs' arguments, and the two-verb parser tree an embedded (phone)
   serve binds instead of the whole tree.
+- ``entry``: the ``hermes harness`` entry ``plugin.yaml``'s setup row names: builds the whole command tree, times
+  the build, and wraps every handler with the start-time setup and error envelope.
 - ``errors``: the harness CLI's refusals: each refusal's error code, exit code and hint, and the one error
   envelope.
 - ``mission_chat_door_binding``: hands the runtime's mission-chat door the CLI handler that creates a persona
@@ -79,10 +81,6 @@ Shared pieces:
 
 Files of this feature outside its home:
 
-- ``hermes_cli/harness.py``: the eternia-harness plugin's parser door: builds the whole ``hermes harness`` tree
-  and wraps every handler with the start-time setup and error envelope.
-- ``hermes_cli/harness_cli_setup.py``: builds the ``harness`` command line for ``plugin.yaml``'s setup row without
-  loading the plugin, and records how long the build took.
 - ``hermes_cli/namespace_cmd.py``: ``hermes namespace``: probes, lists, seeds, moves, resets and deletes the
   install's profile and account namespaces, one JSON object per verb.
 - ``plugins/eternia-harness/dashboard/plugin_api.py``: the plugin's dashboard routes: promotes a raw Hermes
