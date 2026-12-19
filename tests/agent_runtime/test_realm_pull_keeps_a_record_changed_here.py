@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realms import merge_record
 from agent_runtime.realms.sync.realm_sync.status import realm_sync_status
@@ -31,7 +31,7 @@ def team(tmp_path, monkeypatch):
 
 def _team_record(team: _Team, shared, family: str, record_id: str) -> dict:
     remote = team.remote(shared.server_id)
-    rel = f"realms/{paths.safe_path_token(shared.id)}/store/{family}/{paths.safe_path_token(record_id)}.json"
+    rel = f"realms/{roots.safe_path_token(shared.id)}/store/{family}/{roots.safe_path_token(record_id)}.json"
     return json.loads(_git(remote, "show", f"main:{rel}"))
 
 

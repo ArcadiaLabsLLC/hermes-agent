@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents.identity.harness_query import core
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
@@ -34,7 +34,7 @@ def _row(instance_id: str, persona_id: str, *, workspace_id: str | None = None) 
         role=persona_id,
         display_name=persona_id,
         profile_id=None,
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="configured",
         workspace_id=workspace_id,

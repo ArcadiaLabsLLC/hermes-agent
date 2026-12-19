@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.work import course_authoring
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work import course_checkout_dir, course_worktrees_dir
 from agent_runtime.work import CourseRefusal, CourseRefused
 from agent_runtime.vocabulary import run_git
@@ -97,7 +97,7 @@ def test_a_course_credential_clones_into_the_course_dir_with_the_header_on_the_n
     assert receipt.outcome == "added_fetched"
     assert receipt.branch == "main"
     assert receipt.path == course_checkout_dir(COURSE)
-    assert receipt.path == paths.store_root() / "courses" / COURSE / "repo"
+    assert receipt.path == roots.store_root() / "courses" / COURSE / "repo"
     assert (receipt.path / "lessons" / "01.md").read_text(encoding="utf-8") == "one\n"
     header = f"http.{HOST}.extraHeader=Authorization: {SECRET}"
     for verb in ("ls-remote", "fetch"):
@@ -202,7 +202,7 @@ def test_the_credential_reaches_no_receipt_log_reply_or_store_file(remote, caplo
     assert SECRET not in caplog.text
     assert "ghs_COURSE_SECRET" not in caplog.text
     assert "ghs_COURSE_SECRET" not in json.dumps(replies)
-    leaked = [path for path in paths.store_root().rglob("*")
+    leaked = [path for path in roots.store_root().rglob("*")
               if path.is_file() and b"ghs_COURSE_SECRET" in path.read_bytes()]
     assert leaked == []
 
@@ -236,7 +236,7 @@ def test_a_commit_lands_on_the_persona_branch_authored_by_the_persona_and_pushed
     branch = "agent/p_ada/intro"
     assert receipt.branch == branch
     assert receipt.files == ("lessons/01.md", "lessons/deep/x.md", "lessons/intro.md")
-    worktree = course_worktrees_dir(COURSE) / paths.safe_path_token(branch)
+    worktree = course_worktrees_dir(COURSE) / roots.safe_path_token(branch)
     assert (worktree / "lessons" / "intro.md").read_text(encoding="utf-8") == "hello\n"
     assert not (worktree / "lessons" / "01.md").exists()
     assert _git("rev-list", "--count", f"main..{branch}", cwd=remote) == "1"

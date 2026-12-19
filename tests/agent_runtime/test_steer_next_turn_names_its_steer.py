@@ -29,7 +29,7 @@ import pytest
 from agent_runtime.upstream_doors import PendingSteer, join_pending_steer
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
 from agent_runtime.agents import PersonaInstanceStore
@@ -66,7 +66,7 @@ def test_a_late_steers_own_turn_names_the_steer_on_its_stored_operator_row(chat,
     entry, _position, _replay = send_queue.enqueue(root, cmid, send_queue.persistable_args(args))
     turn = Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
     assert model.entered.wait(60), "the Work turn never reached the model"
-    ack = submit_mission_chat_steer(runtime_root=paths.store_root(), session_id=root, message=STEER,
+    ack = submit_mission_chat_steer(runtime_root=roots.store_root(), session_id=root, message=STEER,
                                     client_message_id=STEER_ID, timeout_seconds=20)
     assert ack["ok"] is True and ack["execution_state"] == "accepted", ack
     model.hold = False

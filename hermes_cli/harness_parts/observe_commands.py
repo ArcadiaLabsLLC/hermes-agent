@@ -65,7 +65,7 @@ def _cmd_observe_turn_timing(args) -> int:
     import json
     from datetime import timezone
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import emit_json
     from agent_runtime.observability import agent_log_path, parse_duration
     from agent_runtime.observability import census_turn_timing, default_baseline_path, default_launcher_log, format_report
@@ -87,7 +87,7 @@ def _cmd_observe_turn_timing(args) -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
-    store_root = qa[1] if qa is not None else paths.store_root()
+    store_root = qa[1] if qa is not None else roots.store_root()
     home, serve_pid = live_serve_home(store_root)
     if getattr(args, "log", None):
         log, source = Path(args.log), "--log"
@@ -113,7 +113,7 @@ def _cmd_observe_turn_check(args) -> int:
     runs in), and the Launcher diag log when one exists. Exit 1 on any FAIL, 2 when nothing to judge.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import emit_json
     from agent_runtime.observability import agent_log_path, read_lines
     from agent_runtime.observability import agent_logs, check, format_check, load_budgets, parse_local, serve_boots
@@ -131,7 +131,7 @@ def _cmd_observe_turn_check(args) -> int:
     except ValueError as exc:
         print(f"turn-timing --check: {exc}", file=sys.stderr)
         return 2
-    store_root = qa[1] if qa is not None else paths.store_root()
+    store_root = qa[1] if qa is not None else roots.store_root()
     if getattr(args, "log", None):
         logs = [Path(args.log)]
     elif qa is not None and live_serve_home(store_root)[0] is None:

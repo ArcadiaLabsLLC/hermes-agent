@@ -41,10 +41,10 @@ def test_each_os_error_class_gets_its_own_reason_specific_before_general():
 
 def test_store_counts_status_is_the_wire_dict(isolate_agent_runtime_root):
     # MUTATION: drop "archive_batches" from store_counts_status's counts -> red
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.store import store_counts_status
 
-    root = paths.store_root()
+    root = roots.store_root()
     (root / "agents").mkdir(parents=True)
     (root / "agents" / "a.json").write_text("{}")
     (root / "agents" / "b.json").write_text("{}")

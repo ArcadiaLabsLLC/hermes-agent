@@ -6,7 +6,7 @@ from contextlib import closing
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
@@ -33,7 +33,7 @@ def create(instance, key, owner=OWNER):
 
 
 def read_history(*, caller=LOCAL_CONSOLE, **params):
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "history",
         "method": "runtime.operator.conversation.list", "params": {
             "install_id": install, "client_scope": OWNER, **params}},
@@ -200,7 +200,7 @@ def test_each_row_says_whether_the_asking_client_may_open_it(placed_agent):
                             session_id=session, client_scope=OWNER))
         assert ("result" in opened) is row["openable"], (session, opened)
     # An unscoped operator keeps its authority over every row, as the open path does.
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     unscoped = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "history",
         "method": "runtime.operator.conversation.list", "params": {"install_id": install, "all_accounts": True}},
         serve_rpc.RpcContext(caller=LOCAL_CONSOLE))["result"]["conversations"]

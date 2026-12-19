@@ -10,7 +10,7 @@ import hashlib
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
@@ -28,12 +28,12 @@ def _workspace():
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     return ws
 
 
 def _tree_digest():
-    root = paths.store_root()
+    root = roots.store_root()
     digest = hashlib.sha256()
     for path in sorted(p for p in root.rglob("*") if p.is_file() and "receipts" not in p.parts):
         digest.update(str(path.relative_to(root)).encode())

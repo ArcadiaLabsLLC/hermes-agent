@@ -8,7 +8,7 @@ import pytest
 from agent_runtime.chat_turn import mission_chat_turn_record, operator_origin, transition_mission_chat_turn
 from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from persistence.conversation.messages import NewMessage
@@ -43,7 +43,7 @@ def test_exact_live_output_and_replay(monkeypatch, capsys, isolate_agent_runtime
     db = _TranscriptDB()
     db.sessions.create(NewSession(session_id=_SESSION_ID, source="agent_runtime_persona_chat",
                                   model_config={"client_scope": ACCOUNT}))
-    installation = ensure_install_identity(paths.store_root()).install_id
+    installation = ensure_install_identity(roots.store_root()).install_id
     invocations = []
 
     class Provider:

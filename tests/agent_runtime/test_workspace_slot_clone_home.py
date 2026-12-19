@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspaces import repos_root
@@ -67,7 +67,7 @@ def test_the_realm_folder_comes_from_its_name_and_stays_when_the_realm_is_rename
 
     realm_id = _realm("Team: Alpha", "realm_alpha")
     workspace_id = _workspace(realm_id, [_slot("launcher")])
-    expected = paths.store_root().parent / "repos" / "Team-Alpha" / "launcher"
+    expected = roots.store_root().parent / "repos" / "Team-Alpha" / "launcher"
     assert _default(workspace_id, "launcher") == str(expected) and expected.is_absolute()
     realm = RealmStore().get(realm_id)
     realm.name = "Renamed Realm"

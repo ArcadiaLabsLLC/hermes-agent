@@ -18,7 +18,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.messaging import gateway_channel
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     DEVICE_KIND_CHANNEL,
@@ -112,7 +112,7 @@ def test_the_session_lists_in_the_instances_conversations(placed_agent):
     sent = _send(_channel(instance), channel_key="telegram:42", turn="l-1")["result"]
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "list", "method": "runtime.operator.conversation.list",
-         "params": {"install_id": ensure_install_identity(paths.store_root()).install_id,
+         "params": {"install_id": ensure_install_identity(roots.store_root()).install_id,
                     "all_accounts": True, "persona_instance_id": instance}},
         serve_rpc.RpcContext(caller=LOCAL_CONSOLE))
     rows = {row["session_id"]: row for row in reply["result"]["conversations"]}
@@ -139,7 +139,7 @@ def test_refusals_are_typed(placed_agent):
 
 def test_a_channel_message_over_the_real_gateway_lane(gateway_on, placed_agent):
     instance = placed_agent["persona_instance_id"]
-    root = paths.store_root()
+    root = roots.store_root()
     code = mint_pairing_code(root, name="tg-bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[instance],
                               client_scope="d" * 64)
     credential = redeem_pairing_code(root, code.code, **hello_fields())
@@ -170,7 +170,7 @@ def _scoped_list(instance: str, client_scope: str) -> set[str]:
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "scoped", "method": "runtime.operator.conversation.list",
-         "params": {"install_id": ensure_install_identity(paths.store_root()).install_id,
+         "params": {"install_id": ensure_install_identity(roots.store_root()).install_id,
                     "client_scope": client_scope, "persona_instance_id": instance}},
         serve_rpc.RpcContext(caller=LOCAL_CONSOLE))
     return {row["session_id"] for row in reply["result"]["conversations"]}
@@ -182,7 +182,7 @@ def test_a_scoped_channel_conversation_lists_under_its_account(placed_agent):
     filtered list omits it and the ``in listed`` assertion reds."""
 
     instance = placed_agent["persona_instance_id"]
-    root = paths.store_root()
+    root = roots.store_root()
     scoped = redeem_pairing_code(root, mint_pairing_code(
         root, name="tg-bot", kind=DEVICE_KIND_CHANNEL, bound_instances=[instance], client_scope=_ACCOUNT).code, **hello_fields())
     # A channel code with no account is refused (owner 2026-12-12: "for ours we should also require it to
@@ -201,7 +201,7 @@ def test_a_scoped_channel_conversation_lists_under_its_account(placed_agent):
 
 
 def test_a_client_scope_is_a_launcher_digest_or_refused():
-    root = paths.store_root()
+    root = roots.store_root()
     phone = mint_pairing_code(root, name="phone", client_scope="Not-A-Digest")
     malformed = mint_pairing_code(root, name="bot", kind=DEVICE_KIND_CHANNEL,
                                   bound_instances=["personainst_x"], client_scope="Not-A-Digest")

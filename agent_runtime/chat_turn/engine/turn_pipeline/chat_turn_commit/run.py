@@ -15,7 +15,7 @@ from typing import Any
 from agent_runtime.chat_turn.engine.operator_files import with_file_lines
 from agent_runtime.chat_turn.engine.operator_images import with_media_lines
 from agent_runtime.running_work import relay_policy
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats import is_auxiliary_chat, verified_turn_account
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import resolve_mission_chat_turn_seconds
@@ -468,7 +468,7 @@ class _RunPhases:
             from agent_runtime.chat_turn.engine import chat_root_send_queue
 
             handle = start_active_mission_chat_turn(
-                runtime_root=paths.store_root(),
+                runtime_root=roots.store_root(),
                 session_id=self.session_id,
                 agent=agent,
                 persona_id=self.normalized_persona,

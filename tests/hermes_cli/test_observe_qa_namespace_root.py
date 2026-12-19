@@ -30,12 +30,12 @@ def lane(tmp_path: Path) -> Path:
 @pytest.fixture(autouse=True)
 def _no_process_store(monkeypatch):
     """The lane's read must never fall back to this process's own store root."""
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     def refuse():
         raise AssertionError("observe read this process's store root")
 
-    monkeypatch.setattr(paths, "store_root", refuse)
+    monkeypatch.setattr(roots, "store_root", refuse)
 
 
 def test_turn_timing_reads_the_lanes_store_and_log(lane: Path, monkeypatch, capsys):

@@ -203,10 +203,10 @@ def _directory_runtime_state(chat: str) -> str:
     """The chat's word on ``runtime.operator.conversation.list`` (Eternia's AI Chat history)."""
 
     from agent_runtime.devices.gateway_identity import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import LOCAL_CONSOLE
 
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "dir", "method": "runtime.operator.conversation.list",
                                       "params": {"install_id": install, "all_accounts": True}},
                                      RpcContext(caller=LOCAL_CONSOLE))
@@ -272,9 +272,9 @@ def test_a_chats_permission_change_tells_its_owner_and_moves_its_row(placed_agen
 
     def mode() -> str:
         from agent_runtime.devices.gateway_identity import ensure_install_identity
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
-        install = ensure_install_identity(paths.store_root()).install_id
+        install = ensure_install_identity(roots.store_root()).install_id
         reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "dir", "method": "runtime.operator.conversation.list",
                                           "params": {"install_id": install, "client_scope": OWNER}},
                                          _Context(caller=LOCAL_CONSOLE))

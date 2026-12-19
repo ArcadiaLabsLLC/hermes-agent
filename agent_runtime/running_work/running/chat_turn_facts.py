@@ -51,10 +51,10 @@ def _takes_steer(session_id: str, client_message_id: Any) -> bool:
     """``mission_chat_steer.turn_takes_steer``, fail-safe: a watcher record that cannot be read is no watcher."""
 
     try:
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
         from agent_runtime.chat_turn import turn_takes_steer
 
-        return turn_takes_steer(runtime_root=paths.store_root(), session_id=session_id,
+        return turn_takes_steer(runtime_root=roots.store_root(), session_id=session_id,
                                 client_message_id=client_message_id)
     except Exception:
         return False

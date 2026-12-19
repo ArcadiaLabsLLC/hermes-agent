@@ -20,7 +20,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
@@ -35,7 +35,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}: this test would "
         "mint credentials against a runtime root nobody in this repo controls."
@@ -220,7 +220,7 @@ def test_introduce_refuses_a_wildcard_bind_that_enumerates_no_address(
     assert code == ERROR_EXIT_CODES["runtime_unavailable"]
     assert NO_DIAL_HOST_SENTENCE in text
     assert LISTENER_OFF_SENTENCE not in text
-    assert not pairing_store_path(paths.store_root()).exists()
+    assert not pairing_store_path(roots.store_root()).exists()
 
 
 def test_introduce_stamps_the_correlation_on_the_envelope_and_refuses_an_unfit_token(
@@ -321,7 +321,7 @@ def test_introduce_refuses_when_the_listener_is_off_with_peers_pairs_sentence(
     # would burn one of the three the operator is allowed.
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
 
-    assert not pairing_store_path(paths.store_root()).exists()
+    assert not pairing_store_path(roots.store_root()).exists()
 
 
 def test_introduce_refuses_before_minting_when_the_running_serves_pairing_door_failed(
@@ -339,7 +339,7 @@ def test_introduce_refuses_before_minting_when_the_running_serves_pairing_door_f
     from hermes_cli.harness_support import ERROR_EXIT_CODES
 
     write_json_atomic(
-        socket_owner_path(paths.store_root()),
+        socket_owner_path(roots.store_root()),
         {"pid": os.getpid(), "port": 111,
          "gateway": {"outcome": "error:OSError", "port": 8765}},
     )
@@ -354,7 +354,7 @@ def test_introduce_refuses_before_minting_when_the_running_serves_pairing_door_f
     assert code == ERROR_EXIT_CODES["runtime_unavailable"]
     assert "gateway_not_listening" in text
     assert "port 8765 did not open this boot" in text
-    assert not pairing_store_path(paths.store_root()).exists()
+    assert not pairing_store_path(roots.store_root()).exists()
 
 
 def test_a_config_only_endpoint_is_allowed_with_a_note_because_the_serve_may_simply_not_have_booted(
@@ -425,7 +425,7 @@ def test_three_introduces_for_one_requester_leave_one_pending_row_per_half(capsy
         )
         assert code == 0, payload
 
-    pending = read_pairing(paths.store_root())["pending"]
+    pending = read_pairing(roots.store_root())["pending"]
     kinds = sorted(entry["kind"] for entry in pending.values())
     assert kinds == [KIND_DEVICE, KIND_PEER]
     assert {entry.get("for_install_id") for entry in pending.values()} == {
@@ -485,7 +485,7 @@ def test_the_codes_appear_in_the_envelope_and_nowhere_else(capsys):
 
     peer_code = payload["peer"]["peer_code"]
     device_code = payload["device"]["code"]
-    stored = pairing_store_path(paths.store_root()).read_bytes().decode()
+    stored = pairing_store_path(roots.store_root()).read_bytes().decode()
 
     assert peer_code not in stored
     assert device_code not in stored
@@ -1217,7 +1217,7 @@ def test_the_endpoints_gateway_id_prints_are_the_endpoints_a_join_payload_advert
     _code, payload = _run(capsys, "id")
     _code, paired = _run(capsys, "peers", "pair")
 
-    root = paths.store_root()
+    root = roots.store_root()
     advertised = json.loads(paired["join_payload"])["endpoints"]
     assert payload["endpoints"] == candidate_endpoints(root) == advertised
 

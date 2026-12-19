@@ -14,7 +14,7 @@ from agent_runtime.vocabulary import yaml_io
 
 from hermes_constants import get_config_path, get_hermes_home
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import AgentPersona, Workspace
 from agent_runtime.agents import resolve_persona_profile
@@ -150,7 +150,7 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
 
     binding = resolve_persona_profile(persona)
     profile_home = binding.profile_home or get_hermes_home()
-    profile = paths.safe_path_token(binding.hermes_profile or active_profile_name() or "default")
+    profile = roots.safe_path_token(binding.hermes_profile or active_profile_name() or "default")
     artifacts: list[RealmSyncArtifact] = []
     withheld: list[dict[str, str]] = []
 
@@ -358,7 +358,7 @@ def _flow_graph_artifact(projection) -> RealmSyncArtifact:
 
     from agent_runtime.realms.sync.flow_graph_sync import FLOW_GRAPH_PROJECTION_RELATIVE_PATH
 
-    root = paths.store_root() / "flow_graphs"
+    root = roots.store_root() / "flow_graphs"
     return RealmSyncArtifact(
         kind=SyncFamily.FLOW_GRAPH_CONFIG,
         source=root,

@@ -12,7 +12,7 @@ import threading
 import time
 from typing import TYPE_CHECKING
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona, register_process_state
 from agent_runtime.agents.identity.personas import AutonomyLevel
 from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
@@ -65,7 +65,7 @@ def admit_new_profile_personas() -> None:
     request) and the ``runtime.persona.list`` method. Never raises: a failed scan is logged, does
     not advance the window, and the read that follows serves the roster as it stands.
     """
-    root = str(paths.store_root())
+    root = str(roots.store_root())
     with _admission_window.lock:
         at = time.monotonic()
         if not _admission_window.open_for(root, at):

@@ -24,7 +24,7 @@ import threading
 from collections.abc import Callable, Iterator
 from pathlib import Path, PurePosixPath
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_worktrees_dir, work_worktree_dir
 from agent_runtime.work.boards.work_store import receipts
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
@@ -100,7 +100,7 @@ def drop_worktrees(workspace_id: str, slot: str) -> list[Path]:
     from agent_runtime.workspaces import bound_path
 
     parent = work_worktrees_dir(workspace_id)
-    pattern = re.compile(re.escape(paths.safe_path_token(slot)) + r"-[0-9a-f]{12}")
+    pattern = re.compile(re.escape(roots.safe_path_token(slot)) + r"-[0-9a-f]{12}")
     found = sorted(p for p in parent.iterdir() if pattern.fullmatch(p.name)) if parent.is_dir() else []
     clone = bound_path(slot, workspace_id=workspace_id)
     for worktree in found:
@@ -131,7 +131,7 @@ class WorktreeKeeper:
         sends ``HEAD``, so a worktree cut on an older name keeps working.
         """
 
-        name = f"work/{self.machine_id}.{paths.safe_path_token(self.board.workspace_id)}.{self.worktree.name}"
+        name = f"work/{self.machine_id}.{roots.safe_path_token(self.board.workspace_id)}.{self.worktree.name}"
         return re.sub(r"\.{2,}", ".", name)  # a ref name never holds ".."
 
     @property

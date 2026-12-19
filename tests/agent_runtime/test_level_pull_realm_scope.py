@@ -16,7 +16,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path
 from agent_runtime.realms import LevelStore
 
@@ -64,12 +64,12 @@ def test_a_realm_pull_refuses_a_level_for_another_realms_workspace(
     ours = WorkspaceStore().create(name="Ours", realm_id=realm.id).id
     other_realm = RealmStore().create(name="Other Realm")
     foreign = WorkspaceStore().create(name="Theirs", realm_id=other_realm.id).id
-    ours_token, foreign_token = paths.safe_path_token(ours), paths.safe_path_token(foreign)
+    ours_token, foreign_token = roots.safe_path_token(ours), roots.safe_path_token(foreign)
     LevelStore().write(ours_token, _level(1.0))
     publish_realm_sync(realm.id)
 
     # A level for the other realm's workspace lands in this realm's subtree.
-    levels = repo_a / "realms" / paths.safe_path_token(realm.id) / "store" / "levels"
+    levels = repo_a / "realms" / roots.safe_path_token(realm.id) / "store" / "levels"
     assert (levels / f"{ours_token}.json").is_file()
     (levels / f"{foreign_token}.json").write_bytes(_level(9.0))
     _git("-C", str(repo_a), "add", "-A")

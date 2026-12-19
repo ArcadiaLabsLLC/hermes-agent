@@ -1029,9 +1029,9 @@ def test_the_chat_store_refusal_asks_for_a_retry_the_client_can_make(
 def _store_paths() -> set[str]:
     """Every path under ``store_root()``, relative and slash-normalised."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    root = paths.store_root()
+    root = roots.store_root()
     return {
         str(path.relative_to(root)).replace("\\", "/") for path in root.rglob("*")
     }

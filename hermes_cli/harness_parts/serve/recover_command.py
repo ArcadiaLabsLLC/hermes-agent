@@ -5,7 +5,7 @@ import math
 import sys
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.serve import recover_serve
 
 __layer__ = "wiring"
@@ -36,7 +36,7 @@ def run_recovery(args) -> int:
         result = {"schema_version": 1, "ok": False, "status": "refused", "reason": "invalid_arguments"}
     else:
         result = recover_serve(
-            paths.store_root(), mode=mode, if_idle=if_idle, expected_boot_id=args.expected_boot_id,
+            roots.store_root(), mode=mode, if_idle=if_idle, expected_boot_id=args.expected_boot_id,
             parent_pid=args.parent_pid, timeout=args.timeout,
             replacement_prefix=_replacement_prefix() if mode == "restart" else (),
         )

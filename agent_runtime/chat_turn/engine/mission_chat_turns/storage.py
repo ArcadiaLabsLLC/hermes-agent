@@ -17,7 +17,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LockUnavailable, try_lock_exclusive, unlock
 from agent_runtime.vocabulary import safe_assignment_text
 
@@ -270,27 +270,27 @@ def try_session_lock(
 
 
 def _store_dir() -> Path:
-    return paths.store_root() / _STORE_DIR_NAME
+    return roots.store_root() / _STORE_DIR_NAME
 
 
 def _archive_dir() -> Path:
-    return paths.store_root() / _ARCHIVE_DIR_NAME
+    return roots.store_root() / _ARCHIVE_DIR_NAME
 
 
 def _legacy_store_path() -> Path:
-    return paths.store_root() / _LEGACY_STORE_NAME
+    return roots.store_root() / _LEGACY_STORE_NAME
 
 
 def _migrated_legacy_path() -> Path:
-    return paths.store_root() / _LEGACY_MIGRATED_NAME
+    return roots.store_root() / _LEGACY_MIGRATED_NAME
 
 
 def _migrate_lock_path() -> Path:
-    return paths.store_root() / _MIGRATE_LOCK_NAME
+    return roots.store_root() / _MIGRATE_LOCK_NAME
 
 
 def _gc_lock_path() -> Path:
-    return paths.store_root() / _GC_LOCK_NAME
+    return roots.store_root() / _GC_LOCK_NAME
 
 
 def _session_filename_stem(session_key: str) -> str:

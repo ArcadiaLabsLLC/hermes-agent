@@ -67,7 +67,7 @@ def test_an_unknown_persona_is_refused(capsys):
 
 def test_the_wire_twin_writes_the_same_row_and_refuses_a_non_bool(capsys):
     from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.serve import serve_rpc
     from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
     from agent_runtime.serve import method_tier
@@ -78,7 +78,7 @@ def test_the_wire_twin_writes_the_same_row_and_refuses_a_non_bool(capsys):
         })
 
     _seed_persona()
-    assert ensure_install_identity(paths.store_root()).install_id
+    assert ensure_install_identity(roots.store_root()).install_id
     reply = request("ctx", {"persona_id": "qa", "core_context_files": True})
     assert "result" in reply, reply
     assert reply["result"]["switches"]["core_context_files"] is True

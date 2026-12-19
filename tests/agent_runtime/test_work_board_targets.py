@@ -77,10 +77,10 @@ def test_real_session_directory_only_routes_the_signed_in_accounts_chat(placed_a
     """MUTATION: drop the client scope from nested validation to admit another account's source."""
     from agent_runtime.serve import RpcContext, handle_request, DEFERRED
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices.gateway_identity import ensure_install_identity
 
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     ours = create(placed_agent, "ours")
     foreign = create(placed_agent, "theirs", "b" * 64)
     jobs = []

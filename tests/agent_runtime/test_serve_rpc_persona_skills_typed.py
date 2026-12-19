@@ -20,9 +20,9 @@ from tests.agent_runtime.test_serve_rpc_agent_create import qa_persona
 
 def _rpc(method, **params):
     from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    assert ensure_install_identity(paths.store_root()).install_id
+    assert ensure_install_identity(roots.store_root()).install_id
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": "p", "method": method, "params": params})
 
 

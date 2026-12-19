@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 
 from agent_runtime.chats.history import history_controls
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chats.history.checkpoint_config import checkpoint_configuration
 from agent_runtime.vocabulary import apply_instance_model_overrides
@@ -40,7 +40,7 @@ def _checkpoint_session(params, *, receipt_only=False):
         tip = history_controls.resume_tip(session.db, params["session_id"])
         current = session_record_row(session.db, tip) or session.row
         identity = inspection_identity(params, session.owner)
-        with persona_profile_context(binding, runtime_root=paths.store_root()), chat_root_session_key_scope(params["session_id"]):
+        with persona_profile_context(binding, runtime_root=roots.store_root()), chat_root_session_key_scope(params["session_id"]):
             options = apply_chat_lane_tool_scope(persona, permission_options_for_chat(
                 persona, session_id=params["session_id"]), session_id=params["session_id"])
             workdir = (params.get("workspace_path") if receipt_only else

@@ -329,7 +329,7 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
     is the only thing standing between it and ``internal_error``.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from tests.agent_runtime._harness_cli import run_harness_in_process
 
     _seed()
@@ -368,7 +368,7 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
     # It is now DERIVED from the path this test itself staged and this refusal
     # itself read, so the hint cannot drift from the raise site without reddening
     # here, and cannot be "fixed" by naming any other plausible-looking tree.
-    relative = archived_path.parent.relative_to(paths.store_root()).as_posix()
+    relative = archived_path.parent.relative_to(roots.store_root()).as_posix()
     segments = relative.split("/")
     assert len(segments) == 3 and segments[0] == "office" and segments[2] == "archive", relative
     named_directory = f"{segments[0]}/<workspace-id>/{segments[2]}/"

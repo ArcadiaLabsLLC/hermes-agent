@@ -28,7 +28,7 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, _display_name_for_template, persona_instance_id_for
 from agent_runtime.vocabulary import safe_assignment_token
@@ -84,7 +84,7 @@ def mint_free_floating(
             role=role,
             display_name=display_name,
             profile_id=profile_id,
-            runtime_root=str(paths.store_root()),
+            runtime_root=str(roots.store_root()),
             state=WorkerSessionState.IDLE,
             mode="free_floating",
             updated_at=now(),
@@ -98,7 +98,7 @@ def mint_free_floating(
         "role": role,
         "display_name": display_name,
         "profile_id": profile_id,
-        "runtime_root": str(paths.store_root()),
+        "runtime_root": str(roots.store_root()),
         "mode": "free_floating",
     }.items():
         if getattr(instance, attr) != value:
@@ -132,7 +132,7 @@ def mint_placed_instance(
         role=persona_id,
         display_name=display_name or persona_id,
         profile_id=None,
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="configured",
         workspace_id=workspace_id,
@@ -162,7 +162,7 @@ def mint_hidden_copy(
         role=str(persona.role),
         display_name=persona.display_name,
         profile_id=persona.hermes_profile,
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         updated_at=now(),
         **({"adopted_from_global": "2026-11-21"} if held else {}),

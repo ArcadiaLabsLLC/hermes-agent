@@ -32,7 +32,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import chat_goal
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import live_turn
@@ -102,7 +102,7 @@ class _Run:
         assert chat_goal.run_pass(self.root, self.cmid)["goal"]["pass"] == number
 
     def stop(self, turn_request_id: str, method: str = "runtime.operator.conversation.stop") -> dict:
-        params = dict(install_id=ensure_install_identity(paths.store_root()).install_id, persona_id=PERSONA,
+        params = dict(install_id=ensure_install_identity(roots.store_root()).install_id, persona_id=PERSONA,
                       persona_instance_id=self.instance, workspace_id=WORKSPACE, session_id=self.root,
                       client_scope=OWNER, turn_request_id=turn_request_id)
         context = serve_rpc.RpcContext(interrupt_operator=lambda turn: self.interrupted.append(turn) or False)

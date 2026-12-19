@@ -38,7 +38,7 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.chat_turn import TurnRequest
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY, lower_chat_message, read_chat_message
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG
@@ -73,7 +73,7 @@ OPERATOR_ORIGIN = {"owner": None, "gateway": False}
 
 
 def _steer(root: str, steer_id: str, text: str) -> dict:
-    return submit_mission_chat_steer(runtime_root=paths.store_root(), session_id=root, message=text,
+    return submit_mission_chat_steer(runtime_root=roots.store_root(), session_id=root, message=text,
                                      client_message_id=steer_id, timeout_seconds=20)
 
 

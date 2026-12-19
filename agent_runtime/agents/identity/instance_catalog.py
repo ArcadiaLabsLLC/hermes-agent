@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents.create.bundled_agents import directory_fields, sync_shipped_agents
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
@@ -37,7 +37,7 @@ def prepare_instance_catalog(seated: Callable[[str], frozenset[str] | None] = la
 
     *seated* answers an install's instances seated in a running room, or ``None`` when it cannot say;
     the RPC door passes the discussion run store's answer (a lane, above this store)."""
-    install_id = read_install_identity(paths.store_root()).install_id
+    install_id = read_install_identity(roots.store_root()).install_id
     if not install_id:
         raise InstanceCatalogUnavailable("installation_unavailable")
     store = PersonaInstanceStore()

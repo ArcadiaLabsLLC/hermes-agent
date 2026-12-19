@@ -15,7 +15,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_steer, take_accepted_steers
 from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
@@ -51,7 +51,7 @@ def _a_turn_dies_holding_a_steer(monkeypatch, *, notification: bool = False):
         def mission_chat_reply(self, persona, message, **kwargs):
             kwargs["agent_ready_callback"](_Agent())  # never closed: the process died
             ack = submit_mission_chat_steer(
-                runtime_root=paths.store_root(), session_id=ROOT, message="this was typed before the crash",
+                runtime_root=roots.store_root(), session_id=ROOT, message="this was typed before the crash",
                 client_message_id="cm-steer-orphan", notification=notification)
             assert ack["ok"] is True and ack["execution_state"] == "accepted", ack
             raise RuntimeError("the process was killed here")
@@ -78,7 +78,7 @@ def test_the_boot_queues_a_dead_turns_steer_as_the_roots_next_turn(monkeypatch, 
     for name in ("persona_id", "persona_instance_id"):
         assert entry.args[name] == original[name], name
     assert chat_root_send_queue.ORIGIN_ARG in entry.args
-    assert take_accepted_steers(runtime_root=paths.store_root(), session_id=ROOT) == []
+    assert take_accepted_steers(runtime_root=roots.store_root(), session_id=ROOT) == []
     assert requeue_dead_turn_steers() == [], "a second boot queued the same steer again"
 
 
@@ -91,7 +91,7 @@ def test_a_root_whose_turn_is_still_running_keeps_its_ledger(monkeypatch, isolat
         assert requeue_dead_turn_steers() == []
 
     assert not chat_root_send_queue.has_entries(ROOT)
-    assert [item["session_id"] for item in roots_owing_steers(runtime_root=paths.store_root())] == [ROOT]
+    assert [item["session_id"] for item in roots_owing_steers(runtime_root=roots.store_root())] == [ROOT]
 
 
 def test_the_boot_does_not_resend_what_the_transcript_holds_or_a_process_notice(

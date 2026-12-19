@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.devices import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import agent_duplicate
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.vocabulary import AgentPersona
@@ -34,7 +34,7 @@ BOT_TOKEN = "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi"
 
 @pytest.fixture(autouse=True)
 def installation():
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
 
 
 @pytest.fixture

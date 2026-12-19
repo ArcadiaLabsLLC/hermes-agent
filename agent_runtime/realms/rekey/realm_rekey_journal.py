@@ -11,7 +11,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import RealmStore, WorkspaceStore, workspace_realm_assign_lock
 from agent_runtime.vocabulary import NotFound, PersonaInstance, Realm, looks_like_persona_instance_id, read_json
 from utils import atomic_json_write
@@ -45,7 +45,7 @@ class RekeyState(str, Enum):
 
 
 def rekey_journal_path(realm_id: str) -> Path:
-    return paths.store_root() / JOURNAL_DIRNAME / f"{paths.safe_path_token(realm_id)}.json"
+    return roots.store_root() / JOURNAL_DIRNAME / f"{roots.safe_path_token(realm_id)}.json"
 
 
 def read_rekey_journal(realm_id: str) -> dict[str, Any] | None:
@@ -59,7 +59,7 @@ def rekeyed_from(realm_id: str) -> dict[str, Any] | None:
     """``{realm_id, workspaces, agents, at}`` for a realm that is the local copy a finished re-key made — the
     ids it had while it was the team's, old -> new, and when it took its own (from that moment it has its own
     agents) — else ``None``. A read of the journals, which are filed under the OLD realm id."""
-    directory = paths.store_root() / JOURNAL_DIRNAME
+    directory = roots.store_root() / JOURNAL_DIRNAME
     for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
         try:
             journal = read_json(path)
@@ -213,13 +213,13 @@ def _cycle(path: Path, source: str, *, current: bool) -> _Cycle:
     mapping = raw["map"]
     destination, agents = mapping["realm_new"], mapping["agents"]
     if (mapping["realm_old"] != source or not isinstance(destination, str) or destination == source
-            or paths.safe_path_token(destination, fallback=None) != destination or not isinstance(agents, dict)
+            or roots.safe_path_token(destination, fallback=None) != destination or not isinstance(agents, dict)
             or not all(looks_like_persona_instance_id(old) and looks_like_persona_instance_id(new) and old != new
                        for old, new in agents.items())
             or len(set(agents.values())) != len(agents)):
         raise ValueError("invalid transition")
     state = RekeyState(raw["state"])
-    if not current and (path.stem != f"{paths.safe_path_token(source)}.{destination}" or state != RekeyState.DONE):
+    if not current and (path.stem != f"{roots.safe_path_token(source)}.{destination}" or state != RekeyState.DONE):
         raise ValueError("invalid filed cycle")
     at = datetime.fromisoformat(raw["done_at"]) if state == RekeyState.DONE else None
     if at is not None and at.tzinfo is None:

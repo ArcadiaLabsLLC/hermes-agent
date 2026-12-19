@@ -8,7 +8,7 @@ import time
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
@@ -28,11 +28,11 @@ def native(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(home / "runtime"))
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     instance = "personainst_builder"
     session = f"persona_chat_{instance}_123456abcdef"
     PersonaInstanceStore()._write(PersonaInstance(id=instance, persona_id="builder", role="builder",
-        display_name="Persona", profile_id=None, runtime_root=str(paths.store_root()),
+        display_name="Persona", profile_id=None, runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
     scope = "a" * 64
     with closing(open_test_store(db_path=home / "state.db")) as db:

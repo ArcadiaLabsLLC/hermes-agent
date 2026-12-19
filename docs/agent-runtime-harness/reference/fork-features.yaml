@@ -171,7 +171,7 @@ features:
           - harness roots *
         paths:
           - agent_runtime/install_roots/__init__.py
-          - agent_runtime/install_roots/paths.py
+          - agent_runtime/install_roots/roots.py
           - agent_runtime/install_roots/serve_discovery.py
           # runtime_resolution.py moved up from vocabulary (w1127m-hmdoors-vocabulary-4): which runtime root
           # this process resolved reads the root config through the store's parse cache, so it is this

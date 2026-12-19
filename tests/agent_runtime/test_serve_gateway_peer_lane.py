@@ -180,9 +180,9 @@ def gateway_on(monkeypatch):
 
 
 def _store_root():
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return paths.store_root()
+    return roots.store_root()
 
 
 def pair_peer(*, peer_install_id: str = FAR_INSTALL, **kwargs) -> PeerCredential:

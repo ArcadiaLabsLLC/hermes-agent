@@ -18,7 +18,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer, take_accepted_steers
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -37,10 +37,10 @@ def _steer(turn_id: str, steer_id: str, text: str, *, notification: bool = False
     """One steer through the real door, accepted by a live watcher bound to ``turn_id``."""
 
     handle = start_active_mission_chat_turn(
-        runtime_root=paths.store_root(), session_id=ROOT, agent=_Agent(), client_message_id=turn_id)
+        runtime_root=roots.store_root(), session_id=ROOT, agent=_Agent(), client_message_id=turn_id)
     try:
         ack = submit_mission_chat_steer(
-            runtime_root=paths.store_root(), session_id=ROOT, message=text,
+            runtime_root=roots.store_root(), session_id=ROOT, message=text,
             client_message_id=steer_id, notification=notification)
     finally:
         handle.close()
@@ -73,7 +73,7 @@ def test_a_steer_accepted_by_a_turn_that_fails_becomes_the_next_turn(monkeypatch
     assert entry is not None, "the accepted steer was lost with the failed turn"
     assert entry.args["message"] == "also check the logs"
     assert entry.args["session_id"] == ROOT and entry.args["new_session"] is False
-    assert take_accepted_steers(runtime_root=paths.store_root(), session_id=ROOT) == []
+    assert take_accepted_steers(runtime_root=roots.store_root(), session_id=ROOT) == []
 
 
 def test_a_steer_the_transcript_already_holds_is_not_sent_twice(monkeypatch, isolate_agent_runtime_root):
@@ -102,7 +102,7 @@ def test_a_turn_that_returns_does_not_resend_a_steer_it_absorbed(monkeypatch, is
 
     assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-fine"))) == 0
     assert not chat_root_send_queue.has_entries(ROOT)
-    assert take_accepted_steers(runtime_root=paths.store_root(), session_id=ROOT) == []
+    assert take_accepted_steers(runtime_root=roots.store_root(), session_id=ROOT) == []
 
 
 def test_a_dead_turns_steer_is_delivered_after_the_next_turn(monkeypatch, isolate_agent_runtime_root):

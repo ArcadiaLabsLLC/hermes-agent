@@ -19,7 +19,7 @@ from agent_runtime.devices.serve_gateway_auth import (
     store_lock,
     write_pairing,
 )
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.peer_calls.pair_call.calls import LaneBinding, call_lane_authenticator
 from agent_runtime.peer_calls.pair_call.envelope import Endpoint
 from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401
@@ -57,7 +57,7 @@ def _pair_hello(handle, code: str) -> dict:
 
 def test_a_code_that_bound_no_account_is_refused_at_its_redeeming_hello_and_its_row_revoked(gateway_on):
     """Kill-mutation: drop the ``client_scope is None`` refusal in ``admitted_device`` -> hello_ok, red."""
-    root = paths.store_root()
+    root = roots.store_root()
     unbound = _unbound_code(root, "old phone")
     bound = mint_pairing_code(root, name="phone", client_scope=SCOPE)
     with running_serve() as handle:
@@ -73,7 +73,7 @@ def test_a_code_that_bound_no_account_is_refused_at_its_redeeming_hello_and_its_
 def test_a_device_that_bound_no_account_is_refused_on_a_pair_calls_lane():
     """Kill-mutation: answer ``_device_on_lane`` with its own ``HelloAuthOutcome(ok=True, ...)`` instead of
     ``admitted_device`` -> the unbound device is admitted on the lane, red."""
-    root = paths.store_root()
+    root = roots.store_root()
     address = hello_fields()
     far = Endpoint(address["machine_id"], address["namespace"], "install-far")
     binding = LaneBinding("call-1", "lane-1", far)
@@ -95,7 +95,7 @@ def test_a_device_that_bound_no_account_is_refused_on_a_pair_calls_lane():
 def test_a_bound_devices_scoped_running_work_read_answers(gateway_on):
     """Kill-mutation: drop the registration check in ``dispatch._hears_client_scope`` (inject into every
     method publishing no params) -> refused -32602 invalid_parameters field client_scope, red."""
-    root = paths.store_root()
+    root = roots.store_root()
     bound = redeem_pairing_code(root, mint_pairing_code(root, name="phone", client_scope=SCOPE).code,
                                 **hello_fields())
     with running_serve() as handle:

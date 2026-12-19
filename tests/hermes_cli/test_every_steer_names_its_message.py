@@ -23,7 +23,7 @@ from agent.interrupt_control import requeue_drained_steer
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner, submit_mission_chat_steer
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.upstream_doors import PendingSteer
 from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.leftover_steer import steer_ids
@@ -63,7 +63,7 @@ def test_each_delivered_steer_is_named_on_its_stored_row(chat, model, when):
     turn = Running(lambda: chat_root_send_runner._run_entry(entry, chat_root_send_runner.RunnerPolicy()))
     assert model.entered.wait(60), "the turn never reached the model"
     for steer_id, text in STEERS:
-        ack = submit_mission_chat_steer(runtime_root=paths.store_root(), session_id=root, message=text,
+        ack = submit_mission_chat_steer(runtime_root=roots.store_root(), session_id=root, message=text,
                                         client_message_id=steer_id, timeout_seconds=20)
         assert ack["ok"] is True and ack["execution_state"] == "accepted", ack
     model.release.set()

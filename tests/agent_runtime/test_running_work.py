@@ -2389,7 +2389,7 @@ _OWNED_ROOT = f"persona_chat_{_FIXTURE_INSTANCE}_0123456789ab"
 def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PERSONA):
     """Write one persona instance through the real store."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
     from agent_runtime.agents import PersonaInstanceStore
 
@@ -2400,7 +2400,7 @@ def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PE
             role="specialist",
             display_name="Owner Test",
             profile_id=None,
-            runtime_root=str(paths.store_root()),
+            runtime_root=str(roots.store_root()),
             state=WorkerSessionState.IDLE,
         )
     )

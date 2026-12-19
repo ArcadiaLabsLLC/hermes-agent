@@ -535,7 +535,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         'daemon_status_path',
         'daemon_lease_path',
         'queued_skills_dir',
-        scope=('agent_runtime.install_roots.paths',),
+        scope=('agent_runtime.install_roots.roots',),
     ),
     *rows(
         "s24",
@@ -1307,7 +1307,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "stagec_artifacts_task_dir",
         "packet_artifacts_task_dir",
         "packet_raw_artifact_path",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s43",
@@ -1452,7 +1452,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "role_checklist_path",
         "role_checklist_events_dir",
         "role_checklist_event_path",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     # -- S45 — test-only whole modules --------------------------------------
     *rows(
@@ -1877,7 +1877,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "stagec_artifacts_dir",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s54",
@@ -1966,7 +1966,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "worker_session_path",
         "worker_context_dir",
         "proof_sandbox_root",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s56",
@@ -2128,7 +2128,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "the 31-field model's path helper",
         "repo_bundle_path",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s57",
@@ -2191,7 +2191,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "receiver-aware production scan found no caller",
         "context_dir",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s58",
@@ -2663,7 +2663,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "goal_path",
         "task_path",
         "packet_artifacts_dir",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s65",
@@ -2745,7 +2745,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "self_test_task_dir",
         "self_test_record_path",
         "self_test_artifacts_dir",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s65",
@@ -4246,7 +4246,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "entry went with them)",
         "runtime_instances_dir",
         "runtime_instance_path",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s-w1104a-wsabsorb",
@@ -4344,7 +4344,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "project_chat_export_path",
         "project_chat_store_path",
         "project_chat_fold_path",
-        scope=("agent_runtime.install_roots.paths",),
+        scope=("agent_runtime.install_roots.roots",),
     ),
     *rows(
         "s-w1104a-wsabsorb2",

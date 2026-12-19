@@ -679,7 +679,7 @@ def _prewarm_request(
     from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
     from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import mission_chat_runtime_signature_digests
     from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots as install_roots_paths
     from agent_runtime.chats import persona_chat_runtime_registry
     from agent_runtime.chats import persona_chat_native_revision, persona_chat_native_tip
     from agent_runtime.skills import agent_skill_pointers
@@ -719,7 +719,7 @@ def _prewarm_request(
         persona_chat_runtime_signature=signature.composite,
         persona_chat_runtime_signature_components=mission_chat_runtime_signature_digests(signature.components),
         persona_chat_native_revision=persona_chat_native_revision(session_db, root),
-        runtime_root=paths.store_root(),
+        runtime_root=install_roots_paths.store_root(),
         workdir=Path(workspace.workdir.path) if workspace.workdir.grounded else None,
         # Every callback stays None. A prewarm has no operator watching it, no
         # stream to feed and no turn record to decorate; the resident actor's

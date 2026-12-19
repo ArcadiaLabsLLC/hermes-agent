@@ -17,7 +17,7 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots as install_roots_paths
 from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.agents import REFERENCE_BODY, WITHHELD_REASON
 from agent_runtime.vocabulary import AgentPersona
@@ -129,7 +129,7 @@ def _older_publisher_subtree(tmp_path: Path) -> Path:
 
 
 def _shipped_bytes() -> dict[str, bytes]:
-    roots = [paths.store_root() / "agents", get_profile_dir("neko"), get_profile_dir("base")]
+    roots = [install_roots_paths.store_root() / "agents", get_profile_dir("neko"), get_profile_dir("base")]
     files = {str(p): p.read_bytes() for root in roots for p in root.rglob("*") if p.is_file()}
     files[str(get_config_path())] = get_config_path().read_bytes()
     return files
@@ -234,7 +234,7 @@ def test_a_shipped_agents_older_files_in_the_team_copy_are_not_changes_to_push(t
                                    soul_overlay_path="SOUL.md", include_profile_memory=True))
     realm_id = _realm(tmp_path, [NEKO, "rook"])
     publish_realm_sync(realm_id)
-    team = tmp_path / "sync_repo" / "realms" / paths.safe_path_token(realm_id)
+    team = tmp_path / "sync_repo" / "realms" / install_roots_paths.safe_path_token(realm_id)
     _older_build_republishes_neko(team)
     (get_profile_dir("neko") / "memories" / "MEMORY.md").write_text("Written on this build.", encoding="utf-8")
 

@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots as install_roots_paths
 from agent_runtime.messaging import credentials
 from agent_runtime.messaging import messaging_status, run_messaging_verb
 from agent_runtime.messaging import serve_lane
@@ -96,7 +96,7 @@ def built(monkeypatch):
 class _Instances:
     def get(self, instance_id):
         return SimpleNamespace(id=instance_id, persona_id="alice", display_name="Alice",
-                               runtime_root=str(paths.store_root()))
+                               runtime_root=str(install_roots_paths.store_root()))
 
 
 def _session():

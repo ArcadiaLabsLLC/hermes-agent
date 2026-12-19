@@ -358,7 +358,7 @@ def _resolve_chat_scope(session_id: str | None) -> ChatSessionScope:
 def recorded_instance_chat_head(session_id: str) -> InstanceChatHead:
     """The chat head the persona instance bound to *session_id* recorded.
 
-    Reads the ONE persona-instance store (via :mod:`agent_runtime.install_roots.paths`'
+    Reads the ONE persona-instance store (via :mod:`agent_runtime.install_roots.roots`'
     resolved store root — no parallel lookup path), matching the exact minted
     owner before the legacy ``default_chat_session_id`` binding. Independent
     conversations keep their owner's head when another chat is selected.
