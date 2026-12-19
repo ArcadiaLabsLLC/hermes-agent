@@ -213,7 +213,7 @@ python -m hermes_cli.main harness persona instance delete personainst_<placement
    **The delete lane (2026-08-27) — three facts that change how you drive and read it:**
 
    - **`delete` is the operator's verb; `retire` is the same door.** `harness persona
-     instance delete` is a full alias of `retire` (`hermes_cli/harness.py:1337` —
+     instance delete` is a full alias of `retire` (`hermes_cli/harness_parts/parser/` —
      `add_parser("retire", aliases=["delete"])`), same flags, same behaviour. The rename
      is deliberate and stops at the surface: the RPC method, the capability id
      `persona.instance.retire`, the event types, and every internal symbol keep `retire`,
@@ -231,7 +231,7 @@ python -m hermes_cli.main harness persona instance delete personainst_<placement
      **terminal**: not refetch-and-rebase, not retry. Re-placing that agent is a NEW create
      with a freshly minted id, never a re-add of the key. The deliberate re-add doors are
      `harness office actor-restore` and `harness office actor-upsert --resurrect`
-     (`hermes_cli/harness.py:883`) — both operator gestures, and there is deliberately no
+     (`hermes_cli/harness_parts/parser/`) — both operator gestures, and there is deliberately no
      equivalent parameter on the RPC lane, because a wire parameter is not consent. A
      client that retries this spins forever; that was a live incident.
 3. **Messaging flags that matter on every send:**
@@ -522,7 +522,7 @@ hazards are listed in `proof.md`.
   sweep-orphans`. Preview first, every time.
 - **There is no read-model to rebuild.** `harness rebuild-read-model` and `harness read`
   were unregistered on 2026-08-22 and `agent_runtime/read_model.py` + `projector.py` are
-  deleted (tombstones at `hermes_cli/harness.py:1659` and
+  deleted (tombstones at `hermes_cli/harness_parts/parser/` and
   `hermes_cli/harness_parts/runtime_commands.py:569`; the S46 removal gate that
   pinned the absence was deleted with the other removal gates on 2026-09-24). The standing architecture is an
   O(world) snapshot built per call by `build_snapshot()`, cached under
