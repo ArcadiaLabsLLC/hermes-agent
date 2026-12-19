@@ -1,7 +1,8 @@
 """C8 guards — the retired lanes stay retired (ruling: one ordering authority).
 
 The retirements are pinned with AST/source guards over the persona package's
-source (`tests/_downstream/persona_source.py`; see test_mission_chat_title_offpath.py):
+source (`tests/_downstream/persona_source.py`; see test_mission_chat_title_offpath.py)
+and the chat frame emitter's (`agent_runtime/chat_turn/engine/chat_frame_emitter.py`):
 
 * the legacy ``chat.delta`` wire lane is GONE — no emitter method, no frame
   writer, no double-emit per token (ruling 0: one shape);
@@ -23,6 +24,13 @@ def _persona_commands_source() -> str:
 
 def _tree() -> ast.Module:
     return ast.parse(_persona_commands_source())
+
+
+_EMITTER = Path(__file__).resolve().parents[2] / "agent_runtime" / "chat_turn" / "engine" / "chat_frame_emitter.py"
+
+
+def _emitter_source() -> str:
+    return _EMITTER.read_text(encoding="utf-8")
 
 
 def _func(tree: ast.AST, name: str) -> ast.FunctionDef:
@@ -59,7 +67,7 @@ def _call_names(node: ast.AST) -> set[str]:
 
 
 def test_legacy_chat_delta_lane_is_retired():
-    source = _persona_commands_source()
+    source = _persona_commands_source() + "\n" + _emitter_source()
     assert "emit_legacy_delta" not in source, (
         "the legacy chat.delta emitter method must stay deleted (C8 ruling 0)"
     )
@@ -73,7 +81,7 @@ def test_legacy_chat_delta_lane_is_retired():
 
 
 def test_emitter_has_no_legacy_method():
-    emitter = _class(_tree(), "_ChatProtocolV2Emitter")
+    emitter = _class(ast.parse(_emitter_source()), "_ChatProtocolV2Emitter")
     method_names = {
         node.name for node in emitter.body if isinstance(node, ast.FunctionDef)
     }
@@ -120,7 +128,7 @@ def test_pre_trace_callback_wires_to_the_emitter_ack():
 
 
 def test_ack_method_is_presentation_only():
-    emitter = _class(_tree(), "_ChatProtocolV2Emitter")
+    emitter = _class(ast.parse(_emitter_source()), "_ChatProtocolV2Emitter")
     ack = next(
         node
         for node in emitter.body
@@ -134,7 +142,7 @@ def test_ack_method_is_presentation_only():
     assert "persist_mission_chat_turn" not in calls
     assert "_emit_chat_frame" in calls, "ack must emit exactly the v2 frame"
     # And the frame it emits is the typed turn.ack kind.
-    ack_source = ast.get_source_segment(_persona_commands_source(), ack) or ""
+    ack_source = ast.get_source_segment(_emitter_source(), ack) or ""
     assert '"turn.ack"' in ack_source
 
 

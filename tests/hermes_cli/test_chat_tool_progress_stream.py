@@ -19,20 +19,20 @@ import pytest
 
 from agent_runtime.chat_turn import live_turns
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 from agent_runtime.chat_tools import foreground_watch
 
 
 @pytest.fixture
 def frames(monkeypatch):
     captured: list[dict] = []
-    monkeypatch.setattr(chat_events, "_emit_chat_frame", captured.append)
+    monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", captured.append)
     return captured
 
 
 @pytest.fixture
 def emitter(frames):
-    item = chat_events._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
+    item = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="turn_1", client_message_id="client_1", emit_frames=True)
     yield item
     item.finish(state="completed")
 

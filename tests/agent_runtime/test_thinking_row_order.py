@@ -32,7 +32,7 @@ from agent_runtime.chats import operator_channel_summary
 from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.agents import ChatProgressSink
 from agent_runtime.vocabulary import WorkerSessionState
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 SESSION = "persona_chat_personainst_dev_thinking_order"
 TURN = "agent-chat-send-thinking-order"
@@ -41,7 +41,7 @@ TURN = "agent-chat-send-thinking-order"
 @pytest.fixture
 def frames(monkeypatch):
     captured: list[dict] = []
-    monkeypatch.setattr(chat_events, "_emit_chat_frame", captured.append)
+    monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", captured.append)
     return captured
 
 
@@ -66,7 +66,7 @@ def _instance():
 
 def _run_turn(payloads):
     log = EventLog()
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     sink = ChatProgressSink(session_id=SESSION, persona_id="dev", turn_id=TURN, event_log=log,
                             on_trace=emitter.progress)
     callback = sink.callback()

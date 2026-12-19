@@ -13,20 +13,19 @@ import re
 import sys
 import time
 import uuid
-from agent_runtime.vocabulary import emit_json
-from agent_runtime.vocabulary import elapsed_ms, now_iso_micro
+from agent_runtime.vocabulary import Event, elapsed_ms, emit_json, now_iso_micro
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_block, safe_int, safe_text
 from agent_runtime.observability import compaction_state
 from agent_runtime.store import EventLog
-from agent_runtime.chat_turn import safe_handler_anchor, turn_counts
-from agent_runtime.chat_turn import transition_mission_chat_turn
-from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_PROJECTED
-from agent_runtime.vocabulary import Event
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import safe_handler_anchor
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import turn_counts
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
+from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome, TURN_STATE_PROJECTED
 from agent_runtime.providers import PROVIDER_RETRY_WAIT_FRAME, safe_provider_retry_wait
-from agent_runtime.vocabulary import safe_block, safe_int, safe_text
-from agent_runtime.chat_turn import carried_tool_outcome, stamp_retry_answer
-from hermes_cli.harness_parts.persona.tool_heartbeat import ToolHeartbeat
+from agent_runtime.chat_turn.engine.tool_call_outcome import carried_tool_outcome
+from agent_runtime.chat_turn.engine.mission_chat_outcome import stamp_retry_answer
+from agent_runtime.chat_turn.engine.tool_heartbeat import ToolHeartbeat
 from hermes_time import now
 
 __layer__ = "stores"
@@ -244,7 +243,7 @@ def _mission_chat_emit(args, data, plain=None, *, stream=None) -> None:
         sink(data)
         return
     # The serve's settle reads the payload itself, not a reprint of it (RT-SETTLE-CLI-SEND-NO-SESSION).
-    from agent_runtime.chat_turn import note_turn_payload
+    from agent_runtime.chat_turn.engine.chat_turn_settles import note_turn_payload
 
     note_turn_payload(data)
     streaming = getattr(args, "stream", False) if stream is None else stream
@@ -306,7 +305,7 @@ class _ChatProtocolV2Emitter:
         self._spoken = None
         if self._emit_frames and prepare_spoken_reply:
             from agent_runtime.speech import SpokenReply
-            from .chat_text import _redact_persona_chat_text
+            from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
 
             self._spoken = SpokenReply(display_text=_redact_persona_chat_text)
         self._sentence_index = 0

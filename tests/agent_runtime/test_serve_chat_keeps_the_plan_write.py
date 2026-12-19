@@ -19,7 +19,7 @@ from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_chat_turn
 from agent_runtime.agents import ChatProgressSink, _safe_progress_payload
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_finished_payload
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 from tools.todo_tool import TodoStore, todo_tool
 
 SESSION = "persona_chat_personainst_dev_plan_write_000000000001"
@@ -32,7 +32,7 @@ NESTED = [
 
 
 def _drive_plan_write(todos, event_log):
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=False)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=False)
     sink = ChatProgressSink(session_id=SESSION, persona_id="dev", turn_id=TURN, event_log=event_log,
                             on_trace=emitter.progress)
     invocation = {"todos": todos}

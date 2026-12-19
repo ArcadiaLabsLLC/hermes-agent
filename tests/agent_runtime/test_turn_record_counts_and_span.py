@@ -9,7 +9,7 @@ import json
 from contextlib import closing
 
 from agent_runtime.chat_turn import mission_chat_turn_record, transition_mission_chat_turn
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 from persistence.conversation.messages import NewMessage
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_chat_history_owner import _call, _chat, _console
@@ -69,7 +69,7 @@ def test_the_record_and_its_history_row_carry_counts_and_span(tmp_path, monkeypa
 
 def test_the_live_turn_end_frame_counts_as_the_record_does(capsys):
     """Kill-mutation: drop ``counts`` from ``turn.end`` in ``_ChatProtocolV2Emitter.finish`` -> red."""
-    emitter = chat_events._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     emitter.elements.extend(ELEMENTS)
     emitter.finish(state="completed")
     frames = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip().startswith("{")]

@@ -52,8 +52,8 @@ from ..chat_admission import (
     _visibility_bundle_builds,
     _visibility_bundle_rebuild_components,
 )
-from ..chat_events import _ChatProtocolV2Emitter
-from ..chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_frame_emitter import _ChatProtocolV2Emitter
+from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
 from ..chat_history_writes import (
     _mirror_persona_chat_message,
     _persona_chat_fault_injection,

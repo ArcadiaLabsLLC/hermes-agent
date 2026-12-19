@@ -49,7 +49,7 @@ from .chat_admission import (
     _visibility_bundle_builds,
     _within_admitted_turn,
 )
-from .chat_events import _mission_chat_emit, _publish_persona_chat_send_refused_event
+from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit, _publish_persona_chat_send_refused_event
 from .chat_request import (
     _mission_chat_caller_refusal,
     _mission_chat_retired_target_refusal,

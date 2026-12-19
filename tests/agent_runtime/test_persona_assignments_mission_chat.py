@@ -31,13 +31,13 @@ from agent_runtime.chat_tools.tool_permissions import default_permission_mode
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     chat_coordinator,
-    chat_events,
     chat_open,
     chat_target,
     chat_tickets_commands,
     chat_turn_message,
     lifecycle_commands,
 )
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from hermes_cli.harness_parts.persona.chat_turn_commit import settle as commit_settle
 from tests.agent_runtime.persona_assignments_helpers import (
@@ -473,7 +473,7 @@ def test_prompt_observability_reports_redaction_safe_available_skill_catalog(
 def test_chat_protocol_v2_emitter_can_suppress_frames_while_accumulating(capsys):
 
     updates = []
-    emitter = chat_events._ChatProtocolV2Emitter(
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(
         turn_id="turn_1",
         client_message_id="client_1",
         emit_frames=False,

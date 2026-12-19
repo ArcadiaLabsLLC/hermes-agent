@@ -58,7 +58,8 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _seed,
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
-from hermes_cli.harness_parts.persona import chat_events, chat_turn_message
+from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 
 # --------------------------------------------------------------------------- #
@@ -408,7 +409,7 @@ def test_the_emitter_marks_the_first_byte_once_across_many_deltas(monkeypatch):
     """``delta()`` runs per token; the phase must cost one mark for the turn."""
 
     marks = TurnPhaseMarks(monotonic=_TickClock(), wall_now=lambda: "stamp")
-    emitter = chat_events._ChatProtocolV2Emitter(
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(
         turn_id="turn_x",
         client_message_id="client_x",
         emit_frames=False,
@@ -425,7 +426,7 @@ def test_an_empty_delta_is_not_a_first_byte():
     """The emitter returns early on a falsy delta; no byte means no mark."""
 
     marks = TurnPhaseMarks(monotonic=_TickClock(), wall_now=lambda: "stamp")
-    emitter = chat_events._ChatProtocolV2Emitter(
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(
         turn_id="turn_y",
         client_message_id="client_y",
         emit_frames=False,
@@ -1136,7 +1137,7 @@ def test_the_sanitizer_never_invents_the_anchor():
 def test_the_tool_finished_frame_carries_the_patch_artifact_and_counts(capsys):
     import json as _json
 
-    emitter = chat_events._ChatProtocolV2Emitter(
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(
         turn_id="turn_patch",
         client_message_id="client_patch",
     )
@@ -1173,7 +1174,7 @@ def test_the_tool_finished_frame_carries_the_patch_artifact_and_counts(capsys):
 
 def test_a_non_patch_tool_frame_grows_no_patch_keys(capsys):
 
-    emitter = chat_events._ChatProtocolV2Emitter(
+    emitter = chat_frame_emitter._ChatProtocolV2Emitter(
         turn_id="turn_terminal",
         client_message_id="client_terminal",
     )

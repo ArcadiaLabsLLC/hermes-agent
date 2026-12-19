@@ -15,18 +15,18 @@ from __future__ import annotations
 import itertools
 
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn
-from hermes_cli.harness_parts.persona import chat_events
+from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 
 def _stamps(monkeypatch):
     counter = itertools.count(1)
     monkeypatch.setattr(
-        chat_events, "now_iso_micro", lambda: f"2026-10-26T10:00:0{next(counter)}.000000Z"
+        chat_frame_emitter, "now_iso_micro", lambda: f"2026-10-26T10:00:0{next(counter)}.000000Z"
     )
 
 
 def _drive_turn():
-    item = chat_events._ChatProtocolV2Emitter(
+    item = chat_frame_emitter._ChatProtocolV2Emitter(
         turn_id="turn_1", client_message_id="client_1", emit_frames=False
     )
     item.delta("looking")

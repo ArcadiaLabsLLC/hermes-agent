@@ -173,7 +173,7 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.persona.chat_admission",
     "hermes_cli.harness_parts.persona.chat_coordinator",
     "hermes_cli.harness_parts.persona.chat_delete",
-    "hermes_cli.harness_parts.persona.chat_events",
+    "agent_runtime.chat_turn.engine.chat_frame_emitter",
     "hermes_cli.harness_parts.persona.chat_history_writes",
     "hermes_cli.harness_parts.persona.chat_open",
     "hermes_cli.harness_parts.persona.chat_reply_stamps",

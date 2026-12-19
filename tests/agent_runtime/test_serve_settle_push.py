@@ -314,7 +314,7 @@ def _plain_new_session_turn(argv):
     """The real emit seam, as a CLI send WITHOUT ``--json`` runs it: the reply printed as plain text."""
     from types import SimpleNamespace
 
-    from hermes_cli.harness_parts.persona.chat_events import _mission_chat_emit
+    from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit
 
     _mission_chat_emit(
         SimpleNamespace(json=False, stream=False),
@@ -460,7 +460,7 @@ def _channel_addressed_turn(argv):
     """The real emit seam, as the turn answers a send that named its chat by the operator channel id."""
     from types import SimpleNamespace
 
-    from hermes_cli.harness_parts.persona.chat_events import _mission_chat_emit
+    from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit
 
     _mission_chat_emit(
         SimpleNamespace(json=True, stream=False),
