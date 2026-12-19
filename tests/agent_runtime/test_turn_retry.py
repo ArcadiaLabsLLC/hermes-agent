@@ -13,7 +13,7 @@ import pytest
 from agent_runtime.chat_turn.engine.chat_turn import REFUSED_CONFLICT, ChatTurnRefusal
 from agent_runtime.chat_turn.engine.chat_turn_settles import SettleRecord
 from agent_runtime.serve.rpc.serve_rpc.chat import chat_turn_refused
-from agent_runtime.chat_turn.engine import chat_frame_emitter
+from agent_runtime.chat_turn.engine import persona_chat_events
 
 
 @pytest.mark.parametrize(
@@ -28,14 +28,14 @@ from agent_runtime.chat_turn.engine import chat_frame_emitter
 )
 def test_a_failed_turn_payload_carries_its_retry_answer(kind, retry, retryable):
     seen: list[dict] = []
-    chat_frame_emitter.mission_chat_emit(SimpleNamespace(payload_sink=seen.append), {"ok": False, "error_kind": kind})
+    persona_chat_events.mission_chat_emit(SimpleNamespace(payload_sink=seen.append), {"ok": False, "error_kind": kind})
 
     assert (seen[0]["retry"], seen[0]["retryable"]) == (retry, retryable)
 
 
 def test_a_reply_carries_no_retry_answer():
     seen: list[dict] = []
-    chat_frame_emitter.mission_chat_emit(SimpleNamespace(payload_sink=seen.append), {"ok": True})
+    persona_chat_events.mission_chat_emit(SimpleNamespace(payload_sink=seen.append), {"ok": True})
 
     assert "retry" not in seen[0]
 

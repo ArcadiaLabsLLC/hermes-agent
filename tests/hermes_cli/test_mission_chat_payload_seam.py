@@ -21,7 +21,7 @@ import pytest
 
 from agent_runtime.vocabulary import emit_json
 from hermes_cli.harness_parts.persona import chat_admission, chat_delete
-from agent_runtime.chat_turn.engine import chat_frame_emitter
+from agent_runtime.chat_turn.engine import persona_chat_events
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 
 PAYLOAD = {"ok": False, "error": "boom", "error_kind": "unsupported_persona"}
@@ -32,7 +32,7 @@ def _emit(args, *rest, **kwargs) -> str:
 
     buffer = io.StringIO()
     with redirect_stdout(buffer):
-        chat_frame_emitter.mission_chat_emit(args, *rest, **kwargs)
+        persona_chat_events.mission_chat_emit(args, *rest, **kwargs)
     return buffer.getvalue()
 
 
