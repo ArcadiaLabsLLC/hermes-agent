@@ -1,12 +1,15 @@
-"""``introduce`` is a CLI verb and has no wire twin (S2, R-S2-18).
+"""``introduce`` is unreachable to every remote caller (S2, R-S2-18).
 
 R5's second clause — *agents can never initiate pairing* — is enforced against
-REMOTE callers structurally rather than by a rule somebody remembers: there is
-no method to call, no tool to call it with, no op on the gateway transport, and
+REMOTE callers structurally rather than by a rule somebody remembers: no tool
+to call it with, no peer-allowlisted method, no op on the gateway transport, and
 the argv lane that would otherwise carry a CLI verb over the wire is refused
-outright to every gateway connection.
+outright to every gateway connection. Its one wire twin,
+``runtime.gateway.introduce`` (9322a70246), is a ``LOCAL_CONSOLE_METHODS`` call:
+``test_serve_rpc_gateway_actions.test_only_this_installs_console_may_call_them``
+proves no caller but this install's own console reaches it.
 
-Four registries and one lane, walked rather than named. A test that asserted
+Three registries and one lane, walked rather than named. A test that asserted
 "``introduce`` is not in this list of three method names" would stop being a
 test the moment a fourth door was added; a walk over whatever the registries
 actually contain keeps holding.
@@ -29,15 +32,10 @@ def _names_containing(values, needle: str) -> list[str]:
     return sorted(str(value) for value in values if needle in str(value).lower())
 
 
-def test_no_tool_method_op_or_allowlist_entry_names_introduce():
-    """The four registries a remote caller can reach a name through."""
+def test_no_op_or_peer_allowlist_entry_names_introduce():
+    """The registries a remote caller can reach a name through (the console-only method is proven apart)."""
 
-    from agent_runtime.serve import serve_rpc
     from agent_runtime.chat_tools import PEER_METHOD_ALLOWLIST
-
-    methods = list(serve_rpc.manifest()["methods"])
-    assert methods, "the method registry is empty; this test would pass vacuously"
-    assert _names_containing(methods, "introduce") == []
 
     assert _names_containing(PEER_METHOD_ALLOWLIST, "introduce") == []
     # …and the allowlist is non-empty, so the assertion above is about a set

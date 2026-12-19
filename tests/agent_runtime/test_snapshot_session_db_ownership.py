@@ -34,7 +34,9 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime import status as status_mod
+# ``harness status``'s read moved home into its command part (9650e926e1); the part's map binds nothing,
+# so the module that owns ``build_status`` is imported.
+from hermes_cli.harness_parts.status import read as status_mod
 
 
 class _Ledger:
@@ -108,9 +110,9 @@ def test_a_status_build_closes_the_session_db_it_opened(session_db_ledger):
     and precisely why it needs its own case: a scope used at one site and
     forgotten at the other is the shape a single gate would miss.
 
-    *Kill:* revert ``status.build_status`` to binding
-    ``chat_session_db_read_scope()`` in ``_build_status_in_runtime_scope``
-    without a scope. This reds; the snapshot case above stays green.
+    *Kill:* revert ``hermes_cli/harness_parts/status/read.py``'s ``build_status`` to
+    binding ``open_chat_session_db()`` for ``_build_status_in_runtime_scope``
+    without a scope. This reds.
     """
 
     data = status_mod.build_status()

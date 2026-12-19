@@ -47,14 +47,14 @@ instead of once per wave. What moved, and in which form:
   arms, and inverted pins are never dissolved into a row (see below).
 
 WHY THE AST SCAN SURVIVES, TRIMMED. The registry's ``ATTR`` form asks "does the
-module expose this name". That is the wrong question for the six rows left in
+module expose this name". That is the wrong question for the five rows left in
 ``REMOVED_BINDINGS``:
 
-* ``os``, ``timedelta``, ``paths``, ``field``, ``Sequence`` are stdlib/sibling
-  names. ``hasattr(agent_runtime.checkpoint, "os")`` is a fact about whether a
-  module happens to re-export a stdlib module, not about whether THIS file still
-  carries a dead ``import os`` — and a sibling module that legitimately imports
-  ``os`` would make a repo-wide row unfixably red. Only a per-file AST walk over
+* ``timedelta``, ``paths``, ``field``, ``Sequence`` are stdlib/sibling
+  names. ``hasattr(agent_runtime.observability.health, "timedelta")`` is a fact about whether a
+  module happens to re-export a stdlib name, not about whether THIS file still
+  carries a dead ``from datetime import timedelta`` — and a sibling module that legitimately imports
+  ``timedelta`` would make a repo-wide row unfixably red. Only a per-file AST walk over
   ``ast.Import`` / ``ast.ImportFrom`` can state the binding fact.
 * ``_relay_time`` was in the persona command part, which lane H3 split into
   ``hermes_cli/harness_parts/persona/``; the row is on the module that carries
@@ -100,7 +100,9 @@ REMOVED_BINDINGS = {
         "TaskState",
         "RunState",
     },
-    "agent_runtime/checkpoint.py": {"os"},
+    # RETIRED 2026-12-14 (441d1294c5, the snapshot frame's modules deleted): the row was
+    # ``"agent_runtime/checkpoint.py": {"os"}``; the module went whole, so its case could only
+    # error on a missing path.
     "agent_runtime/observability/health.py": {"timedelta"},
     "agent_runtime/parity.py": {"paths"},
     "agent_runtime/chat_tools/terminal_envelope/records.py": {"field", "Sequence"},
@@ -164,23 +166,38 @@ def test_the_retained_half_of_each_shared_import_line_stays(relative: str):
     assert RETAINED_BINDINGS[relative] <= bound
 
 
-def test_the_harness_namespace_no_longer_exposes_the_removed_names():
-    """Absent from harness.py AND every command part (they shared one namespace until H1)."""
+def _read_names(path: Path) -> set[str]:
+    """Every bare name this file's own code reads (``ast.Name`` in a load context)."""
 
-    parts_dir = _repo_root() / "hermes_cli" / "harness_parts"
+    return {node.id for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+            if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)}
+
+
+def test_the_harness_namespace_no_longer_exposes_the_removed_names():
+    """Absent from harness.py, and from every command part (they shared one namespace until H1) that
+    does not read the name itself: since H1 each part is its own module, so a part whose own code
+    reads a live symbol (``status/read.py``'s ``RunState``, moved home by 9650e926e1) imports it
+    for itself; only an unread binding is the dead one this pins."""
+
+    root = _repo_root()
+    parts_dir = root / "hermes_cli" / "harness_parts"
     parts = sorted(p for p in parts_dir.rglob("*.py") if p.relative_to(parts_dir).as_posix() != "__init__.py")
-    modules = [importlib.import_module("hermes_cli.harness_parts.entry")] + [
-        importlib.import_module(
-            "hermes_cli.harness_parts."
-            + path.relative_to(parts_dir).with_suffix("").as_posix().replace("/", ".").removesuffix(".__init__")
+    sources = [(importlib.import_module("hermes_cli.harness_parts.entry"), parts_dir / "entry.py", set())] + [
+        (
+            importlib.import_module(
+                "hermes_cli.harness_parts."
+                + path.relative_to(parts_dir).with_suffix("").as_posix().replace("/", ".").removesuffix(".__init__")
+            ),
+            path,
+            _read_names(path),
         )
         for path in parts
     ]
     exposed = {
         f"{module.__name__}.{name}"
-        for module in modules
+        for module, _path, read in sources
         for name in REMOVED_BINDINGS["hermes_cli/harness_parts/entry.py"]
-        if hasattr(module, name)
+        if hasattr(module, name) and name not in read
     }
     assert exposed == set()
 

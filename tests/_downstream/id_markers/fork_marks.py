@@ -23,6 +23,7 @@ from tests._downstream.id_markers.reasons import (
     _PLATFORM_HOME_TMP,
     _CREDENTIALS_FILE,
     _CRON_DRAIN_PINNED,
+    _FORK_FILES_TRAVEL,
     _FORK_LIVE_GUARD_ENSURE,
     _FORK_LIVE_SYSTEM_GUARD,
     _FORK_MANAGED_PYTHON,
@@ -779,6 +780,16 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "test_pnpm_refresh_prunes_unlocked_excludes_and_names_too_young_picks",
         )
     },
+    # Upstream's PM, bundle and runner fixtures copy a cut-down checkout; the fork lines in the
+    # copied files reach fork files the copy list never names (pm/ -> hermes_cli.fork_install since
+    # c994c87d26, hermes_cli -> agent_runtime, run_tests.sh -> _fork_test_env.sh). Fixture:
+    # fork_files_travel. The cold e2e row names its test: the file key is measured_walls' timeout.
+    "tests/pm/test_activation_runtime.py": (_FORK_FILES_TRAVEL("tests.pm.activation_support"),),
+    **{path: (_FORK_FILES_TRAVEL,) for path in (
+        "tests/pm/test_startup_recovery.py", "tests/scripts/test_bundle_native.py",
+        "tests/scripts/test_pm_runtime_bundle.py", "tests/scripts/test_tool_store_pins.py",
+        "tests/pm/test_cold_runtime_e2e.py::test_cold_cli_builds_own_runtime_discovers_plugins_and_repairs_app",
+    )},
     # Upstream web-server tests whose restart / desktop-startup path runs the REAL
     # gateway orphan reap and its 30 s exit wait (fixture: conftest_plugin).
     **{

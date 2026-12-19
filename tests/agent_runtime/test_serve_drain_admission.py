@@ -20,7 +20,12 @@ def test_turn_registration_cannot_cross_an_accepted_drain(rig, monkeypatch, lane
     ready, release = threading.Event(), threading.Event()
     submitted, errors = [], []
     session.inflight_futures = {}
-    session.pool = SimpleNamespace(submit=lambda *args: (submitted.append(args), Future())[1])
+    # ``submit`` takes the read lane's ``label`` (``lanes.submit_accepted``); a turn goes to ``submit_turn``.
+    def take(*args, **_label):
+        submitted.append(args)
+        return Future()
+
+    session.pool = SimpleNamespace(submit=take, submit_turn=take)
 
     def owner(_connection):
         ready.set()
@@ -84,6 +89,8 @@ def test_discussion_rpc_cannot_start_after_idle_drain_and_failed_claim_leaves_it
         "method": "runtime.discussion.run.start_room", "params": {
             "workspace_id": "ws", "spec": spec().to_dict(),
             "idempotency_key": "new-room", "topic": "Review",
+            # A room is its owner account's record; the operator naming no account starts none (caeb8e9d94).
+            "client_scope": "a" * 64,
         }}, RpcContext(caller=STDIO_OWNER, discussions=lambda: session.discussion_owner))
     if busy:
         assert result["result"]["run"]["phase"] == "initializing"

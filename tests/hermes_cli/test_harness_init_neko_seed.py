@@ -43,7 +43,7 @@ def test_a_fresh_root_gets_neko_mission_lead_with_her_profile_and_soul(capsys):
     assert neko.display_name == "Neko Mission Lead"
     assert neko.hermes_profile == "neko"
     assert (neko.model, neko.provider, neko.api_mode) == (None, None, None)
-    assert neko.skills == ["harness-runtime-model"]
+    assert neko.skills == ["local/harness-runtime-model"]  # a pointer to where the skill lives (b6b7506a97)
     assert neko.role == "alice_supervisor"
     home = get_profile_dir("neko")
     shipped = fresh_install_seed._SOUL_SOURCE.read_text(encoding="utf-8")

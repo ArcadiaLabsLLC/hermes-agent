@@ -71,9 +71,11 @@ def test_all_twenty_two_are_published_sorted():
 @pytest.mark.parametrize("name", sorted(CHAT_VERB_METHOD_PARAMS))
 def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
     from agent_runtime.chats import clarify_dismiss, queue_skill, turn_resolve
-    from agent_runtime.chats.live_log.chat_verbs import archive, door, history, rename, turn_audit
+    from agent_runtime.chats.live_log.chat_verbs import archive, chat_delete, door, history, rename, turn_audit
 
     monkeypatch.setattr(door, "run_cli_chat_verb", _row)
+    # The delete is the chats feature's own sequence (c0ca08e8ea), no longer the CLI verb door.
+    monkeypatch.setattr(chat_delete, "delete_chat", lambda _ask: (0, _row(), ""))
     monkeypatch.setattr(history, "persona_chat_history_page", _row)
     monkeypatch.setattr(history, "persona_chat_send_queue", _row)
     import agent_runtime.chats as chats_door

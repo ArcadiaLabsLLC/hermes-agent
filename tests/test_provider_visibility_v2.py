@@ -242,7 +242,8 @@ def test_v2_consumers_see_an_unchanged_payload_minus_catalog(monkeypatch):
         # `readiness` (RT-FU-ETERNIA-READS-EACH-PROVIDERS-READINESS-FROM-THE-PROVIDER-LIST): additive.
         assert set(provider) - {"credential_source", "readiness"} == {"id", "credentials"}
     for credential in rows:
-        assert set(credential) - {"token_preview"} == {
+        # `id`, `kind`, `removable` (7d203adfa3, Connections facts at RPC revision 10): additive.
+        assert set(credential) - {"token_preview", "id", "kind", "removable"} == {
             "index",
             "label",
             "auth_type",

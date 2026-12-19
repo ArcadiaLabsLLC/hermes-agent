@@ -46,7 +46,7 @@ def _provider(monkeypatch, *, tool: str | None):
                 return SimpleNamespace(final_response="ran", input_tokens=1, output_tokens=1, total_tokens=2, raw={})
             kwargs["stream_callback"]("Let me check.")  # the provider answered: the request left
             kwargs["trace_callback"](_tool_started_payload("run.tool.started", tool))
-            seen.append(mission_chat_turn_record(session_id=ROOT, client_message_id="cm-1", read_only=True))
+            seen.append(mission_chat_turn_record(session_id=ROOT, client_message_id="cm-1"))
             raise _Killed("killed mid-tool")
 
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _Provider)
@@ -110,7 +110,7 @@ def test_a_turn_killed_before_its_model_call_says_so_and_may_run_once(monkeypatc
     left: list[dict] = []
 
     def _dies_at_the_boundary(turn):
-        left.append(mission_chat_turn_record(session_id=ROOT, client_message_id="cm-1", read_only=True))
+        left.append(mission_chat_turn_record(session_id=ROOT, client_message_id="cm-1"))
         raise _Killed("killed before the request left")
 
     monkeypatch.setattr(commit_run._RunPhases, "_cross_provider_boundary", _dies_at_the_boundary)

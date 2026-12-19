@@ -268,10 +268,12 @@ def test_a_killed_serves_successor_takes_the_lane_and_opens_the_listener(tmp_pat
     it was, and (b) actually open the LAN listener the config asked for, which
     is the door that never opened on the operator's machine.
 
-    ``remote_gateway.listen`` is written into the sandbox home's ``config.yaml``
-    rather than monkeypatched, because the config read is half of what failed:
-    the launcher's write path was correct and the greeting still said the
-    feature was off.
+    The plugin's ``remote_gateway_listen`` setting is written into the sandbox
+    home's ``config.yaml`` (the form ``tests/agent_runtime/_serve_fixtures.py``
+    writes; the legacy top-level ``remote_gateway:`` block is no longer read
+    since ``96652be2cc``) rather than monkeypatched, because the config read is
+    half of what failed: the launcher's write path was correct and the greeting
+    still said the feature was off.
     """
 
     env = _sandbox_env(tmp_path)
@@ -279,7 +281,9 @@ def test_a_killed_serves_successor_takes_the_lane_and_opens_the_listener(tmp_pat
     # different host string — what CI cannot exercise is a second machine and a
     # firewall prompt, and those are named in the field notes, not faked here.
     (Path(env["HERMES_HOME"]) / "config.yaml").write_text(
-        "remote_gateway:\n  listen: 127.0.0.1\n  port: 0\n", encoding="utf-8"
+        "plugins:\n  entries:\n    eternia-harness:\n      settings:\n"
+        '        remote_gateway_listen: "127.0.0.1"\n        remote_gateway_port: 0\n',
+        encoding="utf-8",
     )
 
     first = _spawn_serve(env)

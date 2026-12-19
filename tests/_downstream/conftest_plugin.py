@@ -37,6 +37,10 @@ from tests._downstream.host_disk_room import (  # id-marked fixture + hook re-ex
     _host_disk_has_room,
     pytest_configure_host_disk_room,
 )
+from tests._downstream.fork_files_travel import (  # id-marked fixture + hook re-export
+    _fork_files_travel,
+    pytest_configure_fork_files_travel,
+)
 from tests._downstream.store_pnpm_on_path import (  # id-marked fixture + hook re-export
     _store_pnpm_on_path,
     pytest_configure_store_pnpm_on_path,

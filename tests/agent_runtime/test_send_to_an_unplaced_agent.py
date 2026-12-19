@@ -4,7 +4,8 @@ Row ``RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED`` (pl
 ``docs/agent-runtime-harness/planned/agent-template-vs-canonical-instance-2026-11-21.md`` §3(d), §4, §7 row 1;
 review w1118a.78). Before it, a bare persona with no placement landed on ``personainst_<persona>``: the CLI's
 ``harness persona chat send dev``, an operator's new chat naming only the agent, and an agent's send all ran
-on the hidden copy, in no workspace. The fixture is the serve boot's Default workspace and the sample personas.
+on the hidden copy, in no workspace. The fixture is the serve boot's Default workspace and the sample personas
+with their Hermes profiles: placement refuses an agent whose profile is gone (``roster_reach.profile_missing``).
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from agent_runtime.agents import persona_instances_dir
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
 
-pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_persona_samples")
+pytestmark = pytest.mark.usefixtures(
+    "isolate_agent_runtime_root", "persisted_persona_samples", "bundled_persona_profiles")
 
 DEV = "dev"
 HIDDEN = persona_instance_id_for(DEV)
@@ -180,13 +182,16 @@ def test_a_refused_open_places_nothing():
 
 
 def _discovered_profile_agent(name: str) -> str:
-    """Profile discovery's record for hermes profile ``name`` (``reconcile_profile_personas``)."""
+    """Profile discovery's record for hermes profile ``name`` (``reconcile_profile_personas``), over the
+    real profile it discovered: an agent whose profile is gone is never placed."""
+    from hermes_cli.profiles import create_profile
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.vocabulary import AutonomyLevel
     from agent_runtime.vocabulary import PROFILE_ROLE_SENTINEL
     from agent_runtime.agents import AgentStore
 
     persona_id = f"profile_{name}"
+    create_profile(name, no_alias=True, no_skills=True)
     AgentStore().save(AgentPersona(
         id=persona_id, display_name=name.title(), role=PROFILE_ROLE_SENTINEL, model=None, provider=None,
         api_mode=None, autonomy=AutonomyLevel.PROPOSE_ONLY.value, hermes_profile=name,

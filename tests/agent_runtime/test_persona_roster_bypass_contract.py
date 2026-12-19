@@ -72,6 +72,10 @@ PERSONA_TAKING_ENTRY_POINTS = {
 #: deleted 2026-10-02.)
 STRICT_RESOLVERS = {
     "persona_by_id(cfg, persona_id)",
+    # The reviewed agent edit's subject (b528afef4f): every ``edits.profile.Subject`` is built by
+    # ``Subject.load``, whose ``exact_persona`` reads ``ensure_persisted_personas`` and refuses an id
+    # the roster does not hold (``persona_not_found``; a ``profile_`` id is refused too, never synthesised).
+    "subject.persona",
 }
 
 #: The caller set, as of RD-H6. ``(file, enclosing function, resolver)``.
@@ -101,6 +105,8 @@ PERSONA_ARGUMENT_CONTRACT = {
         "_place_or_make_through_agent_create",
         "param:persona",
     ),
+    # The reviewed place edit checks its request against the subject's strictly loaded persona.
+    ("agent_runtime/agents/identity/edits/admission.py", "_check_place", "subject.persona"),
 }
 
 SCANNED_PACKAGES = ("agent_runtime", "hermes_cli")

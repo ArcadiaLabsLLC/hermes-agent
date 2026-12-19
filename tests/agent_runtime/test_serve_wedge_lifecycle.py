@@ -22,6 +22,7 @@ is the kernel's, the sidecar is read back from disk, and a second
 
 from __future__ import annotations
 
+import re
 import threading
 import time
 
@@ -271,7 +272,10 @@ def test_a_drain_whose_monitor_never_runs_is_ended_by_the_deadline_watchdog(monk
                 terminal = _read_until(connection, "drain_timeout")
                 assert terminal["monitor_stalled"] is True
                 assert terminal["deadline_holds"] == 0
-                assert terminal["stuck_request_ids"] == ["conn-1:stuck-1"]
+                # A socket request's inflight key is its connection's whole routing address
+                # (``RpcCaller.route_owner``) and the client's id, so two callers' ``stuck-1`` never meet.
+                [stuck] = terminal["stuck_request_ids"]
+                assert re.fullmatch(r"machine:[^/]+/namespace:[^/]+/local_console/conn-\d+:stuck-1", stuck), stuck
             assert _lane_is_free(10.0)
             deadline = time.monotonic() + WAIT
             while not exits and time.monotonic() < deadline:

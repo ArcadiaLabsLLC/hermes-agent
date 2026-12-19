@@ -63,7 +63,7 @@ PROOF_HANDLE = "sha256:" + hashlib.sha256(PROOF_BYTES).hexdigest()
 GUESSED_HANDLE = "sha256:" + "9" * 64
 
 
-#: Run on install B. Puts a real image on B's disk and declares it in B's OWN
+#: Run on install B with A's install id. Puts a real image on B's disk and declares it in B's OWN
 #: live-log mirror — the store the media scope is DERIVED from — then reports
 #: what B's own derivation minted for it. Nothing here writes a registry,
 #: because there is no registry: the scope is a derivation and the whole design
@@ -83,7 +83,17 @@ shot = root.parent / "artifacts" / "only-on-b.png"
 shot.parent.mkdir(parents=True, exist_ok=True)
 shot.write_bytes({PROOF_BYTES_SOURCE})
 
-(root / "persona_chat_b.jsonl").write_text(
+# The reply lands in the chat A's dispatch opened on B, so the chat is bound to A, the peer that
+# created it; a peer fetches media only from chats it owns (``peer.media.get``'s ``require_peer_chat``).
+from contextlib import closing
+from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
+
+chat = "persona_chat_personainst_dev_agent_1_0123456789ab"
+with closing(default_persona_session_db()) as db:
+    ensure_persona_chat_session(session_db=db, session_id=chat, persona_id="dev",
+                                peer_install_id=sys.argv[1], required=True)
+
+(root / (chat + ".jsonl")).write_text(
     json.dumps({{
         "ts": "2026-09-01T00:00:00Z",
         "kind": "message",
@@ -238,7 +248,7 @@ def test_a_device_on_A_opens_a_picture_that_exists_only_on_B(two_installs):
 
     # ── 2. B holds the bytes, and B mints the handle for them ────────────────
     # Nobody else can: a handle is a digest, and this file exists on B's root.
-    code, output = b.python(_SEED_ON_B)
+    code, output = b.python(_SEED_ON_B, a_id)
     assert code == 0, output
     seeded = _last_json(output)
     assert len(seeded["artifacts"]) == 1, seeded

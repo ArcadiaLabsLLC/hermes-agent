@@ -128,6 +128,7 @@ def test_hidden_counts_cover_scoped_omissions_and_unscoped_recent_limit(installe
     assert len(result["persona_instances"]) == 5
     assert result["hidden"]["by_reason"] == {"recent_limit": 1}
     assert result["hidden"]["complete"] is True
+    _seed_workspace("elsewhere")
     assert _read("persona.instance.list", workspace_id="elsewhere")["hidden"]["elsewhere"] == 6
     assert _read("persona.instance.list", workspace_id=WORKSPACE)["hidden"]["elsewhere"] == 0
 

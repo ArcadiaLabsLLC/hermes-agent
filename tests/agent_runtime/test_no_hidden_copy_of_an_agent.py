@@ -20,7 +20,8 @@ from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
-pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root", "persisted_persona_samples")
+pytestmark = pytest.mark.usefixtures(
+    "isolate_agent_runtime_root", "persisted_persona_samples", "bundled_persona_profiles")
 
 
 def _hidden_copies() -> list[str]:
@@ -88,17 +89,16 @@ def test_a_cli_open_on_an_agents_bare_name_says_it_is_not_placed(monkeypatch, ca
     assert payload["persona_instance_id"] == persona_instance_id_for("dev")
     assert _hidden_copies() == []
 
-def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
-    """Plan §3(c): with no mint the retire and duplicate guards are deleted; an adopted copy is ordinary.
-    Kill-mutation: restore the ``canonical_instance_stays`` guard in ``agent_duplicate._check_instance``
-    keyed on the hidden-copy id → red."""
+def test_retire_acts_on_an_adopted_hidden_copy_with_no_guard():
+    """Plan §3(c): with no mint the retire guard is deleted; an adopted copy retires like any instance.
+    Duplicate is not ordinary here: since b528afef4f a persona's own channel is a reserved channel that
+    never moves (``test_agent_duplicate_in_one_step.test_a_reserved_channel_cannot_be_repointed``).
+    Kill-mutation: refuse ``personainst_<persona>`` in ``PersonaInstanceStore.retire`` → red."""
     import json
 
-    from agent_runtime.agents import _check_instance
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.vocabulary import WorkerSessionState
-    from agent_runtime.agents import AgentStore
 
     legacy_id = persona_instance_id_for("dev")
     row = PersonaInstance(
@@ -109,7 +109,6 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
     path = persona_instance_path(legacy_id)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(to_jsonable(row)), encoding="utf-8")
-    _check_instance(legacy_id, AgentStore().get("dev"))  # no refusal
     receipt = PersonaInstanceStore().retire(legacy_id, reason="test")
     assert receipt["persona_instance_id"] == legacy_id and not path.exists()
 

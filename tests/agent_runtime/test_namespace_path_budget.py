@@ -1,19 +1,22 @@
 """The namespace root's length budget (row RT-NAMESPACE-PATH-BUDGET).
 
-``ROOT_BUDGET`` is ``MAX_PATH_CHARS`` less the longest path ``agent_runtime/install_roots/roots.py`` builds below a
-namespace root. This file re-measures that suffix from the module itself — every public function
-that returns a path, called with 32-character ids — so a new, longer store path reds here instead of
-failing on a player's disk.
+``ROOT_BUDGET`` is ``MAX_PATH_CHARS`` less the longest store path built below a namespace root. Each
+store's file locations live with the feature that owns it (``agent_runtime/<feature>/locations.py``,
+77e413a2ed) over ``agent_runtime/install_roots/roots.py``'s store root. This file re-measures that
+suffix from those modules themselves — every public function that returns a path, called with
+32-character ids — so a new, longer store path reds here instead of failing on a player's disk.
 """
 
 from __future__ import annotations
 
+import importlib
 import inspect
 import sys
 from pathlib import Path
 
 import pytest
 
+import agent_runtime
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import namespace_layout as ns
 from agent_runtime.install_roots import probe_namespace
@@ -27,24 +30,36 @@ def _fake_root(length: int) -> str:
     return anchor + "r" * (length - len(anchor))
 
 
+def _location_modules() -> list:
+    """``roots`` and every feature's ``locations.py`` under ``agent_runtime/``."""
+    package = Path(agent_runtime.__file__).parent
+    names = sorted(
+        "agent_runtime." + ".".join(path.relative_to(package).with_suffix("").parts)
+        for path in package.rglob("locations.py")
+    )
+    return [roots] + [importlib.import_module(name) for name in names]
+
+
 def _every_store_path(root: str, monkeypatch) -> dict[str, str]:
-    """name -> the path each public ``paths`` builder returns under ``root``."""
+    """``module.name`` -> the path each public store-path builder returns under ``root``."""
     store = str(Path(root) / ns.STORE_DIRNAME)
     monkeypatch.delenv("HERMES_NAMESPACE", raising=False)
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", store)
     out: dict[str, str] = {}
-    for name, fn in inspect.getmembers(roots, inspect.isfunction):
-        if fn.__module__ != roots.__name__ or name.startswith("_"):
-            continue
-        if name in _STORE_ROOT_ARGS:
-            out[name] = str(fn(store))
-            continue
-        if "Path" not in str(inspect.signature(fn).return_annotation):
-            continue
-        params = list(inspect.signature(fn).parameters.values())
-        if any("Path" in str(p.annotation) for p in params):
-            continue  # a helper over a caller's path (unlink_quietly …), not a store builder
-        out[name] = str(fn(*[ID for _ in params]))
+    for module in _location_modules():
+        for name, fn in inspect.getmembers(module, inspect.isfunction):
+            if fn.__module__ != module.__name__ or name.startswith("_"):
+                continue
+            key = f"{module.__name__}.{name}"
+            if name in _STORE_ROOT_ARGS:
+                out[key] = str(fn(store))
+                continue
+            if "Path" not in str(inspect.signature(fn).return_annotation):
+                continue
+            params = list(inspect.signature(fn).parameters.values())
+            if any("Path" in str(p.annotation) for p in params):
+                continue  # a helper over a caller's path (unlink_quietly …), not a store builder
+            out[key] = str(fn(*[ID for _ in params]))
     return out
 
 
