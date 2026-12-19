@@ -14,7 +14,7 @@ import argparse
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import agents_dir
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.store import load_agent_runtime_config
@@ -47,7 +47,7 @@ def _snapshot() -> tuple:
 
 @pytest.fixture
 def shipped_neko():
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     seed_fresh_install_persona(load_agent_runtime_config())
     home = get_profile_dir("neko")
     (home / "memories").mkdir(exist_ok=True)
@@ -69,7 +69,7 @@ def test_one_call_makes_a_full_named_copy_with_memory_and_no_sign_in(shipped_nek
     assert (home / "memories" / "MEMORY.md").read_text(encoding="utf-8") == "The owner likes short read-outs."
     assert not (home / "auth.json").exists()
     assert mission_chat_soul_overlay(copy) == catalog.shipped_agent(NEKO).soul_text().strip()
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     # The directory lists placed agents (no hidden copy is minted: RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT).
     PersonaInstanceStore().add_instance(persona_id=copy.id, placement_id=f"{copy.id}_agent_1", workspace_id="ws_default")
     rows = _rpc("runtime.agent.directory")["result"]["agents"]
@@ -136,7 +136,7 @@ def test_a_definition_write_to_a_shipped_agent_succeeds_and_is_flagged(shipped_n
     assert reply["result"]["status"] == "applied"
 
     assert AgentStore().get(NEKO).skills == ["local/my-skill"]
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     PersonaInstanceStore().add_instance(persona_id=NEKO, placement_id="neko_agent_1", workspace_id="ws_default")
     rows = _rpc("runtime.agent.directory")["result"]["agents"]
     assert next(r for r in rows if r["persona_id"] == NEKO)["locally_changed"] is True

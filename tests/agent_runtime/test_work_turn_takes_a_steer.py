@@ -19,7 +19,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.running_work import forge_delivery_turn
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
@@ -59,7 +59,7 @@ def chat(placed_agent) -> tuple[str, str]:
 
 
 def _steer(root: str) -> dict:
-    return submit_mission_chat_steer(runtime_root=paths.store_root(), session_id=root, message=STEER,
+    return submit_mission_chat_steer(runtime_root=roots.store_root(), session_id=root, message=STEER,
                                      client_message_id="steer-1")
 
 

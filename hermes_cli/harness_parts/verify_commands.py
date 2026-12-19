@@ -15,7 +15,7 @@ import time
 from datetime import datetime, timezone, UTC
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import git_command
 from agent_runtime.store import load_agent_runtime_config
@@ -45,7 +45,7 @@ def _cmd_verify(args) -> int:
         "verification_id": f"harness_runtime_verify_{started.strftime('%Y%m%dT%H%M%SZ')}",
         "generated_at_utc": started.isoformat().replace("+00:00", "Z"),
         "mode": args.mode,
-        "runtime_root": str(paths.store_root()),
+        "runtime_root": str(roots.store_root()),
         "hermes_profile": active_profile_name(),
         "hermes_home": os.environ.get("HERMES_HOME"),
         "harness_repo": _git_summary(repo_root),
@@ -89,7 +89,7 @@ def _cmd_verify(args) -> int:
         packet["final_status"] = {"error": type(exc).__name__}
     if args.mode == "live-tony":
         expected = _live_store_root()
-        if not _store_roots_match(paths.store_root(), expected):
+        if not _store_roots_match(roots.store_root(), expected):
             ok = False
             packet.setdefault("issues", []).append({"kind": "runtime_root_mismatch", "expected": str(expected)})
     print(emit_json(packet) if args.json else f"verify ok={ok} commands={len(packet['commands'])} tests={len(packet['tests'])}")

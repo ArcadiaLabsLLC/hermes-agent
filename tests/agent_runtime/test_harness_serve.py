@@ -686,7 +686,7 @@ def test_boot_gives_a_fresh_namespace_its_default_scope(tmp_path, monkeypatch):
     root, so a namespace created later is served with no Default realm unless
     the boot writes one — once, and the second boot writes nothing."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     own = tmp_path / "hermes-namespaces" / "qa"
     monkeypatch.setenv("HERMES_NAMESPACE", "qa")
@@ -695,7 +695,7 @@ def test_boot_gives_a_fresh_namespace_its_default_scope(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(own / "profiles" / "base"))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(own / "agent-runtime"))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    assert paths.store_root() == own / "agent-runtime"
+    assert roots.store_root() == own / "agent-runtime"
     assert not list(realms_dir().glob("realm_default*"))
 
     first = _run([SHUTDOWN], dispatch=lambda argv: 0)[1]

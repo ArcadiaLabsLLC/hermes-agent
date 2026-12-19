@@ -192,13 +192,13 @@ def audit_namespace() -> dict[str, Any]:
     """The store that answers: namespace kind and id, store root, that store's install id, and the
     PC's machine id (``None`` when hermes has never minted one — this read never mints)."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices import read_install_identity
     from agent_runtime.install_roots import read_machine_id
     from agent_runtime.install_roots import namespace_kind, namespace_stamp
 
     ns_id = namespace_stamp()
-    store_root = paths.store_root()
+    store_root = roots.store_root()
     identity = read_install_identity(store_root)
     return {
         "kind": namespace_kind(ns_id) if ns_id else "base",

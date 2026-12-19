@@ -60,7 +60,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import EventLog, _file_lock, lock_dir, realm_write_lock
 from agent_runtime.vocabulary import Event, safe_assignment_token
@@ -359,7 +359,7 @@ class FlowGraphStore:
     drawing, it does not reinterpret it."""
 
     def _dir(self) -> Path:
-        return paths.store_root() / "flow_graphs"
+        return roots.store_root() / "flow_graphs"
 
     def _path(self, graph_id: str) -> Path:
         token = safe_assignment_token(graph_id)
@@ -450,7 +450,7 @@ class FlowGraphStore:
         archives an operator's drawing; it never deletes one — a graph is the
         only record of a map somebody authored by hand."""
 
-        return paths.store_root() / "flow_graphs_stale"
+        return roots.store_root() / "flow_graphs_stale"
 
     def archive(self, graph_id: str, archive_dir: Path) -> Path | None:
         """Move one stored doc out of the live dir into [archive_dir] (created on
@@ -571,7 +571,7 @@ class _ApplyReceipt:
 
     def __init__(self, reader, request_id, doc, expected):
         key = _apply_digest([reader.scope if reader else None, request_id])
-        self.path = paths.store_root() / "flow_apply_receipts" / key[:2] / f"{key}.json"
+        self.path = roots.store_root() / "flow_apply_receipts" / key[:2] / f"{key}.json"
         self.digest = _apply_digest([expected, doc.raw])
 
     def replay(self, reader):

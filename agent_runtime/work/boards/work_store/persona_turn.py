@@ -41,7 +41,7 @@ from typing import Any, NamedTuple
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import outcome_from_payload, read_settle, settle_id_for
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.work.boards.work_store import goal_turns, receipts
@@ -161,7 +161,7 @@ def _norm(value: Any) -> str:
 def instance_runs_here(runtime_root: str) -> bool:
     """The instance lives in THIS runtime's store (an instance of another machine is not runnable here)."""
 
-    return bool(str(runtime_root or "").strip()) and _norm(runtime_root) == _norm(paths.store_root())
+    return bool(str(runtime_root or "").strip()) and _norm(runtime_root) == _norm(roots.store_root())
 
 
 def _engine_judged_goals(root: str) -> Any:

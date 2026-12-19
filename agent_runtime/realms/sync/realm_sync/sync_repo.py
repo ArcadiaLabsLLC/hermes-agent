@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_clone_dir
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realms.sync.realm_sync.git_plumbing import _credential_git_config, _git_state, _merge_remote, sync_git
@@ -315,7 +315,7 @@ def sync_repo_path(realm: Realm) -> Path:
 
 
 def _realm_subtree(repo: Path, realm_id: str) -> Path:
-    return repo / "realms" / paths.safe_path_token(realm_id)
+    return repo / "realms" / roots.safe_path_token(realm_id)
 
 
 def realm_skills_dir(realm: Realm) -> Path:

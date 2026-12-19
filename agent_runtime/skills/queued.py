@@ -8,14 +8,14 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import safe_assignment_token
 
 __layer__ = "stores"
 
 
 def _queue_dir():
-    return paths.store_root() / "queued_skills"
+    return roots.store_root() / "queued_skills"
 
 
 def _queue_path(persona_id: str, session_id: str):

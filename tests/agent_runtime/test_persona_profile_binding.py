@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import config as runtime_config
 from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.store import EventLog
@@ -76,7 +76,7 @@ def _seed(persona: AgentPersona, *, placements: tuple[str, ...] = ("agent_aaa", 
                 role=saved.role,
                 display_name=saved.display_name,
                 profile_id=saved.hermes_profile,
-                runtime_root=str(paths.store_root()),
+                runtime_root=str(roots.store_root()),
                 state=WorkerSessionState.IDLE,
                 mode="chat",
                 updated_at=now(),
@@ -86,7 +86,7 @@ def _seed(persona: AgentPersona, *, placements: tuple[str, ...] = ("agent_aaa", 
 
 
 def _store_bytes() -> dict[str, bytes]:
-    root = paths.store_root()
+    root = roots.store_root()
     if not root.exists():
         return {}
     return {str(path.relative_to(root)): path.read_bytes() for path in sorted(root.rglob("*")) if path.is_file()}

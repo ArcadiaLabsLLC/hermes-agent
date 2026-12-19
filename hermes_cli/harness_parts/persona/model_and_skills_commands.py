@@ -20,11 +20,11 @@ def command_edit_result(method: str, params: dict) -> dict:
     from agent_runtime.agents import AgentEditRefused, apply_agent_edit
 
     from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     # A local CLI process has no serve boot phase. Bootstrap the same durable
     # installation identity before admission. The authority re-reads it.
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     try:
         return apply_agent_edit(method, {key: value for key, value in params.items() if value is not None})
     except AgentEditRefused as exc:

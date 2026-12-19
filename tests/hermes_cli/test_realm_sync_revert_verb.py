@@ -19,7 +19,7 @@ import pytest
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import update_office_baseline_after_sync
 from agent_runtime.vocabulary import to_jsonable
@@ -50,7 +50,7 @@ ROW_KEYS = {"family", "container", "item_key", "kind", "outcome", "detail"}
 def hermetic_runtime_root(tmp_path, monkeypatch):
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}: this test archives "
         "real rows and would otherwise archive the OPERATOR's."
@@ -91,8 +91,8 @@ def drifted_realm(tmp_path):
         },
     )
     update_office_baseline_after_sync(realm.id, [ws.id])
-    subtree = tmp_path / "sync_repo" / "realms" / paths.safe_path_token(realm.id)
-    office_dir = subtree / "store" / "office" / paths.safe_path_token(ws.id)
+    subtree = tmp_path / "sync_repo" / "realms" / roots.safe_path_token(realm.id)
+    office_dir = subtree / "store" / "office" / roots.safe_path_token(ws.id)
     atomic_json_write(office_dir / "office.json", to_jsonable(store.get_surface(ws.id)), indent=2, sort_keys=True)
     for actor in store.scan_actors(ws.id).actors:
         atomic_json_write(

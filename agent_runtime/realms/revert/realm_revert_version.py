@@ -36,7 +36,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import level_conflict_path
 from agent_runtime.realms.revert.realm_revert import (
     CONTAINER_FAMILIES,
@@ -275,7 +275,7 @@ def revert_realm_sync_to_version(
     realm = RealmStore().get(realm_id)
     repo, subtree = _require_pulled_subtree(realm)
     sha = _resolve_version(repo, to)
-    rel = f"realms/{paths.safe_path_token(realm.id)}"
+    rel = f"realms/{roots.safe_path_token(realm.id)}"
     workspaces = _workspaces_for_realm(realm)
 
     with tempfile.TemporaryDirectory(prefix="realm-revert-to-") as tmp:

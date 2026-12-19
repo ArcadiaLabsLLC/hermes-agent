@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from agent_runtime.agents import InstanceVisibility
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.agents import reference_body, withheld_row as shipped_withheld_row
 from agent_runtime.store import load_agent_runtime_config
@@ -447,7 +447,7 @@ def sync_artifacts_for_workspace_agent(workspace_id: str, persona_id: str) -> li
     if not workspace.realm_id:
         return []
     artifacts = resolve_realm_sync_artifacts(workspace.realm_id)
-    needle = f"/{paths.safe_path_token(persona_id)}/"
+    needle = f"/{roots.safe_path_token(persona_id)}/"
     # Explicit attribution first (the profile-file family publishes at a
     # destination-shaped path where the persona token no longer appears), path
     # substring second (skills and everything else that still encodes it).
@@ -498,7 +498,7 @@ def _team_held_workspace_ids(realm: Realm) -> set[str] | None:
     from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
 
     subtree = _realm_subtree(sync_repo_path(realm), realm.id)
-    return team_held_workspace_ids(subtree / "store" / "realms" / f"{paths.safe_path_token(realm.id)}.json")
+    return team_held_workspace_ids(subtree / "store" / "realms" / f"{roots.safe_path_token(realm.id)}.json")
 
 
 def _published_realm_record(realm: Realm) -> bytes | None:
@@ -543,7 +543,7 @@ def _workspace_realm_artifacts(realm: Realm, workspaces: list[Workspace]) -> lis
         RealmSyncArtifact(
             kind=SyncFamily.REALM,
             source=realm_path(realm.id),
-            relative_path=f"store/realms/{paths.safe_path_token(realm.id)}.json",
+            relative_path=f"store/realms/{roots.safe_path_token(realm.id)}.json",
             destination=realm_path(realm.id),
             content=_published_realm_record(realm),
         )
@@ -553,7 +553,7 @@ def _workspace_realm_artifacts(realm: Realm, workspaces: list[Workspace]) -> lis
             RealmSyncArtifact(
                 kind=SyncFamily.WORKSPACE,
                 source=workspace_path(workspace.id),
-                relative_path=f"store/workspaces/{paths.safe_path_token(workspace.id)}.json",
+                relative_path=f"store/workspaces/{roots.safe_path_token(workspace.id)}.json",
                 destination=workspace_path(workspace.id),
             )
         )

@@ -219,7 +219,7 @@ def _rekey_reader(context: RpcContext | None):
     """Authenticate against the live pairing, including on deferred work. Wire params grant nothing."""
     from agent_runtime.chat_tools import is_machine_owner
     from agent_runtime.devices import lookup_device, peer_store_root, read_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.realms import RekeyOwner
     from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, NotFound
 
@@ -229,7 +229,7 @@ def _rekey_reader(context: RpcContext | None):
     if caller.kind != CALLER_DEVICE or not caller.device_id:
         raise NotFound("resource unavailable")
     device = lookup_device(peer_store_root(), caller.device_id)
-    install = read_install_identity(paths.store_root())
+    install = read_install_identity(roots.store_root())
     if (not install.install_id or not device or device.revoked or device.expired or not device.client_scope
             or device.kind != DEVICE_KIND_DEVICE or device.device_id != caller.device_id
             or not caller.machine_id or device.machine_id != caller.machine_id):
@@ -251,7 +251,7 @@ def operator_realm_row(row: dict | None, context: RpcContext | None) -> dict | N
 def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """Resolve prior placements on this install. Hidden and unknown resources have the same refusal."""
     from agent_runtime.agents import MAX_RESOLVE_IDS
-    from agent_runtime.install_roots import paths, runtime_resolution_scope
+    from agent_runtime.install_roots import roots, runtime_resolution_scope
     from agent_runtime.realms import resolve_agent_rekeys
     from agent_runtime.vocabulary import NotFound, looks_like_persona_instance_id
     from agent_runtime.serve.rpc.serve_rpc.reads import _ID_LIMIT, _bad_param, _client_scope_param, _params_refused
@@ -262,7 +262,7 @@ def _runtime_realm_agent_rekeys_resolve(rid: Any, params: dict, context: RpcCont
         return refused
     source = params.get("realm_id")
     ids = params.get("persona_instance_ids")
-    if not isinstance(source, str) or not source or paths.safe_path_token(source, fallback=None) != source:
+    if not isinstance(source, str) or not source or roots.safe_path_token(source, fallback=None) != source:
         return _bad_param(rid, "realm_id")
     if (not isinstance(ids, list) or not 1 <= len(ids) <= MAX_RESOLVE_IDS
             or not all(looks_like_persona_instance_id(item) and item.strip() == item and len(item) <= _ID_LIMIT

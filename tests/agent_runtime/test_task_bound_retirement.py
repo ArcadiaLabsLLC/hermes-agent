@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
@@ -33,7 +33,7 @@ MISSION = f"{persona_instance_id_for(PERSONA)}_agent_3"
 def _seed(instance_id: str, *, task: str | None, goal: str | None, mode: str = "task_bound") -> None:
     row = PersonaInstance(
         id=instance_id, persona_id=PERSONA, role=PERSONA, display_name="Dev", profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode=mode,
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, mode=mode,
         current_task_id=task, goal_id=goal,
     )
     path = persona_instance_path(instance_id)

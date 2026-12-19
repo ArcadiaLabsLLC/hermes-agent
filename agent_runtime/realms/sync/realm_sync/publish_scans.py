@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 if TYPE_CHECKING:
     from agent_runtime.agents import InstanceVisibility
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.board import board_def_path, board_cards_dir
 from agent_runtime.office import office_actor_path, office_surface_path
 from agent_runtime.vocabulary import Workspace, to_jsonable
@@ -89,7 +89,7 @@ def _board_publish_scan(workspaces: list[Workspace]) -> BoardPublishScan:
                 }
             )
             continue
-        board_token = paths.safe_path_token(board.board_id)
+        board_token = roots.safe_path_token(board.board_id)
         def_path = board_def_path(board.board_id)
         if def_path.exists():
             artifacts.append(
@@ -201,7 +201,7 @@ def _office_publish_scan(workspaces: list[Workspace], *, visibility: InstanceVis
         if refusal is not None:
             refused.append(refusal.as_dict())
             continue
-        ws_token = paths.safe_path_token(workspace_token)
+        ws_token = roots.safe_path_token(workspace_token)
         surface_path = office_surface_path(workspace_token)
         if surface_path.exists():
             surface = shared_surface(surface, visibility)
@@ -282,7 +282,7 @@ def _level_publish_scan(workspaces: list[Workspace]) -> LevelPublishScan:
 
     from agent_runtime.realms.sync.level_sync import LEVEL_FAMILY
 
-    return document_publish_scan(LEVEL_FAMILY, {paths.safe_path_token(ws.id) for ws in workspaces})
+    return document_publish_scan(LEVEL_FAMILY, {roots.safe_path_token(ws.id) for ws in workspaces})
 
 
 def _map_publish_scan() -> MapPublishScan:

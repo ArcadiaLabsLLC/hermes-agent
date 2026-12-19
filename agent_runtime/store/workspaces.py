@@ -8,7 +8,7 @@ import uuid
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store.locations import active_workspace_path, workspace_path, workspaces_dir
 from agent_runtime.vocabulary import AlreadyExists
 from agent_runtime.store.events import EventLog
@@ -91,7 +91,7 @@ class WorkspaceStore:
 
     @realm_write_lock()
     def save(self, item: Workspace, *, emit_event: bool = True) -> Workspace:
-        with _file_lock(paths.store_root() / "workspace_write_locks" / f"{paths.safe_path_token(item.id)}.lock", timeout_seconds=2.0):
+        with _file_lock(roots.store_root() / "workspace_write_locks" / f"{roots.safe_path_token(item.id)}.lock", timeout_seconds=2.0):
             return self._save_unlocked(item, emit_event=emit_event)
 
     def _save_unlocked(self, item: Workspace, *, emit_event: bool = True) -> Workspace:

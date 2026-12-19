@@ -14,7 +14,7 @@ import subprocess
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.chats import workspace_chat_store_path
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
@@ -205,7 +205,7 @@ def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(sh
     assert _rpc("runtime.workspace.slots.show", workspace_id=ws)["result"]["shared_chats"] == ["chat_1"]
     folded = _rpc("runtime.workspace.chat.fold", workspace_id=ws)["result"]
     assert folded["workspace_id"] == ws and folded["inserted"] == 1 and folded["sessions"] == ["chat_1"]
-    assert workspace_chat_store_path(ws).is_file() and not (paths.store_root() / "project_chats").exists()
+    assert workspace_chat_store_path(ws).is_file() and not (roots.store_root() / "project_chats").exists()
     with shared_store_reader(home) as db:
         assert [row.content for row in db.messages.read_transcript("chat_1")] == ["hello there"]
     stopped = _rpc("runtime.workspace.chat.share", workspace_id=ws, session_id="chat_1", shared=False)["result"]

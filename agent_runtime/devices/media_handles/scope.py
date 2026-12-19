@@ -8,7 +8,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 from .artifacts import MediaArtifact, MediaRefusal, MediaScope, RemoteMediaArtifact
 from .grammar import (
@@ -125,7 +125,7 @@ def build_media_scope(
         logs = [] if directory is None else [p for p in directory.glob("*.jsonl") if p.is_file()]
     except OSError:
         logs = []
-    logs.sort(key=paths.safe_mtime, reverse=True)
+    logs.sort(key=roots.safe_mtime, reverse=True)
     excluded = []
     if chat_admits is not None:
         allowed = {log for log in logs if chat_admits(log.stem)}

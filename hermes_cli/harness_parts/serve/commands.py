@@ -399,14 +399,14 @@ def _handshake(connection: Any, report: dict[str, Any], token: str, client_build
 
 
 def _cmd_serve_connect(args) -> int:
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.install_roots import build_stamp
     from agent_runtime.serve import read_token
     from agent_runtime.serve import HELLO_CONTRACT_VERSION, ServeHelloProtocolError
     from agent_runtime.serve import ServeSocketClient
     from agent_runtime.serve import resolve_socket_target
 
-    store_root = paths.store_root()
+    store_root = roots.store_root()
     # ``allow_stale`` is asked for so the REFUSAL can name what it refused —
     # not so a non-live target can be used. Discovery itself returns live rows
     # only; this call is the diagnostic form, and the check below is the gate.

@@ -42,7 +42,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 __layer__ = "stores"
 __all__ = [
@@ -71,7 +71,7 @@ _local = threading.local()
 
 
 def brain_paths_path() -> Path:
-    return paths.store_root() / BRAIN_PATHS_FILENAME
+    return roots.store_root() / BRAIN_PATHS_FILENAME
 
 
 def brain_folder(root: Path | None, queue_dir: str | None) -> str | None:

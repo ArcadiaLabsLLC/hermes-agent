@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 from .grammar import (
     ABSOLUTE_PATH_RE,
@@ -62,7 +62,7 @@ def _is_operator_file(payload: str) -> bool:
     if extension(payload) not in OPERATOR_FILE_TYPES:
         return False
     try:
-        store = paths.store_root() / OPERATOR_FILES_DIRNAME
+        store = roots.store_root() / OPERATOR_FILES_DIRNAME
     except Exception:  # an unresolvable root admits nothing
         return False
     return os.path.normcase(os.path.abspath(Path(payload).parent)) == os.path.normcase(os.path.abspath(store))

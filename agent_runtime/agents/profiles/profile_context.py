@@ -14,7 +14,7 @@ from hermes_constants import (
     reset_hermes_home_override,
     set_hermes_home_override,
 )
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import run_runtime_root_scope
 from agent_runtime.install_roots import (
     PersonaProfileBinding,
@@ -109,9 +109,9 @@ def _resolved_runtime_root() -> Path | None:
     """
 
     try:
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
-        root = paths.store_root()
+        root = roots.store_root()
     except Exception:
         logger.debug("Runtime root unresolvable for persona profile context", exc_info=True)
         return None
@@ -330,7 +330,7 @@ def profile_home_for_token(token: str) -> Path | None:
         return None
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,120}", token):
         return None
-    if token == paths.safe_path_token(active_profile_name()):
+    if token == roots.safe_path_token(active_profile_name()):
         return get_hermes_home()
     try:
         from hermes_cli.profiles import get_profile_dir, normalize_profile_name

@@ -118,12 +118,12 @@ def relay_argv(
     ``KeyboardInterrupt`` propagates to the caller, which owns what a detach means.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.serve.registry.serve_auth import read_token
     from agent_runtime.serve.socket.serve_socket.client import ServeSocketClient
     from agent_runtime.serve.socket.serve_socket.target import resolve_socket_target
 
-    store_root = paths.store_root()
+    store_root = roots.store_root()
     target = resolve_socket_target(store_root)
     if target is None:
         return RelayOutcome(RelayKind.NO_SERVE, "no_live_serve_socket")

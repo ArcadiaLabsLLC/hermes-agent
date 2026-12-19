@@ -137,7 +137,7 @@ REMOVED = {
         "_safe_exception_summary",
     ),
     "agent_runtime.store.locks": ("tick_lock",),
-    "agent_runtime.install_roots.paths": ("stagec_artifacts_dir",),
+    "agent_runtime.install_roots.roots": ("stagec_artifacts_dir",),
     "agent_runtime.agents.profiles.profile_context": (
         "current_profile_context_rows",
         "mcp_owner_profile_name",
@@ -165,7 +165,7 @@ KEPT = {
     "agent_runtime.store.events": ("EventLog", "events_lock", "operator_event_summary", "event_with_operator_summary"),
     "agent_runtime.observability.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
     "agent_runtime.store.locks": ("task_lock",),
-    "agent_runtime.install_roots.paths": ("store_root",),
+    "agent_runtime.install_roots.roots": ("store_root",),
     "agent_runtime.agents.profiles.profile_readiness": ("_missing_skill_ids", "_resolve_skill_names"),
     "agent_runtime.prompt_observability": ("load_persisted_context_row",),
     "agent_runtime.install_roots.runtime_resolution": ("RuntimeResolution",),

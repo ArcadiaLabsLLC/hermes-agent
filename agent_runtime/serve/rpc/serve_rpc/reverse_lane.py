@@ -122,9 +122,9 @@ def _computer_params(params: Any) -> dict:
 def _lane_store_root(context: RpcContext | None, lanes: Any) -> Any:
     if lanes is not None:
         return lanes.store_root
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return paths.store_root()
+    return roots.store_root()
 
 
 @method("runtime.gateway.reverse.dial", tier=TIER_CONSOLE)

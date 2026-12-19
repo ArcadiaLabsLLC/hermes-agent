@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.office import OfficeStore
 from tests.agent_runtime.office_seed import seed_workspace_record, unlink_workspace_record
@@ -55,10 +55,10 @@ def test_missing_workspace_refuses_without_writes_even_with_a_scene(qa_persona, 
         seed_workspace_record(workspace_id)
         OfficeStore().ensure_surface(workspace_id)
         unlink_workspace_record(workspace_id)
-    before = {str(path): path.read_bytes() for path in paths.store_root().rglob("*") if path.is_file()}
+    before = {str(path): path.read_bytes() for path in roots.store_root().rglob("*") if path.is_file()}
 
     reply = _create_in_workspace(workspace_id)
 
     assert reply["error"]["data"]["reason"] == "workspace_not_found"
     assert reply["error"]["data"]["rolled_back"] is True
-    assert {str(path): path.read_bytes() for path in paths.store_root().rglob("*") if path.is_file()} == before
+    assert {str(path): path.read_bytes() for path in roots.store_root().rglob("*") if path.is_file()} == before

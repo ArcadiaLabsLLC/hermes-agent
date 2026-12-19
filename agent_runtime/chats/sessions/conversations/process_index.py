@@ -80,9 +80,9 @@ def index_directory() -> Path | None:
 
 def _store_root_text() -> str:
     try:
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
-        return str(paths.store_root())
+        return str(roots.store_root())
     except Exception:  # unknown store reads as SOME OTHER store's: the sparing direction
         return ""
 

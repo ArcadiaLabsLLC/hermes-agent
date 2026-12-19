@@ -20,7 +20,7 @@ from agent_runtime.agents.identity.persona_assignments.summary import (
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.agents.identity.roster_reach import profile_missing
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import PersonaInstance, TIER_READ, safe_assignment_token
 
@@ -32,7 +32,7 @@ def install_id() -> str:
     """Read the identity without creating one or redirecting a missing binding."""
     from agent_runtime.devices import read_install_identity
 
-    return read_install_identity(paths.store_root()).install_id or ""
+    return read_install_identity(roots.store_root()).install_id or ""
 
 
 def target_for(persona, instance=None, *, kind=None, canonical_id=None, installation=None) -> dict:

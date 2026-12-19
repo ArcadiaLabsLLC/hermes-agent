@@ -182,7 +182,7 @@ def _runtime_state_fingerprint() -> tuple | None:
     Returns None when the runtime root cannot be resolved — callers must
     treat None as "never cache"."""
     try:
-        from agent_runtime.install_roots import paths as _paths
+        from agent_runtime.install_roots import roots as _paths
 
         root = _paths.store_root()
     except Exception:

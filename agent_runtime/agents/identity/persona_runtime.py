@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Callable
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_tools import ChatLaneBundle, resolve_chat_lane_bundle as chat_lane_bundle
 from agent_runtime.providers import persona_cache_scope_id
 from agent_runtime.skills import agent_skill_pointers
@@ -241,7 +241,7 @@ def _lane_fields(turn: MissionChatTurn, lane: MissionChatLane) -> dict:
         "skills": [str(pointer) for pointer in agent_skill_pointers(
             persona.skills, _instance_workspace_id(turn.persona_instance_id))],
         "scoped_skill_index": True,
-        "runtime_root": paths.store_root(),
+        "runtime_root": roots.store_root(),
         "workdir": Path(workdir.path) if workdir.grounded else None,
     }
 
@@ -391,7 +391,7 @@ def mission_chat_envelope_scope(
         persona,
         lane=LANE_MISSION_CHAT,
         session_id=session_id,
-        runtime_root=paths.store_root(),
+        runtime_root=roots.store_root(),
         permission_mode=lane_bundle.permission_mode,
     )
 

@@ -6,7 +6,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.install_roots import load_machine_roots, write_machine_roots
@@ -110,7 +110,7 @@ def test_a_workspace_bound_to_a_repo_brain_first_still_gets_its_own(tmp_path):
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     _, clone = repo_with_brain(tmp_path / "hermes")
     bind(ws, hermes=clone)
     caps = service.work_request("capabilities", {}, STDIO_OWNER)

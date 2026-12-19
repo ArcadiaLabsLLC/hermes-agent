@@ -53,7 +53,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store.locations import events_archive_dir, events_manifest_path, events_path
 
 __layer__ = "stores"
@@ -90,7 +90,7 @@ class SliceRef:
 
 
 def _store_root() -> Path:
-    return paths.store_root()
+    return roots.store_root()
 
 
 def _abs(rel: str) -> Path:

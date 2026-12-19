@@ -1,6 +1,6 @@
 """The same install and listener facts for the gateway identity RPC and CLI."""
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from .gateway_capabilities import GATEWAY_CAPABILITIES
 from .gateway_endpoints import dial_host, endpoints_for_listener, listener_endpoint
 
@@ -11,7 +11,7 @@ __all__ = ["gateway_install_row", "gateway_identity_error"]
 def gateway_install_row(identity, *, endpoint: dict | None = None) -> dict:
     """Capture discovery once so the advertised host, port and pin travel together."""
     if endpoint is None:
-        endpoint = listener_endpoint(paths.store_root())
+        endpoint = listener_endpoint(roots.store_root())
     endpoints = endpoints_for_listener(endpoint)
     dial = dial_host(endpoints)
     return {

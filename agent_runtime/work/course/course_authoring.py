@@ -32,7 +32,7 @@ from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import course_checkout_dir, course_worktrees_dir
 from agent_runtime.vocabulary import run_git
 
@@ -374,7 +374,7 @@ def commit(credential: RealmSyncCredential, *, persona_id: str, branch: str, mes
     default = _origin_head(git, repo)
     _fetch_branch(git, repo, default)
     pushed = _fetch_branch(git, repo, full)
-    worktree = course_worktrees_dir(course) / paths.safe_path_token(full)
+    worktree = course_worktrees_dir(course) / roots.safe_path_token(full)
     _ensure_worktree(git, repo, worktree, full, f"origin/{full}" if pushed else f"origin/{default}")
     if pushed:
         _catch_up(git, worktree, f"origin/{full}")

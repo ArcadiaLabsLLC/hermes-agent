@@ -19,7 +19,7 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -55,8 +55,8 @@ def _ledgers(record: dict) -> set[str]:
 
 
 def _published_record(team: _Team, realm_id: str) -> dict:
-    record = f"store/realms/{paths.safe_path_token(realm_id)}.json"
-    return json.loads((team.clone("alice", "srv_team") / "realms" / paths.safe_path_token(realm_id) / record)
+    record = f"store/realms/{roots.safe_path_token(realm_id)}.json"
+    return json.loads((team.clone("alice", "srv_team") / "realms" / roots.safe_path_token(realm_id) / record)
                       .read_text(encoding="utf-8"))
 
 

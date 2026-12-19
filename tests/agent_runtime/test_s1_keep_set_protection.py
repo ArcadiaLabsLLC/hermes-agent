@@ -19,7 +19,7 @@ from __future__ import annotations
 
 
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 
 # ── item 2: promote_profile_to_persona re-homed ───────────────────────────
@@ -103,4 +103,4 @@ def test_promotion_unknown_role_does_not_clone_an_unrelated_stored_persona():
 def test_no_proofs_store_is_created_by_the_runtime():
     """The ``proofs/`` store S1 repointed away from must never come back."""
 
-    assert not (paths.store_root() / "proofs").exists()
+    assert not (roots.store_root() / "proofs").exists()

@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 __layer__ = "stores"
 
@@ -13,7 +13,7 @@ CURRENT_RUNTIME_SCHEMA_VERSION = 1
 
 
 def store_counts_status(root: Path | None = None) -> dict[str, Any]:
-    root = root or paths.store_root()
+    root = root or roots.store_root()
     counts = {
         "runs": _count_json(root / "runs"),
         # S57 removed ``"repo_bundles"``. It was a real on-disk count, not a

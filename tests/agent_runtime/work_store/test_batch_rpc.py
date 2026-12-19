@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.office import office_surface_path
 from agent_runtime.serve.rpc.serve_rpc import batch as batch_rpc
 from agent_runtime.vocabulary import STDIO_OWNER, UNKNOWN_CALLER
@@ -55,7 +55,7 @@ def scope():
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     assert ws in service.workspace_ids()
     return SimpleNamespace(ws=ws, params={"install_id": install, "owner": WorkScope(install, ws).owner}, install=install)
 

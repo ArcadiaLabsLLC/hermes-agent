@@ -65,7 +65,7 @@ def test_the_machine_owner_parks_the_pointer_over_the_loopback_socket(scope):
     """Accepted from ``local_console``, and the idempotent duplicate arm intact
     on the same connection — the two facts the launcher's accept path rests on."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.serve import read_token
     from agent_runtime.serve import ServeSocketClient
 
@@ -77,7 +77,7 @@ def test_the_machine_owner_parks_the_pointer_over_the_loopback_socket(scope):
             # The install's own serve token: holding it IS being the machine
             # owner, which is what makes this connection `local_console`.
             connection.hello(
-                token=read_token(paths.store_root()) or "", client="acceptance"
+                token=read_token(roots.store_root()) or "", client="acceptance"
             )
             first = _rpc(
                 connection,

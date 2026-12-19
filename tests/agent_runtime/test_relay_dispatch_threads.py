@@ -922,9 +922,9 @@ def _retire_a_placement(placement_id: str = "dev_agent_2") -> tuple[str, str]:
 
 
 def _mint_receipt_files() -> list[Path]:
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    receipts = paths.store_root() / "persona_chat_mint_receipts"
+    receipts = roots.store_root() / "persona_chat_mint_receipts"
     return sorted(receipts.glob("*.json")) if receipts.exists() else []
 
 

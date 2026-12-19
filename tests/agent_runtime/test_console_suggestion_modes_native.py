@@ -7,7 +7,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.console.drafts import settings as suggestion_settings
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from hermes_cli import config
 from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id
 from hermes_yaml import safe_load
@@ -17,7 +17,7 @@ def test_settings_rpc_projects_the_same_policy_the_writer_enforces(tmp_path, mon
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(tmp_path))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))
-    install_id = ensure_install_identity(paths.store_root()).install_id
+    install_id = ensure_install_identity(roots.store_root()).install_id
     # Killing mutation: hard-code 10 in the wire or the write validator.
     monkeypatch.setitem(suggestion_settings.NUMERIC_LIMITS, "max_context_messages", (2, 6))
     frames = []

@@ -22,7 +22,7 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import turn_activity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.board import boards_root
 from agent_runtime.realms import read_rekey_journal
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
@@ -57,7 +57,7 @@ def _own_realm(team: _Team, machine: str, name: str, realm_id: str | None = None
 
 
 def _published_under(team: _Team, realm_id: str) -> set[str]:
-    prefix = f"realms/{paths.safe_path_token(realm_id)}/store/workspaces/"
+    prefix = f"realms/{roots.safe_path_token(realm_id)}/store/workspaces/"
     names = _git_out(team.remote("personal"), "ls-tree", "-r", "--name-only", "main").splitlines()
     return {name[len(prefix):].removesuffix(".json") for name in names if name.startswith(prefix)}
 

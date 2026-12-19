@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any, Final
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path
 from agent_runtime.vocabulary import Realm
 from agent_runtime.store import RealmStore, realm_write_lock
@@ -217,7 +217,7 @@ def _stage_commit_and_push(
     in place, so what changed there is git's own answer (:func:`_skill_folder_changes`) and the commit
     carries it, a deleted skill folder included (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES)."""
 
-    subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"
+    subtree_rel = f"realms/{roots.safe_path_token(realm.id)}"
     desired = _desired_bytes(artifacts)
     # Content-aware change detection: only (re)write the subtree when the
     # canonical artifact bytes actually differ from what is already published.
@@ -284,7 +284,7 @@ def _skill_folder_changes(repo: Path, realm: Realm) -> list[str]:
     """The subtree-relative paths git reports changed in the realm's skills folder: edited, added
     (untracked, listed file by file) or deleted since the clone's ``HEAD``."""
 
-    subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"
+    subtree_rel = f"realms/{roots.safe_path_token(realm.id)}"
     changes = sync_git(repo).changed([f"{subtree_rel}/skills"], untracked_all=True)
     return sorted({change.path.removeprefix(f"{subtree_rel}/") for change in changes})
 
@@ -605,7 +605,7 @@ def publish_set_changes(
     kind_of_root = {_path_root(rel): kind for rel, kind in kinds.items()}
     # The skills folder is no artifact: its paths are git's answer, and their family is the skill family.
     kind_of_root["skills"] = SyncFamily.SKILL
-    realm_rel = f"store/realms/{paths.safe_path_token(realm.id)}.json"
+    realm_rel = f"store/realms/{roots.safe_path_token(realm.id)}.json"
 
     def _counts(rel: str) -> bool:
         kind = kinds.get(rel) or kind_of_root.get(_path_root(rel))

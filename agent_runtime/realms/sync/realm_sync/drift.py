@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any, Final
 if TYPE_CHECKING:
     from agent_runtime.agents import InstanceVisibility
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.board import board_conflict_path
 from agent_runtime.office import office_conflict_path, office_dir
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, Workspace
@@ -363,7 +363,7 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     repo = sync_repo_path(realm)
     if not (repo / ".git").exists():
         return []
-    subtree_rel = f"realms/{paths.safe_path_token(realm.id)}"
+    subtree_rel = f"realms/{roots.safe_path_token(realm.id)}"
     skills_rel = f"{subtree_rel}/skills"
     git = sync_git(repo)
     changed = git.changed([skills_rel], untracked_all=True)

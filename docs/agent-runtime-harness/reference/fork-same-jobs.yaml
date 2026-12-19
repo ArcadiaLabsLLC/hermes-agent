@@ -94,7 +94,7 @@ groups:
     side: fork
     sort: twice
     job: Turn an id into a token safe for a file name.
-    keeps: agent_runtime/install_roots/paths.py (safe_path_token, "the single authority")
+    keeps: agent_runtime/install_roots/roots.py (safe_path_token, "the single authority")
     goes: []
     rec: "Done (lane w1127m-hmdoors-install-roots-2): safe_path_token took a fallback argument and the copies in
       tool_turn_history (fallback None) and mission_chat_steer (fallback 'default'; its ASCII-only, 160-char spelling

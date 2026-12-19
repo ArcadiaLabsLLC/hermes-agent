@@ -27,7 +27,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import ALLOWED_EVENT_TYPES, EventLog
@@ -67,7 +67,7 @@ def _seed_row(
         display_name=instance_id,
         profile_id=profile_id,
         steered_by=list(steered_by or []),
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode=mode,
         updated_at=updated_at or now(),

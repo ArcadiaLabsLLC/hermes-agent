@@ -54,7 +54,7 @@ class BootPhases:
     def _boot_store_and_identity(self) -> None:
         self.store_root_path: Any = None
         try:
-            from agent_runtime.install_roots import paths as _paths
+            from agent_runtime.install_roots import roots as _paths
 
             self.store_root_path = _paths.store_root()
             self.runtime_root = str(self.store_root_path)
@@ -707,7 +707,7 @@ class BootPhases:
         # their root's next turn now, not after the operator's next send. The steer directory
         # is listed first, so a boot with no ledger imports nothing of the chat lane.
         try:
-            from agent_runtime.install_roots import paths as _paths
+            from agent_runtime.install_roots import roots as _paths
             from agent_runtime.chat_turn import roots_owing_steers
 
             if roots_owing_steers(runtime_root=_paths.store_root()):
@@ -763,11 +763,11 @@ class BootPhases:
         # read model is first built, so no client sees the old ids from this serve. Never raises.
         # This serve answers the re-key's ``serve`` fact for every trigger it runs from here on. Unguarded on
         # purpose: a bundle's import walk skips a guarded import, and the phone must ship the registry it asks.
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
         from agent_runtime.realms import set_serve_liveness
         from agent_runtime.serve import another_serve_is_live
 
-        set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
+        set_serve_liveness(lambda: another_serve_is_live(roots.store_root()))
         try:
             from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
 

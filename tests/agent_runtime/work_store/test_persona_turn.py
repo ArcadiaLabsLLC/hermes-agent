@@ -14,7 +14,7 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_turn_settles
 from agent_runtime.chat_turn import mission_chat_door
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import SettledTurnOutcome as TurnOutcome
 from agent_runtime.work import (
     Assignment, Brief, GoalMode, RunStatus, StopReason, Verdict,
@@ -39,7 +39,7 @@ class _Instances:
 
 
 def _instance(instance_id="inst-1", *, runtime_root=None):
-    root = str(paths.store_root()) if runtime_root is None else runtime_root
+    root = str(roots.store_root()) if runtime_root is None else runtime_root
     return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=root)
 
 

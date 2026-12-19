@@ -51,7 +51,7 @@ import json
 from enum import Enum
 from typing import Any, Callable, NamedTuple
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import lens_recipe_baseline_path, lens_recipe_conflicts_root, lens_recipe_conflict_path
 from agent_runtime.lens.locations import LENS_RECIPES_DIRNAME, lens_recipes_root, lens_recipe_path
 from agent_runtime.realms import (
@@ -184,7 +184,7 @@ def recipe_token(workspace_id: str, recipe_id: str) -> str:
     """The family token of one recipe: ``<workspace token>/<recipe id>``. ``recipe_id`` is a
     monitor id or its own token (the tokenizer is idempotent)."""
 
-    return f"{paths.safe_path_token(workspace_id)}/{paths.safe_path_token(recipe_id)}"
+    return f"{roots.safe_path_token(workspace_id)}/{roots.safe_path_token(recipe_id)}"
 
 
 def filed_token(parsed: dict[str, Any]) -> str:
@@ -278,7 +278,7 @@ def read_shelf(workspace_id: str) -> tuple[list[ShelfRecipe], list[dict[str, str
     is not filed where it says, is named in ``refused`` (``{recipe_id, reason}``), never listed."""
 
     store = DocumentStore(LENS_RECIPE_FAMILY)
-    prefix = f"{paths.safe_path_token(workspace_id)}/"
+    prefix = f"{roots.safe_path_token(workspace_id)}/"
     recipes: list[ShelfRecipe] = []
     refused: list[dict[str, str]] = []
     for token in store.list_tokens():
@@ -324,7 +324,7 @@ def write_recipe(raw: bytes, *, authorize: Callable[[str, str], None] | None = N
 
 
 def _realm_tokens(workspace_ids) -> frozenset[str]:
-    return frozenset(paths.safe_path_token(workspace_id) for workspace_id in workspace_ids)
+    return frozenset(roots.safe_path_token(workspace_id) for workspace_id in workspace_ids)
 
 
 def realm_admit(workspace_ids):
@@ -389,7 +389,7 @@ def lens_recipe_status_row(realm_id: str, workspace_ids) -> dict[str, Any]:
 def held_recipe_ids(realm_id: str, workspace_id: str) -> list[str]:
     """The recipe ids of ``workspace_id`` a pull of ``realm_id`` parked (both sides changed them)."""
 
-    root = lens_recipe_conflicts_root(realm_id) / paths.safe_path_token(workspace_id)
+    root = lens_recipe_conflicts_root(realm_id) / roots.safe_path_token(workspace_id)
     return sorted(path.stem for path in root.glob("*.json") if path.is_file()) if root.is_dir() else []
 
 

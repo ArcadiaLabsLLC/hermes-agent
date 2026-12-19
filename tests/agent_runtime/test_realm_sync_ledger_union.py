@@ -24,7 +24,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 
-from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.store import realm_path
 from agent_runtime.realms import (
     merge_deleted_workspace_ledgers,

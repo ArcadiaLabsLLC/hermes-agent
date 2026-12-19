@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.skills.content_hash import clear_content_hash_cache
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import CANONICAL_SHARED_SKILL_IDS, get_shared_skills_dir
 
 
@@ -37,7 +37,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
     monkeypatch.delenv("HERMES_SHARED_SKILLS", raising=False)
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}: this test would "
         "write into a runtime root nobody in this repo controls."

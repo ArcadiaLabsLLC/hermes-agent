@@ -1,7 +1,7 @@
 """Room membership is explicit identity, not a workspace placement change."""
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.discussions import ParticipantRef
 from agent_runtime.discussions import NativeContext
 from agent_runtime.discussions import DiscussionError
@@ -15,7 +15,7 @@ from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agen
 def test_explicit_room_member_keeps_placement_and_table_scope(monkeypatch, placed_agent):
     home = get_hermes_home()
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
-    context = NativeContext(paths.store_root(), home, "install")
+    context = NativeContext(roots.store_root(), home, "install")
     room_home = conversations_workspace().id
     ref = ParticipantRef("install", placed_agent["persona_instance_id"])
     store = PersonaInstanceStore()

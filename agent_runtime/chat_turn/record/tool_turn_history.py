@@ -6,7 +6,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths, safe_path_token
+from agent_runtime.install_roots import roots, safe_path_token
 
 __layer__ = "stores"
 
@@ -131,7 +131,7 @@ def load_tool_turn_history(*, persona_id: str, session_id: str | None, limit: in
 
 
 def _history_root():
-    return paths.store_root() / "tool_turn_context"
+    return roots.store_root() / "tool_turn_context"
 
 
 def _history_path(key: str):

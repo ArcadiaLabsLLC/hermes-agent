@@ -31,7 +31,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 
 @pytest.fixture(autouse=True)
@@ -44,7 +44,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}: this test would "
         "write into a runtime root nobody in this repo controls."
@@ -69,7 +69,7 @@ def _run(capsys, *argv: str) -> tuple[int, dict]:
 def _record_path():
     from agent_runtime.devices import install_record_path
 
-    return install_record_path(paths.store_root())
+    return install_record_path(roots.store_root())
 
 
 # ── the read half ────────────────────────────────────────────────────────────
@@ -108,7 +108,7 @@ def test_id_reads_back_the_whole_record_and_says_which_root_answered(capsys):
     # id` run against the wrong root returns a well-formed identity for a
     # runtime the operator did not mean (2026-08-12 incident shape, with an id
     # in it).
-    assert data["resolution"]["store_root"] == str(paths.store_root())
+    assert data["resolution"]["store_root"] == str(roots.store_root())
 
 
 # ── the write half ───────────────────────────────────────────────────────────

@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import mission_chat_door
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import QUEUED_NOTICE, MessagingBridge
 from agent_runtime.messaging import Platform
@@ -70,7 +70,7 @@ def session_stores(monkeypatch):
 
 def _instance(instance_id="inst-alice", display="Alice"):
     return SimpleNamespace(id=instance_id, persona_id="alice", display_name=display,
-                           runtime_root=str(paths.store_root()))
+                           runtime_root=str(roots.store_root()))
 
 
 class _Instances:

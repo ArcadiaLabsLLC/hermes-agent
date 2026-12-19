@@ -31,9 +31,9 @@ def home(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_PROFILE", "alice")
     from agent_runtime.agents import AgentStore
     from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import AgentPersona
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     AgentStore().save(AgentPersona("portrait_persona", "Original", "dev", None, None, None, hermes_profile="alice"))
     return home
 

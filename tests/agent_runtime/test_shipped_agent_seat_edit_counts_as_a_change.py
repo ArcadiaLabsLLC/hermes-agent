@@ -16,7 +16,7 @@ from dataclasses import replace
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.agents import CharacterAssignmentChange
 from agent_runtime.store import load_agent_runtime_config
@@ -34,7 +34,7 @@ def _rpc(method: str, **params) -> dict:
 
 
 def _neko_row() -> dict:
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     rows = _rpc("runtime.agent.directory")["agents"]
     return next(row for row in rows if row["persona_id"] == NEKO)
 

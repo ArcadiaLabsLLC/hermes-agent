@@ -10,7 +10,7 @@ from __future__ import annotations
 from hermes_time import now
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import WorkerSessionState
@@ -30,7 +30,7 @@ def _instance(instance_id: str, workspace_id: str | None) -> str:
     store = PersonaInstanceStore()
     store._write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=instance_id, profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now(),
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now(),
     ))
     return instance_id
 

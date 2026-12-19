@@ -127,13 +127,13 @@ def instance_conflict_path(realm_id: str, instance_id: str):
     only exit "pull again and hope".
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     return (
         realm_sync_root()
-        / paths.safe_path_token(realm_id)
+        / roots.safe_path_token(realm_id)
         / "persona_instance_conflicts"
-        / f"{paths.safe_path_token(instance_id)}.json"
+        / f"{roots.safe_path_token(instance_id)}.json"
     )
 
 

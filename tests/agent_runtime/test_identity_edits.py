@@ -5,7 +5,7 @@ import pytest
 
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, mission_chat_surface_message
 from agent_runtime.devices import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.prompt_observability import prompt_observability_dir
 from tests.agent_runtime.test_agent_duplicate_in_one_step import NEKO, shipped_neko
 from tests.agent_runtime.test_serve_rpc_context_file_write import WRITE, _call, _handle, _resource
@@ -17,7 +17,7 @@ INSTANCE = "runtime.persona.instance.update_profile"
 
 def target(persona_id, seat=None, kind=None):
     persona = AgentStore().get(persona_id)
-    return dict(install_id=ensure_install_identity(paths.store_root()).install_id, persona_id=persona_id,
+    return dict(install_id=ensure_install_identity(roots.store_root()).install_id, persona_id=persona_id,
                 persona_instance_id=seat.id if seat else None, kind=kind or ("instance" if seat else "persona"),
                 profile_id=seat.profile_id if seat else persona.hermes_profile,
                 workspace_id=seat.workspace_id if seat else None, realm_id=seat.realm_id if seat else None)

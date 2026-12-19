@@ -27,7 +27,7 @@ import pytest
 
 from agent_runtime.chat_turn import idle_turn_keeper
 from agent_runtime.store import parse_cache
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import DERIVED_CACHE_DIRNAME, derived_cache_dir
 from agent_runtime.skills import resolution as sr
 from agent_runtime.skills import frontmatter
@@ -80,7 +80,7 @@ def _cache_file() -> Path:
 
 @pytest.fixture()
 def root(tmp_path: Path) -> Path:
-    paths.store_root().mkdir(parents=True, exist_ok=True)
+    roots.store_root().mkdir(parents=True, exist_ok=True)
     root = tmp_path / "skills"
     for index in range(_MANIFESTS):
         manifest = root / f"skill-{index:02d}" / "SKILL.md"
