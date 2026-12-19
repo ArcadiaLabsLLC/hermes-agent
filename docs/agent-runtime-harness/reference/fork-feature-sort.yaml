@@ -2278,6 +2278,11 @@ sorts:
     why: 'split by job (RT-PKG-THE-SERVES-MESSAGE-HANDLER-SPLITS-BY-JOB): the op table and line parse, the handshake ops, the drain asks and the request dispatch each in its own module under the ceiling.'
     by: lane w1218yn-hmmods2
   - paths:
+      - hermes_cli/harness_parts/serve/suggestion_wiring.py
+    kind: good
+    why: "Sorted 2026-12-19 (lane w1219ag-hmserve): the two facts the serve session hands console drafts (the process probe and this install's id), each through its feature's door; the phone's single-process stand-in is the fork's own phone design (runbook: phone copies stay)."
+    by: lane w1219ag-hmserve
+  - paths:
       - hermes_cli/harness_parts/serve/session.py
     kind: needs rewrite
     why: '1282 lines holding one session object with boot order, end reason, registry row, stdio owner and the serve_loop entry, a god object rebuilt from captured closures.'
