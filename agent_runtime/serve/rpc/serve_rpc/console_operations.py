@@ -7,7 +7,7 @@ from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.serve.rpc.serve_rpc.protocol import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
 from agent_runtime.serve.rpc.serve_rpc.identity import edit_reply
 from agent_runtime.serve.rpc.serve_rpc.registry import method
-from agent_runtime.vocabulary import read_text
+from agent_runtime.serve.rpc.serve_rpc.param_readers import read_text
 from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
 __layer__ = "lanes"
 

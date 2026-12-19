@@ -212,7 +212,8 @@ def _peer_agent_chat_execute(
             "with runtime.chat.message",
         )
 
-    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, perform_chat_turn_from_params
+    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
+    from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
 
     outcome = perform_chat_turn_from_params(
         params,

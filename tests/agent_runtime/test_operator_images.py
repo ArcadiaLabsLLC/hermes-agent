@@ -13,7 +13,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import operator_images as oi
-from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message
 from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.chat_turn import operator_turn_conversation
 from agent_runtime.chat_turn import AgentRunRequest

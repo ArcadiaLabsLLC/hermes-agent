@@ -23,7 +23,8 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import PEER_METHOD_ALLOWLIST, authorize_call
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
-from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid, lower_peer_chat, read_peer_chat_execute, perform_chat_turn_from_params
+from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid, lower_peer_chat
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_peer_chat_execute, perform_chat_turn_from_params
 from agent_runtime.devices import PEER_REQUESTED_BY_PREFIX
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 

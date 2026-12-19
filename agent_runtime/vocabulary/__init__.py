@@ -12,7 +12,6 @@ Words
   ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``).
 - ``states``: The task, run, worker-session and lane states, as string enums.
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
-- ``param_readers``: Refusing params readers: one validation body, each lane's own exception (D1.08).
 - ``stage42_envelopes``: The stage-42 one-object and list envelopes every ``--json`` answer carries, and its ``--sort`` order.
 - ``flag_binding``: The argparse -> store seam: an absent flag is not an empty one (``flag_given``,
   ``list_flag_or_absent``, ``list_flag_or_empty``).
@@ -220,7 +219,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OfficeSurface": "agent_runtime.vocabulary.office_records",
     "optional_str": "agent_runtime.vocabulary.serde",
     "optional_text": "agent_runtime.vocabulary.serde",
-    "param_readers": "agent_runtime.vocabulary.param_readers",
     "parent_watch": "agent_runtime.vocabulary.parent_watch",
     "parse": "agent_runtime.vocabulary.address",
     "parse_cursor": "agent_runtime.vocabulary.journal_cursor",
@@ -268,11 +266,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ProjectionAccountant": "agent_runtime.vocabulary.projection_accountant",
     "PullAction": "agent_runtime.vocabulary.sync_merge",
     "PullDecision": "agent_runtime.vocabulary.sync_merge",
-    "read_flag": "agent_runtime.vocabulary.param_readers",
     "read_json": "agent_runtime.vocabulary.serde",
     "read_json_dict": "agent_runtime.vocabulary.serde",
-    "read_strings": "agent_runtime.vocabulary.param_readers",
-    "read_text": "agent_runtime.vocabulary.param_readers",
     "read_versioned_receipt": "agent_runtime.vocabulary.serde",
     "Realm": "agent_runtime.vocabulary.place_records",
     "REASON_ARCHIVE_VS_EDIT": "agent_runtime.vocabulary.sync_merge",
@@ -284,7 +279,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "redact_url": "agent_runtime.vocabulary.redaction",
     "REDACTED_VALUE": "agent_runtime.vocabulary.redaction",
     "redaction": "agent_runtime.vocabulary.redaction",
-    "Refuse": "agent_runtime.vocabulary.param_readers",
     "register_process_state": "agent_runtime.vocabulary.process_state",
     "registered_process_state": "agent_runtime.vocabulary.process_state",
     "render_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",

@@ -19,6 +19,8 @@ registry                 models  ``_METHODS`` / ``_METHOD_TIERS`` and ``@method`
                                  (the rule-12 reference registry), the manifest
 reasons                  models  ``RpcRefusal``: every ``data.reason`` a guard here spends
 twin_params              models  the honoured ``params`` of every argv-twin method (L4.22)
+param_readers            models  the refusing readers (``read_text``, ``read_flag``,
+                                 ``read_strings``), each lane's own exception
 params                   policy  the typed parameter readers, ``ParamRefused``, and
                                  the guard frames every office/level verb shares
 office_errors            policy  store exception -> frame rows and the MRO walker
@@ -34,6 +36,8 @@ map                      lanes   ``runtime.map.*``
 prefab                   lanes   ``runtime.prefab.*`` (a profile's prefab shelf)
 agent                    lanes   ``runtime.agent.create/retire``
 chat                     lanes   open_chat, prewarm, ``runtime.chat.message/steer``
+chat_send_params         lanes   the chat verbs' params read into the chat turn's typed
+                                 sends, then handed to ``perform_chat_turn``
 channel                  lanes   ``runtime.channel.message`` (the owner's external gateways)
 operator_conversation    lanes   exact-session read, message, Stop and execution status
 operator_inspection      lanes   native session model controls, usage and skills

@@ -1,6 +1,7 @@
 """Observation and continuation of an existing operator conversation."""
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, perform_chat_turn_from_params
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
 from agent_runtime.chats import (
     OperatorConversationRefused, read_operator_conversation,
     operator_conversation_status, validate_operator_conversation,

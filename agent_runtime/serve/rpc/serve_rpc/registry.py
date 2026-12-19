@@ -272,7 +272,7 @@ def manifest() -> dict[str, Any]:
     """
 
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
-    from agent_runtime.chat_turn import CHAT_TURN_METHOD_PARAMS
+    from agent_runtime.serve.rpc.serve_rpc.chat_send_params import CHAT_TURN_METHOD_PARAMS
     from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, MISSION_PARAMS
     from agent_runtime.chat_turn import files_limits
     from agent_runtime.chat_turn import images_limits

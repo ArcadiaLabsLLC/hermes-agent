@@ -11,8 +11,8 @@ one of two shapes, which the verb names:
 Verbs that live behind a feature door never print: they report through
 ``agent_runtime.vocabulary.report_operation_result``, and the parser binds them with ``printing`` (or
 ``printing_lines``), which sets the printer as their sink. Verbs still in the CLI call
-``emit_operation_result`` (``emit_envelope`` for a Stage-42 envelope): the serve runs some of them in process with a sink of its own
-(``harness_support.stage42_operation_result``), otherwise it prints.
+``emit_operation_result`` (``emit_envelope`` for a Stage-42 envelope): to the caller's sink when one is set,
+otherwise it prints.
 """
 
 from __future__ import annotations

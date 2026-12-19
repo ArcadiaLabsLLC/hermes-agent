@@ -1,12 +1,11 @@
 """The chat turn's wire params read into typed sends: ``runtime.chat.message``, ``runtime.chat.steer`` and
 ``peer.agent_chat.execute``.
 
-This is the transport's half of a chat send. It reads each param once (``vocabulary.param_readers``), refuses a
-malformed or self-contradicting one with a typed reason before anything is written, and hands the chat turn a
-:mod:`~agent_runtime.chat_turn.engine.chat_sends` value; the turn lowers that to argv and runs it
-(:func:`agent_runtime.chat_turn.engine.chat_turn.perform_chat_turn`). It sits in the chat-turn folder only until
-``RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE`` moves it, with the param readers, into the serve; nothing in the
-chat turn imports it.
+This is the serve's half of a chat send, in its named-calls part beside the lenient ``params`` readers. It reads
+each param once (the sibling ``param_readers``), refuses a malformed or self-contradicting one with a typed reason
+before anything is written, and hands the chat turn one of its typed sends (``ChatMessageSend``,
+``ChatSteerSend``, ``PeerChatSend``); the turn lowers that to argv and runs it (``perform_chat_turn``). It reaches
+the chat turn only through its door, ``agent_runtime.chat_turn``.
 """
 
 from __future__ import annotations
@@ -14,8 +13,7 @@ from __future__ import annotations
 from functools import partial
 from typing import Any, Callable
 
-from agent_runtime.chat_turn.engine.chat_sends import ChatMessageSend, ChatSend, ChatSteerSend, PeerChatSend
-from agent_runtime.chat_turn.engine.chat_turn import (
+from agent_runtime.chat_turn import (
     CHAT_MESSAGE_METHOD,
     CHAT_STEER_METHOD,
     MAX_CLARIFY_TOKEN_LENGTH,
@@ -24,15 +22,22 @@ from agent_runtime.chat_turn.engine.chat_turn import (
     MAX_SURFACE_PROMPT_LENGTH,
     MAX_TURN_REQUEST_ID_LENGTH,
     PEER_CHAT_EXECUTE_METHOD,
+    ChatMessageSend,
+    ChatSend,
+    ChatSteerSend,
     ChatTurnInvalid,
     ChatTurnOutcome,
+    OperatorFilesInvalid,
+    OperatorImagesInvalid,
+    OperatorMessageInvalid,
+    PeerChatSend,
     chat_send_refusal,
+    normalize_files,
+    normalize_images,
+    normalize_operator_message,
     perform_chat_turn,
 )
-from agent_runtime.chat_turn.engine.operator_files import OperatorFilesInvalid, normalize_files
-from agent_runtime.chat_turn.engine.operator_images import OperatorImagesInvalid, normalize_images
-from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
-from agent_runtime.vocabulary import read_flag, read_text
+from agent_runtime.serve.rpc.serve_rpc.param_readers import read_flag, read_text
 
 __layer__ = "lanes"
 __all__ = [
@@ -284,7 +289,7 @@ def read_chat_message(params: dict) -> ChatMessageSend:
     """``runtime.chat.message`` params -> a checked :class:`ChatMessageSend`. Reads exactly
     :data:`CHAT_MESSAGE_PARAMS`, which is what the manifest advertises and what the drift test walks."""
 
-    from agent_runtime.chat_turn.engine.first_send_start import parse_start
+    from agent_runtime.chat_turn import parse_start
     from agent_runtime.chats import request_client_scope
 
     turn_request_id = _required_text(params, "turn_request_id", limit=MAX_TURN_REQUEST_ID_LENGTH)
