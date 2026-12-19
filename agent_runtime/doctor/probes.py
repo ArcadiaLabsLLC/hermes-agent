@@ -1,6 +1,6 @@
 """The five one-question probes: orphan worktrees, event log, persona binding, root-config misplacement, model authority.
 
-Map: ``agent_runtime/console/doctor/__init__.py``.
+Map: ``agent_runtime/doctor/__init__.py``.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from typing import Any
 
 from agent_runtime.running_work import reap_orphan_worktrees
 from agent_runtime.store import event_log_health
-from agent_runtime.console.doctor.model import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, HEALTH_UNKNOWN, _DoctorProbeContext, _error_text
+from agent_runtime.doctor.model import HEALTH_DEFECT, HEALTH_NOTICE, HEALTH_OK, HEALTH_UNKNOWN, _DoctorProbeContext, _error_text
 
 __layer__ = "lanes"
 

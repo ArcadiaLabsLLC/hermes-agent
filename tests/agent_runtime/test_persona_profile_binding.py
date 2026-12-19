@@ -532,7 +532,7 @@ def test_agent_list_row_names_both_spellings_agent_create_accepts(profiles):
 
 
 def test_doctor_surfaces_the_divergence_without_repairing_it(profiles, monkeypatch):
-    from agent_runtime.console import _persona_binding_report
+    from agent_runtime.doctor import _persona_binding_report
 
     _seed(_persona(hermes_profile="beta"))
     patch_where_bound(

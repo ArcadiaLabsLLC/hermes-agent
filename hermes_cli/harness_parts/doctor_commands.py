@@ -1,7 +1,7 @@
 """``hermes harness doctor``: the harness health report and its repairs.
 
 Separate because the doctor reads every store and writes repairs only under
-``--fix``; the checks themselves live in ``agent_runtime.console.doctor``.
+``--fix``; the checks themselves live in ``agent_runtime.doctor``.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from types import MappingProxyType
 from typing import Final
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.console import HEALTH_UNKNOWN, doctor_detail_sources, run_harness_doctor
+from agent_runtime.doctor import HEALTH_UNKNOWN, doctor_detail_sources, run_harness_doctor
 from agent_runtime.install_roots import DEFAULT_WORKTREE_MIN_AGE_SECONDS
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.install_roots import resolution_table, resolve_runtime

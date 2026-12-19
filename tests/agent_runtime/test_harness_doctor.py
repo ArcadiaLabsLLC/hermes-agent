@@ -6,8 +6,8 @@ import pytest
 
 from agent_runtime.agents import persona_instance_path
 from agent_runtime import office
-from agent_runtime.console import doctor as harness_doctor
-from agent_runtime.console import run_harness_doctor
+import agent_runtime.doctor as harness_doctor
+from agent_runtime.doctor import run_harness_doctor
 from agent_runtime.vocabulary import AgentPersona
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
@@ -200,7 +200,7 @@ def test_harness_doctor_reports_an_unexamined_section_instead_of_an_all_clear(
     def _boom():
         raise OSError(13, "share violation")
 
-    monkeypatch.setattr("agent_runtime.console.doctor.probes.event_log_health", _boom)
+    monkeypatch.setattr("agent_runtime.doctor.probes.event_log_health", _boom)
 
     report = run_harness_doctor(include_worktrees=False)
 
@@ -264,7 +264,7 @@ def test_harness_doctor_thresholds_and_findings_carry_no_mission_rows(isolate_ag
 
 
 def _synthetic_section(**overrides):
-    from agent_runtime.console import DoctorSection
+    from agent_runtime.doctor import DoctorSection
 
     fields = {
         "name": "synthetic_probe",
@@ -298,7 +298,7 @@ def test_one_table_row_is_the_whole_cost_of_a_new_doctor_section(
     roster it names, so re-typing any roster by hand reds this test.
     """
 
-    from agent_runtime.console import doctor as harness_doctor
+    import agent_runtime.doctor as harness_doctor
 
     # The runner reads THE table from its own module (harness_doctor.run).
     monkeypatch.setattr(
@@ -338,7 +338,7 @@ def test_an_unexamined_section_counts_none_from_the_same_table_row(
     ``0`` — "looked, found none" — for a class nothing looked at.
     """
 
-    from agent_runtime.console import doctor as harness_doctor
+    import agent_runtime.doctor as harness_doctor
 
     unknown = _synthetic_section(
         probe=lambda _context: {"health": "unknown", "error": "probe raised", "widgets": None}
@@ -514,7 +514,7 @@ def test_the_doctor_names_the_repairs_that_clear_an_unplaced_row(isolate_agent_r
     """
 
     from agent_runtime.agents import REFUSED, seat_unseated
-    from agent_runtime.console import CENSUS_REMEDIATION
+    from agent_runtime.doctor import CENSUS_REMEDIATION
     from agent_runtime.agents import PersonaInstanceStore
 
     assert "`harness persona seat-unseated`" in CENSUS_REMEDIATION
@@ -1169,7 +1169,7 @@ def test_the_duplicate_reason_classifier_is_total_over_its_bindings(
     ``cross_instance`` and loses the one distinction an operator acts on.
     """
 
-    from agent_runtime.console import _duplicate_placement_reason
+    from agent_runtime.doctor import _duplicate_placement_reason
 
     assert _duplicate_placement_reason(bindings) == expected
 
@@ -1456,7 +1456,7 @@ def test_the_binding_sweep_drops_archived_actors_and_keeps_the_order(
     of any of the four questions — it is the state the retire leaves behind — so
     it is dropped HERE rather than re-tested in each sweep."""
 
-    from agent_runtime.console import _census_live_actor_bindings
+    from agent_runtime.doctor import _census_live_actor_bindings
 
     bindings = _census_live_actor_bindings(
         _scan(
@@ -1480,7 +1480,7 @@ def test_the_join_sweep_reads_a_receipt_only_for_an_orphan(isolate_agent_runtime
     census that read a receipt per actor would pay the healthy path for the
     broken one's diagnosis."""
 
-    from agent_runtime.console import ORPHAN_ACTOR_INSTANCE_UNKNOWN, _census_join_workspace
+    from agent_runtime.doctor import ORPHAN_ACTOR_INSTANCE_UNKNOWN, _census_join_workspace
 
     asked: list[str] = []
 
@@ -1523,7 +1523,7 @@ def test_the_duplicate_sweep_counts_holders_and_not_mentions(
     claiming one placement, which is the mirror of the write fence's
     "distinct ids per persona"."""
 
-    from agent_runtime.console import _census_duplicate_placements
+    from agent_runtime.doctor import _census_duplicate_placements
 
     twice_in_one = _actor(
         "a-1", persona_id="qa", instance_id="i-1",
