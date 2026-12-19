@@ -46,6 +46,7 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _persona,
     _TranscriptDB,
 )
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -98,7 +99,7 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -116,7 +117,7 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -150,7 +151,7 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
     assert rows[0]["chat_model_is_default"] is False
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -168,7 +169,7 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -223,13 +224,13 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
     assert draft_session and draft_session != first_thread
 
     def send(client_message_id, model):
-        return chat_turn_message._cmd_mission_chat_message(SimpleNamespace(
+        return chat_turn_message._cmd_mission_chat_message(unserved_turn(SimpleNamespace(
             persona_id="dev", persona_instance_id=instance.id, session_id=draft_session,
             task_id=None, goal_id=None, title=None, message="hello", provider=None,
             model=model, use_agent_default=False, surface_prompt="", intent_hint="chat",
             requested_by="test", client_message_id=client_message_id, stream=False,
             max_seconds=5.0, json=True,
-        ))
+        )))
 
     assert send("draft_first", "anthropic/claude-sonnet-4") == 0
     first = json.loads(capsys.readouterr().out)
@@ -255,7 +256,7 @@ def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -273,7 +274,7 @@ def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 2
@@ -373,7 +374,7 @@ def test_mission_chat_queues_skill_for_next_turn_once(
             json=True,
         )
 
-    assert chat_turn_message._cmd_mission_chat_message(_message_args("client_skill_1")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_message_args("client_skill_1"))) == 0
     payload = json.loads(capsys.readouterr().out)
     # The preload reaches the runtime inside its structural envelope so the
     # transcript projection can strip it from the displayed operator text.
@@ -397,7 +398,7 @@ def test_mission_chat_queues_skill_for_next_turn_once(
         session_id="persona_chat_personainst_dev_agent_1",
     ) == []
 
-    assert chat_turn_message._cmd_mission_chat_message(_message_args("client_skill_2")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_message_args("client_skill_2"))) == 0
     json.loads(capsys.readouterr().out)
     # No skill queued on the second turn -> no envelope at all.
     assert captured_prompts == [expected_preload, ""]
@@ -552,7 +553,7 @@ def test_mission_chat_non_stream_persists_completed_turn_and_prints_one_json(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -566,7 +567,7 @@ def test_mission_chat_non_stream_persists_completed_turn_and_prints_one_json(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -608,7 +609,7 @@ def test_mission_chat_post_boundary_failure_marks_outcome_unknown(monkeypatch, c
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -622,7 +623,7 @@ def test_mission_chat_post_boundary_failure_marks_outcome_unknown(monkeypatch, c
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 2
@@ -685,7 +686,7 @@ def test_mission_chat_retry_recovers_native_reply_before_refusing_a_rerun(
 
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _MustNotRun)
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id=instance.id,
             session_id=instance.default_chat_session_id,
@@ -699,7 +700,7 @@ def test_mission_chat_retry_recovers_native_reply_before_refusing_a_rerun(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -826,7 +827,7 @@ def test_mission_chat_new_turn_interrupts_prior_running_turn(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -840,7 +841,7 @@ def test_mission_chat_new_turn_interrupts_prior_running_turn(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -893,7 +894,7 @@ def test_mission_chat_post_native_projection_crash_stays_repairable(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -907,7 +908,7 @@ def test_mission_chat_post_native_projection_crash_stays_repairable(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 2
@@ -970,7 +971,7 @@ def test_mission_chat_success_persist_sequence_has_single_terminal_write(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -984,7 +985,7 @@ def test_mission_chat_success_persist_sequence_has_single_terminal_write(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -1050,11 +1051,11 @@ def test_mission_chat_message_replays_duplicate_client_message_id(
             json=True,
         )
 
-    assert chat_turn_message._cmd_mission_chat_message(_args()) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args())) == 0
     first = json.loads(capsys.readouterr().out)
     assert first.get("idempotent_replay") is not True
 
-    assert chat_turn_message._cmd_mission_chat_message(_args()) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args())) == 0
     replay = json.loads(capsys.readouterr().out)
 
     assert calls["count"] == 1
@@ -1121,7 +1122,7 @@ def test_mission_chat_message_generates_client_message_id_when_missing(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -1135,7 +1136,7 @@ def test_mission_chat_message_generates_client_message_id_when_missing(
             stream=False,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -1203,7 +1204,7 @@ def test_mission_chat_message_stream_terminal_frame_is_slim(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -1217,7 +1218,7 @@ def test_mission_chat_message_stream_terminal_frame_is_slim(
             stream=True,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0
@@ -1303,7 +1304,7 @@ def test_mission_chat_pre_trace_ack_is_presentation_only(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _FakeRuntime)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        SimpleNamespace(
+        unserved_turn(SimpleNamespace(
             persona_id="dev",
             persona_instance_id="personainst_dev_agent_1",
             session_id="persona_chat_personainst_dev_agent_1",
@@ -1317,7 +1318,7 @@ def test_mission_chat_pre_trace_ack_is_presentation_only(
             stream=True,
             max_seconds=5.0,
             json=True,
-        )
+        ))
     )
 
     assert code == 0

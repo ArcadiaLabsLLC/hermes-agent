@@ -24,12 +24,12 @@ import time
 from typing import Any
 
 from agent_runtime.console import ORIGIN_LOCAL, ORIGIN_PAIRED_DEVICE, LauncherLink, answers_launcher_requests, refresh_app_function_tools
-from hermes_cli.harness_parts.serve.frames import _request_id, _request_sink
+from hermes_cli.harness_parts.serve.frames import _request_id, _request_sink, current_serve_request_id
 from hermes_cli.harness_parts.serve.manifest import _is_gateway
 
 __layer__ = "lanes"
 
-__all__ = ["deliver_to_queued_peer", "queued_turn_link", "queued_turn_peer", "send_origin"]
+__all__ = ["deliver_to_queued_peer", "queued_turn_link", "queued_turn_peer", "send_origin", "serve_turn_request"]
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,19 @@ def send_origin() -> dict[str, Any]:
     # ``_live_sink`` finds this sender's own sink and never another caller's ``conn-N``.
     owner = caller_for_connection(connection).route_owner()
     return {"owner": owner, "gateway": bool(_is_gateway(connection))}
+
+
+def serve_turn_request() -> Any:
+    """The ``TurnRequest`` of the turn this thread starts, read from the serve frames it runs under.
+
+    The serve owns its frames, so it reads them for the turn and hands the result in as the turn's
+    input (the chat-turn pipeline never reaches up for them). Outside a serve request (a one-shot CLI
+    process) the id is ``None`` and the origin is :func:`send_origin`'s unserved one.
+    """
+
+    from agent_runtime.chat_turn import TurnRequest
+
+    return TurnRequest(current_serve_request_id(), send_origin())
 
 
 def _origin(entry: Any) -> dict[str, Any]:

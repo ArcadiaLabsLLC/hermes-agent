@@ -85,9 +85,9 @@ def _mission_chat_enqueue_busy(args: Any, *, session_id: str, client_message_id:
 
 
 def _enqueue_and_answer(args: Any, *, session_id: str, client_message_id: str) -> int:
-    from hermes_cli.harness_parts.serve.queued_turn_origin import send_origin
+    from agent_runtime.chat_turn import turn_request_of
 
-    origin = send_origin()
+    origin = dict(turn_request_of(args).origin)
     entry, position, replay = chat_root_send_queue.enqueue(
         session_id,
         client_message_id,

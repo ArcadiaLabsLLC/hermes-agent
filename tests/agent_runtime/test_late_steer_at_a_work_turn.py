@@ -37,6 +37,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
+from agent_runtime.chat_turn import TurnRequest
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY, normalize_chat_message
 from agent_runtime.chat_turn import submit_mission_chat_steer
@@ -97,7 +98,7 @@ def _reports(executor: PersonaTurnExecutor) -> list[tuple[str, str, str]]:
 def _screen(_entry):
     """The serve's stream for a queued turn (``RunnerPolicy.stream``): the turn runs streamed, as it does live."""
 
-    yield SimpleNamespace(finish=lambda exit_code, payload: None)
+    yield SimpleNamespace(finish=lambda exit_code, payload: None, request=TurnRequest.unserved())
 
 
 def _assert_the_operators_own_send(args: dict, message: str, steer_id: str) -> None:

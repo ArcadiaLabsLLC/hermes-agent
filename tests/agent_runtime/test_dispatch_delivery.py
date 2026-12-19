@@ -159,7 +159,7 @@ def test_the_forge_stamps_the_target_thread_on_the_turns_provenance(monkeypatch)
 
     seen = {}
 
-    def _turn(args):
+    def _turn(args, *, request):
         seen["requested_by"] = args.requested_by
         return 0, {"ok": True}
 

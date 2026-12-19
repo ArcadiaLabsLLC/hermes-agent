@@ -34,6 +34,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (
     _seed,
     isolate_agent_runtime_root,
 )
+from tests.chat_turn_request import unserved_turn
 
 
 def _provider(final_response: str, messages=None, raw=None):
@@ -64,7 +65,7 @@ def _provider(final_response: str, messages=None, raw=None):
 
 def _drive(monkeypatch, capsys, *, final_response, messages=None, raw=None, cmid="vis_turn"):
     _seed(monkeypatch, _provider(final_response, messages, raw))
-    code = chat_turn_message._cmd_mission_chat_message(_args(cmid))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(cmid)))
     return code, json.loads(capsys.readouterr().out)
 
 
@@ -130,10 +131,10 @@ def test_an_idempotent_replay_carries_the_block_too(
     """
 
     _seed(monkeypatch, _provider(""))
-    assert chat_turn_message._cmd_mission_chat_message(_args("replayed_turn")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("replayed_turn"))) == 0
     capsys.readouterr()
 
-    code = chat_turn_message._cmd_mission_chat_message(_args("replayed_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("replayed_turn")))
     payload = json.loads(capsys.readouterr().out)
 
     assert code == 0, payload
@@ -159,7 +160,7 @@ def test_a_failing_provider_still_emits_a_payload_this_does_not_break(
             raise RuntimeError("provider exploded")
 
     _seed(monkeypatch, _Boom)
-    code = chat_turn_message._cmd_mission_chat_message(_args("boom_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("boom_turn")))
     payload = json.loads(capsys.readouterr().out)
 
     assert code != 0

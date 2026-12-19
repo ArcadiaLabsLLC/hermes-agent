@@ -29,6 +29,7 @@ from hermes_cli.harness_parts import runtime_commands
 from hermes_cli.harness_parts import agent_commands
 from hermes_cli.harness_parts import init_commands
 from hermes_cli.harness_parts import workspace_commands
+from tests.chat_turn_request import unserved_turn
 
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -215,12 +216,12 @@ def test_the_forge_inputs_are_accepted_regression_dispatch_2540634d5cf3(
     assert owner.persona_id == "profile_alice"
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="profile_alice",  # colon form, straight off the instance record
             persona_instance_id=owner.id,  # the forge ALWAYS supplies the pin
             session_id=owner.default_chat_session_id,
             client_message_id="cm-2540634d5cf3",
-        )
+        ))
     )
 
     payloads = _envelopes(capsys)
@@ -251,12 +252,12 @@ def test_a_plain_persona_id_is_still_accepted(
     assert owner.persona_id == "dev"
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="dev",
             persona_instance_id=owner.id,
             session_id=owner.default_chat_session_id,
             client_message_id="cm-plain-persona",
-        )
+        ))
     )
 
     payloads = _envelopes(capsys)
@@ -274,12 +275,12 @@ def test_a_genuinely_foreign_persona_without_a_pin_is_still_rejected(
     owner = _owned_root(db)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="profile_bob",
             persona_instance_id=None,
             session_id=owner.default_chat_session_id,
             client_message_id="cm-foreign-no-pin",
-        )
+        ))
     )
 
     assert code == 2
@@ -321,12 +322,12 @@ def test_a_matching_pin_does_not_launder_a_different_persona(
     owner = _owned_root(db)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="profile_bob",  # a genuinely different persona…
             persona_instance_id=owner.id,  # …with a pin that DOES own the root
             session_id=owner.default_chat_session_id,
             client_message_id="cm-pin-launder",
-        )
+        ))
     )
 
     assert code == 2
@@ -363,12 +364,12 @@ def test_a_matching_pin_carries_a_root_whose_owner_persona_is_unreadable(
     monkeypatch.setattr(PersonaInstanceStore, "get", _personaless_get)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="profile_alice",
             persona_instance_id=owner.id,
             session_id=owner.default_chat_session_id,
             client_message_id="cm-owner-persona-unreadable",
-        )
+        ))
     )
 
     payloads = _envelopes(capsys)

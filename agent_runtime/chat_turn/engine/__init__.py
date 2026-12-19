@@ -119,6 +119,8 @@ budgets it, and pushes when it settles. Its modules:
   then the failure table.
 - ``turn_interruption_note``: A message that cut off the agent's spoken reply tells the model so, on that turn only
   (RT-FU-ETERNIAS-AGENT-CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).
+- ``turn_request``: Who asked for one chat turn: the serve request it runs under and the send's origin, carried by
+  the turn.
 - ``turn_lock_wait``: The ``turn_root_lock_wait`` receipt: how long a chat turn waited for its chat's run lock, and on
   what.
 - ``turn_reasoning``: The reasoning effort a chat turn's agent sends, and the receipt saying where it came from.

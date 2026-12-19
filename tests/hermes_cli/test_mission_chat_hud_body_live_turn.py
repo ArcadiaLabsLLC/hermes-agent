@@ -42,6 +42,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
 )
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_cli.harness_parts import parser as harness_parser
+from tests.chat_turn_request import unserved_turn
 
 
 class _CapturingProvider:
@@ -88,7 +89,7 @@ def _workspace(name: str = "Board Lane") -> str:
 def _run_turn(harness, client_message_id: str) -> str:
     """Drive one real turn and return the envelope the provider was fed."""
 
-    chat_turn_message._cmd_mission_chat_message(_args(client_message_id))
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(client_message_id)))
     assert "situational_hud_content" in _CapturingProvider.seen, (
         "the turn never reached the provider with a situational_hud_content "
         "kwarg: the rendered envelope no longer reaches the model call"

@@ -39,6 +39,7 @@ from hermes_cli.harness_parts.persona import (
     model_and_skills_commands,
 )
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from tests.chat_turn_request import unserved_turn
 
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -160,12 +161,12 @@ def test_unknown_chat_session_send_refusal_is_durably_recorded(
     _chat_lane(monkeypatch, db)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="dev",
             persona_instance_id=None,
             session_id="persona_chat_personainst_dev_never_minted",
             client_message_id="cm-unknown-1",
-        )
+        ))
     )
     capsys.readouterr()
 
@@ -191,12 +192,12 @@ def test_foreign_chat_session_send_refusal_is_durably_recorded(
     owner = _owned_root(db, persona_id="dev", display_name="Dev")
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="qa",
             persona_instance_id=None,
             session_id=owner.default_chat_session_id,
             client_message_id="cm-foreign-1",
-        )
+        ))
     )
     capsys.readouterr()
 
@@ -239,12 +240,12 @@ def test_retired_persona_instance_send_refusal_is_durably_recorded(
     assert instance.id not in {row.id for row in store.list_all()}
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="dev",
             persona_instance_id=instance.id,
             session_id=None,
             client_message_id="cm-retired-1",
-        )
+        ))
     )
     capsys.readouterr()
 
@@ -275,12 +276,12 @@ def test_all_three_guard_refusals_satisfy_the_registered_event_contract(
     _chat_lane(monkeypatch, db)
 
     chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="dev",
             persona_instance_id=None,
             session_id="persona_chat_personainst_dev_never_minted",
             client_message_id="cm-contract-1",
-        )
+        ))
     )
     capsys.readouterr()
 

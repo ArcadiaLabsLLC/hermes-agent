@@ -32,6 +32,17 @@ serve boot (``ServeSession._boot_and_serve``), both through
 through :func:`run_mission_chat_turn`. An unbound door raises
 :class:`MissionChatDoorUnbound` — a typed refusal, never a silent no-op.
 
+A turn run through the door carries who asked for it: :func:`run_mission_chat_turn` takes a required
+``request`` (:class:`~agent_runtime.chat_turn.engine.turn_request.TurnRequest`) and sets it on the
+turn's arguments before the handler runs — every caller says who it is, no "unbound means CLI" fallback
+(coordinator ruling, row ``RT-PKG-A-CHAT-TURNS-ADMIT-RUN-AND-SETTLE-LIVE-IN-THE-CHAT-TURN-FEATURE``).
+
+The same binding hands the turn its context resolvers: :func:`bind_turn_resolvers` takes the harness's
+composer (``hermes_cli.harness_parts.chat_turn_resolvers.chat_turn_resolvers``, above chat-turn) once at
+start-up, and the turn asks :func:`bound_turn_resolvers` for a fresh
+:class:`MissionChatTurnResolvers` per turn, as it composed one inline before — the pipeline no longer
+imports the harness for it. Unbound, it raises :class:`MissionChatDoorUnbound`.
+
 Layer: ``models`` — it imports only the models-layer vocabulary, so every layer may call it (W0-G6).
 """
 
@@ -40,6 +51,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from agent_runtime.chat_turn.engine.turn_request import TurnRequest, with_turn_request
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "models"
@@ -51,6 +63,8 @@ __all__ = [
     "bind_chat_verb",
     "bind_mission_chat_turn",
     "bind_open_chat",
+    "bind_turn_resolvers",
+    "bound_turn_resolvers",
     "mission_chat_turn_bound",
     "run_chat_verb",
     "run_mission_chat_turn",
@@ -82,6 +96,8 @@ class _DoorSlots:
         self.open_chat: Callable[[Any], int] | None = None
         #: verb capability id -> its handler.
         self.verbs: dict[str, Callable[[Any], int]] = {}
+        #: The composer of a turn's context resolvers, or None when unbound.
+        self.resolvers: Callable[[], Any] | None = None
 
     def bind_verb(self, name: str, handler: Callable[[Any], int] | None) -> None:
         if handler is None:
@@ -108,6 +124,21 @@ def bind_open_chat(handler: Callable[[Any], int] | None) -> None:
     _DOOR.open_chat = handler
 
 
+def bind_turn_resolvers(compose: Callable[[], Any] | None) -> None:
+    """Bind the composer of a turn's :class:`MissionChatTurnResolvers` (``None`` unbinds). The last binding wins."""
+    _DOOR.resolvers = compose
+
+
+def bound_turn_resolvers() -> Any:
+    """A fresh :class:`MissionChatTurnResolvers` from the bound composer; :class:`MissionChatDoorUnbound` when none is."""
+    if _DOOR.resolvers is None:
+        raise MissionChatDoorUnbound(
+            "no chat-turn resolvers are bound in this process: the harness binds them with the "
+            "mission-chat door (plugin registration, harness entry, serve boot), and none has run here"
+        )
+    return _DOOR.resolvers()
+
+
 def mission_chat_turn_bound() -> bool:
     return _DOOR.turn is not None
 
@@ -125,15 +156,18 @@ def _run_handler(handler: Callable[[Any], int] | None, what: str, args: Any) -> 
     return exit_code, (payloads[-1] if payloads else None)
 
 
-def run_mission_chat_turn(args: Any) -> tuple[int, dict | None]:
+def run_mission_chat_turn(args: Any, *, request: TurnRequest) -> tuple[int, dict | None]:
     """Run one mission-chat turn in-process: ``(exit_code, payload)``.
+
+    *request* is who asked for the turn (its serve request and send origin); it is set on *args*
+    before the handler runs, so the turn reads it from its own input.
 
     The handler hands its payload dict over through ``args.payload_sink`` (never
     stdout — ``redirect_stdout`` rebinds ``sys.stdout`` process-globally); the
     door installs the sink and returns the LAST payload, or ``None`` when the
     handler produced none.
     """
-    return _run_handler(_DOOR.turn, "mission-chat turn", args)
+    return _run_handler(_DOOR.turn, "mission-chat turn", with_turn_request(args, request))
 
 
 def run_open_chat(args: Any) -> tuple[int, dict | None]:

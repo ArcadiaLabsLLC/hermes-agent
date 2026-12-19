@@ -20,6 +20,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import emit_json
+from agent_runtime.chat_turn import with_turn_request
 from hermes_cli.harness_parts.persona import chat_admission, chat_delete
 from agent_runtime.chat_turn.engine import persona_chat_events
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
@@ -228,7 +229,9 @@ def test_a_serve_hosted_turn_is_observed_as_serve_with_hot_sessions_disabled(
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: None)
     token = serve_module.frames._request_id.set("req-42")
     try:
-        assert chat_admission._mission_chat_lease_provenance() == ("req-42", "serve")
+        # The serve reads its frames for the turn it starts; the turn reads them from its input.
+        args = with_turn_request(SimpleNamespace(), serve_module.serve_turn_request())
+        assert chat_admission._mission_chat_lease_provenance(args) == ("req-42", "serve")
     finally:
         serve_module.frames._request_id.reset(token)
 
@@ -241,7 +244,17 @@ def test_a_cli_turn_is_observed_as_cli_even_with_the_cache_enabled(monkeypatch):
     monkeypatch.setattr(chat_delete, "persona_chat_runtime_registry", lambda: object())
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: object())
     assert serve_module.frames._request_id.get() is None
-    assert chat_admission._mission_chat_lease_provenance() == (None, "cli")
+    args = with_turn_request(SimpleNamespace(), serve_module.serve_turn_request())
+    assert chat_admission._mission_chat_lease_provenance(args) == (None, "cli")
+
+
+def test_a_turn_whose_caller_did_not_say_who_it_is_is_refused():
+    """No "unbound means CLI" fallback: a turn reads its serve request from its own input only."""
+
+    from agent_runtime.chat_turn import TurnRequestMissing
+
+    with pytest.raises(TurnRequestMissing):
+        chat_admission._mission_chat_lease_provenance(SimpleNamespace())
 
 
 def test_the_deferred_thread_policy_flag_restores_the_unset_tri_state(monkeypatch):

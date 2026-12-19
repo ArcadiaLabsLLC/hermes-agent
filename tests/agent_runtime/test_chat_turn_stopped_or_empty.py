@@ -30,6 +30,7 @@ from agent_runtime.chat_turn.engine.profile_runner.runner import _normalize_resu
 from agent_runtime.chat_turn import classify_persisted_turn_row, classify_turn_visibility
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -50,7 +51,7 @@ def _turn(monkeypatch, client_message_id: str, result: dict) -> tuple[int, dict]
     payloads: list[dict] = []
     args = _args(client_message_id)
     args.payload_sink = payloads.append
-    code = handler._cmd_mission_chat_message(args)
+    code = handler._cmd_mission_chat_message(unserved_turn(args))
     assert payloads, "the turn emitted no terminal frame"
     return code, payloads[-1]
 

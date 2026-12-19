@@ -121,11 +121,12 @@ def _dispatch_homes_scope(spec: dict[str, Any]):
 
 
 def _turn_body(spec: dict[str, Any], args: SimpleNamespace, run: TurnRun) -> None:
-    from agent_runtime.chat_turn import run_mission_chat_turn
+    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 
     try:
         with _dispatch_homes_scope(spec):
-            run.exit_code, run.payload = run_mission_chat_turn(args)
+            # The dispatched turn runs on its own thread, under no serve request.
+            run.exit_code, run.payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
     except BaseException as exc:  # the supervisor records it; the thread never raises into nothing
         logger.exception("dispatched turn %s raised", getattr(args, "client_message_id", ""))
         run.exit_reason = f"failed:{type(exc).__name__}"

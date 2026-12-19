@@ -21,6 +21,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (
     _SESSION_ID, _TranscriptDB, _seed, isolate_agent_runtime_root,
 )
 from tests.hermes_cli.test_mission_chat_turn_phases import _args
+from tests.chat_turn_request import unserved_turn
 
 __all__ = ["isolate_agent_runtime_root"]
 ACCOUNT = "a" * 64
@@ -69,7 +70,7 @@ def test_exact_live_output_and_replay(monkeypatch, capsys, isolate_agent_runtime
         for replay in (False, True):
             args = _args(key, stream=stream)
             args.client_scope = ACCOUNT
-            assert chat_turn_message._cmd_mission_chat_message(args) == 0
+            assert chat_turn_message._cmd_mission_chat_message(unserved_turn(args)) == 0
             wire = capsys.readouterr().out
             frames = ([json.loads(line) for line in wire.splitlines() if line.startswith("{")]
                       if stream else [json.loads(wire)])

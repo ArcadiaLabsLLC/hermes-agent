@@ -23,6 +23,7 @@ from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_missi
 from hermes_cli.harness_parts.persona import chat_history_writes
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -66,7 +67,7 @@ def test_a_steer_accepted_by_a_turn_that_fails_becomes_the_next_turn(monkeypatch
     handler = _install_chat_lane(monkeypatch)
     _provider(monkeypatch, steers={"cm-fails": [("cm-steer-1", "also check the logs")]}, fails={"cm-fails"})
 
-    assert handler._cmd_mission_chat_message(_args("cm-fails")) != 0
+    assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-fails"))) != 0
 
     entry = chat_root_send_queue.find(ROOT, "steer-next-cm-steer-1")
     assert entry is not None, "the accepted steer was lost with the failed turn"
@@ -83,7 +84,7 @@ def test_a_steer_the_transcript_already_holds_is_not_sent_twice(monkeypatch, iso
         lambda **kwargs: {"operator": {"role": "user"}} if kwargs["client_message_id"] == "cm-steer-1" else {},
     )
 
-    assert handler._cmd_mission_chat_message(_args("cm-fails")) != 0
+    assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-fails"))) != 0
     assert chat_root_send_queue.find(ROOT, "steer-next-cm-steer-1") is None
 
 
@@ -99,7 +100,7 @@ def test_a_turn_that_returns_does_not_resend_a_steer_it_absorbed(monkeypatch, is
         lambda **kwargs: {"operator": {"role": "user"}} if kwargs["client_message_id"] == "cm-steer-1" else {},
     )
 
-    assert handler._cmd_mission_chat_message(_args("cm-fine")) == 0
+    assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-fine"))) == 0
     assert not chat_root_send_queue.has_entries(ROOT)
     assert take_accepted_steers(runtime_root=paths.store_root(), session_id=ROOT) == []
 
@@ -112,7 +113,7 @@ def test_a_dead_turns_steer_is_delivered_after_the_next_turn(monkeypatch, isolat
     _steer("cm-dead", "cm-steer-orphan", "this was typed before the crash")
     _steer("cm-dead", "cm-notice", "process 12 exited", notification=True)
 
-    assert handler._cmd_mission_chat_message(_args("cm-after")) == 0
+    assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-after"))) == 0
     entry = chat_root_send_queue.find(ROOT, "steer-next-cm-steer-orphan")
     assert entry is not None and entry.args["message"] == "this was typed before the crash"
     assert chat_root_send_queue.find(ROOT, "steer-next-cm-notice") is None, "a process notice was sent as operator input"

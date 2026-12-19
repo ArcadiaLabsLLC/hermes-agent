@@ -22,6 +22,8 @@ from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import (
 )
 from tests._downstream._seams import run_queued_sends_once
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane
+from agent_runtime.chat_turn import with_turn_request
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -47,11 +49,11 @@ def _provider(monkeypatch, leftovers: dict[str, object]) -> list[str]:
 
 
 def _door(handler, ran: list[str]):
-    def run_turn(args):
+    def run_turn(args, request):
         payloads: list[dict] = []
         args.payload_sink = payloads.append
         ran.append(args.client_message_id)
-        return handler._cmd_mission_chat_message(args), (payloads[-1] if payloads else None)
+        return handler._cmd_mission_chat_message(with_turn_request(args, request)), (payloads[-1] if payloads else None)
 
     return RunnerPolicy(run_turn=run_turn)
 
@@ -63,7 +65,7 @@ def test_a_leftover_steer_runs_as_the_roots_next_turn(monkeypatch, isolate_agent
 
     args = _args("cm-first")
     args.message = "do the thing"
-    assert handler._cmd_mission_chat_message(args) == 0
+    assert handler._cmd_mission_chat_message(unserved_turn(args)) == 0
 
     entry = chat_root_send_queue.find(ROOT, "steer-next-cm-steer-late")
     assert entry is not None, "the leftover steer was dropped"
@@ -83,7 +85,7 @@ def test_a_turn_with_nothing_left_over_queues_nothing(monkeypatch, isolate_agent
     handler = _install_chat_lane(monkeypatch)
     _provider(monkeypatch, {})
 
-    assert handler._cmd_mission_chat_message(_args("cm-quiet")) == 0
+    assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-quiet"))) == 0
     assert not chat_root_send_queue.has_entries(ROOT)
 
 

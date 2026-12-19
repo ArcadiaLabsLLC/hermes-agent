@@ -26,6 +26,9 @@ from tests.agent_runtime.test_chat_lease_finalization_tail import (
     _envelopes,
     _install_chat_lane,
 )
+from agent_runtime.chat_turn import with_turn_request
+from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -51,11 +54,11 @@ def _count_provider_calls(monkeypatch) -> list[str]:
 def _door(handler, ran: list[str]):
     """The mission-chat door's contract: run in-process, take the payload off the sink."""
 
-    def run_turn(args):
+    def run_turn(args, request):
         payloads: list[dict] = []
         args.payload_sink = payloads.append
         ran.append(args.client_message_id)
-        return handler._cmd_mission_chat_message(args), (payloads[-1] if payloads else None)
+        return handler._cmd_mission_chat_message(with_turn_request(args, request)), (payloads[-1] if payloads else None)
 
     return RunnerPolicy(run_turn=run_turn)
 
@@ -63,7 +66,8 @@ def _door(handler, ran: list[str]):
 def _send(handler, cmid: str, capsys, *, message: str = "please answer") -> tuple[int, dict]:
     args = _args(cmid)
     args.message = message
-    code = handler._cmd_mission_chat_message(args)
+    # As the serve's route sends it: the turn request read from whatever serve frames are bound.
+    code = handler._cmd_mission_chat_message(with_turn_request(args, serve_turn_request()))
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     return code, frames[-1]
 
@@ -257,7 +261,7 @@ def test_a_queued_turn_streams_the_same_frames_a_sent_turn_does_to_a_subscriber(
     # The reference: the same turn sent directly, streamed.
     direct = _args("cm-direct")
     direct.stream = True
-    assert handler._cmd_mission_chat_message(direct) == 0
+    assert handler._cmd_mission_chat_message(unserved_turn(direct)) == 0
     direct_types = _frame_types(capsys.readouterr().out.splitlines())
     assert "chat.final" in direct_types and len(direct_types) > 1, direct_types
 
@@ -388,14 +392,18 @@ def test_a_queued_send_gets_the_same_app_function_tools_as_a_direct_send(
     if sender_gone:
         session.connection_sinks.clear()
     seen: list = []
+    requests: list = []
     door = _door(handler, []).run_turn
 
-    def run_turn(args):
+    def run_turn(args, request):
         seen.append(launcher_app_functions.current_launcher_link())
-        return door(args)
+        requests.append(request)
+        return door(args, request)
 
     policy = dataclasses.replace(queued_turn_runner_policy(session), run_turn=run_turn)
     assert run_queued_sends_once(policy)["dispatched"] == 1
+    # The streamed queued turn runs as the serve request its stream binds, not as an unserved one.
+    assert [request.request_id for request in requests] == ["queued:cm-link"]
     queued = seen[0]
     if expect_sink is None:
         assert queued is None and direct is None and refreshed == []
@@ -468,7 +476,7 @@ def test_a_blocked_turn_on_one_root_does_not_hold_a_queued_send_on_another(
     a_started, release_a, b_done = threading.Event(), threading.Event(), threading.Event()
     ran: list[str] = []
 
-    def run_turn(args):
+    def run_turn(args, request):
         ran.append(args.client_message_id)
         if args.client_message_id == "cm-a1":
             a_started.set()
@@ -527,7 +535,7 @@ def test_an_in_process_door_caller_with_no_sender_root_is_refused_not_queued(
         discussion.requested_by = "discussion:run-1"
         payloads: list[dict] = []
         discussion.payload_sink = payloads.append
-        code = handler._cmd_mission_chat_message(discussion)
+        code = handler._cmd_mission_chat_message(unserved_turn(discussion))
         # Positive control: the same send with no sink (an operator's) queues.
         control_code, control = _send(handler, "cm-operator", capsys)
 
@@ -546,7 +554,7 @@ def test_the_runner_reports_a_running_queued_turn_until_it_ends(isolate_agent_ru
     chat_root_send_queue.enqueue("persona_chat_root_d", "cm-d1", {})
     started, release = threading.Event(), threading.Event()
 
-    def run_turn(args):
+    def run_turn(args, request):
         started.set()
         assert release.wait(10)
         return 0, {"ok": True}
@@ -646,7 +654,7 @@ def test_on_settle_is_called_once_after_a_terminal_settle_and_not_for_queued(iso
         settled = chat_turn_settles.read_settle(chat_turn_settles.settle_id_for(root, entry.client_message_id))
         told.append((entry.client_message_id, exit_code, payload, settled is not None))
 
-    policy = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args: next(answers), on_settle=on_settle)
+    policy = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args, request: next(answers), on_settle=on_settle)
     run_queued_sends_once(policy)
     assert told == [], "a 'queued' answer is not a settle"
     assert chat_root_send_queue.find(root, "cm-hook") is not None
@@ -657,7 +665,7 @@ def test_on_settle_is_called_once_after_a_terminal_settle_and_not_for_queued(iso
 
     # A raising hook is the hook's problem: the runner still removes the entry.
     chat_root_send_queue.enqueue(root, "cm-hook-2", {})
-    broken = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args: (0, {"ok": True}),
+    broken = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args, request: (0, {"ok": True}),
                           on_settle=lambda *_: 1 / 0)
     run_queued_sends_once(broken)
     assert chat_root_send_queue.find(root, "cm-hook-2") is None
@@ -674,7 +682,7 @@ def test_a_queued_turn_refused_before_sending_settles_with_its_refusal_block(iso
     block = ProviderRefusal(status_code=0, failure_reason="api_key_control_character",
                             message="the key holds a control character").as_dict()
     chat_root_send_queue.enqueue(root, "cm-refused", {})
-    policy = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args: (1, {
+    policy = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=lambda args, request: (1, {
         "ok": False, "error_kind": "chat_turn_provider_unavailable", "provider_refusal": block}))
     run_queued_sends_once(policy)
     settled = chat_turn_settles.read_settle(chat_turn_settles.settle_id_for(root, "cm-refused"))

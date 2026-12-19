@@ -150,7 +150,7 @@ def operator_turn(instance_id: str, root: str, cmid: str, message: str) -> Runni
     from agent.interrupt_scope import InterruptScope, bind_interrupt_scope
     from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
     from agent_runtime.chat_turn import reserve_chat_turn, settle_chat_turn
-    from agent_runtime.chat_turn import run_mission_chat_turn
+    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.work.boards.work_store.persona_turn import _turn_args
     from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
@@ -164,7 +164,7 @@ def operator_turn(instance_id: str, root: str, cmid: str, message: str) -> Runni
 
     def _run():
         with bind_interrupt_scope(scope):
-            exit_code, payload = run_mission_chat_turn(args)
+            exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
         settle_chat_turn(turn_request_id=cmid, exit_code=exit_code)
         return exit_code, payload
 

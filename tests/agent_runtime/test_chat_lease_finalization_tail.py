@@ -47,6 +47,9 @@ from hermes_cli.harness_parts.persona import (
     model_and_skills_commands,
 )
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run, settle as commit_settle
+from agent_runtime.chat_turn import with_turn_request
+from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
+from tests.chat_turn_request import unserved_turn
 
 
 # The chat lane refuses ``unsupported_persona`` without a roster, so every test
@@ -168,7 +171,7 @@ def test_the_root_lease_is_released_before_the_auto_title_runs(
 
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", _titling_probe)
 
-    assert chat_turn_message._cmd_mission_chat_message(_args("cm-lease-1")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-lease-1"))) == 0
     capsys.readouterr()
 
     assert "root_free_during_title" in observed, (
@@ -199,11 +202,11 @@ def test_a_second_send_on_the_same_root_succeeds_while_the_title_is_in_flight(
     def _titling_sends_a_follow_up(**kwargs):
         if follow_up:
             return  # the nested turn titles too; do not recurse forever
-        follow_up["code"] = chat_turn_message._cmd_mission_chat_message(_args("cm-lease-follow-up"))
+        follow_up["code"] = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-lease-follow-up")))
 
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", _titling_sends_a_follow_up)
 
-    assert chat_turn_message._cmd_mission_chat_message(_args("cm-lease-2")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-lease-2"))) == 0
     frames = _envelopes(capsys)
 
     assert follow_up.get("code") == 0, (
@@ -234,7 +237,7 @@ def test_a_failing_title_no_longer_marks_the_turn(
 
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", _boom)
 
-    assert chat_turn_message._cmd_mission_chat_message(_args("cm-lease-3")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-lease-3"))) == 0
     frames = _envelopes(capsys)
     terminal = [f for f in frames if f.get("capability_id") == "mission.chat.message"]
     assert terminal, "no terminal mission.chat.message frame was emitted"
@@ -253,7 +256,7 @@ def test_a_send_refused_by_a_busy_root_records_a_durable_event(
     _install_chat_lane(monkeypatch)
 
     with persona_chat_root_lease(ROOT, owner_id="held-by-the-test", observer_kind="cli"):
-        assert chat_turn_message._cmd_mission_chat_message(_relay_args("cm-refused-1")) == 2
+        assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_relay_args("cm-refused-1"))) == 2
 
     frames = _envelopes(capsys)
     refusals = [f for f in frames if f.get("error_kind") == "chat_busy"]
@@ -289,7 +292,7 @@ def test_the_refusal_record_never_carries_the_operator_message_text(
     _install_chat_lane(monkeypatch)
 
     with persona_chat_root_lease(ROOT, observer_kind="cli"):
-        chat_turn_message._cmd_mission_chat_message(_relay_args("cm-refused-2"))
+        chat_turn_message._cmd_mission_chat_message(unserved_turn(_relay_args("cm-refused-2")))
     capsys.readouterr()
 
     rows = [e for e in EventLog().tail(20) if e.type == "persona_chat.send_refused"]
@@ -315,7 +318,7 @@ def test_the_refusal_record_satisfies_its_registered_contract(
 
     _install_chat_lane(monkeypatch)
     with persona_chat_root_lease(ROOT, observer_kind="cli"):
-        chat_turn_message._cmd_mission_chat_message(_relay_args("cm-refused-3"))
+        chat_turn_message._cmd_mission_chat_message(unserved_turn(_relay_args("cm-refused-3")))
     capsys.readouterr()
 
     rows = [e for e in EventLog().tail(20) if e.type == "persona_chat.send_refused"]
@@ -396,7 +399,7 @@ def test_a_duplicate_of_the_running_turn_is_not_chat_busy(
     before = _journal_bytes()
 
     with persona_chat_root_lease(ROOT, owner_id="the-running-turn", observer_kind="cli"):
-        assert chat_turn_message._cmd_mission_chat_message(_args("cm-inflight")) == 2
+        assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-inflight"))) == 2
 
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     assert frames, "no terminal frame was emitted"
@@ -426,7 +429,7 @@ def test_the_duplicate_in_flight_refusal_leaves_its_own_forensics_row(
     _seed_journal("cm-inflight-evidence", "executing")
 
     with persona_chat_root_lease(ROOT, observer_kind="cli"):
-        chat_turn_message._cmd_mission_chat_message(_args("cm-inflight-evidence"))
+        chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-inflight-evidence")))
     capsys.readouterr()
 
     rows = [e for e in EventLog().tail(20) if e.type == "persona_chat.send_refused"]
@@ -451,7 +454,7 @@ def test_a_busy_root_running_a_DIFFERENT_message_is_still_chat_busy(
     _seed_journal("cm-somebody-elses-turn", "executing")
 
     with persona_chat_root_lease(ROOT, observer_kind="cli"):
-        assert chat_turn_message._cmd_mission_chat_message(_relay_args("cm-mine")) == 2
+        assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_relay_args("cm-mine"))) == 2
 
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     assert frames[-1]["error_kind"] == "chat_busy", (
@@ -479,7 +482,7 @@ def test_a_duplicate_of_an_ANSWERED_turn_replays_read_only(
     before = _journal_bytes()
 
     with persona_chat_root_lease(ROOT, owner_id="a-later-turn", observer_kind="cli"):
-        assert chat_turn_message._cmd_mission_chat_message(_args("cm-answered")) == 0
+        assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-answered"))) == 0
 
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     assert frames[-1]["ok"] is True
@@ -505,7 +508,7 @@ def test_a_busy_resend_of_a_turn_that_may_have_run_is_refused_read_only(
     before = _journal_bytes()
 
     with persona_chat_root_lease(ROOT, observer_kind="cli"):
-        assert chat_turn_message._cmd_mission_chat_message(_args("cm-unknown")) == 2
+        assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-unknown"))) == 2
 
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     assert frames[-1]["error_kind"] == "chat_turn_may_have_run"
@@ -525,7 +528,7 @@ def test_an_UNLEASED_resend_of_an_executing_turn_keeps_todays_path(
     _install_chat_lane(monkeypatch)
     _seed_journal("cm-orphan", "executing")
 
-    assert chat_turn_message._cmd_mission_chat_message(_args("cm-orphan")) == 2
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("cm-orphan"))) == 2
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     assert frames[-1]["error_kind"] == "chat_turn_may_have_run"
 
@@ -617,7 +620,9 @@ def test_a_serve_dispatched_turn_returns_before_a_slow_auto_title_finishes(
 
     token = serve_frames._request_id.set("req-h-turn1-title")
     try:
-        assert chat_turn_message._cmd_mission_chat_message(_args("cm-offpath-1")) == 0
+        # As the serve's route sends it: the turn request read from the bound serve frames.
+        args = with_turn_request(_args("cm-offpath-1"), serve_turn_request())
+        assert chat_turn_message._cmd_mission_chat_message(args) == 0
     finally:
         serve_frames._request_id.reset(token)
     capsys.readouterr()

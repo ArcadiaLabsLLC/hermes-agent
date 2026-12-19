@@ -238,9 +238,10 @@ def _invoke_native(args: Any) -> int:
     """One turn through the mission-chat door (ruling Q10) — never the CLI
     namespace. The door installs its own sink, so the last payload is handed
     on to the worker's; an unbound door raises ``MissionChatDoorUnbound``."""
-    from agent_runtime.chat_turn import run_mission_chat_turn
+    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
     sink = args.payload_sink
-    code, payload = run_mission_chat_turn(args)
+    # The discussion worker runs its turns under no serve request.
+    code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
     if payload is not None:
         sink(payload)
     return code

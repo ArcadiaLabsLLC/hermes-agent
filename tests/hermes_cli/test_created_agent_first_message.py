@@ -42,6 +42,7 @@ from hermes_cli.harness_parts.persona import (
     model_and_skills_commands,
 )
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from tests.chat_turn_request import unserved_turn
 
 WORKSPACE = "ws_created_agent_first_message"
 
@@ -178,9 +179,9 @@ def test_a_dragged_in_agent_is_not_refused_its_own_chat_pointer(
     root = created["default_chat_session_id"]
 
     chat_turn_message._cmd_mission_chat_message(
-        _message_args(
+        unserved_turn(_message_args(
             instance_id=created["persona_instance_id"], session_id=root
-        )
+        ))
     )
     payload = json.loads(capsys.readouterr().out)
 
@@ -221,9 +222,9 @@ def test_the_created_root_is_the_one_the_turn_actually_threads_onto(
     root = created["default_chat_session_id"]
 
     chat_turn_message._cmd_mission_chat_message(
-        _message_args(
+        unserved_turn(_message_args(
             instance_id=created["persona_instance_id"], session_id=root
-        )
+        ))
     )
     payload = json.loads(capsys.readouterr().out)
     assert payload["root_chat_session_id"] == root
@@ -274,7 +275,7 @@ def test_the_turns_context_record_names_the_agents_workspace_not_the_clients(
     args.workspace_id = shown.id
     args.workspace_name = shown.name
     with caplog.at_level("INFO", logger=commit_run.logger.name):
-        chat_turn_message._cmd_mission_chat_message(args)
+        chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     payload = json.loads(capsys.readouterr().out)
 
     # Anti-vacuity: the turn got as far as building its record and on to the model.

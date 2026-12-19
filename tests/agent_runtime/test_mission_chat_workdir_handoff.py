@@ -22,6 +22,7 @@ from agent_runtime.workspaces import SlotContext
 from agent_runtime.chat_turn import AgentRunResult
 from tests.agent_runtime.test_mission_chat_turn_context import _build, _resolvers
 from tests.agent_runtime.test_mission_chat_workdir import _persona
+from tests.chat_turn_request import unserved_turn
 
 
 class _CapturingRunner:
@@ -132,7 +133,7 @@ def test_the_handler_hands_the_turn_contexts_workdir_to_the_reply(monkeypatch, c
                                   base_url=None, messages=[], raw={})
 
     _seed(monkeypatch, _Provider)
-    code = chat_turn_message._cmd_mission_chat_message(_args("handoff_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("handoff_turn")))
     assert code == 0, json.loads(capsys.readouterr().out)
     handed = received["workdir"]
     assert handed is not None and handed.source == WORKDIR_SOURCE_PERSONA_CONFIG

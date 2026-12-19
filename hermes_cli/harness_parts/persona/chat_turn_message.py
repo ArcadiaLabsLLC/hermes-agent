@@ -14,7 +14,7 @@ from agent_runtime.chats import (
     is_canonical_session_persistence,
 )
 from agent_runtime.chats import resolve_conversation_chat_scope
-from agent_runtime.chat_turn import ChatTurnPresence
+from agent_runtime.chat_turn import ChatTurnPresence, turn_request_of
 from agent_runtime.chats import (
     current_chat_session_writer_owner,
     with_chat_session_writer_owner,
@@ -601,7 +601,7 @@ def _cmd_mission_chat_message(args) -> int:
         # two diagnostic lies this line used to tell.
         from agent_runtime.chats import independent_chat_scope
 
-        lease_owner_id, lease_observer_kind = _mission_chat_lease_provenance()
+        lease_owner_id, lease_observer_kind = _mission_chat_lease_provenance(args)
         with persona_chat_root_lease(
             session_id,
             owner_id=safe_assignment_token(lease_owner_id),
@@ -637,7 +637,7 @@ def _cmd_mission_chat_message(args) -> int:
     # free from here, so a slow or failing deferred step delays nobody's next
     # send. ``run_once`` never raises: this is past the point where the exit
     # code is decided, and a decoration failure may not change it.
-    _run_deferred_tail(deferred, session_db=session_db)
+    _run_deferred_tail(deferred, turn_request_of(args), session_db=session_db)
     return exit_code
 
 
@@ -780,16 +780,15 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
 
 
 
-def _run_deferred_tail(deferred, *, session_db=None) -> None:
+def _run_deferred_tail(deferred, request, *, session_db=None) -> None:
     """Run the turn's deferred tail without holding the method-lane answer.
 
     Past the lease is not past the ANSWER: on the method lane the Launcher's
     turn settles when the verb returns, so a tail run inline held the typing
     bubble up for the whole title RTT (2026-10-05, 1.3–1.8 s per titled turn).
     A serve-dispatched turn hands the tail to its own thread and returns; a
-    one-shot CLI turn has no answer to hold and runs it inline."""
-
-    from hermes_cli.harness_parts.serve import current_serve_request_id
+    one-shot CLI turn has no answer to hold and runs it inline. *request* is the turn's
+    ``TurnRequest``: served means serve-dispatched."""
 
     # The lease is released: a send queued behind this turn may run now (the
     # queued-send runner also ticks on its own).
@@ -798,7 +797,7 @@ def _run_deferred_tail(deferred, *, session_db=None) -> None:
     if owner is not None:
         owner.transfer_to(deferred, session_db)
     try:
-        if current_serve_request_id() is not None:
+        if request.served:
             deferred.run_off_path()
         else:
             deferred.run_once()

@@ -17,6 +17,7 @@ import json
 
 import pytest
 
+from agent_runtime.chat_turn import TurnRequest, turn_request_of
 from hermes_cli.harness_parts.persona import chat_serve_route, chat_turn_message
 from hermes_cli.harness_parts.serve.frames import current_serve_request_id
 from tests.agent_runtime.test_serve_socket_lane import running_serve
@@ -95,6 +96,8 @@ def test_with_no_live_serve_the_send_runs_in_process_and_says_why(monkeypatch, c
     args = _parse("--json")
     assert args.func(args) == 0
     assert ran == [args]
+    # A one-shot CLI turn says it has no serve request.
+    assert turn_request_of(args) == TurnRequest.unserved()
     err = capsys.readouterr().err
     assert err.strip() == "mission-chat message: running in-process (no live serve for this runtime root)"
 
@@ -115,6 +118,8 @@ def test_inside_a_serve_request_the_send_never_dials(monkeypatch):
     finally:
         serve_frames._request_id.reset(token)
     assert len(ran) == 1
+    # The turn carries the serve request it runs under (the chat-root lease's owner, the off-path tail).
+    assert turn_request_of(ran[0]).request_id == "req-inside-serve"
 
 
 def test_in_process_flag_never_dials(monkeypatch):

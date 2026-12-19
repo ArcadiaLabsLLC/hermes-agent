@@ -30,6 +30,7 @@ from agent_runtime.chat_turn import EVENT_TURN_ENDED, EVENT_TURN_STARTED, STATE_
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.store import EventLog
 from tests._downstream.persona_source import package_source, turn_body
+from tests.chat_turn_request import unserved_turn
 
 SESSION = "persona_chat_personainst_qa_agent_deadbeef_0011"
 CLIENT_MESSAGE_ID = "gesture-from-windows-1"
@@ -256,7 +257,7 @@ def test_a_turn_typed_at_the_cli_publishes_both_frames(
     )
 
     harness = _install_chat_lane(monkeypatch)
-    assert harness._cmd_mission_chat_message(_args("cm-presence-1")) == 0
+    assert harness._cmd_mission_chat_message(unserved_turn(_args("cm-presence-1"))) == 0
     capsys.readouterr()
 
     started = _rows(EVENT_TURN_STARTED)

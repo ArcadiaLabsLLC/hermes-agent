@@ -35,6 +35,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
+from agent_runtime.chat_turn import TurnRequest
 from agent_runtime.chat_turn import mission_chat_steer
 from agent_runtime.chat_turn import operator_files
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY
@@ -68,7 +69,7 @@ _SENDERS = {
 
 @contextlib.contextmanager
 def _screen(_entry):
-    yield SimpleNamespace(finish=lambda exit_code, payload: None)
+    yield SimpleNamespace(finish=lambda exit_code, payload: None, request=TurnRequest.unserved())
 
 
 @contextlib.contextmanager

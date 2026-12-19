@@ -11,6 +11,7 @@ import json
 import pytest
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -235,7 +236,7 @@ def test_mission_chat_turn_mirrors_the_order_and_the_recorded_reply(
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
-    assert chat_turn_message._cmd_mission_chat_message(_mission_chat_test_args("cm-live-1")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_mission_chat_test_args("cm-live-1"))) == 0
     capsys.readouterr()
 
     rows = [row for row in _mirror_rows("persona_chat_personainst_dev_agent_1") if row.get("kind") == "message"]
@@ -283,8 +284,8 @@ def test_mission_chat_resend_does_not_double_the_mirrored_order(
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
-    assert chat_turn_message._cmd_mission_chat_message(_mission_chat_test_args("cm-resend")) == 0
-    chat_turn_message._cmd_mission_chat_message(_mission_chat_test_args("cm-resend"))
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_mission_chat_test_args("cm-resend"))) == 0
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(_mission_chat_test_args("cm-resend")))
     capsys.readouterr()
 
     rows = [row for row in _mirror_rows("persona_chat_personainst_dev_agent_1") if row.get("kind") == "message"]
@@ -328,6 +329,6 @@ def test_mirror_failure_never_fails_the_mission_chat_turn(
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
-    assert chat_turn_message._cmd_mission_chat_message(_mission_chat_test_args("cm-broken")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_mission_chat_test_args("cm-broken"))) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is True and payload["reply"] == "still answered"

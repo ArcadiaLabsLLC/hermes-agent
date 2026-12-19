@@ -17,6 +17,7 @@ from tests.agent_runtime.test_persona_assignments_chat_history import _mission_c
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run, settle as commit_settle
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = [pytest.mark.usefixtures("persisted_persona_samples"), pytest.mark.timeout(90)]
 ROOM = "persona_chat_personainst_dev_a01234567890"
@@ -70,7 +71,7 @@ def test_native_room_turn_preserves_operator_pointer_and_concurrent_row_fields(
     args.persona_instance_id = instance.id
     args.session_id = ROOM
     with auxiliary_chat(instance.id, ROOM):
-        code = chat_turn_message._cmd_mission_chat_message(args)
+        code = chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     assert calls == [args.message]
     assert not is_auxiliary_chat(instance.id, ROOM)
     after = store.get(instance.id)

@@ -30,7 +30,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
-from agent_runtime.chat_turn import run_mission_chat_turn
+from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.work import first_cmid
@@ -150,7 +150,7 @@ def _relay(chat):
 
     def _run():
         with bind_interrupt_scope(lead):
-            return run_mission_chat_turn(chat.args(cmid, "agent_chat"))
+            return run_mission_chat_turn(chat.args(cmid, "agent_chat"), request=TurnRequest.unserved())
 
     return cmid, Running(_run), lead
 

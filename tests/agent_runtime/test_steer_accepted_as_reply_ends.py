@@ -26,6 +26,7 @@ from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_missi
 from hermes_cli.harness_parts.persona import chat_history_writes
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -110,7 +111,7 @@ def _a_turn_returns_after_accepting(monkeypatch, steers: list[tuple[str, str]], 
             return SimpleNamespace(final_response="reply", input_tokens=1, output_tokens=2, total_tokens=3, raw=raw)
 
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _Provider)
-    assert handler._cmd_mission_chat_message(_args("cm-fine")) == 0
+    assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-fine"))) == 0
     assert take_accepted_steers(runtime_root=paths.store_root(), session_id=ROOT) == []
 
 

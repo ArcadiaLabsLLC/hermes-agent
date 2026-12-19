@@ -53,6 +53,7 @@ from hermes_cli.harness_parts.persona import (
 from agent_runtime.chat_turn.engine import persona_chat_events
 from hermes_cli.harness_parts.persona.chat_turn_commit import admit as commit_admit, run as commit_run, settle as commit_settle
 from tests._downstream.persona_source import package_source, turn_body
+from tests.chat_turn_request import unserved_turn
 
 
 class _ReplyProvider:
@@ -187,7 +188,7 @@ def test_the_writes_that_can_be_leased_are(lease_witness, capsys):
     and then again inside it, after the re-entry."""
 
     _harness, seen = lease_witness
-    assert chat_turn_message._cmd_mission_chat_message(_args("lease_turn")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("lease_turn"))) == 0
     capsys.readouterr()
 
     assert seen.get("open_chat") is True
@@ -210,7 +211,7 @@ def test_the_two_writes_that_cannot_be_leased_are_named_not_hidden(
     """
 
     _harness, _seen = lease_witness
-    assert chat_turn_message._cmd_mission_chat_message(_args("lease_turn")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("lease_turn"))) == 0
     capsys.readouterr()
 
     # The instance derive-from-workers write is gone with the hidden copies
@@ -243,7 +244,7 @@ def test_each_leasable_write_happens_exactly_once_per_turn(
     _count("ensure_chat_session", commit_admit, "_ensure_persona_chat_session")
     _count("model_override", commit_admit, "resolve_turn_model_selection")
 
-    assert chat_turn_message._cmd_mission_chat_message(_args("once_turn")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("once_turn"))) == 0
     capsys.readouterr()
 
     assert calls == {"open_chat": 1, "ensure_chat_session": 1, "model_override": 1}
@@ -259,7 +260,7 @@ def test_a_clean_turn_carries_no_finalization_warnings(
     and its absence keeps the wire byte-identical for every healthy send."""
 
     _seed(monkeypatch, _ReplyProvider)
-    assert chat_turn_message._cmd_mission_chat_message(_args("clean_turn")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("clean_turn"))) == 0
     payload = json.loads(capsys.readouterr().out)
     assert "finalization_warnings" not in payload
 
@@ -299,7 +300,7 @@ def test_a_failed_instance_state_commit_is_reported_not_swallowed(
 
     monkeypatch.setattr(PersonaInstanceStore, "update", _update)
 
-    assert chat_turn_message._cmd_mission_chat_message(_args("swallow_turn")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("swallow_turn"))) == 0
     payload = json.loads(capsys.readouterr().out)
 
     assert payload["ok"] is True, "a bookkeeping failure must not fail the turn"
@@ -336,7 +337,7 @@ def test_a_non_clean_turn_journal_write_is_accounted_for(
     monkeypatch.setattr(commit_run, "transition_mission_chat_turn", _flaky)
     monkeypatch.setattr(commit_settle, "transition_mission_chat_turn", _flaky)
 
-    assert chat_turn_message._cmd_mission_chat_message(_args("journal_turn")) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("journal_turn"))) == 0
     payload = json.loads(capsys.readouterr().out)
 
     warnings = payload["finalization_warnings"]
@@ -384,7 +385,7 @@ def test_a_start_whose_append_failed_is_retried_before_the_model_runs(
     monkeypatch.setattr(events_module.EventLog, "append", _append)
 
     with caplog.at_level("WARNING", logger="agent_runtime.chat_turn.engine.chat_turn_presence"):
-        assert chat_turn_message._cmd_mission_chat_message(_args("starved_turn")) == 0
+        assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("starved_turn"))) == 0
     capsys.readouterr()
 
     assert lost["starts"] == 1, "the write-ahead's start append was not the one lost"

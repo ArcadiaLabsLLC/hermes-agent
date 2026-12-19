@@ -40,7 +40,7 @@ def _forge(dispatch_id: str) -> bool:
 def test_a_forged_delivery_pushes_one_notice_to_a_watcher(isolate_agent_runtime_root, monkeypatch):
     """KILLING MUTATION (seen red): ``announce_delivery`` returning 0 before it publishes -> nothing heard."""
     answers = iter([(0, {"ok": True}), (1, {"ok": False})])
-    monkeypatch.setattr(forge, "run_mission_chat_turn", lambda _args: next(answers))
+    monkeypatch.setattr(forge, "run_mission_chat_turn", lambda _args, *, request: next(answers))
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _), \
             client(handle, name="bystander") as (bystander, _):
         watcher.send({"jsonrpc": "2.0", "id": "sub", "method": SUBSCRIBE, "params": {}})
@@ -53,7 +53,7 @@ def test_a_forged_delivery_pushes_one_notice_to_a_watcher(isolate_agent_runtime_
 
         watcher.send({"jsonrpc": "2.0", "id": "stop", "method": SUBSCRIBE, "params": {"watch": False}})
         assert _read_rpc(watcher, "stop")["result"] == {"subscribed": False}
-        monkeypatch.setattr(forge, "run_mission_chat_turn", lambda _args: (0, {"ok": True}))
+        monkeypatch.setattr(forge, "run_mission_chat_turn", lambda _args, *, request: (0, {"ok": True}))
         _forge("dispatch_c")
         heard_after_stop = _heard(watcher, "after3")
 

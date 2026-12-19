@@ -22,7 +22,7 @@ class Turns:
         self.args: list[SimpleNamespace] = []
         self.answer = answer
 
-    def __call__(self, args):
+    def __call__(self, args, request):
         self.args.append(args)
         if isinstance(self.answer, Exception):
             raise self.answer

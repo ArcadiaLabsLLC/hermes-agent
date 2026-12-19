@@ -48,6 +48,7 @@ from hermes_cli.harness_parts.persona import (
 )
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests._downstream.persona_source import package_source, turn_body
+from tests.chat_turn_request import unserved_turn
 
 # Imperative resolve language — the copy that sent the 2026-07-26 operator to
 # `turn-resolve --action abandon`. A budget-ended turn must never carry any of
@@ -176,7 +177,7 @@ def budget_envelope(monkeypatch, capsys, isolate_agent_runtime_root):
     """Drive one real wall-budget death and hand back its emitted envelope."""
 
     _seed(monkeypatch, _wall_budget_provider(_WALL_BUDGET))
-    code = chat_turn_message._cmd_mission_chat_message(_args("budget_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("budget_turn")))
     return code, json.loads(capsys.readouterr().out)
 
 
@@ -185,9 +186,9 @@ def spent_envelope(monkeypatch, capsys, isolate_agent_runtime_root):
     """...then RESEND that same id, which finds the settled record."""
 
     _seed(monkeypatch, _wall_budget_provider(_WALL_BUDGET))
-    assert chat_turn_message._cmd_mission_chat_message(_args("budget_turn")) == 2
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("budget_turn"))) == 2
     capsys.readouterr()
-    code = chat_turn_message._cmd_mission_chat_message(_args("budget_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("budget_turn")))
     return code, json.loads(capsys.readouterr().out)
 
 
@@ -215,7 +216,7 @@ def _run_recording(monkeypatch, capsys, *, requested_by: str, max_seconds) -> di
     _seed(monkeypatch, _recording_provider(seen))
     args = _args("clock_turn")
     args.requested_by, args.max_seconds = requested_by, max_seconds
-    chat_turn_message._cmd_mission_chat_message(args)
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     capsys.readouterr()
     return seen
 
@@ -331,7 +332,7 @@ def test_a_non_wall_budget_trip_stays_genuinely_ambiguous(
     from agent_runtime.chat_turn import mission_chat_turn_record
 
     _seed(monkeypatch, _wall_budget_provider(None))
-    code = chat_turn_message._cmd_mission_chat_message(_args("api_budget_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("api_budget_turn")))
     payload = json.loads(capsys.readouterr().out)
 
     assert code == 2
@@ -360,7 +361,7 @@ def test_a_pre_boundary_failure_is_retryable_on_the_same_id(
         "mark_stale_inflight_turns_interrupted",
         lambda **kwargs: (_ for _ in ()).throw(RuntimeError("sweep exploded")),
     )
-    code = chat_turn_message._cmd_mission_chat_message(_args("pre_boundary_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("pre_boundary_turn")))
     payload = json.loads(capsys.readouterr().out)
 
     assert code == 2

@@ -25,6 +25,7 @@ from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
 from tests.hermes_cli.test_mission_chat_budget_payload import _seed  # type: ignore
+from tests.chat_turn_request import unserved_turn
 
 _LEDGER = [
     {"call_index": 1, "prompt_tokens": 900, "input_tokens": 100, "output_tokens": 20,
@@ -54,7 +55,7 @@ def test_settle_persists_provider_usage_and_the_audit_reads_it(
     monkeypatch, capsys, isolate_agent_runtime_root,
 ):
     _seed(monkeypatch, _provider())
-    code = chat_turn_message._cmd_mission_chat_message(_args("usage_ok", stream=False))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("usage_ok", stream=False)))
     assert code == 0, capsys.readouterr().out
     capsys.readouterr()
 

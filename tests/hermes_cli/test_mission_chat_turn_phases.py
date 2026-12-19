@@ -32,6 +32,7 @@ import pytest
 from agent_runtime.observability.conversation import _emit_request_assembled_marker
 from agent_runtime.observability.conversation import CONVERSATION_PREFLIGHT_DONE_STEP, CONVERSATION_REQUEST_BUILT_STEP, CONVERSATION_STARTED_STEP, CONVERSATION_TURN_CONTEXT_BUILT_STEP, TRANSPORT_CLIENT_BUILT_STEP, TRANSPORT_REQUEST_SENT_STEP, TRANSPORT_RESPONSE_HEADERS_STEP, TRANSPORT_TLS_DONE_STEP, CONVERSATION_PROVIDER_RETURNED_STEP, _emit_phase_marker
 from agent_runtime.observability import ReceiptSink
+from tests.chat_turn_request import unserved_turn
 
 _LOOP_STAMP_STEPS = (
     CONVERSATION_STARTED_STEP,
@@ -235,7 +236,7 @@ def _record_on_disk(root: Path, client_message_id: str) -> dict:
 
 def _drive(monkeypatch, capsys, provider, *, turn_id, stream=True):
     _seed(monkeypatch, provider)
-    code = chat_turn_message._cmd_mission_chat_message(_args(turn_id, stream=stream))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=stream)))
     capsys.readouterr()  # stream frames + terminal envelope; the record is the subject
     return code
 

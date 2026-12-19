@@ -32,6 +32,7 @@ from hermes_cli.fork_install import namespace_bootstrap as bootstrap
 from hermes_cli.harness_parts.persona import chat_turn_commit as commit
 from hermes_cli.harness_parts.persona.chat_serve_route import send_argv
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _envelopes, _install_chat_lane
+from tests.chat_turn_request import unserved_turn
 
 QA_POOL = {"HERMES_NAMESPACE": "stagec-lane-a", QA_POOL_ENV: "stagec-pool"}
 
@@ -123,7 +124,7 @@ def _send(handler, capsys, **overrides):
     args = _args("cm-qa")
     for key, value in overrides.items():
         setattr(args, key, value)
-    code = handler._cmd_mission_chat_message(args)
+    code = handler._cmd_mission_chat_message(unserved_turn(args))
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     return code, frames[-1]
 

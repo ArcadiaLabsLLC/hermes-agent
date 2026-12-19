@@ -16,6 +16,7 @@ from hermes_cli.harness_parts.persona import chat_turn_message
 from agent_runtime.chat_turn import ChatProtocolV2Emitter
 from hermes_cli.harness_parts.persona.chat_turn_commit import run, settle
 from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
+from tests.chat_turn_request import unserved_turn
 
 
 #: Paired devices here are bound to an account, as account pairing binds them.
@@ -73,7 +74,7 @@ def test_the_sentences_arrive_on_the_accepted_turn_before_it_finishes(paired, mo
                                    total_tokens=5, api_calls=1, model="gpt-test", raw={})
 
     monkeypatch.setattr(run, "GPTPersonaRuntime", Model)
-    assert chat_turn_message._cmd_mission_chat_message(args) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(args)) == 0
     frames = first + _frames(capsys)
     spoken = [f for f in frames if f.get("type") == "reply.spoken_sentence"]
     assert spoken[0] in first

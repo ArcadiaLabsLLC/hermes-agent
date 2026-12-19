@@ -32,6 +32,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     isolate_agent_runtime_root,
 )
 from tests.hermes_cli.test_mission_chat_turn_phases import _args  # type: ignore
+from tests.chat_turn_request import unserved_turn
 
 __all__ = ["isolate_agent_runtime_root"]
 
@@ -67,7 +68,7 @@ def _drive(monkeypatch, capsys, *, reply: bool = True):
     db.sessions.create(NewSession(session_id=_SESSION_ID, source="agent_runtime_persona_chat"))
     _seed(monkeypatch, _provider(db, reply=reply))
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
-    assert chat_turn_message._cmd_mission_chat_message(_args(TURN, stream=True)) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(TURN, stream=True))) == 0
     lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
     frames = {frame.get("type"): frame for frame in map(json.loads, lines)}
     return db, lines, frames
@@ -140,7 +141,7 @@ def test_a_said_thing_before_a_tool_names_its_stored_row(monkeypatch, capsys, is
     db.sessions.create(NewSession(session_id=_SESSION_ID, source="agent_runtime_persona_chat"))
     _seed(monkeypatch, _stepping_provider(db))
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
-    assert chat_turn_message._cmd_mission_chat_message(_args(STEP_TURN, stream=True)) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(STEP_TURN, stream=True))) == 0
     frames = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
     rows = persona_chat_session_messages(session_id=_SESSION_ID, session_db=db)["messages"]
     stored = {row["text"]: row["id"] for row in rows if row["role"] == "agent"}

@@ -12,7 +12,8 @@ Now the turn takes one :class:`ChatTurnRecord` when ``TurnCommit`` is built (adm
 chat-root lease) and every reader takes it from there:
 
 - ``origin`` — the queued entry's origin when the runner runs a queued send (the namespace carries
-  it), else the serve request's (``send_origin()``); the device a late steer's turn answers and the
+  it), else the turn request's (``TurnRequest.origin``, the serve's ``send_origin()`` read by the caller that
+  started the turn); the device a late steer's turn answers and the
   link a queued turn binds follow from it;
 - ``requested_by`` — the send's requester (operator, ``work:<request>``, ``agent:<session>``);
 - ``started_at`` — the admission instant; the write-ahead journal record's ``started_at`` IS this
@@ -48,15 +49,14 @@ class ChatTurnRecord:
 
 
 def _admitted_origin(args: Any) -> dict[str, Any]:
-    from agent_runtime.chat_turn import ORIGIN_ARG
-    from hermes_cli.harness_parts.serve.queued_turn_origin import send_origin
+    from agent_runtime.chat_turn import ORIGIN_ARG, turn_request_of
 
     carried = getattr(args, ORIGIN_ARG, None)
-    # MUTATION: read send_origin() first and a queued run's record names no sender
+    # MUTATION: read the turn request's origin first and a queued run's record names no sender
     # (test_turn_record's queued-run case reddens).
     if isinstance(carried, Mapping):
         return dict(carried)
-    return send_origin()
+    return dict(turn_request_of(args).origin)
 
 
 def admit_turn_record(args: Any, *, now: str | None = None) -> ChatTurnRecord:

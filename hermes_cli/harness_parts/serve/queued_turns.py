@@ -45,12 +45,14 @@ class _ControlSink:
 
 
 class QueuedTurnStream:
-    """One queued turn's stream: its request id, its sink, its terminal frames."""
+    """One queued turn's stream: its request id, its sink, its terminal frames, and the
+    ``TurnRequest`` the turn runs as (set once the stream's frames are bound)."""
 
     def __init__(self, session: Any, rid: str, peer: Any = None) -> None:
         self.session = session
         self.rid = rid
         self.sink = _ControlSink(session, peer)
+        self.request: Any = None
 
     def finish(self, exit_code: int, payload: dict | None) -> None:
         # The handler hands its terminal payload to the door's sink instead of
@@ -67,9 +69,9 @@ class QueuedTurnStream:
 
 @contextlib.contextmanager
 def _queued_turn_stream(session: Any, entry: Any) -> Iterator[QueuedTurnStream]:
-    from agent_runtime.chat_turn import queued_request_id
+    from agent_runtime.chat_turn import TurnRequest, queued_request_id
     from agent_runtime.console import bind_launcher_link, reset_launcher_link
-    from hermes_cli.harness_parts.serve.queued_turn_origin import queued_turn_link, queued_turn_peer
+    from hermes_cli.harness_parts.serve.queued_turn_origin import queued_turn_link, queued_turn_peer, send_origin
 
     rid = queued_request_id(entry.client_message_id)
     stream = QueuedTurnStream(session, rid, queued_turn_peer(session, entry, rid))
@@ -77,6 +79,8 @@ def _queued_turn_stream(session: Any, entry: Any) -> Iterator[QueuedTurnStream]:
     sink_token = _request_sink.set(stream.sink)
     link_token = bind_launcher_link(queued_turn_link(session, entry))
     try:
+        # Read after the binding, so the turn's request is exactly what the turn used to read from it.
+        stream.request = TurnRequest(stream.rid, send_origin())
         yield stream
     finally:
         reset_launcher_link(link_token)

@@ -23,6 +23,7 @@ from hermes_cli.harness_parts.persona.chat_turn_commit import TurnCommit, run as
 from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import requeue_dead_turn_steers
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _install_chat_lane
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -58,7 +59,7 @@ def _a_turn_dies_holding_a_steer(monkeypatch, *, notification: bool = False):
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _Provider)
     # A dead executor runs no settle: nothing reads its ledger.
     monkeypatch.setattr(TurnCommit, "_queue_leftover_steer", lambda self, **kwargs: None)
-    assert handler._cmd_mission_chat_message(_args("cm-dead")) != 0
+    assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-dead"))) != 0
     assert not chat_root_send_queue.has_entries(ROOT)
     return handler
 

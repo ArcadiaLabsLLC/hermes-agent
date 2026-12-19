@@ -38,6 +38,7 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _FailingTranscriptDB,
     _TranscriptDB,
 )
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -560,7 +561,7 @@ def test_mission_chat_never_forwards_retired_goal_opt_in(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     normal = _mission_chat_test_args("client_chat_only")
-    assert chat_turn_message._cmd_mission_chat_message(normal) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(normal)) == 0
     capsys.readouterr()
 
     assert seen == [False]
@@ -593,7 +594,7 @@ def test_mission_chat_required_pre_model_transcript_failure_skips_provider(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _mission_chat_test_args(f"client_pre_model_{operation}")
+        unserved_turn(_mission_chat_test_args(f"client_pre_model_{operation}"))
     )
 
     assert code == 2
@@ -626,7 +627,7 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _mission_chat_test_args("client_db_acquire_failure", stream=True)
+        unserved_turn(_mission_chat_test_args("client_db_acquire_failure", stream=True))
     )
 
     assert code == 2
@@ -667,7 +668,7 @@ def test_mission_chat_fake_runtime_does_not_use_legacy_assistant_append(
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _mission_chat_test_args("client_assistant_db_failure", stream=True)
+        unserved_turn(_mission_chat_test_args("client_assistant_db_failure", stream=True))
     )
 
     assert code == 0

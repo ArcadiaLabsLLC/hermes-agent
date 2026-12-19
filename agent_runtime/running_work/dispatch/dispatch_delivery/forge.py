@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Callable
 
-from agent_runtime.chat_turn import run_mission_chat_turn
+from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 from agent_runtime.running_work.dispatch.dispatch_delivery.accounting import IdleProbe, _LAST_IDLE_PROBE
 from agent_runtime.running_work.dispatch.dispatch_store.models import REPLY_LIMIT
 from agent_runtime.running_work.dispatch.dispatch_delivery.vocabulary import (
@@ -431,7 +431,8 @@ def forge_delivery_turn(**fields: Any) -> tuple[bool, dict[str, Any] | None]:
 
     args = SimpleNamespace(**delivery_turn_args(**fields))
     try:
-        exit_code, payload = run_mission_chat_turn(args)
+        # A forged delivery turn has no serve request of its own.
+        exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
     finally:
         # The delivery row is durable once the turn returns, failed or not; a refused turn may still
         # have written it, so the readers re-ask either way.

@@ -421,7 +421,7 @@ def _bind_mission_chat_delivery_capability() -> bool:
     return can_deliver
 
 
-def _mission_chat_lease_provenance() -> tuple[str | None, str]:
+def _mission_chat_lease_provenance(args) -> tuple[str | None, str]:
     """``(owner_id, observer_kind)`` for the message-turn root lease.
 
     ONE fact answers both fields: the serve frame-protocol request id, read from
@@ -440,14 +440,16 @@ def _mission_chat_lease_provenance() -> tuple[str | None, str]:
     reaches for — and ``owner_id`` read ``args.serve_request_id``, an attribute
     nothing in the tree has ever set, so every owner file carried the
     ``pid-<n>`` fallback instead of the request id the name promised. Both
-    fields now read the one authority: :func:`current_serve_request_id`.
+    fields now read the one authority: the serve request id.
+
+    That id travels with the turn (``TurnRequest`` on *args*, set by whoever started the turn: the
+    serve from its own frames, every other caller as unserved), so the pipeline reads it from its own
+    input instead of reaching up into the serve.
     """
 
-    # serve is a real module; this import is lazy to keep the CLI
-    # path from paying serve's import weight before it needs it.
-    from hermes_cli.harness_parts.serve import current_serve_request_id
+    from agent_runtime.chat_turn import turn_request_of
 
-    serve_request_id = current_serve_request_id()
+    serve_request_id = turn_request_of(args).request_id
     return serve_request_id, ("serve" if serve_request_id is not None else "cli")
 
 

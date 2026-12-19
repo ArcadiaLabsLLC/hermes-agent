@@ -23,6 +23,7 @@ from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_st
 from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _envelopes, _install_chat_lane
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -53,7 +54,7 @@ def _provider(monkeypatch, *, tool: str | None):
 
 
 def _send(handler, capsys):
-    code = handler._cmd_mission_chat_message(_args("cm-1"))
+    code = handler._cmd_mission_chat_message(unserved_turn(_args("cm-1")))
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     return code, frames[-1]
 

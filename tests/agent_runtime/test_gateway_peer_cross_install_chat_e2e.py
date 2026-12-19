@@ -230,7 +230,7 @@ if handle.get("dispatched"):
 delivered = []
 
 
-def _run_turn(args):
+def _run_turn(args, request):
     delivered.append({"dispatch_id": parse_delivery_requested_by(args.requested_by).dispatch_id, "message": args.message})
     return 0, {"ok": True}
 

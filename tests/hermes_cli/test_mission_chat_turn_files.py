@@ -29,6 +29,7 @@ from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
 from tests.hermes_cli.test_mission_chat_budget_payload import _seed  # type: ignore
+from tests.chat_turn_request import unserved_turn
 
 
 def _provider(seen: list):
@@ -67,7 +68,7 @@ def test_a_turn_with_files_names_them_by_path_on_the_request_and_the_row(
     _seed(monkeypatch, _provider(seen_requests))
     args = _args("files_ok", stream=False)
     args.files = refs
-    code = chat_turn_message._cmd_mission_chat_message(args)
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     out = capsys.readouterr().out
     assert code == 0, out
 
@@ -89,7 +90,7 @@ def test_a_dangling_file_reference_refuses_the_turn_file_invalid(
     _seed(monkeypatch, _provider(seen_requests))
     args = _args("files_gone", stream=False)
     args.files = ["sha256:" + "e" * 64 + ".txt"]
-    code = chat_turn_message._cmd_mission_chat_message(args)
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     out = capsys.readouterr().out
     assert code == 2 and ChatErrorKind.FILE_INVALID.value in out
     assert not seen_requests
@@ -133,7 +134,7 @@ def _send(cmid, *, retry_of=None, files=None, images=None):
         args.files = files
     if images:
         args.images = images
-    return chat_turn_message._cmd_mission_chat_message(args)
+    return chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
 
 
 def test_a_retry_without_files_reattaches_the_retried_turns_files(monkeypatch, capsys, isolate_agent_runtime_root):

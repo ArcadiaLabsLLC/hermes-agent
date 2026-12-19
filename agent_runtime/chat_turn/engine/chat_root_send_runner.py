@@ -13,6 +13,11 @@ records the turn's settle in ``chat_turn_settles`` — the serve's pusher sends 
 (:attr:`RunnerPolicy.stream`), the turn runs STREAMED, so its frames reach the
 launcher the way a directly sent turn's do.
 
+Every run says who asked for it (coordinator ruling, row
+``RT-PKG-A-CHAT-TURNS-ADMIT-RUN-AND-SETTLE-LIVE-IN-THE-CHAT-TURN-FEATURE``): a streamed turn runs under
+the request its stream names (:attr:`TurnStream.request`, built by the serve from the frames it binds
+for the turn); an unstreamed one, and a lane entry's, under :meth:`TurnRequest.unserved`.
+
 A run that loses the lease to a newer turn comes back "queued" (the enqueue
 converges on its own entry) and stays the head. An entry left ``running`` by a
 serve that died is run again at the next boot: the turn journal dedupes the
@@ -48,6 +53,7 @@ from agent_runtime.running_work import DispatchDeliveryLane
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_records
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES
+from agent_runtime.chat_turn.engine.turn_request import TurnRequest
 from agent_runtime.chats import chat_root_is_busy
 
 __layer__ = "lanes"
@@ -94,14 +100,17 @@ def _no_turn_in_flight(root_session_id: str) -> bool:
     return not any(str((record or {}).get("state") or "") in INFLIGHT_TURN_STATES for record in records or [])
 
 
-def _run_turn(args: Any) -> tuple[int, dict | None]:
+def _run_turn(args: Any, request: TurnRequest) -> tuple[int, dict | None]:
     from agent_runtime.chat_turn.engine.mission_chat_door import run_mission_chat_turn
 
-    return run_mission_chat_turn(args)
+    return run_mission_chat_turn(args, request=request)
 
 
 class TurnStream(Protocol):
     """Where a streamed queued turn's frames go (the serve's control channel)."""
+
+    #: Who the streamed turn runs as: the serve request the stream binds and the send's origin.
+    request: TurnRequest
 
     def finish(self, exit_code: int, payload: dict | None) -> None:
         """Emit the turn's terminal frames: ``chat.final`` and the ``exit``."""
@@ -141,7 +150,8 @@ class RunnerPolicy:
     the host has a transport — the stream a turn's frames go to."""
 
     root_is_idle: Callable[[str], bool] = _root_is_idle
-    run_turn: Callable[[Any], tuple[int, dict | None]] = _run_turn
+    #: ``(args, request)`` -> ``(exit_code, payload)``: one turn, run as *request*.
+    run_turn: Callable[[Any, TurnRequest], tuple[int, dict | None]] = _run_turn
     stream: Callable[[queue.QueuedSend], ContextManager[TurnStream]] | None = None
     #: Told once per TERMINAL settle, after it is recorded (never for a "queued" answer):
     #: ``(entry, exit_code, payload)``. The serve's Work executor reads its runs' endings here
@@ -205,7 +215,7 @@ def _run_lane_entry(entry: queue.QueuedSend, lane: EntryLane, policy: RunnerPoli
     args.session_id, args.client_message_id, args.new_session, args.stream, args.json = root, cmid, False, False, True
     setattr(args, queue.QUEUED_RUN_ARG, True)
     try:
-        exit_code, payload = policy.run_turn(args)
+        exit_code, payload = policy.run_turn(args, TurnRequest.unserved())
     except Exception:
         logger.warning("queued %s turn %s raised", type(lane).__name__, cmid, exc_info=True)
         exit_code, payload = 2, None
@@ -253,9 +263,11 @@ def _tell_settled(policy: RunnerPolicy, entry: queue.QueuedSend, exit_code: int,
 
 def _run_streamed(entry: queue.QueuedSend, policy: RunnerPolicy) -> tuple[int, dict | None]:
     if policy.stream is None:
-        return policy.run_turn(_turn_args(entry, stream=False))
+        return policy.run_turn(_turn_args(entry, stream=False), TurnRequest.unserved())
     with policy.stream(entry) as stream:
-        exit_code, payload = policy.run_turn(_turn_args(entry, stream=True))
+        # MUTATION: run it as TurnRequest.unserved() and test_busy_root_send_queue's
+        # test_a_queued_send_gets_the_same_app_function_tools_as_a_direct_send reddens (request id None).
+        exit_code, payload = policy.run_turn(_turn_args(entry, stream=True), stream.request)
         if (payload or {}).get("queued") is not True:
             stream.finish(int(exit_code), payload)
         return exit_code, payload

@@ -224,11 +224,15 @@ def relay_send_via_serve(args: Any, *, out: TextIO | None = None) -> int | None:
 def cmd_mission_chat_send(args: Any) -> int:
     """The parser's ``mission-chat message`` func: the serve's turn when one is live."""
 
+    from agent_runtime.chat_turn import with_turn_request
     from hermes_cli.harness_parts.persona import chat_turn_message
     from hermes_cli.harness_parts.serve.frames import current_serve_request_id
+    from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
 
     if not getattr(args, "in_process", False) and current_serve_request_id() is None:
         code = relay_send_via_serve(args)
         if code is not None:
             return code
-    return chat_turn_message._cmd_mission_chat_message(args)
+    # The turn runs here: it carries who asked for it, read from the same serve frames (none in a
+    # one-shot CLI process: an unserved request).
+    return chat_turn_message._cmd_mission_chat_message(with_turn_request(args, serve_turn_request()))

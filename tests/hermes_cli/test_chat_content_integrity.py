@@ -10,6 +10,7 @@ from hermes_cli.harness_parts.persona import chat_turn_message
 from tests.hermes_cli.test_mission_chat_budget_payload import (
     _args, _seed, isolate_agent_runtime_root,
 )
+from tests.chat_turn_request import unserved_turn
 
 
 BODY = "  local function calculate()\n\treturn 10 * 8 / 200\nend\n\n" * 520 + "  TAIL\n"
@@ -40,7 +41,7 @@ def test_real_admission_and_handler_preserve_multiline_input(monkeypatch, capsys
     assert admitted == BODY
     args = _args("content-integrity")
     args.message = admitted
-    assert chat_turn_message._cmd_mission_chat_message(args) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(args)) == 0
     assert seen[0][0][1].startswith(BODY)
     reply = json.loads(capsys.readouterr().out)
     assert reply["reply"] == REPLY
@@ -69,7 +70,7 @@ def test_cli_oversize_is_refused_before_execution(monkeypatch, capsys, isolate_a
     _seed(monkeypatch, Provider)
     args = _args("cli-oversize")
     args.message = "x" * 64_001
-    assert chat_turn_message._cmd_mission_chat_message(args) == 2
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(args)) == 2
     refusal = json.loads(capsys.readouterr().out)
     assert refusal["reason"] == "message_invalid"
     assert "64000" in refusal["error"]

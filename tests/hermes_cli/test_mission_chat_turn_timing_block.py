@@ -42,6 +42,7 @@ from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _seed,
 )
+from tests.chat_turn_request import unserved_turn
 
 #: A runner's dict as the codex lane fills it: the three durations RO-7 names,
 #: chat-turn-prep Stage 6's fourth (``runtime_resolve_ms``, the memo Stage 10
@@ -82,7 +83,7 @@ def _drive_capturing(monkeypatch, capsys, provider, *, turn_id, stream=True):
     """
 
     _seed(monkeypatch, provider)
-    code = chat_turn_message._cmd_mission_chat_message(_args(turn_id, stream=stream))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=stream)))
     captured = capsys.readouterr().out
     payload = None
     if stream:

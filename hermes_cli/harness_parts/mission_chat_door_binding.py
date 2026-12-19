@@ -5,12 +5,24 @@ it. The bound callable looks the handler up at CALL time, so a stub on
 ``chat_turn_message._cmd_mission_chat_message`` still reaches every caller of
 the door, as it reached the direct calls the door replaced.
 
-Called from the plugin's ``register`` and from ``ServeSession._boot_and_serve``.
+It also binds the turn's context-resolver composer (``chat_turn_resolvers``, above chat-turn), so the
+turn asks the door for its resolvers instead of importing the harness; composed per turn, as before.
+
+Called from the plugin's ``register`` (and so from every ``hermes harness`` entry's
+``run_start_time_setup``) and from ``ServeSession._boot_and_serve``.
 """
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import CHAT_DELETE_VERB, INSTANCE_CREATE_VERB, TURN_TARGET_VERB, bind_chat_verb, bind_mission_chat_turn, bind_open_chat
+from agent_runtime.chat_turn import (
+    CHAT_DELETE_VERB,
+    INSTANCE_CREATE_VERB,
+    TURN_TARGET_VERB,
+    bind_chat_verb,
+    bind_mission_chat_turn,
+    bind_open_chat,
+    bind_turn_resolvers,
+)
 
 __layer__ = "lanes"
 __all__ = ["bind_mission_chat_door"]
@@ -68,7 +80,10 @@ def _instance_create_via_cli(args) -> int:
 
 
 def bind_mission_chat_door() -> None:
+    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
+
     bind_mission_chat_turn(_mission_chat_turn_via_cli)
+    bind_turn_resolvers(chat_turn_resolvers)
     bind_open_chat(_open_chat_via_cli)
     bind_chat_verb(CHAT_DELETE_VERB, _chat_delete_via_cli)
     bind_chat_verb(INSTANCE_CREATE_VERB, _instance_create_via_cli)

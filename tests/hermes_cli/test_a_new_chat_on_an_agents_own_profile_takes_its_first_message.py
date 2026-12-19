@@ -27,6 +27,7 @@ from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 from hermes_cli.harness_parts.persona import chat_open, chat_turn_message
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from tests.chat_turn_request import unserved_turn
 
 
 class _ProviderReached(RuntimeError):
@@ -93,12 +94,12 @@ def _open_new_chat(capsys, instance_id: str) -> dict:
 
 
 def _send(capsys, instance_id: str, root: str) -> dict:
-    chat_turn_message._cmd_mission_chat_message(SimpleNamespace(
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(SimpleNamespace(
         persona_id="neko", persona_instance_id=instance_id, session_id=root, new_session=False,
         message="hello, can you hear me?", surface_prompt="", intent_hint="chat",
         requested_by="operator", client_message_id="sw71-first-send", stream=False,
         max_seconds=5.0, json=True,
-    ))
+    )))
     return json.loads(capsys.readouterr().out)
 
 

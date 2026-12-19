@@ -19,6 +19,7 @@ from agent.session_source import is_attended
 from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE
 from agent_runtime.chat_turn import attended_for_requester, attended_override, attended_turn
 from tests.hermes_cli.test_mission_chat_turn_phases import isolate_agent_runtime_root
+from tests.chat_turn_request import unserved_turn
 
 
 @pytest.mark.parametrize("requested_by", ["launcher", "operator", "cli", "dev_0a1b2c3d4e5f6071"])
@@ -86,5 +87,5 @@ def test_the_chat_lane_hands_the_requester_down(monkeypatch, capsys, isolate_age
     for turn, requester in (("att_console", "launcher"), ("att_relay", "work:r1")):
         args = _args(turn, stream=False)
         args.requested_by = requester
-        assert chat_turn_message._cmd_mission_chat_message(args) == 0
+        assert chat_turn_message._cmd_mission_chat_message(unserved_turn(args)) == 0
     assert seen == [True, False]

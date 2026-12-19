@@ -27,6 +27,7 @@ from agent_runtime.chat_turn import AgentRunResult
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.observability import StreamGapReceipt, TurnReasoning, bind_turn_reasoning, observe_stream_event
 from tests.agent_runtime.persona_samples import sample_personas
+from tests.chat_turn_request import unserved_turn
 
 SESSION = "persona_chat_personainst_dev_think_tokens"
 TURN = "think-tokens-turn"
@@ -199,7 +200,7 @@ def _drive_handler(monkeypatch, capsys, reasoning_window, turn_id):
     from hermes_cli.harness_parts.persona import chat_turn_message
 
     _seed(monkeypatch, _provider(reasoning_window))
-    assert chat_turn_message._cmd_mission_chat_message(_args(turn_id, stream=True)) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=True))) == 0
     lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")]
     frames = {frame.get("type"): frame for frame in lines}
     return frames["turn.end"], frames["chat.final"], _record_on_disk

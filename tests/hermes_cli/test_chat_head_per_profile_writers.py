@@ -17,6 +17,7 @@ import pytest
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
 from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from tests.chat_turn_request import unserved_turn
 
 REPO = Path(__file__).resolve().parents[2]
 BOUND_ROOT = "persona_chat_personainst_qa_agent_1_0123456789ab"
@@ -69,12 +70,12 @@ def _stamp(kind: str, home: Path):
 
 
 def _send(capsys, instance_id: str) -> dict:
-    chat_turn_message._cmd_mission_chat_message(SimpleNamespace(
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(SimpleNamespace(
         persona_id="qa", persona_instance_id=instance_id, session_id=None, new_session=True,
         message="hello, which store am I in?", surface_prompt="", intent_hint="chat",
         requested_by="operator", client_message_id="ch2b-send", stream=False,
         max_seconds=5.0, json=True,
-    ))
+    )))
     return json.loads(capsys.readouterr().out)
 
 

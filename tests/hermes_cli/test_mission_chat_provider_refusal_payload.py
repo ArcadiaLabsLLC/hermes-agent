@@ -37,6 +37,7 @@ from .test_mission_chat_budget_payload import (
     _seed,
     isolate_agent_runtime_root,  # fixture re-export
 )
+from tests.chat_turn_request import unserved_turn
 
 #: What the live incident's transport produced: the ``_summarize_api_error``
 #: one-liner (all that survives to the chat lane) plus the typed block
@@ -80,7 +81,7 @@ def refusal_envelope(monkeypatch, capsys, isolate_agent_runtime_root):
     """Drive one real provider refusal and hand back its emitted envelope."""
 
     _seed(monkeypatch, _refusing_provider(**_quota_error()))
-    code = chat_turn_message._cmd_mission_chat_message(_args("refused_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("refused_turn")))
     return code, json.loads(capsys.readouterr().out)
 
 
@@ -89,9 +90,9 @@ def refused_spent_envelope(monkeypatch, capsys, isolate_agent_runtime_root):
     """...then RESEND that same id, which finds the settled record."""
 
     _seed(monkeypatch, _refusing_provider(**_quota_error()))
-    assert chat_turn_message._cmd_mission_chat_message(_args("refused_turn")) == 2
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("refused_turn"))) == 2
     capsys.readouterr()
-    code = chat_turn_message._cmd_mission_chat_message(_args("refused_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("refused_turn")))
     return code, json.loads(capsys.readouterr().out)
 
 
@@ -201,7 +202,7 @@ def test_a_server_error_after_the_boundary_stays_genuinely_ambiguous(
     _seed(
         monkeypatch, _refusing_provider(status_code=503, reason="overloaded")
     )
-    code = chat_turn_message._cmd_mission_chat_message(_args("overloaded_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("overloaded_turn")))
     payload = json.loads(capsys.readouterr().out)
 
     assert code == 2
@@ -225,7 +226,7 @@ def test_a_failure_carrying_no_typed_block_stays_ambiguous(
     from agent_runtime.chat_turn import mission_chat_turn_record
 
     _seed(monkeypatch, _refusing_provider())
-    code = chat_turn_message._cmd_mission_chat_message(_args("untyped_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("untyped_turn")))
     payload = json.loads(capsys.readouterr().out)
 
     assert code == 2

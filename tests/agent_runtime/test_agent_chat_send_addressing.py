@@ -236,7 +236,7 @@ def test_admission_and_the_turn_refuse_with_the_same_words(on_chain):
 
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn import TURN_TARGET_VERB, run_chat_verb, run_mission_chat_turn
+    from agent_runtime.chat_turn import TURN_TARGET_VERB, TurnRequest, run_chat_verb, run_mission_chat_turn
 
     fields = dict(persona_id="dev", persona_instance_id=None, session_id=None,
                   clarify_token=None, requested_by_session=None, relay_chain=[DEV])
@@ -247,7 +247,7 @@ def test_admission_and_the_turn_refuse_with_the_same_words(on_chain):
         requested_by="agent-chat-relay", client_message_id="agent-relay-parity", stream=False,
         max_seconds=60.0, json=True, relay_deadline_epoch=None,
     )
-    exit_code, turn = run_mission_chat_turn(turn_args)
+    exit_code, turn = run_mission_chat_turn(turn_args, request=TurnRequest.unserved())
     assert exit_code == 2 and admitted["ok"] is False and turn["persona_instance_id"] == DEV
     assert (admitted["error_kind"], admitted["error"]) == (turn["error_kind"], turn["error"])
 

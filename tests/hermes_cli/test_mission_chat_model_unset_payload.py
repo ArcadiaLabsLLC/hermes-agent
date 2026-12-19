@@ -30,6 +30,7 @@ from .test_mission_chat_budget_payload import (
     _seed,
     isolate_agent_runtime_root,  # fixture re-export
 )
+from tests.chat_turn_request import unserved_turn
 
 
 class _RunnerMustNotRun:
@@ -59,7 +60,7 @@ def _send(monkeypatch, capsys, model, client_message_id="no_model_turn"):
     _RunnerMustNotRun.calls = 0
     _seed(monkeypatch, _RealRuntime)
     _save_dev(model)
-    code = chat_turn_message._cmd_mission_chat_message(_args(client_message_id))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(client_message_id)))
     return code, json.loads(capsys.readouterr().out)
 
 
@@ -81,7 +82,7 @@ def test_a_turn_with_no_model_settles_unavailable_and_says_choose_a_model(
 
 def test_a_resend_of_the_same_id_replays_the_same_pair(monkeypatch, capsys, isolate_agent_runtime_root):
     _send(monkeypatch, capsys, None)
-    code = chat_turn_message._cmd_mission_chat_message(_args("no_model_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("no_model_turn")))
     payload = json.loads(capsys.readouterr().out)
 
     assert code == 2
@@ -121,7 +122,7 @@ def _send_on_one_db(monkeypatch, capsys, model, client_message_id="no_model_turn
     db = _TranscriptDB()
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
     _save_dev(model)
-    code = chat_turn_message._cmd_mission_chat_message(_args(client_message_id))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(client_message_id)))
     capsys.readouterr()
     return code, db
 
@@ -143,7 +144,7 @@ def test_the_refused_message_is_stored_beside_its_refusal(monkeypatch, capsys, i
     (row,) = _operator_rows(db)
     assert row["content"] == "please answer"
     # A resend of the same id replays the refusal and stores nothing twice.
-    chat_turn_message._cmd_mission_chat_message(_args("no_model_turn"))
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("no_model_turn")))
     capsys.readouterr()
     assert len(_operator_rows(db)) == 1
 
@@ -174,7 +175,7 @@ def test_a_row_the_runtime_already_wrote_is_not_written_twice(monkeypatch, capsy
     db = _RunnerWritesItsRowThenFails.db = _TranscriptDB()
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
     _save_dev("claude-test")
-    code = chat_turn_message._cmd_mission_chat_message(_args("native_turn"))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("native_turn")))
     payload = json.loads(capsys.readouterr().out)
     assert code == 2 and payload["provider_refusal"]["status_code"] == 0
     assert len(_operator_rows(db, "native_turn")) == 1

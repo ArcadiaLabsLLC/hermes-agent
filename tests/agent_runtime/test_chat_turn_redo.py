@@ -17,6 +17,7 @@ import pytest
 from agent_runtime.chat_turn import ChatErrorKind
 from agent_runtime.chat_turn import mission_chat_turn_record
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _envelopes, _install_chat_lane
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -62,7 +63,7 @@ def _send(lane, capsys, cmid: str, **extra) -> tuple[int, dict]:
     args = _args(cmid)
     for key, value in extra.items():
         setattr(args, key, value)
-    code = lane.handler._cmd_mission_chat_message(args)
+    code = lane.handler._cmd_mission_chat_message(unserved_turn(args))
     frames = _envelopes(capsys)
     return code, ([f for f in frames if f.get("capability_id") == "mission.chat.message"] or frames)[-1]
 

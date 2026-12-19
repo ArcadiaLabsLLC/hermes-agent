@@ -14,6 +14,7 @@ from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_
 from tests.agent_runtime.operator_lane_fixture import OperatorLane
 from tests.agent_runtime.test_operator_conversation_attachment import call, fixture
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+from tests.chat_turn_request import unserved_turn
 
 ANCHOR = "2026-10-07T12:00:00.123456Z"
 OTHER = "2026-10-07T12:03:00.654321+00:00"
@@ -148,7 +149,7 @@ def test_real_handler_start_terminal_and_native_status_share_anchor(tmp_path, mo
     monkeypatch.setattr(mission_chat_phases, "TurnPhaseMarks", marks_factory)
     def dispatch(argv):
         # The real handler resolves its instance before the provider callback.
-        return chat_turn_message._cmd_mission_chat_message(args)
+        return chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     lane = OperatorLane(home, dispatch)
     params = {"persona_id": "dev", "session_id": args.session_id, "turn_request_id": "handler-anchor", "message": args.message, "stream": True}
     ack = lane.rpc("runtime.chat.message", params)["result"]

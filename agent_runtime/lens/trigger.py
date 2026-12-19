@@ -181,7 +181,7 @@ def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: s
     ``client_message_id``, instead of minting one."""
 
     from agent_runtime.store import mission_chat_default_max_seconds
-    from agent_runtime.chat_turn import run_mission_chat_turn
+    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 
     # One new chat per Episode: a storm never splices into an operator's conversation.
     key = turn_key or episode.id
@@ -224,7 +224,8 @@ def forge_episode_turn(*, manifest: dict[str, Any], episode: Episode, message: s
         relay_chain=[],
         relay_deadline_epoch=None,
     )
-    exit_code, payload = run_mission_chat_turn(args)
+    # A Lens episode turn runs under no serve request.
+    exit_code, payload = run_mission_chat_turn(args, request=TurnRequest.unserved())
     return exit_code == 0 and bool((payload or {}).get("ok")), payload
 
 

@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - agent_runtime/chat_turn/engine/turn_request.py
+    kind: good
+    why: "w1218yn-hmmods2: the turn's serve request and send origin as one frozen value the caller hands in on the turn's arguments; stdlib only, no slot a later turn could read"
+    by: lane w1218yn-hmmods2
+  - paths:
       - agent_runtime/chats/sessions/mission_goals.py
       - agent_runtime/chats/sessions/mission_list.py
     kind: good

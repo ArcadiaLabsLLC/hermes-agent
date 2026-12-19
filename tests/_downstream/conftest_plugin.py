@@ -1096,14 +1096,16 @@ def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     CLI handler, looked up at call time, so a test's stub on
     ``chat_turn_message._cmd_mission_chat_message`` still reaches it. A test
     that needs the door UNBOUND says so with ``bind_mission_chat_turn(None)``
-    under monkeypatch. Bound after the process-state reset, which unbinds the door."""
+    under monkeypatch. Bound after the process-state reset, which unbinds the door.
+    The binding also hands the turn its context resolvers (``bind_turn_resolvers``)."""
     from agent_runtime.chat_turn import mission_chat_door
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
-    previous = mission_chat_door._DOOR.turn, mission_chat_door._DOOR.open_chat
+    door = mission_chat_door._DOOR
+    previous = door.turn, door.open_chat, door.resolvers
     bind_mission_chat_door()
     yield
-    mission_chat_door._DOOR.turn, mission_chat_door._DOOR.open_chat = previous
+    door.turn, door.open_chat, door.resolvers = previous
 
 
 @pytest.fixture(autouse=True)

@@ -22,6 +22,7 @@ from tests.agent_runtime.test_mission_chat_send_refused_guard_events import (
     _refused_rows,
     _send_args,
 )
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -40,12 +41,12 @@ def test_a_first_send_to_an_instance_channel_opens_its_root(monkeypatch, capsys,
     _chat_lane(monkeypatch, db)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="dev",
             persona_instance_id=None,
             session_id="dev::personainst_dev_agent_1",
             client_message_id="cm-channel-1",
-        )
+        ))
     )
     reply = _last_json(capsys)
 
@@ -62,12 +63,12 @@ def test_a_channel_of_another_persona_is_still_refused(monkeypatch, capsys, isol
     _chat_lane(monkeypatch, db)
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _send_args(
+        unserved_turn(_send_args(
             persona_id="dev",
             persona_instance_id=None,
             session_id="qa::personainst_qa_agent_1",
             client_message_id="cm-channel-2",
-        )
+        ))
     )
     reply = _last_json(capsys)
 

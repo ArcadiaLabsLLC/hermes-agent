@@ -24,6 +24,7 @@ from tests.agent_runtime.test_chat_lease_finalization_tail import (
     _envelopes,
     _install_chat_lane,
 )
+from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -37,7 +38,7 @@ def _seed_target(cmid: str, state: str) -> None:
 def _retry(handler, cmid: str, retry_of: str, capsys) -> tuple[int, dict]:
     args = _args(cmid)
     args.retry_of = retry_of
-    code = handler._cmd_mission_chat_message(args)
+    code = handler._cmd_mission_chat_message(unserved_turn(args))
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
     return code, frames[-1]
 

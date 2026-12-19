@@ -7,13 +7,13 @@ steer watcher keeps (``active.json`` ``send_args``) and the leftover-steer queue
 The handler, lease, steer watcher, journal and send queue are the production ones (the same rig
 as ``test_dead_turn_steer_boot_requeue.py``); the provider is stubbed. Mutations, each seen red:
 
-* ``run.py`` hands the steer watcher ``send_origin()`` again instead of the record's origin →
-  ``test_the_active_turn_keeps_the_sender_it_was_admitted_with`` reddens (the later read);
-* ``turn_record._admitted_origin`` reads ``send_origin()`` before the carried origin →
+* ``run.py`` hands the steer watcher ``turn_request_of(args).origin`` again instead of the record's
+  origin → ``test_the_active_turn_keeps_the_sender_it_was_admitted_with`` reddens (the later read);
+* ``turn_record._admitted_origin`` reads the turn request's origin before the carried origin →
   ``test_a_queued_run_is_recorded_as_its_queued_sender`` reddens;
 * ``run.py::_write_ahead`` drops ``started_at=`` (or ``journal.transition_mission_chat_turn``
   stamps its own clock regardless) → ``test_the_journal_start_is_the_admission_instant`` reddens;
-* a ``send_origin(`` call is added under ``chat_turn_commit/`` outside the record →
+* a ``send_origin(`` or ``turn_request_of(`` call is added under ``chat_turn_commit/`` outside the record →
   ``test_no_turn_phase_rereads_the_serve_request`` reddens.
 """
 
@@ -31,9 +31,9 @@ from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_stee
 from agent_runtime.chat_turn import mission_chat_turn_record
 from hermes_cli.harness_parts.persona.chat_turn_commit import TurnCommit, run as commit_run
 from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import admit_turn_record
-from hermes_cli.harness_parts.serve import queued_turn_origin
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _install_chat_lane
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
+from tests.chat_turn_request import served_turn, unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -48,7 +48,8 @@ class _Agent:
 
 
 def _run_a_turn_that_dies_holding_a_steer(monkeypatch, args, *, during_turn=None) -> None:
-    """``args`` through the real handler; it accepts one steer and dies, so ``active.json`` stays."""
+    """``args`` (carrying its turn request) through the real handler; it accepts one steer and dies, so
+    ``active.json`` stays."""
 
     handler = _install_chat_lane(monkeypatch)
 
@@ -77,16 +78,14 @@ def _kept_origin() -> dict:
 
 
 def test_the_active_turn_keeps_the_sender_it_was_admitted_with(monkeypatch, isolate_agent_runtime_root):
-    """A direct send from a paired device: the serve request names it at admission and only then."""
+    """A direct send from a paired device: the turn request names it at admission and only then."""
 
-    live = {"origin": dict(PHONE)}
-    monkeypatch.setattr(queued_turn_origin, "send_origin", lambda: dict(live["origin"]))
+    args = served_turn(_mission_chat_test_args("cm-direct", stream=True), "req-direct", PHONE)
 
-    def _the_request_context_moves_on():
-        live["origin"] = {"owner": "conn-someone-else", "gateway": False}
+    def _the_request_moves_on():
+        served_turn(args, "req-later", {"owner": "conn-someone-else", "gateway": False})
 
-    _run_a_turn_that_dies_holding_a_steer(
-        monkeypatch, _mission_chat_test_args("cm-direct", stream=True), during_turn=_the_request_context_moves_on)
+    _run_a_turn_that_dies_holding_a_steer(monkeypatch, args, during_turn=_the_request_moves_on)
 
     assert _kept_origin() == PHONE
 
@@ -94,8 +93,7 @@ def test_the_active_turn_keeps_the_sender_it_was_admitted_with(monkeypatch, isol
 def test_a_queued_run_is_recorded_as_its_queued_sender(monkeypatch, isolate_agent_runtime_root):
     """The runner runs a queued send with no serve request of its own: the entry's origin is the sender."""
 
-    monkeypatch.setattr(queued_turn_origin, "send_origin", lambda: {"owner": None, "gateway": False})
-    args = _mission_chat_test_args("cm-queued", stream=True)
+    args = unserved_turn(_mission_chat_test_args("cm-queued", stream=True))
     setattr(args, ORIGIN, dict(PHONE))
 
     record = admit_turn_record(args)
@@ -114,7 +112,7 @@ def test_the_journal_start_is_the_admission_instant(monkeypatch, isolate_agent_r
     # Only the record's own read gets the admission stamp; every later clock read is the real one.
     monkeypatch.setattr(clock, "now_iso_micro", lambda: next(stamps, None) or real_now())
 
-    _run_a_turn_that_dies_holding_a_steer(monkeypatch, _mission_chat_test_args("cm-start", stream=True))
+    _run_a_turn_that_dies_holding_a_steer(monkeypatch, unserved_turn(_mission_chat_test_args("cm-start", stream=True)))
 
     record = mission_chat_turn_record(session_id=ROOT, client_message_id="cm-start")
     assert isinstance(record, dict), record
@@ -141,7 +139,7 @@ def test_no_turn_phase_rereads_the_serve_request():
         f"{path.name}:{number}"
         for path in sorted(package.glob("*.py")) if path.name != "turn_record.py"
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-        if re.search(r"\bsend_origin\s*\(", line)
+        if re.search(r"\b(send_origin|turn_request_of)\s*\(", line)
     ]
     assert len(rereads) <= SEND_ORIGIN_REREADS_CEILING, (
         "a turn phase re-reads its sender off the serve request; take it from self.turn_record: "

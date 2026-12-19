@@ -27,6 +27,7 @@ from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     _record_on_disk,
     _streaming_provider,
 )
+from tests.chat_turn_request import unserved_turn
 
 
 # --------------------------------------------------------------------------- #
@@ -140,7 +141,7 @@ def attributed_turn(monkeypatch, capsys, isolate_agent_runtime_root):
         monkeypatch,
         _streaming_provider(profile_timing={"resident_actor_reused": 0}),
     )
-    chat_turn_message._cmd_mission_chat_message(_args("stage4_turn", stream=True))
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("stage4_turn", stream=True)))
     capsys.readouterr()
     return _record_on_disk(isolate_agent_runtime_root, "stage4_turn")[TURN_PHASES_KEY]
 
@@ -200,7 +201,7 @@ def warm_turn(monkeypatch, capsys, isolate_agent_runtime_root):
         monkeypatch,
         _streaming_provider(profile_timing={"resident_actor_reused": 1}),
     )
-    chat_turn_message._cmd_mission_chat_message(_args("stage4_warm", stream=True))
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("stage4_warm", stream=True)))
     capsys.readouterr()
     return _record_on_disk(isolate_agent_runtime_root, "stage4_warm")[TURN_PHASES_KEY]
 
@@ -223,7 +224,7 @@ def no_registry_turn(monkeypatch, capsys, isolate_agent_runtime_root):
         monkeypatch,
         _streaming_provider(profile_timing={"resident_actor_reused": 0, "resident_registry_absent": 1}),
     )
-    chat_turn_message._cmd_mission_chat_message(_args("stage4_no_registry", stream=True))
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("stage4_no_registry", stream=True)))
     capsys.readouterr()
     return _record_on_disk(isolate_agent_runtime_root, "stage4_no_registry")
 
@@ -247,7 +248,7 @@ def unattributable_turn(monkeypatch, capsys, isolate_agent_runtime_root):
         lambda: TurnPhaseMarks(monotonic=_TickClock(), wall_now=lambda: "stamp"),
     )
     _seed(monkeypatch, _streaming_provider(profile_timing={}))
-    chat_turn_message._cmd_mission_chat_message(_args("stage4_blind", stream=True))
+    chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("stage4_blind", stream=True)))
     capsys.readouterr()
     return _record_on_disk(isolate_agent_runtime_root, "stage4_blind")[TURN_PHASES_KEY]
 

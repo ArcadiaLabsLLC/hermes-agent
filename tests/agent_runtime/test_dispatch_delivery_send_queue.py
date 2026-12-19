@@ -42,7 +42,7 @@ class _Chat:
         self.turns: list[SimpleNamespace] = []
         self.answer = answer
 
-    def run_turn(self, args):
+    def run_turn(self, args, request):
         self.turns.append(args)
         if isinstance(self.answer, Exception):
             raise self.answer

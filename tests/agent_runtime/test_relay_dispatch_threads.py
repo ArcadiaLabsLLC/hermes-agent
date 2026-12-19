@@ -36,6 +36,7 @@ from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run,
 # The same autouse persona seed the lifecycle half runs under.
 from tests.agent_runtime.test_relay_session_lifecycle import _persist_explicit_chat_persona_data
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from tests.chat_turn_request import unserved_turn
 
 # dev's named placed instance: a bind on the bare hidden copy (`personainst_dev`) is refused
 # with agent_not_placed, and an explicit non-hidden-copy id is minted on open.
@@ -181,7 +182,7 @@ def _install_dispatch_handler_doubles(monkeypatch, *, clarify_request=None):
 def _send(capsys, args) -> dict:
     import json as _json
 
-    code = chat_turn_message._cmd_mission_chat_message(args)
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     payload = _json.loads(capsys.readouterr().out)
     assert code == 0, payload
     assert payload["ok"] is True
@@ -193,7 +194,7 @@ def _refused(capsys, args) -> dict:
 
     import json as _json
 
-    code = chat_turn_message._cmd_mission_chat_message(args)
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
     payload = _json.loads(capsys.readouterr().out)
     assert code == 2, payload
     assert payload["ok"] is False
@@ -1050,13 +1051,13 @@ def test_a_streamed_dispatch_to_a_retired_placement_refuses_the_same_way(
     db.baseline = set(_stored_rows(db))  # the retired placement's own root is the placement's, not a dispatch's
 
     code = chat_turn_message._cmd_mission_chat_message(
-        _dispatch_args(
+        unserved_turn(_dispatch_args(
             "triage the flaky login test",
             "cm-retired-stream",
             persona_instance_id=retired_id,
             stream=True,
             json=False,
-        )
+        ))
     )
 
     frames = [

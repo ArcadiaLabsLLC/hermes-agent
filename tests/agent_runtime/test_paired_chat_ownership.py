@@ -25,6 +25,7 @@ from hermes_cli.harness_parts.persona import chat_turn_message
 from hermes_cli.harness_parts.serve.lanes import ArgvLanes
 from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 (autouse fixture)
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401 (fixtures)
+from tests.chat_turn_request import unserved_turn
 
 A, B = "install-a", "install-b"
 
@@ -66,7 +67,7 @@ class Worker:
                                persona_instance_id=field("--persona-instance-id"), message=field("--message"),
                                json=True, requested_by=field("--requested-by"), new_session="--new-session" in argv,
                                session_id=field("--session-id"), client_message_id=field("--client-message-id"))
-        return chat_turn_message._cmd_mission_chat_message(args)
+        return chat_turn_message._cmd_mission_chat_message(unserved_turn(args))
 
     def execute(self, peer, key, **extra):
         spawn = partial(ArgvLanes._spawn_chat_turn, self, SimpleNamespace(emit=self.frames.append),

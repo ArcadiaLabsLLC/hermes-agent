@@ -26,6 +26,7 @@ from agent_runtime.chat_turn import MissionChatDeferredFinalization
 from agent_runtime.chats import (
     PersonaChatPersistenceError, default_persona_session_db,
 )
+from tests.chat_turn_request import unserved_turn
 
 
 def scope_at(path):
@@ -176,10 +177,9 @@ def test_unresolved_override_still_refuses_before_registry(canonical_scope, monk
 
 
 def test_async_tail_owns_writer_after_real_dispatch_and_turn_exit(canonical_scope, monkeypatch, closes):
+    from agent_runtime.chat_turn import TurnRequest
     from hermes_cli.harness_parts.persona.chat_turn_message import _run_deferred_tail
-    from hermes_cli.harness_parts import serve
-    from tests._downstream.split_package_source import patch_where_bound
-    patch_where_bound(monkeypatch, serve, "current_serve_request_id", lambda: "test-owned-tail")
+    served = TurnRequest("test-owned-tail", {"owner": "stdio", "gateway": False})
     entered, finish, done = threading.Event(), threading.Event(), threading.Event()
     releases = closes
     deferred = MissionChatDeferredFinalization()
@@ -193,7 +193,7 @@ def test_async_tail_owns_writer_after_real_dispatch_and_turn_exit(canonical_scop
                 db.sessions.create(NewSession(session_id="tail-write", source="test"))
                 done.set()
             deferred.defer(tail)
-            _run_deferred_tail(deferred, session_db=db)
+            _run_deferred_tail(deferred, served, session_db=db)
             assert entered.wait(10)
         db.ready() and releases == []
         assert deferred.cancel() is False  # running child still owns it
@@ -291,7 +291,7 @@ def test_real_command_early_refusal_closes_its_canonical_writer(canonical_scope,
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", real_factory)
     args = _args("writer-early-refusal")
     args.session_id = "persona_chat_missing_writer_test"
-    assert chat_turn_message._cmd_mission_chat_message(args) == 2
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(args)) == 2
     assert "unknown_chat_session" in capsys.readouterr().out
     assert len(opened) == 1
     assert_closed(opened[0])
@@ -350,7 +350,7 @@ def test_real_command_exception_after_acquisition_releases(canonical_scope, monk
         raise RuntimeError("pre-admission preparation failed")
     monkeypatch.setattr(chat_turn_message, "is_canonical_session_persistence", fail_after_open)
     with pytest.raises(RuntimeError, match="pre-admission preparation failed"):
-        chat_turn_message._cmd_mission_chat_message(_args("writer-exception"))
+        chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("writer-exception")))
     assert len(opened) == 1
     assert_closed(opened[0])
 

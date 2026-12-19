@@ -21,6 +21,7 @@ from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
 from tests.hermes_cli.test_mission_chat_budget_payload import _seed  # type: ignore
+from tests.chat_turn_request import unserved_turn
 
 _BLOCK = {
     "schema": 1,
@@ -47,7 +48,7 @@ def _provider(turn_outcome):
 
 def _settle(monkeypatch, capsys, root, turn_id, turn_outcome):
     _seed(monkeypatch, _provider(turn_outcome))
-    code = chat_turn_message._cmd_mission_chat_message(_args(turn_id, stream=False))
+    code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=False)))
     out = capsys.readouterr().out
     assert code == 0, out
     return out, _record_on_disk(root, turn_id)

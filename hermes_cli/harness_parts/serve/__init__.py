@@ -12,6 +12,8 @@ Entry points (what calls in):
   this package imports the parser package.
 * ``frames.current_serve_request_id`` — read by the harness verbs to learn the
   request they run under.
+* ``queued_turn_origin.serve_turn_request`` — the ``TurnRequest`` a harness verb
+  hands the chat turn it starts (its serve request and send origin, read here).
 * ``gateway_listener.gateway_listen_config`` — read by ``gateway_commands``.
 * ``in_memory.EmbeddedServe`` / ``in_memory.configure_app_folder`` — the third
   transport, for a runtime embedded in its host app (the phone profile's shim).
@@ -98,6 +100,9 @@ from hermes_cli.harness_parts.serve.end_reason import (
 )
 from hermes_cli.harness_parts.serve.frames import (
     current_serve_request_id,
+)
+from hermes_cli.harness_parts.serve.queued_turn_origin import (
+    serve_turn_request,
 )
 from hermes_cli.harness_parts.serve.drain import (
     DrainLane,
@@ -195,4 +200,5 @@ __all__ = [
     "install_harness_skills_at_boot",
     "ops_manifest",
     "serve_loop",
+    "serve_turn_request",
 ]

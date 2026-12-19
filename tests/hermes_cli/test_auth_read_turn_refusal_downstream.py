@@ -8,6 +8,7 @@ from pathlib import Path
 from hermes_cli import auth
 from hermes_cli.harness_parts.persona import chat_turn_message
 from .test_mission_chat_budget_payload import _args, _seed, isolate_agent_runtime_root as _runtime_fixture
+from tests.chat_turn_request import unserved_turn
 
 isolate_agent_runtime_root = pytest.fixture(_runtime_fixture.__wrapped__)
 
@@ -31,7 +32,7 @@ def test_unreadable_auth_store_becomes_known_pre_request_refusal(tmp_path, monke
             kw["agent_ready_callback"](object())
             raise RuntimeError("reader unexpectedly returned")
     _seed(monkeypatch, Runtime)
-    assert chat_turn_message._cmd_mission_chat_message(_args("auth_unreadable")) == 2
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("auth_unreadable"))) == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["error_kind"] == "chat_turn_provider_unavailable"
     assert payload["journal_state"] == "provider_refused"

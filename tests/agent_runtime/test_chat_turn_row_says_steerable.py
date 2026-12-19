@@ -33,7 +33,7 @@ from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.running_work import forge_delivery_turn
-from agent_runtime.chat_turn import run_mission_chat_turn
+from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
@@ -116,7 +116,7 @@ def test_an_operators_streaming_send_says_steerable_and_takes_the_steer(chat, mo
     instance, root = chat
     args = _turn_args(PersonaInstanceStore().get(instance), root, "agent-chat-send-1", "Hello.", "gateway_device")
     args.stream = True
-    turn = Running(lambda: run_mission_chat_turn(args))
+    turn = Running(lambda: run_mission_chat_turn(args, request=TurnRequest.unserved()))
     assert model.entered.wait(60), "the operator's turn never reached the model"
 
     [row] = _rows(root)

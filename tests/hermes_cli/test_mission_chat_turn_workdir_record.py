@@ -48,6 +48,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     isolate_agent_runtime_root,
 )
 from tests.hermes_cli.test_mission_chat_turn_phases import _args, _record_on_disk  # type: ignore
+from tests.chat_turn_request import unserved_turn
 
 
 def _receipt(home: str) -> dict:
@@ -79,7 +80,7 @@ def _drive(monkeypatch, capsys, raw: dict, turn_id: str):
     _seed(monkeypatch, _provider(raw))
     db = _TranscriptDB()
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
-    assert chat_turn_message._cmd_mission_chat_message(_args(turn_id, stream=False)) == 0
+    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=False))) == 0
     return capsys.readouterr().out, db
 
 
