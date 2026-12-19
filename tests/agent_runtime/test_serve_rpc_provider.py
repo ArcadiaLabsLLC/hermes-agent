@@ -657,7 +657,7 @@ def test_usage_with_no_provider_answers_only_signed_in_lanes(monkeypatch):
     """``runtime.provider.usage`` with no provider is the ``hermes harness usage`` envelope over the signed-in
     lanes alone, in table order; one lane's raised read fails alone and names only its class.
     KILLING MUTATIONS, each red: ``_runtime_provider_usage`` refusing ``provider_required`` with no provider;
-    ``detect.signed_in_lanes`` dropping the ``_signed_in`` filter (every table lane answers)."""
+    ``fetch.signed_in_lanes`` dropping the ``_signed_in`` filter (every table lane answers)."""
     from agent import account_usage
     from agent_runtime.providers import account as provider_account
 

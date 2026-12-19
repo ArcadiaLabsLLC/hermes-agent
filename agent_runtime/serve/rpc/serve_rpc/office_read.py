@@ -238,7 +238,6 @@ def _runtime_office_subscribe(
     """
 
     from agent_runtime.office import add_office_change_listener
-    from agent_runtime.parity import events_watermark
     from agent_runtime.serve.socket.serve_workspace_subscriptions import (
         OFFICE_SUBSCRIPTIONS,
         publish_office_change,

@@ -16,7 +16,6 @@ __all__ = [
     "USAGE_SCHEMA",
     "_USAGE_LANE_PROVIDERS",
     "resolve_active_usage_provider",
-    "signed_in_lanes",
     "usage_failure",
     "usage_lane_scope",
     "_usage_provider_label",
@@ -91,12 +90,3 @@ def usage_lane_scope(only_provider: Optional[str]) -> tuple[str, ...]:
         norm = str(only_provider).strip().lower()
         providers = tuple(p for p in providers if p == norm)
     return providers
-
-
-def signed_in_lanes(only_provider: Optional[str]) -> list[str]:
-    """The lanes in scope whose provider the operator is signed in to, read through the providers
-    feature's one fenced sign-in fact (``account._signed_in``: a borrowed CLI login never counts)."""
-    from agent_runtime.providers.account import _signed_in
-
-    # MUTATION: drop the _signed_in filter and test_usage_with_no_provider_answers_only_signed_in_lanes reds.
-    return [provider for provider in usage_lane_scope(only_provider) if _signed_in(provider)]

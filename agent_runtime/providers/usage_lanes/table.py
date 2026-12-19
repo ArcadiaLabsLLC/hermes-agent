@@ -34,7 +34,7 @@ __all__ = [
 class UsageLane:
     """One provider's usage lane: fetch its snapshot (a snapshot, or None when the provider declines, or a
     raise; the one answer in ``fetch`` names each). Whether the operator is signed in is not the lane's
-    to say: ``detect.signed_in_lanes`` reads the providers feature's fenced sign-in fact."""
+    to say: ``fetch.signed_in_lanes`` reads the providers feature's fenced sign-in fact."""
 
     fetch: Callable[[], Any]
 
