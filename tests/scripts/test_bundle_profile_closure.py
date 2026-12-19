@@ -215,7 +215,7 @@ def test_the_declared_dynamic_imports_are_the_registries_own_tables():
     from agent import transports
     from agent.secret_sources import registry as secret_registry
     from hermes_cli import plugins as plugin_context
-    from scripts.bundle_profile_closure import DYNAMIC_IMPORTS
+    from scripts.bundles.closure_tables import DYNAMIC_IMPORTS
 
     registrars = plugin_context._SCOPED_PROVIDER_REGISTRARS
     assert set(DYNAMIC_IMPORTS["hermes_cli.plugins"]) == (
@@ -232,7 +232,8 @@ def test_every_facade_is_read_from_its_own_table():
     only ``pm`` was read, and the phone left out ``tools.connectors.dispatch``)."""
     import pm
     import tools.connectors
-    from scripts.bundle_profile_closure import FACADE_TABLES, facade_exports
+    from scripts.bundle_profile_closure import facade_exports
+    from scripts.bundles.closure_tables import FACADE_TABLES
 
     facades = facade_exports()
     index = module_index()
@@ -270,7 +271,7 @@ def test_every_computed_import_facade_is_read_or_named_with_a_reason():
     not read reds here until it is added to ``FACADE_TABLES`` (or ``FACADES_NOT_READ``, with why)."""
     import ast
 
-    from scripts.bundle_profile_closure import FACADE_TABLES, FACADES_NOT_READ, SCANNED_FACADES
+    from scripts.bundles.closure_tables import FACADE_TABLES, FACADES_NOT_READ, SCANNED_FACADES
 
     found = set()
     for module, path in module_index().items():
@@ -332,7 +333,8 @@ def test_a_scanned_facade_keeps_every_public_module_its_scan_imports(tmp_path, m
 
 
 def test_persistence_sqlite_is_the_scanned_facade():
-    from scripts.bundle_profile_closure import SCANNED_FACADES, scanned_modules
+    from scripts.bundle_profile_closure import scanned_modules
+    from scripts.bundles.closure_tables import SCANNED_FACADES
 
     assert SCANNED_FACADES == {"persistence.sqlite"}
     found = scanned_modules("persistence.sqlite", module_index())
