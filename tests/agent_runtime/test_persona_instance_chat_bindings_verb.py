@@ -32,7 +32,7 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
 

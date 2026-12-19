@@ -11,7 +11,7 @@ The read itself (the one usage answer and its envelope over every signed-in lane
 reaches it through the providers door's ``usage_envelope``.
 
 Stores written: none (reads credentials and the upstream usage fetchers). Never
-imported from here: ``hermes_cli.harness`` (W0-G6).
+imported from here: ``hermes_cli.harness_parts.entry`` (W0-G6).
 """
 
 from __future__ import annotations

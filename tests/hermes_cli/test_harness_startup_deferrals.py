@@ -5,7 +5,7 @@ Two cuts, each pinned where its guarantee lives:
 * ``gettext.find`` is answered once per question per process
   (``hermes_cli.fork_install.gettext_find_memo``), and ``main()`` installs it BEFORE the parser
   tree is built — the ~620 parsers are where the probes were spent.
-* ``hermes_cli.harness`` (imported for every ``hermes harness`` verb) no longer
+* ``hermes_cli.harness_parts.parser`` (imported for every ``hermes harness`` verb) no longer
   imports the charsheet draft pipeline or PIL; the pet verbs import them when
   they run.
 """
@@ -120,7 +120,7 @@ _DEFERRED = "m == 'PIL' or m.startswith(('PIL.', 'agent_runtime.agents.character
 def test_the_harness_parser_does_not_import_the_charsheet_pipeline_or_pil():
     before, after = _probe(
         "import json, sys\n"
-        "import hermes_cli.harness\n"
+        "import hermes_cli.harness_parts.parser\n"
         f"before = sorted(m for m in sys.modules if {_DEFERRED})\n"
         "from pathlib import Path\n"
         "from agent_runtime.agents.characters import pets\n"

@@ -88,10 +88,10 @@ def owner_shaped_root():
 
 
 def _sort(capsys, *flags: str) -> dict:
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", "persona", "sort-shipped", *flags, "--json"])
     capsys.readouterr()
     assert args.func(args) == 0

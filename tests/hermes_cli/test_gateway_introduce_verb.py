@@ -62,13 +62,13 @@ def _dispatch(argv: list[str], *, account: str | None = ACCOUNT) -> int:
     """Run one ``harness`` argv. A person-device mint (``gateway pair``, ``introduce --for-device``)
     carries ``account`` as ``--client-scope`` unless it names one: every code binds an account
     (``pairing._account_scope_refusal``); ``account=None`` sends the argv bare."""
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     mints = argv[1:3] == ["gateway", "pair"] or (argv[1:3] == ["gateway", "introduce"] and "--for-device" in argv)
     if account is not None and mints and "--client-scope" not in argv:
         argv = [*argv[:3], "--client-scope", account, *argv[3:]]
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(argv)
     return args.func(args)
 

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 Task = SimpleNamespace
 from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import IncidentStore
-from hermes_cli import harness as harness_cli
+from hermes_cli.harness_parts import entry as harness_cli
 
 
 def _task(task_id: str, state: TaskState = TaskState.CREATED) -> Task:

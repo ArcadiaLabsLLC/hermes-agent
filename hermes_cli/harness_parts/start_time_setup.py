@@ -2,7 +2,7 @@
 
 Two calls, two owners (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``):
 
-* :func:`run_start_time_setup` is the process ENTRY's one call: ``hermes_cli.harness._harness_entry`` runs it
+* :func:`run_start_time_setup` is the process ENTRY's one call: ``hermes_cli.harness_parts.entry._harness_entry`` runs it
   before a ``hermes harness`` verb's handler. It installs the process globals and runs the start-time
   seed ONCE per process for one set of stores (:func:`_stores_key`). No retired-format migration runs
   (``RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS``).

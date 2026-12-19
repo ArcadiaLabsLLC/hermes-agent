@@ -47,7 +47,7 @@ MINIMUM_WORKSPACE_VERBS = 13
 
 
 def _root_parser() -> argparse.ArgumentParser:
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser(prog="hermes")
     build_parser(parser.add_subparsers(dest="root"))

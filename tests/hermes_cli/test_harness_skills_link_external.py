@@ -10,13 +10,13 @@ from __future__ import annotations
 import argparse
 import json
 
-from hermes_cli import harness
+from hermes_cli.harness_parts import parser as harness_tree
 from hermes_cli.harness_parts import skills_commands
 
 
 def _harness_parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
     return root
 
 

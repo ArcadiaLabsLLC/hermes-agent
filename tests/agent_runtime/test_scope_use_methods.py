@@ -249,8 +249,7 @@ def test_the_method_result_is_the_argv_verbs_row_key_for_key(scope, capsys):
     than by reading the source. The argv row is taken through the real CLI
     handler so the Stage-42 envelope's serialization is in the comparison."""
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     reply = _call(WORKSPACE_USE_METHOD, {"workspace_id": scope["ws_a"].id})
     method_row = reply["result"]
 
@@ -259,7 +258,7 @@ def test_the_method_result_is_the_argv_verbs_row_key_for_key(scope, capsys):
     # the APPLIED one.
     WorkspaceStore().set_active(None)
     root = argparse.ArgumentParser()
-    harness.build_parser(root.add_subparsers(dest="cmd"))
+    build_parser(root.add_subparsers(dest="cmd"))
     args = root.parse_args(["harness", "workspace", "use", scope["ws_a"].id, "--json"])
     assert args.func(args) == 0
     # The Stage-42 envelope is FLAT: `{schema_version, kind, **row}`. Strip the

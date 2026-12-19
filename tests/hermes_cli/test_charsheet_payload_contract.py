@@ -268,7 +268,7 @@ def test_the_envelope_is_in_the_contract_too(document):
 
 def test_the_verb_prints_the_document(capsys):
     """The parser accepts it and `--json` prints the dump and nothing else."""
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     root = argparse.ArgumentParser()
     build_parser(root.add_subparsers(dest="command"))

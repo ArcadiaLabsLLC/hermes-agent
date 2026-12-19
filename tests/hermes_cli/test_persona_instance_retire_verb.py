@@ -77,10 +77,9 @@ def seeded_workspace():
 
 
 def _dispatch(argv: list[str]) -> int:
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(argv)
     return args.func(args)
 
@@ -411,11 +410,10 @@ def test_delete_is_the_same_parser_as_retire_and_cannot_drift_from_it():
     ``add_parser`` produces.
     """
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     def _parse(spelling: str):
         root = argparse.ArgumentParser(prog="hermes")
-        harness.build_parser(root.add_subparsers(dest="command"))
+        build_parser(root.add_subparsers(dest="command"))
         return root.parse_args([
             "harness", "persona", "instance", spelling,
             "personainst_qa_agent_2",

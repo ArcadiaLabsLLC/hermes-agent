@@ -31,7 +31,7 @@ Modules, by layer (lowest first; a module imports only its own layer or lower):
 
 Stores written: ``prompt_observability_dir`` / ``_index_path`` /
 ``_archive_dir`` (``context_store``), ``prompt_observability_catalogs_dir``
-(``catalog_store``), all named in ``locations``. Never imported from here: ``hermes_cli.harness``, and no
+(``catalog_store``), all named in ``locations``. Never imported from here: ``hermes_cli.harness_parts.entry``, and no
 module here imports a layer above its own (W0-G6).
 """
 

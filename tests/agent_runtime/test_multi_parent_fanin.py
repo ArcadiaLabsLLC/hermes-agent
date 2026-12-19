@@ -214,7 +214,7 @@ def _steer_args(persona_instance_id: str, **overrides):
     return Namespace(**base)
 
 
-def _run_steer(harness, capsys, args):
+def _run_steer(harness_tree, capsys, args):
     code = instance_commands._cmd_persona_instance_steer(args)
     raw = capsys.readouterr().out
     # emit_json pretty-prints across lines; take the whole JSON object (tolerating
@@ -223,7 +223,7 @@ def _run_steer(harness, capsys, args):
 
 
 def test_cli_steer_verbs_and_json_shape(monkeypatch, capsys):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", _assignment_config)
@@ -237,7 +237,7 @@ def test_cli_steer_verbs_and_json_shape(monkeypatch, capsys):
     child, p1, p2 = "personainst_qa", "personainst_dev", "personainst_backend_dev"
 
     # --set-parents: declarative replace (fan-in).
-    code, data = _run_steer(harness, capsys, _steer_args(child, set_parents=[p1, p2]))
+    code, data = _run_steer(harness_tree, capsys, _steer_args(child, set_parents=[p1, p2]))
     assert code == 0 and data["ok"] is True
     assert data["steered_by"] == [p1, p2]
     assert set(data["added"]) == {p1, p2} and data["removed"] == []
@@ -245,28 +245,28 @@ def test_cli_steer_verbs_and_json_shape(monkeypatch, capsys):
     assert data["instance"]["steered_by"] == [p1, p2]
 
     # --remove-parent: detach-one, reports the delta.
-    code, data = _run_steer(harness, capsys, _steer_args(child, remove_parent=p1))
+    code, data = _run_steer(harness_tree, capsys, _steer_args(child, remove_parent=p1))
     assert code == 0
     assert data["steered_by"] == [p2]
     assert data["removed"] == [p1] and data["added"] == []
 
     # --add-parent: additive union.
-    code, data = _run_steer(harness, capsys, _steer_args(child, add_parent=p1))
+    code, data = _run_steer(harness_tree, capsys, _steer_args(child, add_parent=p1))
     assert code == 0
     assert set(data["steered_by"]) == {p1, p2}
     assert data["added"] == [p1]
 
     # --parent alias: replace-with-one (back-compat).
-    code, data = _run_steer(harness, capsys, _steer_args(child, parent_instance_id=p2))
+    code, data = _run_steer(harness_tree, capsys, _steer_args(child, parent_instance_id=p2))
     assert code == 0
     assert data["steered_by"] == [p2]
 
     # --detach: clear all.
-    code, data = _run_steer(harness, capsys, _steer_args(child, detach=True))
+    code, data = _run_steer(harness_tree, capsys, _steer_args(child, detach=True))
     assert code == 0
     assert data["steered_by"] == [] and data["detached"] is True
 
     # mutually-exclusive verbs are rejected.
-    code, data = _run_steer(harness, capsys, _steer_args(child, add_parent=p1, remove_parent=p2))
+    code, data = _run_steer(harness_tree, capsys, _steer_args(child, add_parent=p1, remove_parent=p2))
     assert code == 2 and data["ok"] is False
     assert "mutually exclusive" in data["error"]

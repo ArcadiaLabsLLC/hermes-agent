@@ -22,9 +22,9 @@ aliases: [Where does X live]
 | sync | `realm_sync.py` (publish / pull / skill inbox / git), `persona_instance_sync.py`, `persona_config_sync.py`, `skills_inventory.py`, `skill_promotion.py` | [01](../../docs/agent-runtime-harness/01-system-architecture.md) § realm sync |
 | sub-packages | `discussions/` (definition/attempt/run stores, native), `local_llama_adapter/` (the launcher's `runtime.local_llama.*` verbs over upstream `hermes_cli/local_runtime` — receipts, turn lease, log cursor, knobs; `archive/local-llama-agent-console.md`, built), `blueprints/`, `docs/` (five fork notes incl. `upstream_sync_workflow.md`) | |
 
-## The CLI — `hermes_cli/harness.py` + `harness_parts/`
+## The CLI — `hermes_cli/harness_parts/`
 
-`hermes harness <family> <verb>`. `build_parser` in `harness.py` wires every family; handlers live in `harness_parts/` — real modules since lane H1 (`runtime_commands`, `board`, `office`, `level`, `flow_commands`, `checkpoint_commands`) plus the `harness_parts/persona/` package (lane H3: seventeen modules, one verb family each; its `__init__.py` is the map), see [[Touching the harness CLI]] and `harness_parts/serve.py` (a real module: `serve_loop`, the process main loop) and `harness_parts/gateway_commands.py`. Registered into upstream's parser by `hermes_cli/_downstream_cli.py::build_downstream_parsers`. Profile selection before any import reads the filesystem: `hermes_cli/_profile_bootstrap.py`.
+`hermes harness <family> <verb>`. `build_parser` in `harness_parts/parser/` wires every family and `harness_parts/entry.py` is the plugin's parser setup; handlers live in `harness_parts/` — real modules since lane H1 (`runtime_commands`, `board`, `office`, `level`, `flow_commands`, `checkpoint_commands`) plus the `harness_parts/persona/` package (lane H3: seventeen modules, one verb family each; its `__init__.py` is the map), see [[Touching the harness CLI]] and `harness_parts/serve.py` (a real module: `serve_loop`, the process main loop) and `harness_parts/gateway_commands.py`. Registered into upstream's parser by `hermes_cli/_downstream_cli.py::build_downstream_parsers`. Profile selection before any import reads the filesystem: `hermes_cli/_profile_bootstrap.py`.
 
 ## Tools the agents call — `tools/`
 

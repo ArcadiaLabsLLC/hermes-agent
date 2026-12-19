@@ -66,10 +66,10 @@ def _config_with_skills(persona_id: str, skills: list[str]):
 
 
 def _agent_list_rows() -> list[dict]:
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", "agent", "list", "--json"])
     return args.func(args)
 

@@ -1,6 +1,6 @@
 """The serve argv lane borrows the harness parser through a BINDING, never an import.
 
-No harness part may import ``hermes_cli.harness`` (W0-G6), so the lane's parser
+No harness part may import the entry, ``hermes_cli.harness_parts.entry`` (W0-G6), so the lane's parser
 builder is bound by the harness itself: ``hermes_cli.harness_parts.parser.machine._cmd_serve_trampoline`` hands
 ``build_parser`` to ``serve.commands._cmd_serve``, which binds it before the
 loop starts. This file pins that production wiring — the session conftest binds

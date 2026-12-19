@@ -114,7 +114,7 @@ def _seed(monkeypatch, provider):
     from agent_runtime.store import AgentRuntimeConfig
     from agent_runtime.vocabulary import AgentPersona
     from agent_runtime.agents import AgentStore
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     AgentStore().save(
         AgentPersona(
@@ -141,7 +141,7 @@ def _seed(monkeypatch, provider):
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", provider)
-    return harness
+    return harness_tree
 
 
 def _wall_budget_provider(wall_budget):

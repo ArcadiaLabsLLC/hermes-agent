@@ -60,7 +60,7 @@ def _canonical_db():
 
 
 def _chat_lane(monkeypatch, db):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
     from tests.agent_runtime.test_persona_assignments import _assignment_config
 
     class _ProviderSpy:
@@ -86,7 +86,7 @@ def _chat_lane(monkeypatch, db):
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
-    return harness
+    return harness_tree
 
 
 def _owned_root(db, *, persona_id="dev", display_name="Dev"):

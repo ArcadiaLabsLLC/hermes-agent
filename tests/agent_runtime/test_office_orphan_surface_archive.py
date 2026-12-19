@@ -93,7 +93,7 @@ def _seed_orphan(workspace_id: str = GHOST) -> OfficeStore:
 
 
 def _run_verb(*argv: str) -> int:
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))

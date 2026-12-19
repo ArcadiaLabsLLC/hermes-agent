@@ -106,7 +106,7 @@ def test_the_double_actually_reaches_the_guards(isolate_agent_runtime_root):
 def _chat_lane(monkeypatch, db):
     """The real ``_cmd_mission_chat_message`` on a stub provider + the test DB."""
 
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
     from tests.agent_runtime.test_persona_assignments import _assignment_config
 
     class _ProviderSpy:
@@ -136,7 +136,7 @@ def _chat_lane(monkeypatch, db):
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
-    return harness
+    return harness_tree
 
 
 def _owned_root(db, *, persona_id="profile_alice", display_name="Alice", persona_instance_id=None):
@@ -611,7 +611,7 @@ def test_an_unclassified_forge_failure_still_walks_the_cap(
 # --------------------------------------------------------------------------- #
 
 
-def _redeliver(harness, dispatch_id, capsys):
+def _redeliver(harness_tree, dispatch_id, capsys):
     code = chat_tickets_commands._cmd_mission_chat_dispatch_redeliver(
         SimpleNamespace(dispatch_id=dispatch_id, json=True)
     )
@@ -619,14 +619,14 @@ def _redeliver(harness, dispatch_id, capsys):
 
 
 def test_redeliver_rearms_a_dropped_row(capsys, isolate_agent_runtime_root):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     dispatch_id = _completed_dispatch(dispatch_id="dispatch-rearm-happy")
     dispatch_store.drop_delivery(
         dispatch_id, reason="forge_rejected:foreign_chat_session"
     )
 
-    code, payload = _redeliver(harness, dispatch_id, capsys)
+    code, payload = _redeliver(harness_tree, dispatch_id, capsys)
 
     assert code == 0
     assert payload["ok"] is True
@@ -645,11 +645,11 @@ def test_redeliver_rearms_a_dropped_row(capsys, isolate_agent_runtime_root):
 
 
 def test_redeliver_requeues_a_settled_pending_row(capsys, isolate_agent_runtime_root):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     dispatch_id = _completed_dispatch(dispatch_id="dispatch-rearm-pending")
 
-    code, payload = _redeliver(harness, dispatch_id, capsys)
+    code, payload = _redeliver(harness_tree, dispatch_id, capsys)
 
     assert code == 0
     assert payload["ok"] is True
@@ -658,13 +658,13 @@ def test_redeliver_requeues_a_settled_pending_row(capsys, isolate_agent_runtime_
 
 
 def test_redeliver_refuses_a_dispatch_that_is_still_running(capsys, isolate_agent_runtime_root):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     dispatch_store.record_dispatch(
         dispatch_id="dispatch-still-running", sender_session_id="persona_chat_sender", target_persona="profile_bob", ask="x"
     )
 
-    code, payload = _redeliver(harness, "dispatch-still-running", capsys)
+    code, payload = _redeliver(harness_tree, "dispatch-still-running", capsys)
 
     assert code == 2
     assert payload["outcome"] == "not_dropped"
@@ -672,12 +672,12 @@ def test_redeliver_refuses_a_dispatch_that_is_still_running(capsys, isolate_agen
 
 
 def test_redeliver_refuses_an_already_delivered_row(capsys, isolate_agent_runtime_root):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     dispatch_id = _completed_dispatch(dispatch_id="dispatch-rearm-delivered")
     assert dispatch_store.mark_delivered(dispatch_id) is True
 
-    code, payload = _redeliver(harness, dispatch_id, capsys)
+    code, payload = _redeliver(harness_tree, dispatch_id, capsys)
 
     assert code == 2
     assert payload["outcome"] == "already_delivered"
@@ -690,9 +690,9 @@ def test_redeliver_refuses_an_already_delivered_row(capsys, isolate_agent_runtim
 
 
 def test_redeliver_refuses_an_unknown_dispatch(capsys, isolate_agent_runtime_root):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
-    code, payload = _redeliver(harness, "dispatch-does-not-exist", capsys)
+    code, payload = _redeliver(harness_tree, "dispatch-does-not-exist", capsys)
 
     assert code == 2
     assert payload["outcome"] == "not_found"
@@ -702,10 +702,10 @@ def test_redeliver_refuses_an_unknown_dispatch(capsys, isolate_agent_runtime_roo
 def test_redeliver_is_reachable_from_the_cli(isolate_agent_runtime_root):
     import argparse
 
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     parser = argparse.ArgumentParser()
-    harness.build_parser(parser.add_subparsers(dest="cmd"))
+    harness_tree.build_parser(parser.add_subparsers(dest="cmd"))
     args = parser.parse_args(
         ["harness", "mission-chat", "dispatch", "redeliver", "dispatch-2540634d5cf3", "--json"]
     )

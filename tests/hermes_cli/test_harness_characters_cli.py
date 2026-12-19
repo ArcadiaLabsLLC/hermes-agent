@@ -34,7 +34,7 @@ from agent_runtime.agents import drafts_dir
 from agent_runtime.agents import LOCK_FILENAME, STALE_HOLDER_SECONDS
 from agent_runtime.agents import STATE_FILENAME
 from agent_runtime.agents import FOUR_WAY, SheetSpec, StateSpec
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 from hermes_constants import get_hermes_home
 from agent_runtime.install_roots import get_shared_characters_dir
 

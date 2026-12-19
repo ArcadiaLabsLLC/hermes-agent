@@ -2339,9 +2339,12 @@ sorts:
     why: "w1219aj-hmmods3: harness_support split by job and moved home: errors.py is the refusals (the code table read first match wins, the exit table, the hints, the one error envelope and the --yes chokepoint); request_json.py reads --request-json; the envelope aliases went (verbs import the vocabulary door's own) and the repo root went to its one verb."
     by: lane w1219aj-hmmods3
   - paths:
+      - hermes_cli/harness_parts/entry.py
+    kind: good
+    why: "w1219aj-hmmods3: the `hermes harness` entry moved home from hermes_cli/harness.py, and harness_cli_setup.py's parser setup joined it: plugin.yaml's setup: names entry:setup_harness_parser, which imports the tree inside the call (the boot clock still counts import + build) and wraps each handler with the start-time setup and the error envelope; it binds no other module's callable (W0-G4) and no other part imports it (W0-G6)."
+    by: lane w1219aj-hmmods3
+  - paths:
       - hermes_cli/data/plugin_api_fork.json
-      - hermes_cli/harness.py
-      - hermes_cli/harness_cli_setup.py
       - hermes_cli/harness_parts/agent_commands.py
       - hermes_cli/harness_parts/board.py
       - hermes_cli/harness_parts/builds_commands.py

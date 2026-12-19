@@ -55,8 +55,7 @@ EMIT_SEAM = "mission_chat_emit"
 
 def _persona_commands_tree() -> ast.Module:
     # Structural ordering is asserted on the persona package's source.
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     return ast.parse(package_source())
 
 

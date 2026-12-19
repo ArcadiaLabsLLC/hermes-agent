@@ -44,7 +44,7 @@ def _verbs(parser: argparse.ArgumentParser, path: tuple[str, ...]) -> Iterable[s
 
 def registered_commands() -> list[str]:
     """The fork's commands, read from the parser declarations (no handler runs)."""
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.namespace_cmd import _namespace_parser
 
     root = argparse.ArgumentParser(prog="hermes")

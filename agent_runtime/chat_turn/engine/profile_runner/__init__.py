@@ -34,7 +34,7 @@ runner                     lanes   ``ProfileAgentRunner`` (the caller: submit th
 
 Stores written: none of its own beyond the process memo of ``workdir`` (the runtime-resolution
 memo is ``agent_runtime.chat_turn.engine.operator_turn_runtime``'s); receipts ride the progress callback and the observability
-records. Never imported from here: ``hermes_cli.harness``.
+records. Never imported from here: ``hermes_cli.harness_parts.entry``.
 """
 
 from __future__ import annotations

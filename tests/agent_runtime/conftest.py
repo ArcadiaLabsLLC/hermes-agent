@@ -13,13 +13,13 @@ from agent_runtime.install_roots import get_hermes_head_home
 def _bind_serve_argv_parser():
     """Bind the harness parser tree into the serve argv lane, as ``_cmd_serve`` does.
 
-    ``hermes_cli.harness`` binds it in production (a harness part may not import
-    the harness module — W0-G6); tests that drive ``dispatch_argv`` or
+    ``_cmd_serve`` binds it in production (a harness part may not import
+    the entry — W0-G6); tests that drive ``dispatch_argv`` or
     ``serve_loop(dispatch=dispatch_argv)`` directly never pass through
     ``_cmd_serve``, so the binding is made once here.
     """
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.serve.argv_lane import bind_harness_parser
 
     bind_harness_parser(build_parser)

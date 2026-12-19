@@ -258,10 +258,9 @@ def test_the_verb_is_reachable_and_read_only_from_the_cli(isolate_agent_runtime_
     # sweeps, so it has no --dry-run to honor and nothing to confirm.
     import argparse
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     parser = argparse.ArgumentParser()
-    harness.build_parser(parser.add_subparsers(dest="cmd"))
+    build_parser(parser.add_subparsers(dest="cmd"))
     args = parser.parse_args(["harness", "mission-chat", "clarify-tickets", "--json"])
 
     assert args.func is chat_tickets_commands._cmd_mission_chat_clarify_tickets

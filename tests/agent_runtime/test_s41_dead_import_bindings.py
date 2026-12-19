@@ -95,7 +95,7 @@ pytestmark = pytest.mark.gate
 REMOVED_BINDINGS = {
     # Live symbols elsewhere (decision_schema / persona_assignments / states)
     # that harness.py merely stopped importing. Their names cannot be banned.
-    "hermes_cli/harness.py": {
+    "hermes_cli/harness_parts/entry.py": {
         "DecisionType",
         "TaskState",
         "RunState",
@@ -169,7 +169,7 @@ def test_the_harness_namespace_no_longer_exposes_the_removed_names():
 
     parts_dir = _repo_root() / "hermes_cli" / "harness_parts"
     parts = sorted(p for p in parts_dir.rglob("*.py") if p.relative_to(parts_dir).as_posix() != "__init__.py")
-    modules = [importlib.import_module("hermes_cli.harness")] + [
+    modules = [importlib.import_module("hermes_cli.harness_parts.entry")] + [
         importlib.import_module(
             "hermes_cli.harness_parts."
             + path.relative_to(parts_dir).with_suffix("").as_posix().replace("/", ".").removesuffix(".__init__")
@@ -179,7 +179,7 @@ def test_the_harness_namespace_no_longer_exposes_the_removed_names():
     exposed = {
         f"{module.__name__}.{name}"
         for module in modules
-        for name in REMOVED_BINDINGS["hermes_cli/harness.py"]
+        for name in REMOVED_BINDINGS["hermes_cli/harness_parts/entry.py"]
         if hasattr(module, name)
     }
     assert exposed == set()

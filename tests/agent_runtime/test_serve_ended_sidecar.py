@@ -264,7 +264,7 @@ def test_harness_status_ignores_the_sidecar(
 
     import argparse
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     for pid in (11, 22, 33):
         _sidecar(isolate_agent_runtime_root, pid)

@@ -390,7 +390,7 @@ def test_tool_diff_reports_the_drops(capsys):
     import argparse
     import json
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))
@@ -424,7 +424,7 @@ def test_tool_diff_reports_the_drops(capsys):
 def test_tool_diff_human_output_prints_the_fix(capsys):
     import argparse
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))
@@ -444,7 +444,7 @@ def test_tool_diff_under_unbounded_reports_no_drops(capsys):
     import argparse
     import json
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))

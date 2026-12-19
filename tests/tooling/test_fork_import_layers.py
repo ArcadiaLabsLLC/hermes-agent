@@ -13,7 +13,7 @@ Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
 * A declared module imports only same-or-lower declared layers. The layer is
   read at RUNTIME from the imported module (POSITIVE: the value is bound, not
   merely spelled); the source walk only ENUMERATES which modules declare one.
-* No harness part imports ``hermes_cli.harness`` (grandfathered sites shrink).
+* No other harness part imports the entry, ``hermes_cli.harness_parts.entry`` (grandfathered sites shrink).
 * No fork module imports a ``_private`` name from an upstream module (the
   second-door rule made mechanical; grandfathered sites shrink). The source
   updater and single-dependency operations have exact release-merge contracts.

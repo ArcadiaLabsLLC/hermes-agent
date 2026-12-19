@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-from hermes_cli.harness import build_parser
+from hermes_cli.harness_parts.parser import build_parser
 from tests._downstream.persona_source import package_source, turn_body
 
 
@@ -280,8 +280,7 @@ def _mission_chat_message_call_names():
     import ast
     from pathlib import Path
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     tree = ast.parse(package_source())
     func = turn_body(tree, "_cmd_mission_chat_message")  # the handler and its step functions
     names = set()

@@ -18,7 +18,7 @@
 
 # A real module (lane H1, 2026-09-24): it imports everything it reads, and a
 # test patches a name HERE, where this module looks it up — never on
-# ``hermes_cli.harness`` (W0-G4, tests/tooling/test_harness_namespace_is_thin.py).
+# ``hermes_cli.harness_parts.entry`` (W0-G4, tests/tooling/test_harness_namespace_is_thin.py).
 
 from __future__ import annotations
 

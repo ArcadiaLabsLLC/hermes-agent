@@ -11,8 +11,8 @@ and mission-chat verbs), ``serve/`` (the serve process: boot, the socket loop an
 ``operation_result`` (the one printer), ``errors`` (the refusals: codes, exit codes, hints, the error envelope),
 ``request_json``, ``verb_runner``, ``start_time_setup`` and ``mission_chat_door_binding``.
 
-Entry: ``hermes_cli.harness`` builds the tree and wraps every handler. Never imported from here:
-``hermes_cli.harness`` (W0-G6).
+Entry: ``entry`` (the plugin's parser setup) builds the tree and wraps every handler; no other part imports it
+(W0-G6).
 """
 
 from __future__ import annotations

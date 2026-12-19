@@ -97,12 +97,11 @@ def test_reject_drops_unapplied_and_unknowns_are_typed(namespace):
 def test_the_argv_twin_prints_the_same_listing(namespace, capsys):
     import argparse
 
-    from hermes_cli import harness
-
+    from hermes_cli.harness_parts.parser import build_parser
     _root, neko = namespace
     record = _stage(neko, {"action": "create", "name": "door-demo", "content": SKILL_MD})
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", "skills", "pending", "list", "--json"])
     assert args.func(args) == 0
     payload = json.loads(capsys.readouterr().out)

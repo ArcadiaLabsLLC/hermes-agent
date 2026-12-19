@@ -1,7 +1,7 @@
 """``hermes harness …`` builds its command line with no plugin load, and the verb runs the start-time setup.
 
 ``RT-HARNESS-PARSER-PLUGIN-LOAD-TWICE``: the real ``plugins/eternia-harness/plugin.yaml`` names the parser
-setup, so the parse loads nothing and runs no migration; ``hermes_cli.harness._harness_entry`` runs
+setup, so the parse loads nothing and runs no migration; ``hermes_cli.harness_parts.entry._harness_entry`` runs
 ``hermes_cli.harness_parts.start_time_setup.run_start_time_setup`` before the handler; the migrations run
 once per process for one set of stores, and none of them rewrites a retired format. A plugin load installs only the process globals
 (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``). Each guarantee carries its positive control.
@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 import hermes_cli.main as main_mod
-from hermes_cli import harness as harness_mod
+from hermes_cli.harness_parts import entry as harness_mod
 from hermes_cli import plugins as plugins_mod
 from hermes_cli.harness_parts import start_time_setup as start_time
 
@@ -79,8 +79,7 @@ def test_the_manifest_setup_is_the_function_the_plugin_registers(plugin_loads):
     seen = []
     plugins_mod.discover_plugins()
     registered = plugins_mod.get_plugin_manager()._cli_commands["harness"]["setup_fn"]
-    import hermes_cli.harness_cli_setup as setup_mod
-
+    setup_mod = harness_mod
     original = setup_mod.setup_harness_parser
     try:
         setup_mod.setup_harness_parser = seen.append

@@ -126,7 +126,7 @@ in the original definition order, so ``method_names()`` and ``manifest()`` are
 the same table the single module built. Stores written: none directly — every
 write goes through the owning store (``OfficeStore``, ``LevelStore``,
 ``MapStore``, ``PrefabStore``, the agent/chat services). Never imported from here:
-``hermes_cli.harness``.
+``hermes_cli.harness_parts.entry``.
 """
 
 from __future__ import annotations

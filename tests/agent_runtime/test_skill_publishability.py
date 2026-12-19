@@ -273,7 +273,7 @@ def test_shared_root_is_excluded_even_if_it_carries_a_manifest():
 
 
 def _parser():
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     subs = parser.add_subparsers(dest="command")

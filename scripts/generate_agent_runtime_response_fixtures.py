@@ -206,7 +206,7 @@ def _normalize(value: Any, case_root: str = "") -> Any:
 
 
 def _parser() -> argparse.ArgumentParser:
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))

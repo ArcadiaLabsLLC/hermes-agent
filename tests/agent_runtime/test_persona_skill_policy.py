@@ -176,7 +176,7 @@ def _live_characters_verbs() -> set[str]:
     """The `harness characters` verbs argparse ACTUALLY registers, right now."""
     import argparse
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     def choices(parser):
         for action in parser._actions:

@@ -46,10 +46,10 @@ def bare(tmp_path, monkeypatch) -> Path:
 
 
 def _run(argv: list[str], capsys) -> tuple[int, dict]:
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", *argv, "--json"])
     code = args.func(args)
     out = capsys.readouterr().out

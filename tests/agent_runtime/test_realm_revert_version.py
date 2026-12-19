@@ -171,11 +171,11 @@ def test_version_restore_table(family, kind, present, action, outcome):
 
 
 def test_the_verb_routes_to(two_versions, capsys):
-    from hermes_cli import harness
+    from hermes_cli.harness_parts import parser as harness_tree
 
     realm_id, ws, _repo, version_x = two_versions
     root = argparse.ArgumentParser(prog="hermes")
-    harness.build_parser(root.add_subparsers(dest="command"))
+    harness_tree.build_parser(root.add_subparsers(dest="command"))
     args = root.parse_args(["harness", "realm", "sync", "revert", realm_id, "--to", version_x,
                             "--all", "--yes", "--json"])
 

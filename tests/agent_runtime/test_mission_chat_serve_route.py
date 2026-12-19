@@ -25,7 +25,7 @@ from tests.agent_runtime.test_serve_socket_lane import running_serve
 
 
 def _parser() -> argparse.ArgumentParser:
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))

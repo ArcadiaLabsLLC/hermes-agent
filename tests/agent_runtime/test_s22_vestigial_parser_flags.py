@@ -26,7 +26,7 @@ from hermes_cli.harness_parts.persona import instance_commands
 
 
 def _harness_commands() -> dict:
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="root"))

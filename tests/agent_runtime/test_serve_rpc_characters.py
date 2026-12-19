@@ -38,7 +38,7 @@ def composed(tmp_path, monkeypatch):
 
 
 def argv(*words: str) -> dict:
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))

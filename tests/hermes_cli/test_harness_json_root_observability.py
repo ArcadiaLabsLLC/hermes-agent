@@ -18,16 +18,15 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import hermes_cli.harness as harness_module
+import hermes_cli.harness_parts as harness_parts_pkg
 from tests._downstream.call_graph import CallGraph, module_name
 
 import pytest
 
 pytestmark = pytest.mark.gate
 
-_HARNESS_PY = Path(harness_module.__file__)
-_PARTS_DIR = _HARNESS_PY.parent / "harness_parts"
-_REPO_ROOT = _HARNESS_PY.parent.parent
+_PARTS_DIR = Path(harness_parts_pkg.__file__).parent
+_REPO_ROOT = _PARTS_DIR.parent.parent
 
 # The JSON root (D3.17): a handler EMITS when its body reaches one of these
 # through the resolved call graph (tests/_downstream/call_graph.py), bounded to
@@ -202,7 +201,6 @@ _CHARACTERS_DIR = _REPO_ROOT / "agent_runtime" / "agents" / "characters"
 
 def _scan_files() -> list[Path]:
     return [
-        _HARNESS_PY,
         *sorted(_PARTS_DIR.rglob("*.py")),
         *sorted((_CHARACTERS_DIR / "verbs").rglob("*.py")),
         _CHARACTERS_DIR / "pets.py",

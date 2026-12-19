@@ -28,7 +28,7 @@ WHAT IT DOES NOW
 =============================================================================
 
 :func:`test_every_fixture_is_re_derivable_from_the_producer` re-runs the real
-CLI producer — ``hermes_cli.harness.build_parser`` and the ``_cmd_work_*``
+CLI producer — ``hermes_cli.harness_parts.parser.build_parser`` and the ``_cmd_work_*``
 handlers, reached through the generator's own ``_parser`` / ``_run`` helpers so
 the test and the generator can never disagree about how a fixture is made — and
 requires the result to equal the committed bytes exactly.

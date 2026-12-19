@@ -214,7 +214,7 @@ def test_an_attended_turn_that_states_no_budget_has_no_wall_clock():
 def test_parser_default_keeps_absent_distinguishable_from_explicit():
     import argparse
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     parser = argparse.ArgumentParser()
     build_parser(parser.add_subparsers(dest="command"))
@@ -244,7 +244,7 @@ def test_parser_default_keeps_absent_distinguishable_from_explicit():
 def test_absent_flag_resolves_to_the_configured_lane_default():
     import argparse
 
-    from hermes_cli.harness import build_parser
+    from hermes_cli.harness_parts.parser import build_parser
 
     cfg = _cfg(
         """
