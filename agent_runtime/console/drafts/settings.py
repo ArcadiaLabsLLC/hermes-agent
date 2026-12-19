@@ -2,27 +2,22 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
 from uuid import uuid4
-from urllib.parse import urlsplit
 from hermes_yaml import YAMLError
 
 from agent_runtime.store import SETTINGS_PATH, harness_setting
 
 __layer__ = "stores"
-TASK = "console_next_prompt"
-FIELDS = {"mode": "off", "max_context_messages": 4, "cooldown_seconds": 3}
+FIELDS = {"mode": "off", "cooldown_seconds": 3}
 MODES = frozenset({"off", "manual", "auto"})
-NUMERIC_LIMITS = {"max_context_messages": (2, 10), "cooldown_seconds": (0, None)}
+NUMERIC_LIMITS = {"cooldown_seconds": (0, None)}
 INVALID_FIELD = {
     "mode": "invalid_mode",
-    "max_context_messages": "invalid_context_window",
     "cooldown_seconds": "invalid_cooldown",
 }
-ROUTE_FIELDS = frozenset({"provider", "model", "base_url"})
 
 
 class SuggestionRefused(ValueError):
@@ -33,11 +28,11 @@ class SuggestionRefused(ValueError):
 
 @contextmanager
 def suggestion_home(home: Path):
-    """Never inherit a persona's model or projected config into background work."""
+    """Settings and chat reads in the suggestion home's scope, never a persona's projected config. The draft
+    itself runs in its turn's captured context (``turn_captures.predict_draft``)."""
     from agent_runtime.install_roots import process_home_scope, readonly_config_scope
-    from agent.auxiliary_client import scoped_runtime_main
 
-    with process_home_scope(home, head_home=home), readonly_config_scope(None), scoped_runtime_main({}):
+    with process_home_scope(home, head_home=home), readonly_config_scope(None):
         yield
 
 
@@ -45,8 +40,6 @@ def policy_revision(config: dict) -> str:
     policy = {key: harness_setting("console_suggestions_" + key, default, config=config)
               for key, default in FIELDS.items()}
     policy["generation"] = harness_setting("console_suggestions_generation", "", config=config)
-    policy["auxiliary"] = config.get("auxiliary", {})
-    policy["model"] = config.get("model", {})
     return hashlib.sha256(json.dumps(policy, sort_keys=True, default=str).encode()).hexdigest()
 
 
@@ -67,21 +60,11 @@ def policy_snapshot(config: dict, *, writable: bool = True) -> dict:
         values[key] = FIELDS[key]
     if invalid:
         values["mode"] = "off"
-    route = (config.get("auxiliary") or {}).get(TASK) or {}
-    override = {key: route[key] for key in ROUTE_FIELDS if isinstance(route.get(key), str) and route[key]}
-    if override.get("provider") == "auto":
-        override.pop("provider")
-    # Endpoint credentials are never returned to a UI or notification stream.
-    if "base_url" in override:
-        parsed = urlsplit(override["base_url"])
-        if parsed.username or parsed.password or parsed.query:
-            override["base_url"] = ""
     return {"contract": 2, **values, "enabled": values["mode"] != "off",
             "limits": {key: {"min": low, "max": high} for key, (low, high) in NUMERIC_LIMITS.items()},
             "defaults": dict(FIELDS),
             "settings_revision": policy_revision(config), "writable": writable,
-            "reason": "config_invalid" if invalid else None, "routing_mode": "override" if override else "inherited",
-            "auxiliary_override": override or None, "model_status": "inherited" if not override else "configured"}
+            "reason": "config_invalid" if invalid else None}
 
 
 class SuggestionSettings:
@@ -100,14 +83,12 @@ class SuggestionSettings:
                 return {**policy_snapshot({}, writable=False), "enabled": False, "reason": "config_unreadable"}
 
     def write(self, params: dict) -> dict:
-        changes = {key: value for key, value in params.items() if key in FIELDS or key == "auxiliary_override"}
+        changes = {key: value for key, value in params.items() if key in FIELDS}
         if not changes:
             raise SuggestionRefused("changes_required")
         self._validate(changes)
-        paths = {(*SETTINGS_PATH, "console_suggestions_" + key) for key in changes if key in FIELDS}
+        paths = {(*SETTINGS_PATH, "console_suggestions_" + key) for key in changes}
         paths.add((*SETTINGS_PATH, "console_suggestions_generation"))
-        if "auxiliary_override" in changes:
-            paths.update(("auxiliary", TASK, key) for key in ROUTE_FIELDS)
 
         def update(raw):
             if params.get("expected_revision") != policy_revision(raw):
@@ -116,14 +97,8 @@ class SuggestionSettings:
             for key in SETTINGS_PATH:
                 target = target.setdefault(key, {})
             for key, value in changes.items():
-                if key in FIELDS:
-                    target["console_suggestions_" + key] = value
+                target["console_suggestions_" + key] = value
             target["console_suggestions_generation"] = uuid4().hex
-            if "auxiliary_override" in changes:
-                route = raw.setdefault("auxiliary", {}).setdefault(TASK, {})
-                for key in ROUTE_FIELDS:
-                    route.pop(key, None)
-                route.update(deepcopy(changes["auxiliary_override"] or {}))
 
         with suggestion_home(self.home):
             try:
@@ -137,24 +112,10 @@ class SuggestionSettings:
         for key, reason in INVALID_FIELD.items():
             if key in changes and not _valid_field(key, changes[key]):
                 raise SuggestionRefused(reason)
-        _validate_suggestion_route(changes.get("auxiliary_override"))
-
-
-def _validate_suggestion_route(value):
-    if value is None:
-        return
-    if (not isinstance(value, dict) or not value or set(value) - ROUTE_FIELDS
-            or any(not isinstance(item, str) or not item.strip() or len(item) > 2048 for item in value.values())):
-        raise SuggestionRefused("invalid_auxiliary_override")
-    if value.get("base_url") and not value["base_url"].startswith(("http://", "https://")):
-        raise SuggestionRefused("invalid_auxiliary_override")
-    endpoint = urlsplit(value.get("base_url", ""))
-    if endpoint.username or endpoint.password or endpoint.query or endpoint.fragment:
-        raise SuggestionRefused("invalid_auxiliary_override")
 
 
 def _write_plugin_configuration(update, *, paths: set[tuple[str, ...]]) -> None:
-    """One atomic config transaction for plugin settings and registered task routing.
+    """One atomic config transaction for the plugin settings.
 
     The callback runs under upstream's cross-process plugin-state writer lock, so revision
     checks and multi-field changes cannot lose another setting writer's update.

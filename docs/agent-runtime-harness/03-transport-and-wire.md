@@ -3373,11 +3373,10 @@ notifications through the existing connection. The Launcher uses the same notifi
 dispatcher on local serve and paired LAN routes; an older manifest has no capability.
 
 Settings require `install_id`; writes use `expected_revision` and only changed fields:
-`mode` (`off`, `manual`, `auto`), legacy `enabled`, `max_context_messages`,
-`cooldown_seconds`, `auxiliary_override` (null resets
-provider/model/base_url while preserving the host's other task policy). The sole writer
+`mode` (`off`, `manual`, `auto`), legacy `enabled` and `cooldown_seconds`; the draft runs on the
+chat's own model (upstream's next-prompt prediction), so there is no route or context-window field. The sole writer
 is `agent_runtime.console.drafts.settings._write_plugin_configuration`, with managed-key
-enforcement and upstream's plugin-state and config locks (`upstream_doors.plugin_config_write_lock`). Defaults are false / 4 / 3. Missing, malformed or invalid
+enforcement and upstream's plugin-state and config locks (`upstream_doors.plugin_config_write_lock`). Defaults are off / 3. Missing, malformed or invalid
 configuration never enables generation; invalid optional tuning remains repairable.
 With no saved mode, legacy enabled false/absent maps to Off and true maps to Auto,
 without writing on read. A mode write also sets the legacy flag true only for Auto,
@@ -3388,8 +3387,8 @@ Manual observation and source/turn notifications invalidate display state but ne
 enqueue generation or read suggestion context. `request` requires the exact subject,
 `expected_policy_epoch`, Manual policy and this connection's live chat subscription.
 It returns contract 1, `accepted` and `policy_epoch`; normal `.changed` snapshots carry
-generating (queued or running) and terminal results. The existing bounded scheduler, cooldown,
-auxiliary route and durable per-source attempt receipt own the work. Duplicate clicks
+generating (queued or running) and terminal results. The existing bounded scheduler, cooldown
+and durable per-source attempt receipt own the work. Duplicate clicks
 share the existing pending/running work or receipt. Queue tickets capture the policy
 epoch and trigger kind; changing mode before dispatch refuses that ticket, and changing
 policy during inference discards the result through the existing epoch fence.

@@ -309,9 +309,6 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "Persona chat selects resolved pointers directly, retiring its category selector.",
         "apply_chat_lane_skill_scope", "chat_lane_index_skills",
         scope=("agent_runtime.chat_tools", "agent_runtime.chat_tools.chat_lane_skill_index")),
-    *rows("suggestion-separation", "2bcb797836", Form.ATTR,
-        "Cleaner moved to shared suggestions; Console only binds the host route.",
-        "clean_suggestion", scope=("agent_runtime.console.drafts.generation",)),
     # -- S1-S39 legacy removal contracts (Wave 4 registry migration) -----
     *rows(
         "s11",

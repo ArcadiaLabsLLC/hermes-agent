@@ -1,9 +1,8 @@
-"""The harness plugin's context per Hermes home: the one holder drafts and summaries read ``ctx.llm`` from.
+"""The harness plugin's context per Hermes home: the one holder text summaries read ``ctx.llm`` from.
 
-The plugin registers its auxiliary tasks from ``register`` (:func:`agent_runtime.console.drafts.generation.register_suggestion_task`,
-:func:`agent_runtime.console.drafts.text_summary.register_summary_tasks`); each hands its context here, and a
-context is forgotten when the plugin unloads it. A draft or a summary asks :func:`plugin_context` for the
-current home's context at call time.
+The plugin registers its summary tasks from ``register`` (:func:`agent_runtime.console.drafts.text_summary.register_summary_tasks`),
+which hands its context here; a context is forgotten when the plugin unloads it. A summary asks
+:func:`plugin_context` for the current home's context at call time.
 """
 
 from __future__ import annotations

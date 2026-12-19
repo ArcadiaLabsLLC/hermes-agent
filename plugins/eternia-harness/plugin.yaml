@@ -32,10 +32,6 @@ config_schema:
     type: str
     default: "off"
     description: Follow-up suggestions mode (off, manual, auto)
-  console_suggestions_max_context_messages:
-    type: int
-    default: 4
-    description: Recent user and final assistant messages used for suggestions
   console_suggestions_cooldown_seconds:
     type: int
     default: 3

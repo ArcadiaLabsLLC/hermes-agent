@@ -1658,31 +1658,15 @@ profile separately declares Anthropic and retains its explicit provider exclusio
 
 ## Opt-in follow-up drafts
 
-The Eternia Harness plugin registers `console_next_prompt` with the manager-owned
-`PluginContext.register_auxiliary_task`; generation calls `ctx.llm.complete(task=...)`.
-No override uses the existing auxiliary routing, auth, fallback, timeout and usage path.
-An optional `auxiliary.console_next_prompt` route does not change main/persona models.
-`plugins.entries.eternia-harness.settings.console_suggestions_enabled` defaults false.
+A draft is upstream's next-prompt prediction (`agent/prompt_suggestion.py::predict`): one text-only request
+on the chat's own model, with the finished turn's system prompt, tools and transcript, so it reads the turn's
+warm prompt cache (row `RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS`, owner 2026-12-19).
+Upstream's own `capture_after_turn` skips persona-chat turns (platform `tool`), so the Eternia Harness plugin's
+`post_llm_call` hook keeps a watched chat's turn with upstream's `capture_turn`
+(`agent_runtime/console/drafts/turn_captures.py`). There is no separate model route and no context window.
+`plugins.entries.eternia-harness.settings.console_suggestions_mode` defaults to off.
 
-The service binds the head home explicitly, clears ambient projected config and persona
-runtime-main overrides, and never starts a persona to generate a suggestion. Context comes
-from the native owner/session reader, bounded message tail and committed journal pairs.
-Active root leases, uncommitted latest input, structured clarification and synthetic delivery
-origins are ineligible. The existing curation/redaction removes runtime/skill envelopes;
-attachment paths/bodies are not loaded. The configured 2–10 message window uses whole pairs.
-
-`agent_runtime/console/drafts/next_message.py` owns shared prompt/cleanup/result helpers.
-The Console adapter binds the existing plugin completion operation; scheduling,
-authorized history, settings and storage stay with their existing owners. The helper
-cannot fetch persona history, select a model or create a second producer. The final
-system reminder reinforces the latest user's language even after a mixed-language
-assistant reply. Known labels and matched quotation wrappers are cleaned; punctuation
-is accepted on complete no-suggestion sentinels, not arbitrary sentinel-prefixed prose.
-
-Pinned next-prompt helpers retain contextual free-form replies, latest-user language,
-short non-Latin output and code-bearing text. Exact sentinels, actual placeholders and
-over-160-code-point output are rejected; there is no intent whitelist or question template.
-The prompt discourages fabricated user actions/results/approvals, not a semantic guarantee.
-MIT attribution for upstream c200200d6678dc6b093bab03c2e00a4f5a5043ed ships through
-the existing license-files/bundle manifest. The upstream Desktop plugin is not installed
-as a second runtime owner. [Qualification](../downstream/console-next-prompt-2026-10-26.md).
+The service binds the head home for its settings and chat reads and never starts a persona to make a draft.
+The native owner/session reader decides eligibility: active root leases, uncommitted latest input, structured
+clarification and synthetic delivery origins are ineligible, and its bounded native revision fences a result.
+A draft is offered only for the turn that was kept; a newer turn or a turn nobody watched gives no draft.

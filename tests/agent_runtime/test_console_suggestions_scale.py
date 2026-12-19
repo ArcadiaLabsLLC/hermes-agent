@@ -19,12 +19,12 @@ def test_thousand_off_roots_and_sixty_four_visible_subscribers_keep_two_real_cal
     entered = Condition()
     release = Event()
     active = []
-    def generate(messages):
+    def generate(session, turn):
         with entered:
             active.append(1)
             entered.notify_all()
         assert release.wait(10)
-        return {"text": "Next?", "usage": {}}
+        return {"text": "Next?", "provider": "p", "model": "m"}
     svc.generator = generate
     enable(svc)
     try:
@@ -86,20 +86,20 @@ def test_thousand_completed_roots_bound_payloads_without_repeat_spend(service):
     assert len(svc.states) == 1
     assert len(svc.last_dispatch) == 1
     observed(svc, subject("0"))
-    svc.generator = lambda messages: pytest.fail("evicted payload regenerated")
+    svc.generator = lambda session, turn: pytest.fail("evicted payload regenerated")
     svc._work(subject("0"))
     assert svc.read(subject("0"))["state"] == "none"
 
 
 @pytest.mark.timeout(30)
-def test_slow_auxiliary_call_has_no_fifteen_second_feature_timeout(service):
+def test_slow_prediction_has_no_fifteen_second_feature_timeout(service):
     from tests.agent_runtime.test_console_suggestions import observed
     svc, _ = service
     enable(svc)
     observed(svc, subject())
-    def slow(messages):
+    def slow(session, turn):
         time.sleep(16)  # health: allow HX013 -- deliberate real-clock positive control for routes slower than the rejected 15-second feature cutoff
-        return {"text": "Continue with the detailed version?", "usage": {}}
+        return {"text": "Continue with the detailed version?", "provider": "p", "model": "m"}
     svc.generator = slow
     svc._work(subject())
     assert svc.read(subject())["state"] == "ready"

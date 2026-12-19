@@ -58,29 +58,27 @@ def native(tmp_path, monkeypatch):
     return home, target
 
 
-def test_native_context_is_curated_and_owner_checked(native):
+def test_native_context_is_owner_checked(native):
     home, target = native
-    result = suggestion_context(target, 4)
+    result = suggestion_context(target)
     assert "reason" not in result, result
-    assert result["messages"] == [{"role": "user", "content": "Explain [foo]."},
-                                  {"role": "assistant", "content": "Here is the explanation."}]
-    assert "image.png" not in str(result)
+    assert "messages" not in result and "image.png" not in str(result)
     with pytest.raises(Exception, match="conversation_owner_changed"):
-        suggestion_context({**target, "client_scope": "b" * 64}, 4)
+        suggestion_context({**target, "client_scope": "b" * 64})
     with closing(open_test_store(db_path=home / "state.db")) as db:
         db.messages.append(
             target["session_id"],
             NewMessage(platform_message_id="new", role="user", content="New uncommitted input"),
         )
-    assert suggestion_context(target, 4)["reason"] == "source_ineligible"
+    assert suggestion_context(target)["reason"] == "source_ineligible"
 
 
 def test_pending_manual_control_and_expired_turn_are_ineligible(native):
     _, target = native
-    assert suggestion_context(target, 4, now=time.time() + 90000)["reason"] == "expired"
+    assert suggestion_context(target, now=time.time() + 90000)["reason"] == "expired"
     PersonaChatClarifyTicketStore().mint(chat_session_id=target["session_id"],
         persona_instance_id=target["persona_instance_id"], persona_id=target["persona_id"])
-    assert suggestion_context(target, 4)["reason"] == "manual_confirmation_required"
+    assert suggestion_context(target)["reason"] == "manual_confirmation_required"
 
 
 def test_rpc_manifest_off_gate_identity_and_settings_cas(native):

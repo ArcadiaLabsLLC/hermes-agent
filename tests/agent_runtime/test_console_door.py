@@ -14,7 +14,6 @@ import subprocess
 import sys
 import textwrap
 from pathlib import Path
-from types import SimpleNamespace
 
 import agent_runtime.console as console
 
@@ -56,21 +55,3 @@ def test_every_name_the_door_serves_is_defined_in_a_console_module():
             elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
                 defined.add(node.target.id)
         assert attr in defined, (name, module_name)
-
-
-def test_drafts_and_summaries_read_one_plugin_context(monkeypatch):
-    """The harness plugin registers its suggestion task and its summary tasks from one ``register``; both must read
-    the context back from one holder. Killing mutation: ``register_suggestion_task`` keeping its own dict again
-    instead of ``hold_plugin_context`` -> a summary sees no context after only the suggestion task registered, red."""
-    import hermes_cli.plugins as plugins
-
-    monkeypatch.setattr(plugins, "get_plugin_manager", lambda: SimpleNamespace(discover_and_load=lambda: None))
-    unloads = []
-    ctx = SimpleNamespace(register_auxiliary_task=lambda *a, **k: None, on_unload=unloads.append, llm=object())
-    console.register_suggestion_task(ctx)
-    try:
-        assert console.plugin_context() is ctx
-    finally:
-        for unload in unloads:
-            unload()
-    assert console.plugin_context() is None

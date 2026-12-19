@@ -79,8 +79,8 @@ DOOR: dict[str, str] = {
     "on_post_api_request": "agent_runtime.chat_turn",
     "classify_challenge_refusal": "agent_runtime.providers",
     "request_effort": "agent_runtime.providers",
+    "keep_turn_capture": "agent_runtime.console",
     # registration
-    "register_suggestion_task": "agent_runtime.console",
     "register_summary_tasks": "agent_runtime.console",
     "arm_summary_usage": "agent_runtime.chat_turn",
 }
