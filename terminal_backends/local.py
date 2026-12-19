@@ -28,6 +28,7 @@ from hermes_constants_scratch import subtree_touched_since, written_since
 from agent_runtime.vocabulary import augment_windows_system_path  # fork seam: Windows tooling PATH
 from agent_runtime.chat_tools import memoize_find_bash  # fork seam: no bash re-probe per command
 from agent_runtime.chat_tools import front_move_line, pinned_launcher_dir  # fork seam: the serving code's hermes first (RT-AGENT-TERMINAL-HERMES-RUNS-ANOTHER-INSTALL)
+from agent_runtime.chat_turn import apply_run_context_child_env  # fork seam: the run's root + auth home (run-serialization S2); at import so a stop reads it from memory (STOP_PATH_MODULES preloads this module)
 from terminal_backends.environment import BaseEnvironment, _SHELL_ENV_NAME_RE
 from terminal_backends.environment_output import _pipe_stdin
 from hermes_cli._subprocess_compat import windows_hide_flags
@@ -296,7 +297,6 @@ def _apply_profile_home(env: dict) -> None:
             env["HERMES_PROFILE_PINNED"] = "1"  # fork: a BOUND home, not an ambient root (RT-PERSONA-BINDING-ENV-REPLAN)
     except Exception:
         pass
-    from agent_runtime.chat_turn import apply_run_context_child_env  # fork seam: the run's root + auth home (run-serialization S2)
     apply_run_context_child_env(env)
     apply_subprocess_home_env(env)
 
