@@ -13,8 +13,8 @@ from typing import Any
 from agent_runtime.agents.create.agent_copy_delete import AgentDeleteRefused, DeleteInventory, _delete_plan
 from agent_runtime.agents.identity.impact import RealmImpact, unknown_impact
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.agents.identity.roster_reach import profile_missing
+from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
+from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused, install_id, target_for
 from agent_runtime.agents.locations import agent_path
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
@@ -68,12 +68,14 @@ def _principal_refusal(action: _Action, caller: Any, client_scope: str | None) -
     return None
 
 
-def _profile_reason(persona: AgentPersona, instance: PersonaInstance | None) -> str | None:
+def _profile_reason(persona: AgentPersona, instance: PersonaInstance | None,
+                    profiles: dict[str, str | None]) -> str | None:
     if instance is not None:
         if instance.persona_id != persona.id:
             return "target_mismatch"
-        if profile_missing(instance):
-            return "profile_missing"
+        reason = unreachable_reason(instance, profiles)
+        if reason:
+            return reason
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         return "profile_missing"
@@ -113,8 +115,9 @@ class _ActionRead:
         cfg = load_agent_runtime_config()
         roster = ensure_persisted_personas(cfg)
         self.scan = scan if scan is not None else PersonaInstanceStore().scan_all()
-        self.exact = ExactInstances(scan=self.scan)
         self.roster = {p.id: p for p in roster}
+        self.persona_profiles = persona_profiles(roster)
+        self.exact = ExactInstances(scan=self.scan, profiles=self.persona_profiles)
         self.inventory = None
         self.permissions = {key: _principal_refusal(key, caller, client_scope) for key in _Action}
         trusted = getattr(caller, "kind", None) in {CALLER_STDIO_OWNER, CALLER_LOCAL_CONSOLE}
@@ -142,7 +145,7 @@ class _ActionRead:
         impact = self.impact.for_subject(persona, instance, kind=kind) if self.impact else unknown_impact()
         profile_key = (persona.id, getattr(instance, "role", None))
         if profile_key not in self.profiles:
-            self.profiles[profile_key] = _profile_reason(persona, instance)
+            self.profiles[profile_key] = _profile_reason(persona, instance, self.persona_profiles)
         problem = self.profiles[profile_key]
         if persona.id not in self.deletions:
             self.deletions[persona.id] = (_deletion_reason(persona, self.inventory)
@@ -259,8 +262,11 @@ def authorize_agent_action(action: str, persona: AgentPersona, instance: Persona
         facts = agent_action_facts(persona, instance, caller=caller, client_scope=client_scope)
         return facts["actions"][key]["reason"]
 
+    def profile_reason() -> str | None:
+        return _profile_reason(persona, instance, persona_profiles() if instance is not None else {})
+
     def open_reason() -> str | None:
-        problem = _profile_reason(persona, instance)
+        problem = profile_reason()
         if problem:
             return problem
         # The card opens the loaded root. The Chats door authorizes explicit
@@ -271,7 +277,7 @@ def authorize_agent_action(action: str, persona: AgentPersona, instance: Persona
         return _chat_reason(instance, readable_chat_ids(roots, client_scope=client_scope))
 
     def source_reason() -> str | None:
-        return _profile_reason(persona, instance)
+        return profile_reason()
 
     check = {
         _Action.EDIT: review_reason,

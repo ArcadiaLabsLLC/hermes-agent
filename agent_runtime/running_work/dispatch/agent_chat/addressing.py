@@ -9,8 +9,9 @@ background delivery refused ``unknown persona QA_Agent_A``, after the sender had
 ``agent_chat_threads`` lists:
 
 - a ``personainst_*`` handle passes as given — unless it is profile-backed (a stored instance, or a
-  ``personainst_profile_<name>`` channel) and its profile is gone (:func:`agent_runtime.roster_reach.profile_missing`,
-  the rule that already hides such an agent from the roster): then it is refused ``unsupported_persona``
+  ``personainst_profile_<name>`` channel) and its persona or its persona's profile is gone
+  (:func:`agent_runtime.agents.unreachable_reason`, the rule that already hides such an agent from the
+  roster): then it is refused ``unsupported_persona``
   listing the addressable handles (RT-AGENT-CHAT-SEND-ACCEPTS-AN-AGENT-WITH-NO-PROFILE, seen live
   2026-11-15: Base's send to the invented ``personainst_profile_charsheet`` answered ``dispatched: true``
   and failed in the background "Hermes profile 'charsheet' does not exist");
@@ -162,11 +163,10 @@ def _unreachable_handle(handle: str) -> str | None:
 
     *handle* arrives clean, as ``lane._instance_handle`` spelled it: this function strips nothing.
 
-    The same rule the roster offer uses (``roster_reach.profile_missing``), asked at admission, so a
+    The same rule the roster offer uses (``roster_reach.unreachable_reason``), asked at admission, so a
     send is refused in the turn that made it instead of being accepted and failing in the background.
     """
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import profile_missing
+    from agent_runtime.agents import PersonaInstanceStore, persona_profiles, unreachable_reason
 
     try:
         instance = PersonaInstanceStore().get(handle)
@@ -174,16 +174,20 @@ def _unreachable_handle(handle: str) -> str | None:
         instance = None
     except Exception:  # an unreadable row is the handler's to judge, never a refusal here
         return None
-    if instance is not None:
-        missing = profile_missing(instance)
-        return None if missing is None else f"its Hermes profile {missing!r} does not exist"
-    token = handle[len(_PROFILE_CHANNEL):] if handle.startswith(_PROFILE_CHANNEL) else ""
-    if token:
-        # A profile's canonical channel the store has not minted yet: reachable while the profile exists.
-        missing = profile_missing(SimpleNamespace(role="profile", persona_id=f"profile_{token}"))
-        return None if missing is None else f"its Hermes profile {missing!r} does not exist"
-    # Any other unstored handle (a placement the handler mints on first use, ``personainst_qa_agent_2``)
-    # is the handler's to judge: it derives the persona from the handle and refuses an unknown one.
+    if instance is None and handle.startswith(_PROFILE_CHANNEL):
+        # A ``profile_<name>`` persona's canonical channel the store has not minted yet (the channel id
+        # is ``personainst_`` + its persona id): reachable while that persona is stored and its profile exists.
+        instance = SimpleNamespace(role="profile", persona_id=handle.removeprefix("personainst_"))
+    if instance is None:
+        # Any other unstored handle (a placement the handler mints on first use, ``personainst_qa_agent_2``)
+        # is the handler's to judge: it derives the persona from the handle and refuses an unknown one.
+        return None
+    profiles = persona_profiles()
+    reason = unreachable_reason(instance, profiles)
+    if reason == "persona_not_found":
+        return f"its agent {instance.persona_id!r} no longer exists"
+    if reason == "profile_missing":
+        return f"its Hermes profile {profiles.get(instance.persona_id)!r} does not exist"
     return None
 
 

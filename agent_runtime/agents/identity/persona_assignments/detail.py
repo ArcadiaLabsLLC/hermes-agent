@@ -24,7 +24,7 @@ from agent_runtime.agents.identity.persona_assignments.roster import runtime_per
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.persona_templates.listing import persona_readiness
 from agent_runtime.agents.identity.persona_templates.rows import profile_card_fields
-from agent_runtime.agents.identity.roster_reach import profile_missing
+from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import (
     instance_activity, instances_in_turn, persona_instance_summary, persona_instance_tool_detail,
@@ -78,7 +78,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
     if not token:
         return None
     from agent_runtime.agents.profiles.agent_settings_summary import agent_settings_summary
-    from agent_runtime.agents.identity.roster import ensure_persisted_personas
+    from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
 
     event_log = event_log or CachedEventLog()
     agents = AgentStore().list_all()
@@ -104,7 +104,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
         settings = {} if persona is None else {"settings": agent_settings_summary(persona, instance)}
         # MUTATION: drop ``persona_instance`` and test_an_instances_detail_carries_the_frames_row reddens.
         summary = None
-        if not profile_missing(instance):
+        if unreachable_reason(instance, persona_profiles()) is None:
             summary = to_jsonable(persona_instance_summary(
                 instance, persona, roster=ensure_persisted_personas, instance_id=instance_id))
         result = {**detail, **directory_fields(persona, (instance,)), **settings, "persona_instance": summary,

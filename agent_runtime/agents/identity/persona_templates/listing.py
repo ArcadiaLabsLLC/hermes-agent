@@ -32,6 +32,7 @@ from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity
 from agent_runtime.agents.identity.persona_assignments.roster import runtime_personas_by_id
+from agent_runtime.agents.identity.roster import persona_profiles
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_templates import rows
 from agent_runtime.agents.profiles.profile_persona_discovery import admit_new_profile_personas
@@ -145,8 +146,10 @@ def _lean(row: Mapping[str, Any]) -> dict[str, Any]:
     return {key: row[key] for key in PERSONA_LIST_FIELDS if key in row}
 
 
-def profile_placements(listed: Iterable[str], instances: Iterable[PersonaInstance]) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
-    """``(placements by profile id, unlisted)`` over every offered instance, in the roster's order.
+def profile_placements(listed: Iterable[str], instances: Iterable[PersonaInstance],
+                       profiles: Mapping[str, str | None]) -> tuple[dict[str, list[dict[str, Any]]], list[dict[str, Any]]]:
+    """``(placements by profile id, unlisted)`` over every offered instance (*profiles*: persona id ->
+    ``hermes_profile``, ``roster.persona_profiles``), in the roster's order.
 
     A placement is ``{persona_instance_id, workspace_id}``: the instance's canonical id (two records
     one identity names are one placement, ``identity_lookup.instances_by_identity``) and its workspace,
@@ -156,7 +159,7 @@ def profile_placements(listed: Iterable[str], instances: Iterable[PersonaInstanc
     listed = set(listed)
     by_profile: dict[str, list[dict[str, Any]]] = {}
     unlisted: list[dict[str, Any]] = []
-    for instance_id, instance in instances_by_identity(offered(instances)):
+    for instance_id, instance in instances_by_identity(offered(instances, profiles)):
         persona_id = str(instance.persona_id or "")
         workspace_id = instance.workspace_id or None
         if persona_id in listed:
@@ -186,7 +189,8 @@ def read_persona_list(*, skill_resolver: Any, caller=None, client_scope=None) ->
     templates = rows.available_persona_summary(agents)
     scan = PersonaInstanceStore().scan_all()
     placed, unlisted = profile_placements(
-        [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates], scan.instances)
+        [_persona_id(agent) for agent in agents] + [row["persona_id"] for row in templates], scan.instances,
+        persona_profiles())
     result = {
         "agents": [
             {

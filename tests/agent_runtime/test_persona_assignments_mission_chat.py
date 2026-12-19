@@ -1660,6 +1660,13 @@ def test_prompt_observability_refreshes_stale_derived_fields(
     assert refreshed["context_budget"]["used_tokens"] == 25
 
 
+def _alice_persona() -> AgentPersona:
+    """The stored ``profile_alice`` persona a profile-backed instance is shown as (its profile is its persona's)."""
+
+    return AgentPersona(id="profile_alice", display_name="Alice Agent", role="profile", model=None, provider=None,
+                        api_mode=None, system_prompt_path="", hermes_profile="alice", skills=[])
+
+
 def test_snapshot_prompt_observability_builds_profile_instance_context(
     monkeypatch,
     tmp_path,
@@ -1700,7 +1707,7 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
     prompt_observability.persist_prompt_observability_context(stale)
 
     snapshot = prompt_observability_section(
-        personas=[],
+        personas=[_alice_persona()],
         persona_instances=[
             PersonaInstance(
                 id="personainst_profile_alice",
@@ -1711,10 +1718,8 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
                 state=WorkerSessionState.IDLE,
                 mode="chat",
                 default_chat_session_id="persona_chat_personainst_profile_alice",
-                # Regression: a profile-backed instance is synthesized rather
-                # than loaded from AgentStore. Explicit skill policy must still
-                # overlay through the typed AgentPersona path; the old
-                # SimpleNamespace fallback crashed dataclasses.replace and took
+                # Explicit skill policy overlays through the typed AgentPersona path; a
+                # SimpleNamespace persona once crashed dataclasses.replace and took
                 # down `harness stream` before its hydrate frame.
                 skill_overrides=["harness-runtime-model"],
             )
@@ -1770,7 +1775,7 @@ def test_profile_persona_instance_summary_includes_tool_visibility(isolate_agent
         default_chat_session_id="persona_chat_personainst_profile_alice_e898c1dc3794",
     )
 
-    summary = persona_instance_summary(instance)
+    summary = persona_instance_summary(instance, _alice_persona())
 
     # Residue-slim R2: the summary keeps only the head SCALARS + a typed
     # visibility_ref pointer; the heavy payloads (and the retired agent_hud_state)
@@ -1794,7 +1799,7 @@ def test_profile_persona_instance_summary_includes_tool_visibility(isolate_agent
     # The full payloads are rebuilt on demand by persona_instance_tool_detail (the
     # `harness persona-instance detail` body) — the same bytes the frame used to
     # carry, minus the retired agent_hud_state.
-    detail = persona_instance_tool_detail(instance)
+    detail = persona_instance_tool_detail(instance, _alice_persona())
     assert detail["tool_resolution"]["persona_id"] == "profile_alice"
     assert detail["turn_tool_context"]["persona_id"] == "profile_alice"
     # T9b: this preview is the persona instance's operator CHAT lane, so it
@@ -1838,8 +1843,8 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
         default_chat_session_id=session_id,
     )
 
-    summary = persona_instance_summary(instance)
-    detail = persona_instance_tool_detail(instance)
+    summary = persona_instance_summary(instance, _alice_persona())
+    detail = persona_instance_tool_detail(instance, _alice_persona())
     final_tools = detail["tool_resolution"]["final_model_tools"]
 
     assert summary["permission_mode"] == "profile_default"
@@ -1853,50 +1858,3 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
     assert detail["permission_state"]["mode"] == "profile_default"
 
 
-def test_profile_visibility_preserves_custom_instance_role_without_config(monkeypatch):
-    from agent_runtime.agents import profile_visibility_persona
-
-    instance = PersonaInstance(
-        id="personainst_profile_researcher",
-        persona_id="profile_researcher",
-        role="literature_reviewer",
-        display_name="Researcher",
-        runtime_root=str(REPO_ROOT),
-        state=WorkerSessionState.IDLE,
-    )
-
-    persona = profile_visibility_persona(instance, list)
-
-    assert persona.id == "profile_researcher"
-    assert persona.role == "literature_reviewer"
-    assert persona.hermes_profile == "researcher"
-
-
-def test_profile_visibility_uses_configured_custom_role_without_rewriting_raw_id(monkeypatch):
-    from agent_runtime.agents import profile_visibility_persona
-
-    configured = AgentPersona(
-        id="configured_researcher",
-        display_name="Configured Researcher",
-        role="evidence_synthesist",
-        model="gpt-custom",
-        provider="custom-provider",
-        api_mode="chat_completions",
-        system_prompt_path="SOUL.md",
-        hermes_profile="researcher",
-    )
-    instance = PersonaInstance(
-        id="personainst_profile_researcher",
-        persona_id="profile_researcher",
-        role="profile",
-        display_name="Raw Profile Chat",
-        runtime_root=str(REPO_ROOT),
-        state=WorkerSessionState.IDLE,
-    )
-
-    persona = profile_visibility_persona(instance, lambda: [configured])
-
-    assert persona.id == "profile_researcher"
-    assert persona.display_name == "Raw Profile Chat"
-    assert persona.role == "evidence_synthesist"
-    assert persona.hermes_profile == "researcher"

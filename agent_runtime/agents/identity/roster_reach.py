@@ -11,46 +11,51 @@ chats stay readable); only the offer goes.
 from __future__ import annotations
 
 import logging
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 __layer__ = "policy"
-__all__ = ["offered", "profile_missing"]
+__all__ = ["offered", "unreachable_reason"]
 
 logger = logging.getLogger(__name__)
 _SAID: set[str] = set()
 
 
-def profile_missing(instance: Any) -> str | None:
-    """The profile name of a profile-backed instance whose profile directory is gone, else ``None``.
+def unreachable_reason(instance: Any, profiles: Mapping[str, str | None]) -> str | None:
+    """Why no message can reach a profile-backed *instance*, else ``None``.
 
-    A profile-backed instance's persona is the profile's own ``profile_<name>`` persona, so its
-    profile is read off that persona id (the persona record itself may be gone with the profile).
+    *profiles* maps each stored persona id to its ``hermes_profile`` (``roster.persona_profiles()``,
+    read once by the caller). An instance's profile is its persona's: an instance whose persona record
+    is gone is ``persona_not_found`` — its profile is never read off its persona id. Its persona's
+    profile home gone is ``profile_missing``. Other roles are judged elsewhere (``None``).
     """
 
     if getattr(instance, "role", None) != "profile":
         return None
-    profile = str(getattr(instance, "persona_id", None) or "").strip().removeprefix("profile_").strip()
+    persona_id = str(getattr(instance, "persona_id", None) or "").strip()
+    if persona_id not in profiles:
+        return "persona_not_found"
+    profile = str(profiles[persona_id] or "").strip()
     if not profile:
-        return None
+        return "profile_missing"
     try:
         from hermes_cli.profiles import profile_exists
 
-        return None if profile_exists(profile) else profile
+        return None if profile_exists(profile) else "profile_missing"
     except Exception:  # an unreadable profiles root hides nothing
         return None
 
 
-def offered(instances: Iterable[Any]) -> list[Any]:
+def offered(instances: Iterable[Any], profiles: Mapping[str, str | None]) -> list[Any]:
     """``instances`` less the ones no message can reach; each hidden id is receipted once per process."""
 
     kept = []
     for instance in instances:
-        missing = profile_missing(instance)
-        if missing is None:
+        reason = unreachable_reason(instance, profiles)
+        if reason is None:
             kept.append(instance)
             continue
         instance_id = str(getattr(instance, "id", "") or "")
         if instance_id not in _SAID:
             _SAID.add(instance_id)
-            logger.info("roster_instance_hidden instance=%s profile=%s reason=profile_missing", instance_id, missing)
+            logger.info("roster_instance_hidden instance=%s reason=%s", instance_id, reason)
     return kept

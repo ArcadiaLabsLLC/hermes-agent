@@ -17,8 +17,8 @@ from agent_runtime.agents.identity.persona_assignments.store import PersonaInsta
 from agent_runtime.agents.identity.persona_assignments.summary import (
     instances_in_turn, persona_instance_list_row,
 )
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.agents.identity.roster_reach import profile_missing
+from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
+from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
 from agent_runtime.install_roots import roots
 from agent_runtime.store import WorkspaceStore
@@ -69,8 +69,9 @@ class TargetRefused(ValueError):
 class ExactInstances:
     """One scan per request. Never let alias preference mask a conflicting physical record."""
 
-    def __init__(self, *, scan=None):
+    def __init__(self, *, scan=None, profiles: dict[str, str | None] | None = None):
         self.records: dict[str, list[PersonaInstance]] = defaultdict(list)
+        self.profiles = profiles  # persona id -> hermes_profile; read once, on the first resolve
         self.aliases: dict[str, str] = {}
         self.unavailable = True
         try:
@@ -107,8 +108,11 @@ class ExactInstances:
         if len(found) != 1:
             raise TargetRefused(_Status.AMBIGUOUS, "ambiguous_instance")
         instance = found[0]
-        if profile_missing(instance):
-            raise TargetRefused(_Status.MISSING, "profile_missing")
+        if self.profiles is None:
+            self.profiles = persona_profiles()
+        reason = unreachable_reason(instance, self.profiles)
+        if reason:
+            raise TargetRefused(_Status.MISSING, reason)
         return canonical, instance
 
 
@@ -142,8 +146,8 @@ class _Batch:
         from agent_runtime.chats import readable_chat_ids
 
         self.installation = installation
-        self.index = ExactInstances()
         self.personas = {record.id: record for record in ensure_persisted_personas()}
+        self.index = ExactInstances(profiles=persona_profiles(self.personas.values()))
         self.workspaces = {ws.id: ws for ws in WorkspaceStore().list_all(include_archived=True)}
         self.actors: dict[str, Any] = {}
         self.steering: dict[str, dict] = {}

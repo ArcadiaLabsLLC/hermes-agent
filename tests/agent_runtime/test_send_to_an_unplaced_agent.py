@@ -5,7 +5,7 @@ Row ``RT-A-SEND-TO-AN-AGENT-WITH-NO-INSTANCE-IN-REACH-IS-PLACED-OR-REFUSED`` (pl
 review w1118a.78). Before it, a bare persona with no placement landed on ``personainst_<persona>``: the CLI's
 ``harness persona chat send dev``, an operator's new chat naming only the agent, and an agent's send all ran
 on the hidden copy, in no workspace. The fixture is the serve boot's Default workspace and the sample personas
-with their Hermes profiles: placement refuses an agent whose profile is gone (``roster_reach.profile_missing``).
+with their Hermes profiles: placement refuses an agent whose profile is gone (``roster_reach.unreachable_reason``).
 """
 
 from __future__ import annotations

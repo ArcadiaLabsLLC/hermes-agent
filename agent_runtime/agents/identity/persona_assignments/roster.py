@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any
 
-from agent_runtime.agents.identity.roster import ensure_persisted_personas
+from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, instances_by_identity, resolve_persona_instance_ids
 from agent_runtime.agents.identity.persona_assignments.summary import PersonaRoster, instances_in_turn, persona_instance_list_row, persona_instance_summary
@@ -41,11 +41,11 @@ UNSCOPED_RECENT_INSTANCES = 5
 
 
 def offered_persona_instances(store: Any | None = None) -> list[PersonaInstance]:
-    """Every stored instance the roster offers (``roster_reach.offered``: its profile still exists)."""
+    """Every stored instance the roster offers (``roster_reach.offered``: its persona and profile still exist)."""
 
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
-    return offered((store or PersonaInstanceStore()).list_all())
+    return offered((store or PersonaInstanceStore()).list_all(), persona_profiles())
 
 
 def runtime_personas_by_id(agents: Iterable[AgentPersona] | None = None) -> dict[str, AgentPersona]:
@@ -161,7 +161,7 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
 
     try:
         scan = PersonaInstanceStore().scan_all()
-        offered_instances = offered(scan.instances)
+        offered_instances = offered(scan.instances, persona_profiles())
     except Exception:  # Never certify an unavailable inventory as an empty workspace.
         return {"steering": [], "complete": False, "reason": "instance_scan_unavailable"}
     # MUTATION: drop the workspace filter and test_steering_answers_only_the_asked_workspace reddens.

@@ -29,7 +29,6 @@ __all__ = [
     "_context_budget",
     "_context_budget_needs_refresh",
     "_persona_instance_id",
-    "_profile_persona_from_instance",
     "_profile_prompt_skills_need_snapshot",
     "_profile_snapshot_skill_names",
 ]
@@ -38,39 +37,6 @@ __all__ = [
 def _persona_instance_id(instance: Any) -> str | None:
     return safe_assignment_token(
         getattr(instance, "id", None) or getattr(instance, "persona_instance_id", None)
-    )
-
-
-def _profile_persona_from_instance(instance: Any) -> Any | None:
-    # Only a ``profile_<name>`` channel stands in for a missing persona: any other
-    # instance's profile is its persona's, and that persona is not on the roster.
-    raw_persona_id = str(getattr(instance, "persona_id", "") or "").strip()
-    profile = None
-    if raw_persona_id.lower().startswith("profile_"):
-        profile = safe_assignment_token(raw_persona_id[len("profile_") :])
-    if not profile:
-        return None
-    display_name = (
-        safe_assignment_text(getattr(instance, "display_name", None), limit=120)
-        or f"{profile.replace('_', ' ').title()} Agent"
-    )
-    # Keep the synthetic profile persona on the same typed contract as every
-    # persisted/catalog persona. Instance model/skill policy is applied with
-    # ``dataclasses.replace`` by ``apply_instance_model_overrides``; returning a
-    # SimpleNamespace here made any explicit profile-instance override crash the
-    # entire Harness snapshot/stream before its first hydrate frame.
-    from agent_runtime.vocabulary import AgentPersona
-
-    return AgentPersona(
-        id=f"profile_{profile}",
-        display_name=display_name,
-        role="profile",
-        model=None,
-        provider=None,
-        api_mode=None,
-        hermes_profile=profile,
-        skills=[],
-        system_prompt_path="",
     )
 
 

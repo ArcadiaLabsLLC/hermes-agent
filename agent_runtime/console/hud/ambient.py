@@ -124,9 +124,9 @@ def situational_hud_for_instance(
         # surviving canonical row shadowed behind any in-scope placement. So a
         # placement in another workspace is never offered here, and an unplaced
         # persona no longer advertises its canonical row onto every level.
-        from agent_runtime.agents import offered  # RT-RELAY-TO-ROSTER-AGENT-WITHOUT-PROFILE
+        from agent_runtime.agents import offered, persona_profiles  # RT-RELAY-TO-ROSTER-AGENT-WITHOUT-PROFILE
 
-        identity_roster = offered(PersonaInstanceStore().list_all())
+        identity_roster = offered(PersonaInstanceStore().list_all(), persona_profiles())
 
         realm_store = RealmStore()
         # The scope line names the lane's OWN workspace when it carries a pointer

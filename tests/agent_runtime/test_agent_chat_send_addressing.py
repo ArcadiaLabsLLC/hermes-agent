@@ -93,23 +93,50 @@ def test_an_invented_profile_handle_is_refused_now_not_in_the_background(handled
     for target in ("personainst_profile_charsheet", "@personainst_profile_charsheet"):  # the second, seen live
         data = json.loads(agent_chat_send(target=target, message="hi"))
         assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona"), target
-        assert "'charsheet' does not exist" in data["error"]
+        assert "'profile_charsheet' no longer exists" in data["error"]
         assert QA in [row["handle"] for row in data["addressable"]]
     assert handled == []
 
 
 def test_a_stored_profile_backed_instance_whose_profile_is_gone_is_refused(handled, monkeypatch):
-    """The roster's own rule (``roster_reach.profile_missing``), asked at admission."""
+    """The roster's own rule (``roster_reach.unreachable_reason``), asked at admission."""
     from agent_runtime.agents import roster_reach
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.agents import PersonaInstanceStore
 
     _ensure_hidden_copies(PersonaInstanceStore(), list(ensure_persisted_personas(load_agent_runtime_config())))
-    monkeypatch.setattr(roster_reach, "profile_missing", lambda instance: "gone")
+    monkeypatch.setattr(roster_reach, "unreachable_reason", lambda instance, profiles: "profile_missing")
     data = json.loads(agent_chat_send(target="personainst_dev", message="hi"))
     assert (data["ok"], data["error_kind"]) == (False, "unsupported_persona")
-    assert "'gone' does not exist" in data["error"]
+    assert "does not exist" in data["error"]
+    assert handled == []
+
+
+def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(handled):
+    """A ``profile_ghost`` channel whose persona record is gone, though profile home ``ghost`` exists, is
+    hidden from the roster, refused as a target ``persona_not_found`` and its send refused: its profile is
+    its persona's, never read off its id. Killing mutation: ``unreachable_reason`` reads the profile from
+    the persona id's prefix when the persona is absent -> the ghost is offered, resolved and sent to."""
+    from agent_runtime.agents import ExactInstances, PersonaInstanceStore, offered_persona_instances
+    from agent_runtime.install_roots import roots
+    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
+    from hermes_cli.profiles import get_profile_dir
+
+    home = get_profile_dir("ghost")
+    home.mkdir(parents=True, exist_ok=True)
+    (home / "profile.yaml").write_text("{}\n", encoding="utf-8")
+    ghost = "personainst_profile_ghost"
+    PersonaInstanceStore()._write(PersonaInstance(
+        id=ghost, persona_id="profile_ghost", role="profile", display_name="Ghost",
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE))
+
+    assert ghost not in [row.id for row in offered_persona_instances()]
+    with pytest.raises(Exception) as refused:  # targets.TargetRefused
+        ExactInstances().resolve(ghost)
+    assert refused.value.reason == "persona_not_found"
+    data = json.loads(agent_chat_send(target=ghost, message="hi"))
+    assert (data["ok"], "'profile_ghost' no longer exists" in data["error"]) == (False, True)
     assert handled == []
 
 

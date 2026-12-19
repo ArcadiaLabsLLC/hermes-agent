@@ -13,7 +13,7 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.vocabulary import to_jsonable
-from .context_budget import _persona_instance_id, _profile_persona_from_instance
+from .context_budget import _persona_instance_id
 from .context_store import (
     _context_row_key,
     _filter_live_chat_contexts,
@@ -69,10 +69,10 @@ def _section(*, roster, only_instance_id=None, catalog_sink=None) -> dict:
 
 
 def _offered_roster(event_log=None) -> list:
-    from agent_runtime.agents import PersonaInstanceStore, offered
+    from agent_runtime.agents import PersonaInstanceStore, offered, persona_profiles
     from agent_runtime.store import CachedEventLog
 
-    return offered(PersonaInstanceStore(event_log=event_log or CachedEventLog()).list_all())
+    return offered(PersonaInstanceStore(event_log=event_log or CachedEventLog()).list_all(), persona_profiles())
 
 
 def prompt_observability_for_instance(instance_id: str, *, reader, event_log=None) -> dict | None:
@@ -273,7 +273,7 @@ class SectionBuild:
         }
         for instance in self.targets:
             persona_id = safe_assignment_token(getattr(instance, "persona_id", None))
-            persona = by_persona.get(persona_id) or _profile_persona_from_instance(instance)
+            persona = by_persona.get(persona_id)
             if persona is None:
                 continue
             effective_persona = apply_instance_model_overrides(persona, instance)

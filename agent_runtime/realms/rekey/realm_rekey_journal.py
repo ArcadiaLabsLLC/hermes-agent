@@ -267,14 +267,15 @@ class _Roster:
 
 
 def _rekey_roster(ids: set[str]) -> _Roster:
-    from agent_runtime.agents import PersonaInstanceStore, instances_by_identity, offered, resolve_persona_instance_ids
+    from agent_runtime.agents import PersonaInstanceStore, instances_by_identity, offered, persona_profiles
+    from agent_runtime.agents import resolve_persona_instance_ids
 
     scan = PersonaInstanceStore().scan_all()
     if scan.unreadable:
         raise NotFound("resource unavailable")
     rows = scan.instances
     return _Roster(resolve_persona_instance_ids(ids, instances=rows), dict(instances_by_identity(rows)),
-                   {row.id for row in offered(rows)}, {w.id: w.realm_id for w in WorkspaceStore().list_all()})
+                   {row.id for row in offered(rows, persona_profiles())}, {w.id: w.realm_id for w in WorkspaceStore().list_all()})
 
 
 def _resolve_one(source: str, key: str, original: Realm | None, head: _Cycle | None,
