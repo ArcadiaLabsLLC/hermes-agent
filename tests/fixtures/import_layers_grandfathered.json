@@ -5,11 +5,9 @@
   "install-roots|agents": 3,
   "install-roots|chat-tools": 2,
   "install-roots|chats": 2,
-  "install-roots|install-and-update": 1,
   "install-roots|office": 1,
   "observability|chat-tools": 1,
-  "providers|install-and-update": 11,
-  "serve|install-and-update": 1,
+  "providers|install-and-update": 10,
   "serve|snapshot": 1
  },
  "door_only": {

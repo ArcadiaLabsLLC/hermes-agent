@@ -67,7 +67,7 @@ def _reads() -> dict:
     """Every reader family's answer, read in the current scope."""
     from agent.credential_sources import adopt_external_logins_enabled
     from agent_runtime.realms import sync_git_backend
-    from hermes_cli.fork_install import config_switch
+    from agent_runtime.install_roots import config_switch
     from agent_runtime.providers.login_catalog import provider_disabled
 
     return {
@@ -84,7 +84,7 @@ def _desktop_reads() -> dict:
     """The desktop profile's reader families, the runtime resolver's ``rp.load_config()`` included."""
     from agent.credential_sources import adopt_external_logins_enabled
     from hermes_cli import runtime_provider as rp
-    from hermes_cli.fork_install import config_switch
+    from agent_runtime.install_roots import config_switch
     from agent_runtime.providers.login_catalog import provider_disabled
 
     resolver = (rp.load_config().get("providers") or {}).get("qwen-oauth") or {}
@@ -241,7 +241,7 @@ def test_the_held_out_keys_follow_the_config(homes, install):
 
 def test_the_per_profile_key_stays_the_profiles_both_ways(homes, install):
     """``mcp.stdio_servers`` is per profile by design: the shipped ``false`` is not forced on a profile."""
-    from hermes_cli.fork_install import config_switch
+    from agent_runtime.install_roots import config_switch
 
     root, second = homes
     _write(root, apply_to_config(load_profile(DESKTOP), {}))
