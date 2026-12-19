@@ -127,6 +127,14 @@ def _resolvers(**overrides) -> MissionChatTurnResolvers:
         permission_state=lambda _persona, **_kw: {"mode": "profile_default"},
         store_root=lambda: "X:/test/root",
         lane_workspace=lambda _instance: LaneWorkspace(id="ws_alpha", name="alpha"),
+        # The turn's prompt-observability writers: required, unused by the context build.
+        mission_chat_prompt_observability=lambda **_kw: {},
+        prompt_observability_timings_key="timings",
+        attach_prompt_observability_turn_results=lambda row, **_kw: row,
+        turn_usage_from_result=lambda _result: None,
+        persist_prompt_observability_context=lambda _row: None,
+        skill_observability_resolver=lambda **_kw: None,
+        slim_chat_final_observability=lambda _row: {},
     )
     base.update(overrides)
     return MissionChatTurnResolvers(**base)

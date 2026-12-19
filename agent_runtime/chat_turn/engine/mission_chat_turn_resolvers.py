@@ -158,9 +158,10 @@ class MissionChatTurnResolvers:
     Tests override fields to drive :func:`build_mission_chat_turn_context`
     without a runtime root.
 
-    :attr:`load_workspace_agents` has no default: the context-file reader is
-    prompt-observability's, a feature above this one, so the composer above
-    chat-turn (the harness turn and the serve's prewarm) hands it in.
+    :attr:`load_workspace_agents` and the turn's prompt-observability writers have no
+    default: they are prompt-observability's, a feature above this one, so the composer
+    above chat-turn (the harness turn and the serve's prewarm) hands them in. A composer
+    that leaves one out cannot build the resolvers, so the turn fails loudly.
     """
 
     #: The context-file loader (``AGENTS.md``, declared slot files) and its receipt; the slot
@@ -206,6 +207,21 @@ class MissionChatTurnResolvers:
     #: First-turn warm-up steps that read a higher feature's memo (``(name, step(agent))``),
     #: run by the prewarm after the engine's own (``first_turn_warmup.warm_first_turn_paths``).
     first_turn_warm_steps: tuple[tuple[str, Callable[[Any], None]], ...] = ()
+    # The turn's prompt-observability writers (prompt-observability's door, handed in; no default).
+    #: The record-at-injection row (``mission_chat_prompt_observability``).
+    mission_chat_prompt_observability: Callable[..., dict[str, Any]]
+    #: The row's key for the sub-spans it timed, popped into the turn's pre-admit timings.
+    prompt_observability_timings_key: str
+    #: The turn's results folded onto the row once the provider answered.
+    attach_prompt_observability_turn_results: Callable[..., dict[str, Any]]
+    #: The provider result's usage, as the row records it.
+    turn_usage_from_result: Callable[[Any], Any]
+    #: The persist chokepoint for the finished row.
+    persist_prompt_observability_context: Callable[[dict[str, Any]], Any]
+    #: Builds the row's skill resolver around the turn's ONE registry walk (``root_registries=``).
+    skill_observability_resolver: Callable[..., Any]
+    #: The slim block a chat-final or failure frame carries instead of the full row.
+    slim_chat_final_observability: Callable[[Any], Any]
 
     def slot_context(self, instance: Any) -> Any:
         """The instance's repo-slot context, through the override or ``workspaces`` with this turn's loader."""

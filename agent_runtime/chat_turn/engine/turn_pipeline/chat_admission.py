@@ -680,7 +680,7 @@ _PRE_ADMIT_TIMING_KEYS = frozenset(
 )
 
 
-def _turn_skill_resolver(root_registries: dict[str, Any]) -> Any:
+def _turn_skill_resolver(root_registries: dict[str, Any], make_resolver: Callable[..., Any]) -> Any:
     """The turn lane's prompt-observability resolver, built around ONE walk.
 
     chat-turn-prep CP-5. Until Stage 8 the turn lane passed no resolver at all,
@@ -690,13 +690,12 @@ def _turn_skill_resolver(root_registries: dict[str, Any]) -> Any:
 
     ``None`` on any failure, which restores exactly the pre-Stage-8 behaviour:
     the row builds its own resolver and pays its own walk. A turn must not fail
-    because an optimisation could not be constructed.
+    because an optimisation could not be constructed. *make_resolver* is the turn's
+    ``skill_observability_resolver`` (its resolvers, handed in from above chat-turn).
     """
 
     try:
-        from agent_runtime.prompt_observability import _SkillObservabilityResolver
-
-        return _SkillObservabilityResolver(root_registries=root_registries)
+        return make_resolver(root_registries=root_registries)
     except Exception:
         return None
 

@@ -41,13 +41,6 @@ from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import persona_chat_runtime_registry, safe_native_history
 from agent_runtime.agents import GPTPersonaRuntime
-from agent_runtime.prompt_observability import (
-    PROMPT_OBSERVABILITY_TIMINGS_KEY,
-    attach_prompt_observability_turn_results,
-    mission_chat_prompt_observability,
-    persist_prompt_observability_context,
-    turn_usage_from_result,
-)
 from agent_runtime.skills import TurnRootRegistries, revalidate_served_roots
 from agent_runtime.chat_turn.record.tool_turn_history import persist_tool_turn_actual
 from agent_runtime.vocabulary import list_flag_or_empty
@@ -134,6 +127,21 @@ def _is_work_turn(requested_by) -> bool:
 
     return is_work_requester(requested_by)
 
+def turn_resolvers_of(commit) -> Any:
+    """The turn's :class:`MissionChatTurnResolvers`, composed once per turn from the door's bound composer.
+
+    The context build composes them first; a phase that runs before it (or a settle after a refusal)
+    composes them here. Unbound, ``bound_turn_resolvers`` raises: the turn fails loudly.
+    """
+
+    resolvers = getattr(commit, "turn_resolvers", None)
+    if resolvers is None:
+        from agent_runtime.chat_turn.engine.mission_chat_door import bound_turn_resolvers
+
+        resolvers = commit.turn_resolvers = bound_turn_resolvers()
+    return resolvers
+
+
 class _RunPhases:
     """The ``TurnCommit`` methods that build the turn and run it through the provider."""
 
@@ -141,7 +149,6 @@ class _RunPhases:
         """Native history, the relay marker and the WHOLE per-turn context. Marks ``context_built``."""
 
         # Function-local: the builder's module is not on the harness import path.
-        from agent_runtime.chat_turn.engine.mission_chat_door import bound_turn_resolvers
         from agent_runtime.chat_turn.engine.mission_chat_turn_context import build_mission_chat_turn_context
 
         args = self.args
@@ -276,7 +283,7 @@ class _RunPhases:
             requested_skills=list_flag_or_empty(args, "skills"),
             root_registries=self.turn_root_registries,
             run_workdir=getattr(args, RUN_WORKDIR_ARG, None),
-            resolvers=bound_turn_resolvers(),
+            resolvers=turn_resolvers_of(self),
         )
         laps.lap("builder")
         laps.emit(getattr(self, "client_message_id", None), source="read" if reused is None else "resident")
@@ -312,7 +319,7 @@ class _RunPhases:
         # place for a second copy of a number the ledger already carries.
         self.pre_admit_timings.update(
             _safe_pre_admit_timings(
-                prompt_context.pop(PROMPT_OBSERVABILITY_TIMINGS_KEY, None)
+                prompt_context.pop(turn_resolvers_of(self).prompt_observability_timings_key, None)
                 if isinstance(prompt_context, dict)
                 else None
             )
@@ -343,7 +350,7 @@ class _RunPhases:
 
         args = self.args
         workspace = turn_context.lane_workspace
-        return mission_chat_prompt_observability(
+        return turn_resolvers_of(self).mission_chat_prompt_observability(
             persona=self.persona,
             persona_instance_id=instance.id,
             session_id=self.session_id,
@@ -371,7 +378,9 @@ class _RunPhases:
                 if instance.skill_overrides is not None
                 else None
             ),
-            skill_resolver=_turn_skill_resolver(self.turn_root_registries),
+            skill_resolver=_turn_skill_resolver(
+                self.turn_root_registries, turn_resolvers_of(self).skill_observability_resolver
+            ),
         )
 
     def _open_stream(self) -> None:
@@ -852,11 +861,12 @@ class _RunPhases:
         # SessionDB history and re-scanned the skill catalog per turn. The
         # metered turn_usage is recorded at the injection site next to the
         # context it describes (never key-matched back on later).
-        prompt_context = attach_prompt_observability_turn_results(
+        resolvers = turn_resolvers_of(self)
+        prompt_context = resolvers.attach_prompt_observability_turn_results(
             self.prompt_context,
             final_model_input=final_model_input,
             model_selection=self.model_selection,
-            turn_usage=turn_usage_from_result(chat_result),
+            turn_usage=resolvers.turn_usage_from_result(chat_result),
             trace_events=self.trace_payloads,
             persona=self.persona,
         )
@@ -894,7 +904,7 @@ class _RunPhases:
 
             logging.getLogger(__name__).warning("workspace_chat.export_hook_failed: %s", type(exc).__name__)
         try:
-            persist_prompt_observability_context(prompt_context)
+            resolvers.persist_prompt_observability_context(prompt_context)
         except Exception as persist_exc:
             self.prompt_context = {
                 **prompt_context,

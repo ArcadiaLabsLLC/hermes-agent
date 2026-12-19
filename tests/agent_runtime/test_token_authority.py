@@ -374,13 +374,13 @@ def test_turn_usage_from_result_is_none_for_a_turn_that_never_ran():
 
 
 def test_the_turn_run_phase_binds_turn_usage_from_result():
-    """The mission-chat turn resolves ``turn_usage_from_result`` in its OWN module.
+    """The mission-chat turn reads ``turn_usage_from_result`` from its resolvers.
 
-    The turn's run phase (``persona/chat_turn_commit/run.py``, lanes H1/H3) is a
-    real module, so the name must be bound there — read from the runtime
-    module, not its spelling — and be the one ``prompt_observability`` owns.
+    The turn's run phase (``turn_pipeline/chat_turn_commit/run.py``) sits below
+    prompt-observability, so the harness composer hands the function in — read from
+    the composed resolvers, not its spelling — and it is the one ``prompt_observability`` owns.
     """
     from agent_runtime import prompt_observability
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+    from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
-    assert commit_run.turn_usage_from_result is prompt_observability.turn_usage_from_result
+    assert chat_turn_resolvers().turn_usage_from_result is prompt_observability.turn_usage_from_result

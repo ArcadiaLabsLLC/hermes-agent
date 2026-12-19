@@ -161,11 +161,14 @@ def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stam
 
     assert workspace_chat_export.export_after_turn(None, "chat_free") is None
     assert read_activity(WS)["last_activity_at"] is None
-    for name in ("attach_prompt_observability_turn_results", "persist_prompt_observability_context"):
-        monkeypatch.setattr(run, name, lambda *args, **kwargs: {})
-    for name in ("turn_usage_from_result", "persist_tool_turn_actual"):
-        monkeypatch.setattr(run, name, lambda *args, **kwargs: None)
-    turn = SimpleNamespace(
+    monkeypatch.setattr(run, "persist_tool_turn_actual", lambda *args, **kwargs: None)
+    # The turn's prompt-observability writers come in with its resolvers.
+    writers = SimpleNamespace(
+        attach_prompt_observability_turn_results=lambda *args, **kwargs: {},
+        persist_prompt_observability_context=lambda *args, **kwargs: {},
+        turn_usage_from_result=lambda *args, **kwargs: None,
+    )
+    turn = SimpleNamespace(turn_resolvers=writers,
         chat_result=SimpleNamespace(raw={}), turn_context=SimpleNamespace(skills=SimpleNamespace(missing=[])),
         prompt_context={}, model_selection=None, trace_payloads=[], persona=None, normalized_persona="dev",
         session_id="chat_1", client_message_id="m1", session_db=None,

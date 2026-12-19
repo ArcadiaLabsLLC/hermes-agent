@@ -63,7 +63,7 @@ def test_the_turn_hands_its_workspace_receipt_to_the_row(tmp_path, monkeypatch):
     """The join: the turn's built row carries the receipt its turn context composed."""
 
     receipt = _assigned_receipt(tmp_path)
-    monkeypatch.setattr(turn_run, "_turn_skill_resolver", lambda _registries: None)
+    monkeypatch.setattr(turn_run, "_turn_skill_resolver", lambda _registries, _make: None)
     commit = SimpleNamespace(
         args=SimpleNamespace(surface_prompt=""), persona=PERSONA, session_id="s1", client_message_id="m1",
         session_db=None, message="hi", model_selection={}, turn_root_registries=None,

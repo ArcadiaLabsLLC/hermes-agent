@@ -242,6 +242,14 @@ def _parity_resolvers():
         tool_contract=lambda _persona, **_kw: {"enabled_toolsets": ["search"]},
         permission_state=lambda _persona, **_kw: {"mode": "unbounded"},
         store_root=lambda: "X:/test/root",
+        # The turn's prompt-observability writers: required, unused by the context build.
+        mission_chat_prompt_observability=lambda **_kw: {},
+        prompt_observability_timings_key="timings",
+        attach_prompt_observability_turn_results=lambda row, **_kw: row,
+        turn_usage_from_result=lambda _result: None,
+        persist_prompt_observability_context=lambda _row: None,
+        skill_observability_resolver=lambda **_kw: None,
+        slim_chat_final_observability=lambda _row: {},
     )
 
 

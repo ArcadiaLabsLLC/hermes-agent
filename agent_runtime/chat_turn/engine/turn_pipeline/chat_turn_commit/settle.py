@@ -42,7 +42,6 @@ from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import PersonaChatPersistenceError
-from agent_runtime.prompt_observability import slim_chat_final_observability
 from agent_runtime.chat_turn.engine.reply_cut_off import CUT_OFF_KEY, reply_cut_off
 from agent_runtime.chat_turn.engine.run_budget import turn_run_budget_metadata
 from agent_runtime.vocabulary import WorkerSessionState
@@ -70,6 +69,7 @@ from ..chat_request import (
 )
 from agent_runtime.chats import persona_chat_native_read, persona_chat_native_revision_of_read
 from ..chat_target import _maybe_auto_title_persona_chat
+from .run import turn_resolvers_of
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +242,7 @@ class _SettlePhases:
             "blocker": safe_assignment_text(str(exc), limit=240),
             "prompt_context_id": self.prompt_context["context_id"],
             # C3: failure frames carry the SAME slim block, never the full row.
-            "prompt_observability": slim_chat_final_observability(self.prompt_context),
+            "prompt_observability": turn_resolvers_of(self).slim_chat_final_observability(self.prompt_context),
             "model_selection": self.model_selection,
             "next_expected": (
                 "send a new client_message_id with a smaller scope or a larger --max-seconds; this turn is settled and needs NO turn-resolve"
@@ -640,7 +640,7 @@ class _SettlePhases:
             # record-at-injection row. The launcher reads exactly these fields
             # off the live frame; the complete row stays on disk (persisted +
             # archived). Same slim shape on stream and non-stream (one dict).
-            "prompt_observability": slim_chat_final_observability(self.prompt_context),
+            "prompt_observability": turn_resolvers_of(self).slim_chat_final_observability(self.prompt_context),
             "queued_skills_loaded": list(self.turn_context.skills.loaded),
             "queued_skills_missing": list(self.turn_context.skills.missing),
             "model_selection": self.model_selection,
@@ -821,7 +821,7 @@ class _SettlePhases:
             # C3: same slim block on this failure lane too, so the peek's live
             # fallback (situational HUD + turn usage) still resolves when the
             # agent replied but the record settle failed.
-            "prompt_observability": slim_chat_final_observability(self.prompt_context),
+            "prompt_observability": turn_resolvers_of(self).slim_chat_final_observability(self.prompt_context),
             "model_selection": self.model_selection,
             "next_expected": "retry this client_message_id to repair projection from the native committed reply",
         }
