@@ -112,7 +112,7 @@ the core cache could have served.
 - **CF-3 build-scoped probe memo — BUILT `9dc0b2ad19`.** The Codex readiness probe is
   answered once per auth-store revision per snapshot build. The kanban offer-time gate and
   the upstream catalog walk's own frontmatter parse are upstream-owned residue (measured,
-  not built). Gate: `tests/agent_runtime/test_stream_relay.py` cold-child budget and
+  not built). Gate: `tests/agent_runtime/test_stream_relay.py` (deleted with the serve's frame stream in `292a20ef90`) cold-child budget and
   parse count.
 
 OWED: this file's own gate — `snapshot_build_core … generation=1 build_ms=` and

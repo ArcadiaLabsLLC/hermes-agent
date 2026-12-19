@@ -44,7 +44,7 @@ C:/Users/beast/.venvs/hermes-test/Scripts/python.exe -m pytest <file> -q --tb=sh
 | `tests/hermes_cli/test_plugin_provider_picker_residue.py::test_hermes_model_routes_registered_plugin_profiles_to_the_generic_flow` | `_fake_binary` writes an extensionless `#!/bin/sh` file. `shutil.which` cannot resolve it on Windows, so the external-process plugin never admits and `config.model` stays a string. | file run, 2 failed |
 | `…::test_any_external_process_plugin_counts_as_signed_in_when_its_binary_resolves` | same (`auth_verified` False) | same |
 | `tests/hermes_cli/test_plugin_provider_picker_admission.py::test_external_process_plugin_authenticated_flag_tracks_binary_and_catalog_uses_fallback` | same fake-binary shape | file run, 1 failed |
-| `tests/tui_gateway/test_tui_gateway_server.py::test_session_create_uses_bound_profile_backend_not_launch` | A remote POSIX cwd (`/home/felix/…`) is treated as a host path on Windows and falls back to `~`. | `-k "bound_profile_backend or ssh_named_profile_cwd or workspace_move_accepts_remote"`, 4 failed |
+| `tests/tui_gateway/test_tui_gateway_server_rewind_and_profile_paths.py::test_session_create_uses_bound_profile_backend_not_launch` | A remote POSIX cwd (`/home/felix/…`) is treated as a host path on Windows and falls back to `~`. | `-k "bound_profile_backend or ssh_named_profile_cwd or workspace_move_accepts_remote"`, 4 failed |
 | `…::test_ssh_named_profile_cwd_beats_launch_terminal_cwd[ssh]` | same (`'~' == '/home/kali'`) | same |
 | `…::test_ssh_named_profile_cwd_beats_launch_terminal_cwd[local]` | same | same |
 | `…::test_workspace_move_accepts_remote_dir_for_bound_ssh_profile` | same (`4017 working directory does not exist`) | same |

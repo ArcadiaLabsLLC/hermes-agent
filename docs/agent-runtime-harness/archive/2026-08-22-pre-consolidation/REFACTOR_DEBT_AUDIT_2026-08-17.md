@@ -995,7 +995,7 @@ commits, independently revertable. **Perf.** None.
 | RD-R13 | Fence-incident on-disk tally 14+1+9 / 24 (11/13); park at 5-in-60s | READ Plan F §0 |
 | RD-R14 | Absence-means-delete inference deleted 2026-08-15; tripwire demoted to backstop deliberately | Plan E §0 Corr. 1; GIT 7623f99cf cited there |
 | RD-R15 | Agent-create: every minting lane validates via one strict roster predicate; the two residual gaps are the unenforced resolver invariant and the CLI traceback divergence | SWEPT agent_create/outcome.py:39,249-287,407-419; persona_commands.py:462-464,536,699,6049 |
-| RD-R16 | Sink test file has no office_surface case; persona-drop test pins a still-correct behaviour | RAN/READ test_serve_rpc_office_subscribe.py:374-386 |
+| RD-R16 | Sink test file has no office_surface case; persona-drop test pins a still-correct behaviour | RAN/READ test_serve_rpc_office_subscribe.py:374-386 (deleted with the office push's stream hub in `9d085cab60`) |
 | RD-A1 | Folder-only batches promote un-coalesced in the field | ASSUMPTION — R0-a |
 | RD-A2 | argv write arms carry ordinary gestures only inside the laneAbsent window | ASSUMPTION — R0-b |
 | RD-A3 | No fifth base-less full-core caller; no fourth RD-L5-class silent-skip site | ASSUMPTION — R0-c + §6.3 |

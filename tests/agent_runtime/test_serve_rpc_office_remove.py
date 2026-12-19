@@ -309,10 +309,9 @@ def test_both_lanes_refuse_the_same_unreadable_archive_naming_the_same_fault():
     (``archive_unreadable``, exit 7). What must be identical is the FAULT — one
     condition, one name, one file to repair — so the code pair is pinned AS a
     pair and a rename on either side reds here rather than quietly splitting the
-    two lanes' stories. (This is the shape
-    ``test_serve_rpc_office_resolve.py::test_both_lanes_refuse_the_same_class_keyed_adoption_naming_the_same_fault``
-    records for the class-key refusal; its docstring explains why the
-    vocabularies differ at all.)
+    two lanes' stories. (The class-key refusal had the same shape in
+    ``test_serve_rpc_office_resolve.py::test_both_lanes_refuse_the_same_class_keyed_adoption_naming_the_same_fault``,
+    deleted with the class-key migration in ``675ff6b78c``.)
 
     Exit 7, not 1, is the point of the test. Until EG-4.5's follow-up
     ``_error_code_for_exception`` had no row for ``ArchiveUnreadable``, so this

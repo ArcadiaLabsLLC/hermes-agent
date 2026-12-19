@@ -332,7 +332,7 @@
    `ReadModel.projection_watermark`, `read_projection`, `render_snapshot`.
    `EventLog.iter_from_offset` also stays: `_count_pending` was one caller of
    four, not the last one — `stream.py` keeps it load-bearing. No coverage was
-   lost with the replay-equivalence pair: `test_snapshot.py` pins
+   lost with the replay-equivalence pair: `test_snapshot.py` (deleted with the snapshot frame in `441d1294c5`) pins
    `contract_version` / no-`goals` / `boards` on `build_snapshot()`, and
    `test_read_model.py::test_apply_full_rebuild_then_render_is_equivalent` pinned
    `render_snapshot() == build_snapshot()` through the read model, so the round
@@ -575,7 +575,7 @@ Hermes fork-owned:
   instead of materializing it. B-5: both summary-keyed warnings, the
   `open_incident_warning_threshold` knob, and the test that was the only
   producer of `open_incidents` all cut; `SnapshotSummary` declares the block's
-  field set and `tests/agent_runtime/test_parity_warning_catalog.py` gates every
+  field set and `tests/agent_runtime/test_parity_warning_catalog.py` (deleted with the snapshot frame in `441d1294c5`) gates every
   remaining warning code as executably producible.
 - **Wire-test idiom**: the relay regression class (producer and consumer pinned,
   wire between them never asserted) - extend the "does the chokepoint actually
@@ -1913,7 +1913,7 @@ cross-stack fixture-compatibility keep — but the flat set could not tell them
 apart from live entries, so a fold vocabulary was outliving its producer
 invisibly. Split into `LIVE_COVERED_DOMAIN_EVENT_TYPES` and
 `HISTORICAL_COVERED_DOMAIN_EVENT_TYPES`, gated BOTH ways by
-`test_stream_patch.py::test_every_covered_domain_event_is_registered_or_declared_historical`:
+`test_stream_patch.py::test_every_covered_domain_event_is_registered_or_declared_historical` (deleted with the frame's patch rows in `0c0eb2b031`):
 every LIVE entry must be in `event_catalog()`, every HISTORICAL entry must be
 OUT of it. So a new entry cannot be invented without a producer, a
 de-registration cannot happen out from under a live entry, and a resurrected

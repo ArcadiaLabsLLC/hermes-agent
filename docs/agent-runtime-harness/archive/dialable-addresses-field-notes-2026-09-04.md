@@ -1125,7 +1125,7 @@ that it can be trusted.
 ### 13.4 What the frame does NOT do
 
 Nothing. The three keys, their order and their values are unchanged at all six
-sites, which is what `test_serve_stream_lane_parity.py` and the two socket-lane
+sites, which is what `test_serve_stream_lane_parity.py` (deleted with the serve's frame stream in `292a20ef90`) and the two socket-lane
 denial tests already pinned and still pin. The launcher's connector switches on
 `event`/`reason`; an instrument that moved a key would close the very lane it
 was added to explain.

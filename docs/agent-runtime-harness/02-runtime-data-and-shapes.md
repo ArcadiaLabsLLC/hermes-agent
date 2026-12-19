@@ -225,20 +225,20 @@ log is `tests/agent_runtime/test_serve_socket_child_e2e.py::test_a_service_boots
 
 One file per chat session, `mission_chat_turns/<safe_session_key>.json`, holding
 that session's `{client_message_id: record}` map, plus a co-located
-`.lock` (`mission_chat_turns/storage.py:30-41`). Concurrent turns in *different* chats
+`.lock` (`mission_chat_turns/storage.py:30-42`). Concurrent turns in *different* chats
 never contend. The filename is a sanitized 80-char prefix plus a 12-char sha256
 suffix, keeping the total under the Windows `MAX_PATH` budget
-(`mission_chat_turns/storage.py:52-57`). The pre-2026-07-17 single-file monolith is
+(`mission_chat_turns/storage.py:43-49`). The pre-2026-07-17 single-file monolith is
 not read (no migration). Retention is
-`_RETENTION_MAX_TURNS_PER_SESSION = 100` turns per session (`:72`, applied
-`:800-806` inside the per-session lock), which must stay comfortably above the
+`_RETENTION_MAX_TURNS_PER_SESSION = 100` turns per session (`:65`, applied in
+`mission_chat_turns/journal.py:410` inside the per-session lock), which must stay comfortably above the
 projection's displayable tail — `MAX_PERSONA_CHAT_MESSAGE_TAIL = 40` in
 `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py` — or a displayable agent row loses its
 `turn_elements` (`agent_runtime/chats/sessions/persona_chat_history/curation_state.py`, which joins them through
 `mission_chat_turn_elements` once per logical turn and attaches the list only to that turn's LAST
 visible agent row — its earlier `:assistant:<n>` step rows carry text only); plus an opportunistic session-file GC under
-`mission_chat_turns.gc.lock`. `_MAX_ELEMENTS = 80` (`:65`) is a DIFFERENT bound:
-it caps the `elements` list inside ONE turn record (`_safe_elements`, `:1272`),
+`mission_chat_turns.gc.lock`. `_MAX_ELEMENTS = 80` (`mission_chat_turns/records.py:40`) is a DIFFERENT bound:
+it caps the `elements` list inside ONE turn record (`_safe_elements`, `:601`),
 not the turns a session keeps. Live counts (2026-08-22): 50
 session files, 234 locks, beside 18 persona instances and 19 prompt contexts.
 

@@ -38,6 +38,9 @@ def test_interactive_preamble_warns_git_history_not_backed_up(
     hermes_home = tmp_path / ".hermes"
     project_root.mkdir()
     hermes_home.mkdir()
+    # run_uninstall refuses a home with no Hermes marker (data_cleanup.guard_data_removal_home,
+    # 0b23dce15b) before the banner; a Hermes config makes this one a real home.
+    (hermes_home / "config.yaml").write_text("model: {}\n", encoding="utf-8")
 
     monkeypatch.setattr(uninstall, "get_project_root", lambda: project_root)
     monkeypatch.setattr(uninstall, "get_hermes_home", lambda: hermes_home)

@@ -45,7 +45,7 @@ value.
   (verified) … if that dependency is unwanted, ship feed-file-only". **The feed
   file is the contract; the push is not.**
 - Proof bar: event → HUD-fetchable ≤ `SLO_CONSUMER_VISIBLE_LAG_MS` (1500 ms).
-  That constant still exists at `tests/agent_runtime/test_read_model_slo.py:18`
+  That constant existed at `tests/agent_runtime/test_read_model_slo.py:18` (the file was deleted with the snapshot frame in `441d1294c5`)
   and nothing asserts against it end-to-end.
 
 The goal/task entity kinds in the archived record shape (`goals`, `runs`) are

@@ -145,7 +145,7 @@ never share a tree with a pytest run.
 The first pass grew the three literals in `test_serve_rpc_office.py` and
 declared the job done. Two more existed and stayed red:
 
-- `test_serve_rpc_office_subscribe.py::test_the_reclaim_pair_joins_the_manifest_without_moving_the_contract_version`
+- `test_serve_rpc_office_subscribe.py::test_the_reclaim_pair_joins_the_manifest_without_moving_the_contract_version` (deleted with the office push's stream hub in `9d085cab60`)
 - `test_serve_rpc_office_upsert.py` — **twice**, once for the stdio
   `ready`/`version` frames and once for the socket `hello_ok`.
 

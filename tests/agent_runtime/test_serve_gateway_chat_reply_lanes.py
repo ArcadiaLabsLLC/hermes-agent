@@ -49,8 +49,9 @@ real writes. Stage C1h-bis gave the chat-turn core its own two appends
 ``agent_runtime.chat_turn.engine.chat_turn_presence``), so the forcing writes are gone and the
 same test now asserts what it previously had to arrange: the row arrives on the
 lane while the turn is running, and is retired after the turn's exit. HOW FAST
-each arrives is asserted in ``test_serve_gateway_chat_reply_lanes_timing.py``,
-an idle-box file (owner ruling 2026-10-10), against the ceilings defined here.
+each arrived was asserted in ``test_serve_gateway_chat_reply_lanes_timing.py``,
+an idle-box file (owner ruling 2026-10-10), until it was deleted with the serve's
+frame stream in ``292a20ef90``; no timing test replaces it.
 The caveat is kept as history in the field notes, not re-asserted here.
 """
 

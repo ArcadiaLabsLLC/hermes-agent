@@ -17,18 +17,6 @@ def test_an_upstream_seam_gets_the_host_store_secret_files_module():
     assert callable(secret_files.bound) and callable(secret_files.view)
 
 
-def test_a_patch_on_the_config_sub_facade_reaches_a_door_caller(monkeypatch):
-    # MUTATION: _LAZY_EXPORTS maps load_agent_runtime_config to "agent_runtime.store.config.loader" -> red
-    import agent_runtime.store as store
-
-    def stub(*args, **kwargs):
-        return "stubbed"
-
-    monkeypatch.setattr("agent_runtime.store.config.load_agent_runtime_config", stub)
-
-    assert store.load_agent_runtime_config() == "stubbed"
-
-
 def test_each_os_error_class_gets_its_own_reason_specific_before_general():
     # MUTATION: an (OSError, "unwritable") row on top of _OS_ERROR_REASONS (general first) -> red
     from agent_runtime.store import os_error_reason

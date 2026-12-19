@@ -1,5 +1,6 @@
 """Creation, actual execution and retry must preserve the cockpit selection."""
 from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
 from tests.agent_runtime.independent_conversation_peer import Provider, independent_conversation_peer
 from tests.waiting import wait_until
 
@@ -8,10 +9,13 @@ OWNER = "a" * 64
 
 def test_completed_native_turns_keep_the_selected_cockpit_root(monkeypatch):
     with independent_conversation_peer(monkeypatch) as peer:
-        directory = peer.call("runtime.agent.directory")
-        agent = next(a for a in directory["agents"] if a["profile"] == "independent-native" and a["canonical"])
-        scope = dict(client_scope=OWNER, install_id=directory["install_id"],
-                     persona_id=agent["persona_id"], persona_instance_id=agent["instance_id"])
+        install_id = peer.call("runtime.agent.directory")["install_id"]
+        template = next(t for t in peer.call("runtime.agent.templates")["templates"]
+                        if t["id"] == "profile_independent-native")
+        placed = peer.call("runtime.agent.create", persona_id=template["id"], workspace_id=DEFAULT_WORKSPACE_ID,
+                           display_name="Independent Seat", idempotency_key="place-independent")
+        scope = dict(client_scope=OWNER, install_id=install_id,
+                     persona_id=placed["persona_id"], persona_instance_id=placed["persona_instance_id"])
         selected = peer.call("runtime.persona.instance.open_chat", **scope,
                              new_session=True, idempotency_key="cockpit-default")["session_id"]
         opened = peer.call("runtime.agent.conversation.create", **scope, idempotency_key="ordinary")

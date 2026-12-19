@@ -284,9 +284,9 @@ def gateway(monkeypatch):
 
 def resume_context():
     return SimpleNamespace(
-        mint=lambda: ('resume', 'eternia_intelligence', '.'), restore=lambda: ([], [], []),
+        mint=lambda: ('resume', 'eternia_intelligence', '.'), restore=lambda: ([], [], [], []),
         display_prefix=list, profile_home=None, target='stored', db=None, found={},
-        profile_resume_cwd='', owns_db=False, cols=80, rid='request')
+        profile_resume_cwd='', owns_db=False, persistence=None, params={}, cols=80, rid='request')
 
 
 def test_real_eager_resume_transfers_the_discovered_link_to_the_registered_session(gateway, monkeypatch, catalog):

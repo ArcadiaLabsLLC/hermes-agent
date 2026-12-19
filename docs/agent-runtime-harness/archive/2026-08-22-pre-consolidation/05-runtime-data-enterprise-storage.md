@@ -528,7 +528,7 @@ CI restore drill. Check your brain first.”
 
 **Deliverables**
 - CI perf gates: RD0 SLOs become hard asserts
-  (`test_read_model_slo.py` — full-build ≤ 2000 ms, incremental ≤ 150 ms on
+  (`test_read_model_slo.py` (deleted with the snapshot frame in `441d1294c5`) — full-build ≤ 2000 ms, incremental ≤ 150 ms on
   the pinned synthetic fixture; fail, not warn).
 - Concurrency soak — **not built** (`tests/agent_runtime/test_read_model_soak.py`
   does not exist; MCF-78, 2026-08-20), as specified:  marked

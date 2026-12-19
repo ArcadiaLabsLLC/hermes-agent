@@ -297,7 +297,8 @@ def test_the_reconcile_never_raises(monkeypatch):
 
 # ── runtime.default_model.get ────────────────────────────────────────────────
 #
-# The frame-equality pin is ``test_runtime_default_authority.py::test_default_model_get_answers_the_frames_block``.
+# The frame-equality pin (``test_runtime_default_authority.py::test_default_model_get_answers_the_frames_block``)
+# was deleted with the snapshot frame in ``441d1294c5``; there is no frame left to equal.
 
 
 def _get(context: RpcContext | None = None) -> dict:
@@ -365,7 +366,10 @@ def test_an_unreadable_config_fails_with_the_class_name_only(monkeypatch):
     def unreadable():
         raise OSError("/secret/path/config.yaml is unreadable")
 
-    monkeypatch.setattr("agent_runtime.store.config.load_agent_runtime_config", unreadable)
+    from agent_runtime.store import config as config_module
+    from tests._downstream.split_package_source import patch_where_bound
+
+    patch_where_bound(monkeypatch, config_module, "load_agent_runtime_config", unreadable)
 
     frame = _get()
 

@@ -25,7 +25,6 @@ from tests._downstream.id_markers.reasons import (
     _CRON_DRAIN_PINNED,
     _FORK_FILES_TRAVEL,
     _FORK_LIVE_GUARD_ENSURE,
-    _FORK_LIVE_GUARD_REAL_BACKEND,
     _FORK_LIVE_SYSTEM_GUARD,
     _FORK_MANAGED_PYTHON,
     _fork_replaces,
@@ -801,43 +800,6 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
             "tests/hermes_cli/test_plugin_toolset_defaults_downstream.py",
         ),
     ),
-    # Upstream's dashboard-beside-gateway and migrate tests start REAL `serve` / `dashboard`
-    # backends (not --isolated); the fork's live-system guard refuses them however the child is
-    # re-homed. Their read-only spawns (dashboard --status, gateway status, printing migrate, a
-    # python -c CLI driver) pass the guard's precise carve-outs. Row
-    # RT-PKG-THE-UPSTREAM-BACKEND-SPAWN-TESTS-RUN-UNDER-A-ROOT-THE-LIVE-GUARD-ACCEPTS.
-    **{node: (pytest.mark.xfail(strict=True, reason=_FORK_LIVE_GUARD_REAL_BACKEND),) for node in (
-        "tests/hermes_cli/test_dashboard_auth_prompt.py::test_the_prompt_stores_a_hash_and_a_signing_secret_and_the_backend_signs_in_with_it",
-        "tests/hermes_cli/test_dashboard_auth_prompt.py::test_with_the_secret_in_the_environment_and_basic_disabled_the_prompt_still_writes_a_secret",
-        "tests/hermes_cli/test_dashboard_beside_gateway_after_migration.py::test_the_old_command_on_another_address_of_the_gateways_port_stops_after_a_migration",
-        "tests/hermes_cli/test_dashboard_password_command.py::test_the_new_password_signs_in_on_an_old_backend_on_a_wildcard_address",
-        "tests/hermes_cli/test_dashboard_password_command.py::test_a_restart_keeps_sign_ins_and_one_after_a_change_ends_them",
-        "tests/hermes_cli/test_dashboard_password_command.py::test_a_password_the_calling_environment_also_sets_is_named_and_still_wins_where_it_is_set",
-        "tests/hermes_cli/test_dashboard_port_free_parity.py::test_a_port_held_by_another_process_keeps_the_old_answer_and_the_homes_files",
-        "tests/hermes_cli/test_dashboard_port_free_parity.py::test_a_port_held_by_another_process_beside_this_homes_gateway_keeps_the_old_answer",
-        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_old_command_on_the_gateways_port_names_the_gateway_and_stops_retrying[command0-hermes dashboard]",
-        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_old_command_on_the_gateways_port_names_the_gateway_and_stops_retrying[command1-hermes serve]",
-        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_sentinel_is_the_first_line_on_stdout",
-        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_another_address_on_the_gateways_port_held_by_something_else_keeps_the_old_answer[::1]",
-        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_another_address_on_the_gateways_port_held_by_something_else_keeps_the_old_answer[::]",
-        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_a_wildcard_request_on_a_loopback_gateway_promises_no_other_device",
-        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_hint_names_the_live_listener_not_a_config_edit_it_has_not_applied",
-        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_status_naming_a_listed_backends_port_never_asks_this_homes_gateway",
-        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_a_backend_on_another_address_of_the_port_does_not_hide_the_gateway_the_probe_reached",
-        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_a_process_with_no_listener_is_still_listed_but_does_not_hide_the_gateway",
-        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_a_backend_listening_on_another_address_of_the_same_port_does_not_hide_the_gateway",
-        "tests/hermes_cli/test_gateway_migrate_backends_dry_run_readonly.py::test_the_dry_run_changes_no_file_unit_config_or_process[serve-by-hand]",
-        "tests/hermes_cli/test_gateway_migrate_backends_dry_run_readonly.py::test_the_dry_run_changes_no_file_unit_config_or_process[plus-a-user-unit-file]",
-        "tests/hermes_cli/test_gateway_migrate_backends_dry_run_readonly.py::test_status_and_restore_without_a_migration_change_nothing[serve-by-hand]",
-        "tests/hermes_cli/test_update_old_backend_notice.py::test_an_old_backend_of_this_home_gets_one_paragraph_with_the_plan_command_and_nothing_changes",
-        "tests/hermes_cli/test_update_old_backend_notice.py::test_reading_the_mode_of_the_active_home_writes_nothing",
-    )},
-    # The profile-create tests hang past the guard (an unreachable-URL create; a multiplex daemon
-    # waiting on its gateway); same row. Not run: a hang is no xfail.
-    **{node: (pytest.mark.xfail(run=False, reason=_FORK_LIVE_GUARD_REAL_BACKEND),) for node in (
-        "tests/gateway/test_profile_create_through_gateway.py::test_cli_creates_through_a_live_gateway_local_and_by_url",
-        "tests/gateway/test_profile_create_through_gateway.py::test_a_terminal_on_a_served_profile_creates_from_that_profile",
-    )},
     # Upstream's runner tests drive scripts/run_tests.sh's activation path; on a workstation (no CI)
     # the fork's runner never activates and takes the shared test venv instead (owner 2026-10-15,
     # scripts/_fork_test_env.sh fork_shared_test_venv_fallback), which a faked account lacks.

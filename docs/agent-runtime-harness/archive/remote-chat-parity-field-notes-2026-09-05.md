@@ -705,7 +705,7 @@ sixth was a genuine break this change caused and is worth naming.
 | `test_peer_authorization.py`, `test_peer_chat_execute.py`, `test_serve_rpc_media.py` | the same three-key shape pin, once each |
 
 Updating those IS their purpose: they exist so a manifest change cannot be made
-quietly. `test_serve_rpc_office_subscribe.py`'s pin is on `method_names()` and
+quietly. `test_serve_rpc_office_subscribe.py`'s (deleted with the office push's stream hub in `9d085cab60`) pin is on `method_names()` and
 `manifest()["contract"]` only, so it never moved — the plan expected three
 manifest goldens and there are in fact **two** full-equality ones (four literal
 sites) plus **four** shape pins.
@@ -739,7 +739,7 @@ the frame it always meant.
   `test_gateway_media_fetch_e2e` — **233 passed**.
 - `ruff check` on the touched Python files — clean.
 - One flake, named rather than fixed: the gate's second run reported
-  `test_serve_rpc_office_subscribe_live_hub.py::test_a_re_baseline_makes_every_other_subscriber_pay_a_fresh_core`
+  `test_serve_rpc_office_subscribe_live_hub.py::test_a_re_baseline_makes_every_other_subscriber_pay_a_fresh_core` (deleted with the office push's stream hub in `9d085cab60`)
   red (a 5 s deadline on the hub's re-baselining hydrate). Its own module then
   passed 25/25 alone. It is the same wall-clock flake §10 recorded for C1h-bis,
   on a lane this stage does not touch.

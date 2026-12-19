@@ -300,14 +300,14 @@ Run: `pytest tests/agent_runtime/test_snapshot_demote_deferral.py tests/agent_ru
 
 | test ID | pre-fix | post-fix |
 |---|---|---|
-| `test_snapshot_demote_deferral.py::test_admitted_before_runner_defers_demote` | **RED** | green |
-| `…::test_demote_bound_covers_two_seconds_but_releases_at_3500` | **RED** | green |
-| `…::test_the_bound_covers_the_measured_pre_admit_p95_and_is_a_constant` | **RED** | green |
+| `test_snapshot_demote_deferral.py::test_admitted_before_runner_defers_demote` (deleted with the snapshot frame in `441d1294c5`) | **RED** | green |
+| `…::test_demote_bound_covers_two_seconds_but_releases_at_3500` (deleted with the snapshot frame in `441d1294c5`) | **RED** | green |
+| `…::test_the_bound_covers_the_measured_pre_admit_p95_and_is_a_constant` (deleted with the snapshot frame in `441d1294c5`) | **RED** | green |
 | `test_persona_chat_actor_prewarm.py::test_admitted_same_root_skips_before_prepare` | **RED** | green |
 | `…::test_admission_during_prepare_skips_before_construction` | **RED** | green |
-| `test_snapshot_demote_deferral.py::test_admission_release_exception_and_refusal_do_not_leak` | green (guard) | green |
-| `…::test_hydrate_full_core_and_cancel_preserve_bypass` | green (guard) | green |
-| `…::test_an_unreadable_admitted_counter_still_defers_for_a_live_run` | green (guard) | green |
+| `test_snapshot_demote_deferral.py::test_admission_release_exception_and_refusal_do_not_leak` (deleted with the snapshot frame in `441d1294c5`) | green (guard) | green |
+| `…::test_hydrate_full_core_and_cancel_preserve_bypass` (deleted with the snapshot frame in `441d1294c5`) | green (guard) | green |
+| `…::test_an_unreadable_admitted_counter_still_defers_for_a_live_run` (deleted with the snapshot frame in `441d1294c5`) | green (guard) | green |
 
 Pre-fix `5 failed, 48 passed`; post-fix **`53 passed`, exit 0**.
 

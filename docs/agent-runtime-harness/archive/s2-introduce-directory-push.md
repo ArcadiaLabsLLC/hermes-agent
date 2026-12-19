@@ -588,11 +588,11 @@ is named beside the change that moves it.
 | parity row | test (file) | asserts |
 |---|---|---|
 | send, fresh thread, `title` | sender side only: `test_agent_chat_tool.py::test_title_names_the_thread_this_dispatch_opens`. UNCOVERED SEAM — no cross-install e2e asserts B's thread title; the planned `test_a_cross_install_send_with_a_title_opens_a_fresh_far_thread` was never written | the title is forwarded; "B's thread title == the title" is unpinned |
-| `wait=true` refused | `test_agent_chat_tool.py::test_wait_true_to_an_install_qualified_target_stays_refused_remote_requires_detached` | unchanged word |
+| `wait=true` refused | `test_agent_chat_tool.py::test_wait_true_to_an_install_qualified_target_stays_refused_remote_requires_detached` (deleted with the wait parameter in `787050e5b9`) | unchanged word |
 | `wait=false` reply delivered | existing e2e `test_a_chat_turn_crosses…` + `test_dispatch_delivery.py` delivery line carries `Their thread:` | unchanged |
 | `session_id` continuation | e2e `test_a_cross_install_session_id_continuation_lands_in_the_same_far_thread` | two dispatches, second with the first's `target_session_id`; B's store shows ONE session with two turns |
 | `new_session` | e2e `test_new_session_true_opens_a_second_far_thread` | distinct far ids |
-| `clarify_token` | `test_agent_chat_tool.py::test_a_far_clarify_token_is_refused_as_not_portable_and_names_the_session_route`; e2e `test_a_far_clarify_answered_by_session_id_lands_in_the_questions_thread` | R-IP10 |
+| `clarify_token` | `test_agent_chat_tool.py::test_a_far_clarify_token_no_reply_carried_is_refused_and_names_the_session_route`; e2e `test_a_far_clarify_answered_by_session_id_lands_in_the_questions_thread` | R-IP10 |
 | `notify_operator` | `test_agent_chat_dispatch.py::test_notify_operator_rides_the_row` | sender side |
 | `agent_chat_open`/`threads` on the far thread | e2e `test_agent_chat_open_reads_the_far_thread_the_delivery_named` (through `peer.thread.read`, on the REAL serve — proves §0.10 fact 1); `test_agent_chat_threads_lists_the_far_installs_roster_rows` | shape per R-S2-12 |
 | media handles | existing media e2e unchanged | — |

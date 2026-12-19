@@ -53,7 +53,7 @@ CHILD = textwrap.dedent('''
     from agent.agent_runtime_helpers import create_openai_client
     from agent.anthropic_adapter import build_anthropic_client
     from agent.auxiliary_client import _create_openai_client, _to_async_client
-    from agent_runtime.chats.sessions.conversations import in_process_peer, questions
+    from agent_runtime.chats.sessions.conversations import in_process_peer
     from agent_runtime.install_roots import gateway_contracts as registry
     import tui_gateway.server
 
@@ -69,7 +69,6 @@ CHILD = textwrap.dedent('''
         "unknown_key": registry.validate_params(registry.METHODS["session.create"], {"zz_unknown": 1})[1],
         "admits_profile": in_process_peer._admits_profile("session.create"),
     }
-    questions.validate_answer({"method": "approval", "params": {"choices": ["once", "deny"]}}, {"choice": "once"})
     out["loaded"] = sorted(m for m in sys.modules if m.split(".")[0] in BLOCKED and not is_shim(sys.modules[m]))
     out["shim"] = sorted(m for m in sys.modules if is_shim(sys.modules[m]))
     from agent.auxiliary_wire import prepare_chat_messages

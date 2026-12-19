@@ -202,9 +202,12 @@ def test_a_profile_id_for_a_profile_that_owns_nothing_still_instantiates(
     mutation is lethal — measured, and it kills exactly this test. The
     single-mutation witness for this lane is the over-broad guard
     (``require_known_persona`` always refusing), which kills it too. The
-    carve-out's own single-mutation witness lives on the RPC lane, where no
-    persona object is ever supplied:
-    ``test_serve_rpc_agent_create.py::test_a_profile_id_for_a_profile_that_owns_nothing_still_creates``.
+    carve-out's own single-mutation witness used to live on the RPC lane, where no
+    persona object is ever supplied (``test_a_profile_id_for_a_profile_that_owns_nothing_still_creates``);
+    since ``b528afef4f`` that lane refuses a profile that does not exist before the
+    carve-out is reached
+    (``test_serve_rpc_agent_create.py::test_a_nonexistent_source_profile_cannot_silently_create_a_copy``),
+    so the carve-out alone is an UNCOVERED SEAM.
     """
 
     code, data = _create(capsys, "profile_nosuchprofile", placement="ph_profile_agent_2")

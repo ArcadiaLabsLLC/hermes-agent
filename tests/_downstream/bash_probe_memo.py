@@ -4,7 +4,7 @@
 spawn on EVERY call, and ``terminal_backends.local._find_bash`` calls it for every
 command, so every local-backend command costs two bash spawns. Measured 2026-10-18:
 ``tests/tools/test_known_file_write_baseline.py::test_own_patch_after_own_write_keeps_the_baseline``
-ran 35 spawns, half of them the probe, ~0.35 s each; the v4a test ran 32 s against the
+(since deleted upstream in ``c13d42cb26``) ran 35 spawns, half of them the probe, ~0.35 s each; the v4a test ran 32 s against the
 30 s per-test timeout.
 
 The memo keeps only a candidate that STARTED, keyed by its path, for the life of the test

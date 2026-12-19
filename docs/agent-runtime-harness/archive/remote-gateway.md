@@ -168,7 +168,7 @@ so hermes takes its **load** path — the path a real install takes on every boo
 after its first — and the committed bytes pin the real field values instead of
 two sentinels. It is the same argument `Sandbox.make_storelike` already makes
 about the store marker dirs. The mint path is covered hermes-side in
-`tests/agent_runtime/test_gateway_identity.py`, where it belongs.
+`tests/agent_runtime/devices/test_gateway_identity.py`, where it belongs.
 
 Receipt: `generate.py --check` went red on exactly one frame (`ready.json`) with
 the change in place and green twice consecutively after the refresh.
@@ -232,7 +232,7 @@ to print the string that WOULD land and the only way to get it without a second
 copy of the rule is to ask the rule.
 
 **Receipts.** `C:\Python312\python.exe -m pytest` (the venv still has no pytest):
-`tests/hermes_cli/test_gateway_verbs.py` + `tests/agent_runtime/test_gateway_identity.py`
+`tests/hermes_cli/test_gateway_verbs.py` + `tests/agent_runtime/devices/test_gateway_identity.py`
 30 passed; the neighbouring CLI suites (root-observability gate, harness CLI,
 argparse flag propagation, completion, agent create/retire verbs) 113 passed / 1
 skipped. Launcher: `dump_hermes_cli_contract.dart` regenerated (+214 lines,
@@ -243,7 +243,7 @@ yet). `tool/hermes_serve_frames/generate.py --check` green — a CLI verb touche
 no greeting frame, proven rather than assumed.
 
 **Honest gap, not caused here:**
-`tests/agent_runtime/test_serve_stream_lane_parity.py::test_the_advertisement_grew_and_no_contract_integer_moved`
+`tests/agent_runtime/test_serve_stream_lane_parity.py::test_the_advertisement_grew_and_no_contract_integer_moved` (deleted with the serve's frame stream in `292a20ef90`)
 is RED at HEAD and was red before this stage (confirmed on a stashed tree). A1
 grew `serve_rpc.manifest()` by a `tiers` key and this parity pin still asserts
 `{"contract", "methods"}`. It belongs to the chokepoint wave, not to Stage 0b.
@@ -520,7 +520,7 @@ fresh accept rather than a replay of a turn that never ran.
 `C:\Python312\python.exe -m pytest` (the venv still has no pytest):
 `tests/agent_runtime/test_serve_rpc_chat_turn.py` 20 passed; the four
 manifest-literal pins across `test_serve_rpc_office.py` /
-`test_serve_rpc_office_subscribe.py` / `test_serve_rpc_office_upsert.py` green
+`test_serve_rpc_office_subscribe.py` (deleted with the office push's stream hub in `9d085cab60`) / `test_serve_rpc_office_upsert.py` green
 (125 in those three plus the parity suite); the whole `tests/agent_runtime/`
 tree **6654 passed, 2 skipped, 1 failed** (gap 6 above). Launcher-side, the
 serve-frame fixtures were regenerated from a clean detached worktree at
