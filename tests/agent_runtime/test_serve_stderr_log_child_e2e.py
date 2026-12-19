@@ -130,7 +130,7 @@ def _wait_for_live_row(env: dict[str, str], timeout: float = BOOT_TIMEOUT_SECOND
     the signal that this runtime is up and answerable.
     """
 
-    from agent_runtime.serve import list_serve_instances
+    from agent_runtime.install_roots import list_serve_instances
 
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
@@ -162,7 +162,7 @@ def _log_text(env: dict[str, str], pid: int) -> str:
 
 
 def _logs(env: dict[str, str]) -> list[Path]:
-    from agent_runtime.serve import SERVE_STDERR_SUFFIX
+    from agent_runtime.install_roots import SERVE_STDERR_SUFFIX
 
     directory = _root(env) / "serve_instances"
     if not directory.exists():
@@ -256,7 +256,8 @@ def test_a_drained_service_runtimes_log_names_it_on_the_first_line(
     assert _connect(env, "--drain") == 0
     _wait_gone(process)
 
-    from agent_runtime.serve import list_serve_instances, serve_stderr_log_path
+    from agent_runtime.serve import serve_stderr_log_path
+    from agent_runtime.install_roots import list_serve_instances
 
     assert list_serve_instances(_root(env)) == []
     assert serve_stderr_log_path(_root(env), pid).exists()

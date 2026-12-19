@@ -157,7 +157,7 @@ def _realm_sync_credential(args):
 def _cmd_realm_adopt(args) -> int:
     from agent_runtime.install_roots import roots
     from agent_runtime.realms import set_serve_liveness
-    from agent_runtime.serve import another_serve_is_live
+    from agent_runtime.install_roots import another_serve_is_live
 
     # A re-join may re-key a local copy first; this argv child leaves that to a serve live on the store.
     set_serve_liveness(lambda: another_serve_is_live(roots.store_root()))

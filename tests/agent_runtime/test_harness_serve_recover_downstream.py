@@ -13,7 +13,8 @@ from types import SimpleNamespace
 import psutil
 import pytest
 
-from agent_runtime.serve import ProcessProbe, list_serve_instances, read_serve_ended
+from agent_runtime.serve import read_serve_ended
+from agent_runtime.install_roots import ProcessProbe, list_serve_instances
 from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
 from agent_runtime.serve.registry import prune as prune_module
 from hermes_cli.harness_parts.serve.handle_message import MessageHandling

@@ -132,8 +132,7 @@ def _live_serve_on_this_store() -> bool:
     """A serve is registered for this store (``live`` or unclassifiable). An unreadable registry counts as
     live, so the answer only ever says "until the runtime starts" when that is proven."""
 
-    from agent_runtime.install_roots import roots
-    from agent_runtime.serve import another_serve_is_live
+    from agent_runtime.install_roots import another_serve_is_live, roots
 
     return another_serve_is_live(roots.store_root(), on_fault=True)
 

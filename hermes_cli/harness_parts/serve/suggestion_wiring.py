@@ -10,9 +10,9 @@ def suggestion_process_probe():
     registry's on the desktop, the single-process stand-in on the phone, whose wheel leaves
     the registry out."""
     try:
-        from agent_runtime.serve import default_process_probe
+        from agent_runtime.install_roots import default_process_probe
     except ImportError as exc:
-        if exc.name != "agent_runtime.serve.registry.liveness":
+        if exc.name != "agent_runtime.install_roots.serve_liveness":
             raise
         from agent_runtime.console import single_process_probe
 

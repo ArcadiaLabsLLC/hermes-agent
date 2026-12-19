@@ -1,6 +1,5 @@
 {
  "domain_upward": {
-  "chat-turn|serve": 1,
   "chats|serve": 3
  },
  "door_only": {},

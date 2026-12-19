@@ -17,9 +17,8 @@ from pathlib import Path
 from typing import Any, Callable
 
 from agent_runtime.serve.lifecycle.serve_lifecycle import remove_observed_registration
-from agent_runtime.serve.registry.instance_row import read_record
-from agent_runtime.serve.registry.listing import list_serve_instances
-from agent_runtime.serve.registry.liveness import (
+from agent_runtime.install_roots import list_serve_instances, read_serve_row
+from agent_runtime.install_roots import (
     CLASSIFICATION_LIVE,
     CLASSIFICATION_STALE_DEAD_PID,
     ProcessProbe,
@@ -77,7 +76,7 @@ def prune_stale_serve_instances(
             continue
         try:
             if not remove_observed_registration(
-                Path(str(row.get("path"))), row, read_row=read_record,
+                Path(str(row.get("path"))), row, read_row=read_serve_row,
                 is_dead=lambda current: classify_serve_instance(current, probe=probe)[0] == CLASSIFICATION_STALE_DEAD_PID,
             ):
                 kept.append(summary)

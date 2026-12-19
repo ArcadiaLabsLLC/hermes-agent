@@ -24,11 +24,11 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve.registry.instance_row import (
+from agent_runtime.install_roots import (
     SERVE_ENDED_SUFFIX,
     SERVE_STDERR_SUFFIX,
     pid_from_filename,
-    read_record,
+    read_serve_row,
     serve_instances_dir,
 )
 from agent_runtime.vocabulary import now_iso, write_json_atomic
@@ -102,7 +102,7 @@ def write_serve_ended(
 def read_serve_ended(store_root: Path | str, pid: int) -> dict[str, Any] | None:
     """This pid's last word, or ``None`` — which is itself the reading."""
 
-    return read_record(serve_ended_path(store_root, pid))
+    return read_serve_row(serve_ended_path(store_root, pid))
 
 
 def list_serve_ended(store_root: Path | str) -> list[dict[str, Any]]:
@@ -118,7 +118,7 @@ def list_serve_ended(store_root: Path | str) -> list[dict[str, Any]]:
     except OSError:
         return rows
     for entry in entries:
-        row = dict(read_record(entry) or {})
+        row = dict(read_serve_row(entry) or {})
         row["path"] = str(entry)
         if not isinstance(row.get("pid"), int):
             row["pid"] = pid_from_filename(Path(entry.name[: -len(SERVE_ENDED_SUFFIX)]))

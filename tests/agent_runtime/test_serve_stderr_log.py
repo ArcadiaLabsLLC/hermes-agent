@@ -32,22 +32,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from agent_runtime.serve import (
-    SERVE_ENDED_RETENTION,
-    SERVE_ENDED_SUFFIX,
-    SERVE_STDERR_HEADER_PREFIX,
-    SERVE_STDERR_SUFFIX,
-    list_serve_instances,
-    list_serve_stderr_logs,
-    open_serve_stderr_log,
-    prune_serve_ended,
-    prune_stale_serve_instances,
-    register_serve_instance,
-    serve_instance_path,
-    serve_instances_dir,
-    serve_stderr_log_path,
-    write_serve_ended,
-)
+from agent_runtime.serve import SERVE_ENDED_RETENTION, SERVE_STDERR_HEADER_PREFIX, list_serve_stderr_logs, open_serve_stderr_log, prune_serve_ended, prune_stale_serve_instances, register_serve_instance, serve_instance_path, serve_stderr_log_path, write_serve_ended
+from agent_runtime.install_roots import SERVE_ENDED_SUFFIX, SERVE_STDERR_SUFFIX, list_serve_instances, serve_instances_dir
 
 
 def _log(root: Path, pid: int, *, started: str, body: str = "") -> Path:

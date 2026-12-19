@@ -1,22 +1,18 @@
 """Discovery: which serves run against THIS runtime root, each row classified at READ time.
 
 Listing reports and never prunes: an operator debugging "why do I have four serves" must see the wreckage, not a
-registry that tidied the evidence away before they looked (the prune is ``prune``'s, at boot, a write moment).
+registry that tidied the evidence away before they looked (the prune is the serve's, at boot, a write moment).
 """
 
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.serve.registry.instance_row import (
-    NON_ROW_SUFFIXES,
-    pid_from_filename,
-    read_record,
-    serve_instances_dir,
-)
-from agent_runtime.serve.registry.liveness import (
+from agent_runtime.install_roots.serve_files import NON_ROW_SUFFIXES, SERVE_INSTANCES_DIRNAME
+from agent_runtime.install_roots.serve_liveness import (
     CLASSIFICATION_LIVE,
     CLASSIFICATION_UNKNOWN,
     ProcessProbe,
@@ -26,7 +22,39 @@ from agent_runtime.serve.registry.liveness import (
 
 __layer__ = "stores"
 
-__all__ = ["another_serve_is_live", "list_serve_instances", "serve_rows_in"]
+__all__ = [
+    "another_serve_is_live",
+    "list_serve_instances",
+    "pid_from_filename",
+    "read_serve_row",
+    "serve_instances_dir",
+    "serve_rows_in",
+]
+
+
+def serve_instances_dir(store_root: Path | str) -> Path:
+    return Path(store_root) / SERVE_INSTANCES_DIRNAME
+
+
+def read_serve_row(path: Path) -> dict[str, Any] | None:
+    """One JSON object off disk, or ``None`` when the file is unreadable or not an object."""
+
+    try:
+        raw = path.read_bytes().decode("utf-8", errors="replace")
+    except OSError:
+        return None
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def pid_from_filename(path: Path) -> int | None:
+    try:
+        return int(path.stem)
+    except (TypeError, ValueError):
+        return None
 
 
 def list_serve_instances(
@@ -51,7 +79,7 @@ def list_serve_instances(
     except OSError:
         return rows
     for entry in entries:
-        record = read_record(entry)
+        record = read_serve_row(entry)
         if record is None:
             rows.append(
                 {
