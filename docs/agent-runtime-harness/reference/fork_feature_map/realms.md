@@ -15,25 +15,25 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 82 / 23,737; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.realm.adopt`: realms
-- `runtime.realm.agent_rekeys.resolve`: no Eternia caller
-- `runtime.realm.agents.set`: realms
-- `runtime.realm.agents.show`: realms
-- `runtime.realm.archive`: workspaces.add
-- `runtime.realm.create`: workspaces.add
-- `runtime.realm.get`: hermes-connection.per-call-reads
+- `runtime.realm.adopt`: realms.sync
+- `runtime.realm.agent_rekeys.resolve`: hermes-connection.per-call-reads
+- `runtime.realm.agents.set`: realms.sync
+- `runtime.realm.agents.show`: hermes-connection.per-call-reads
+- `runtime.realm.archive`: workspaces.edits
+- `runtime.realm.create`: workspaces.edits
+- `runtime.realm.get`: hermes-connection.per-call-reads, hermes-connection.projects
 - `runtime.realm.list`: hermes-connection.per-call-reads
-- `runtime.realm.publishing.push`: realms
-- `runtime.realm.revoked`: realms
-- `runtime.realm.set_default`: workspaces.add
-- `runtime.realm.sync.history`: realms
-- `runtime.realm.sync.publish`: realms
-- `runtime.realm.sync.pull`: realms
-- `runtime.realm.sync.resolve`: realms
-- `runtime.realm.sync.revert`: realms
-- `runtime.realm.sync.status`: realms
-- `runtime.realm.unarchive`: workspaces.add
-- `runtime.realm.use`: workspaces.add
+- `runtime.realm.publishing.push`: realms.hosting
+- `runtime.realm.revoked`: realms.sync
+- `runtime.realm.set_default`: workspaces.edits
+- `runtime.realm.sync.history`: hermes-connection.projects
+- `runtime.realm.sync.publish`: hermes-connection.projects
+- `runtime.realm.sync.pull`: hermes-connection.projects
+- `runtime.realm.sync.resolve`: hermes-connection.projects
+- `runtime.realm.sync.revert`: hermes-connection.projects
+- `runtime.realm.sync.status`: hermes-connection.projects, realms.sync
+- `runtime.realm.unarchive`: workspaces.edits
+- `runtime.realm.use`: workspaces.edits
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness realm adopt`: no Eternia caller

@@ -13,16 +13,16 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 1,123; good 112 / 21,779; not sorted yet 2 / 613.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.events.after`: hermes-connection.snapshot-read-model
+- `runtime.events.after`: hermes-connection.event-plumbing
 - `runtime.gateway.listen.get`: no Eternia caller
 - `runtime.gateway.listen.set`: device-pairing.allow-access
-- `runtime.gateway.listen.subscribe`: no Eternia caller
-- `runtime.lists.subscribe`: no Eternia caller
+- `runtime.gateway.listen.subscribe`: device-pairing.allow-access
+- `runtime.lists.subscribe`: hermes-connection, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
-- `hermes harness serve`: no Eternia caller
+- `hermes harness serve`: hermes-connection.serve-session
 - `hermes harness serve connect`: no Eternia caller
-- `hermes harness serve recover`: no Eternia caller
+- `hermes harness serve recover`: hermes-connection.process-hygiene
 
 ## Dependencies
 

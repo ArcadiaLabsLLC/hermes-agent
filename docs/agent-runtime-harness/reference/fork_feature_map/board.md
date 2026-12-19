@@ -23,9 +23,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.board.get`: no Eternia caller
 - `runtime.board.list`: no Eternia caller
 - `runtime.board.resolve_conflict`: no Eternia caller
-- `runtime.flow.apply`: hermes-connection, hermes-connection.agent-doors
-- `runtime.flow.get`: hermes-connection
-- `runtime.flow.list`: hermes-connection
+- `runtime.flow.apply`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
+- `runtime.flow.get`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
+- `runtime.flow.list`: agent-flow.chart, hermes-connection, hermes-connection.per-call-reads
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness board card add`: no Eternia caller

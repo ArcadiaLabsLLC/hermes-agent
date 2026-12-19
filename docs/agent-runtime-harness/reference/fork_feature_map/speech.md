@@ -9,16 +9,16 @@ Turns speech into text and text into speech on this device, and prepares a chat 
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 13 / 2,285; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.speech.call_settings`: agent-voice-call.session, agent-voice-call.talk-over
-- `runtime.speech.load`: speech, speech.client
-- `runtime.speech.recognize.begin`: speech.client
-- `runtime.speech.recognize.cancel`: speech.client
-- `runtime.speech.recognize.end`: speech.client
-- `runtime.speech.recognize.push`: speech.client
-- `runtime.speech.status`: speech, speech.client
-- `runtime.speech.synthesize`: speech.client
-- `runtime.speech.synthesize.cancel`: speech.client
-- `runtime.speech.unload`: no Eternia caller
+- `runtime.speech.call_settings`: agent-voice-call.talk-over
+- `runtime.speech.load`: agent-chat.speech, agent-chat.speech-client
+- `runtime.speech.recognize.begin`: agent-chat.speech-client
+- `runtime.speech.recognize.cancel`: agent-chat.speech-client
+- `runtime.speech.recognize.end`: agent-chat.speech-client
+- `runtime.speech.recognize.push`: agent-chat.speech-client
+- `runtime.speech.status`: agent-chat.speech, agent-chat.speech-client
+- `runtime.speech.synthesize`: agent-chat.speech-client
+- `runtime.speech.synthesize.cancel`: agent-chat.speech-client
+- `runtime.speech.unload`: agent-chat.speech-client
 
 ## Dependencies
 

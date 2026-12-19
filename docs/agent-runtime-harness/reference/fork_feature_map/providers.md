@@ -14,9 +14,9 @@ Connects agents to model providers: sign-in, keys and credentials, usage, health
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 387; good 70 / 12,063; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.default_model.get`: agent-model.default-model, agent-model.doors, hermes-connection.per-call-reads
-- `runtime.default_model.set`: agent-model.doors, hermes-connection.rpc-clients
-- `runtime.embed.texts`: hermes-connection
+- `runtime.default_model.get`: agent-chat.model, hermes-connection.per-call-reads
+- `runtime.default_model.set`: agent-chat.model, hermes-connection.per-call-reads, hermes-connection.rpc-clients
+- `runtime.embed.texts`: hermes-connection.rpc-clients
 - `runtime.health`: hermes-connection, hermes-connection.providers
 - `runtime.local_llama.catalog.scan`: local-models.server
 - `runtime.local_llama.config.get`: local-models.server
@@ -38,25 +38,25 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 - `runtime.local_llama.status`: local-models.server
 - `runtime.local_llama.stop`: local-models.server
 - `runtime.local_llama.unload`: local-models.server
-- `runtime.persona.instance.set_model`: hermes-connection.action-relay, hermes-connection.agent-doors
-- `runtime.persona.set_model`: hermes-connection.action-relay, hermes-connection.agent-doors
+- `runtime.persona.instance.set_model`: hermes-connection.agents
+- `runtime.persona.set_model`: hermes-connection.agents
 - `runtime.provider.configure`: hermes-connection.providers
-- `runtime.provider.credential.remove`: no Eternia caller
+- `runtime.provider.credential.remove`: hermes-connection.providers
 - `runtime.provider.dependency.install`: hermes-connection.providers
 - `runtime.provider.env_token.remove`: hermes-connection.providers
 - `runtime.provider.key.set`: hermes-connection.providers
-- `runtime.provider.list`: hermes-connection, hermes-connection.providers
-- `runtime.provider.models`: hermes-connection, hermes-connection.providers
-- `runtime.provider.pack.activate`: hermes-connection, hermes-install
+- `runtime.provider.list`: hermes-connection.providers
+- `runtime.provider.models`: hermes-connection.providers
+- `runtime.provider.pack.activate`: hermes-connection.providers, hermes-connection.serve-session
 - `runtime.provider.refresh`: hermes-connection.providers
-- `runtime.provider.reset`: no Eternia caller
+- `runtime.provider.reset`: hermes-connection.providers
 - `runtime.provider.signin.begin`: hermes-connection.providers
 - `runtime.provider.signin.cancel`: hermes-connection.providers
 - `runtime.provider.signin.complete`: hermes-connection.providers
 - `runtime.provider.signin.poll`: hermes-connection.providers
 - `runtime.provider.signout`: hermes-connection.providers
 - `runtime.provider.source.set`: hermes-connection.providers
-- `runtime.provider.usage`: hermes-connection, hermes-connection.providers
+- `runtime.provider.usage`: hermes-connection.providers
 - `runtime.vision.tag`: no Eternia caller
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):

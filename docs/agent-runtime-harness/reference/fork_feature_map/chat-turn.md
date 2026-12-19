@@ -13,19 +13,19 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 4 / 2,782; good 156 / 36,193; not sorted yet 2 / 78.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.chat.clarify.dismiss`: agent-chat.session
-- `runtime.chat.goal.clear`: agent-chat.session
-- `runtime.chat.goal.pause`: agent-chat.session
-- `runtime.chat.goal.resume`: agent-chat.session
-- `runtime.chat.goal.set`: agent-chat.session
-- `runtime.chat.goal.status`: agent-chat.session
-- `runtime.chat.message`: agent-context.service, agent-voice-call, hermes-connection.agent-doors, hermes-connection.chat-sending, hermes-connection.serve-session
-- `runtime.chat.steer`: hermes-connection.agent-doors, hermes-connection.chat-sending
-- `runtime.chat.turn.resolve`: hermes-connection.action-relay, hermes-connection.agent-doors
+- `runtime.chat.clarify.dismiss`: agent-chat.chat
+- `runtime.chat.goal.clear`: agent-chat.chat
+- `runtime.chat.goal.pause`: agent-chat.chat
+- `runtime.chat.goal.resume`: agent-chat.chat
+- `runtime.chat.goal.set`: agent-chat.chat
+- `runtime.chat.goal.status`: agent-chat.chat
+- `runtime.chat.message`: agent-chat.chat, agent-chat.context, agent-voice-call.contract, education-page, hermes-connection.chat-sending, hermes-connection.serve-session
+- `runtime.chat.steer`: hermes-connection.chat-sending
+- `runtime.chat.turn.resolve`: hermes-connection.conversations
 - `runtime.chat.turn_audit`: hermes-connection.per-call-reads
-- `runtime.persona.prewarm`: hermes-connection
-- `runtime.settles.list`: hermes-connection
-- `runtime.settles.rearm`: hermes-connection
+- `runtime.persona.prewarm`: hermes-connection.agents
+- `runtime.settles.list`: hermes-connection.undelivered-replies
+- `runtime.settles.rearm`: hermes-connection.undelivered-replies
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness mission-chat audit`: no Eternia caller

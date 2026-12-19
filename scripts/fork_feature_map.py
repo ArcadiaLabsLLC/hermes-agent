@@ -869,7 +869,7 @@ def _caller_sections(m: Map) -> list[str]:
     if unclaimed:
         out += ["", "Registered but claimed by no feature's `calls:` (see *Calls no feature claims*): "
                 + ", ".join(f"`{meth}`" for meth in unclaimed) + "."]
-    gone = sorted(c for c in m.callers.commands if c not in m.commands)
+    gone = sorted(c for c in m.callers.commands if c not in m.commands and not any(x.startswith(c + " ") for x in m.commands))
     out += ["", "## Commands Eternia runs that the fork does not have", "",
             "Run by Eternia (its calls export's `commands`), named by no fork command; each with the Eternia "
             "entries that run it.", ""]

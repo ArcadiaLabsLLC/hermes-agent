@@ -13,12 +13,12 @@ The Mission Control runtime strip, draft suggestions, one-shot text summaries, t
 Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 32 / 5,994; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
-- `runtime.client.capabilities`: hermes-connection
-- `runtime.console_suggestions.settings.get`: agent-suggestions.service, agent-suggestions.test-support, hermes-connection.per-call-reads
-- `runtime.console_suggestions.settings.set`: agent-suggestions.service, agent-suggestions.test-support, hermes-connection.per-call-reads
-- `runtime.console_suggestions.settings.subscribe`: agent-suggestions.service, agent-suggestions.test-support, hermes-connection.per-call-reads
-- `runtime.console_suggestions.settings.unsubscribe`: agent-suggestions.service, agent-suggestions.test-support, hermes-connection.per-call-reads
-- `runtime.text.summarize`: hermes-connection
+- `runtime.client.capabilities`: hermes-connection.route, hermes-connection.serve-session
+- `runtime.console_suggestions.settings.get`: agent-chat.suggestions, hermes-connection.per-call-reads
+- `runtime.console_suggestions.settings.set`: agent-chat.suggestions, hermes-connection.per-call-reads
+- `runtime.console_suggestions.settings.subscribe`: agent-chat.suggestions, hermes-connection.per-call-reads
+- `runtime.console_suggestions.settings.unsubscribe`: agent-chat.suggestions, hermes-connection.per-call-reads
+- `runtime.text.summarize`: hermes-connection.rpc-clients
 
 Commands it owns, with the Eternia entries that run each (`eternia-callers.json`):
 - `hermes harness doctor`: no Eternia caller
