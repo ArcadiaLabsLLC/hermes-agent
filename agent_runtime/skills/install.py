@@ -430,25 +430,33 @@ def harness_skill_hash_states(
     function's subject and never were.
     """
 
-    from agent_runtime.skills.content_hash import skill_package_content_hash
-
     states: list[HarnessSkillHashState] = []
     for name in skill_names:
         if name not in HARNESS_SKILLS:
             continue
-        source = harness_skill_source(name)
-        destination = harness_skill_destination(name)
-        if not source.exists():
+        if not harness_skill_source(name).exists():
             states.append(HarnessSkillHashState(name, SKILL_HASH_NO_SOURCE))
-        elif not destination.exists():
+        elif (installed := installed_harness_skill_hash(name)) is None:
             states.append(HarnessSkillHashState(name, SKILL_HASH_NOT_INSTALLED))
-        elif skill_package_content_hash(source.parent, source) != skill_package_content_hash(
-            destination.parent, destination
-        ):
+        elif shipped_harness_skill_hash(name) != installed:
             states.append(HarnessSkillHashState(name, SKILL_HASH_MISMATCH))
         else:
             states.append(HarnessSkillHashState(name, SKILL_HASH_MATCHES))
     return states
+
+
+def shipped_harness_skill_hash(skill: str) -> str | None:
+    """The content hash of the SHIPPED (repo) package for one canonical id; ``None`` for a non-canonical
+    id or a source that is not on disk (what :data:`SKILL_HASH_NO_SOURCE` names)."""
+
+    from agent_runtime.skills.content_hash import skill_package_content_hash
+
+    if skill not in HARNESS_SKILLS:
+        return None
+    source = harness_skill_source(skill)
+    if not source.exists():
+        return None
+    return skill_package_content_hash(source.parent, source)
 
 
 def installed_harness_skill_hash(skill: str) -> str | None:

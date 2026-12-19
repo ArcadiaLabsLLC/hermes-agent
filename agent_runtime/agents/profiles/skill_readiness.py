@@ -68,24 +68,14 @@ def _package_hash(candidate, skill_resolver) -> str | None:
     return skill_package_content_hash(candidate.skill_dir, candidate.skill_md)
 
 
-def _expected_hash(canonical_skill: str | None) -> str | None:
-    """The shipped package's hash for a canonical shared skill, when its manifest is on disk."""
-    from agent_runtime.skills import harness_skill_source, skill_package_content_hash
-
-    if canonical_skill is None:
-        return None
-    manifest = harness_skill_source(canonical_skill)
-    return skill_package_content_hash(manifest.parent, manifest) if manifest.is_file() else None
-
-
 def _skill_resolution_row(skill_id: str, resolution, canonical_skill: str | None, skill_resolver) -> dict[str, Any]:
-    from agent_runtime.skills import skill_runtime_compatibility
+    from agent_runtime.skills import shipped_harness_skill_hash, skill_runtime_compatibility
 
     selected = resolution.candidates[0] if len(resolution.candidates) == 1 else None
     standard = skill_runtime_compatibility(selected, surface="mission_chat", root_node_mode=False)
     root_node = skill_runtime_compatibility(selected, surface="mission_worker", root_node_mode=True)
     installed_hash = _package_hash(selected, skill_resolver) if selected else None
-    expected_hash = _expected_hash(canonical_skill)
+    expected_hash = shipped_harness_skill_hash(canonical_skill) if canonical_skill is not None else None
     candidates = [
         {"source_kind": candidate.source_kind, "content_hash": _package_hash(candidate, skill_resolver)}
         for candidate in resolution.candidates
