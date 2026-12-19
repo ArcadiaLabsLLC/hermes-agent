@@ -96,11 +96,10 @@ def _handle(rid, params):
     return {"jsonrpc": "2.0", "id": rid, "result": {"bound": True}}
 
 
-def register(server) -> None:
-    """Installed with the other fork methods at gateway import (``gateway_extensions``)."""
-    from agent_runtime.serve import pydantic_contracts_enabled
-
-    if pydantic_contracts_enabled():
+def register(server, *, contracts: bool) -> None:
+    """Installed with the other fork methods at gateway import (``gateway_extensions``), which hands in
+    whether the profile reads pydantic's contract registry (``contracts``)."""
+    if contracts:
         declare_contracts()
     server.register_method(METHOD, _handle)
 

@@ -108,10 +108,10 @@ def inspect(operation, rid, params):
             "code": ERROR_CODES[exc.reason], "message": "Subagent inspection refused.", "data": {"reason": exc.reason}}}
 
 
-def register(server):
-    from agent_runtime.serve import pydantic_contracts_enabled
-
-    if pydantic_contracts_enabled():
+def register(server, *, contracts: bool) -> None:
+    """Installed by the serve's gateway wiring, which hands in whether the profile reads pydantic's
+    contract registry (``contracts``): this feature never reaches up into the serve's switch."""
+    if contracts:
         declare_contracts()
     for operation in OPERATIONS:
         server.register_method("eternia.subagents." + operation, server._profile_scoped(partial(inspect, operation)))
