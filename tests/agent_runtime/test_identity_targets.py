@@ -6,7 +6,7 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_aliases_path
 from agent_runtime.devices import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime.test_serve_rpc_agent_create import WORKSPACE, _seed_workspace, qa_persona
 
@@ -25,7 +25,7 @@ def _resolve(installation, *targets, **params):
 @pytest.fixture
 def installation(qa_persona):
     _seed_workspace()
-    return ensure_install_identity(paths.store_root()).install_id
+    return ensure_install_identity(roots.store_root()).install_id
 
 
 def _seat(suffix, **options):

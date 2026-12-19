@@ -17,7 +17,7 @@ from agent_runtime.chat_turn import WORKDIR_LOCK
 from agent_runtime.devices import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import publish_realm_sync, read_rekey_journal
 from agent_runtime.realms.membership import realm_membership
 from agent_runtime.realms.rekey.realm_rekey_journal import rekey_journal_path
@@ -40,7 +40,7 @@ ALIAS = "personainst_qa_agent_9"
 
 
 def _pair(scope=SCOPE):
-    root = paths.store_root()
+    root = roots.store_root()
     ensure_install_identity(root)
     code = mint_pairing_code(root, name="phone", client_scope=scope)
     return redeem_pairing_code(root, code.code, **hello_fields())

@@ -21,7 +21,7 @@ from contextlib import closing
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats import resolve_process_chat_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chats import list_instance_conversations
@@ -99,7 +99,7 @@ def _sort(capsys, *flags: str) -> dict:
 
 
 def _history(persona_id: str) -> set[str]:
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     page = list_instance_conversations({"install_id": install, "all_accounts": True, "limit": 50,
                                         "persona_id": persona_id})
     return {row["session_id"] for row in page["conversations"]}

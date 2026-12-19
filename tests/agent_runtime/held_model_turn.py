@@ -15,7 +15,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 
 OWNER = "a" * 64
@@ -174,7 +174,7 @@ def operator_turn(instance_id: str, root: str, cmid: str, message: str) -> Runni
 
 
 def operator_params(instance: str, root: str, turn_request_id: str, *, persona: str, workspace: str) -> dict:
-    return dict(install_id=ensure_install_identity(paths.store_root()).install_id, persona_id=persona,
+    return dict(install_id=ensure_install_identity(roots.store_root()).install_id, persona_id=persona,
                 persona_instance_id=instance, workspace_id=workspace, session_id=root,
                 client_scope=OWNER, turn_request_id=turn_request_id)
 

@@ -10,7 +10,7 @@ import os
 import secrets
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import record_baseline_path
 from .git_plumbing import sync_git
 from .models import RealmSyncError
@@ -20,11 +20,11 @@ __layer__ = "stores"
 
 
 def state_path(realm_id, suffix):
-    return paths.store_root() / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}.{suffix}.json"
+    return roots.store_root() / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}.{suffix}.json"
 
 
 def _key() -> bytes:
-    path = paths.store_root() / "realm_sync_state" / ".compare-key"
+    path = roots.store_root() / "realm_sync_state" / ".compare-key"
     try:
         key = path.read_bytes()
     except FileNotFoundError:

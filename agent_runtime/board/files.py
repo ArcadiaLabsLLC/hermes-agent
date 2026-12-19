@@ -13,7 +13,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.realms import realm_held
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.board.locations import boards_root, board_def_path, board_realm_held_path, board_cards_dir, board_card_path, board_archive_dir, board_archived_card_path, board_conflict_path
 from agent_runtime.vocabulary import CardAmbiguous, NotFound
 from agent_runtime.vocabulary import Board, BoardCard
@@ -67,7 +67,7 @@ def boards_holding_card(card_id: str) -> dict[str, tuple[str, ...]]:
     root = boards_root()
     if not root.exists():
         return {}
-    name = f"{paths.safe_path_token(card_id)}.json"
+    name = f"{roots.safe_path_token(card_id)}.json"
     held: dict[str, tuple[str, ...]] = {}
     for child in sorted(root.iterdir()):
         folders = tuple(folder for folder in _CARD_FOLDERS if (child / folder / name).exists())

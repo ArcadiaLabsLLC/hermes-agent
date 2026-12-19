@@ -18,7 +18,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.realms import apply_persona_config_pull, load_raw_config, persona_def_hash, project_persona_definitions, read_persona_config_baseline, write_persona_config_baseline
 from agent_runtime.realms.sync.persona_config_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
@@ -86,7 +86,7 @@ def _realm(tmp_path) -> str:
 
 
 def _subtree(realm_id: str, tmp_path):
-    path = tmp_path / "sync_repo" / "realms" / paths.safe_path_token(realm_id)
+    path = tmp_path / "sync_repo" / "realms" / roots.safe_path_token(realm_id)
     path.mkdir(parents=True, exist_ok=True)
     return path
 

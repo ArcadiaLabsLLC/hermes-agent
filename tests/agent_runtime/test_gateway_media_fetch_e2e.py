@@ -22,7 +22,7 @@ import json
 import pytest
 
 from agent_runtime.chats import chat_live_log
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 from agent_runtime.devices.media_handles import digests, grammar
 from agent_runtime.serve import ServeSocketClient
@@ -57,7 +57,7 @@ def seeded_media(tmp_path, monkeypatch):
 
     chat_live_log.reset_chat_live_log_state()
     digests.MEMO.clear()
-    head_home = paths.store_root().parent
+    head_home = roots.store_root().parent
     chat_live_log.capture_chat_live_log_root(head_home=head_home)
     # The mirror's chat resolves to this head's store, so the paired device's owner check can read it.
     monkeypatch.setenv("HERMES_HEAD_HOME", str(head_home))

@@ -20,7 +20,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.vocabulary import DELIBERATE_PLACEMENT_SUFFIX, PERSONA_INSTANCE_ID_PREFIX
 from agent_runtime.office import actor_file_token
@@ -51,7 +51,7 @@ class RekeyAgentBusy(RuntimeError):
 
 
 def parked_agents_dir(realm_id: str) -> Path:
-    return paths.store_root() / PARKED_DIRNAME / paths.safe_path_token(realm_id)
+    return roots.store_root() / PARKED_DIRNAME / roots.safe_path_token(realm_id)
 
 
 def fresh_agent_id(old: str, persona_id: str) -> str:

@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 from agent_runtime.agents import skill_lends
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 
 def test_lend_union_revoke_difference_and_sweep_of_dead_children():
@@ -30,4 +30,4 @@ def test_lend_union_revoke_difference_and_sweep_of_dead_children():
     skill_lends._write_lend(skill_lends.LendRecord("child:orphan", "s1", ("git",), "now", "s1", dead))
     assert skill_lends.sweep(lambda subagent_id: subagent_id in ("live", "elsewhere")) == 1
     assert skill_lends.lent_to("child:orphan") == () and skill_lends.lent_to("child:elsewhere") == ("git",)
-    assert sorted(p.stem for p in (paths.store_root() / "skill_lends").glob("*.json")) == ["child_elsewhere", "child_live"]
+    assert sorted(p.stem for p in (roots.store_root() / "skill_lends").glob("*.json")) == ["child_elsewhere", "child_live"]

@@ -92,8 +92,8 @@ class EditReceipt:
         self.request_id = nonblank(request_id, "request_id", 240)
         self.path = identity_data_path("receipts", fingerprint([actor, request_id]))
         from agent_runtime.devices import read_install_identity
-        from agent_runtime.install_roots import paths
-        installation = read_install_identity(paths.store_root()).install_id
+        from agent_runtime.install_roots import roots
+        installation = read_install_identity(roots.store_root()).install_id
         if not installation:
             raise AgentEditRefused("installation_unavailable")
         self.digest = fingerprint([installation, method, params])

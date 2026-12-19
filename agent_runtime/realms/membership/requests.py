@@ -172,12 +172,12 @@ def realm_request(name, params, *, caller=None, owner=None, occurred_at=None, cr
 def local_review(name, realm_id, *, workspace_id=None, credential=None, **options):
     """The local operator addresses the selected store directly. Never manufacture a write guard."""
     from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.store import RealmStore
     from agent_runtime.vocabulary import STDIO_OWNER
     from .realm_scope import binding
 
-    installation = ensure_install_identity(paths.store_root()).install_id
+    installation = ensure_install_identity(roots.store_root()).install_id
     revision = binding(RealmStore().get(realm_id), installation)["binding_revision"]
     p = dict(install_id=installation, realm_id=realm_id, workspace_id=workspace_id, expected_binding=revision)
     if name == "held":

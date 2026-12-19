@@ -27,7 +27,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.vocabulary import read_json
@@ -61,7 +61,7 @@ def realm_published_in_clone(repo: Path, realm_id: str) -> bool:
     """Whether this machine's sync clone holds the team's copy of the realm (its realm record):
     a realm the clone never published has nothing to differ from, so nothing waits to publish."""
 
-    return (_realm_subtree(repo, realm_id) / "store" / "realms" / f"{paths.safe_path_token(realm_id)}.json").exists()
+    return (_realm_subtree(repo, realm_id) / "store" / "realms" / f"{roots.safe_path_token(realm_id)}.json").exists()
 
 
 def workspace_file_published(repo: Path, realm_id: str, workspace_id: str) -> bool:
@@ -69,7 +69,7 @@ def workspace_file_published(repo: Path, realm_id: str, workspace_id: str) -> bo
     (the published file is LF, the store file CRLF on Windows). The ONE compare behind the
     per-workspace ``published`` / ``unpublished`` state and the ``changed`` row."""
 
-    published = _published_dir(repo, realm_id) / f"{paths.safe_path_token(workspace_id)}.json"
+    published = _published_dir(repo, realm_id) / f"{roots.safe_path_token(workspace_id)}.json"
     try:
         return published.exists() and _canonicalize_text_bytes(published.read_bytes()) == _canonicalize_text_bytes(
             workspace_path(workspace_id).read_bytes()
@@ -115,7 +115,7 @@ def workspace_publish_changes(realm: Realm, repo: Path) -> list[dict[str, Any]]:
 
     if not realm_published_in_clone(repo, realm.id):
         return []
-    shipped = {paths.safe_path_token(workspace.id): workspace for workspace in _workspaces_for_realm(realm)}
+    shipped = {roots.safe_path_token(workspace.id): workspace for workspace in _workspaces_for_realm(realm)}
     published_dir = _published_dir(repo, realm.id)
     held = {path.stem: path for path in published_dir.glob("*.json")} if published_dir.is_dir() else {}
 

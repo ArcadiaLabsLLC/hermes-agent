@@ -37,7 +37,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work import GATE_NONE, GATES_BY_TOOLCHAIN_KIND, GateRunner, require_green
 from agent_runtime.work import BatchLaneExecutor, render_lane_brief
 from agent_runtime.work import Clone, LaneGit, Site
@@ -453,7 +453,7 @@ def test_a_lane_turn_whose_worktree_is_gone_is_refused_not_grounded_on_the_ladde
 
 def test_the_persona_turn_carries_the_lane_brief_and_workdir(tmp_path):
     instances = SimpleNamespace(get=lambda _id: SimpleNamespace(id="inst-a", persona_id="neko",
-                                                               runtime_root=str(paths.store_root())))
+                                                               runtime_root=str(roots.store_root())))
     turns = PersonaTurnExecutor(instances=instances, root_of=lambda store, **_: "root-lane", wake=lambda: None,
                                 workdir_of=lambda _instance: None)
     a = Assignment((RowRef("hermes", "q.md", "RT-A"),), "inst-a", Brief(title="t", objective="o"), "BATCH-X:L1")

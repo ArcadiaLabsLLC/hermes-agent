@@ -9,7 +9,7 @@ from __future__ import annotations
 from agent_runtime.chat_turn import normalize_operator_message
 
 from dataclasses import asdict
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.chat_tools import CoordinatorPermissionScope, review_coordinator_budget
 from agent_runtime.chat_turn import submit_mission_chat_steer
@@ -184,7 +184,7 @@ def _cmd_mission_chat_steer(args) -> int:
         from hermes_cli.harness_parts.serve.queued_turn_origin import send_origin
 
         data = submit_mission_chat_steer(
-            runtime_root=paths.store_root(),
+            runtime_root=roots.store_root(),
             session_id=session_id,
             message=message,
             client_message_id=client_message_id,

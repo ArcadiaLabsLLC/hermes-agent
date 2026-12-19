@@ -28,7 +28,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_workspace_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work.boards.work_store.grammar import RowRef
@@ -58,7 +58,7 @@ def goal_mode_of(value: Any) -> str:
 
 
 def _path(workspace_id: str, ref: RowRef) -> Path:
-    name = f"{paths.safe_path_token(ref.slot)}--{paths.safe_path_token(ref.id)}.json"
+    name = f"{roots.safe_path_token(ref.slot)}--{roots.safe_path_token(ref.id)}.json"
     return work_workspace_dir(workspace_id) / "claim_goals" / name
 
 

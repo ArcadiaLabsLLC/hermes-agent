@@ -40,7 +40,7 @@ from hermes_cli.profiles import get_profile_dir
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents.locations import agent_path
 from agent_runtime.agents.create.agent_duplicate import AGENT_NAME_LOCK
 from agent_runtime.agents.create.bundled_agents import shipped_reference
@@ -87,13 +87,13 @@ class _Plan:
 
 
 def _archive_root() -> Path:
-    return paths.store_root() / "agents_archive"
+    return roots.store_root() / "agents_archive"
 
 
 def _receipt_for(persona_id: str) -> dict[str, Any] | None:
     """The receipt of an earlier delete of ``persona_id``, newest first."""
 
-    token = paths.safe_path_token(persona_id)
+    token = roots.safe_path_token(persona_id)
     for receipt in sorted(_archive_root().glob(f"*_delete/{token}/{_RECEIPT}"), reverse=True):
         try:
             return json.loads(receipt.read_text(encoding="utf-8"))
@@ -148,7 +148,7 @@ def _profile_verdict(persona: AgentPersona, roster: list[AgentPersona], live: li
     profile = persona.hermes_profile
     if not profile or profile == "default":
         return "no_own_profile", []
-    if paths.safe_path_token(profile) in shipped_profile_tokens() or profile == active_profile_name():
+    if roots.safe_path_token(profile) in shipped_profile_tokens() or profile == active_profile_name():
         return "not_its_own", []
     home = Path(get_profile_dir(profile))
     marker = home / COPY_OWNER_FILE
@@ -242,7 +242,7 @@ def delete_agent_copy(
             raise
         persona = plan.persona
         retired = _retire_all(plan, correlation_id, actor)
-        batch = _archive_root() / f"{now().strftime('%Y%m%dT%H%M%SZ')}_delete" / paths.safe_path_token(persona_id)
+        batch = _archive_root() / f"{now().strftime('%Y%m%dT%H%M%SZ')}_delete" / roots.safe_path_token(persona_id)
         batch.mkdir(parents=True, exist_ok=True)
         definition = batch / "persona.json"
         with agent_record_write_lock("persona", persona_id):

@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 
 from agent_runtime.devices import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 
 
@@ -18,7 +18,7 @@ def reviewed(method, params, request=call):
     if name not in {"get", "adopt", "revoked", "sync.status", "sync.pull", "sync.publish", "agents.show",
                     "skills.list", "skills.share", "sync.history"}:
         return params
-    identity = ensure_install_identity(paths.store_root()).install_id
+    identity = ensure_install_identity(roots.store_root()).install_id
     p = dict(params, install_id=identity)
     if name == "get":
         return p

@@ -14,7 +14,7 @@ import types
 from hermes_time import now
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots as install_roots_paths
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.prompt_observability import load_workspace_agents_context
@@ -50,7 +50,7 @@ def _workspace(tmp_path, files_by_slot, *, context_files=None):
 def _instance(workspace: str, instance_id: str = "personainst_picks") -> str:
     PersonaInstanceStore()._write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=instance_id, profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now(),
+        runtime_root=str(install_roots_paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now(),
     ))
     return instance_id
 

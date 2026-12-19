@@ -6,7 +6,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
@@ -20,7 +20,7 @@ from tests.agent_runtime.test_serve_rpc_open_chat import (
 
 def create_params(instance):
     return dict(persona_id=PERSONA, persona_instance_id=instance["persona_instance_id"],
-                install_id=ensure_install_identity(paths.store_root()).install_id,
+                install_id=ensure_install_identity(roots.store_root()).install_id,
                 idempotency_key="independent-chat", client_scope=OWNER)
 
 

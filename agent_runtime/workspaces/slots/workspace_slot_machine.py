@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.workspaces.slots.workspace_slots import REASON_MACHINE_UNIDENTIFIED, SlotRefused
 
 __layer__ = "stores"
@@ -43,7 +43,7 @@ def install_id() -> str:
 
     from agent_runtime.devices import ensure_install_identity
 
-    identity = ensure_install_identity(paths.store_root())
+    identity = ensure_install_identity(roots.store_root())
     if not identity.ok or not identity.install_id:
         raise SlotRefused(REASON_MACHINE_UNIDENTIFIED, identity.state)
     return str(identity.install_id)

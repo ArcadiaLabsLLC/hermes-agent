@@ -30,7 +30,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.workspaces import REASON_REALM_PUBLISH_DENIED, SlotRefused
 from agent_runtime.work.boards.work_store import receipts
 from agent_runtime.work.boards.work_store.board import (
@@ -209,7 +209,7 @@ def _append_rows(adopted: Board, local: Board, workspace_id: str) -> str | None:
         return None
     first = next((row.ref.id for row in rows if row.ref.id), None)
     machine = this_machine()
-    request = re.sub(r"[^A-Za-z0-9_.:-]+", "-", f"brain-fold.{paths.safe_path_token(workspace_id)}.{machine}")[:200]
+    request = re.sub(r"[^A-Za-z0-9_.:-]+", "-", f"brain-fold.{roots.safe_path_token(workspace_id)}.{machine}")[:200]
     ref = RowRef(DEFAULT_BRAIN_SLOT, f"{QUEUE_DIR}/{QUEUE_NOTE}", str(first or ""))
     receipt = Writer(adopted, machine_id=machine).apply(
         RowOp(ref, Op.APPEND, "harness", request, {"rows": [row.raw for row in rows], "files": {}}))

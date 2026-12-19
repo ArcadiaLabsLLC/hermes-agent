@@ -40,7 +40,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_root, levels_root, level_path, level_baseline_path, level_conflict_path
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.document_family import (
@@ -152,7 +152,7 @@ LEVEL_FAMILY = DocumentFamily(
     store_root=lambda: levels_root(),
     baseline_path=lambda realm_id: level_baseline_path(realm_id),
     conflict_path=lambda realm_id, token: level_conflict_path(realm_id, token),
-    conflict_dir=lambda realm_id: realm_sync_root() / paths.safe_path_token(realm_id) / "level_conflicts",
+    conflict_dir=lambda realm_id: realm_sync_root() / roots.safe_path_token(realm_id) / "level_conflicts",
     sync_kind=SyncFamily.LEVEL,
     unreadable_reason="level_unreadable",
     summary_type=LevelPullSummary,
@@ -203,7 +203,7 @@ def level_document_row(
 
     row: dict[str, Any] = {
         "workspace_id": workspace_id,
-        "workspace_token": paths.safe_path_token(workspace_id),
+        "workspace_token": roots.safe_path_token(workspace_id),
         "present": raw is not None,
         "bytes": len(raw) if raw is not None else 0,
         "sha256": stored_level_sha256(raw) if raw is not None else None,
@@ -233,7 +233,7 @@ def published_relative_path(workspace_id: str) -> str:
     and they have to agree by inspection, which is the drift this avoids.
     """
 
-    return f"{LEVEL_PUBLISHED_PREFIX}{paths.safe_path_token(workspace_id)}.json"
+    return f"{LEVEL_PUBLISHED_PREFIX}{roots.safe_path_token(workspace_id)}.json"
 
 
 # --- the store door -----------------------------------------------------------
@@ -305,7 +305,7 @@ def apply_level_pull(realm_id: str, subtree, workspace_ids) -> LevelPullSummary:
     realm's workspace (``RT-REALM-PULL-ADMITS-ONLY-ITS-OWN-LEVELS``).
     """
 
-    tokens = frozenset(paths.safe_path_token(workspace_id) for workspace_id in workspace_ids)
+    tokens = frozenset(roots.safe_path_token(workspace_id) for workspace_id in workspace_ids)
 
     def admit(token: str, raw: bytes) -> str | None:
         return None if token in tokens else REFUSAL_OUTSIDE_REALM

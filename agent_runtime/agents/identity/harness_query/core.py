@@ -47,7 +47,7 @@ def observer() -> dict[str, Any]:
 
     from hermes_constants import get_hermes_home
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.chats import persona_chat_runtime_observer
 
     observes = persona_chat_runtime_observer() is not None
@@ -56,7 +56,7 @@ def observer() -> dict[str, Any]:
         "observes_runtime_state": observes,
         # Which store and which home produced this answer: roster answers are
         # home-independent, admission answers are not (operations.md, "Roots").
-        "store_root": str(paths.store_root()),
+        "store_root": str(roots.store_root()),
         "hermes_home": str(get_hermes_home()),
     }
 

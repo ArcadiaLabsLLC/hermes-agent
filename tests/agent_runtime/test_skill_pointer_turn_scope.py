@@ -85,10 +85,10 @@ def test_set_skills_refuses_a_bare_name():
     # Mutation: safe_skill_overrides keeps a bare name as it is -> the write lands and this goes red.
     from agent_runtime.agents import AgentStore, apply_agent_edit
     from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import AgentPersona
 
-    assert ensure_install_identity(paths.store_root()).install_id
+    assert ensure_install_identity(roots.store_root()).install_id
 
     AgentStore().save(AgentPersona(
         id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None,

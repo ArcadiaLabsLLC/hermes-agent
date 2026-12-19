@@ -41,7 +41,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.lens import LENS_RECIPES_DIRNAME, lens_recipe_path
 from agent_runtime.store import realm_path
 from agent_runtime.lens.poller import LensPoller
@@ -111,7 +111,7 @@ class Team:
         realm.sync_manifest_ref = str(tmp_path / "repo-a")
         self.realm = RealmStore().save(realm)
         self.workspace = WorkspaceStore().create(name="Ops", realm_id=self.realm.id).id
-        self.token = f"{paths.safe_path_token(self.workspace)}/site-health"
+        self.token = f"{roots.safe_path_token(self.workspace)}/site-health"
 
     def on(self, name: str) -> None:
         _home(self.monkeypatch, self.tmp_path, name)
@@ -290,7 +290,7 @@ def test_a_realm_rekey_keeps_an_added_recipe_added(isolate_agent_runtime_root):
     assert _ok("runtime.lens.recipe.list", {"workspace_id": "ws_old"})["recipes"][0]["state"] == "added"
 
     mapping = RekeyMap(realm_old="realm_old", realm_new="realm_new", workspaces={"ws_old": "ws_new"})
-    root = paths.store_root()
+    root = roots.store_root()
     _step_content(root, mapping)
     _step_rename(root, mapping)
     _rekey_lens(mapping)

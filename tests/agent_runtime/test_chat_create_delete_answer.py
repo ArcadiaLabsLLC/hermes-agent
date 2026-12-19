@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LOCAL_CONSOLE
 from agent_runtime.chats import PersonaChatClarifyTicketStore
 from tests.agent_runtime.test_clarify_dismiss import _dismiss
@@ -30,7 +30,7 @@ def _rpc(method: str, params: dict) -> dict:
 
 
 def _install() -> str:
-    return ensure_install_identity(paths.store_root()).install_id
+    return ensure_install_identity(roots.store_root()).install_id
 
 
 def _create(agent: dict, key: str, owner: str = OWNER) -> dict:

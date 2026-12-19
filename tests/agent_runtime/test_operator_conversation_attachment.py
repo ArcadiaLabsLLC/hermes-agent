@@ -6,7 +6,7 @@ from contextlib import closing
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
@@ -21,12 +21,12 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(home / "runtime"))
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     instance = f"personainst_{persona_id}"
     session = f"persona_chat_{instance}_123456abcdef"
     store = PersonaInstanceStore()
     store._write(PersonaInstance(id=instance, persona_id=persona_id, role="builder",
-        display_name=name, profile_id=None, runtime_root=str(paths.store_root()),
+        display_name=name, profile_id=None, runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
     with closing(open_test_store(db_path=home / "state.db")) as db:
         db.sessions.create(NewSession(session_id=session, source="mission_chat"))

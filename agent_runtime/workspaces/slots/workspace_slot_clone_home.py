@@ -32,7 +32,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 __layer__ = "stores"
 
@@ -53,7 +53,7 @@ _MAX_FOLDER = 64
 def namespace_root() -> Path:
     """The account namespace: the folder holding the runtime store (``<namespace>/agent-runtime``)."""
 
-    return paths.store_root().parent
+    return roots.store_root().parent
 
 
 def repos_root() -> Path:
@@ -61,7 +61,7 @@ def repos_root() -> Path:
 
 
 def folders_path() -> Path:
-    return paths.store_root() / FOLDERS_FILENAME
+    return roots.store_root() / FOLDERS_FILENAME
 
 
 def safe_folder_name(name: str, *, fallback: str) -> str:

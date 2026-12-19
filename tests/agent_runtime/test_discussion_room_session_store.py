@@ -14,7 +14,7 @@ from agent_runtime.upstream_doors import session_record_row
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats import resolve_conversation_chat_scope
 from agent_runtime.chats import SessionDbAccess, open_chat_session_db
 from agent_runtime.discussions import NativeContext
@@ -49,7 +49,7 @@ def _member(kind: str, home) -> dict:
 
 
 def _ensure(homes, member) -> None:
-    context = NativeContext(paths.store_root(), homes["head"], "install")
+    context = NativeContext(roots.store_root(), homes["head"], "install")
     context.ensure_session({"run_id": "discussion-0011223344556677", "initial": {}, "owner_scope": "a"*64}, member)
 
 

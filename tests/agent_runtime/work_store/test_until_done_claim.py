@@ -14,7 +14,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from agent_runtime.chat_turn import chat_goal
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import goal_turns, until_done
 from agent_runtime.work import Assignment, Brief, GoalMode, Verdict
@@ -29,7 +29,7 @@ REF = RowRef("repo", "q.md", "RT-A")
 
 class _Instances:
     def get(self, instance_id):
-        return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(paths.store_root()))
+        return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(roots.store_root()))
 
 
 def _started(request_id="run-1", **brief):

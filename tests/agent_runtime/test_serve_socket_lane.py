@@ -354,9 +354,9 @@ def client(handle: _RunningServe, *, token: str | None = None, name: str = "test
 
 
 def _store_root():
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return paths.store_root()
+    return roots.store_root()
 
 
 def _serving_row(root, pid: int) -> None:

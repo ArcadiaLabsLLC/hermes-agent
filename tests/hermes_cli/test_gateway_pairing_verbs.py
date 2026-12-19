@@ -22,7 +22,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
@@ -37,7 +37,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}: this test would "
         "pair a device against a runtime root nobody in this repo controls."
@@ -186,7 +186,7 @@ def test_a_wildcard_bind_with_nothing_to_enumerate_refuses_rather_than_minting(
 
     assert code == ERROR_EXIT_CODES["runtime_unavailable"]
     assert NO_DIAL_HOST_SENTENCE in (out.out + out.err)
-    assert not pairing_store_path(paths.store_root()).exists()
+    assert not pairing_store_path(roots.store_root()).exists()
 
 
 def test_the_qr_payload_is_a_string_so_two_renderers_cannot_disagree(capsys):
@@ -209,14 +209,14 @@ def test_pair_mints_the_identity_and_the_certificate_it_has_to_name(capsys):
     from agent_runtime.devices import install_record_path
     from agent_runtime.devices.gateway_tls import certificate_path, read_certificate
 
-    assert not certificate_path(paths.store_root()).exists()
+    assert not certificate_path(roots.store_root()).exists()
 
     code, payload = _run(capsys, "pair")
 
     assert code == 0
-    assert install_record_path(paths.store_root()).is_file()
+    assert install_record_path(roots.store_root()).is_file()
     assert (
-        payload["cert_fingerprint"] == read_certificate(paths.store_root()).fingerprint
+        payload["cert_fingerprint"] == read_certificate(roots.store_root()).fingerprint
     )
 
 
@@ -228,7 +228,7 @@ def test_the_code_appears_on_stdout_and_nowhere_else(capsys):
 
     _code, payload = _run(capsys, "pair")
 
-    stored = pairing_store_path(paths.store_root()).read_bytes().decode("utf-8")
+    stored = pairing_store_path(roots.store_root()).read_bytes().decode("utf-8")
     assert payload["code"] not in stored
 
 
@@ -249,7 +249,7 @@ def test_pair_takes_no_tier_and_the_code_it_mints_redeems_at_full_control(capsys
     capsys.readouterr()
 
     _code, payload = _run(capsys, "pair")
-    credential = redeem_pairing_code(paths.store_root(), payload["code"], **hello_fields())
+    credential = redeem_pairing_code(roots.store_root(), payload["code"], **hello_fields())
 
     assert payload["tier"] == "console"
     assert isinstance(credential, DeviceCredential) and credential.tier == "console"
@@ -267,12 +267,12 @@ def test_a_channel_pairing_is_bound_and_refused_while_the_external_switch_is_off
     code = _dispatch(["harness", "gateway", "pair", "--kind", "channel", "--instance", "personainst_qa", "--client-scope", "d" * 64, "--json"])
     refusal = json.loads(capsys.readouterr().out)
     assert code != 0 and refusal["error"]["reason"] == "external_access_off", refusal
-    assert not pending_codes(read_pairing(paths.store_root()))
+    assert not pending_codes(read_pairing(roots.store_root()))
 
     monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: True)
     _code, payload = _run(capsys, "pair", "--kind", "channel", "--instance", "personainst_qa", "--client-scope", "d" * 64)
     assert (payload["device_kind"], payload["bound_instances"]) == ("channel", ["personainst_qa"])
-    [entry] = pending_codes(read_pairing(paths.store_root())).values()
+    [entry] = pending_codes(read_pairing(roots.store_root())).values()
     assert (entry["device_kind"], entry["bound_instances"]) == ("channel", ["personainst_qa"])
 
 
@@ -291,13 +291,13 @@ def test_a_channel_pairing_carries_its_account_client_scope_to_the_device_row(ca
                       "--client-scope", "nope", "--json"])
     refusal = json.loads(capsys.readouterr().out)
     assert code == 2 and refusal["error"]["reason"] == "invalid_client_scope", refusal
-    assert not pending_codes(read_pairing(paths.store_root()))
+    assert not pending_codes(read_pairing(roots.store_root()))
 
     _code, payload = _run(capsys, "pair", "--kind", "channel", "--instance", "personainst_qa",
                           "--client-scope", scope)
     assert payload["client_scope"] == scope
-    credential = redeem_pairing_code(paths.store_root(), payload["code"], **hello_fields())
-    record = lookup_device(paths.store_root(), credential.device_id)
+    credential = redeem_pairing_code(roots.store_root(), payload["code"], **hello_fields())
+    record = lookup_device(roots.store_root(), credential.device_id)
     assert record.client_scope == scope and record.payload()["client_scope"] == scope
 
 
@@ -342,9 +342,9 @@ def test_a_live_listener_is_preferred_over_the_config(capsys):
     import os
     from agent_runtime.devices import ensure_certificate
 
-    pin = ensure_certificate(paths.store_root()).fingerprint
+    pin = ensure_certificate(roots.store_root()).fingerprint
     write_json_atomic(
-        socket_owner_path(paths.store_root()),
+        socket_owner_path(roots.store_root()),
         {
             "pid": os.getpid(),
             "port": 111,
@@ -368,7 +368,7 @@ def test_a_live_listener_is_preferred_over_the_config(capsys):
     assert payload["cert_fingerprint"] == pin
 
     # Never turn a sidecar into a trust source or mint across certificate generations.
-    write_json_atomic(socket_owner_path(paths.store_root()), {
+    write_json_atomic(socket_owner_path(roots.store_root()), {
         "pid": os.getpid(), "port": 111,
         "gateway": {"host": "192.168.1.40", "port": 54321, "cert_fingerprint": "unused"},
     })
@@ -387,7 +387,7 @@ def _failed_bind_sidecar(pid: int) -> None:
     from agent_runtime.vocabulary import write_json_atomic
 
     write_json_atomic(
-        socket_owner_path(paths.store_root()),
+        socket_owner_path(roots.store_root()),
         {"pid": pid, "port": 111, "gateway": {"outcome": "error:OSError", "port": 8765}},
     )
 
@@ -424,7 +424,7 @@ def test_a_running_serve_whose_pairing_door_failed_refuses_before_minting(
     assert code == ERROR_EXIT_CODES["runtime_unavailable"]
     assert "gateway_not_listening" in text
     assert "port 8765 did not open this boot (error:OSError)" in text
-    assert not pairing_store_path(paths.store_root()).exists()
+    assert not pairing_store_path(roots.store_root()).exists()
 
 
 def test_a_dead_serves_failed_bind_sidecar_still_mints_with_the_config_note(capsys):
@@ -460,7 +460,7 @@ def test_devices_list_shows_a_paired_device_and_never_its_credential(capsys):
     )
 
     _code, minted = _run(capsys, "pair", "--name", "the phone")
-    credential = redeem_pairing_code(paths.store_root(), minted["code"], **hello_fields())
+    credential = redeem_pairing_code(roots.store_root(), minted["code"], **hello_fields())
     assert isinstance(credential, DeviceCredential)
 
     code, payload = _run(capsys, "devices", "list")
@@ -483,7 +483,7 @@ def test_revoke_refuses_the_device_and_keeps_the_row(capsys):
     )
 
     _c, minted = _run(capsys, "pair")
-    credential = redeem_pairing_code(paths.store_root(), minted["code"], **hello_fields())
+    credential = redeem_pairing_code(roots.store_root(), minted["code"], **hello_fields())
     assert isinstance(credential, DeviceCredential)
 
     code, payload = _run(capsys, "devices", "revoke", credential.device_id)
@@ -495,7 +495,7 @@ def test_revoke_refuses_the_device_and_keeps_the_row(capsys):
     # attached right now, is the gap between what they think they did and what
     # happened.
     assert payload["takes_effect"] == "next_handshake"
-    assert lookup_device(paths.store_root(), credential.device_id).revoked is True
+    assert lookup_device(roots.store_root(), credential.device_id).revoked is True
     # …and the row survives, so an audit can tell "thrown out" from "never
     # paired".
     assert _run(capsys, "devices", "list")[1]["count"] == 1
@@ -527,14 +527,14 @@ def test_the_device_half_reports_an_unwritable_store_as_its_own_reason(
     assert code == ERROR_EXIT_CODES["store_unwritable"] == 1
     assert envelope["error"]["code"] == "store_unwritable"
     assert envelope["error"]["reason"] == "store_unwritable"
-    assert str(pairing_store_path(paths.store_root())) in envelope["error"]["message"]
+    assert str(pairing_store_path(roots.store_root())) in envelope["error"]["message"]
 
     monkeypatch.setattr(serve_gateway_auth, "revoke_device", lambda *a, **k: denied)
     code, envelope = _run(capsys, "devices", "revoke", "dev_x")
 
     assert code == 1
     assert envelope["error"]["code"] == "store_unwritable"
-    assert str(device_store_path(paths.store_root())) in envelope["error"]["message"]
+    assert str(device_store_path(roots.store_root())) in envelope["error"]["message"]
 
 
 def test_revoking_an_unknown_device_is_not_found_rather_than_a_traceback(capsys):
@@ -552,7 +552,7 @@ def test_a_dry_run_revoke_shows_the_row_it_would_cut_and_cuts_nothing(capsys):
     )
 
     _c, minted = _run(capsys, "pair", "--name", "the phone")
-    credential = redeem_pairing_code(paths.store_root(), minted["code"], **hello_fields())
+    credential = redeem_pairing_code(roots.store_root(), minted["code"], **hello_fields())
     assert isinstance(credential, DeviceCredential)
 
     code, payload = _run(
@@ -567,7 +567,7 @@ def test_a_dry_run_revoke_shows_the_row_it_would_cut_and_cuts_nothing(capsys):
     # …and what is actually on disk, which is the assertion that matters: the
     # kill-mutation here returns a perfectly plausible ack having revoked a
     # device the operator was only asking about.
-    assert lookup_device(paths.store_root(), credential.device_id).revoked is False
+    assert lookup_device(roots.store_root(), credential.device_id).revoked is False
 
 
 def test_every_verb_stamps_which_root_answered(capsys):
@@ -596,4 +596,4 @@ def test_a_person_device_code_is_minted_only_for_an_account(capsys, argv):
     code = _dispatch(["harness", "gateway", *argv, "--json"], account=None)
     refusal = json.loads(capsys.readouterr().out)
     assert code != 0 and refusal["error"]["reason"] == "client_scope_required", refusal
-    assert not pending_codes(read_pairing(paths.store_root()))
+    assert not pending_codes(read_pairing(roots.store_root()))

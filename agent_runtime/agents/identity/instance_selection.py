@@ -1,5 +1,5 @@
 """Verify the installation before opening an explicitly selected instance."""
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices import read_install_identity
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 from agent_runtime.workspaces import effective_workspace_id
@@ -17,7 +17,7 @@ def verify_instance_install(params):
     expected = params["install_id"]
     if not isinstance(expected, str) or not expected.strip():
         raise InstanceSelectionError("installation_required")
-    if read_install_identity(paths.store_root()).install_id != expected:
+    if read_install_identity(roots.store_root()).install_id != expected:
         raise InstanceSelectionError("installation_changed")
 
 

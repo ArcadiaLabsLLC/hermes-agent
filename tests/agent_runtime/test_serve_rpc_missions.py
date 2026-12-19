@@ -10,7 +10,7 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import chat_goal, persist_mission_chat_turn
 from agent_runtime.chats.sessions import mission_goals, mission_list
 from agent_runtime.devices import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_chat_head_cross_agent_reads import heads
@@ -24,7 +24,7 @@ METHOD = "runtime.mission.list"
 
 def rpc(method=METHOD, context=None, **params):
     if method == METHOD:
-        params.setdefault("install_id", ensure_install_identity(paths.store_root()).install_id)
+        params.setdefault("install_id", ensure_install_identity(roots.store_root()).install_id)
     return serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}, context)
 
 
@@ -43,7 +43,7 @@ def edit(agent, sid, scope=OWNER, **extra):
 
 
 def test_identity_requires_real_goal(placed_agent):
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     sid = create(placed_agent, "empty")
     assert reason(edit(placed_agent, sid)) == "goal_not_found"
     assert reason(edit(placed_agent, "arbitrary")) == "goal_not_found"
@@ -220,7 +220,7 @@ def test_only_current_readers_hear_goal_membership_and_phase_changes(placed_agen
             return live[0] and proof.current()
 
     paired = replace(paired, computer_binding=Binding())
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     try:
         for context, scope in ((theirs, OTHER), (paired, OWNER), (mine, OWNER)):
             result(rpc(subscribe, context, client_scope=scope))
@@ -359,7 +359,7 @@ def test_live_socket_round_trip(placed_agent):
     from tests.agent_runtime.test_serve_rpc_office import _read_rpc
     from tests.agent_runtime.test_serve_socket_lane import client, running_serve
 
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     root = arm(placed_agent)
     secret = arm(placed_agent, "Hidden", OTHER)
     with running_serve() as handle, client(handle, name="missions") as (connection, _):

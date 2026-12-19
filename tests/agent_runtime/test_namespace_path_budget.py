@@ -1,6 +1,6 @@
 """The namespace root's length budget (row RT-NAMESPACE-PATH-BUDGET).
 
-``ROOT_BUDGET`` is ``MAX_PATH_CHARS`` less the longest path ``agent_runtime/install_roots/paths.py`` builds below a
+``ROOT_BUDGET`` is ``MAX_PATH_CHARS`` less the longest path ``agent_runtime/install_roots/roots.py`` builds below a
 namespace root. This file re-measures that suffix from the module itself — every public function
 that returns a path, called with 32-character ids — so a new, longer store path reds here instead of
 failing on a player's disk.
@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import namespace_layout as ns
 from agent_runtime.install_roots import probe_namespace
 
@@ -33,8 +33,8 @@ def _every_store_path(root: str, monkeypatch) -> dict[str, str]:
     monkeypatch.delenv("HERMES_NAMESPACE", raising=False)
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", store)
     out: dict[str, str] = {}
-    for name, fn in inspect.getmembers(paths, inspect.isfunction):
-        if fn.__module__ != paths.__name__ or name.startswith("_"):
+    for name, fn in inspect.getmembers(roots, inspect.isfunction):
+        if fn.__module__ != roots.__name__ or name.startswith("_"):
             continue
         if name in _STORE_ROOT_ARGS:
             out[name] = str(fn(store))

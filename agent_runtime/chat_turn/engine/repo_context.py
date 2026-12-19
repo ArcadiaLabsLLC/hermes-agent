@@ -10,7 +10,7 @@ from typing import Any
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import UNTRACKED_PATHS_Z, run_git
 from agent_runtime.install_roots import load_machine_roots
 
@@ -22,7 +22,7 @@ HARNESS_WORKTREE_BASE_MAX_CHARS = 55
 
 
 def _worktree_base_dir() -> Path:
-    candidate = paths.store_root() / "wt"
+    candidate = roots.store_root() / "wt"
     if len(str(candidate)) <= HARNESS_WORKTREE_BASE_MAX_CHARS:
         return candidate
     return Path(tempfile.gettempdir()) / "hermes-agent-wt"
@@ -257,7 +257,7 @@ def harness_worktree_inventory(
                 continue
             seen.add(resolved)
             rows.append((worktree, base, source, None))
-    return sorted(rows, key=lambda row: paths.safe_mtime(row[0]))
+    return sorted(rows, key=lambda row: roots.safe_mtime(row[0]))
 
 
 def _path_is_reparse_point(path: Path) -> bool:
@@ -367,7 +367,7 @@ def _git_root_for(path: Path) -> Path | None:
 
 def _log_worktree_event(event_type: str, payload: dict[str, Any]) -> None:
     try:
-        path = paths.store_root() / "worktree_events.jsonl"
+        path = roots.store_root() / "worktree_events.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         record = {
             "schema_version": 1,

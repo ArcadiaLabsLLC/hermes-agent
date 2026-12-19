@@ -27,7 +27,7 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import prefab_baseline_path, prefab_conflicts_root, prefab_conflict_path
 from agent_runtime.office.locations import prefab_shelves_root, prefabs_root, prefab_path
 from agent_runtime.realms import (
@@ -147,7 +147,7 @@ def prefab_document_hash(raw: bytes) -> str:
 def prefab_token(profile: str, prefab_id: str) -> str:
     """The family token for one prefab: ``<profile token>/<prefab token>``."""
 
-    return f"{paths.safe_path_token(profile)}/{paths.safe_path_token(prefab_id)}"
+    return f"{roots.safe_path_token(profile)}/{roots.safe_path_token(prefab_id)}"
 
 
 def read_prefab_baseline(realm_id: str) -> dict[str, str]:
@@ -176,7 +176,7 @@ def prefab_document_row(profile: str, prefab_id: str, raw: bytes | None, *, full
     row: dict[str, Any] = {
         "profile": profile,
         "prefab_id": prefab_id,
-        "prefab_token": paths.safe_path_token(prefab_id),
+        "prefab_token": roots.safe_path_token(prefab_id),
         "present": raw is not None,
         "bytes": len(raw) if raw is not None else 0,
         "sha256": stored_prefab_sha256(raw) if raw is not None else None,
@@ -273,7 +273,7 @@ class PrefabStore:
         """
 
         wanted = str(validate_prefab_document(raw)["label"]).strip().casefold()
-        mine = paths.safe_path_token(prefab_id)
+        mine = roots.safe_path_token(prefab_id)
         for token in self.list_prefab_tokens():
             if token == mine:
                 continue

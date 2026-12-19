@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import ProbeIsolationViolation
 from agent_runtime.install_roots import (
     PROBE_ISOLATION_ENV,
@@ -84,11 +84,11 @@ def test_store_root_enforces_isolation(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "agent-runtime"))
     monkeypatch.setenv(PROBE_ISOLATION_ENV, "1")
     with pytest.raises(ProbeIsolationViolation):
-        paths.store_root()
+        roots.store_root()
 
     # Repoint at a probe root and it proceeds.
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "agent-runtime-probe-xyz"))
-    assert isinstance(paths.store_root(), Path)
+    assert isinstance(roots.store_root(), Path)
 
 
 def test_probe_isolation_validates_the_scoped_resolution(tmp_path, monkeypatch):
@@ -100,4 +100,4 @@ def test_probe_isolation_validates_the_scoped_resolution(tmp_path, monkeypatch):
 
     with runtime_resolution_scope(live):
         with pytest.raises(ProbeIsolationViolation):
-            paths.store_root()
+            roots.store_root()

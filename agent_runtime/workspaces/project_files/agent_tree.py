@@ -53,11 +53,11 @@ class AgentRoot:
 def _guarded_folders() -> tuple[str, ...]:
     """The engine's own folders, which no served root may hold or be."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots as install_roots_paths
     from hermes_constants import get_hermes_home
 
     held: list[str] = []
-    for folder in (get_hermes_home(), paths.store_root()):
+    for folder in (get_hermes_home(), install_roots_paths.store_root()):
         try:
             held.append(os.path.realpath(str(folder)))
         except (OSError, ValueError):

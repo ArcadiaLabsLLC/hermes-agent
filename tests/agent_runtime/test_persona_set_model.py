@@ -30,7 +30,7 @@ from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
@@ -111,7 +111,7 @@ def _persona_args(persona_id: str, **overrides) -> Namespace:
 
 
 def _events(event_type: str) -> list[dict]:
-    path = paths.store_root() / "events.jsonl"
+    path = roots.store_root() / "events.jsonl"
     if not path.exists():
         return []
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]

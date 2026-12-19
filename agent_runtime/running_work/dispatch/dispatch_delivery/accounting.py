@@ -416,9 +416,9 @@ def _drain_state_path(store_root: Path | None = None) -> Path | None:
 
 
 def _paths_store_root() -> Path:
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return paths.store_root()
+    return roots.store_root()
 
 
 def _write_drain_state(path: Path | None, *, live: bool) -> bool:

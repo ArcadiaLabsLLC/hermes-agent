@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentReplication
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
@@ -154,7 +154,7 @@ def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str,
         role=str(_role_for_persona_or_template(persona_id, ensure_persisted_personas) or ""),
         display_name=display_name,
         profile_id=_profile_id_for_persona_or_template(persona_id, ensure_persisted_personas),
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         default_chat_session_id=_durable_chat_root(
             persona_chat_session_id_for(instance_id),

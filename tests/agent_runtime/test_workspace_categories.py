@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.prompt_observability import load_workspace_agents_context
@@ -30,7 +30,7 @@ def _setup(tmp_path, *names):
         bind(workspace, name, str(folder), issued_at=T0)
     PersonaInstanceStore()._write(PersonaInstance(
         id="personainst_a", persona_id="dev", role="dev", display_name="a", profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now()))
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now()))
     set_instance_slots("personainst_a", [names[0]], issued_at=T1)
     return workspace
 

@@ -659,10 +659,10 @@ sorts:
     why: "One owner for the profile's context-local read scopes and last-good reference paths. Installation switches apply afterward at the install entry point."
     by: lane w1214a-config-read
   - paths:
-      - agent_runtime/install_roots/paths.py
-    kind: needs rewrite
-    why: "A 1,125-line file holding the path catalogue of every store (chats, boards, offices, courses, realms, reservations) plus the store root, so it is several jobs in one file and 217 files import it."
-    by: design sweep (w1127m-hmsort1)
+      - agent_runtime/install_roots/roots.py
+    kind: good
+    why: "Rebuilt from the 1,125-line paths.py (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE): every store's locations went to its feature's locations.py (w1127m-hmstore1), the serve's file names to serve_files and the test-only snapshot_path was deleted; roots keeps the store root, its isolation gates and the safe path-name helpers, renamed by scripts/codemods/install_roots_paths_to_roots.py (lane w1219ah-hmstores)."
+    by: lane w1219ah-hmstores
   - paths:
       - agent_runtime/install_roots/root_anchor.py
       - agent_runtime/install_roots/anchor_config.py

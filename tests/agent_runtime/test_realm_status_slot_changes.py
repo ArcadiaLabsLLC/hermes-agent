@@ -18,7 +18,7 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import live_slots, load_document
@@ -130,7 +130,7 @@ def test_a_member_s_re_probe_waits_for_nothing_and_the_reports_ride_the_next_rea
     team.be("bob")
     pull_realm_sync(shared.id)
     assert set(live_slots(load_document(workspace.id))) == {"rsdocs", "rsassets"}
-    published = json.loads((team.clone("alice", "srv_team") / "realms" / paths.safe_path_token(shared.id)
+    published = json.loads((team.clone("alice", "srv_team") / "realms" / roots.safe_path_token(shared.id)
                             / document).read_text(encoding="utf-8"))
     assert published["machines"], "the real publish did not carry the machine report"
 
@@ -164,8 +164,8 @@ def test_a_member_reads_nothing_waiting_while_the_owner_lists_a_workspace_it_del
     RealmStore().save(realm)
     assert fixture.id in RealmStore().get(shared.id).workspace_ids  # the owner's state, as read live
     publish_realm_sync(shared.id)
-    record = f"store/realms/{paths.safe_path_token(shared.id)}.json"
-    published = json.loads((team.clone("alice", "srv_team") / "realms" / paths.safe_path_token(shared.id)
+    record = f"store/realms/{roots.safe_path_token(shared.id)}.json"
+    published = json.loads((team.clone("alice", "srv_team") / "realms" / roots.safe_path_token(shared.id)
                             / record).read_text(encoding="utf-8"))
     assert fixture.id not in published.get("workspace_ids", [])
     assert fixture.id in published["deleted_workspace_ids"]

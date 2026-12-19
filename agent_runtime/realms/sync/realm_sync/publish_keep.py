@@ -25,7 +25,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
@@ -44,7 +44,7 @@ def held_document_paths() -> frozenset[str]:
 
     held: set[str] = set()
     for family, rows, _kind in _HOLDING_FAMILIES:
-        root = paths.store_root() / family
+        root = roots.store_root() / family
         if not root.is_dir():
             continue
         for sidecar in root.glob("*/conflicts/*.json"):
@@ -143,7 +143,7 @@ def keep_team_copies(
                 kind=kind,
                 source=team,
                 relative_path=rel,
-                destination=paths.store_root().joinpath(*rel.split("/")[1:]),
+                destination=roots.store_root().joinpath(*rel.split("/")[1:]),
                 content=team.read_bytes(),
             )
         )

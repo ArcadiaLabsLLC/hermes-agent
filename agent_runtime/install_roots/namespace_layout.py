@@ -118,7 +118,7 @@ _WINDOWS_DEVICE = re.compile(r"con|prn|aux|nul|com[0-9]|lpt[0-9]")
 
 #: Windows ``MAX_PATH`` (260) less the terminating NUL.
 MAX_PATH_CHARS = 259
-#: Measured 2026-10-19: the longest path ``agent_runtime/install_roots/paths.py`` builds below a namespace root with
+#: Measured 2026-10-19: the longest path ``agent_runtime/install_roots/roots.py`` builds below a namespace root with
 #: 32-character ids (``agent-runtime/realm_sync/<realm>/prefab_conflicts/<profile>/<prefab>.json``).
 #: ``tests/agent_runtime/test_namespace_path_budget.py`` re-measures it from the module itself.
 LONGEST_STORE_SUFFIX = 146

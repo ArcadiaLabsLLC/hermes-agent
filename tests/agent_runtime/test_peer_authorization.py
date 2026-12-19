@@ -336,12 +336,12 @@ def test_the_ping_answers_without_reading_a_store(tmp_path, monkeypatch):
     root resolution outright and calling it anyway — if the handler ever grows a
     store read, this reddens instead of quietly costing an I/O per ping."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     def _explode():
         raise AssertionError("peer.ping resolved a runtime root")
 
-    monkeypatch.setattr(paths, "store_root", _explode)
+    monkeypatch.setattr(roots, "store_root", _explode)
 
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "p1", "method": "peer.ping", "params": {}},

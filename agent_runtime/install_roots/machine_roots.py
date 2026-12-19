@@ -323,7 +323,7 @@ def _sorted_workspace_roots(scoped: Mapping[str, Mapping[str, str]]) -> dict[str
 def _read_workspace_roots(node: Any, path: Path, issues: list[PathTokenIssue]) -> dict[str, dict[str, str]]:
     """``slot_folders``: a workspace key round-trips ``paths.safe_path_token``; a slot key is a root name."""
 
-    from .paths import safe_path_token
+    from .roots import safe_path_token
 
     parsed: dict[str, dict[str, str]] = {}
     for workspace_id, slots in (node or {}).items() if isinstance(node, dict) else ():

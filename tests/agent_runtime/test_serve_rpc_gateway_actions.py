@@ -28,7 +28,7 @@ import json
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, TIER_CONSOLE, TIER_READ, RpcCaller
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
@@ -49,9 +49,9 @@ def root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents
-    return paths.store_root()
+    return roots.store_root()
 
 
 @pytest.fixture(autouse=True)

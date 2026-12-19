@@ -18,7 +18,7 @@ import pytest
 from utils import atomic_json_write
 
 from agent_runtime.office import defaults as office_models
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import read_office_baseline, update_office_baseline_after_sync
 from agent_runtime.realms import (
@@ -59,7 +59,7 @@ def _publish(realm_id: str, ws: str, repo, message: str) -> str:
     one commit. Returns the version sha."""
 
     store = OfficeStore()
-    office_dir = repo / "realms" / paths.safe_path_token(realm_id) / "store" / "office" / paths.safe_path_token(ws)
+    office_dir = repo / "realms" / roots.safe_path_token(realm_id) / "store" / "office" / roots.safe_path_token(ws)
     if office_dir.exists():
         shutil.rmtree(office_dir)
     atomic_json_write(office_dir / "office.json", to_jsonable(store.get_surface(ws)), indent=2, sort_keys=True)

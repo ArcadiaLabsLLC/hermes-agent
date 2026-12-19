@@ -12,7 +12,7 @@ revert-addressable (``--item`` refuses the family).
 
 from __future__ import annotations
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, recipe_document
 from agent_runtime.lens.store import LensStore
 from agent_runtime.realms import revert_realm_sync
@@ -34,7 +34,7 @@ def test_a_changed_shared_recipe_is_one_row_and_a_revert_restores_the_published_
     monitor = LensStore().get("site-health")
 
     shelf.write(team.token, recipe_document(team.workspace, _manifest(interval_ms=9000)))
-    container = paths.safe_path_token(team.workspace)
+    container = roots.safe_path_token(team.workspace)
     assert _recipe_rows(team.realm.id) == [
         {"family": "lens_recipe", "container": container, "item_key": team.token, "kind": "changed"}]
 
@@ -49,7 +49,7 @@ def test_a_changed_shared_recipe_is_one_row_and_a_revert_restores_the_published_
 def test_a_share_the_realm_never_carried_is_not_archived_by_a_revert(team):
     team.publish()  # the realm's subtree exists and carries no recipe
     team.share()
-    container = paths.safe_path_token(team.workspace)
+    container = roots.safe_path_token(team.workspace)
     assert [row["kind"] for row in _recipe_rows(team.realm.id)] == ["added"]
     mine = DocumentStore(LENS_RECIPE_FAMILY).read(team.token)
 

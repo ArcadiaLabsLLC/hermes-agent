@@ -30,7 +30,7 @@ from agent_runtime.vocabulary import yaml_io
 from agent_runtime import status
 from agent_runtime.agents import instance_busy_reason
 from agent_runtime.store import effective_config_summary, validate_runtime_config
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import events_path
 from agent_runtime.store import (
 
@@ -178,7 +178,7 @@ def test_a_persisted_lane_row_reaches_no_status_key(isolate_agent_runtime_root):
     class). A row an old release left on disk is the positive control: it is there, and nothing
     projects it."""
 
-    legacy = paths.store_root() / "runtime_instances"
+    legacy = roots.store_root() / "runtime_instances"
     legacy.mkdir(parents=True, exist_ok=True)
     row = legacy / "goalrt_liveread.json"
     row.write_text(json.dumps({"id": "goalrt_liveread", "task_id": "task_live", "state": "active"}),

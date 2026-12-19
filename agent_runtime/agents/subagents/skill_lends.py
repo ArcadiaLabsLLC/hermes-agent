@@ -19,7 +19,7 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.upstream_doors import pid_exists
 
 __layer__ = "stores"
@@ -44,11 +44,11 @@ def child_target(subagent_id: str) -> str:
 
 
 def _lends_dir() -> Path:
-    return paths.store_root() / "skill_lends"
+    return roots.store_root() / "skill_lends"
 
 
 def _lend_path(target: str) -> Path:
-    return _lends_dir() / f"{paths.safe_path_token(target)}.json"
+    return _lends_dir() / f"{roots.safe_path_token(target)}.json"
 
 
 def _read_lend(path: Path) -> LendRecord | None:

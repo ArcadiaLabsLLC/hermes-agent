@@ -11,7 +11,7 @@ import shutil
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.office import office_actor_path
 from agent_runtime.agents import CharacterAssignmentRefused, resolve_character_assignment
 from agent_runtime.agents import read_character_assignment
@@ -28,7 +28,7 @@ from agent_runtime.serve import handle_request
 @pytest.fixture
 def recovery_subject(isolate_agent_runtime_root):
     from agent_runtime.devices import ensure_install_identity
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     persona = AgentPersona(id="recovery_character", display_name="Recovery", role="dev", model=None, provider=None, api_mode=None)
     AgentStore().save(persona)
     store = PersonaInstanceStore()
@@ -68,7 +68,7 @@ def test_an_old_placement_is_no_choice_and_the_first_pick_saves_at_revision_one(
     subject = {"kind": "instance", "id": instances[0].id, "persona_id": persona.id}
     actor_path = office_actor_path(workspace, actor.actor_key)
     original = actor_path.read_bytes()
-    retired = paths.store_root() / "persona_assignments"  # a profile may still hold the retired store
+    retired = roots.store_root() / "persona_assignments"  # a profile may still hold the retired store
     retired.mkdir(parents=True, exist_ok=True)
     (retired / "assign_old.json").write_text(
         '{"persona_instance_id": "%s", "pet_slug": "retired-pet"}' % subject["id"], encoding="utf-8")
@@ -102,7 +102,7 @@ def test_record_aware_recovery_preserves_choices_and_settings(recovery_subject, 
     write_character_assignment(_choice(default_subject, "assigned", "persona-pet"))
     request = _choice(subject, mode, asset)
     ack = write_character_assignment(request)
-    root = paths.store_root()
+    root = roots.store_root()
     assert root.is_relative_to(tmp_path)
     profile_home = tmp_path / "profiles" / "existing-profile"
     monkeypatch.setenv("HERMES_HOME", str(profile_home))

@@ -7,7 +7,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability import chat_context_fill, persist_prompt_observability_context
 from agent_runtime.serve import RpcContext
 from agent_runtime.vocabulary import STDIO_OWNER
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.discussions import NativeContext
 from tests.agent_runtime.discussion_principal import call as execute
 from agent_runtime.discussions import DiscussionError
@@ -34,9 +34,9 @@ def native_room(placed_agent, catalog):
     second = serve_rpc.handle_request(dict(jsonrpc="2.0", id="second", method="runtime.agent.place",
         params=dict(persona_id=PERSONA, workspace_id=WORKSPACE, position=[3.0, 2.0],
                     idempotency_key="second-model-member")))["result"]
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     seed_workspace_record("ws_conversations")
-    context = NativeContext(paths.store_root(), get_hermes_home(), install)
+    context = NativeContext(roots.store_root(), get_hermes_home(), install)
     service = DiscussionService(context, **room_timings(), context_fill=chat_context_fill)
     service.start()
     try:

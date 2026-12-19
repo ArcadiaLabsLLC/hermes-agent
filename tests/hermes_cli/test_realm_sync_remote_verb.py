@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import realm_sync_clone_dir
 from agent_runtime.realms import publish_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -29,7 +29,7 @@ HOST = "https://git.example.invalid/player/"
 def hermetic_runtime_root(tmp_path, monkeypatch):
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    assert root.resolve() in paths.store_root().resolve().parents or paths.store_root().resolve() == root.resolve()
+    assert root.resolve() in roots.store_root().resolve().parents or roots.store_root().resolve() == root.resolve()
     return root
 
 
@@ -83,7 +83,7 @@ def test_set_adopts_a_file_url_and_a_publish_backs_up_into_it(bare, capsys):
     assert published["state"] == "published"
     on_backup = subprocess.run(["git", "-C", str(bare), "ls-tree", "-r", "--name-only", "main"],
                                capture_output=True, text=True, check=True).stdout.splitlines()
-    assert any(p.startswith(f"realms/{paths.safe_path_token(realm.id)}/") for p in on_backup)
+    assert any(p.startswith(f"realms/{roots.safe_path_token(realm.id)}/") for p in on_backup)
 
 
 def test_set_takes_an_https_url_and_clear_undoes_it(bare, capsys):

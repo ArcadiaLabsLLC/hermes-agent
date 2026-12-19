@@ -120,9 +120,9 @@ def test_the_runtime_drains_itself_when_its_owner_dies(no_console_handler, monke
         thread.join(WAIT)
         assert not thread.is_alive(), "the runtime outlived its owner"
         assert result["code"] == 0
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
-        assert (read_serve_ended(paths.store_root(), os.getpid()) or {}).get("reason") == "parent_exited"
+        assert (read_serve_ended(roots.store_root(), os.getpid()) or {}).get("reason") == "parent_exited"
     finally:
         if owner.poll() is None:
             owner.kill()

@@ -128,9 +128,9 @@ def _single_reads(w):
 
 def _install():
     from agent_runtime.devices import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return ensure_install_identity(paths.store_root()).install_id
+    return ensure_install_identity(roots.store_root()).install_id
 
 
 def _blind(frame, *values):

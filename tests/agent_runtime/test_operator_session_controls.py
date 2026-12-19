@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chat_turn import AgentRunRequest, ProfileAgentRunner
 from agent_runtime.chats import SessionControlStore
@@ -137,7 +137,7 @@ def test_real_runner_waits_for_exact_owner_approval_then_honors_the_answer(chat,
     runner = ProfileAgentRunner(agent_factory=GuardAgent)
     request = AgentRunRequest(profile=None, provider="openai", model="gpt-6.1-sol",
         root_chat_session_id=chat["session_id"], tool_execution_scope_id=chat["session_id"],
-        runtime_root=paths.store_root(), user_message="guarded-action")
+        runtime_root=roots.store_root(), user_message="guarded-action")
     with ThreadPoolExecutor(max_workers=1) as pool:
         future = pool.submit(runner.run, request)
         try:

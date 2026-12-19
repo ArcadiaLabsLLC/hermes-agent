@@ -108,7 +108,7 @@ def test_two_named_turns_and_roots_keep_original_anchor_on_replay(tmp_path, monk
 
 
 def test_real_handler_start_terminal_and_native_status_share_anchor(tmp_path, monkeypatch, capsys, isolate_agent_runtime_root):
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices.gateway_identity import ensure_install_identity
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.workspaces import effective_workspace_id
@@ -120,7 +120,7 @@ def test_real_handler_start_terminal_and_native_status_share_anchor(tmp_path, mo
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(home))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(home / "runtime"))
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     statuses = []
     target = {}
     base_provider = _streaming_provider()

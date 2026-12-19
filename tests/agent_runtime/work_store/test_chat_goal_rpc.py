@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_goal
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.serve import _METHODS, _METHOD_TIERS
 from agent_runtime.work import Assignment, Brief, GoalMode
@@ -86,7 +86,7 @@ def test_operator_send_wins_slot():
 
     goals = FakeGoals()
     instances = SimpleNamespace(get=lambda _id: SimpleNamespace(id="inst-1", persona_id="neko",
-                                                                runtime_root=str(paths.store_root())))
+                                                                runtime_root=str(roots.store_root())))
     executor = PersonaTurnExecutor(instances=instances, root_of=lambda store, **_: ROOT, wake=lambda: None,
                                    goals=goals, workdir_of=lambda instance: None)
     brief = Brief(title="t", objective="Do it.", tests=("python -c 0",))

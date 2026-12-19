@@ -132,10 +132,10 @@ def test_a_store_row_still_carrying_the_list_loads_without_it(isolate_agent_runt
     """The store carrier, with no start-time strip (owner 2026-11-23, no legacy): the row on disk keeps the
     key and the persona loads without it, so the list admits nothing."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.agents import AgentStore
 
-    path = _legacy_row(paths.store_root())
+    path = _legacy_row(roots.store_root())
 
     persona = AgentStore().get("neko_supervisor")
 

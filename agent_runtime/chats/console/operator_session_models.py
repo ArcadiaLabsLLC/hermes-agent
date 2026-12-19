@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_model_override import requested_chat_model_override
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chats.sessions.conversation_owner import require_session_owner
@@ -42,7 +42,7 @@ def _model_profile(instance):
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         raise OperatorConversationRefused("profile_unavailable")
-    with persona_profile_context(binding, runtime_root=paths.store_root()):
+    with persona_profile_context(binding, runtime_root=roots.store_root()):
         yield
 
 

@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.sync.realm_sync.drift import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _kind_for_sync_path, is_realm_bookkeeping_path
 from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
@@ -154,7 +154,7 @@ def _realm_version_page(repo, realm_id, limit, cursor, scope):
     git = sync_git(repo)
     if not git.is_repo():
         raise RealmSyncError("history_unavailable", "Cannot open this repository.")
-    subtree = f"realms/{paths.safe_path_token(realm_id)}"
+    subtree = f"realms/{roots.safe_path_token(realm_id)}"
     refs = tips(repo)
     offset = _history_offset(cursor, limit, scope, refs)
     heads = [git.newest(ref, subtree) if ref else None for ref in refs]
@@ -216,6 +216,6 @@ def require_history_version(realm, sha):
     repo = sync_repo_path(realm)
     git = sync_git(repo)
     refs = [tip for tip in tips(repo) if tip]
-    subtree = f"realms/{paths.safe_path_token(realm.id)}"
+    subtree = f"realms/{roots.safe_path_token(realm.id)}"
     if not refs or not any(item.sha == sha for item in git.log(refs, subtree, _MAX_HISTORY_LIMIT)):
         raise RealmSyncError("version_not_found", "That version is outside this realm's History.")
