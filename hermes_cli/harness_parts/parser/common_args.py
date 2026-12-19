@@ -38,7 +38,7 @@ def _add_stage42_global_args(
     ``run list --state``, ``checkpoint --classes``), i.e. a SECOND filtering
     authority answering the same question, with the two free to disagree.
     There is also no honest shared place to apply it: the one point every
-    list verb passes through, ``_print_stage42``, runs AFTER ``--limit`` has
+    list verb passes through, ``emit_envelope``, runs AFTER ``--limit`` has
     already truncated, so filtering there would filter the PAGE and call it
     the set. Removing the advertisement is the complete fix; the typed
     per-verb filters remain the real surface, and an unknown flag now fails

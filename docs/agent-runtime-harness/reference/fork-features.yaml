@@ -83,6 +83,7 @@ features:
           - agent_runtime/__init__.py
           - agent_runtime/vocabulary/address.py
           - agent_runtime/vocabulary/serde.py
+          - agent_runtime/vocabulary/operation_result.py
           - agent_runtime/vocabulary/errors.py
           - agent_runtime/vocabulary/states.py
           - agent_runtime/vocabulary/persona_records.py

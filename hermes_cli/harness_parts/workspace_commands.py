@@ -22,11 +22,11 @@ from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _list_envelope,
     _object_envelope,
-    _print_stage42,
     _require_yes,
     _sort_rows,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 
 __layer__ = "lanes"
@@ -60,13 +60,13 @@ _workspace_row = _scope_workspace_row
 
 def _cmd_workspace_list(args) -> int:
     rows = [_workspace_row(item) for item in WorkspaceStore().list_all()]
-    _print_stage42(_list_envelope("workspace", _sort_rows(rows, getattr(args, "sort", None))), args=args)
+    emit_envelope(_list_envelope("workspace", _sort_rows(rows, getattr(args, "sort", None))), args=args)
     return 0
 
 
 def _cmd_workspace_show(args) -> int:
     item = WorkspaceStore().get(args.workspace_id)
-    _print_stage42(_object_envelope("workspace", _workspace_row(item, full=True)), args=args)
+    emit_envelope(_object_envelope("workspace", _workspace_row(item, full=True)), args=args)
     return 0
 
 
@@ -99,7 +99,7 @@ def _cmd_workspace_create(args) -> int:
         if plan.template is not None:
             row["template_workspace_id"] = plan.template.id
             row["copy_scopes"] = list(plan.scopes)
-        _print_stage42(_object_envelope("workspace", row), args=args, default_output="json")
+        emit_envelope(_object_envelope("workspace", row), args=args, default_output="json")
         return 0
     try:
         _item, row, warnings = apply_workspace_create(plan)
@@ -107,7 +107,7 @@ def _cmd_workspace_create(args) -> int:
         if exc.reason == WorkspaceCreationReason.REALM_NOT_FOUND:
             return emit_harness_error(exc.__cause__ or exc, args=args, code="not_found")
         return emit_harness_error(exc, args=args, code=exc.reason.value, message=exc.message)
-    _print_stage42(_object_envelope("workspace", row, warnings=warnings), args=args, default_output="json")
+    emit_envelope(_object_envelope("workspace", row, warnings=warnings), args=args, default_output="json")
     return 0
 
 
@@ -123,7 +123,7 @@ def _cmd_workspace_delete(args) -> int:
         row = _workspace_row(item, full=True)
         row["deleted"] = False
         row["dry_run"] = True
-        _print_stage42(_object_envelope("workspace", row), args=args, default_output="json")
+        emit_envelope(_object_envelope("workspace", row), args=args, default_output="json")
         return 0
     # One implementation with ``runtime.workspace.delete``: the cascade, then the
     # active pointer's fall back to the realm's default.
@@ -133,7 +133,7 @@ def _cmd_workspace_delete(args) -> int:
         row, _flags = delete_workspace(item.id)
     except WorkspaceDeleteBlocked as exc:
         return emit_harness_error(exc, args=args, code=exc.code)
-    _print_stage42(_object_envelope("workspace", row), args=args, default_output="json")
+    emit_envelope(_object_envelope("workspace", row), args=args, default_output="json")
     return 0
 
 
@@ -143,7 +143,7 @@ def _cmd_workspace_use(args) -> int:
     # the method lane cannot drift about what `applied` / `superseded` /
     # `duplicate` mean (plan WS4). All that is left here is the envelope.
     row = activate_workspace(args.workspace_id, issued_at=getattr(args, "issued_at", None))
-    _print_stage42(_object_envelope("workspace", row), args=args, default_output="json")
+    emit_envelope(_object_envelope("workspace", row), args=args, default_output="json")
     return 0
 
 
@@ -186,11 +186,11 @@ def _cmd_workspace_add_agent(args) -> int:
         row["roster_agent_ids"] = roster_agent_ids
         row["roster_agent_count"] = len(roster_agent_ids)
         warnings = _workspace_agent_sync_warnings(item.id, args.persona_id)
-        _print_stage42(_object_envelope("workspace", row, warnings=warnings), args=args, default_output="json")
+        emit_envelope(_object_envelope("workspace", row, warnings=warnings), args=args, default_output="json")
         return 0
     item = WorkspaceStore().add_agent(args.workspace_id, args.persona_id)
     warnings = _workspace_agent_sync_warnings(item.id, args.persona_id)
-    _print_stage42(_object_envelope("workspace", _workspace_row(item), warnings=warnings), args=args, default_output="json")
+    emit_envelope(_object_envelope("workspace", _workspace_row(item), warnings=warnings), args=args, default_output="json")
     return 0
 
 
@@ -215,7 +215,7 @@ def _cmd_workspace_remove_agent(args) -> int:
         item = WorkspaceStore().get(args.workspace_id)
     else:
         item = WorkspaceStore().remove_agent(args.workspace_id, args.persona_id)
-    _print_stage42(_object_envelope("workspace", _workspace_row(item)), args=args, default_output="json")
+    emit_envelope(_object_envelope("workspace", _workspace_row(item)), args=args, default_output="json")
     return 0
 
 
@@ -227,7 +227,7 @@ def _cmd_workspace_rename(args) -> int:
     row = _workspace_row(item)
     if getattr(args, "dry_run", False):
         row["name"] = args.name
-    _print_stage42(_object_envelope("workspace", row), args=args, default_output="json")
+    emit_envelope(_object_envelope("workspace", row), args=args, default_output="json")
     return 0
 
 
@@ -238,7 +238,7 @@ def _cmd_workspace_archive(args) -> int:
         item = WorkspaceStore().get(args.workspace_id)
     else:
         item = WorkspaceStore().archive(args.workspace_id)
-    _print_stage42(_object_envelope("workspace", _workspace_row(item, full=True)), args=args, default_output="json")
+    emit_envelope(_object_envelope("workspace", _workspace_row(item, full=True)), args=args, default_output="json")
     return 0
 
 
@@ -255,7 +255,7 @@ def _cmd_workspace_unarchive(args) -> int:
         except WorkspaceManageRefused as exc:
             return emit_harness_error(exc, args=args, code=exc.reason.value)
         row["restored"] = restored
-    _print_stage42(attach_root_observability(_object_envelope("workspace", row)), args=args, default_output="json")
+    emit_envelope(attach_root_observability(_object_envelope("workspace", row)), args=args, default_output="json")
     return 0
 
 
@@ -281,5 +281,5 @@ def _cmd_workspace_move_realm(args) -> int:
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args, code=exc.code)
     envelope = attach_root_observability(_object_envelope("workspace", {**row, **flags}))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0

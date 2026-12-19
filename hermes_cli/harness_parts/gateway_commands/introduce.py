@@ -12,9 +12,9 @@ from agent_runtime.devices import SOURCE_CONFIG, SOURCE_LIVE, SOURCE_UNKNOWN, li
 from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import (
     _object_envelope,
-    _print_stage42,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 from .devices import _install_and_certificate
 from .refusals import (
@@ -111,7 +111,7 @@ def cmd_gateway_peers_pair(args) -> int:
         )
 
     envelope = attach_root_observability(_object_envelope("gateway_peer_pairing", row))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -173,7 +173,7 @@ def cmd_gateway_introduce(args) -> int:
     except PhaseStop as stop:
         return stop.code
     envelope = attach_root_observability(_object_envelope("gateway_introduction", row))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 

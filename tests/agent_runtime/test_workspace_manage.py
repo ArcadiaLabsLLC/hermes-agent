@@ -74,7 +74,7 @@ def test_the_unarchive_argv_verb_reaches_the_same_implementation(monkeypatch):
     item = workspaces.create(name="Argv")
     workspaces.archive(item.id)
     rows = []
-    monkeypatch.setattr(workspace_commands, "_print_stage42", lambda envelope, **_: rows.append(envelope))
+    monkeypatch.setattr(workspace_commands, "emit_envelope", lambda envelope, **_: rows.append(envelope))
     assert workspace_commands._cmd_workspace_unarchive(SimpleNamespace(workspace_id=item.id, dry_run=True)) == 0
     assert workspaces.get(item.id).archived is True
     assert workspace_commands._cmd_workspace_unarchive(SimpleNamespace(workspace_id=item.id, dry_run=False)) == 0
@@ -193,7 +193,7 @@ def test_the_move_argv_verb_reaches_the_same_implementation(monkeypatch):
     home, team = realms.create(name="Home"), realms.create(name="Team")
     item = wc_create("Argv", home.id)
     rows = []
-    monkeypatch.setattr(workspace_commands, "_print_stage42", lambda envelope, **_: rows.append(envelope))
+    monkeypatch.setattr(workspace_commands, "emit_envelope", lambda envelope, **_: rows.append(envelope))
     assert workspace_commands._cmd_workspace_move_realm(SimpleNamespace(workspace_id=item.id, realm_id=team.id)) == 0
     assert (rows[0]["realm_id"], rows[0]["moved"], rows[0]["from_realm_id"]) == (team.id, True, home.id)
 

@@ -177,7 +177,7 @@ def test_the_argv_verbs_reach_the_same_implementation(monkeypatch, capsys):
     home, spare = realms.create(name="Home"), realms.create(name="Spare")
     realms.set_active(home.id)
     rows = []
-    monkeypatch.setattr(realm_commands, "_print_stage42", lambda envelope, **_: rows.append(envelope))
+    monkeypatch.setattr(realm_commands, "emit_envelope", lambda envelope, **_: rows.append(envelope))
     assert realm_commands._cmd_realm_archive(SimpleNamespace(realm_id=spare.id)) == 0
     assert realms.get(spare.id).archived is True
     assert realm_commands._cmd_realm_unarchive(SimpleNamespace(realm_id=spare.id)) == 0

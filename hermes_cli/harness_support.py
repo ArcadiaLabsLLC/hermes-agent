@@ -1,8 +1,7 @@
 """Harness-local presentation, envelope, and error-taxonomy helpers.
 
 Split out of ``hermes_cli/harness.py`` (P0 step 2). These are the pieces every
-harness verb family reaches for — the Stage-42 envelope builders, the printer,
-the row sorter, the request-JSON loader, and the error taxonomy — housed in a
+harness verb family reaches for — the Stage-42 envelope builders, the row sorter, the request-JSON loader, and the error taxonomy — housed in a
 leaf module (it imports no harness module) so harness.py and every
 ``hermes_cli/harness_parts/`` module import them from ONE place.
 
@@ -48,24 +47,21 @@ from agent_runtime.vocabulary import (
 from agent_runtime.realms import RealmManageRefused
 from agent_runtime.realms import RealmSyncError
 from agent_runtime.workspaces import WorkspaceManageRefused
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __all__ = [
     "ERROR_EXIT_CODES",
     "STAGE42_SCHEMA_VERSION",
-    "_apply_fields",
     "_error_code_for_exception",
     "_error_envelope",
     "_error_hint",
     "_list_envelope",
     "_load_request_json",
     "_object_envelope",
-    "_print_stage42",
-    "_quiet_output",
     "_redact_paths",
     "_require_yes",
     "_safe_error_message",
     "_sort_rows",
-    "_table_output",
     "emit_harness_error",
     "harness_repo_root",
     "stage42_operation_result",
@@ -347,7 +343,7 @@ def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None
     cleaned = str(reason or "").strip()
     if cleaned:
         envelope["error"]["reason"] = cleaned
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return ERROR_EXIT_CODES.get(error_code, 1)
 
 
@@ -545,28 +541,6 @@ def _load_request_json(raw: str) -> dict:
     return json.loads(candidate)
 
 
-def _print_stage42(data: dict, *, args, default_output: str | None = None) -> None:
-    sink = getattr(args, "operation_result_sink", None)
-    if sink is not None:
-        # The typed serve door (``stage42_operation_result``): the same envelope, handed over instead of
-        # printed. MUTATION: drop this branch and test_gateway_actions' methods find no envelope, red.
-        sink(data)
-        return
-    output = "json" if getattr(args, "json", False) else (getattr(args, "output", None) or default_output or ("table" if sys.stdout.isatty() else "json"))
-    data = _apply_fields(data, getattr(args, "fields", None))
-    if getattr(args, "quiet", False):
-        print(_quiet_output(data))
-        return
-    if output == "json":
-        print(emit_json(data))
-    elif output == "yaml":
-        from agent_runtime.vocabulary import yaml_io
-
-        print(yaml_io.dump(json.loads(emit_json(data)), sort_keys=False, allow_unicode=True))
-    else:
-        print(_table_output(data, wide=output == "wide"))
-
-
 def stage42_operation_result(handler, **flags) -> dict:
     """Run one Stage-42 verb in process and answer the ONE envelope it would have printed.
 
@@ -580,43 +554,11 @@ def stage42_operation_result(handler, **flags) -> dict:
 
     rows: list[dict] = []
     args = SimpleNamespace(json=True, output="json", fields=None, quiet=False, **flags)
-    args.operation_result_sink = rows.append
+    args.operation_result_sink = lambda payload, human=None: rows.append(payload)
     handler(args)
     if len(rows) != 1:
         raise RuntimeError(f"{getattr(handler, '__name__', 'verb')} produced {len(rows)} envelopes, not one")
     return json.loads(emit_json(rows[0]))
-
-
-def _apply_fields(data: dict, fields_text: str | None) -> dict:
-    if not fields_text:
-        return data
-    fields = [field.strip() for field in fields_text.split(",") if field.strip()]
-    if data.get("kind") == "list":
-        kept = []
-        for item in data.get("items") or []:
-            kept.append({key: item.get(key) for key in fields if key in item})
-        return {**data, "items": kept}
-    return {key: data.get(key) for key in ["schema_version", "kind", *fields] if key in data}
-
-
-def _quiet_output(data: dict) -> str:
-    if data.get("kind") == "list":
-        return "\n".join(str(item.get("id") or item.get("task_id") or "") for item in data.get("items") or [] if item)
-    return str(data.get("id") or data.get("task_id") or "")
-
-
-def _table_output(data: dict, *, wide: bool = False) -> str:
-    if data.get("kind") == "error":
-        err = data.get("error") or {}
-        return f"{err.get('code')}: {err.get('message')}"
-    if data.get("kind") == "list":
-        items = list(data.get("items") or [])
-        if not items:
-            return f"no {data.get('item_kind', 'items')}"
-        keys = list(items[0].keys()) if wide else [key for key in ("id", "title", "name", "state", "workspace_id", "realm_id", "updated_at") if key in items[0]]
-        return "\n".join("  ".join(str(item.get(key, "")) for key in keys) for item in items)
-    keys = [key for key in ("id", "title", "name", "state", "workspace_id", "realm_id", "updated_at") if key in data]
-    return "  ".join(str(data.get(key, "")) for key in keys) if keys else emit_json(data)
 
 
 def _require_yes(
@@ -640,7 +582,7 @@ def _require_yes(
 
     if getattr(args, "yes", False) or getattr(args, "dry_run", False):
         return True
-    _print_stage42(
+    emit_envelope(
         _error_envelope(
             code,
             message or "This destructive operation requires --yes.",

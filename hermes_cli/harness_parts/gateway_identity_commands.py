@@ -9,7 +9,8 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.devices import gateway_install_row
-from hermes_cli.harness_support import _object_envelope, _print_stage42, emit_harness_error
+from hermes_cli.harness_support import _object_envelope, emit_harness_error
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -73,7 +74,7 @@ def _cmd_gateway_id(args) -> int:
     envelope = attach_root_observability(
         _object_envelope("gateway_install", gateway_install_row(identity))
     )
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -145,5 +146,5 @@ def _cmd_gateway_rename(args) -> int:
     envelope = attach_root_observability(_object_envelope("gateway_install", row))
     if dry_run:
         envelope["dry_run"] = True
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0

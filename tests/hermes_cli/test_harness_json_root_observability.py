@@ -31,11 +31,14 @@ _REPO_ROOT = _HARNESS_PY.parent.parent
 
 # The JSON root (D3.17): a handler EMITS when its body reaches one of these
 # through the resolved call graph (tests/_downstream/call_graph.py), bounded to
-# the two packages below. ``_print_stage42`` and ``emit_operation_result`` emit
-# because their bodies reach ``emit_json``, not because a name list says so.
+# the two packages below. ``emit_envelope`` and ``emit_operation_result`` emit
+# because their bodies reach ``emit_json``, not because a name list says so; a verb
+# behind a feature door emits by reporting its result to the caller's sink (the CLI
+# binds the one printer there).
 _EMIT_ROOTS = {
     ("agent_runtime.vocabulary.serde", "emit_json"),
     ("agent_runtime.vocabulary.serde", "emit_json_line"),
+    ("agent_runtime.vocabulary.operation_result", "report_operation_result"),
 }
 _GRAPH_PACKAGES = ("hermes_cli", "agent_runtime")
 # The one attach chokepoint (agent_runtime/install_roots/root_observability.py).
@@ -164,7 +167,7 @@ _CHARSHEET_CONTRACT_REASON = (
     "to scripts/dump_payload_contract.py, so it carries no home block"
 )
 _PERSONA_SLOTS_REASON = (
-    "persona slot verb (emits through _run_slot_verb -> _print_stage42): the instance "
+    "persona slot verb (emits through _run_slot_verb -> emit_envelope): the instance "
     "is read first (persona_slots._slot_instance), so a wrong root refuses the id "
     "rather than answering an empty slot list"
 )
@@ -176,7 +179,6 @@ LEDGER.update(
         # names the session_id and persona_instance_id the turn ran under, so a
         # wrong root is a turn in a session the operator can name, never an
         # empty success. Its steer / queue-skill / turn-resolve siblings are above.
-        "_cmd_mission_chat_message": "chat send: the ack names the session the turn ran in",
     }
 )
 LEDGER.update(
@@ -223,7 +225,7 @@ def _handlers() -> dict[str, dict]:
     ``agent_runtime.vocabulary.serde.emit_json`` / ``emit_json_line`` through the
     calls the AST and each file's imports resolve, to a fixpoint over
     ``hermes_cli`` and ``agent_runtime`` (``tests/_downstream/call_graph.py``).
-    A seam of any name — ``_print_stage42``, ``emit_operation_result``,
+    A seam of any name — ``emit_envelope``, ``emit_operation_result``,
     ``_characters_emit``, ``mission_chat_emit`` — emits because its body
     reaches the root. The hand-kept name set plus an ``_emit_*`` follow saw 123
     emitters; the graph sees 151, and the 28 it added are classified in the
@@ -349,7 +351,7 @@ def test_the_scan_sees_the_known_adopters():
 
 def test_the_scan_sees_the_known_emitters():
     """Positive control for the graph half: one handler per route to the JSON
-    root — ``_print_stage42``, ``emit_operation_result`` (its only emitter), a
+    root — ``emit_envelope``, ``emit_operation_result`` (its only emitter), a
     named seam (``_characters_emit``), a shared helper body
     (``_run_slot_verb``) and the stream line
     (``emit_json_line``). If resolution breaks, these go quiet first."""
@@ -444,12 +446,10 @@ def test_every_charsheet_seam_states_its_home(monkeypatch, tmp_path, capsys):
 
     monkeypatch.setattr(CharacterDraft, "load", classmethod(lambda cls, draft_id: _Draft()))
     envelopes = []
+    args.operation_result_sink = lambda payload, human=None: envelopes.append(json.loads(json.dumps(payload)))
     payloads._characters_emit(args, {"ok": True, "characters": []}, "")
-    envelopes.append(json.loads(capsys.readouterr().out))
     payloads._characters_verb(args, lambda draft: ({}, ""))
-    envelopes.append(json.loads(capsys.readouterr().out))
     auto._characters_auto_write(args, {"step": "base"}, "")
-    envelopes.append(json.loads(capsys.readouterr().out))
     assert len(envelopes) == len(HOME_ATTACHING_DELEGATES)
     for envelope in envelopes:
         assert envelope["home"] == {
@@ -466,8 +466,9 @@ def test_payload_contract_verb_prints_no_home(capsys):
     from argparse import Namespace
 
     from agent_runtime.agents import _cmd_characters_payload_contract
+    from hermes_cli.harness_parts.operation_result import printing
 
-    assert _cmd_characters_payload_contract(Namespace(json=True)) == 0
+    assert printing(_cmd_characters_payload_contract)(Namespace(json=True)) == 0
     assert "home" not in json.loads(capsys.readouterr().out)
 
 

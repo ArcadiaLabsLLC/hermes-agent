@@ -185,7 +185,7 @@ def test_the_argv_verb_and_the_method_reach_one_implementation(monkeypatch):
         return real_apply(plan, **kwargs)
 
     monkeypatch.setattr(wc, "apply_workspace_create", spy)
-    monkeypatch.setattr(workspace_commands, "_print_stage42", lambda *a, **k: None)
+    monkeypatch.setattr(workspace_commands, "emit_envelope", lambda *a, **k: None)
     args = SimpleNamespace(name="Argv", realm=realm.id, agent=[], blueprint=None, isolation=None,
                            max_lanes=None, from_workspace=None, copy=None, dry_run=False)
     assert workspace_commands._cmd_workspace_create(args) == 0

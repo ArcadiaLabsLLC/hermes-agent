@@ -4,13 +4,12 @@
 from __future__ import annotations
 
 import contextlib
-import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
-from agent_runtime.vocabulary import emit_json_line
+from agent_runtime.vocabulary import report_operation_result
 from agent_runtime.agents.characters.charsheet.errors import CharsheetRefusal
 
 from .payloads import _CHARACTERS_EXPECTED, _characters_next
@@ -137,18 +136,12 @@ _CHARACTERS_AUTO_STEPS: Final[tuple[str, ...]] = tuple(CHARACTER_STEPS)
 
 
 def _characters_auto_write(args, data: dict, human: str) -> None:
-    """One receipt line, written and FLUSHED the moment its stage lands.
+    """One receipt line, reported the moment its stage lands.
 
-    Flushed on purpose. The turn that fires this verb backgrounds it and reads
-    its log while it runs — a 10-20 minute `rows` batch is the whole reason the
-    verb exists — and Python block-buffers stdout when it is a pipe. Without the
-    flush every receipt arrives at once, at exit, and the operator watches a
-    silent process for twenty minutes: exactly the "frozen" reading the plan
-    measured on the live fire-imp run.
-
-    `--json` frames with `emit_json_line`, never `emit_json`: the indenting
-    encoder every other verb uses would break the newline framing this stream
-    IS. Human mode prints the verb's own line, which for `compose` is a block.
+    The command line binds this verb with ``printing_lines``, so the one printer writes each receipt as one
+    ``emit_json_line`` line under ``--json`` (the newline framing this stream IS; never the indenting encoder)
+    and FLUSHES it: the turn that fires this verb backgrounds it and tails its log through a pipe Python would
+    block-buffer, through a 10-20 minute ``rows`` batch. Human mode prints the verb's own line.
 
     Every line carries the draftsman stamp when the seam is armed, not just the
     summary: each one IS a `characters` result, and the consumer reading this
@@ -159,14 +152,7 @@ def _characters_auto_write(args, data: dict, human: str) -> None:
     from agent_runtime.install_roots import attach_characters_home
 
     data = attach_characters_home(dict(data))  # each line states the home it read (D3.17)
-    sink = getattr(args, "operation_result_sink", None)
-    if sink is not None:  # the typed ``runtime.characters.auto`` door collects every line
-        sink({**data, **draftsman()})
-        return
-    sys.stdout.write(
-        (emit_json_line({**data, **draftsman()}) if getattr(args, "json", False) else human) + "\n"
-    )
-    sys.stdout.flush()
+    report_operation_result(args, {**data, **draftsman()}, human)
 
 
 def _characters_auto_plan(draft, status: dict, through: str) -> tuple[list[str], list[dict]]:

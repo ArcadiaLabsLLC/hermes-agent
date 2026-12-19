@@ -103,22 +103,42 @@ def _handler_modules_outside_the_lane() -> list[pathlib.Path]:
     ``harness auth``'s ``_set_key`` / ``_login`` hand ``args`` to
     ``agent_runtime.providers.auth_noninteractive``, which reads ``stdin`` and ``flow`` there.
     Enumerated from the parser's own ``from hermes_cli.<module> import`` and
-    ``from agent_runtime.<feature> import`` lines (a feature door's name followed through its
-    ``_LAZY_EXPORTS`` table to the module that defines it), so a delegate added tomorrow is
+    ``from agent_runtime.<feature> import`` lines and the names it binds through ``lazy_module``
+    (a feature door's name followed through its ``_LAZY_EXPORTS`` table to the module that
+    defines it), so a delegate added tomorrow is
     inside the census when it is written.
     """
 
     lane = {path.resolve() for path in _LANE}
     repo = HARNESS_ROOT.parent
+    tree = _harness_tree()
+    # ``part = lazy_module("pkg.mod")`` then ``func=part._cmd_x``: the bound names count as imported from the door.
+    lazy: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if (
+            isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Call)
+            and getattr(node.value.func, "id", None) == "lazy_module"
+            and node.value.args
+            and isinstance(node.value.args[0], ast.Constant)
+        ):
+            for target in node.targets:
+                if isinstance(target, ast.Name):
+                    lazy[target.id] = node.value.args[0].value
+    imports: list[tuple[str, list[str]]] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            imports.append((node.module or "", [alias.name for alias in node.names]))
+        elif isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in lazy:
+            imports.append((lazy[node.value.id], [node.attr]))
     found: set[pathlib.Path] = set()
-    for node in ast.walk(_harness_tree()):
-        module = node.module or "" if isinstance(node, ast.ImportFrom) else ""
+    for module, names in imports:
         if not module.startswith(("hermes_cli.", "agent_runtime.")):
             continue
         modules = [module]
         if module.startswith("agent_runtime."):
             table = getattr(importlib.import_module(module), "_LAZY_EXPORTS", {})
-            modules = [table[alias.name].partition(":")[0] for alias in node.names if alias.name in table] or modules
+            modules = [table[name].partition(":")[0] for name in names if name in table] or modules
         for dotted in modules:
             parts = dotted.split(".")
             for path in (repo.joinpath(*parts).with_suffix(".py"), repo.joinpath(*parts, "__init__.py")):

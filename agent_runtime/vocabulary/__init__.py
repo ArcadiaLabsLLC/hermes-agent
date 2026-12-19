@@ -19,6 +19,8 @@ Words
 - ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
 - ``serde``: Records to and from JSON by one typed dispatch, the house JSON text (block or line), the bounded readers
   of wire values, atomic writes.
+- ``operation_result``: How a verb hands its result to the caller: one payload and its human line, given to the
+  sink the caller set (the CLI prints it, a serve method answers with it).
 - ``redaction``: What a display, log or transport line hides: secret values, local paths and secret-named fields, on
   top of upstream's agent.redact.
 - ``persona_records``: The agent records: a persona, an instance of it (with its id shape and model overrides) and
@@ -147,6 +149,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "elapsed_ms": "agent_runtime.vocabulary.clock",
     "emit_json": "agent_runtime.vocabulary.serde",
     "emit_json_line": "agent_runtime.vocabulary.serde",
+    "report_operation_result": "agent_runtime.vocabulary.operation_result",
     "ENV_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
     "EnvelopeCodec": "agent_runtime.vocabulary.row_envelopes",
     "errors": "agent_runtime.vocabulary.errors",

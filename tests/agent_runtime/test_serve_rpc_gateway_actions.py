@@ -7,7 +7,7 @@ its flags, and only this install's own console may call any of the five (review 
 
 Killing mutations, each seen red:
 
-* drop the ``operation_result_sink`` branch in ``harness_support._print_stage42`` -> every method finds no
+* drop the ``operation_result_sink`` branch in ``operation_result.emit_operation_result`` -> every method finds no
   envelope (and the verb prints to stdout), so ``test_gateway_id_answers_the_verbs_own_envelope`` is red;
 * drop ``"not_found"`` from ``gateway_actions._ERROR_CODES`` -> the unknown-peer revoke answers 4090,
   ``test_revoking_an_install_nobody_paired_is_not_found`` red;
@@ -165,13 +165,14 @@ def test_devices_list_answers_the_verbs_own_envelope(root, capsys):
 
 def test_join_hands_the_verb_its_flags(monkeypatch):
     from hermes_cli.harness_parts.gateway_commands import join
-    from hermes_cli.harness_support import _object_envelope, _print_stage42
+    from hermes_cli.harness_support import _object_envelope
+    from hermes_cli.harness_parts.operation_result import emit_envelope
 
     seen = []
 
     def verb(args):
         seen.append(args)
-        _print_stage42(_object_envelope("gateway_peer", {"peer_install_id": PEER}), args=args)
+        emit_envelope(_object_envelope("gateway_peer", {"peer_install_id": PEER}), args=args)
         return 0
 
     monkeypatch.setattr(join, "cmd_gateway_peers_join", verb)

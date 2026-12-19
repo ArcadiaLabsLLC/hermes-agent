@@ -15,8 +15,8 @@ from hermes_cli.harness_support import (
     _error_envelope,
     _list_envelope,
     _object_envelope,
-    _print_stage42,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -92,7 +92,7 @@ def _cmd_skills_publishable(args) -> int:
         rows = [row for row in rows if row["source_kind"] == source_kind]
     if unpublishable_only:
         rows = [row for row in rows if not row["publishable"]]
-    _print_stage42(_list_envelope("skill_publishability", rows), args=args, default_output="json")
+    emit_envelope(_list_envelope("skill_publishability", rows), args=args, default_output="json")
     return 0
 
 
@@ -190,7 +190,7 @@ def _cmd_skills_delete(args) -> int:
             warnings=warnings or None,
         )
     )
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -203,7 +203,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
     # installer-owned constant rather than re-spelling either.
     reason = validate_skill_slug(slug)
     if reason is not None:
-        _print_stage42(
+        emit_envelope(
             _error_envelope(
                 "skill_slug_invalid",
                 f"{slug!r} is not a valid skill slug: {reason}",
@@ -214,7 +214,7 @@ def _skill_delete_refusal(slug: str, args) -> int | None:
         )
         return ERROR_EXIT_CODES["skill_slug_invalid"]
     if slug in CANONICAL_SHARED_SKILL_IDS:
-        _print_stage42(
+        emit_envelope(
             _error_envelope(
                 "skill_installer_owned",
                 (

@@ -1842,11 +1842,11 @@
     },
     {
       "id": "dcw-h4-the-autopilot-receipts-arrive-only-at-exit",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
-      "symbol": "_characters_auto_write",
+      "path": "hermes_cli/harness_parts/operation_result.py",
+      "symbol": "print_operation_result",
       "operator": "drop-the-flush",
-      "find": "    sys.stdout.flush()\n",
-      "replace": "",
+      "find": "        sys.stdout.flush()\n",
+      "replace": "        pass\n",
       "test": [
         "{python}",
         "-m",
@@ -1857,11 +1857,11 @@
     },
     {
       "id": "dcw-h4-the-autopilot-stream-is-framed-in-indented-blocks",
-      "path": "agent_runtime/agents/characters/verbs/auto.py",
-      "symbol": "_characters_auto_write",
+      "path": "hermes_cli/harness_parts/operation_result.py",
+      "symbol": "print_operation_result",
       "operator": "use-the-indenting-encoder",
-      "find": "emit_json_line({**data, **draftsman()})",
-      "replace": "emit_json({**data, **draftsman()})",
+      "find": "emit_json_line(payload) if stream else emit_json(payload)",
+      "replace": "emit_json(payload)",
       "test": [
         "{python}",
         "-m",
@@ -3225,7 +3225,7 @@
     },
     {
       "id": "longrun-busy-refusal-loses-its-typed-code",
-      "path": "hermes_cli/harness_parts/characters/payloads.py",
+      "path": "agent_runtime/agents/characters/verbs/payloads.py",
       "symbol": "_characters_refusal_extra",
       "operator": "drop-the-refusal-code",
       "find": "    extra: dict = {\"code\": code}",
@@ -3480,7 +3480,7 @@
     },
     {
       "id": "charsheet-sprite-verb-ignores-the-no-sheet-flag",
-      "path": "hermes_cli/harness_parts/characters/commands.py",
+      "path": "agent_runtime/agents/characters/verbs/commands.py",
       "symbol": "_cmd_characters_sprite",
       "operator": "drop-the-flag-on-the-way-through",
       "find": "            slug, include_sheet=not bool(getattr(args, \"no_sheet\", False))",
@@ -3600,7 +3600,7 @@
     },
     {
       "id": "backfill-skipped-row-loses-its-directory",
-      "path": "hermes_cli/harness_parts/characters/commands.py",
+      "path": "agent_runtime/agents/characters/verbs/commands.py",
       "symbol": "_cmd_characters_backfill_home",
       "operator": "drop-directory-from-the-skipped-line",
       "find": "    lines += [\n        f\"  skipped {row['id']}  {row['directory']}  already {row['hermesHome']}\"\n        for row in skipped\n    ]",
@@ -4055,11 +4055,11 @@
     },
     {
       "id": "ph-payload-hides-the-fake-door",
-      "path": "hermes_cli/harness_parts/characters/payloads.py",
+      "path": "agent_runtime/agents/characters/verbs/payloads.py",
       "symbol": "_characters_print",
       "operator": "drop-the-draftsman-stamp",
-      "find": "    print(emit_json({**data, **draftsman()}) if getattr(args, \"json\", False) else human)",
-      "replace": "    print(emit_json(data) if getattr(args, \"json\", False) else human)",
+      "find": "    report_operation_result(args, {**data, **draftsman()}, human)\n    return 0",
+      "replace": "    report_operation_result(args, data, human)\n    return 0",
       "test": [
         "{python}",
         "-m",
@@ -4089,8 +4089,8 @@
       "path": "agent_runtime/agents/characters/verbs/auto.py",
       "symbol": "_characters_auto_write",
       "operator": "drop-the-draftsman-stamp",
-      "find": "        (emit_json_line({**data, **draftsman()}) if getattr(args, \"json\", False) else human) + \"\\n\"",
-      "replace": "        (emit_json_line(data) if getattr(args, \"json\", False) else human) + \"\\n\"",
+      "find": "    report_operation_result(args, {**data, **draftsman()}, human)",
+      "replace": "    report_operation_result(args, data, human)",
       "test": [
         "{python}",
         "-m",

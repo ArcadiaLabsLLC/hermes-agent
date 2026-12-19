@@ -16,7 +16,8 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas, persona_skill_sources
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.install_roots import attach_root_observability
-from hermes_cli.harness_support import _list_envelope, _object_envelope, _print_stage42, _sort_rows
+from hermes_cli.harness_support import _list_envelope, _object_envelope, _sort_rows
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 if TYPE_CHECKING:  # annotation-only
     from agent_runtime.vocabulary import AgentPersona
@@ -88,7 +89,7 @@ def _cmd_agent_list(args) -> int:
     envelope = attach_root_observability(
         _list_envelope("agent", _sort_rows(list(deduped.values()), getattr(args, "sort", None)))
     )
-    _print_stage42(envelope, args=args)
+    emit_envelope(envelope, args=args)
     return 0
 
 
@@ -188,9 +189,9 @@ def _cmd_agent_set_profile(args) -> int:
             "dry_run": dry_run,
             "next_expected": "fix the arguments and retry; no agent binding was changed",
         }
-        _print_stage42(_object_envelope("agent_profile_rebind", data), args=args, default_output="json")
+        emit_envelope(_object_envelope("agent_profile_rebind", data), args=args, default_output="json")
         return 2
-    _print_stage42(_object_envelope("agent_profile_rebind", result), args=args, default_output="json")
+    emit_envelope(_object_envelope("agent_profile_rebind", result), args=args, default_output="json")
     # A partial apply moved the persona authority but stranded projection rows.
     # Placement rows have no self-heal, so exiting 0 would tell a script the
     # binding is fully consistent when it is not.

@@ -6,7 +6,7 @@ build one shape from one place.
 
 from __future__ import annotations
 
-from agent_runtime.vocabulary import emit_json
+from agent_runtime.vocabulary import report_operation_result
 from agent_runtime.agents.characters.charsheet.errors import CharactersBusy, CharsheetRefusal, DraftBusy
 
 __layer__ = "lanes"
@@ -42,11 +42,7 @@ def _characters_error(args, exc: BaseException, **extra) -> int:
 
     data = {"ok": False, "error": str(exc)}
     data.update(extra)
-    sink = getattr(args, "operation_result_sink", None)
-    if sink is not None:  # the typed ``runtime.characters.*`` door: the same payload, no stdout
-        sink({**data, **draftsman()})
-        return 2
-    print(emit_json({**data, **draftsman()}) if getattr(args, "json", False) else data["error"])
+    report_operation_result(args, {**data, **draftsman()}, data["error"])
     return 2
 
 
@@ -86,14 +82,10 @@ def _characters_next(verb: str, *flags: str, alternatives=()) -> dict:
 
 
 def _characters_print(args, data: dict, human: str) -> int:
-    """Print one payload as it stands: ``--json`` with the draftsman stamp, else the human line."""
+    """Report one payload as it stands, with the draftsman stamp; ``human`` is the line a person reads."""
     from agent_runtime.agents.characters.charsheet.draft.payloads import draftsman
 
-    sink = getattr(args, "operation_result_sink", None)
-    if sink is not None:  # the typed ``runtime.characters.*`` door: the same payload, no stdout
-        sink({**data, **draftsman()})
-        return 0
-    print(emit_json({**data, **draftsman()}) if getattr(args, "json", False) else human)
+    report_operation_result(args, {**data, **draftsman()}, human)
     return 0
 
 

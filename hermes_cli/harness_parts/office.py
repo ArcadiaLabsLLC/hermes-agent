@@ -22,9 +22,9 @@ from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _load_request_json,
     _object_envelope,
-    _print_stage42,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -162,7 +162,7 @@ def _cmd_office_show(args) -> int:
         return emit_harness_error(ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request")
     if not store.surface_exists(workspace):
         # An unauthored office is an honest empty, not an error.
-        _print_stage42(
+        emit_envelope(
             _object_envelope(
                 "office",
                 {"workspace_id": workspace, "folders": [], "actors": 0, "conflicts": 0, "revision": 0, "updated_at": None},
@@ -170,7 +170,7 @@ def _cmd_office_show(args) -> int:
             args=args,
         )
         return 0
-    _print_stage42(_object_envelope("office", _office_surface_row(store, workspace, full=bool(getattr(args, "full", False)))), args=args)
+    emit_envelope(_object_envelope("office", _office_surface_row(store, workspace, full=bool(getattr(args, "full", False)))), args=args)
     return 0
 
 
@@ -284,7 +284,7 @@ def _cmd_office_actor_upsert(args) -> int:
     envelope = _object_envelope("office_actor", _office_actor_row(actor, full=True), warnings=warnings or None)
     if dry_run:
         envelope["dry_run"] = True
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -368,7 +368,7 @@ def _cmd_office_actor_remove(args) -> int:
     )
     if dry_run:
         envelope["dry_run"] = True
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -382,7 +382,7 @@ def _cmd_office_actor_restore(args) -> int:
     envelope = _object_envelope("office_actor", _office_actor_row(actor, full=True))
     if dry_run:
         envelope["dry_run"] = True
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -403,7 +403,7 @@ def _cmd_office_set_folders(args) -> int:
     envelope = _object_envelope("office", row)
     if dry_run:
         envelope["dry_run"] = True
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -442,7 +442,7 @@ def _cmd_office_archive_surface(args) -> int:
     envelope = attach_root_observability(_object_envelope("office_archived", row))
     if dry_run:
         envelope["dry_run"] = True
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -469,5 +469,5 @@ def _cmd_office_resolve_conflict(args) -> int:
     envelope = _object_envelope("office_actor", row)
     if dry_run:
         envelope["dry_run"] = True
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0

@@ -13,9 +13,9 @@ from hermes_cli.harness_support import (
     ERROR_EXIT_CODES,
     _error_envelope,
     _object_envelope,
-    _print_stage42,
     _require_yes,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -72,13 +72,13 @@ def _cmd_work_list(args) -> int:
             sort=getattr(args, "sort", None),
         )
     except UnknownWorkKind as exc:
-        _print_stage42(
+        emit_envelope(
             _error_envelope("invalid_request", str(exc), safe_details={"supported": exc.supported}),
             args=args,
             default_output="json",
         )
         return ERROR_EXIT_CODES["invalid_request"]
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -87,7 +87,7 @@ def _cmd_work_peek(args) -> int:
 
     payload = peek_work(str(getattr(args, "work_id", "") or ""))
     if not payload.get("found"):
-        _print_stage42(
+        emit_envelope(
             _error_envelope(
                 "invalid_request" if payload.get("error") == "malformed_work_id" else "not_found",
                 payload.get("error") or "no running work with that id",
@@ -99,7 +99,7 @@ def _cmd_work_peek(args) -> int:
         return ERROR_EXIT_CODES[
             "invalid_request" if payload.get("error") == "malformed_work_id" else "not_found"
         ]
-    _print_stage42(
+    emit_envelope(
         _object_envelope("work_peek", payload), args=args, default_output="json"
     )
     return 0
@@ -235,7 +235,7 @@ def _work_cancel_outcome(args) -> WorkCancelOutcome:
 def _cmd_work_cancel(args) -> int:
     outcome = _work_cancel_outcome(args)
     if outcome.envelope is not None:
-        _print_stage42(outcome.envelope, args=args, default_output="json")
+        emit_envelope(outcome.envelope, args=args, default_output="json")
     return outcome.exit_code
 
 
@@ -262,12 +262,12 @@ def _cmd_work_restart(args) -> int:
             "restart was issued before this build started; superseded" if stale else "no running build with that id",
             safe_details={"work_id": work_id, "issued_at": issued_at} if stale else {"work_id": work_id},
         )
-        _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
+        emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
         return ERROR_EXIT_CODES[reason]
     if result.get("status") != "restarted":
         envelope = _error_envelope("invalid_payload", f"restart refused: {result.get('detail') or result.get('code')}",
                                    safe_details={"work_id": work_id, "code": result.get("code"), "detail": result.get("detail")})
-        _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
+        emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
         return ERROR_EXIT_CODES.get("invalid_payload", 1)
-    _print_stage42(attach_root_observability(_object_envelope("work_restart", result)), args=args, default_output="json")
+    emit_envelope(attach_root_observability(_object_envelope("work_restart", result)), args=args, default_output="json")
     return 0

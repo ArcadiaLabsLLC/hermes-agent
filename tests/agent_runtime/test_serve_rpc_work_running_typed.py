@@ -48,7 +48,7 @@ def test_the_list_is_the_argv_envelope(projection, monkeypatch):
     assert reply["ambient"] == {"home": "here"} and "completeness" in reply
 
     printed = []
-    monkeypatch.setattr(work_commands, "_print_stage42", lambda envelope, **_: printed.append(envelope))
+    monkeypatch.setattr(work_commands, "emit_envelope", lambda envelope, **_: printed.append(envelope))
     assert work_commands._cmd_work_list(SimpleNamespace(kind=None, limit=None, sort=None, json=True)) == 0
     assert printed == [reply]
 

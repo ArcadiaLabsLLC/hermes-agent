@@ -100,7 +100,7 @@ def test_the_argv_delete_reaches_the_same_implementation(monkeypatch):
     asked = []
     real = workspace_manage.delete_workspace
     monkeypatch.setattr(workspace_manage, "delete_workspace", lambda wid: (asked.append(wid), real(wid))[1])
-    monkeypatch.setattr(workspace_commands, "_print_stage42", lambda envelope, **_: None)
+    monkeypatch.setattr(workspace_commands, "emit_envelope", lambda envelope, **_: None)
     args = SimpleNamespace(workspace_id=workspace.id, yes=True, dry_run=False, json=True)
     assert workspace_commands._cmd_workspace_delete(args) == 0
     assert asked == [workspace.id]

@@ -488,6 +488,13 @@ sorts:
     why: One typed dispatch walks a config value (rebuilt from the three-arm isinstance ladders).
     by: design sweep (fixtures, then read); rebuilt by w1127m-hmdoors-mcp
   - paths:
+      - hermes_cli/harness_parts/operation_result.py
+    kind: good
+    why: The harness CLI's one printer (RT-PKG-ONE-OPERATION-RESULT-PRINTER-SERVES-EVERY-HARNESS-COMMAND); every verb's
+      result, a verb's own line or a Stage-42 envelope, is written by print_operation_result, and verbs behind a
+      feature door are bound to it as their sink.
+    by: w1218yn-hmmods2
+  - paths:
       - agent_runtime/vocabulary/serde.py
     kind: good
     why: Records go to JSON through one singledispatch table and come back through one origin -> reader table
@@ -609,7 +616,7 @@ sorts:
       - agent_runtime/vocabulary/file_locks.py
       - agent_runtime/vocabulary/git_cmd.py
       - agent_runtime/vocabulary/host_tools.py
-      - hermes_cli/harness_parts/operation_result.py
+      - agent_runtime/vocabulary/operation_result.py
       - agent_runtime/vocabulary/param_readers.py
       - agent_runtime/vocabulary/permission_modes.py
       - agent_runtime/vocabulary/process_env_defaults.py

@@ -76,7 +76,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import io
 import json
 import os
 import tempfile
@@ -290,21 +289,22 @@ def _start_probe_draft(probe: dict, workspace: Path) -> tuple[str, str, str]:
 
 
 def _emit(handler: Callable[[Any], int], **args: Any) -> dict:
-    """Run one ``_cmd_characters_*`` handler and parse the JSON it PRINTS.
+    """Run one ``_cmd_characters_*`` handler and read the payload it REPORTS, as its ``--json`` line encodes it.
 
-    Reading stdout rather than calling the backend directly is deliberate: the
-    envelope (``ok``, ``draft``, ``stage``, ``character``) is added by the CLI
-    layer, and the launcher decodes those keys too. A contract derived from the
-    backend function alone would be silent about exactly the keys
+    Reading the verb's own result rather than calling the backend directly is deliberate: the
+    envelope (``ok``, ``draft``, ``stage``, ``character``) is added by the verb, and the launcher decodes
+    those keys too. A contract derived from the backend function alone would be silent about exactly the keys
     ``charaRowThumbFromPayload`` reads first.
     """
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        code = handler(argparse.Namespace(json=True, **args))
-    printed = buffer.getvalue().strip()
-    if code != 0:
-        raise RuntimeError(f"probe verb exited {code}: {printed[:400]}")
-    return json.loads(printed)
+    from agent_runtime.vocabulary import emit_json
+
+    rows: list[dict] = []
+    namespace = argparse.Namespace(json=True, **args)
+    namespace.operation_result_sink = lambda payload, human=None: rows.append(payload)
+    code = handler(namespace)
+    if code != 0 or len(rows) != 1:
+        raise RuntimeError(f"probe verb exited {code} with {len(rows)} results: {str(rows)[:400]}")
+    return json.loads(emit_json(rows[0]))
 
 
 # ── the kinds ──────────────────────────────────────────────────────────────

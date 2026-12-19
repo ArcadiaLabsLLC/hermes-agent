@@ -26,9 +26,9 @@ from __future__ import annotations
 from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import (
     _object_envelope,
-    _print_stage42,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -101,5 +101,5 @@ def _cmd_map_show(args) -> int:
             ValueError(f"unknown map: {map_id}"), args=args, code="not_found", reason="map_not_found"
         )
     row = _map_row(map_id, raw, full=bool(getattr(args, "full", False)))
-    _print_stage42(attach_root_observability(_object_envelope("map", row)), args=args)
+    emit_envelope(attach_root_observability(_object_envelope("map", row)), args=args)
     return 0

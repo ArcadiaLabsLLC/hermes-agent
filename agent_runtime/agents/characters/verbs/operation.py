@@ -69,7 +69,7 @@ def characters_operation_result(verb: str, params: dict) -> dict:
     """One verb's payload. ``auto`` answers its SUMMARY line with every earlier receipt as ``receipts``."""
     rows: list[dict] = []
     args = _namespace(verb, params)
-    args.operation_result_sink = rows.append
+    args.operation_result_sink = lambda payload, human=None: rows.append(payload)
     _handlers()[verb](args)
     if not rows:
         raise RuntimeError(f"characters {verb} produced no result")

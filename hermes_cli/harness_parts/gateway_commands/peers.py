@@ -7,9 +7,9 @@ from agent_runtime.install_roots import attach_root_observability
 from hermes_cli.harness_support import (
     _list_envelope,
     _object_envelope,
-    _print_stage42,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 from .refusals import _store_write_refusal, store_refusal_error
 
@@ -30,7 +30,7 @@ def cmd_gateway_peers_list(args) -> int:
 
     rows = peer_directory_rows(paths.store_root())
     envelope = attach_root_observability(_list_envelope("gateway_peer", rows))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -81,7 +81,7 @@ def cmd_gateway_peers_revoke(args) -> int:
         row["announced"] = False
         envelope = attach_root_observability(_object_envelope("gateway_peer", row))
         envelope["dry_run"] = True
-        _print_stage42(envelope, args=args, default_output="json")
+        emit_envelope(envelope, args=args, default_output="json")
         return 0
 
     # **Announce BEFORE the local write** (R-S2-15), and the order is
@@ -136,5 +136,5 @@ def cmd_gateway_peers_revoke(args) -> int:
         )
     )
     envelope = attach_root_observability(_object_envelope("gateway_peer", row))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0

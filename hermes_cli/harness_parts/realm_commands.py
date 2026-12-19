@@ -21,11 +21,11 @@ from agent_runtime.store import RealmStore
 from hermes_cli.harness_support import (
     _list_envelope,
     _object_envelope,
-    _print_stage42,
     _require_yes,
     _sort_rows,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -64,23 +64,23 @@ _realm_row = _scope_realm_row
 
 def _cmd_realm_list(args) -> int:
     rows = [_realm_row(item) for item in RealmStore().list_all()]
-    _print_stage42(_list_envelope("realm", _sort_rows(rows, getattr(args, "sort", None))), args=args)
+    emit_envelope(_list_envelope("realm", _sort_rows(rows, getattr(args, "sort", None))), args=args)
     return 0
 
 
 def _cmd_realm_show(args) -> int:
     item = RealmStore().get(args.realm_id)
-    _print_stage42(_object_envelope("realm", _realm_row(item, full=True)), args=args)
+    emit_envelope(_object_envelope("realm", _realm_row(item, full=True)), args=args)
     return 0
 
 
 def _cmd_realm_create(args) -> int:
     if getattr(args, "dry_run", False):
         row = {"id": f"realm_dry_{uuid.uuid4().hex[:6]}", "name": args.name, "server_id": args.server, "workspaces": 0, "sync": None, "updated_at": now()}
-        _print_stage42(_object_envelope("realm", row), args=args, default_output="json")
+        emit_envelope(_object_envelope("realm", row), args=args, default_output="json")
         return 0
     item = RealmStore().create(name=args.name, server_id=args.server)
-    _print_stage42(_object_envelope("realm", _realm_row(item)), args=args, default_output="json")
+    emit_envelope(_object_envelope("realm", _realm_row(item)), args=args, default_output="json")
     return 0
 
 
@@ -92,7 +92,7 @@ def _cmd_realm_bind_server(args) -> int:
     row = _realm_row(item)
     if getattr(args, "dry_run", False):
         row["server_id"] = args.server_id
-    _print_stage42(_object_envelope("realm", row), args=args, default_output="json")
+    emit_envelope(_object_envelope("realm", row), args=args, default_output="json")
     return 0
 
 
@@ -101,7 +101,7 @@ def _cmd_realm_use(args) -> int:
     # `agent_runtime.workspaces.manage.scope_activation.activate_realm` for why the workspace
     # reconcile lives inside the shared function rather than at each door.
     row = activate_realm(args.realm_id, issued_at=getattr(args, "issued_at", None))
-    _print_stage42(_object_envelope("realm", row), args=args, default_output="json")
+    emit_envelope(_object_envelope("realm", row), args=args, default_output="json")
     return 0
 
 
@@ -113,7 +113,7 @@ def _cmd_realm_default(args) -> int:
         row = default_realm_row(args.realm_id)
     except DefaultRealmRefused as exc:
         return emit_harness_error(exc, args=args, code=exc.reason.value)
-    _print_stage42(attach_root_observability(_object_envelope("realm", row)), args=args, default_output="json")
+    emit_envelope(attach_root_observability(_object_envelope("realm", row)), args=args, default_output="json")
     return 0
 
 
@@ -126,7 +126,7 @@ def _cmd_realm_archive(args) -> int:
     except RealmManageRefused as exc:
         return emit_harness_error(exc, args=args, code=exc.reason.value)
     envelope = attach_root_observability(_object_envelope("realm", {**row, "changed": changed}))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -139,7 +139,7 @@ def _cmd_realm_unarchive(args) -> int:
     except RealmManageRefused as exc:
         return emit_harness_error(exc, args=args, code=exc.reason.value)
     envelope = attach_root_observability(_object_envelope("realm", {**row, "changed": changed}))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -175,7 +175,7 @@ def _cmd_realm_adopt(args) -> int:
         )
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(data, args=args, default_output="json")
+    emit_envelope(data, args=args, default_output="json")
     return 0
 
 
@@ -189,7 +189,7 @@ def _cmd_realm_sync_status(args) -> int:
         return emit_harness_error(exc, args=args, code="not_found")
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(data, args=args, default_output="json")
+    emit_envelope(data, args=args, default_output="json")
     return 0
 
 
@@ -213,7 +213,7 @@ def _emit_realm_remote(args, verb) -> int:
         return emit_harness_error(exc, args=args, code="not_found")
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(attach_root_observability(data), args=args, default_output="json")
+    emit_envelope(attach_root_observability(data), args=args, default_output="json")
     return 0
 
 
@@ -229,7 +229,7 @@ def _cmd_realm_sync_history(args) -> int:
         return emit_harness_error(exc, args=args)
     # An empty history from the wrong root reads as "never published" — the
     # envelope says which root answered.
-    _print_stage42(attach_root_observability(data), args=args, default_output="json")
+    emit_envelope(attach_root_observability(data), args=args, default_output="json")
     return 0
 
 
@@ -240,7 +240,7 @@ def _cmd_realm_sync_pull(args) -> int:
         )
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(data, args=args, default_output="json")
+    emit_envelope(data, args=args, default_output="json")
     return 0
 
 
@@ -253,7 +253,7 @@ def _cmd_realm_sync_publish(args) -> int:
         )
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(data, args=args, default_output="json")
+    emit_envelope(data, args=args, default_output="json")
     return 0
 
 
@@ -268,7 +268,7 @@ def _cmd_realm_sync_held(args) -> int:
         result = local_review("held", args.realm_id, workspace_id=args.workspace_id)
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(result, args=args, default_output="json")
+    emit_envelope(result, args=args, default_output="json")
     return 0
 
 
@@ -291,7 +291,7 @@ def _cmd_realm_sync_resolve(args) -> int:
                                 expected_hold_revision=args.expected_hold_revision)
     except (RealmSyncError, ProfileArtifactResolveError, RecordHoldResolveError) as exc:
         return emit_harness_error(exc, args=args, code=exc.code)
-    _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
+    emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
     return 0
 
 
@@ -360,7 +360,7 @@ def _cmd_realm_sync_revert(args) -> int:
         )
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -377,7 +377,7 @@ def _cmd_realm_agents_show(args) -> int:
         result = local_review("agents.show", args.realm_id, credential=_realm_sync_credential(args))
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
-    _print_stage42(attach_root_observability(result), args=args, default_output="json")
+    emit_envelope(attach_root_observability(result), args=args, default_output="json")
     return 0
 
 
@@ -396,5 +396,5 @@ def _cmd_realm_agents_set(args) -> int:
         return emit_harness_error(exc, args=args, code=exc.code)
     except ValueError as exc:
         return emit_harness_error(exc, args=args, code="invalid_request")
-    _print_stage42(attach_root_observability(envelope), args=args, default_output="json")
+    emit_envelope(attach_root_observability(envelope), args=args, default_output="json")
     return 0

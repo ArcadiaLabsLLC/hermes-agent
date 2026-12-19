@@ -9,8 +9,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_runtime.vocabulary import emit_json
-from hermes_cli.harness_parts.operation_result import emit_operation_result
+from agent_runtime.vocabulary import emit_json, report_operation_result
 
 __layer__ = "lanes"
 __all__ = [
@@ -94,7 +93,7 @@ def _cmd_pets_gallery(args) -> int:
     data = {"ok": True, "localOnly": local_only, "pets": rows}
     if manifest_error:
         data["manifestError"] = manifest_error
-    emit_operation_result(args, data, json.dumps(data, indent=2))
+    report_operation_result(args, data, json.dumps(data, indent=2))
     return 0
 
 
@@ -109,7 +108,7 @@ def pets_operation_result(verb: str, **flags) -> dict:
 
     handler = {"gallery": _cmd_pets_gallery, "sprite": _cmd_pets_sprite, "install": _cmd_pets_install}[verb]
     rows: list[dict] = []
-    handler(SimpleNamespace(**flags, json=True, operation_result_sink=rows.append))
+    handler(SimpleNamespace(**flags, json=True, operation_result_sink=lambda payload, human=None: rows.append(payload)))
     if len(rows) != 1:
         raise RuntimeError(f"pets {verb} produced {len(rows)} results, not one")
     return json.loads(emit_json(rows[0]))
@@ -124,10 +123,10 @@ def _cmd_pets_install(args) -> int:
         pet = store.install_pet(slug, force=bool(getattr(args, "force", False)))
     except (store.PetStoreError, ManifestError) as exc:
         data = {"ok": False, "slug": slug, "error": str(exc)}
-        emit_operation_result(args, data, data["error"])
+        report_operation_result(args, data, data["error"])
         return 2
     data = {"ok": True, "pet": _installed_pet_gallery_row(pet)}
-    emit_operation_result(args, data, json.dumps(data, indent=2))
+    report_operation_result(args, data, json.dumps(data, indent=2))
     return 0
 
 
@@ -138,7 +137,7 @@ def _cmd_pets_sprite(args) -> int:
     pet = store.load_pet(slug)
     if pet is None or not pet.exists:
         data = {"ok": False, "slug": slug, "error": f"pet '{slug}' is not installed"}
-        emit_operation_result(args, data, data["error"])
+        report_operation_result(args, data, data["error"])
         return 2
     data = {
         "ok": True,
@@ -146,7 +145,7 @@ def _cmd_pets_sprite(args) -> int:
             pet, include_sheet=not bool(getattr(args, "no_sheet", False))
         ),
     }
-    emit_operation_result(args, data, json.dumps(data, indent=2))
+    report_operation_result(args, data, json.dumps(data, indent=2))
     return 0
 
 
@@ -162,7 +161,7 @@ def _cmd_pets_thumb(args) -> int:
         if data
         else {"ok": False, "slug": slug}
     )
-    print(emit_json(payload) if getattr(args, "json", False) else json.dumps(payload, indent=2))
+    report_operation_result(args, payload, json.dumps(payload, indent=2))
     return 0
 
 

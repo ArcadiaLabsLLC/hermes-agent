@@ -14,7 +14,8 @@ from agent_runtime.chats import (
     PersonaChatClarifyTicketStore,
 )
 from agent_runtime.install_roots import attach_root_observability
-from hermes_cli.harness_support import _list_envelope, _print_stage42, _sort_rows
+from hermes_cli.harness_support import _list_envelope, _sort_rows
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -266,7 +267,7 @@ def _cmd_mission_chat_clarify_tickets(args) -> int:
             ),
         }
     )
-    _print_stage42(data, args=args, default_output="json")
+    emit_envelope(data, args=args, default_output="json")
     return 0
 
 

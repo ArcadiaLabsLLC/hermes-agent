@@ -25,9 +25,9 @@ from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.store import WorkspaceStore
 from hermes_cli.harness_support import (
     _object_envelope,
-    _print_stage42,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
 __all__ = [
@@ -81,5 +81,5 @@ def _cmd_level_show(args) -> int:
 
     token = paths.safe_path_token(workspace)
     row = _level_row(workspace, token, store.read(workspace), full=bool(getattr(args, "full", False)))
-    _print_stage42(attach_root_observability(_object_envelope("level", row)), args=args)
+    emit_envelope(attach_root_observability(_object_envelope("level", row)), args=args)
     return 0

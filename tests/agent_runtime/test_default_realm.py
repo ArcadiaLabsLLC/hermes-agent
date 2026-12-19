@@ -64,7 +64,7 @@ def test_a_create_with_no_realm_lands_in_the_default_realm_on_both_doors_and_con
     method = _rpc("runtime.workspace.create", name="Method", idempotency_key="default-1")["result"]
     assert method["realm_id"] == team.id and method["id"] in realms.get(team.id).workspace_ids
     rows = []
-    monkeypatch.setattr(workspace_commands, "_print_stage42", lambda envelope, **_: rows.append(envelope))
+    monkeypatch.setattr(workspace_commands, "emit_envelope", lambda envelope, **_: rows.append(envelope))
     args = SimpleNamespace(name="Argv", realm=None, agent=[], blueprint=None, isolation=None, max_lanes=None,
                            from_workspace=None, copy=None, dry_run=False)
     assert workspace_commands._cmd_workspace_create(args) == 0
@@ -113,7 +113,7 @@ def test_the_argv_verb_and_the_method_answer_one_row(monkeypatch):
 
     team = RealmStore().create(name="Team")
     rows = []
-    monkeypatch.setattr(realm_commands, "_print_stage42", lambda envelope, **_: rows.append(envelope))
+    monkeypatch.setattr(realm_commands, "emit_envelope", lambda envelope, **_: rows.append(envelope))
     assert realm_commands._cmd_realm_default(SimpleNamespace(realm_id=team.id)) == 0
     method = _rpc("runtime.realm.set_default", realm_id=team.id)["result"]
     argv = rows[0]

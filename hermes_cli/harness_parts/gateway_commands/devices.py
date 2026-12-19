@@ -12,9 +12,9 @@ from agent_runtime.vocabulary import list_flag_or_empty
 from hermes_cli.harness_support import (
     _list_envelope,
     _object_envelope,
-    _print_stage42,
     emit_harness_error,
 )
+from hermes_cli.harness_parts.operation_result import emit_envelope
 
 from .refusals import LISTENER_OFF_SENTENCE, _dial_target, store_refusal_error
 
@@ -137,7 +137,7 @@ def cmd_gateway_pair(args) -> int:
         )
 
     envelope = attach_root_observability(_object_envelope("gateway_pairing", row))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -173,7 +173,7 @@ def cmd_gateway_devices_list(args) -> int:
 
     rows = [record.payload() for record in list_devices(paths.store_root())]
     envelope = attach_root_observability(_list_envelope("gateway_device", rows))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 
@@ -214,7 +214,7 @@ def cmd_gateway_devices_revoke(args) -> int:
         row["revoked"] = True
         envelope = attach_root_observability(_object_envelope("gateway_device", row))
         envelope["dry_run"] = True
-        _print_stage42(envelope, args=args, default_output="json")
+        emit_envelope(envelope, args=args, default_output="json")
         return 0
 
     outcome = revoke_device(paths.store_root(), device_id)
@@ -225,7 +225,7 @@ def cmd_gateway_devices_revoke(args) -> int:
     row = outcome.payload()
     row["takes_effect"] = "next_handshake"
     envelope = attach_root_observability(_object_envelope("gateway_device", row))
-    _print_stage42(envelope, args=args, default_output="json")
+    emit_envelope(envelope, args=args, default_output="json")
     return 0
 
 

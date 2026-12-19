@@ -178,7 +178,7 @@ def test_the_argv_twin_takes_the_board_and_hands_it_to_the_store(argv, monkeypat
     before = _state(boards)
     parser = argparse.ArgumentParser()
     add_board(parser.add_subparsers(dest="surface"))
-    monkeypatch.setattr(board_commands, "_print_stage42", lambda *a, **k: None)
+    monkeypatch.setattr(board_commands, "emit_envelope", lambda *a, **k: None)
 
     args = parser.parse_args(["board", *argv, "--board", boards[1]])
     assert args.func(args) == 0
