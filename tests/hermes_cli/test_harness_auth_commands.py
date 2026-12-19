@@ -22,9 +22,7 @@ def test_harness_key_command_writes_to_the_selected_home_only(tmp_path, monkeypa
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setattr("sys.stdin", io.StringIO("synthetic-provider-key\n"))
     args = harness_parser().parse_args(["harness", "auth", "set-key", "openrouter", "--stdin"])
-    with pytest.raises(SystemExit) as exit:
-        args.func(args)
-    assert exit.value.code == 0
+    assert args.func(args) == 0
     out = capsys.readouterr()
     receipt = json.loads(out.out)
     assert receipt["ok"] is True
@@ -36,23 +34,23 @@ def test_harness_key_command_writes_to_the_selected_home_only(tmp_path, monkeypa
 def test_the_terminal_sign_in_verb_parses_its_json_flow(monkeypatch):
     """``hermes harness auth login <provider> --json --flow <flow>``: the terminal door to the driver
     table the serve's in-process sign-in runs."""
-    from hermes_cli.harness_parts.parser import auth
-
     calls = []
-    monkeypatch.setattr(auth, "auth_login_command", lambda args: calls.append((args.provider, args.flow, args.json)) or 7)
+
+    def sign_in(provider, *, emit, profile=None, flow=None):
+        calls.append((provider, flow, True))
+        return 7
+
+    monkeypatch.setattr("agent_runtime.providers.auth_noninteractive.sign_in", sign_in)
     args = harness_parser().parse_args(["harness", "auth", "login", "codex", "--json", "--flow", "browser"])
-    with pytest.raises(SystemExit) as exit:
-        args.func(args)
-    assert exit.value.code == 7
+    assert args.func(args) == 7
     assert calls == [("codex", "browser", True)]
 
 
 def _run(capsys, *argv) -> tuple[int, dict, str]:
     args = harness_parser().parse_args(["harness", "auth", *argv])
-    with pytest.raises(SystemExit) as exit:
-        args.func(args)
+    code = args.func(args)
     out = capsys.readouterr()
-    return exit.value.code, json.loads(out.out.strip().splitlines()[-1]), out.out + out.err
+    return code, json.loads(out.out.strip().splitlines()[-1]), out.out + out.err
 
 
 def _signed_in(tmp_path, monkeypatch, capsys) -> None:

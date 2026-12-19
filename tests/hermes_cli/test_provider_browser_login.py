@@ -79,7 +79,7 @@ def test_unknown_method_never_enters_auth(monkeypatch, capsys):
 def test_real_drivers_persist_a_b_a_without_switching_models(
     provider, module_name, grant_name, method, tmp_path, monkeypatch, capsys
 ):
-    from agent_runtime.providers.auth_noninteractive import auth_login_command
+    from hermes_cli.harness_parts.auth_commands import _cmd_auth_login
     from hermes_constants import get_hermes_home
 
     module = importlib.import_module(f"hermes_cli.{module_name}")
@@ -107,7 +107,7 @@ def test_real_drivers_persist_a_b_a_without_switching_models(
         root = roots[name]
         monkeypatch.setenv("HERMES_HOME", str(root))
         monkeypatch.setenv("HERMES_AUTH_HOME", str(root))
-        assert auth_login_command(SimpleNamespace(provider=provider, flow=method, profile=None, json=True)) == 0
+        assert _cmd_auth_login(SimpleNamespace(provider=provider, flow=method, profile=None, json=True)) == 0
         rows = events(capsys)
         assert rows[-1] == {"event": "done", "ok": True, "home": str(root)}
         stored = json.loads((root / "auth.json").read_text())
@@ -180,7 +180,7 @@ def test_anthropic_pkce_driver_surfaces_the_link_and_saves_through_upstream_add(
     import webbrowser
     from agent import anthropic_credentials as anthropic_mod
     from hermes_cli import auth as auth_mod
-    from agent_runtime.providers.auth_noninteractive import auth_login_command
+    from hermes_cli.harness_parts.auth_commands import _cmd_auth_login
 
     _anthropic_home(tmp_path, monkeypatch)
     seen, exchanged = [], []
@@ -196,7 +196,7 @@ def test_anthropic_pkce_driver_surfaces_the_link_and_saves_through_upstream_add(
     original = wire._DRIVERS["anthropic"]
     monkeypatch.setitem(wire._DRIVERS, "anthropic", lambda verify, flow, expiry: original(
         lambda url, code: (seen.append(url), verify(url, code)), flow))
-    assert auth_login_command(SimpleNamespace(provider="anthropic", flow=None, profile=None, json=True)) == 0
+    assert _cmd_auth_login(SimpleNamespace(provider="anthropic", flow=None, profile=None, json=True)) == 0
     rows = events(capsys)
     assert [row["event"] for row in rows] == ["code", "pending", "done"]
     assert rows[0]["verification_uri"].startswith("https://claude.ai/oauth/authorize?")

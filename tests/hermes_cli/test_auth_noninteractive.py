@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.providers import auth_noninteractive as nia
+from hermes_cli.harness_parts import auth_commands
 
 
 SENTINEL = "sk-SENTINEL-DO-NOT-ECHO-0123456789"
@@ -36,7 +37,7 @@ def _args(**kwargs):
 
 
 def _feed_stdin(monkeypatch, text: str) -> None:
-    monkeypatch.setattr(nia.sys, "stdin", io.StringIO(text))
+    monkeypatch.setattr(auth_commands.sys, "stdin", io.StringIO(text))
 
 
 # --- the parser contract: no value-bearing flag on set-key -------------------
@@ -126,7 +127,7 @@ def test_set_key_stores_via_the_lifecycle_choke_point(home, monkeypatch):
     monkeypatch.setattr(lifecycle, "save_provider_env_credential", recording)
     _feed_stdin(monkeypatch, SENTINEL + "\n")
 
-    rc = nia.auth_set_key_command(_args(provider="openrouter"))
+    rc = auth_commands._cmd_auth_set_key(_args(provider="openrouter"))
     assert rc == 0
     assert seen["env_var"] == "OPENROUTER_API_KEY"
     assert seen["value_len"] == len(SENTINEL)
@@ -146,7 +147,7 @@ def test_set_key_never_echoes_the_secret(home, monkeypatch, capsys):
     nothing at all.
     """
     _feed_stdin(monkeypatch, SENTINEL + "\n")
-    rc = nia.auth_set_key_command(_args(provider="openrouter"))
+    rc = auth_commands._cmd_auth_set_key(_args(provider="openrouter"))
     assert rc == 0
 
     captured = capsys.readouterr()
@@ -169,7 +170,7 @@ def test_set_key_ack_names_the_home_it_wrote_to(home, monkeypatch, capsys):
     MUTATION (kill): drop the `ack["home"] = home` line — red.
     """
     _feed_stdin(monkeypatch, SENTINEL + "\n")
-    assert nia.auth_set_key_command(_args(provider="openrouter")) == 0
+    assert auth_commands._cmd_auth_set_key(_args(provider="openrouter")) == 0
 
     ack = json.loads(capsys.readouterr().out)
     assert ack["home"] == str(home)
@@ -199,7 +200,7 @@ def test_set_key_profile_flag_redirects_the_write_and_reports_it(
     monkeypatch.setattr(profiles, "get_profile_dir", lambda name: root / "profiles" / name)
     _feed_stdin(monkeypatch, SENTINEL + "\n")
 
-    assert nia.auth_set_key_command(_args(provider="openrouter", profile="alice")) == 0
+    assert auth_commands._cmd_auth_set_key(_args(provider="openrouter", profile="alice")) == 0
     ack = json.loads(capsys.readouterr().out)
     assert ack["profile"] == "alice"
     assert ack["home"] == str(profile_home)
@@ -213,7 +214,7 @@ def test_set_key_requires_stdin_flag(home, monkeypatch, capsys):
     `masked_secret_prompt` when `--stdin` is absent — the command blocks or
     prompts and this goes red."""
     _feed_stdin(monkeypatch, SENTINEL + "\n")
-    rc = nia.auth_set_key_command(_args(stdin=False))
+    rc = auth_commands._cmd_auth_set_key(_args(stdin=False))
     assert rc == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is False
@@ -222,7 +223,7 @@ def test_set_key_requires_stdin_flag(home, monkeypatch, capsys):
 
 def test_set_key_empty_stdin_is_a_named_error(home, monkeypatch, capsys):
     _feed_stdin(monkeypatch, "")
-    rc = nia.auth_set_key_command(_args())
+    rc = auth_commands._cmd_auth_set_key(_args())
     assert rc == 1
     assert json.loads(capsys.readouterr().out)["code"] == "empty_stdin"
 
@@ -242,7 +243,7 @@ def test_set_key_strips_a_windows_carriage_return(home, monkeypatch):
         lambda env_var, value: seen.update(value_repr=repr(value)) or {"ok": True},
     )
     _feed_stdin(monkeypatch, SENTINEL + "\r\n")
-    assert nia.auth_set_key_command(_args(provider="openrouter")) == 0
+    assert auth_commands._cmd_auth_set_key(_args(provider="openrouter")) == 0
     assert "\\r" not in seen["value_repr"]
     assert seen["value_repr"] == repr(SENTINEL)
 
@@ -261,7 +262,7 @@ def test_set_key_internal_failure_reports_class_name_only(home, monkeypatch, cap
     monkeypatch.setattr(lifecycle, "save_provider_env_credential", boom)
     _feed_stdin(monkeypatch, SENTINEL + "\n")
 
-    rc = nia.auth_set_key_command(_args(provider="openrouter"))
+    rc = auth_commands._cmd_auth_set_key(_args(provider="openrouter"))
     assert rc == 1
     out = capsys.readouterr().out
     assert SENTINEL not in out
@@ -280,8 +281,8 @@ def test_auth_login_reports_an_unwrapped_flow_with_the_command_to_run(
 
     MUTATION (kill): emit `{"event": "done", "ok": true}` — red.
     """
-    rc = nia.auth_login_command(
-        SimpleNamespace(provider="qwen-oauth", json=True, profile=None)
+    rc = auth_commands._cmd_auth_login(
+        SimpleNamespace(provider="qwen-oauth", json=True, profile=None, flow=None)
     )
     assert rc == 1
     event = json.loads(capsys.readouterr().out.strip())
@@ -293,8 +294,8 @@ def test_auth_login_reports_an_unwrapped_flow_with_the_command_to_run(
 
 
 def test_auth_login_unknown_provider(home, capsys):
-    rc = nia.auth_login_command(
-        SimpleNamespace(provider="definitely-not-a-provider", json=True, profile=None)
+    rc = auth_commands._cmd_auth_login(
+        SimpleNamespace(provider="definitely-not-a-provider", json=True, profile=None, flow=None)
     )
     assert rc == 1
     event = json.loads(capsys.readouterr().out.strip())
@@ -356,7 +357,7 @@ def test_set_key_trims_a_trailing_space_and_newline(home, monkeypatch):
 def test_set_key_refusal_is_a_json_error_on_the_stdin_door(home, monkeypatch, capsys):
     """`hermes harness auth set-key --stdin` answers the reason as JSON and never echoes the key."""
     _feed_stdin(monkeypatch, SENTINEL + "\0\n")
-    assert nia.auth_set_key_command(_args(provider="openrouter")) == 1
+    assert auth_commands._cmd_auth_set_key(_args(provider="openrouter")) == 1
     out = capsys.readouterr().out
     assert json.loads(out)["code"] == "api_key_control_character"
     assert SENTINEL not in out

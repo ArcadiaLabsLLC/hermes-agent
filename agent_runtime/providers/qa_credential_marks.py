@@ -21,14 +21,12 @@ so the fact stays the pool's and nothing new is stored.
 
 from __future__ import annotations
 
-import json
 import time
 from enum import StrEnum
-from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["QA_MARK_REASON", "QaMark", "QaMarkNotTaken", "QaMarkRefused", "auth_mark_command", "mark_qa_credential"]
+__all__ = ["QA_MARK_REASON", "QaMark", "QaMarkNotTaken", "QaMarkRefused", "mark_qa_credential"]
 
 #: The reason a QA mark carries on the pooled credential: ``clear`` lifts only what bears it.
 QA_MARK_REASON = "qa_marked"
@@ -104,23 +102,3 @@ def _readiness(provider: str) -> str:
 
     row = next((p for p in build_provider_visibility()["providers"] if p["id"] == provider), None)
     return "not_connected" if row is None else row["readiness"]
-
-
-def auth_mark_command(args: Any) -> int:
-    """``hermes harness auth mark <provider> spent|refused|clear``: one JSON line, never a credential."""
-
-    provider, mark = str(getattr(args, "provider", "") or ""), QaMark(args.mark)
-    try:
-        readiness = mark_qa_credential(provider, mark)
-    except QaMarkNotTaken as not_taken:
-        print(json.dumps({"ok": False, "code": not_taken.code, "provider": provider, "mark": mark.value,
-                          "readiness": not_taken.readiness}))
-        return 1
-    except QaMarkRefused as refused:
-        print(json.dumps({"ok": False, "code": refused.code}))
-        return 1
-    except Exception as exc:  # health: allow BLE001 -- the class name only: a pool error may hold a token
-        print(json.dumps({"ok": False, "code": "internal_error", "error": type(exc).__name__}))
-        return 1
-    print(json.dumps({"ok": True, "provider": provider, "mark": mark.value, "readiness": readiness}))
-    return 0

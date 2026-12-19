@@ -18,7 +18,7 @@ instead). Rules: [`harness-plugin-and-upstream-seams.md`](harness-plugin-and-ups
 | `…` `auth_xai.py` | `_xai_oauth_device_code_login(…, on_verification=None)`; `login_xai_account` persists `auth_mode=oauth_device_code` without activating | new **13/1** |
 | `…` `provider_catalog.py` | `provider_login_catalog()` rows gain `browser_login`, `browser_login_methods` | 189/0 → 192/0 (199/0 after the 09-25 merge) |
 | `…` `subcommands/auth.py` | `auth login --flow {browser,device_code}` | 35/0 → **37/0** |
-| `…` fork-only | `hermes_cli/provider_browser_login.py` (new, 90 lines: driver table, NDJSON emit, stdout/stderr discard, error-code map); `auth_noninteractive.auth_login_command` routes supported providers to it under `set_hermes_home_override`; `tests/hermes_cli/test_provider_browser_login.py` (132) | zero |
+| `…` fork-only | `hermes_cli/provider_browser_login.py` (new, 90 lines: driver table, NDJSON emit, stdout/stderr discard, error-code map); providers' `sign_in` (called by `hermes_cli/harness_parts/auth_commands.py::_cmd_auth_login`) routes supported providers to it under `set_hermes_home_override`; `tests/hermes_cli/test_provider_browser_login.py` (132) | zero |
 | `38f9345633` `harness_parts/provider_visibility.py` | `auth_logins[]` rows gain `id` (`nous`, `openai-codex`, `qwen-oauth`, `minimax-oauth`) | fork-only, zero |
 | `09d722bb30` docs | qualification record + queue rows | zero |
 
