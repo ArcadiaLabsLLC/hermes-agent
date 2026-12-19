@@ -7,7 +7,7 @@
 # false-GREEN when a symbol is deleted but a mention of it survives, and
 # false-RED when a refactor moves the line to a neighbouring function.
 #
-# grandfathered violations: 18
+# grandfathered violations: 12
 #
 # THIS REGISTER IS CLOSED TO ADDITIONS. The gate does not offer a way to
 # ledger a new violation: a new positive source grep is a red build, not a
@@ -39,10 +39,4 @@ tests/agent_runtime/test_s32_persona_runtime_run_lane_residue.py::test_the_share
 tests/agent_runtime/test_s33_repo_baseline_retirement.py::test_the_worktree_creator_trio_stays_live_as_regression_infrastructure::'_ensure_isolated_worktree(' in source
 tests/agent_runtime/test_s33_repo_baseline_retirement.py::test_the_worktree_creator_trio_stays_live_as_regression_infrastructure::'isolated_repo_context_for_run(' in source
 tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_cli_only_count_is_deliberately_kept::'done' in source
-tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_new_snapshot_seams_are_extractions_not_a_second_lane::'board_summary_row' in boards
-tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_new_snapshot_seams_are_extractions_not_a_second_lane::'office_summary_row' in offices
-tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_projection_bounds_live_in_exactly_one_place::'MAX_BOARD_CARDS_PROJECTED' in board_row
-tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_projection_bounds_live_in_exactly_one_place::'MAX_OFFICE_ACTORS_PROJECTED' in office_row
-tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_projection_bounds_live_in_exactly_one_place::'actors_truncated' in office_row
-tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_projection_bounds_live_in_exactly_one_place::'cards_truncated' in board_row
 tests/agent_runtime/test_s48_cli_entity_row_consolidation.py::test_the_row_delegates_to_its_builder::builder in _row_source(name)

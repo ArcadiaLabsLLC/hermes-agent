@@ -196,7 +196,9 @@ def test_the_scan_is_pointed_at_a_real_corpus():
     scan = scan_registered_tools()
 
     assert len(scan.modules) >= 30
-    assert len(scan.tools) >= 80
+    # 70, not 80: upstream v0.23.6 (merged b2e1bdd115) moved the feishu doc/drive, x_search and xAI
+    # video tools out of tools/ into plugins/, which register through hermes_cli.plugins, not this scan.
+    assert len(scan.tools) >= 70
     assert len(set(scan.tools.values())) >= 25
     assert scan.unresolved == [], scan.unresolved
     # Two names from opposite ends of the corpus, one of each registration form,

@@ -19,7 +19,7 @@ things sat beside them that are NOT in the row and are NOT fixed here:
 
 - three FLAKY files — failed once, passed on retry. Slice 2
   `tests/agent_runtime/test_serve_stream_lane_parity.py`, slice 3
-  `tests/run_agent/test_run_agent.py::TestExecuteToolCalls::test_sequential_tool_calls_run_without_delay`
+  `tests/agent/test_run_agent_tool_execution.py::TestExecuteToolCalls::test_sequential_tool_calls_run_without_delay`
   and `tests/tools/test_browser_eval_supervisor_path.py::TestEvaluateRuntimeDomNodeCrashRetry::test_reference_chain_crash_retries_without_by_value`.
   The runner prints them under `⚠ FLAKY`, AGENTS.md calls a FLAKY report a bug to
   fix, and all three read as timing-sensitive. Unrowed today.

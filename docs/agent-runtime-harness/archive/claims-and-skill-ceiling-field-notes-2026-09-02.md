@@ -15,7 +15,7 @@ in the report, not written here — this session cannot write that vault.
 - **[VERIFIED] The gate is red on `main`, and it is red by NINE, not six.**
   `_unresolved()` over the full corpus returns nine dangling claims. Two of them are
   what the row predicted. One was written from a WRAPPED doc line: the name of the
-  class-key fence test in `test_office_class_key_one_fence.py` broke across two lines
+  class-key fence test in `test_office_class_key_one_fence.py` (deleted with the class-key migration in `675ff6b78c`) broke across two lines
   mid-identifier, so the gate read the half before the wrap and found nothing. One was
   written from an ELIDED line — the unreadable-archive re-add test in
   `test_serve_rpc_office_upsert.py` was cited with a trailing ellipsis standing in for

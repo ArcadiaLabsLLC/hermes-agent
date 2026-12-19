@@ -2325,7 +2325,7 @@ it rode in to a full O(world) core — measured launcher-side at p50 **8.76 s**
 before the `active` flags flipped (doc 08 carries the figure). The coverage is
 honest by a pinned audit: `snapshot.py` reads `active_id()` in exactly seven
 places, all derivable from the two pointers, and
-`test_scope_patch_coverage.py` enumerates them by normalized source text so an
+`test_scope_patch_coverage.py` (deleted with the frame's patch rows in `0c0eb2b031`) enumerates them by normalized source text so an
 eighth reader fails with instructions rather than making the patch a lie. Skew
 needs no flag: an undeclaring subscriber takes `span_not_foldable` → the
 demoted core, per-subscriber. There is no `replace` op —
@@ -2618,7 +2618,9 @@ authority, so in-process tool relay, CLI and serve transport get the same depth
 
 The launcher decodes one wire fact in several files; where those readers disagreed the
 disagreement was a per-file policy with no hermes contract behind it. These rules are that
-contract. Producer halves are pinned in `tests/agent_runtime/test_wire_value_contracts.py`.
+contract. Producer halves were pinned in `tests/agent_runtime/test_wire_value_contracts.py`, deleted with the frame's
+patch rows and its `stream_frames` fixtures in `0c0eb2b031`; a rule here that outlived the frame is an
+UNCOVERED SEAM until a test builds its producer again.
 
 **11.1 Integers are strict (RT-WIRE-FACT-DECODES-DIFFERENT).** Every integer hermes puts
 on the wire is a JSON integer: never a numeric string, never a float, never a bool. A

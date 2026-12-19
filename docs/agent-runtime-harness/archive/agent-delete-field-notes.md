@@ -166,7 +166,7 @@ Also noted, out of scope but worth the coordinator's attention:
 `office_sync.apply_office_pull` (`office_sync.py:414`) writes actor files with
 `atomic_json_write`, bypassing `upsert_actor` entirely. It is the blindest
 resurrection loop in the system and this fence does not cover it; it is already
-pinned as a known hole in `test_office_class_key_one_fence.py`
+pinned as a known hole in `test_office_class_key_one_fence.py` (deleted with the class-key migration in `675ff6b78c`)
 (`CARVED_OUT_ACTOR_WRITERS`).
 
 A second stale fact found in passing: `serve_rpc.py:41` advises running
@@ -204,7 +204,7 @@ Three consequences worth recording:
   where the revision token it protects is actually read.
 * **The fence had to become a named method.** As an inline block it silently
   broke
-  `test_office_class_key_one_fence.py::test_deleting_the_stores_fence_unguards_every_lane_at_once`,
+  `test_office_class_key_one_fence.py::test_deleting_the_stores_fence_unguards_every_lane_at_once` (deleted with the class-key migration in `675ff6b78c`),
   which isolates the class-key fence's claim by
   monkeypatching it out — every write in that test is also a re-add, so the
   second fence refused them all and the class-key claim read as proven no matter
@@ -289,7 +289,7 @@ Total across the three rounds: 271 literals in 21 files.
 A fourth round, and the one that mattered most: `scripts/generate_agent_runtime_stream_fixtures.py`
 — the generator that produces the committed stream goldens — creates its agent
 with `FIXTURE_CREATE_PLACEMENT_ID = "qa_fixture"`. R1 refuses that id, so the
-generator asserted out and three `test_stream_contract_fixture.py` tests went
+generator asserted out and three `test_stream_contract_fixture.py` (deleted with the serve's frame stream in `292a20ef90`) tests went
 red. This is the only PRODUCTION (non-test) caller R1 broke.
 
 Two scanning mistakes let it through, both worth naming:
@@ -305,7 +305,7 @@ Two scanning mistakes let it through, both worth naming:
 Fixed by giving the generator a discriminable id
 (`qa_fixture_agent_2`), regenerating the two golden frames plus
 `MANIFEST.sha256`, and updating the four pinned ids in
-`test_stream_contract_fixture.py`. All 20 tests in that file pass.
+`test_stream_contract_fixture.py` (deleted with the serve's frame stream in `292a20ef90`). All 20 tests in that file pass.
 
 ## F11 — accounting for the full-tree run's 48 failures
 
@@ -369,5 +369,5 @@ the new `delete` alias, and three `--placement-id` help strings plus a new
 (`office_sync.py:414`) writes actor files with `atomic_json_write`, bypassing
 `upsert_actor` and therefore this fence entirely. It is the blindest
 resurrection loop in the system. Out of D1's scope (the plan names the upsert
-arm), already pinned as a known hole in `test_office_class_key_one_fence.py`'s
+arm), already pinned as a known hole in `test_office_class_key_one_fence.py`'s (deleted with the class-key migration in `675ff6b78c`)
 `CARVED_OUT_ACTOR_WRITERS`, and a candidate for its own stage.

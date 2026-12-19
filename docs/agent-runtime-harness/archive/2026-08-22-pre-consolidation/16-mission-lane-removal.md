@@ -124,7 +124,7 @@ runtime graph in a redaction-safe 2560×1400 PNG at
   it is the ONLY path adding `board` and `agent_chat` to a chat lane, and it reads
   `ALLOWED_TOOLSETS_BY_ROLE`.
 **Gate:** `rg "proofs/" agent_runtime/stagec_mcp_visual_provider.py` → 0 ·
-`pytest tests/agent_runtime/test_board_agent_tools.py tests/agent_runtime/test_chat_lane_toolsets.py -q`
+`pytest tests/agent_runtime/test_board_agent_tools.py tests/agent_runtime/chat_tools/test_chat_lane_toolsets.py -q`
 
 ### S2 — Sever the Launcher's cosmetic reads
 Delete `_topologyNodeRepo` (projection:737-750) and the `repo:` write (:581); drop the
@@ -234,7 +234,7 @@ the floor check (`:703`), and the "grants never contain a floor class" invariant
 `:598` inside the role-keyed resolver. `terminal_envelope.py` must remain **importable** —
 upstream `tools/terminal_tool.py:2101,2139` imports `envelope_decision` and
 `record_legacy_block` unguarded.
-**Gate:** `pytest tests/agent_runtime/test_terminal_envelope_grants.py -q` ·
+**Gate:** `pytest tests/agent_runtime/chat_tools/test_terminal_envelope_grants.py -q` ·
 `python -c "import tools.terminal_tool"` succeeds
 
 ---

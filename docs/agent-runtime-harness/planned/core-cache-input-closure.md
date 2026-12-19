@@ -9,11 +9,11 @@ now gated on measurement (see below). **Domain:** runtime data and shapes.
 only) plus `_walk_tree`'s `exclude_nested`; the top-level-only doctrine block and
 both of its pinning tests are amended, and the four
 `realm_sync/<realm>/*_baseline.json` sidecars are pinned INSIDE the closure by
-`tests/agent_runtime/test_core_cache_exclusions.py`. IC-2 —
+`tests/agent_runtime/test_core_cache_exclusions.py` (deleted with the snapshot frame in `441d1294c5`). IC-2 —
 `core_cache._restat_on_post_build_reality`, with the design note answering the
 module docstring's validity doctrine written at
 `core_cache.SELF_PERTURBED_SESSION_DB`; gated by
-`tests/agent_runtime/test_core_cache_post_build_restat.py`, whose safety half
+`tests/agent_runtime/test_core_cache_post_build_restat.py` (deleted with the snapshot frame in `441d1294c5`), whose safety half
 pins that a foreign write is NOT absorbed. IC-3 —
 `persona_assignments.ensure_for_persona` splits cold from unreadable and repairs
 an unreadable row once per process; gated by

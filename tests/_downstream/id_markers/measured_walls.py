@@ -28,9 +28,19 @@ __layer__ = "models"
 # The five files v1.0.7 split off measured rows (…_restart, …_rotate, …_stop_live, …_lossy, …_discard)
 # were measured 2026-12-19 on base 364f658202, each file alone under --timeout=600 (its file wall).
 # The 28 rows v1.0.7 changed were re-measured 2026-12-19 on base 364f658202 (lane w1219ap-hmv1), each file
-# alone under --timeout=600 (-p scripts.daily_test_timings, slowest test). tests/pm/test_cold_runtime_e2e.py
-# was red on the merge candidate and keeps its old row until it runs green.
+# alone under --timeout=600 (-p scripts.daily_test_timings, slowest test). tests/pm/test_cold_runtime_e2e.py,
+# red on the merge candidate, was re-measured once green (2026-12-19, lane w1219at-hmreds: 14.6 s alone).
+# Four v1.0.7 files past the fork's 30 s default, measured 2026-12-19 on base 364f658202 (lane w1219at-hmreds,
+# each alone, pure tag and fork): 40 seeded config cases loading plugins under the home-I/O guard (63 s), three
+# real gateway daemon boots around two restores (32 s), two daemon boots and a paused-queue resume (31 s), four
+# 6 s idle windows of a real launcher.sh (34 s); six 5 s store-lock waits in one reader-patience test (30 s,
+# fork and tag alike).
 _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
+    "tests/gateway/test_config_platform_blocks_property.py": (63, "a04efe6b2381"),
+    "tests/hermes_cli/test_runtime_maintenance_exclusion.py": (32, "428c3e755ad9"),
+    "tests/gateway/test_reset_paused_queue_notice.py": (31, "7281d903888e"),
+    "tests/bots/desktop/test_bot_desktop_idle_self_stop.py": (34, "f7f2ec0e252f"),
+    "tests/hermes_cli/test_store_reader_patience.py": (31, "a350b9312a98"),
     "tests/acp_adapter/test_gateway_editor_mcp.py": (46, "71806deb00d8"),
     "tests/acp_adapter/test_gateway_new_cold.py": (26, "4df587ba1e0e"),
     "tests/cron/test_scheduled_occurrence.py": (23, "c75c90904e59"),
@@ -130,7 +140,7 @@ _MEASURED_E2E_WALLS: dict[str, tuple[int, str]] = {
     "tests/hermes_cli/test_gateway_chat_flags_live.py": (43, "4373f597e79a"),
     "tests/hermes_cli/test_oneshot_streamed_live.py": (25, "d22d5f2daf7f"),
     "tests/hermes_cli/test_update_restore_authority.py": (38, "e9a346c1343a"),
-    "tests/pm/test_cold_runtime_e2e.py": (25, "7938ad817897"),
+    "tests/pm/test_cold_runtime_e2e.py": (15, "a544e1acf187"),
     "tests/pm/test_pip_check.py": (16, "cd41a39ea7a8"),
     "tests/pm/test_takeover_preparation.py": (23, "cc7b049fd1cf"),
     "tests/scripts/test_boundary_lint.py": (62, "d1894a73e6f3"),

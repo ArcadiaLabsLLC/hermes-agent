@@ -404,6 +404,19 @@ def _prefix_breaks(bodies: list[dict]) -> list[str]:
     return breaks
 
 
+def _open_chat_registry() -> None:
+    """What the serve composer does at boot (``serve_homes``): the resident-chat registry, then the chat-actor
+    prewarm worker with the composer's turn resolvers. Without the worker every open's prewarm is
+    ``registry_off`` (5e0f23ae38)."""
+
+    from agent_runtime.chat_turn import start_chat_actor_prewarm
+    from agent_runtime.chats import initialize_persona_chat_runtime_registry
+    from agent_runtime.prompt_observability import chat_turn_resolvers
+
+    initialize_persona_chat_runtime_registry()
+    start_chat_actor_prewarm(chat_turn_resolvers())
+
+
 def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
     """The scenario: ``(violations, budgets, spans)``.
 
@@ -445,7 +458,7 @@ def _run_guard(monkeypatch, capsys) -> tuple[list[str], list[str], list[str]]:
         execute._RUNTIME_RESOLVE_MEMO.clear()
         _seed_persona()
         _seed_chat()  # the agent and its previous chat
-        initialize_persona_chat_runtime_registry()
+        _open_chat_registry()
         keepwarm_http = None
         serve = _Serve(monkeypatch, capsys)
         try:

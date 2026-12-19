@@ -9,8 +9,8 @@ the chain, measured 2026-10-18). ``SessionDB`` pays two per open (``resolve_jour
 
 The file carries ONLY ``_config_version`` at the current ``DEFAULT_CONFIG`` value, so the
 merged config is exactly the defaults and ``migrate_config`` finds nothing to do (an empty
-``{}`` reds ``test_config.py::test_migrate_reports_normalized_line_formatting`` with
-"Config version: 0 -> 50"). A test that writes its own ``config.yaml`` raw overwrites it (one
+``{}`` made ``migrate_config`` report "Config version: 0 -> 50", which reddened
+``test_config.py::test_migrate_reports_normalized_line_formatting`` until upstream deleted it in ``dd1d09a069``). A test that writes its own ``config.yaml`` raw overwrites it (one
 that writes a partial one through ``atomic_config_write`` is refused: ``PARTIAL_WRITER_FILES``); a test
 that points ``HERMES_HOME`` at its own directory is untouched.
 

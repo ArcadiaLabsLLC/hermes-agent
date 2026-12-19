@@ -14,7 +14,9 @@ can observe one, so every assertion keeps its meaning; what a test CAN read is t
 ``apply_database_pragmas``: a test that configures ``database.synchronous`` still gets its
 level on the connection. macOS is left alone (``_enforce_macos_synchronous_full`` is a
 subject there). Scope: connections ``persistence.sqlite._holder.StoreHolder`` opens through
-``_connect_tracked_db`` (writer, read pool, repair), and every connection a store hands to the shared door
+``_connect_tracked_db`` (writer, repair; a ``mode=ro`` reader is left alone: it commits nothing, and its
+``PRAGMA`` reads the schema, so under a held store it waited a second busy timeout and doubled every reader's
+patience, ``tests/persistence_sqlite/core/test_reader_patience.py``), and every connection a store hands to the shared door
 ``sqlite_support.apply_wal_with_fallback`` (h1-setup: the API server's run-idempotency store
 paid 0.2 s of fsyncs per ``APIServerAdapter``, 7.2 s of ``test_session_api.py``'s setup; the
 level is set before the door runs, so a configured ``database.synchronous`` still wins; the
@@ -40,6 +42,8 @@ TEST_SYNCHRONOUS_LEVEL = 0
 def _no_fsync(original):
     def connect_tracked_db_no_fsync(path, tracking_path=None, **kwargs):
         conn = original(path, tracking_path=tracking_path, **kwargs)
+        if kwargs.get("uri") and "mode=ro" in str(path):
+            return conn  # a reader commits nothing, and the PRAGMA waits a second busy timeout under a held store
         with contextlib.suppress(Exception):  # a test's connection double may not speak SQL
             conn.execute(f"PRAGMA synchronous={TEST_SYNCHRONOUS_LEVEL}")
         return conn

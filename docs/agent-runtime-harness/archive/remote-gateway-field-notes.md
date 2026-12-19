@@ -140,7 +140,7 @@ that two keys exist. Seeding a fixed `gateway/install.json` into each sandbox
 root instead makes hermes take its LOAD path — which is what a real install does
 on every boot after its first — so the fixture pins the values the launcher
 parses, and the mint path stays covered where it can be tested properly
-(`tests/agent_runtime/test_gateway_identity.py`, 18 cases). The precedent was
+(`tests/agent_runtime/devices/test_gateway_identity.py`, 18 cases). The precedent was
 already in the file: `Sandbox.make_storelike` exists for exactly this reason
 ("put the runtime root in the state a Launcher-spawned serve's root is in").
 
@@ -228,7 +228,7 @@ a name in it.
 
 **Three test pins had been RED since S5 and nobody noticed.**
 `test_serve_rpc_office_upsert.py`'s two manifest literals and
-`test_serve_rpc_office_subscribe.py`'s `method_names()` list never grew
+`test_serve_rpc_office_subscribe.py`'s (deleted with the office push's stream hub in `9d085cab60`) `method_names()` list never grew
 `runtime.agent.retire`. Found because A1 had to touch every manifest literal;
 confirmed against a clean HEAD worktree BEFORE claiming it, which also proved
 that the two literals in `test_serve_rpc_office.py` were green at HEAD and were

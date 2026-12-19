@@ -51,9 +51,9 @@ inbox still holding the realm's pre-publish bytes.
     pytest exit: 1
 tests\agent_runtime\test_skill_promotion.py:701: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_converges_crlf_canonical_against_lf_arrival
-FAILED tests/agent_runtime/test_skill_promotion.py::test_sync_hash_is_eol_agnostic_where_the_byte_hash_is_not
-FAILED tests/agent_runtime/test_skill_promotion.py::test_classify_promotion_converges_a_crlf_canonical_against_an_lf_source
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_converges_crlf_canonical_against_lf_arrival (deleted with the skill inbox and baselines in `37072b308a`)
+FAILED tests/agent_runtime/test_skill_promotion.py::test_sync_hash_is_eol_agnostic_where_the_byte_hash_is_not (deleted with the skill promotion copy in `7e9023d43e`)
+FAILED tests/agent_runtime/test_skill_promotion.py::test_classify_promotion_converges_a_crlf_canonical_against_an_lf_source (deleted with the skill promotion copy in `7e9023d43e`)
 3 failed in 1.51s
 
 ### M2 sync hash: collapse it to a constant (positive control for M1)
@@ -64,7 +64,7 @@ E        +  where 'constant' = skill_package_sync_hash(WindowsPath('X:/Eternia/t
 E        +  and   'constant' = skill_package_sync_hash(WindowsPath('X:/Eternia/test-tmp/run-e_jh3z9h/pytest-of-beast/pytest-0/test_sync_hash_still_separates-0/b/foo'))
 tests\agent_runtime\test_skill_promotion.py:672: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_skill_promotion.py::test_sync_hash_still_separates_real_content_differences
+FAILED tests/agent_runtime/test_skill_promotion.py::test_sync_hash_still_separates_real_content_differences (deleted with the skill promotion copy in `7e9023d43e`)
 1 failed in 0.95s
 
 ### M3 canonicalize_text_bytes: drop the NUL binary guard
@@ -75,7 +75,7 @@ E        +  where 'd836e182c4fb9a748887872618ddf6b6f97cb5834cbf2ee0531e1b1e94ceb
 E        +  and   'd836e182c4fb9a748887872618ddf6b6f97cb5834cbf2ee0531e1b1e94cebec3' = skill_package_sync_hash(WindowsPath('X:/Eternia/test-tmp/run-utbrhg7c/pytest-of-beast/pytest-0/test_sync_hash_passes_binary_a-0/two/foo'))
 tests\agent_runtime\test_skill_promotion.py:684: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_skill_promotion.py::test_sync_hash_passes_binary_assets_through_untouched
+FAILED tests/agent_runtime/test_skill_promotion.py::test_sync_hash_passes_binary_assets_through_untouched (deleted with the skill promotion copy in `7e9023d43e`)
 1 failed in 0.93s
 
 ### M4 classifier: map the 'unpublished' reason to held instead of kept_local
@@ -86,7 +86,7 @@ E         Right contains one more item: 'foo'
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_sync_skill_inbox.py:853: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_keeps_my_edit_and_reports_it_as_unpublished_drift
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_keeps_my_edit_and_reports_it_as_unpublished_drift (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.26s
 
 ### M5 classifier: map the 'take_remote' reason to held instead of updated
@@ -97,7 +97,7 @@ E         Right contains one more item: 'foo'
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_sync_skill_inbox.py:883: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_fast_forwards_a_realm_change_over_an_untouched_local_copy
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_fast_forwards_a_realm_change_over_an_untouched_local_copy (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.27s
 
 ### M6 classifier: map the 'both_changed' reason to updated instead of held
@@ -108,7 +108,7 @@ E         Right contains one more item: 'foo'
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_sync_skill_inbox.py:916: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_holds_only_when_both_sides_moved_since_the_baseline
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_holds_only_when_both_sides_moved_since_the_baseline (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.32s
 
 ### M7 drift walk: drop the skill family from store_drift_items
@@ -119,7 +119,7 @@ FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_pull_holds_only_
 E       assert 0 == 1
 tests\agent_runtime\test_realm_sync_skill_inbox.py:937: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_a_never_published_local_package_is_added_drift
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_a_never_published_local_package_is_added_drift (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.20s
 
 ### M8 publish: DROP THE BASELINE WRITE (design note section 4.4)
@@ -130,7 +130,7 @@ FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_a_never_publishe
     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 NameError: name '_MUTATION_dropped_baseline_write' is not defined
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_records_the_baseline_so_a_later_edit_is_drift_not_a_hold
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_records_the_baseline_so_a_later_edit_is_drift_not_a_hold (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 2.27s
 
 ### M9 publish: DROP THE RE-MIRROR (design note section 4.4)
@@ -141,7 +141,7 @@ FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_records_
     ^^^^^^^^^^^^^^^^^^^^^^^^^^
 NameError: name '_MUTATION_dropped_remirror' is not defined
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_remirrors_the_inbox_so_the_hold_does_not_survive_it
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_remirrors_the_inbox_so_the_hold_does_not_survive_it (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 2.57s
 
 ### M10 resolve: skip the baseline advance on --take local
@@ -152,7 +152,7 @@ E         Left contains one more item: 'foo'
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_sync_skill_inbox.py:1043: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_take_local_turns_the_hold_into_publishable_drift
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_take_local_turns_the_hold_into_publishable_drift (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.44s
 
 ### M11 resolve: --take remote without adopt_divergent (no install, no archive)
@@ -163,7 +163,7 @@ FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_take_loc
 E                   agent_runtime.skill_sync.SkillResolveError: canonical differs from source â€” held for explicit resolution (source=9131834f2714 canonical=4129115c9dee)
 agent_runtime\skill_sync.py:331: SkillResolveError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_take_remote_installs_the_realm_copy_and_archives_mine
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_take_remote_installs_the_realm_copy_and_archives_mine (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.18s
 
 ### M12 resolve: ignore --dry-run
@@ -174,7 +174,7 @@ FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_take_rem
 E       AssertionError: assert 'X:\\Eternia\\test-tmp\\run-escix3zs\\pytest-of-beast\\pytest-0\\test_resolve_dry_run_writes_no-0\\hermes_test\\shared\\skills\\.archive\\20260913T020836_859893Z\\foo' is None
 tests\agent_runtime\test_realm_sync_skill_inbox.py:1081: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_dry_run_writes_nothing_at_all
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_resolve_dry_run_writes_nothing_at_all (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.24s
 
 ### M13 list_inbox_packages: report the two-way action as the decision
@@ -185,7 +185,7 @@ E         - held
 E         + hold_divergent
 tests\agent_runtime\test_skill_promotion.py:718: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_skill_promotion.py::test_list_inbox_packages_carries_the_three_way_decision
+FAILED tests/agent_runtime/test_skill_promotion.py::test_list_inbox_packages_carries_the_three_way_decision (deleted with the skill promotion copy in `7e9023d43e`)
 1 failed in 1.03s
 
 ### M14 revert: install a skill without adopt_divergent (no archive of mine)
@@ -196,7 +196,7 @@ FAILED tests/agent_runtime/test_skill_promotion.py::test_list_inbox_packages_car
 E       assert 0 == 1
 tests\agent_runtime\test_realm_revert.py:945: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_revert.py::test_a_changed_skill_reverts_to_the_realms_copy_and_archives_mine
+FAILED tests/agent_runtime/test_realm_revert.py::test_a_changed_skill_reverts_to_the_realms_copy_and_archives_mine (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.14s
 
 ### M15 revert: the added arm archives nothing
@@ -207,7 +207,7 @@ E        +  where True = exists()
 E        +    where exists = WindowsPath('X:/Eternia/test-tmp/run-ut660xdb/pytest-of-beast/pytest-0/test_an_added_skill_reverts_by-0/hermes_test/shared/skills/foo').exists
 tests\agent_runtime\test_realm_revert.py:972: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_revert.py::test_an_added_skill_reverts_by_archiving_it_and_mints_no_tombstone
+FAILED tests/agent_runtime/test_realm_revert.py::test_an_added_skill_reverts_by_archiving_it_and_mints_no_tombstone (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.05s
 
 ### M16 revert: the skill upstream is always absent
@@ -218,7 +218,7 @@ E         At index 0 diff: 'baseline_entry_dropped' != 'restored_from_upstream'
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_revert.py:998: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_revert.py::test_a_removed_skill_reverts_by_reinstalling_the_realms_copy
+FAILED tests/agent_runtime/test_realm_revert.py::test_a_removed_skill_reverts_by_reinstalling_the_realms_copy (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.13s
 
 ### M17 revert: the skill family reads the wrong baseline dict
@@ -229,7 +229,7 @@ E         {'skill::foo': 'deadbeef'}
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_revert.py:1015: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_revert.py::test_a_removed_skill_the_realm_no_longer_carries_drops_the_stale_baseline
+FAILED tests/agent_runtime/test_realm_revert.py::test_a_removed_skill_the_realm_no_longer_carries_drops_the_stale_baseline (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.28s
 
 ### M18 revert: ignore --dry-run
@@ -240,7 +240,7 @@ E         At index 20 diff: b'R' != b'M'
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_revert.py:1039: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_revert.py::test_a_skill_dry_run_writes_nothing
+FAILED tests/agent_runtime/test_realm_revert.py::test_a_skill_dry_run_writes_nothing (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 1.18s
 
 === revert check ===
@@ -272,7 +272,7 @@ ALL MUTATIONS KILLED
 E       KeyError: 'skill::foo'
 tests\agent_runtime\test_realm_sync_skill_inbox.py:959: KeyError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_records_the_baseline_so_a_later_edit_is_drift_not_a_hold
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_records_the_baseline_so_a_later_edit_is_drift_not_a_hold (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 2.13s
     revert: RESTORED 07a3aa24eb4161a6
 
@@ -292,7 +292,7 @@ E         At index 20 diff: b'R' != b'M'
 E         Use -v to get more diff
 tests\agent_runtime\test_realm_sync_skill_inbox.py:1000: AssertionError
 =========================== short test summary info ===========================
-FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_remirrors_the_inbox_so_the_hold_does_not_survive_it
+FAILED tests/agent_runtime/test_realm_sync_skill_inbox.py::test_publish_remirrors_the_inbox_so_the_hold_does_not_survive_it (deleted with the skill inbox and baselines in `37072b308a`)
 1 failed in 2.56s
     revert: RESTORED 07a3aa24eb4161a6
 

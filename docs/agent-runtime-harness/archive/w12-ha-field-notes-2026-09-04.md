@@ -48,7 +48,7 @@ new reds.
 **Verify.**
 `scripts/run_tests.sh tests/agent_runtime/test_serve_rpc_method_tiers.py
 tests/agent_runtime/test_serve_rpc_office.py
-tests/agent_runtime/test_serve_rpc_office_subscribe.py
+tests/agent_runtime/test_serve_rpc_office_subscribe.py (deleted with the office push's stream hub in `9d085cab60`)
 tests/agent_runtime/test_serve_rpc_office_upsert.py
 tests/agent_runtime/test_agent_retire_service.py
 tests/agent_runtime/test_peer_authorization.py

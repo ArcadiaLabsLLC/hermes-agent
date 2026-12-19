@@ -130,7 +130,7 @@ in a process that declared an instant emits
 capture state at the `booting` write and at the `ready` write and so pins the
 instant BETWEEN them (a one-sided "captured by end of boot" assertion would be
 satisfied by the boot's own store reads). Gates 3 and 4 are extended in place in
-`tests/agent_runtime/test_core_cache_home_closure.py` — a genuine multi-home
+`tests/agent_runtime/test_core_cache_home_closure.py` (deleted with the snapshot frame in `441d1294c5`) — a genuine multi-home
 install still demotes, and a pair with no `sidecar.fingerprint_home` is still
 skipped, both now driven with an eager capture in hand.
 

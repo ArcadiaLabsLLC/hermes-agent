@@ -5,10 +5,10 @@ serve boot and every CLI child parsed every SKILL.md again (~2,000 parses,
 ~4.8 s on the operator's store). ``parse_cache.DiskTier`` persists the parsed
 frontmatter at ``<store_root>/derived_cache/skill_frontmatter.json``, validated
 per entry by the memo's own file stamp, written back only on the idle keeper's
-tick. The cache dir is excluded from realm sync (pinned here) and from the core
-cache's store-root fingerprint (pinned by its real writer in
-``test_core_cache_exclusions.py``'s ``derived_cache`` driver); owner ruling
-2026-10-10: beside ``core_cache``.
+tick. The cache dir is excluded from realm sync (pinned here). The core cache,
+whose store-root fingerprint also left it out (``test_core_cache_exclusions.py``),
+was deleted with the snapshot frame in ``441d1294c5``; owner ruling 2026-10-10:
+the cache dir sat beside ``core_cache``.
 
 Killing mutation: skip the disk read on a cold memo miss (``DiskTier.get``
 returns the miss sentinel) -> the child interpreter parses all 40 manifests.

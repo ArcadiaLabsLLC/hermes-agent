@@ -21,7 +21,7 @@ starting on them, so a message sent in the first seconds after boot paid them it
 - Live 2026-10-25 22:38: turn P1 sent 4 s after `ready` read send-prep 7,723 ms (`cpu_ms` 7,390,
   `context_built_ms` 2,261) while the worker's prewarm build ran 6,261 ms (same note, § Timing batch).
 - **S0, offline (this plan, 2026-10-26)** — a cold child process over the seeded store of
-  `tests/agent_runtime/test_stream_relay.py::seeded_store` (4 personas, 60 skills, frontmatter cache
+  `tests/agent_runtime/test_stream_relay.py::seeded_store` (deleted with the serve's frame stream in `292a20ef90`) (4 personas, 60 skills, frontmatter cache
   primed), `cProfile` around `build_snapshot`, box under load (absolute times inflated, shares hold):
   - build 8.4 s, `agents_readiness` 6.7 s; of it `tool_visibility.resolve_tool_visibility` 6.3 s.
   - 785 modules imported inside the build; `_io.open_code` (reading `.pyc`) 2.55 s self time.

@@ -27,17 +27,17 @@ Run through `scripts/run_tests.sh <named files> -j 2 -q --file-timeout 150`.
 Each mutation below exited 1; restored subjects passed (12 tests across native
 conversation, native discussion and generated-wire files).
 
-- `test_native_conversation.py::test_exact_account_profile_home_and_independent_sessions`:
+- `test_native_conversation.py::test_exact_account_profile_home_and_independent_sessions` (deleted with the profile-scoped turn path in `d1c8c2ce5d`):
   remove the route-owner comparison in `ConversationStore.get`; wrong actor
   returned data, `DID NOT RAISE ConversationError`.
-- `test_native_conversation.py::test_dispatch_is_durable_and_replay_never_resubmits`:
+- `test_native_conversation.py::test_dispatch_is_durable_and_replay_never_resubmits` (deleted with the profile-scoped turn path in `d1c8c2ce5d`):
   change `if admitted` to `if True` in `ConversationService.send`; second submit
   hit the durability assertion, `running != dispatching`.
-- `test_native_conversation.py::test_stop_during_admission_waits_for_exact_native_terminal`:
+- `test_native_conversation.py::test_stop_during_admission_waits_for_exact_native_terminal` (deleted with the profile-scoped turn path in `d1c8c2ce5d`):
   settle STOPPED immediately after `live.stop`; `stopped != dispatching` before
   native acknowledgement. The valid case ignores a foreign terminal and waits
   for the exact session's interrupted completion.
-- `test_native_discussion_room.py::test_schema_one_upgrade_preserves_every_run_and_claim`:
+- `test_native_discussion_room.py::test_schema_one_upgrade_preserves_every_run_and_claim` (deleted with the run schema upgrades in `a1aee329b5`):
   omit the old-row INSERT/SELECT in `initialize_runs`; the assertion returned
   `None != ('old', 'ws', 'table', …)`.
 

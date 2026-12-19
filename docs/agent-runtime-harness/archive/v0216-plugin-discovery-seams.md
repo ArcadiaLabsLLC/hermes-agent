@@ -122,7 +122,7 @@ both the fork's own, and both are reachable by one import.
 5. Children that inherit `HERMES_AUTH_HOME` through env but enter through upstream's `hermes` main
    (a terminal child, `hermes_cli/auth_noninteractive.py`) hit rule 1's env branch on their first
    read: bound store, no discovery, no race with `start_background_plugin_discovery`.
-6. `tests/agent/test_provider_access.py::test_discovered_access_is_profile_scoped_and_unloads`
+6. `tests/agent/test_provider_access.py::test_discovered_access_is_profile_scoped_and_unloads` (deleted with the provider-access port in `1e878698f1`)
    (a user plugin supplying access) changes to call `get_plugin_manager().discover_and_load()`
    per home before reading — the contract the module now states. This is Q1.
 
@@ -130,7 +130,7 @@ both the fork's own, and both are reachable by one import.
 
 **P1-S1 — the port stops discovering** · files: `agent/provider_access.py`,
 `agent_runtime/provider_access.py`. Gate: new fork test
-`tests/agent/test_provider_access_no_discovery_downstream.py` — (a) `hermes_cli.plugins.discover_plugins`
+`tests/agent/test_provider_access_no_discovery_downstream.py` (deleted with the provider-access port in `1e878698f1`) — (a) `hermes_cli.plugins.discover_plugins`
 monkeypatched to a sentinel that raises; unbound, empty registry →
 `provider_credential_file("auth.json", home) == home / "auth.json"`, `provider_secret` is `None`,
 `provider_configuration(p) is p`; (b) same sentinel, `HERMES_AUTH_HOME` set in env →

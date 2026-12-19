@@ -315,7 +315,7 @@ rather than defaulted: a default is what turns a registration into a hole, and
 requiring the word makes a tierless method unrepresentable instead of merely
 untested. (2) The registry-completeness test found three manifest pins that had
 been RED since S5 — `test_serve_rpc_office_upsert.py`'s two literals and
-`test_serve_rpc_office_subscribe.py`'s `method_names()` list never grew
+`test_serve_rpc_office_subscribe.py`'s (deleted with the office push's stream hub in `9d085cab60`) `method_names()` list never grew
 `runtime.agent.retire` — verified against a clean HEAD worktree and closed in
 passing. The cross-repo caution held exactly: `ready.json` was the one frame
 that moved, `--check` green twice, and the launcher gained a read-and-expose

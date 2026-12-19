@@ -126,7 +126,7 @@ declaration land second.
   about to retire its third — is rewritten to record the producer that discharged it, keeping the
   dead reasons beside the live one as the file's own convention requires. `office.actor.restored`
   and `office.surface.created` stay absent and their paragraph is untouched.
-- **Red-first**: extend `tests/agent_runtime/test_office_state_patches.py` /
+- **Red-first**: extend `tests/agent_runtime/test_office_state_patches.py` (deleted with the frame's patch rows in `0c0eb2b031`) /
   `tests/agent_runtime/test_serve_rpc_office_resolve.py` with a case that resolves a conflict and
   asserts the batch carries an `office_conflict` `remove` for the resolved key on all three arms;
   red before the producer line. A second case asserts a client declaring no `office_conflict`

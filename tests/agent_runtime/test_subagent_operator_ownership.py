@@ -15,7 +15,6 @@ from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent
 from tests.agent_runtime.test_instance_conversation_owner import chat_head, OTHER
 from tests.agent_runtime.test_subagent_worker_ownership import Child
-from tests.agent_runtime.test_native_conversation import runtime
 
 
 def test_operator_children_remain_private_to_exact_conversation(placed_agent, tmp_path):
@@ -76,28 +75,16 @@ def test_operator_subagent_capabilities_declare_the_enforced_execution_guard(pla
     assert call("other-checkout")["error"]["data"]["reason"] == "execution_identity_mismatch"
 
 
-def test_conversation_subagent_capabilities_declare_the_guard_over_the_worker_reply(runtime, monkeypatch):
-    """The runtime.conversation route adds the flag; the worker's own ``eternia.subagents`` reply never carries it."""
-    from tests.agent_runtime.test_native_conversation import opened
-
-    service, factory, _ = runtime
-    scope, sid = opened(runtime)
-    worker_reply = {"version": 1, "generation": "g", "observed_at": 0.0, "operations": ["list"], "tail_bytes": 1}
-    monkeypatch.setattr(factory.workers[0], "call", lambda method, params: {"data": dict(worker_reply)})
-    assert service.subagents(scope, sid, "capabilities", {})["execution_identity_guard"] is True
-    assert "execution_identity_guard" not in service.subagents(scope, sid, "list", {})
-
-
 def test_manifest_discovers_only_implemented_console_private_operations():
     manifest = serve_rpc.manifest()
-    for family in ("runtime.conversation", "runtime.operator.conversation"):
-        for operation in ("capabilities", "list", "tail", "steer", "stop", "receipt", "history", "result", "tree",
-                          "settings", "settings.set", "spawning", "spawning.set"):
-            name = f"{family}.subagents.{operation}"
-            assert name in manifest["methods"]
-            assert manifest["tiers"][name] == "console"
-            assert "expected_generation" in manifest["params"][name]
-        for operation in ("result", "tree"):
-            assert "history_ref" in manifest["params"][f"{family}.subagents.{operation}"]
-        assert {"expected_revision", "changes"} <= set(manifest["params"][f"{family}.subagents.settings.set"])
-        assert {"host_ref", "paused"} <= set(manifest["params"][f"{family}.subagents.spawning.set"])
+    family = "runtime.operator.conversation"
+    for operation in ("capabilities", "list", "tail", "steer", "stop", "receipt", "history", "result", "tree",
+                      "settings", "settings.set", "spawning", "spawning.set"):
+        name = f"{family}.subagents.{operation}"
+        assert name in manifest["methods"]
+        assert manifest["tiers"][name] == "console"
+        assert "expected_generation" in manifest["params"][name]
+    for operation in ("result", "tree"):
+        assert "history_ref" in manifest["params"][f"{family}.subagents.{operation}"]
+    assert {"expected_revision", "changes"} <= set(manifest["params"][f"{family}.subagents.settings.set"])
+    assert {"host_ref", "paused"} <= set(manifest["params"][f"{family}.subagents.spawning.set"])

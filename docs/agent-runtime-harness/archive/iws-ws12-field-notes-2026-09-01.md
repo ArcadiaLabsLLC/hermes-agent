@@ -155,7 +155,7 @@ here.
 - `agent_runtime/patch_coverage.py` — the two events into
   `LIVE_COVERED_DOMAIN_EVENT_TYPES` with the derivability audit written at the
   entry, plus both into `TOKEN_GATED_DOMAIN_EVENT_TYPES` keyed on `SCOPE_ENTITY`.
-- `tests/agent_runtime/test_scope_patch_coverage.py` — the reader census, the
+- `tests/agent_runtime/test_scope_patch_coverage.py` (deleted with the frame's patch rows in `0c0eb2b031`) — the reader census, the
   coverage predicate in both directions, the required-tokens equivalence over
   the new vocabulary, the null-pointer wire shape, the two-subscriber split
   (resolver + real `StreamHub`), the producer, the refusal arms, and the golden.
@@ -171,7 +171,7 @@ today's demoted core, per-subscriber, through S5's promotion.
 
 - `python -m pytest tests/agent_runtime/` — **7262 passed, 2 skipped, 1 failed →
   fixed**. The one failure was
-  `test_persona_instance_pull.py::test_the_mint_emits_a_delta_patch_on_the_event_log`,
+  `test_persona_instance_pull.py::test_the_mint_emits_a_delta_patch_on_the_event_log` (deleted with the frame's patch rows in `0c0eb2b031`),
   and it was a POSITIONAL assumption rather than a defect: that file's fixture
   calls `WorkspaceStore.set_active` during setup, so the log's first
   `state.patched` is now the `scope` row and the test took `[0]`. Its claim was

@@ -15,7 +15,7 @@ Two version numbers, measured live **2026-08-28** — read them, do not quote th
 - `.parity.contract_version` = **54** (`SNAPSHOT_CONTRACT_VERSION`,
   `agent_runtime/snapshot/context.py`). It is a cross-repo lockstep with the Launcher's
   `kSupportedMissionContractVersion`, stated in exactly one test
-  (`test_snapshot_contract_version_authority.py`) with an AST gate failing any other test
+  (`test_snapshot_contract_version_authority.py` (deleted with the snapshot frame in `441d1294c5`)) with an AST gate failing any other test
   that states it — so it moves only by deliberate review, and it moves.
 - top-level `.schema_version` = **2** — the version of the **snapshot envelope** itself.
   It is *not* a "read-model version": there is no read model. `harness rebuild-read-model`

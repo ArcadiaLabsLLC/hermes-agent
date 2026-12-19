@@ -7,8 +7,8 @@ import pytest
 from agent.subagents.child_run import _register_child
 from agent.subagents.registry import _unregister_subagent
 from agent.subagents.live_log import LiveTranscriptWriter
+from tests._downstream.state_db_scope import open_test_store
 from tests.tui_gateway.test_subagent_snapshot import runtime as gateway
-from tests.agent_runtime.test_native_conversation import runtime as conversations, opened
 
 
 class Child:
@@ -89,42 +89,11 @@ def test_tail_drops_partial_unknown_and_thinking_lines(tmp_path):
     assert result["truncated"] is True and result["text"] == "12:00:00 result   | complete"
 
 
-def test_service_to_native_dispatch_roundtrip(conversations, gateway, tmp_path, monkeypatch):
-    service, factory, _ = conversations
-    scope, sid = opened(conversations)
-    server, owner, transport, _ = gateway
-    native_id = "native-0"
-    server._sessions[native_id] = owner
-    child = Child("native-owned-child")
-    _register_child(child, None, "native task", owner_session_id=native_id,
-                    owner_transport=transport, owner_session_record=owner)
-    writer = LiveTranscriptWriter("native-owned", 0, "task", root=tmp_path)
-    writer.assistant_text("native output")
-    child._live_transcript_path = str(writer.path)
-    peer = factory.workers[0]
-    original_call = peer.call
-
-    def dispatch(method, params, **kwargs):
-        if not method.startswith("eternia.subagents."):
-            return original_call(method, params, **kwargs)
-        response = server.dispatch({"id": 1, "method": method, "params": params}, transport)
-        assert "error" not in response, response
-        return response["result"]
-
-    monkeypatch.setattr(peer, "call", dispatch)
-    roster = service.subagents(scope, sid, "list", {})
-    selected = dict(child_ref=roster["children"][0]["child_ref"], expected_generation=roster["generation"])
-    tail = service.subagents(scope, sid, "tail", selected)
-    assert tail["text"].endswith("native output")
-    capture = {"capabilities": service.subagents(scope, sid, "capabilities", {}), "list": roster, "tail": tail}
-    (tmp_path / "native-subagent-read-capture.json").write_text(json.dumps(capture, indent=2), encoding="utf-8")
-
-
 def test_lineage_visibility_does_not_cross_profile_databases(gateway, tmp_path):
     from hermes_constants import get_hermes_home
     _, owner, transport, call = gateway
     home = get_hermes_home()
-    db = SimpleNamespace(db_path=home / "state.db")
+    db = open_test_store(home / "state.db")
     owner["agent"] = SimpleNamespace(session_id="same-durable-id", _session_db=db)
     child = Child("old-owner-child")
     child._session_db, child.logs_dir = db, home / "sessions"
@@ -133,7 +102,8 @@ def test_lineage_visibility_does_not_cross_profile_databases(gateway, tmp_path):
                     owner_transport=transport, owner_session_record={})
     visible = request(call, "list")["result"]["data"]["children"]
     assert len(visible) == 1 and visible[0]["child_ref"] is None
-    child._session_db = SimpleNamespace(db_path=tmp_path / "other" / "state.db")
+    (tmp_path / "other").mkdir()
+    child._session_db = open_test_store(tmp_path / "other" / "state.db")
     child.logs_dir = tmp_path / "other" / "sessions"
     assert request(call, "list")["result"]["data"]["children"] == []
 

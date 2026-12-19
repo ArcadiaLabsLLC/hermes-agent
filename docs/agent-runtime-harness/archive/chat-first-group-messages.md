@@ -97,4 +97,4 @@ command, nothing unresolved, and a planner decision — replayed under the
 admission lock — that is not `task`. Idleness is never inferred from an empty
 task list, an unreadable room is pending, and a discussion room between rounds
 still holds maintenance (the fence). Pinned by
-`tests/agent_runtime/test_discussion_profile_groups.py`.
+`tests/agent_runtime/test_discussion_profile_groups.py` (deleted with the profile-scoped turn path in `d1c8c2ce5d`).

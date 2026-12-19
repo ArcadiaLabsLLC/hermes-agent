@@ -97,7 +97,10 @@ def test_refresh_with_a_second_persona_at_the_model(mode, monkeypatch, placed_ag
             return False
 
         def dispatches(text):
-            return sum(text in str(body["messages"][-1]["content"]) for body in model.requests)
+            # Chat-turn requests only: the title model also sees a turn's message, on up to three
+            # turns of a chat without a final title (dc4fb5e8b2), and a rotated tip is one.
+            return sum(text in str(body["messages"][-1]["content"]) for body in model.requests
+                       if (body.get("response_format") or {}).get("json_schema", {}).get("name") != "session_title")
 
         model.hold_if = hold
         root = open_chat(NEKO, neko.id, new_session=True, idempotency_key="mint-neko")

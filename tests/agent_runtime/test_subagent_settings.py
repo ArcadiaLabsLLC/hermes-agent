@@ -3,7 +3,6 @@ import pytest
 
 from agent_runtime.agents import Refusal, SubagentError
 from agent_runtime.agents import DELEGATION_FIELDS, read_settings, write_settings
-from tests.agent_runtime.test_native_conversation import runtime, opened
 from tests.agent_runtime.test_operator_session_inspection import target, inspect
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent
 from tests.agent_runtime.test_instance_conversation_owner import chat_head  # autouse: the operator chat head
@@ -83,23 +82,6 @@ def test_null_deletes_and_every_field_is_on_the_wire(home):
     assert _field(after, "max_iterations")["source"] == "native_default"
     assert _field(after, "worktree_isolation")["configured"] is True
     assert after["revision"] != before["revision"]
-
-
-def test_native_route_reads_its_recorded_home_without_a_worker(runtime):
-    service, factory, root = runtime
-    scope, sid = opened(runtime)
-    worker = factory.workers[0]
-    calls = list(worker.calls)
-    reply = service.subagents(scope, sid, "settings", {})
-    assert (reply["session_id"], reply["profile"], reply["profile_label"]) == (sid, "a", "a")
-    saved = service.subagents(scope, sid, "settings.set", {"expected_generation": reply["generation"],
-        "expected_revision": reply["revision"], "changes": {"model": "child-model"}})
-    assert saved["generation"] == reply["generation"] and _field(saved, "model")["value"] == "child-model"
-    assert "child-model" in (root / "a" / "config.yaml").read_text(encoding="utf-8")
-    assert worker.calls == calls
-    with pytest.raises(SubagentError):
-        service.subagents(scope, sid, "settings.set", {"expected_generation": "forged",
-            "expected_revision": saved["revision"], "changes": {"model": "x"}})
 
 
 def test_operator_route_defaults_and_serve_wide_pause(placed_agent):

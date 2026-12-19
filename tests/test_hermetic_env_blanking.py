@@ -11,8 +11,8 @@ That is not hypothetical. ``HERMES_HEAD_HOME`` sat outside the set until
 ``5a0db7bad3``, and a suite run from a Launcher-shaped shell wrote test rows into
 the operator's live profile. ``HERMES_GATEWAY_DETACHED`` sat outside it until
 this file landed, and it is strictly a branch selector:
-``hermes_cli/gateway.py:1737`` short-circuits on it and never reaches the
-``isatty()`` fallback, so ``gateway.py:4924`` installed ``SIG_IGN`` and
+``hermes_cli/gateway.py:2031`` short-circuits on it and never reaches the
+``isatty()`` fallback, so ``gateway.py:4285`` installed ``SIG_IGN`` and
 ``SetConsoleCtrlHandler(NULL, TRUE)`` in whichever direction the operator's shell
 happened to point.
 
@@ -76,9 +76,12 @@ def _repo_root() -> Path:
 #: exemption for a hazard that no longer exists, which is how these lists rot.
 LEAK_PRONE_VARS: dict[str, tuple[str, str]] = {
     "HERMES_GATEWAY_DETACHED": (
-        "hermes_cli/gateway.py",
-        ":1737 short-circuits the isatty() fallback on it; :4924 then installs "
-        "SIG_IGN for SIGINT/SIGBREAK and SetConsoleCtrlHandler(NULL, TRUE)",
+        "hermes_cli/gateway_windows_unelevated.py",
+        ":237 `exit_if_handed_to_shell` relaunches an elevated detached gateway under "
+        "the desktop shell's token only when it is '1'; hermes_cli/gateway.py:2031 "
+        "(`_gateway_detached_env`, through the `env_var_enabled` helper the AST witness "
+        "cannot see, since 259f529f09) short-circuits the isatty() fallback on it and "
+        ":4285 then installs SIG_IGN for SIGINT/SIGBREAK and SetConsoleCtrlHandler(NULL, TRUE)",
     ),
     "HERMES_HEAD_HOME": (
         "agent_runtime/install_roots/profile_home.py",
@@ -109,10 +112,6 @@ LEAK_PRONE_VARS: dict[str, tuple[str, str]] = {
         "hermes_constants.py",
         ":318 overrides the optional-skill discovery root",
     ),
-    "HERMES_OPTIONAL_MCPS": (
-        "hermes_constants.py",
-        ":334 overrides the optional-MCP catalog root",
-    ),
     "HERMES_BUNDLED_SKILLS": (
         "hermes_constants.py",
         ":350 overrides the bundled-skill discovery root",
@@ -125,8 +124,9 @@ LEAK_PRONE_VARS: dict[str, tuple[str, str]] = {
         "blanking it centrally instead",
     ),
     "HERMES_BUNDLED_PLUGINS": (
-        "hermes_cli/plugins.py",
-        ":62 overrides the bundled-plugin discovery root",
+        "hermes_cli/plugin_identity.py",
+        ":178 `bundled_plugins_dir()` overrides the bundled-plugin discovery root "
+        "(moved out of hermes_cli/plugins.py by 9c601008f6)",
     ),
     "HERMES_BIN": (
         "hermes_cli/kanban_db_dispatch.py",
@@ -157,8 +157,9 @@ def _env_names_read_by(module_path: Path) -> set[str]:
     """Every string literal used as an env-var key in ``module_path``.
 
     AST-based, not substring: the names appear in prose in docstrings all over
-    this tree (``hermes_constants.py:332`` mentions HERMES_OPTIONAL_MCPS one line
-    above the read), and a witness that a comment can satisfy is not a witness.
+    this tree (``hermes_cli/plugins.py:78`` names HERMES_BUNDLED_PLUGINS in a
+    docstring and reads nothing), and a witness that a comment can satisfy is not
+    a witness.
     Covers the three read idioms in this repo: ``os.getenv("X")``,
     ``os.environ.get("X")`` / ``env.get("X")``, and ``os.environ["X"]``.
     """
@@ -233,7 +234,6 @@ def test_each_guarded_var_is_witnessed_on_a_live_production_reader(name: str, mo
     # those resolvers instead of treating arbitrary helper-call strings as reads.
     packaged_readers = {
         "HERMES_OPTIONAL_SKILLS": "get_optional_skills_dir",
-        "HERMES_OPTIONAL_MCPS": "get_optional_mcps_dir",
         "HERMES_BUNDLED_SKILLS": "get_bundled_skills_dir",
     }
     if name in packaged_readers:
@@ -258,12 +258,13 @@ def test_the_witness_rejects_a_mere_mention():
     """RED-PROOF for the witness, run permanently.
 
     The failure mode of a name-based witness is that a docstring satisfies it.
-    ``hermes_constants.py:332`` names HERMES_OPTIONAL_MCPS in prose one line
-    above the real read, so this is not a theoretical hole in this tree.
+    ``hermes_cli/plugins.py:78`` names HERMES_BUNDLED_PLUGINS in a docstring
+    while the real read lives in ``plugin_identity.py``, so this is not a
+    theoretical hole in this tree.
     """
 
     read_only_in_prose = ast.parse(
-        '"""Set HERMES_OPTIONAL_MCPS to override."""\n'
+        '"""Set HERMES_BUNDLED_PLUGINS to override."""\n'
         'HERMES_BIN = "not an env read"\n'
         'log("HERMES_TUI_DIR is unset")\n'
     )
@@ -286,4 +287,4 @@ def test_the_guarded_set_is_not_silently_shrinking():
     production reader went away, in the commit that removes the reader.
     """
 
-    assert len(LEAK_PRONE_VARS) == 15
+    assert len(LEAK_PRONE_VARS) == 14

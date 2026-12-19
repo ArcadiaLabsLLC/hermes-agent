@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._downstream.real_bash import real_bash_or_skip
+
 _REPO = Path(__file__).resolve().parents[2]
 
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX stubs; the cygpath spelling is read below")
@@ -105,7 +107,7 @@ def test_a_plain_runner_run_hands_its_pytest_child_the_managed_node(tmp_path, re
 def _door(tmp_path: Path, script: str, **env: str) -> subprocess.CompletedProcess:
     helper = (_REPO / "scripts" / "_managed_node_path.sh").as_posix()
     full = f'. "{helper}"; {script}; printf "PATH=%s\\nANSWER=%s\\n" "$PATH" "${{__HERMES_MANAGED_NODE_PATH-unset}}"'
-    return subprocess.run(["bash", "-c", full], env=_clean_env(**env), capture_output=True, text=True,
+    return subprocess.run([real_bash_or_skip(), "-c", full], env=_clean_env(**env), capture_output=True, text=True,
                           timeout=60, check=False, cwd=str(tmp_path))
 
 
@@ -165,7 +167,7 @@ def test_an_activated_run_is_left_to_activation(tmp_path):
     door = (_REPO / "scripts" / "_fork_test_env.sh").as_posix()
     script = (f'_has_pytest() {{ [ -n "$1" ] && [ -x "$1" ]; }}; REPO_ROOT="{_REPO}"; . "{door}"; '
               'fork_shared_test_venv_fallback')
-    proc = subprocess.run(["bash", "-c", script], capture_output=True, text=True, timeout=60, check=False,
+    proc = subprocess.run([real_bash_or_skip(), "-c", script], capture_output=True, text=True, timeout=60, check=False,
                           env=_clean_env(__HERMES_ACTIVATED="1", HERMES_TEST_PM_PYTHON=str(_pm_python(tmp_path, "/x"))))
     assert proc.returncode == 0, proc.stderr
     assert not (tmp_path / "pm.log").exists()
