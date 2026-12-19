@@ -10,7 +10,6 @@ from __future__ import annotations
 __layer__ = "models"
 __all__ = [
     "cron_pools_present",
-    "gateway_agent_pending_sentinel",
     "pid_exists",
     "scan_bundled_platform_names",
     "session_async_delivery_unset",
@@ -49,13 +48,6 @@ def session_async_delivery_unset():
     from gateway.session_context import _UNSET
 
     return _UNSET
-
-
-def gateway_agent_pending_sentinel():
-    """``gateway.run._AGENT_PENDING_SENTINEL`` — read by ``gateway_queue_status``."""
-    from gateway.run import _AGENT_PENDING_SENTINEL
-
-    return _AGENT_PENDING_SENTINEL
 
 
 def cron_pools_present(scheduler: object) -> bool:

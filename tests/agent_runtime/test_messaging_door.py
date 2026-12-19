@@ -45,7 +45,6 @@ def bundle_without_the_bridge(monkeypatch):
 def test_a_bundle_without_the_bridge_still_gets_the_gateway_names(bundle_without_the_bridge):
     from agent_runtime.messaging import (
         ManagedPythonUnavailable,
-        answer_queue_status,
         channel_target_refusal,
         clean_bound_instances,
         emit_gateway_home_receipt,
@@ -57,7 +56,7 @@ def test_a_bundle_without_the_bridge_still_gets_the_gateway_names(bundle_without
     assert clean_bound_instances(["a", "a", "b c", "b"]) == ("a", "b")
     assert channel_target_refusal(object(), "runtime.chat.message", {}) is None  # not a channel caller
     assert issubclass(ManagedPythonUnavailable, RuntimeError)
-    assert all(callable(f) for f in (answer_queue_status, emit_gateway_home_receipt, resolve_managed_python))
+    assert all(callable(f) for f in (emit_gateway_home_receipt, resolve_managed_python))
     with pytest.raises(ImportError):
         from agent_runtime.messaging import run_messaging_verb  # noqa: F401  (the bridge's verbs are not shipped)
 

@@ -27,8 +27,7 @@ only the names in ``__all__``; the modules here import one another, never this d
     reconciled per tick.
 
 - ``upstream_gateway/``: the fork's side of upstream's messaging gateway: what an external gateway's channel credential
-  may reach and when (``gateway_channel``), the ``/queue-status`` command (``gateway_queue_status``), which home a
-  gateway booted under (``gateway_home_receipt``), and the ``hermes gateway`` command's fork half: the launcher's
+  may reach and when (``gateway_channel``), which home a gateway booted under (``gateway_home_receipt``), and the ``hermes gateway`` command's fork half: the launcher's
   interpreter, the uid guard, the boot receipt and a child's profile argument (``gateway_boot``).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
@@ -42,7 +41,6 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "answer_queue_status": "agent_runtime.messaging.upstream_gateway.gateway_queue_status",
     "ApprovalCards": "agent_runtime.messaging.platforms.approvals",
     "Binding": "agent_runtime.messaging.platforms.bindings",
     "BindingStore": "agent_runtime.messaging.platforms.bindings",

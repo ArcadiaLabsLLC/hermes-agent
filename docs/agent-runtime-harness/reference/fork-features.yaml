@@ -1000,8 +1000,8 @@ features:
       - id: messaging.upstream_gateway
         name: Upstream's messaging gateway, fork side
         does: >-
-          What an external gateway's channel credential may reach and when, the /queue-status
-          command, which home a gateway booted under, and the hermes gateway command's fork half.
+          What an external gateway's channel credential may reach and when, which home a gateway
+          booted under, and the hermes gateway command's fork half.
         paths:
           - agent_runtime/messaging/upstream_gateway/
 
