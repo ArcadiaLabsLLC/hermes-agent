@@ -15,7 +15,7 @@ only what has NOT landed.
 | Stage | Evidence |
 |---|---|
 | TC-1 / EG-4.1 — advertise the op lane so a client can gate instead of probe | `hermes_cli/harness_parts/serve.py::ops_manifest` (`:298`), `OPS_EVERY_TRANSPORT` (`:276`), `SUBSCRIBE_LANES` (`:295`) |
-| TC-1 — prove the hub lane's frames ARE the argv stream's frames | `tests/agent_runtime/test_serve_stream_lane_parity.py` |
+| TC-1 — prove the hub lane's frames ARE the argv stream's frames | `tests/agent_runtime/test_serve_stream_lane_parity.py` (deleted with the serve's frame stream in `292a20ef90`) |
 | TC-2 / EG-4.2 — launcher subscribes the hub behind the advertisement gate | launcher `lib/features/mission_control/data/mission_runtime_ops_manifest.dart:197`; `mission_control_serve_session_io.dart:1237` sends `fold_entities` on `{"op":"subscribe"}` |
 | TC-2 — lane receipts naming lane + reason | launcher `lib/features/mission_control/data/mission_stream_lane.dart` (module header; `anomaly=gate_satisfied`) |
 

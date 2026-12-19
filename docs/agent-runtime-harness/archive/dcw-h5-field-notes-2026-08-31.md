@@ -27,7 +27,7 @@ The plan was written 2026-08-28; the realm-sync drift lane landed since. Read
     if artifact.kind != "realm" or not realm.server_id or not artifact.destination.exists():
 
 — i.e. it returned early for a realm with no `server_id`, and
-`test_realm_sync_skill_inbox.py`'s S2 section header documented that as a
+`test_realm_sync_skill_inbox.py`'s (deleted with the skill inbox and baselines in `37072b308a`) S2 section header documented that as a
 deliberate asymmetry ("one fewer guard, same LWW posture"). The asymmetry is
 correct for AUTHORITY fields, which only a backend binding can own. It is wrong
 for a resurrection guard: a local-only realm with a sync repo drops a tombstone

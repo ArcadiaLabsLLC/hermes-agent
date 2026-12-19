@@ -1,12 +1,45 @@
 """A real serve and agent loop with an isolated, loopback-only provider."""
 from contextlib import contextmanager
-from http.server import ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
 import time
 
-from tests.agent_runtime.test_native_conversation_roundtrip import Provider
 from tests.hermes_cli.test_harness_serve_drain_order import _Pipe, _Sink
+
+
+class Provider(BaseHTTPRequestHandler):
+    """A loopback model that answers "Local native answer", streamed or not, and records each request."""
+
+    requests: list = []
+
+    def log_message(self, *_):
+        pass
+
+    def do_GET(self):
+        self._send("application/json", json.dumps({"object": "list", "data": [{"id": "test-model", "object": "model"}]}).encode())
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        self.requests.append((self.headers.get("Authorization"), body))
+        base = {"id": "test-response", "object": "chat.completion", "created": 1, "model": "test-model"}
+        usage = {"prompt_tokens": 12, "completion_tokens": 3, "total_tokens": 15}
+        if body.get("stream"):
+            rows = [{**base, "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Local native answer"},
+                                          "finish_reason": None}]},
+                    {**base, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}], "usage": usage}]
+            self._send("text/event-stream", ("".join("data: " + json.dumps(r) + "\n\n" for r in rows)
+                                             + "data: [DONE]\n\n").encode())
+        else:
+            self._send("application/json", json.dumps({**base, "choices": [{"index": 0, "message": {
+                "role": "assistant", "content": "Local native answer"}, "finish_reason": "stop"}], "usage": usage}).encode())
+
+    def _send(self, kind, data):
+        self.send_response(200)
+        self.send_header("Content-Type", kind)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
 
 class _FrameSink(_Sink):

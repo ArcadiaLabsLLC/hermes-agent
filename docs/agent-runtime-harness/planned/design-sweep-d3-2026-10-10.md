@@ -208,7 +208,7 @@ killing mutation).
 
 **BUILT `365ccfa725`** (lane build-1011-B5, 2026-10-10): stages 0, 2, 3. Code differs from this section: the consumer is `_Subscription._pump`, path (b) also releases via `_on_stream_drop -> _release_subscription`, and stage 0 saw both orders in three runs ((b) does not almost always win). The sibling test holds `_on_connection_closed` until the hub lets go, so (b) is deterministic.
 
-**Decision and why.** `tests/agent_runtime/test_serve_socket_lane.py::test_a_disconnect_unsubscribes_and_does_nothing_else`
+**Decision and why.** `tests/agent_runtime/test_serve_socket_lane.py::test_a_disconnect_unsubscribes_and_does_nothing_else` (deleted with the serve's frame stream in `292a20ef90`)
 subscribes a `leaver` to `_fake_stream`, which yields a `delta` every 5 ms, closes the
 socket, polls `connections` until `count == 1`, then asserts `subscribers == 0` at once.
 Two paths release the subscriber. (a) The server's read loop sees EOF →

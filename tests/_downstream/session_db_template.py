@@ -58,6 +58,9 @@ FRESH_SCHEMA_FILES = frozenset(
         # v0.23.6: counts the state.db connections one ledger writer open makes (exactly one); a
         # seeded store adds the template's own build connection
         "tests/agent/subagents/test_async_delegation_fd_leak.py",
+        # v1.0.7: counts the StoreHolder writer opens a concurrent cold acquire makes (exactly one); the
+        # template is keyed by the test's patched StoreHolder, so its own build open is a second one
+        "tests/persistence_sqlite/core/test_registry_lifecycle.py",
     }
 )
 

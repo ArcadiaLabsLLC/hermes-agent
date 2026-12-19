@@ -73,7 +73,7 @@ never take effect when the config loads: `load_config` merges `DEFAULT_CONFIG`, 
 | `::test_stale_revision_refuses` | revision compare removed from `write_settings` → `DID NOT RAISE SubagentError` |
 | `::test_unknown_key_refuses_and_writes_nothing` | allow-list dropped (`key in _BY_KEY and …`) → `KeyError: 'subagent_auto_approve'` |
 | `::test_value_is_the_getter_result_not_the_file_or_env` | merged config read instead of the getter → `assert (0, 0, 'profile') == (1, 0, 'profile')` |
-| `test_subagent_spawning_native.py::test_paused_worker_refuses_spawn` | `spawning` answered in the serve process instead of the worker peer → `assert not True` (`is_spawn_paused()` in the serve) |
+| `test_subagent_spawning_native.py::test_a_paused_profile_leaves_every_other_agent_in_the_serve_spawning` (the successor `d1c8c2ce5d` wrote when the old pause test was deleted) | `spawning` answered in the serve process instead of the worker peer → `assert not True` (`is_spawn_paused()` in the serve) |
 | `test_subagent_spawning_compute.py::test_isolated_compute_pause_round_trip` | `MUTATOR_ROUTE_TABLE` line removed → `ValueError: unclassified host mutator route: eternia.subagents.spawning.set`; `_handle_observe` name removed → `4604 … subagent_unavailable` (`Unsupported observation`) |
 | `::test_stale_host_ref_after_restart` | `host_ref` compare skipped → `KeyError: 'error'` (the old reference paused the new host) |
 | `test_serve_rpc_office.py` manifest pin | a ninth operation (`settings.reset`) → the manifest list differs at `runtime.conversation.subagents.settings.reset` |

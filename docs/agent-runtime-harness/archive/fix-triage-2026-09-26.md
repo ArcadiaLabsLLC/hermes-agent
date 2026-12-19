@@ -157,7 +157,7 @@ and names the rest in `why`.
 | `tests/tools/test_execution_flag_detection.py` | upstream | KEEP-PR #121226 | win-shell-invocation | the second hunk annotates a test upstream deleted (5f6b1d251f) — DROP that hunk |
 | `tests/tools/test_file_ops_cwd_tracking.py` | upstream | DROP | R10 | still red at a later line after the hunk — revert |
 | `tests/tools/test_file_tools.py` | upstream | DROP | dead-hunk | the tree carries only an unused `import os` (the `normpath` extension the ledger names is not in the diff, and upstream's file has no `os.` use) — revert |
-| `tests/tools/test_file_tools_live.py` | upstream | KEEP-PR #121226 | win-shell-invocation | the whole diff, LF pin included, is in #121226's branch (the ledger's `up/win-line-endings` attribution is stale) |
+| `tests/tools/test_file_tools_live.py` (deleted upstream in `c13d42cb26`) | upstream | KEEP-PR #121226 | win-shell-invocation | the whole diff, LF pin included, is in #121226's branch (the ledger's `up/win-line-endings` attribution is stale) |
 | `tests/tools/test_file_tools_tilde_profile.py` | upstream | KEEP-PR #121224 | win-path-spelling | — |
 | `tests/tools/test_interrupt.py` | upstream | KEEP-HELD `test/test-hygiene` | test-hygiene | stale doc pointer |
 | `tests/tools/test_local_background_child_hang.py` | upstream | KEEP-PR #121226 | win-shell-invocation | — |

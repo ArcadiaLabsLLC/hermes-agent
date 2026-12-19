@@ -1,10 +1,9 @@
 # Golden cases
 
-Each `*.json` file here is `{"fixtures": {name: fixture}, "cases": [case]}`. Both
-readers run every case: Eternia's
-(`test/core/io/project_folder_conformance_test.dart`) and hermes'
-(`tests/agent_runtime/test_project_files_spec_cases.py`, over the
-vendored mirror).
+Each `*.json` file here is `{"fixtures": {name: fixture}, "cases": [case]}`. Hermes runs the full tree, search and file cases in
+`hermes-agent/tests/agent_runtime/test_project_files_spec_cases.py`.
+Eternia's document reader runs the shared confinement and skip checks
+in `test/core/io/project_folder_conformance_test.dart`.
 
 A **fixture** is built in a fresh temporary folder `T`; the root is `T/root`:
 

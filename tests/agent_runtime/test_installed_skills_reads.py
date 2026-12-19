@@ -16,6 +16,7 @@ from agent_runtime.prompt_observability.installed_skills import INSTALLED_SKILL_
 from agent_runtime.serve.rpc.serve_rpc import console_operations
 from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.serve import method_tier
+from agent_runtime.vocabulary import LOCAL_CONSOLE
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 
 SKILLS = {"meadow-mowing": "How to mow a meadow.", "orchard-pruning": "When and where to prune.",
@@ -46,12 +47,15 @@ def installed(placed_agent):
 
 
 def _agents_available_skills(instance_id: str) -> list[dict]:
-    """What Eternia read before: the agent's context's ``available_skills_ref``, resolved by hash."""
+    """What Eternia read before: the agent's context's ``available_skills_ref``, resolved by hash.
 
-    section = console_operations.prompt_observability_agent("po", {"instance_id": instance_id})["result"]
+    Read as this computer's console: a call naming no caller is no reader at all (493ec2dc5f)."""
+
+    console = serve_rpc.RpcContext(caller=LOCAL_CONSOLE)
+    section = console_operations.prompt_observability_agent("po", {"instance_id": instance_id}, console)["result"]
     refs = {row["available_skills_ref"] for row in section["chat_contexts"] if row.get("available_skills_ref")}
     assert len(refs) == 1, section["chat_contexts"]
-    reply = console_operations.skills_catalog("catalog", {"content_hash": refs.pop()})["result"]
+    reply = console_operations.skills_catalog("catalog", {"content_hash": refs.pop()}, console)["result"]
     assert reply["found"] is True, reply
     return reply["skills"]
 

@@ -52,8 +52,8 @@ the record of what the gate was.)
 Two of this document's own statements did not survive re-measurement:
 
 - **"plus the shipped S2 suite … unchanged" is not achievable, and the file it
-  names is S1.** `tests/agent_runtime/test_realm_skill_tombstones.py` is the S1
-  store-chokepoint suite (S2 is `test_realm_sync_skill_inbox.py`), and three of
+  names is S1.** `tests/agent_runtime/test_realm_skill_tombstones.py` (deleted with skill tombstones in `617cfa03f4`) is the S1
+  store-chokepoint suite (S2 is `test_realm_sync_skill_inbox.py` (deleted with the skill inbox and baselines in `37072b308a`)), and three of
   its assertions pin the exact mechanism `restored_at` replaces: two read
   `skill_tombstones` for "is it lifted", and one is an exact-dict pin on the
   serialized record. They are amended to the register's semantics, not

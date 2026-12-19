@@ -545,7 +545,7 @@ Tests:
 | File | Cases | Covers |
 |---|---|---|
 | `tests/agent_runtime/test_env_determinism_audit.py` | 32 | wave-3 fixes + Q4 + Q5 + §3 freeze drift, each asserted with the variable **present** and **absent** |
-| `tests/agent_runtime/test_terminal_envelope_grants.py` | 72 | Q2 per-lane × env matrix, ungoverned-lane refusals, Q3 receipt ladder + upstream drift guard |
+| `tests/agent_runtime/chat_tools/test_terminal_envelope_grants.py` | 72 | Q2 per-lane × env matrix, ungoverned-lane refusals, Q3 receipt ladder + upstream drift guard |
 | `tests/agent_runtime/test_profile_context.py` | 10 | Q1 profile-less export/restore, typed rows, refusing resolver |
 | `tests/agent_runtime/test_runtime_root_request_ordering.py` | 5 | Q6 real-handler request ordering + AST seeding/assignment invariants |
 | `tests/agent_runtime/test_serve_cwd_serialization_invariant.py` | 3 | §4 turn serialization (unchanged, still green) |

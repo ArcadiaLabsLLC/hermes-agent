@@ -119,6 +119,20 @@ FIRST_TURN_MODULES = (
     # origin the chat send reads (the counts guard saw both between write_ahead and request_sent
     # on turn 0, run alone at hermes main 247e4c83cc, 2026-11-15).
     "agent_runtime.chat_turn.record.summary_call_usage", "hermes_cli.harness_parts.serve.queued_turn_origin",
+    # Upstream v1.0.7's turn path (plugin-deps notice, suspend-safe credentials, auxiliary hooks,
+    # fallback notice, onboarding, output-budget timeout, session fork, video read, observer
+    # lifecycle, tool tally, the gateway's API/session config and the Windows accept it imports,
+    # active sessions, input sanitising, model catalog, streaming speech, Bot Mode's relay and
+    # message tool) and the chat-turn engine's own split modules and billed lane (the counts guard
+    # saw all 24 between write_ahead and request_sent on turn 0 once its prewarm ran again, 2026-12-19).
+    "agent.agent_init_plugin_deps", "agent.agent_runtime_credentials", "agent.auxiliary_hooks",
+    "agent.fallback_notice", "agent.onboarding_session", "agent.output_budget_timeout",
+    "agent.plugin_session_fork", "agent.transports.video_read", "agent.turn_observer_lifecycle",
+    "agent.turn_tool_tally", "asyncio.proactor_events", "bots.relay", "gateway.run_api", "gateway.session_config",
+    "gateway.windows_proactor_accept", "hermes_cli.active_sessions", "hermes_cli.input_sanitize",
+    "hermes_cli.model_catalog", "speech.synthesis.streaming", "tools.message_agent_tool",
+    "agent_runtime.chat_turn.engine.operator_gateway_turn", "agent_runtime.chat_turn.engine.title_upgrade_defer",
+    "agent_runtime.chat_turn.engine.turn_stop", "agent_runtime.providers.billed_lane",
 )
 
 

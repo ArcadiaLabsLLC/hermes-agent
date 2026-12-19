@@ -121,7 +121,7 @@ the floor was the start-up above.
 |---|---|
 | 29.1 | `test_gateway_peer_cross_install_chat_e2e.py::test_an_install_that_stops_answering_converges_to_peer_unreachable` |
 | 27.5 | `test_discussion_runtime.py::test_twelve_same_profile_instances_run_distinct_sessions_and_end_retains_history` |
-| 27.4 | `test_stream_stale_first_routing.py::test_the_pin_covers_every_production_call_site_there_is` |
+| 27.4 | `test_stream_stale_first_routing.py::test_the_pin_covers_every_production_call_site_there_is` (deleted with the snapshot frame in `441d1294c5`) |
 | 27.0 | `test_gateway_peer_two_roots_e2e.py::test_two_isolated_installs_pair_through_both_verbs_and_ping_across_the_edge` |
 | 23.8 | `test_serve_socket_child_e2e.py::test_probe_then_drain_over_the_socket_against_a_real_serve_child` |
 | 20.3 | `test_s27_snapshot_orphan_tree_removal.py::test_no_module_level_name_is_unreachable_from_the_external_surface` (deleted 2026-09-24) |
@@ -135,7 +135,7 @@ the floor was the start-up above.
 | 17.3 | `test_serve_ended_sidecar_child_e2e.py::test_a_hard_exit_writes_nothing_and_the_absence_is_the_reading` |
 | 17.2 | `test_serve_skill_maintenance.py::test_removed_sessions_keep_profile_idle_watermark` |
 | 16.7 | `test_completion_backlog.py::test_ready_completions_share_one_turn_across_interactive_routes` |
-| 16.5 | `test_serve_gateway_chat_reply_lanes.py::test_a_running_turn_publishes_its_own_start_and_end_on_the_stream_lane` |
+| 16.5 | `test_serve_gateway_chat_reply_lanes.py::test_a_running_turn_publishes_its_own_start_and_end_on_the_stream_lane` (deleted with the serve's frame stream in `292a20ef90`) |
 | 16.4 | `test_gateway_peer_two_roots_e2e.py::test_a_revoke_on_b_reaches_a_as_revoked_you_before_the_next_send` |
 | 15.6 | `test_gateway_peer_two_roots_e2e.py::test_the_roster_and_one_far_thread_cross_the_wire_on_real_serves` |
 | 15.6 | `test_gateway_peer_two_roots_e2e.py::test_a_join_walks_past_an_unroutable_first_candidate_and_lands_on_the_second` |

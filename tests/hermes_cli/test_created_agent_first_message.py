@@ -255,17 +255,18 @@ def test_the_turns_context_record_names_the_agents_workspace_not_the_clients(
     WorkspaceStore().set_active(shown.id)
     placed_name = WorkspaceStore().get(WORKSPACE).name
 
-    from agent_runtime import prompt_observability
+    from agent_runtime.prompt_observability import turn_resolvers
 
     stamped = []
-    build_row = prompt_observability.mission_chat_prompt_observability
+    build_row = turn_resolvers.mission_chat_prompt_observability
 
     def record(**kwargs):
         stamped.append((kwargs.get("workspace_id"), kwargs.get("workspace_name")))
         return build_row(**kwargs)
 
-    # The turn's resolvers are composed per turn from prompt-observability's door.
-    monkeypatch.setattr(prompt_observability, "mission_chat_prompt_observability", record)
+    # The turn's resolvers are composed per turn by turn_resolvers.chat_turn_resolvers, which looks the
+    # row builder up in its own module (2251e8a387).
+    monkeypatch.setattr(turn_resolvers, "mission_chat_prompt_observability", record)
 
     args = _message_args(
         instance_id=created["persona_instance_id"],
