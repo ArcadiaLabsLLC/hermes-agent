@@ -231,3 +231,16 @@ def persona_toolset_offers(persona: Any) -> dict:
     bundled = edition_bundled()
     offers = toolset_offers(persona_home(persona)) if bundled else ()
     return {"persona_id": persona.id, "edition_not_bundled": not bundled, "toolsets": list(offers)}
+
+
+def refuse_unknown_profile_toolsets(manifest) -> None:
+    """Fail loud on a bundle profile's ``toolsets.disabled`` name no toolset has (the packager's check).
+
+    ``manifest`` is an install-roots ``ProfileManifest``; raises its ``ProfileManifestError``."""
+    from agent_runtime.install_roots import ProfileManifestError
+
+    from agent_runtime.chat_tools.toolset_names import known_toolset_names
+
+    unknown = sorted(set(manifest.disabled_toolsets) - known_toolset_names())
+    if unknown:
+        raise ProfileManifestError(f"unknown toolsets in toolsets.disabled: {unknown}")

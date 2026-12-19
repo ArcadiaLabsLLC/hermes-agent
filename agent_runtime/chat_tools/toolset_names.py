@@ -104,3 +104,12 @@ def unknown_toolset_names(names: Iterable[str]) -> tuple[str, ...]:
     except Exception:  # pragma: no cover - a plugin fault must not break a declaration read
         registered = set()
     return tuple(name for name in pending if name not in registered)
+
+
+def known_toolset_names() -> set[str]:
+    """Static toolsets plus every toolset a builtin registers into (no registrar import)."""
+    from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_names
+
+    ensure_harness_core()
+    return set(TOOLSETS) | set(builtin_toolset_names())
+

@@ -18,8 +18,9 @@ Which tools ride a turn
 - ``tool_surface``: which schemas ride a turn, and for each that does not, the rule that moved it.
 - ``downstream_schema``: the one-line wire descriptions; the full documentation stays in the registry.
 - ``harness_toolset``: ``harness_core``, the one toolset an Eternia persona profile declares.
-- ``bundled_toolsets``: the bundled edition's toolset refusal and the per-agent opt-in record.
-- ``toolset_names``: a declaration's toolset names, composites expanded.
+- ``bundled_toolsets``: the bundled edition's toolset refusal, the per-agent opt-in record and the packager's
+  check that a bundle profile disables only real toolsets.
+- ``toolset_names``: a declaration's toolset names, composites expanded, and every known toolset name.
 - ``toolset_manifest``: answers which toolset a builtin tool is in, and which tools a toolset holds, from the
   committed manifest without importing tool code.
 - ``toolset_manifest.json``: the generated manifest of every builtin tool name and its toolset
@@ -154,6 +155,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "estimate_model_tool_tokens": "agent_runtime.chat_tools.tool_names",
     "expand_target": "agent_runtime.chat_tools.self_repo_guard_vars",
     "expand_toolset_names": "agent_runtime.chat_tools.toolset_names",
+    "known_toolset_names": "agent_runtime.chat_tools.toolset_names",
+    "refuse_unknown_profile_toolsets": "agent_runtime.chat_tools.bundled_toolsets",
     "explain_persona_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope_explain",
     "explain_terminal_envelope": "agent_runtime.chat_tools.terminal_envelope.decision",
     "extra_blocked_tools_for_permission_mode": "agent_runtime.chat_tools.tool_permissions",

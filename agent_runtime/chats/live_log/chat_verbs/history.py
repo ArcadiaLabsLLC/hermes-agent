@@ -42,11 +42,12 @@ def persona_chat_history_page(session_id: str, *, limit: Any = HISTORY_PAGE_MAX,
     (``conversation_owner_changed``)."""
     from agent_runtime.chats.sessions.persona_chat_history import persona_chat_session_messages
     from agent_runtime.install_roots import attach_root_observability
+    from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
 
     return attach_root_observability(
         persona_chat_session_messages(session_id=session_id, limit=clamp_history_limit(limit), before=before,
                                       client_scope=client_scope),
-        chat_scope=True,
+        chat_scope=resolve_process_chat_scope,
     )
 
 
@@ -56,11 +57,12 @@ def persona_chat_history_search(session_id: str, query: str, *, limit: Any = Non
     (:mod:`agent_runtime.chats.sessions.persona_chat_history.search`); the same ``chat_scope`` stamp."""
     from agent_runtime.chats.sessions.persona_chat_history.search import persona_chat_session_search
     from agent_runtime.install_roots import attach_root_observability
+    from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
 
     return attach_root_observability(
         persona_chat_session_search(session_id=session_id, query=query, limit=limit, before=before,
                                     client_scope=client_scope),
-        chat_scope=True,
+        chat_scope=resolve_process_chat_scope,
     )
 
 
@@ -95,6 +97,7 @@ def persona_chat_tool_io(session_id: str, tool_call_id: str, *, offset: Any = 0)
     """
     from agent_runtime.chats.sessions.persona_chat_history.content import read_chat_content
     from agent_runtime.install_roots import attach_root_observability
+    from agent_runtime.chats.sessions.chat_session_scope import resolve_process_chat_scope
 
     try:
         start = int(offset or 0)
@@ -115,5 +118,5 @@ def persona_chat_tool_io(session_id: str, tool_call_id: str, *, offset: Any = 0)
             "tool_call_id": tool_call_id,
             **halves,
         },
-        chat_scope=True,
+        chat_scope=resolve_process_chat_scope,
     )

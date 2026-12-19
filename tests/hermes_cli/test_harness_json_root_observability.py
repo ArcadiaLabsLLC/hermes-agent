@@ -267,10 +267,8 @@ def _handlers() -> dict[str, dict]:
                 if name == _ATTACH_CALL:
                     attaches = True
                     for keyword in sub.keywords:
-                        if (
-                            keyword.arg == "chat_scope"
-                            and isinstance(keyword.value, ast.Constant)
-                            and keyword.value.value is True
+                        if keyword.arg == "chat_scope" and not (
+                            isinstance(keyword.value, ast.Constant) and keyword.value.value is None
                         ):
                             chat_scope = True
             assert node.name not in direct or direct[node.name]["attaches"] == attaches, (
@@ -328,7 +326,7 @@ def test_chat_lanes_stamp_chat_scope():
         info = handlers.get(name)
         assert info is not None, f"chat-lane handler {name!r} no longer exists"
         assert info["chat_scope"], (
-            f"{name!r} must call {_ATTACH_CALL}(..., chat_scope=True): an empty "
+            f"{name!r} must call {_ATTACH_CALL}(..., chat_scope=resolve_process_chat_scope): an empty "
             "chat read without chat_scope.source is the exact envelope the "
             "2026-08-12 incident could not distinguish from a lost transcript"
         )

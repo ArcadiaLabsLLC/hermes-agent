@@ -385,9 +385,11 @@ def main(argv=None) -> int:
     args.python_version = args.python_version or locked_python_version()
     args.seed_sites = args.seed_sites or [Path(sysconfig.get_paths()["purelib"])]
 
+    from agent_runtime.chat_tools import refuse_unknown_profile_toolsets
     from agent_runtime.install_roots import load_profile
 
     manifest = load_profile(args.profile)
+    refuse_unknown_profile_toolsets(manifest)
     index = module_index(plugins=manifest.packaging_plugins)
     probe_python = None if args.no_serve_probe else (args.python or args.bake_with or Path(sys.executable))
     if probe_python is None:

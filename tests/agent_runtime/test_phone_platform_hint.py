@@ -6,7 +6,8 @@ from __future__ import annotations
 
 import dataclasses
 
-from agent_runtime.install_roots import known_toolset_names, load_profile
+from agent_runtime.chat_tools import known_toolset_names
+from agent_runtime.install_roots import load_profile
 from agent_runtime.install_roots import CAPABILITIES, phone_platform_hint
 
 

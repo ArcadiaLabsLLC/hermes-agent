@@ -120,6 +120,20 @@ def _serve_args_refusal(args) -> int | None:
     return None
 
 
+def _process_chat_scope() -> Any:
+    """The chat-scope authority's PROCESS answer for the anchor's head lane, or ``None``.
+
+    Resolved here and handed to ``publish_store_root_anchor``, so install-roots never reaches up into
+    chats and never re-derives the head home itself; a resolver fault leaves the head lane
+    ``UNWRITABLE`` (``chat_scope_unavailable``), accounted in the ``root_anchor`` frame."""
+    try:
+        from agent_runtime.chats import resolve_process_chat_scope
+
+        return resolve_process_chat_scope()
+    except Exception:  # health: allow BLE001 -- the anchor accounts a missing scope; the boot never fails on it
+        return None
+
+
 def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> int:
     """``hermes harness serve``. *harness_parser* is the harness's parser-tree
     builder, bound into the argv lane (the parser's ``serve`` trampoline passes
@@ -199,7 +213,7 @@ def _cmd_serve(args, *, harness_parser: Callable[[Any], None] | None = None) -> 
             # the boot's ``toolset_census`` log receipt. Injected for the same
             # reason — a loop unit test must not run plugin discovery.
             toolset_census=log_serve_toolset_census,
-            root_anchor=publish_store_root_anchor,
+            root_anchor=lambda: publish_store_root_anchor(chat_scope=_process_chat_scope()),
             # The installed-skill join. ON here and nowhere else, the same
             # contract as ``root_anchor`` beside it and for a sharper version of
             # the same reason: this one WRITES into the machine's shared skills
