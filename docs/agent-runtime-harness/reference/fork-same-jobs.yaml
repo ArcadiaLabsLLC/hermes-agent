@@ -168,6 +168,20 @@ groups:
     keeps: hermes_cli/config_store.py (ConfigStore.for_home(home).read(EFFECTIVE, on_error=RAISE))
     goes: []
     rec: Done (w1219aq-hmjobs) - providers/configuration.py's configuration_at is one ConfigStore read; the store binds the home with hydrate_secrets=False, so configuration_at hydrates the home's external secret sources (hydrate_profile_secret_sources) first. The ~42 calls on the old readers can follow later.
+  - id: cross-process-chat-moves
+    side: upstream
+    sort: read-alike
+    job: Tell a client which chats another process created, deleted, archived, renamed or titled.
+    keeps: agent_runtime/serve/socket/list_changes.py (follow_chat_moves, the event-log follower)
+    goes: []
+    rec: >-
+      Kept, read in code by w1219aq-hmjobs (2026-12-19): upstream's sessions_change_journal (tui_gateway/change_notice_log.py)
+      names changed session ids per state.db, but a chats notice goes only to the chat's owner, and a deleted row's owner is
+      gone once the journal names it (listed_chat_owner answers None after the delete; the fork's delete writes carry it);
+      a standing rule lives in model_config, which no journal trigger watches; persona chats sit in one state.db per
+      per-profile agent plus the shared head, so a journal reader would poll many files; and every fork and CLI write of a
+      persona chat already announces itself (chat_list_moves, hermes sessions rename/delete). Eternia reads only the kind,
+      never the change word. Reopen if an upstream path starts writing persona-chat rows unannounced.
   - id: token-estimate
     side: eternia
     sort: twice
