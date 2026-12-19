@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any
+from typing import Any, Callable
 
 from agent_runtime.chat_turn.engine.operator_files import with_file_lines
 from agent_runtime.running_work import relay_policy
@@ -23,10 +23,7 @@ from agent_runtime.chats import persona_chat_runtime_registry, safe_native_histo
 from agent_runtime.skills import TurnRootRegistries
 from agent_runtime.vocabulary import list_flag_or_empty
 from agent_runtime.chat_turn.engine.turn_attendance import attended_for_requester
-from ..chat_admission import (
-    _safe_pre_admit_timings,
-    _turn_skill_resolver,
-)
+from ..chat_turn_instruments import _safe_pre_admit_timings
 from ..chat_history_writes import (
     _resolve_relay_sender_marker,
 )
@@ -43,6 +40,26 @@ __layer__ = "lanes"
 __all__ = ["_ContextPhases"]
 
 logger = logging.getLogger(__name__)
+
+
+def _turn_skill_resolver(root_registries: dict[str, Any], make_resolver: Callable[..., Any]) -> Any:
+    """The turn lane's prompt-observability resolver, built around ONE walk.
+
+    chat-turn-prep CP-5. Until Stage 8 the turn lane passed no resolver at all,
+    so ``mission_chat_prompt_observability`` constructed a bare one per call —
+    every memo on it cold, and its registry map empty, which is why the row
+    re-walked every skill root the preload policy had just walked.
+
+    ``None`` on any failure, which restores exactly the pre-Stage-8 behaviour:
+    the row builds its own resolver and pays its own walk. A turn must not fail
+    because an optimisation could not be constructed. *make_resolver* is the turn's
+    ``skill_observability_resolver`` (its resolvers, handed in from above chat-turn).
+    """
+
+    try:
+        return make_resolver(root_registries=root_registries)
+    except Exception:
+        return None
 
 
 def _resident_native_history(runtime_registry, session_db, root_session_id: str):

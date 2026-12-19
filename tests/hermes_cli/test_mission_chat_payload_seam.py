@@ -22,7 +22,7 @@ import pytest
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.chat_turn import with_turn_request
 from agent_runtime.chats.live_log.chat_verbs import chat_delete
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_setup
 from agent_runtime.chat_turn.engine import persona_chat_events
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as commit_run
 
@@ -133,7 +133,7 @@ def test_a_serve_hosted_turn_with_a_live_drain_can_take_a_late_completion(
         "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: True
     )
 
-    assert chat_admission._bind_mission_chat_delivery_capability() is True
+    assert chat_turn_setup._bind_mission_chat_delivery_capability() is True
     assert async_delivery_supported() is True
 
 
@@ -160,7 +160,7 @@ def test_a_serve_with_hot_sessions_disabled_still_delivers(
         "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: True
     )
 
-    assert chat_admission._bind_mission_chat_delivery_capability() is True
+    assert chat_turn_setup._bind_mission_chat_delivery_capability() is True
     assert async_delivery_supported() is True
 
 
@@ -179,7 +179,7 @@ def test_a_serve_whose_drain_never_started_promises_nothing(monkeypatch, unbound
         "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: False
     )
 
-    assert chat_admission._bind_mission_chat_delivery_capability() is False
+    assert chat_turn_setup._bind_mission_chat_delivery_capability() is False
     assert async_delivery_supported() is False
 
 
@@ -199,7 +199,7 @@ def test_a_cold_cli_turn_refuses_the_promise(monkeypatch, unbound_capability):
         "agent_runtime.running_work.dispatch.dispatch_delivery.drain.delivery_drain_is_live", lambda: False
     )
 
-    assert chat_admission._bind_mission_chat_delivery_capability() is False
+    assert chat_turn_setup._bind_mission_chat_delivery_capability() is False
     assert async_delivery_supported() is False
 
 
@@ -232,7 +232,7 @@ def test_a_serve_hosted_turn_is_observed_as_serve_with_hot_sessions_disabled(
     try:
         # The serve reads its frames for the turn it starts; the turn reads them from its input.
         args = with_turn_request(SimpleNamespace(), serve_module.serve_turn_request())
-        assert chat_admission._mission_chat_lease_provenance(args) == ("req-42", "serve")
+        assert chat_turn_setup._mission_chat_lease_provenance(args) == ("req-42", "serve")
     finally:
         serve_module.frames._request_id.reset(token)
 
@@ -246,7 +246,7 @@ def test_a_cli_turn_is_observed_as_cli_even_with_the_cache_enabled(monkeypatch):
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: object())
     assert serve_module.frames._request_id.get() is None
     args = with_turn_request(SimpleNamespace(), serve_module.serve_turn_request())
-    assert chat_admission._mission_chat_lease_provenance(args) == (None, "cli")
+    assert chat_turn_setup._mission_chat_lease_provenance(args) == (None, "cli")
 
 
 def test_a_turn_whose_caller_did_not_say_who_it_is_is_refused():
@@ -255,7 +255,7 @@ def test_a_turn_whose_caller_did_not_say_who_it_is_is_refused():
     from agent_runtime.chat_turn import TurnRequestMissing
 
     with pytest.raises(TurnRequestMissing):
-        chat_admission._mission_chat_lease_provenance(SimpleNamespace())
+        chat_turn_setup._mission_chat_lease_provenance(SimpleNamespace())
 
 
 def test_the_deferred_thread_policy_flag_restores_the_unset_tri_state(monkeypatch):
@@ -268,10 +268,10 @@ def test_the_deferred_thread_policy_flag_restores_the_unset_tri_state(monkeypatc
     """
 
     args = SimpleNamespace(defer_thread_policy=True, new_session=False)
-    chat_admission._normalize_deferred_thread_policy(args)
+    chat_turn_setup._normalize_deferred_thread_policy(args)
     assert args.new_session is None
 
     # Absent flag ⇒ untouched: the bare CLI keeps its historical threading.
     untouched = SimpleNamespace(defer_thread_policy=False, new_session=False)
-    chat_admission._normalize_deferred_thread_policy(untouched)
+    chat_turn_setup._normalize_deferred_thread_policy(untouched)
     assert untouched.new_session is False

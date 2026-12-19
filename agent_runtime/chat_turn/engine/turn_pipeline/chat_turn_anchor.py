@@ -23,12 +23,14 @@ from agent_runtime.running_work import (
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats import ConversationOwnerError
-from .chat_admission import (
-    _bind_mission_chat_delivery_capability,
+from .chat_turn_instruments import (
     _bundle_cursor_after_plugin_discovery,
-    _normalize_deferred_thread_policy,
     _registry_probe_rounds,
     _visibility_bundle_builds,
+)
+from .chat_turn_setup import (
+    _bind_mission_chat_delivery_capability,
+    _normalize_deferred_thread_policy,
 )
 from agent_runtime.chat_turn.engine.persona_chat_events import (
     mission_chat_emit,

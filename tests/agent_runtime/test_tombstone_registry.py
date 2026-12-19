@@ -171,6 +171,8 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.map",
     "hermes_cli.harness_parts.office",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_admission",
+    "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_instruments",
+    "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_setup",
     "hermes_cli.harness_parts.persona.chat_coordinator",
     "agent_runtime.chats.live_log.chat_verbs.chat_delete",
     "agent_runtime.chat_turn.engine.chat_frame_emitter",

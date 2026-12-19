@@ -14,7 +14,7 @@ held on a real model call, through the real turn door, stopped through each door
 same answer and the same settle.
 
 Killing mutations (reds recorded in the commit body):
-* ``chat_admission._within_admitted_turn`` drops ``turn_stop_handle(args)`` → the waiting-reply test red
+* ``chat_turn_setup._within_admitted_turn`` drops ``turn_stop_handle(args)`` → the waiting-reply test red
   (nothing takes the stop when the reply starts, and it calls the model);
 * ``live_turns.turn_stop_handle`` binds the scope it was started under instead of its own → the relay rows
   red (the lead's work is stopped with its helper's reply) and the operator-send rows red;

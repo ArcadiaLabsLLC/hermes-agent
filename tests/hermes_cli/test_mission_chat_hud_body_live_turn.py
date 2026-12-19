@@ -217,7 +217,7 @@ def test_the_turn_body_driven_here_is_the_one_the_parser_runs(monkeypatch):
 
     turn = getattr(chat_turn_message, "_cmd_mission_chat_message", None)
     assert turn is not None, "the mission-chat turn body left persona.chat_turn_message"
-    # Unwrapped: the admitted-turn decorator lives in `persona.chat_admission`.
+    # Unwrapped: the admitted-turn decorator lives in `turn_pipeline.chat_turn_setup`.
     assert inspect.unwrap(turn).__globals__ is vars(chat_turn_message)
     parser = argparse.ArgumentParser(prog="harness")
     harness_parser.populate_parser(parser)

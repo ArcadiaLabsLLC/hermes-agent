@@ -23,8 +23,8 @@ from agent_runtime.chats import (
     PersonaChatBusyError,
     persona_chat_root_lease,
 )
-from .chat_admission import (
-    _mission_chat_busy_outcome,
+from .chat_admission import _mission_chat_busy_outcome
+from .chat_turn_setup import (
     _mission_chat_lease_provenance,
     _within_admitted_turn,
 )

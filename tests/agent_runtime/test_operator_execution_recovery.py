@@ -41,7 +41,7 @@ def test_resolved_console_send_stops_without_tools_and_keeps_admission_identity(
             elements=[], metadata={"root_chat_session_id": target["session_id"],
                                   "persona_instance_id": target["persona_instance_id"]})
         agent = SimpleNamespace(hard_interrupt=lambda reason, **kw: stopped.append(reason))
-        # The handler's own stop handle (chat_admission._within_admitted_turn) — this fake stands in for it.
+        # The handler's own stop handle (chat_turn_setup._within_admitted_turn) — this fake stands in for it.
         with _handler(target, "resolved-send"), track_in_interrupt_scope(agent):
             response = lane.rpc(STOP, {**target, "turn_request_id": "resolved-send"})
             responses.append(response)

@@ -861,3 +861,13 @@ groups:
       - "agent_runtime/chats/live_log/chat_verbs/open_chat.py: the refusal mapping (~l.516) and the default title (~l.134, l.523)"
     rec: The chats feature answers the mint's refusals and the default title once (a refusal shape on its door); the three callers pass it through (found by lane w1219au-hmsplit splitting chat_turn_message.py).
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: idempotent-replay-envelope
+    side: fork
+    sort: twice
+    job: Build the idempotent-replay reply a repeated send gets, stamped with visibility and media.
+    keeps: one replay-envelope builder in chat-turn, beside chat_reply_stamps (to be written)
+    goes:
+      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_admission.py: _busy_replay's hand-built idempotent_replay payload"
+      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py: the projected replay and the transcript replay payloads, each built by hand"
+    rec: One builder each lane passes its own extra fields to, so the busy replay and the leased replay cannot drift apart (their active_session_id and journal_state already do). Found by lane w1219au-hmsplit splitting chat_admission.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)

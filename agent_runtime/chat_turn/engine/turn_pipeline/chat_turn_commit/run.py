@@ -27,7 +27,7 @@ from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.skills import revalidate_served_roots
 from agent_runtime.chat_turn.record.tool_turn_history import persist_tool_turn_actual
 from agent_runtime.chat_turn.engine.turn_attendance import attended_for_requester
-from ..chat_admission import (
+from ..chat_turn_instruments import (
     _prewarm_constructions_overlapped,
     _visibility_bundle_rebuild_components,
 )

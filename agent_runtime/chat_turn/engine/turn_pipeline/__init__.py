@@ -14,8 +14,12 @@ Lanes:
 - ``chat_history_writes``: The one write path for a persona chat row: redaction, operator and assistant appends,
   mirror and token counts.
 - ``chat_send_queue``: Queues an operator send whose chat root is busy and answers "queued", never refusing it.
-- ``chat_admission``: Decides whether and how a turn may start: busy outcome (replay, defer, refuse), delivery lease
-  and visibility bundle reuse.
+- ``chat_turn_setup``: Sets what one turn handler runs under: its admitted window and stop handle, delivery
+  capability, lease provenance and thread policy.
+- ``chat_turn_instruments``: Reads the turn's receipt instruments: registry probe rounds, bundle builds and rebuilt
+  components, pre-admit sub-spans and overlapped prewarms.
+- ``chat_admission``: Answers a send that lost the chat-root lease: duplicate in flight, idempotent replay,
+  may-have-run, queued or busy.
 - ``chat_turn_target``: Decides which persona and instance a turn runs as and whether its relay chain lets it run;
   also asked by the agent-chat tool before it accepts a send.
 - ``chat_turn_commit/``: The run-and-commit half, ``TurnCommit`` with one method per ledger phase (admit, context,

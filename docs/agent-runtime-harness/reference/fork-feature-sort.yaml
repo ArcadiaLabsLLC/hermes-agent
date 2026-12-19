@@ -2320,6 +2320,13 @@ sorts:
     why: 'The send handler reads as its steps (anchor, target, store open, explicit-root check, omitted-session root, plan and lease run), and the ownership rule of an explicit root sits behind the chats door as explicit_root_owner (2026-12-19, w1219ak-hmdomain2). Split by step from the 756-line chat_turn_message.py (2026-12-19, w1219au-hmsplit): chat_turn_anchor.py decides the target and who is asking, chat_turn_root.py opens the store and finds or mints the root, chat_turn_message.py keeps the entry, the plan run and the deferred tail.'
     by: modules lane (w1219ak-hmdomain2)
   - paths:
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_admission.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_setup.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_instruments.py
+    kind: good
+    why: 'Split by job from the 748-line chat_admission.py (2026-12-19, w1219au-hmsplit): chat_admission.py answers a send that lost the chat-root lease (duplicate in flight, replay, may-have-run, queued or busy), chat_turn_setup.py binds what the handler runs under (admitted window and stop handle, delivery capability, lease provenance, thread policy), chat_turn_instruments.py reads the receipt instruments; the skill resolver moved to its one caller, chat_turn_commit/context.py.'
+    by: modules lane (w1219au-hmsplit)
+  - paths:
       - agent_runtime/chat_turn/engine/message_admission.py
     kind: good
     why: 'The one never-re-run rule (refuse_rerun, read off the record facts) and the new-id probe across the chat lineage; 53 lines, every import a chat-turn module or the chats door (sorted 2026-12-19, w1219ak-hmdomain2).'
@@ -2404,7 +2411,6 @@ sorts:
       - hermes_cli/harness_parts/parser/scope.py
       - hermes_cli/harness_parts/parser/surfaces.py
       - hermes_cli/harness_parts/persona/__init__.py
-      - agent_runtime/chat_turn/engine/turn_pipeline/chat_admission.py
       - hermes_cli/harness_parts/persona/chat_coordinator.py
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_history_writes.py
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_reply_stamps.py

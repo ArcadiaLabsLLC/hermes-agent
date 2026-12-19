@@ -31,7 +31,7 @@ from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.observability import begin_turn_attempts
 from agent_runtime.providers import execution_model_route
 from agent_runtime.chat_turn.engine.turn_attendance import is_work_requester
-from ..chat_admission import (
+from ..chat_turn_instruments import (
     _registry_probe_rounds,
     _visibility_bundle_builds,
 )
