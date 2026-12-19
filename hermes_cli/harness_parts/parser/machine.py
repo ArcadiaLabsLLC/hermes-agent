@@ -10,7 +10,7 @@ import argparse
 
 from .common_args import _add_stage42_global_args
 from agent_runtime.install_roots import DEFAULT_WORKTREE_MIN_AGE_SECONDS
-from agent_runtime.providers.usage_lanes.detect import DEFAULT_USAGE_TIMEOUT
+from agent_runtime.providers import DEFAULT_USAGE_TIMEOUT
 from .lazy import lazy_module
 
 doctor_commands = lazy_module("hermes_cli.harness_parts.doctor_commands")

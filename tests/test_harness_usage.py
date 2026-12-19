@@ -1,7 +1,7 @@
 """Tests for `hermes harness usage` — the typed account-usage envelope.
 
 No live network: every seam (`_usage_lane_detected`, `_fetch_usage_lane`,
-`_resolve_active_provider_id`) is monkeypatched on ``hermes_cli.harness`` so the
+`resolve_active_usage_provider`) is monkeypatched on ``hermes_cli.harness`` so the
 tests exercise the envelope build / serialization / failure-isolation logic
 without touching a real provider account.
 """
@@ -51,7 +51,7 @@ def _wire_instant(stamp):
 
 
 def test_usage_codex_logged_in_active(monkeypatch):
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "openai-codex")
     monkeypatch.setattr(
         usage_lanes, "_fetch_usage_lane", lambda p: _snapshot() if p == "openai-codex" else None
@@ -90,7 +90,7 @@ def test_usage_codex_logged_in_active(monkeypatch):
 def test_usage_lane_fetch_raising_is_isolated(monkeypatch):
     """A raising fetch degrades ONLY its own lane, with a class-name-only reason
     that never leaks the exception message (which could carry a token / URL)."""
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(
         usage_detect, "_usage_lane_detected", lambda p: p in {"openai-codex", "anthropic"}
     )
@@ -128,7 +128,7 @@ def test_usage_lane_fetch_raising_is_isolated(monkeypatch):
 
 
 def test_usage_none_snapshot_on_detected_lane_is_no_usage_data(monkeypatch):
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "openrouter")
     monkeypatch.setattr(usage_lanes, "_fetch_usage_lane", lambda p: None)
 
@@ -141,7 +141,7 @@ def test_usage_none_snapshot_on_detected_lane_is_no_usage_data(monkeypatch):
 
 
 def test_usage_no_logins_emits_empty_lanes(monkeypatch):
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: False)
 
     payload = usage_commands.build_account_usage(timeout=5.0)
@@ -152,7 +152,7 @@ def test_usage_no_logins_emits_empty_lanes(monkeypatch):
 
 def test_usage_provider_filter_restricts_to_one_lane(monkeypatch):
     # All providers "detected", but the filter narrows to codex only.
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: True)
     monkeypatch.setattr(
         usage_lanes,
@@ -171,7 +171,7 @@ def test_usage_provider_filter_restricts_to_one_lane(monkeypatch):
 
 
 def test_usage_provider_filter_unknown_provider_yields_empty(monkeypatch):
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: True)
     monkeypatch.setattr(usage_lanes, "_fetch_usage_lane", lambda p: _snapshot(p))
 
@@ -180,7 +180,7 @@ def test_usage_provider_filter_unknown_provider_yields_empty(monkeypatch):
 
 
 def test_cmd_usage_json_emits_schema_exit_zero(monkeypatch, capsys):
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: False)
 
     args = SimpleNamespace(json=True, provider=None, timeout=5.0)
@@ -193,7 +193,7 @@ def test_cmd_usage_json_emits_schema_exit_zero(monkeypatch, capsys):
 
 
 def test_cmd_usage_human_mode_exit_zero(monkeypatch, capsys):
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "openai-codex")
     monkeypatch.setattr(
         usage_lanes, "_fetch_usage_lane", lambda p: _snapshot() if p == "openai-codex" else None
@@ -220,7 +220,7 @@ def test_serialize_window_drops_non_finite_percent_and_json_is_strict(monkeypatc
     that sinks the whole envelope on the Launcher's strict parser. The non-finite
     window is dropped; the finite window survives; the full output is strict JSON.
     """
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "openai-codex")
     monkeypatch.setattr(
         usage_lanes,
@@ -254,7 +254,7 @@ def test_serialize_window_drops_non_finite_percent_and_json_is_strict(monkeypatc
 def test_cmd_usage_json_branch_isolates_serialization_failure(monkeypatch, capsys):
     """If emit_json raises inside the --json branch, the verb still prints a
     minimal valid empty-lanes envelope and exits 0 (never propagates)."""
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: False)
 
     calls = {"n": 0}
@@ -315,7 +315,7 @@ def test_usage_codex_401_reports_http_status_not_no_usage_data(monkeypatch):
     """
     from agent import account_usage
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "openai-codex")
 
     def raising(*_args, **_kwargs):
@@ -348,7 +348,7 @@ def test_usage_codex_500_reports_status_without_reauth_hint(monkeypatch):
     """
     from agent import account_usage
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "openai-codex")
 
     def raising(*_args, **_kwargs):
@@ -370,7 +370,7 @@ def test_usage_non_http_exception_keeps_class_name_only(monkeypatch):
     """
     from agent import account_usage
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "anthropic")
 
     def raising(*_args, **_kwargs):
@@ -389,11 +389,11 @@ def test_usage_raising_anthropic_does_not_sink_the_codex_lane(monkeypatch):
     not blank another provider's real numbers.
 
     MUTATION: hoist the ``try/except`` out of the per-future loop in
-    ``_fetch_usage_lanes`` — the codex lane disappears and this goes red.
+    ``fetch_usage_lanes`` — the codex lane disappears and this goes red.
     """
     from agent import account_usage
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(
         usage_detect, "_usage_lane_detected", lambda p: p in {"openai-codex", "anthropic"}
     )
@@ -434,7 +434,7 @@ def test_usage_declining_fetcher_still_reads_no_usage_data(monkeypatch):
     """
     from agent import account_usage
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: p == "openrouter")
     monkeypatch.setattr(
         account_usage, "_fetch_openrouter_account_usage", lambda *_a, **_k: None
@@ -465,7 +465,7 @@ def test_usage_lane_slower_than_deadline_times_out_bounded(monkeypatch):
     """A lane fetch that sleeps past the wall-clock deadline degrades to an
     unavailable lane (TimeoutError reason) without blocking the fast lanes or the
     overall command."""
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(
         usage_detect, "_usage_lane_detected", lambda p: p in {"openai-codex", "anthropic"}
     )
@@ -536,7 +536,7 @@ def test_usage_lane_with_no_fetcher_raises_typed_failure_naming_the_provider():
     """WITNESS (a). An id outside `_USAGE_LANE_PROVIDERS` is a LOUD typed error.
 
     Pinned at both ends, because only the pair is honest: the raise itself (a
-    caller other than `_fetch_usage_lanes` must be able to branch on the TYPE,
+    caller other than `fetch_usage_lanes` must be able to branch on the TYPE,
     not parse a string), and the operator-facing reason it becomes (the id has to
     survive `_usage_failure_reason`'s class-name-only discipline, which is the
     half a plain `ValueError` would have lost).
@@ -552,7 +552,7 @@ def test_usage_lane_with_no_fetcher_raises_typed_failure_naming_the_provider():
         usage_lanes._fetch_usage_lane("nous-v2")
     assert excinfo.value.provider_id == "nous-v2"
 
-    lanes = usage_lanes._fetch_usage_lanes(
+    lanes = usage_lanes.fetch_usage_lanes(
         ["nous-v2"], active_provider=None, timeout=5.0
     )
     assert len(lanes) == 1
@@ -624,7 +624,7 @@ def test_no_usage_lane_routes_through_fetch_account_usage(monkeypatch):
     candidates = list(usage_detect._USAGE_LANE_PROVIDERS)
     assert candidates == ["openai-codex", "anthropic", "openrouter", "nous"]
 
-    lanes = usage_lanes._fetch_usage_lanes(
+    lanes = usage_lanes.fetch_usage_lanes(
         candidates, active_provider=None, timeout=5.0
     )
 
@@ -687,7 +687,7 @@ def test_a_raising_detector_emits_the_lane_with_its_class(monkeypatch, error_cla
             raise error_class("Bearer sk-LEAKME via https://example.invalid/whoami")
         return provider_id == "openai-codex"
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", fake_detect)
     monkeypatch.setattr(usage_lanes, "_fetch_usage_lane", lambda p: _snapshot(p))
 
@@ -765,7 +765,7 @@ def test_a_raising_REAL_detector_emits_the_lane_not_nothing(
     def boom(*_a, **_k):
         raise error_class("Bearer sk-LEAKME probing https://example.invalid")
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(module, probe, boom)
 
     payload = usage_commands.build_account_usage(only_provider=provider, timeout=5.0)
@@ -796,7 +796,7 @@ def test_absent_credentials_still_omit_the_lane(monkeypatch):
     discriminator on the detector's RAISE-vs-False, and neither blanket mutant
     passes both.
     """
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
     monkeypatch.setattr(
         usage_detect, "_usage_lane_detected", lambda p: p == "openai-codex"
     )
@@ -820,7 +820,7 @@ def test_a_detector_fault_does_not_suppress_the_no_providers_claim(monkeypatch):
     def fake_detect(provider_id):
         raise _DetectorExploded("every detector is broken")
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", fake_detect)
 
     payload = usage_commands.build_account_usage(timeout=5.0)
@@ -840,13 +840,13 @@ def test_a_degraded_envelope_never_prints_the_no_providers_claim(
 ):
     """Fixture (a) of the claim pair: the whole detection SCAN collapsed.
 
-    `_detect_usage_candidates` itself raises (not one provider's detector — the
+    `detect_usage_candidates` itself raises (not one provider's detector — the
     scan), so there are no lanes to emit and nothing is known about the
     operator's auth state. The claim line must be ABSENT and the degrade line
     present, naming the class.
 
     MUTATION (proves non-vacuity): keep the old `except Exception: return
-    payload` with no stamp. `degraded` is never written, `_usage_lanes_suppressed`
+    payload` with no stamp. `degraded` is never written, `usage_lanes_suppressed`
     returns None, the claim prints — and both the absence assertion and the
     degrade-line assertion go red.
 
@@ -856,8 +856,8 @@ def test_a_degraded_envelope_never_prints_the_no_providers_claim(
     def fake_detect(_only_provider):
         raise error_class("Bearer sk-LEAKME scanning https://example.invalid")
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "openai-codex")
-    monkeypatch.setattr(usage_commands, "_detect_usage_candidates", fake_detect)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "openai-codex")
+    monkeypatch.setattr(usage_commands, "detect_usage_candidates", fake_detect)
 
     payload = usage_commands.build_account_usage(timeout=5.0)
     assert payload["lanes"] == []
@@ -884,7 +884,7 @@ def test_a_genuinely_empty_scan_still_prints_the_no_providers_claim(
     Anti-vacuity: `degraded` is asserted ABSENT, so this fixture is provably the
     honest-empty case and not a second copy of (a).
     """
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: False)
 
     payload = usage_commands.build_account_usage(timeout=5.0)
@@ -898,7 +898,7 @@ def test_a_genuinely_empty_scan_still_prints_the_no_providers_claim(
 
 
 def test_a_failed_fetch_scan_degrades_and_states_it(monkeypatch, capsys):
-    """The second lane-suppressing seam: `_fetch_usage_lanes` raises WHOLESALE
+    """The second lane-suppressing seam: `fetch_usage_lanes` raises WHOLESALE
     (not per lane — its own per-lane handler is byte-unchanged and pinned above).
 
     MUTATION (kill): keep `payload["lanes"] = []` with no stamp — the envelope
@@ -908,11 +908,11 @@ def test_a_failed_fetch_scan_degrades_and_states_it(monkeypatch, capsys):
     def boom(*_a, **_k):
         raise _DetectorTimedOut("the whole fetch pool broke")
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(
         usage_detect, "_usage_lane_detected", lambda p: p in {"openai-codex", "anthropic"}
     )
-    monkeypatch.setattr(usage_commands, "_fetch_usage_lanes", boom)
+    monkeypatch.setattr(usage_commands, "fetch_usage_lanes", boom)
 
     payload = usage_commands.build_account_usage(timeout=5.0)
     assert payload["lanes"] == []
@@ -935,7 +935,7 @@ def test_a_failed_active_provider_resolve_is_named_and_does_not_eat_the_claim(
     both "none selected" and "the resolver threw".
 
     MUTATION (kill): treat any `degraded` as lane-suppressing (drop the stage
-    filter in `_usage_lanes_suppressed`) — the claim vanishes and this goes red.
+    filter in `usage_lanes_suppressed`) — the claim vanishes and this goes red.
     The reverse mutant (never stamp the resolve seam) reds the `degraded`
     assertion. Together they pin the stage keying.
     """
@@ -943,7 +943,7 @@ def test_a_failed_active_provider_resolve_is_named_and_does_not_eat_the_claim(
     def boom():
         raise _DetectorExploded("provider resolution broke")
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", boom)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", boom)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: False)
 
     payload = usage_commands.build_account_usage(timeout=5.0)
@@ -973,7 +973,7 @@ def test_the_serialization_fallback_envelope_names_the_failure(monkeypatch, caps
     The sibling pin `test_cmd_usage_json_branch_isolates_serialization_failure`
     is byte-unchanged and keeps the exit-0 / valid-JSON contract.
     """
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: None)
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: None)
     monkeypatch.setattr(usage_detect, "_usage_lane_detected", lambda p: False)
 
     def boom(_payload):

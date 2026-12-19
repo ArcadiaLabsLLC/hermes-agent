@@ -2714,7 +2714,7 @@ deadline through each machine driver and the registry, plus unknown/invalid valu
 
 ### Provider account display projection
 
-`provider_account._usage_view` and `usage.serialize._serialize_usage_lane` emit
+`provider_account._usage_view` and `providers/usage_lanes/serialize._serialize_usage_lane` emit
 the same additive `account` block: `email`, `organisation`, and `plan` are each
 string or null. Unknown stays null; account IDs and provider labels are never
 substituted for account identity. Legacy `plan` remains available.

@@ -23,7 +23,9 @@ download), ``failure`` (native error classification on a terminal result), ``hea
 naming its provider), ``pool_rotation``, ``pool_snapshot`` and ``refusal_pool`` (credential-pool
 selection, snapshots and refusals), ``probes`` (provider readiness), ``retry_wait`` (the
 ``provider.retry_wait`` frame), ``signin`` (pollable sign-in sessions), ``source_card`` (the
-dashboard's effective-source card), ``usage_source`` (the usage lane per credential source), ``billed_lane`` (the account or plan lane a chat's next
+dashboard's effective-source card), ``usage_source`` (the usage lane per credential source),
+``usage_lanes/`` (the command line's every-provider usage read: the lane table, detection, the
+concurrent fetch, the envelope), ``billed_lane`` (the account or plan lane a chat's next
 turn and each provider call bill), ``visibility`` (the provider list).
 
 Connections: ``anthropic_keepalive`` and ``pool_verify`` (the shared keep-alive pool),
@@ -208,6 +210,16 @@ _LAZY_EXPORTS: dict[str, str] = {
     "turn_api_mode": "agent_runtime.providers.api_mode",
     "usage_snapshot": "agent_runtime.providers.account_metadata",
     "visible_entries": "agent_runtime.providers.credential_source",
+    "DEFAULT_USAGE_TIMEOUT": "agent_runtime.providers.usage_lanes.detect",
+    "USAGE_SCHEMA": "agent_runtime.providers.usage_lanes.detect",
+    "detect_usage_candidates": "agent_runtime.providers.usage_lanes.detect",
+    "resolve_active_usage_provider": "agent_runtime.providers.usage_lanes.detect",
+    "usage_lane_scope": "agent_runtime.providers.usage_lanes.detect",
+    "fetch_usage_lanes": "agent_runtime.providers.usage_lanes.fetch",
+    "empty_usage_envelope": "agent_runtime.providers.usage_lanes.serialize",
+    "stamp_usage_degraded": "agent_runtime.providers.usage_lanes.serialize",
+    "unavailable_usage_lane": "agent_runtime.providers.usage_lanes.serialize",
+    "usage_lanes_suppressed": "agent_runtime.providers.usage_lanes.serialize",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

@@ -8,13 +8,13 @@ from typing import Optional
 
 from .detect import UnknownUsageLaneError, _usage_failure_reason
 from .table import USAGE_LANES
-from .serialize import _serialize_usage_lane, _serialize_usage_window, _unavailable_usage_lane
+from .serialize import _serialize_usage_lane, _serialize_usage_window, unavailable_usage_lane
 
 __layer__ = "lanes"
 __all__ = [
     "_fetch_sourced_usage_lane",
     "_fetch_usage_lane",
-    "_fetch_usage_lanes",
+    "fetch_usage_lanes",
 ]
 
 
@@ -28,7 +28,7 @@ def _fetch_usage_lane(provider_id: str):
     The direct dispatch is the point. ``agent.account_usage.fetch_account_usage``
     wraps all three shared fetchers in a blanket ``except Exception: return
     None`` (upstream-owned, `:884-902` — this module must not modify it), which
-    erases the failure CLASS before ``_fetch_usage_lanes``' honest per-lane
+    erases the failure CLASS before ``fetch_usage_lanes``' honest per-lane
     handler can report it. The None then serializes as the unfalsifiable
     ``no usage data``: a swallowed 401 rendered exactly like a provider that
     genuinely has nothing to say. Routing around the wrapper (the fork-boundary
@@ -71,7 +71,7 @@ def _sourced_lane(provider_id: str, sourced, *, active: bool) -> dict:
     return lane
 
 
-def _fetch_usage_lanes(
+def fetch_usage_lanes(
     candidates: list[str],
     *,
     active_provider: Optional[str],
@@ -97,11 +97,11 @@ def _fetch_usage_lanes(
             try:
                 sourced = future.result(timeout=remaining)
             except concurrent.futures.TimeoutError:
-                lanes_by_provider[provider_id] = _unavailable_usage_lane(
+                lanes_by_provider[provider_id] = unavailable_usage_lane(
                     provider_id, "usage fetch failed (TimeoutError)", active=active
                 )
             except Exception as exc:  # class/status only, fail-open
-                lanes_by_provider[provider_id] = _unavailable_usage_lane(
+                lanes_by_provider[provider_id] = unavailable_usage_lane(
                     provider_id,
                     _usage_failure_reason(exc),
                     active=active,

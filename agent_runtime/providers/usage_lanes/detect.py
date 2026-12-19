@@ -13,11 +13,11 @@ __all__ = [
     "USAGE_SCHEMA",
     "_USAGE_LANE_PROVIDERS",
     "UnknownUsageLaneError",
-    "_detect_usage_candidates",
-    "_resolve_active_provider_id",
+    "detect_usage_candidates",
+    "resolve_active_usage_provider",
     "_usage_failure_reason",
     "_usage_lane_detected",
-    "_usage_lane_scope",
+    "usage_lane_scope",
     "_usage_provider_label",
 ]
 
@@ -52,7 +52,7 @@ def _usage_provider_label(provider_id: str) -> str:
         return provider_id
 
 
-def _resolve_active_provider_id() -> Optional[str]:
+def resolve_active_usage_provider() -> Optional[str]:
     """Normalized effective provider id, mirroring the CLI runtime resolution
     seam (`hermes_cli/status.py::_effective_provider_label`) but emitting the id
     rather than a label. Fail-open → None; ``auto`` (unresolved) also maps to
@@ -85,7 +85,7 @@ def _usage_lane_detected(provider_id: str) -> bool:
     * ``False`` — credentials genuinely absent; the lane is OMITTED (this is now
       the exclusive meaning of an omitted lane);
     * RAISE     — the detector could not tell. This function no longer swallows.
-      [_detect_usage_candidates] catches it per provider and the lane IS emitted,
+      [detect_usage_candidates] catches it per provider and the lane IS emitted,
       unavailable, naming the exception class.
 
     The old blanket ``except Exception: return False`` was strictly worse than
@@ -102,7 +102,7 @@ class UnknownUsageLaneError(LookupError):
 
     ``table.USAGE_LANES`` covers ``_USAGE_LANE_PROVIDERS`` exactly (the tuple
     is its keys), and that tuple
-    is the ONLY producer of ids (``_detect_usage_candidates`` filters it and
+    is the ONLY producer of ids (``detect_usage_candidates`` filters it and
     never adds). So this is unreachable today — and it is raised rather than
     handled precisely so it STAYS that way: a fifth provider added to the tuple
     without its fetcher becomes a loud, named per-lane failure instead of
@@ -158,7 +158,7 @@ def _usage_failure_reason(exc: BaseException, *, phase: str = "fetch") -> str:
     return f"usage {phase} failed (HTTP {status}{suffix})"
 
 
-def _usage_lane_scope(only_provider: Optional[str]) -> tuple[str, ...]:
+def usage_lane_scope(only_provider: Optional[str]) -> tuple[str, ...]:
     """The lanes this invocation may speak about, in stable emission order —
     ``_USAGE_LANE_PROVIDERS`` narrowed by ``--provider``. FILTER ONLY: it never
     adds an id, which is the property [UnknownUsageLaneError] leans on."""
@@ -169,7 +169,7 @@ def _usage_lane_scope(only_provider: Optional[str]) -> tuple[str, ...]:
     return providers
 
 
-def _detect_usage_candidates(
+def detect_usage_candidates(
     only_provider: Optional[str],
 ) -> tuple[list[str], dict[str, str]]:
     """``(detected, detect_failures)`` — the two-value split EG-6.1 introduced.
@@ -179,11 +179,11 @@ def _detect_usage_candidates(
     [build_account_usage] can emit that lane unavailable-and-named instead of
     letting it vanish. Isolation is per provider: one broken detector never
     suppresses another lane, which is the same guarantee
-    [_fetch_usage_lanes] already gives the fetch half.
+    [fetch_usage_lanes] already gives the fetch half.
     """
     detected: list[str] = []
     failures: dict[str, str] = {}
-    for provider in _usage_lane_scope(only_provider):
+    for provider in usage_lane_scope(only_provider):
         try:
             hit = _usage_lane_detected(provider)
         except Exception as exc:  # class/status only, per lane

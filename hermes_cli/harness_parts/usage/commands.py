@@ -11,19 +11,17 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import parse_iso
 from agent_runtime.install_roots import attach_root_observability
 
-from agent_runtime.providers.usage_lanes.detect import (
+from agent_runtime.providers import (
     DEFAULT_USAGE_TIMEOUT,
     USAGE_SCHEMA,
-    _detect_usage_candidates,
-    _resolve_active_provider_id,
-    _usage_lane_scope,
-)
-from agent_runtime.providers.usage_lanes.fetch import _fetch_usage_lanes
-from agent_runtime.providers.usage_lanes.serialize import (
-    _empty_usage_envelope,
-    _stamp_usage_degraded,
-    _unavailable_usage_lane,
-    _usage_lanes_suppressed,
+    detect_usage_candidates,
+    empty_usage_envelope,
+    fetch_usage_lanes,
+    resolve_active_usage_provider,
+    stamp_usage_degraded,
+    unavailable_usage_lane,
+    usage_lane_scope,
+    usage_lanes_suppressed,
 )
 
 __layer__ = "lanes"
@@ -52,37 +50,37 @@ def build_account_usage(
         "lanes": [],
     }
     try:
-        payload["active_provider"] = _resolve_active_provider_id()
+        payload["active_provider"] = resolve_active_usage_provider()
     except Exception as exc:  # named, not swallowed
-        _stamp_usage_degraded(payload, "active_provider", exc)
+        stamp_usage_degraded(payload, "active_provider", exc)
     active_provider = payload["active_provider"]
     try:
-        candidates, detect_failures = _detect_usage_candidates(only_provider)
+        candidates, detect_failures = detect_usage_candidates(only_provider)
     except Exception as exc:  # named, not swallowed
-        return _stamp_usage_degraded(payload, "detect", exc)
+        return stamp_usage_degraded(payload, "detect", exc)
     if not candidates and not detect_failures:
         return payload
     fetched: list[dict] = []
     if candidates:
         try:
-            fetched = _fetch_usage_lanes(
+            fetched = fetch_usage_lanes(
                 candidates, active_provider=active_provider, timeout=timeout
             )
         except Exception as exc:  # named, not swallowed
             fetched = []
-            _stamp_usage_degraded(payload, "fetch", exc)
+            stamp_usage_degraded(payload, "fetch", exc)
     # Merge the fetched lanes with the detector-failed ones, back into the stable
     # `_USAGE_LANE_PROVIDERS` emission order: a lane whose DETECTOR raised holds
     # its natural slot in the Limits panel rather than being appended after the
     # healthy ones (or, as before EG-6.1, disappearing).
     lanes_by_provider = {lane["provider"]: lane for lane in fetched}
     for provider, reason in detect_failures.items():
-        lanes_by_provider[provider] = _unavailable_usage_lane(
+        lanes_by_provider[provider] = unavailable_usage_lane(
             provider, reason, active=provider == active_provider
         )
     payload["lanes"] = [
         lanes_by_provider[p]
-        for p in _usage_lane_scope(only_provider)
+        for p in usage_lane_scope(only_provider)
         if p in lanes_by_provider
     ]
     return payload
@@ -112,7 +110,7 @@ def _render_account_usage_human(payload: dict) -> None:
         # printed ONLY when detection actually ran and found none. When a seam
         # that collects lanes gave way, the truth is that we do not know — so
         # state the degrade instead, naming the class.
-        suppressed = _usage_lanes_suppressed(payload)
+        suppressed = usage_lanes_suppressed(payload)
         if suppressed:
             print(f"No account-usage lanes: usage lanes unavailable ({suppressed}).")
             return
@@ -165,7 +163,7 @@ def _emit_usage_json(payload: dict) -> None:
     except Exception as exc:  # named on the fallback envelope
         serialize_error: BaseException = exc
     try:
-        print(json.dumps(_empty_usage_envelope(("serialize", serialize_error))))
+        print(json.dumps(empty_usage_envelope(("serialize", serialize_error))))
     except Exception:
         pass
 
@@ -179,7 +177,7 @@ def _cmd_usage(args) -> int:
     try:
         payload = build_account_usage(only_provider=only_provider, timeout=timeout)
     except Exception as exc:  # named on the fallback envelope
-        payload = _empty_usage_envelope(("build", exc))
+        payload = empty_usage_envelope(("build", exc))
     # Stamped on the JSON exits only, and the human render is left alone: the
     # keys it prints are its own. An account whose credentials live under a
     # different HERMES_HOME answers "zero lanes" in a perfectly well-formed

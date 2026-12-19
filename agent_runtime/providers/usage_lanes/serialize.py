@@ -15,12 +15,12 @@ from .detect import USAGE_SCHEMA, _usage_provider_label
 __layer__ = "policy"
 __all__ = [
     "_USAGE_LANE_SUPPRESSING_STAGES",
-    "_empty_usage_envelope",
+    "empty_usage_envelope",
     "_serialize_usage_lane",
     "_serialize_usage_window",
-    "_stamp_usage_degraded",
-    "_unavailable_usage_lane",
-    "_usage_lanes_suppressed",
+    "stamp_usage_degraded",
+    "unavailable_usage_lane",
+    "usage_lanes_suppressed",
 ]
 
 # ``reset_at`` / ``fetched_at`` are written by the fork's one wall-clock
@@ -67,7 +67,7 @@ def _serialize_usage_window(window) -> Optional[dict]:
     }
 
 
-def _unavailable_usage_lane(provider_id: str, reason: str, *, active: bool) -> dict:
+def unavailable_usage_lane(provider_id: str, reason: str, *, active: bool) -> dict:
     return {
         "provider": provider_id,
         "display_name": _usage_provider_label(provider_id),
@@ -91,10 +91,10 @@ def _serialize_usage_lane(provider_id: str, snapshot, *, active: bool) -> dict:
     ONE thing: the fetcher DECLINED — it returned without raising, e.g. no token
     resolved, or the provider exposes no usage surface. It no longer means
     "anything broke": a fetcher that raises now reaches
-    [_fetch_usage_lanes]' handler and is reported by class or HTTP status.
+    [fetch_usage_lanes]' handler and is reported by class or HTTP status.
     """
     if snapshot is None:
-        return _unavailable_usage_lane(provider_id, "no usage data", active=active)
+        return unavailable_usage_lane(provider_id, "no usage data", active=active)
     return {
         "provider": provider_id,
         "display_name": _usage_provider_label(provider_id),
@@ -117,7 +117,7 @@ def _serialize_usage_lane(provider_id: str, snapshot, *, active: bool) -> dict:
 
 
 #: The degrade stages that can have EATEN LANES — the discriminator
-#: [_usage_lanes_suppressed] reads, and the ONE place that judgement is written.
+#: [usage_lanes_suppressed] reads, and the ONE place that judgement is written.
 #:
 #: The full stage vocabulary is these four plus ``active_provider``, which is
 #: deliberately absent here: a failed active-provider resolution suppresses no
@@ -132,7 +132,7 @@ _USAGE_LANE_SUPPRESSING_STAGES: tuple[str, ...] = (
 )
 
 
-def _stamp_usage_degraded(payload: dict, stage: str, exc: BaseException) -> dict:
+def stamp_usage_degraded(payload: dict, stage: str, exc: BaseException) -> dict:
     """Record ``degraded[stage] = <ExceptionClass>`` on a usage envelope.
 
     The same ``{unit: ExceptionClass}`` shape as ``block_errors`` on the
@@ -154,7 +154,7 @@ def _stamp_usage_degraded(payload: dict, stage: str, exc: BaseException) -> dict
     return payload
 
 
-def _usage_lanes_suppressed(payload: dict) -> Optional[str]:
+def usage_lanes_suppressed(payload: dict) -> Optional[str]:
     """The exception class of a degrade that SUPPRESSED lanes, or None.
 
     Not every degrade suppresses: a failed ``active_provider`` resolution leaves
@@ -173,7 +173,7 @@ def _usage_lanes_suppressed(payload: dict) -> Optional[str]:
     return None
 
 
-def _empty_usage_envelope(degraded: Optional[tuple[str, BaseException]] = None) -> dict:
+def empty_usage_envelope(degraded: Optional[tuple[str, BaseException]] = None) -> dict:
     """Minimal, always-serializable ``hermes.account_usage/v1`` envelope with no
     lanes — the guaranteed fallback whenever a richer build or serialization step
     fails.
@@ -192,5 +192,5 @@ def _empty_usage_envelope(degraded: Optional[tuple[str, BaseException]] = None) 
     }
     if degraded is not None:
         stage, exc = degraded
-        _stamp_usage_degraded(payload, stage, exc)
+        stamp_usage_degraded(payload, stage, exc)
     return payload

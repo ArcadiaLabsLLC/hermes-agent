@@ -2956,7 +2956,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
     # `_fetch_usage_lane` ended with `return fetch_account_usage(provider_id)`
     # after its four per-provider arms. EG-0.2 §3.2 proved it unreachable —
     # `_USAGE_LANE_PROVIDERS` is the sole id producer and
-    # `_detect_usage_candidates` only FILTERS it, so an unknown `--provider`
+    # `detect_usage_candidates` only FILTERS it, so an unknown `--provider`
     # yields an empty candidate list that `_cmd_usage` returns on before any
     # dispatch — and it was simultaneously the ONE surviving route back into
     # `agent/account_usage.py`'s blanket `except Exception: return None`, the
@@ -2981,7 +2981,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "blanket swallow: nothing "
         "in the fork harness may call fetch_account_usage again — the per-provider "
         "fetchers are dispatched directly so the failure class reaches "
-        "_fetch_usage_lanes' honest per-lane handler, and an id outside "
+        "fetch_usage_lanes' honest per-lane handler, and an id outside "
         "_USAGE_LANE_PROVIDERS raises UnknownUsageLaneError instead of "
         "degrading into 'no usage data'",
         "fetch_account_usage",
@@ -4533,6 +4533,70 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "``chat_turn_may_have_run`` (RPC revision 22)",
         "mission_chat_outcome.ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN",
         scope=("agent_runtime.chat_turn.engine",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "instance_agent_rows",
+        scope=("agent_runtime.agents.identity.persona_templates.listing", "agent_runtime.agents",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "rekey_project_assignments",
+        scope=("agent_runtime.workspaces.slots.persona_slots",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "workspace_monitor_ids",
+        scope=("agent_runtime.lens.store_scope",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "reset_ran_by_cache",
+        scope=("agent_runtime.install_roots.run_provenance",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "process_environment",
+        scope=("agent_runtime.install_roots.bundle_profiles.manifest", "agent_runtime.install_roots.bundle_profiles",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "build_registry_record_paths",
+        scope=("agent_runtime.running_work.running.ownership", "agent_runtime.running_work",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "suspect_default_root",
+        scope=("agent_runtime.install_roots.runtime_resolution", "agent_runtime.install_roots",),
+    ),
+    *rows(
+        "s-w1218yj-hmmods",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-FOLDERED-MODULES-THE-PAUSED-ROWS-LAND-IN-DROP-THEIR-DEAD-CODE: no production caller reached it",
+        "stamp_recorded_home",
+        scope=("agent_runtime.agents.characters.charsheet.draft.layout", "agent_runtime.agents.characters.charsheet.draft", "agent_runtime.agents",),
     ),
 )
 

@@ -93,7 +93,7 @@ def test_argv_usage_lane_carries_the_same_block_and_plan_windows(bearers, monkey
     from hermes_cli.harness_parts.usage import commands as usage_commands
     from agent_runtime.providers.usage_source import API_KEY_USAGE_DETAIL
 
-    monkeypatch.setattr(usage_commands, "_resolve_active_provider_id", lambda: "anthropic")
+    monkeypatch.setattr(usage_commands, "resolve_active_usage_provider", lambda: "anthropic")
     payload = usage_commands.build_account_usage(only_provider="anthropic", timeout=5.0)
     _no_secret(payload)
     (lane,) = payload["lanes"]

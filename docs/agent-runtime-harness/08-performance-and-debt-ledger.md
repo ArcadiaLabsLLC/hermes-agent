@@ -460,7 +460,7 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
   "no signed-in providers" only when detection ran
   (`hermes_cli/harness_parts/usage/commands.py`), and `_fetch_usage_lane`'s fall-through
   into the upstream swallow is reaped for a typed `UnknownUsageLaneError`
-  (`hermes_cli/harness_parts/usage/lanes.py`); RD-H6 — item 1 is moot (`read_model.enabled`
+  (`agent_runtime/providers/usage_lanes/fetch.py`); RD-H6 — item 1 is moot (`read_model.enabled`
   is readerless, `agent_runtime/store/runtime_config.py::ReadModelConfig`), item 2's CLI and
   RPC lanes share one `persona_roster_unavailable` refusal
   (`agent_runtime/agents/create/agent_create/roster.py`), and item 3's bypass is fenced by
