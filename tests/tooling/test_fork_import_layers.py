@@ -503,8 +503,8 @@ def test_a_removed_reach_past_a_door_leaves_the_baseline(door_only_sites):
 
 
 def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
-    """Positive control: a chat file importing the agents door, its own module and a published plugin door is
-    clean; importing an agents inner module, at module level or in a function body, counts once per site
+    """Positive control: a chat file importing the agents door, a module the agents door publishes, its own
+    module and a published plugin door is clean; importing an agents inner module, at module level or in a function body, counts once per site
     against ``chats|agents``; a ``TYPE_CHECKING`` import is not walked; and a new pair is NEW."""
     import ast
 
@@ -514,6 +514,7 @@ def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
     homes = {
         "rt/agents/__init__.py": domain.Home("agents", "L2"),
         "rt/agents/store.py": domain.Home("agents", "L2"),
+        "rt/agents/roster.py": domain.Home("agents", "L2"),
         "rt/chats/__init__.py": domain.Home("chats", "L2"),
         "rt/chats/open.py": domain.Home("chats", "L2"),
         "rt/chats/list.py": domain.Home("chats", "L2"),
@@ -526,6 +527,7 @@ def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
             "from rt.chats import list\n"
             "from rt.plugin_doors import harness\n"
             "from rt.agents.store import write\n"
+            "from rt.agents import roster\n"
             "if TYPE_CHECKING:\n"
             "    from rt.agents.store import Row\n"
             "def late():\n"
@@ -538,7 +540,8 @@ def test_the_door_only_arm_counts_an_inner_reach_and_not_a_door():
 
     doors = door_only.door_files({"agents": "rt/agents/__init__.py", "chats": "rt/chats/__init__.py"},
                                  {"rt/plugin_doors/harness.py"})
-    reaches = door_only.inner_reaches(homes, doors, tree_of, module_name, resolve_from)
-    assert reaches == {"chats|agents": [("rt/chats/open.py", 5), ("rt/chats/open.py", 9)]}
+    published = {"rt.agents": frozenset({"PersonaStore", "roster"})}
+    reaches = door_only.inner_reaches(homes, doors, tree_of, module_name, resolve_from, published)
+    assert reaches == {"chats|agents": [("rt/chats/open.py", 5), ("rt/chats/open.py", 10)]}
     assert domain.compare(domain.counts(reaches), {}) == (["chats|agents"], [], [])
     assert domain.compare(domain.counts(reaches), {"chats|agents": 2}) == ([], [], [])

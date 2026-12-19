@@ -738,8 +738,9 @@ def door_only_census(root: Path = ROOT) -> dict[str, list[tuple[str, int]]]:
         import fork_feature_map as _map
     _data, features, _problems = _map.load_source((root / _map.SOURCE).read_text(encoding="utf-8"))
     doors = _door_only.door_files({f.id: f.door for f in features}, _door_only.published_plugin_doors(root))
+    published = _door_only.published_names(module_name(door) for door in doors if (root / door).is_file())
     return _door_only.inner_reaches(_map.feature_homes(root), doors, lambda f: _tree(root, f), module_name,
-                                    _resolve_from)
+                                    _resolve_from, published)
 
 
 def door_only_fixture(path: Path = LAYER_FIXTURE) -> dict[str, int]:

@@ -9,7 +9,9 @@ left out), and a target is the file of the deepest module the import names, so `
 module of ``pkg`` counts as reaching that module.
 
 What counts as a door: each feature's ``door`` file, plus, for the ``plugin-doors`` feature ("one door per fork
-plugin"), every module the fork's published plugin surface lists (``hermes_cli/data/plugin_api_fork.json``).
+plugin"), every module the fork's published plugin surface lists (``hermes_cli/data/plugin_api_fork.json``). A name a
+door publishes in its ``__all__`` is reached through the door even when it is one of the feature's modules
+(``from agent_runtime.install_roots import roots``: the door's lazy table hands the module out on purpose).
 
 The baseline is a count per ``importer feature|target feature`` in ``tests/fixtures/import_layers_grandfathered.json``
 under ``door_only``, EXACT and shrink-only as the domain arm's is (``god_file_domain_layers.compare``): a new pair is
@@ -53,11 +55,31 @@ def door_files(doors: Mapping[str, str], extra: Iterable[str] = ()) -> frozenset
     return frozenset({*doors.values(), *extra})
 
 
+def published_names(door_modules: Iterable[str]) -> dict[str, frozenset[str]]:
+    """Each door module's published names (its ``__all__``, read at runtime: a lazy door costs nothing to ask)."""
+
+    import importlib
+
+    out: dict[str, frozenset[str]] = {}
+    for dotted in door_modules:
+        try:
+            out[dotted] = frozenset(getattr(importlib.import_module(dotted), "__all__", ()) or ())
+        except Exception:  # a door that cannot be imported here publishes nothing the walk can trust
+            out[dotted] = frozenset()
+    return out
+
+
+def _through_a_door(dotted: str, published: Mapping[str, frozenset[str]]) -> bool:
+    parent, _, name = dotted.rpartition(".")
+    return name in published.get(parent, ())
+
+
 def inner_reaches(
-    homes: Mapping[str, Home], doors: frozenset[str], tree_of: Callable[[str], ast.Module | None], module_name, resolve
+    homes: Mapping[str, Home], doors: frozenset[str], tree_of: Callable[[str], ast.Module | None], module_name, resolve,
+    published: Mapping[str, frozenset[str]] | None = None,
 ) -> dict[str, list[Site]]:
     """``{"importer feature|target feature": [sites]}`` for every import of another feature's file that is not one of
-    its doors."""
+    its doors, nor a name one of its doors publishes (``published``: door module -> its ``__all__``)."""
 
     index = {module_name(p): p for p in homes if p.endswith(".py")}
     out: dict[str, list[Site]] = {}
@@ -71,6 +93,10 @@ def inner_reaches(
             # MUTATION: drop ``or target in doors`` and test_the_door_only_arm_counts_an_inner_reach_and_not_a_door
             # reddens (the door import is counted).
             if target is None or homes[target].feature == source or target in doors:
+                continue
+            # MUTATION: drop this check and test_the_door_only_arm_counts_an_inner_reach_and_not_a_door reddens
+            # (a module the door publishes is counted).
+            if _through_a_door(dotted, published or {}):
                 continue
             out.setdefault(f"{source}|{homes[target].feature}", []).append((path, line))
     return {key: sorted(sites) for key, sites in sorted(out.items())}
