@@ -17,7 +17,7 @@ from pathlib import Path
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.vocabulary import git_command
+from agent_runtime.vocabulary import run_git
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.store import effective_config_summary
 from agent_runtime.install_roots import active_profile_name
@@ -162,16 +162,7 @@ def _safe_output_summary(text: str) -> str:
 def _git_summary(root: Path) -> dict:
     def run(args: list[str]) -> str | None:
         try:
-            completed = subprocess.run(
-                [git_command(), *args],
-                cwd=root,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=10,
-                check=False,
-            )
+            completed = run_git(args, cwd=root, timeout=10)
         except Exception:
             return None
         return completed.stdout.strip() if completed.returncode == 0 else None
