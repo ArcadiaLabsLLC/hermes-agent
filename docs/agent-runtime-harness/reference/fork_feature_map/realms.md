@@ -12,7 +12,7 @@ Keeps a realm's shared copy in step across your machines: membership, pulling an
 - **revert** (Reverting local changes): Puts unpublished changes back to the realm's version, per item or to a commit.
 - **publishing** (Publishing a folder): Puts a realm's ready-made folder on the web.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 96 / 24,569; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 96 / 24,570; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.realm.adopt`: realms.sync
@@ -63,7 +63,7 @@ Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: agents, board, install-roots, lens, office, store, vocabulary, workspaces.
 - Waited on by: harness-cli, prompt-observability, serve.
-- Uses (links): vocabulary (136), store (110), agents (64), install-roots (43), workspaces (43), board (32), office (25), lens (20), work (10), chat-turn (8), skills (7), devices (4), running-work (2), chats (1).
+- Uses (links): vocabulary (136), store (110), agents (65), install-roots (43), workspaces (43), board (32), office (25), lens (20), work (10), chat-turn (8), skills (7), devices (4), running-work (2), chats (1).
 - Used by (links): serve (42), harness-cli (35), workspaces (27), office (20), lens (19), agents (9), skills (9), work (6), board (4), prompt-observability (2).
 
 ### Upward edges it owns
@@ -96,7 +96,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/realms/rekey/realm_rekey.py` | the one owned re-key of a realm that turned local. | rekey | 511 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/rekey/realm_rekey_agents.py` | the agents' half of a realm re-key. | rekey | 169 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches. |  |  |
 | `agent_runtime/realms/rekey/realm_rekey_git.py` | the git half of a realm re-key, worktrees found again and one new commit in the workspace's brain. | rekey | 129 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
-| `agent_runtime/realms/rekey/realm_rekey_journal.py` | the realm re-key's journal, read side. | rekey | 349 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
+| `agent_runtime/realms/rekey/realm_rekey_journal.py` | the realm re-key's journal, read side. | rekey | 350 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/rekey/realm_rekey_outside.py` | the places a realm re-key reaches that are not JSON under the store root. | rekey | 143 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realms/rekey/realm_rekey_triggers.py` | when an owed realm re-key runs, and what makes it wait. | rekey | 305 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches. |  |  |
 | `agent_runtime/realms/revert/__init__.py` |  | revert | 13 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |

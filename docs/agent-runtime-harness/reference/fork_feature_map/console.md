@@ -24,7 +24,7 @@ Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: chat-tools, install-roots, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, prompt-observability, serve.
-- Uses (links): vocabulary (10), chat-tools (9), store (5), agents (4), workspaces (3), board (2), chats (2), devices (2), install-roots (2), upstream-doors (1).
+- Uses (links): vocabulary (10), chat-tools (9), agents (5), store (5), workspaces (3), board (2), chats (2), devices (2), install-roots (2), upstream-doors (1).
 - Used by (links): chat-turn (6), serve (6), chats (2), harness-cli (2), prompt-observability (2), chat-tools (1), running-work (1).
 
 ### Upward edges it owns
