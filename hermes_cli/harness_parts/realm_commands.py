@@ -10,7 +10,7 @@ from __future__ import annotations
 import uuid
 
 from hermes_time import now
-from hermes_cli.fork_install import list_flag_or_empty
+from agent_runtime.vocabulary import list_flag_or_empty
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability

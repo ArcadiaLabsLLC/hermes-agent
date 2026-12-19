@@ -2366,7 +2366,7 @@ sorts:
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py
       - hermes_cli/fork_install/config_switches.py
-      - hermes_cli/fork_install/flag_binding.py
+      - agent_runtime/vocabulary/flag_binding.py
       - hermes_cli/fork_install/gateway_windows_launcher.py
       - hermes_cli/fork_install/gettext_find_memo.py
       - hermes_cli/fork_install/install_method.py

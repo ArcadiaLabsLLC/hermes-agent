@@ -5,7 +5,7 @@ from __future__ import annotations
 from agent_runtime.agents import write_model_settings
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.store import load_agent_runtime_config
-from hermes_cli.fork_install import list_flag_or_absent
+from agent_runtime.vocabulary import list_flag_or_absent
 from hermes_cli.harness_parts.operation_result import emit_operation_result
 
 __layer__ = "lanes"

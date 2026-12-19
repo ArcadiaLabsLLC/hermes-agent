@@ -3967,7 +3967,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         " code read; the boundary gate now derives its default from the reader "
         "function itself (lane h5-deadcode)",
         "ABSENCE_PRESERVING_READERS",
-        scope=("hermes_cli.fork_install.flag_binding",),
+        scope=("agent_runtime.vocabulary.flag_binding",),
     ),
     *rows(
         "s-h5-deadcode",

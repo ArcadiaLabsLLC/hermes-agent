@@ -11,7 +11,7 @@ from pathlib import Path
 
 from hermes_time import now
 from hermes_cli.profiles import list_profiles
-from hermes_cli.fork_install import list_flag_or_empty
+from agent_runtime.vocabulary import list_flag_or_empty
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound, WorkspaceDeleteBlocked

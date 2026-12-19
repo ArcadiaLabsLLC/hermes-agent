@@ -24,7 +24,6 @@ Modules:
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
   ``HERMES_HOME`` untouched (stdlib-only at import: ``hermes_constants`` reads it).
 - ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
-- ``flag_binding``: absent is not empty, the argparse-to-store seam.
 - ``runtime_environment`` / ``venv_integrity``: typed runtime-dependency health and the
   venv-corruption shapes.
 - ``extra_install``: one extra installed into the running environment.
@@ -122,8 +121,6 @@ _EXPORTS: dict[str, str] = {
     "layout": "namespace_bootstrap",
     "is_inside": "namespace_bootstrap",
     "lender_install_state_dir": "dependency_borrow",
-    "list_flag_or_absent": "flag_binding",
-    "list_flag_or_empty": "flag_binding",
     "make_release_version": "version_info_cache",
     "mark_main_entered": "boot_clock",
     "mark_main_import_completed": "boot_clock",

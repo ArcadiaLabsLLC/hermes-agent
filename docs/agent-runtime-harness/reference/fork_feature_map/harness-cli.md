@@ -14,7 +14,7 @@ Extraction: not started; wave 12 of the [extraction order](../fork-feature-map.m
 
 - Waits on: board, chat-turn, discussions, install-and-update, install-roots, lens, mcp, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, running-work, skills, speech, store, upstream-doors, vocabulary, work.
 - Waited on by: serve.
-- Uses (links): vocabulary (676), chat-turn (237), install-roots (114), plugin-doors (64), store (47), running-work (35), install-and-update (34), upstream-doors (29), providers (26), observability (22), skills (18), work (15), prompt-observability (14), board (12), phone (7), office (6), lens (5), peer-calls (5), discussions (1), mcp (1), speech (1).
+- Uses (links): vocabulary (686), chat-turn (237), install-roots (114), plugin-doors (64), store (47), running-work (35), upstream-doors (29), providers (26), install-and-update (24), observability (22), skills (18), work (15), prompt-observability (14), board (12), phone (7), office (6), lens (5), peer-calls (5), discussions (1), mcp (1), speech (1).
 - Used by (links): serve (8, up).
 
 ### Upward edges it owns

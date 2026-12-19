@@ -14,6 +14,8 @@ Words
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
 - ``param_readers``: Refusing params readers: one validation body, each lane's own exception (D1.08).
 - ``stage42_envelopes``: The stage-42 one-object and list envelopes every ``--json`` answer carries, and its ``--sort`` order.
+- ``flag_binding``: The argparse -> store seam: an absent flag is not an empty one (``flag_given``,
+  ``list_flag_or_absent``, ``list_flag_or_empty``).
 - ``yaml_io``: The fork's one YAML door, on ``ruamel.yaml`` — never ``pyyaml``.
 - ``serde``: Records to and from JSON by one typed dispatch, the house JSON text (block or line), the bounded readers
   of wire values, atomic writes.
@@ -159,6 +161,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "extract_skill_preload_envelope": "agent_runtime.vocabulary.row_envelopes",
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
     "file_locks": "agent_runtime.vocabulary.file_locks",
+    "flag_given": "agent_runtime.vocabulary.flag_binding",
     "format_cursor": "agent_runtime.vocabulary.journal_cursor",
     "from_jsonable": "agent_runtime.vocabulary.serde",
     "generated_tree_path": "agent_runtime.vocabulary.redaction",
@@ -188,6 +191,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "KANBAN_CLAIM_TTL_SECONDS": "agent_runtime.vocabulary.process_env_defaults",
     "Kind": "agent_runtime.vocabulary.address",
     "lazy_door": "agent_runtime.vocabulary.lazy_door",
+    "list_flag_or_absent": "agent_runtime.vocabulary.flag_binding",
+    "list_flag_or_empty": "agent_runtime.vocabulary.flag_binding",
     "list_envelope": "agent_runtime.vocabulary.stage42_envelopes",
     "load": "agent_runtime.vocabulary.yaml_io",
     "LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
