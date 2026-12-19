@@ -28,7 +28,7 @@ forges a real turn through **the same handler an operator message goes through**
 (`agent_runtime/running_work/dispatch/dispatch_delivery/forge.py::forge_delivery_turn`), which is what
 keeps transcript, live log, turn journal and projection consistent for free.
 Two narrower append seams do exist and are deliberate, turn-less writes — the
-bounded child-summary mirror (`agent_runtime/continuity.py:52-62`, posted by
+bounded child-summary mirror (`agent_runtime/agents/subagents/return_summary.py:52-62`, posted by
 `return_summary_to_parent_session`) and the explicit-append seam
 (`agent_runtime/chat_turn/engine/turn_pipeline/chat_history_writes.py::_persist_persona_chat_row`, whose own docstring records the open question of
 declaring the persona-chat write path native-only). Doc 05 §8 owns their

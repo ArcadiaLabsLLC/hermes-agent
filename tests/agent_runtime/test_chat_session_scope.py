@@ -491,7 +491,7 @@ def test_continuity_returns_the_summary_to_the_head_database(
     override — wrote the summary into the CHILD's profile database and minted a
     phantom parent-session row there."""
 
-    from agent_runtime import continuity
+    from agent_runtime.agents.subagents import return_summary as continuity
 
     _serve_lane(monkeypatch, runtime_root)
     publish_chat_head_home()

@@ -1356,7 +1356,7 @@ types), `chat_head_records.py` (the pointer and `declared_chat_head_home`), `cha
 (`open_chat_session_db`) and `chat_session_policy.py` (`is_canonical_session_persistence`, the predicate
 the two §1 guards gate on).
 
-`agent_runtime/continuity.py` is narrower than its name: `return_summary_to_parent_session`
+`agent_runtime/agents/subagents/return_summary.py` is narrower than its name: `return_summary_to_parent_session`
 (`:21-60`) posts ONE bounded child summary (1,200 chars, ≤8 refs) into the parent's chat session as
 an assistant message, through the same `mirrored_persona_chat_append` seam every other explicit
 persona-chat append uses — refs and a distillation, never the child transcript.

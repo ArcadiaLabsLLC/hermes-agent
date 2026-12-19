@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import inspect
 
-from agent_runtime import continuity
+from agent_runtime.agents.subagents import return_summary as continuity
 from agent_runtime.agents import child_events
 
 

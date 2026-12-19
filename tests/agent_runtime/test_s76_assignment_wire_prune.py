@@ -42,7 +42,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.status import build_status
+from hermes_cli.harness_parts.status.read import build_status
 from agent_runtime.agents import AgentStore
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")

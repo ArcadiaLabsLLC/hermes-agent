@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.vocabulary import RunState, TaskState
-from agent_runtime.status import build_status
+from hermes_cli.harness_parts.status.read import build_status
 from agent_runtime.store import IncidentStore, RunStore
 
 

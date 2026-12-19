@@ -139,7 +139,7 @@ the 2026-07-27 read-lane gap. Reads and writes must change through one door, and
    `session_db_open_ms` timing moves with it), `open_chat.py` (three sites), `chat_delete.py (chat_verbs)`,
    `lifecycle_commands.py`, `agent_runtime/chat_verbs/turn_resolve.py`,
    `agent_runtime/conversations/migration.py::migrate_conversation`, `agent_runtime/snapshot/details.py`
-   (three), `agent_runtime/continuity.py::_session_db` (resolves the PARENT session it writes into), and
+   (three), `agent_runtime/agents/subagents/return_summary.py::_session_db` (resolves the PARENT session it writes into), and
    the resident actor prewarm (`agent_runtime/persona_chat_actor_prewarm.py`, from its root's instance).
    Already per conversation, no change: `operator_history.py`, `operator_undo.py` and
    `operator_session_models.py` use `session.scope` from

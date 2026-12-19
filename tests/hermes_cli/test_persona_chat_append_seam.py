@@ -124,7 +124,7 @@ def test_the_write_is_wrapped_by_the_mirror_context_manager():
     """Guarantee 3, and the shape matters as much as the presence.
 
     A trailing `mirror(...)` CALL after the append is the version that already
-    failed: `agent_runtime.continuity.return_summary_to_parent_session` was
+    failed: `agent_runtime.agents.subagents.return_summary.return_summary_to_parent_session` was
     missed by exactly that convention and its rows never reached the live log.
     A `with` block is the version a reviewer can check, so this asserts the
     append happens INSIDE the context manager, not merely beside it.

@@ -4,7 +4,8 @@ from agent_runtime.upstream_doors import transcript_rows
 
 from types import SimpleNamespace
 
-from agent_runtime.continuity import REF_LIMIT, REF_TEXT_LIMIT, SUMMARY_LIMIT, return_summary_to_parent_session
+from agent_runtime.agents import return_summary_to_parent_session
+from agent_runtime.agents.subagents.child_events import REF_LIMIT, REF_TEXT_LIMIT, SUMMARY_LIMIT
 from agent_runtime.store import EventLog
 from agent_runtime.agents import PersonaInstanceStore
 from tests.agent_runtime.persona_samples import sample_personas
@@ -154,7 +155,7 @@ def test_a_failed_return_summary_append_is_not_mirrored():
 
     import json
 
-    from agent_runtime import continuity
+    from agent_runtime.agents.subagents import return_summary as continuity
     from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
 
     reset_chat_live_log_state()

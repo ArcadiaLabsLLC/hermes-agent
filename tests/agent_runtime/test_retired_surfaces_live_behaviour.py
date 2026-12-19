@@ -27,7 +27,7 @@ import json
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime import status
+from hermes_cli.harness_parts.status import read as status
 from agent_runtime.agents import instance_busy_reason
 from agent_runtime.store import effective_config_summary, validate_runtime_config
 from agent_runtime.install_roots import roots

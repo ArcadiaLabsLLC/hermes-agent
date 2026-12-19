@@ -237,7 +237,7 @@ def test_the_status_agent_row_projects_the_absent_half(
     """The second wire reader. ``status._agent_status`` is the other row built
     straight off a readiness dict, and it carried the same one-sided copy."""
 
-    from agent_runtime.status import _agent_status
+    from hermes_cli.harness_parts.status.read import _agent_status
 
     assert not harness_skill_destination(SKILL).exists()
     _bind_ready(monkeypatch, tmp_path / "home")
@@ -253,7 +253,7 @@ def test_the_status_agent_row_reports_no_absence_once_installed(
 ):
     """ANTI-VACUITY for the row above."""
 
-    from agent_runtime.status import _agent_status
+    from hermes_cli.harness_parts.status.read import _agent_status
 
     install_harness_skill(SKILL)
     _bind_ready(monkeypatch, tmp_path / "home")

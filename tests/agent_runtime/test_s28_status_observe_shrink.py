@@ -57,7 +57,7 @@ from hermes_time import now
 from agent_runtime.vocabulary import AgentRun, Incident
 from agent_runtime.observability import build_observability
 from agent_runtime.vocabulary import RunState
-from agent_runtime.status import build_status
+from hermes_cli.harness_parts.status.read import build_status
 
 
 # --------------------------------------------------------------------------

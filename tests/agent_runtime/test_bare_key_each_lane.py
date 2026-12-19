@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 
 from agent_runtime.chats import chat_live_log_path, reset_chat_live_log_state
-from agent_runtime.continuity import return_summary_to_parent_session
+from agent_runtime.agents import return_summary_to_parent_session
 from agent_runtime.vocabulary import BoardCard
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_session_messages

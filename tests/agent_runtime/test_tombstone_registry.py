@@ -874,7 +874,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "migrated from the pre-registry removal contract; exact scoped "
         "absence remains protected across upstream syncs",
         'TaskState',
-        scope=('agent_runtime.status',),
+        scope=('hermes_cli.harness_parts.status.read',),
     ),
     *rows(
         "s5",
@@ -1095,7 +1095,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "_has_budget_scope_recovery_path",
         "_next_action",
         "_owner_for_action",
-        scope=("agent_runtime.status",),
+        scope=("hermes_cli.harness_parts.status.read",),
     ),
     *rows(
         "s21",
@@ -1125,7 +1125,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "repo_bundle_delivery_summary",
         "bundle_queue_summary",
         "repo_lock_summary",
-        scope=("agent_runtime.status",),
+        scope=("hermes_cli.harness_parts.status.read",),
     ),
     *rows(
         "s27",
@@ -1133,7 +1133,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.CODE,
         "continuity return and child-return emission no longer stamp a stage row",
         "stage_id",
-        scope=("agent_runtime.continuity", "agent_runtime.agents.subagents.child_events"),
+        scope=("agent_runtime.agents.subagents.return_summary", "agent_runtime.agents.subagents.child_events"),
     ),
     *rows(
         "s27",
@@ -1799,7 +1799,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead at the cut",
         "no_product_edit_dirty_check",
-        scope=("agent_runtime.dirty_state",),
+        scope=("hermes_cli.harness_parts.status.dirty",),
     ),
     *rows(
         "s54",
@@ -2183,7 +2183,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "receiver-aware production scan found no caller",
         "_worker_is_active",
-        scope=("agent_runtime.dirty_state",),
+        scope=("hermes_cli.harness_parts.status.dirty",),
     ),
     *rows(
         "s58",
@@ -5159,7 +5159,7 @@ def test_the_scanner_is_not_vacuous():
     # EMPTY file set: the resolver required a directory, so `agent_runtime.status`
     # named a path that does not exist. The two assertions above could not see
     # that, because both canaries are package-scoped.
-    module_scope = ("agent_runtime.status",)
+    module_scope = ("hermes_cli.harness_parts.status.read",)
     assert len(_scan_paths(module_scope)) == 1, _scan_paths(module_scope)
     module_live = Tombstone(
         "build_status",

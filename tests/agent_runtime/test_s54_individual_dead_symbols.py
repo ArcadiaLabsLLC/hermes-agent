@@ -120,7 +120,7 @@ REMOVED = {
         "role_shape_ids",
         "object_contract",
     ),
-    "agent_runtime.dirty_state": ("no_product_edit_dirty_check",),
+    "hermes_cli.harness_parts.status.dirty": ("no_product_edit_dirty_check",),
     "agent_runtime.vocabulary.errors": ("LegacyOrchestratorRemoved",),
     "agent_runtime.store.event_rotation": ("live_base_offset",),
     "agent_runtime.store.events": (
@@ -161,7 +161,7 @@ KEPT = {
         "event_catalog",
         "validate_event_payload",
     ),
-    "agent_runtime.dirty_state": ("build_dirty_state",),
+    "hermes_cli.harness_parts.status.dirty": ("build_dirty_state",),
     "agent_runtime.store.events": ("EventLog", "events_lock", "operator_event_summary", "event_with_operator_summary"),
     "agent_runtime.observability.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
     "agent_runtime.store.locks": ("task_lock",),

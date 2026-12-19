@@ -35,7 +35,7 @@ import agent_runtime.observability.health as observability
 from agent_runtime.vocabulary import event_catalog
 from agent_runtime.vocabulary import Event
 from agent_runtime.store import ALLOWED_EVENT_TYPES, OPERATOR_SUMMARY_EVENT_TYPES, operator_event_summary
-from agent_runtime.status import build_status
+from hermes_cli.harness_parts.status.read import build_status
 from hermes_time import now
 
 

@@ -524,7 +524,7 @@ def test_status_reads_the_mirror_when_no_drain_runs_in_this_process(store_home):
     file the operator's only channel would be log spelunking.
     """
 
-    from agent_runtime.status import build_status
+    from hermes_cli.harness_parts.status.read import build_status
 
     assert dispatch_delivery.delivery_drain_is_live() is False
     dispatch_delivery._telemetry.record_bounce(
@@ -541,7 +541,7 @@ def test_status_reads_the_mirror_when_no_drain_runs_in_this_process(store_home):
 
 
 def test_status_prefers_this_process_when_the_drain_is_live_here(store_home):
-    from agent_runtime.status import build_status
+    from hermes_cli.harness_parts.status.read import build_status
 
     stop = threading.Event()
     thread = dispatch_delivery.start_delivery_drain(stop_event=stop, interval_seconds=5.0)
@@ -557,7 +557,7 @@ def test_status_prefers_this_process_when_the_drain_is_live_here(store_home):
 
 
 def test_status_says_absent_rather_than_inventing_a_drain(store_home):
-    from agent_runtime.status import build_status
+    from hermes_cli.harness_parts.status.read import build_status
 
     assert build_status()["delivery_drain"] == {"live": False, "source": "absent"}
 
@@ -565,7 +565,7 @@ def test_status_says_absent_rather_than_inventing_a_drain(store_home):
 def test_status_never_fails_because_telemetry_did(store_home, monkeypatch):
     """Accounting must not be able to break the projection it rides on."""
 
-    from agent_runtime.status import build_status
+    from hermes_cli.harness_parts.status.read import build_status
 
     # The status reader is BOUND in drain (``delivery_drain_status`` calls it
     # there); a package-only patch would pass vacuously (the real, un-raising

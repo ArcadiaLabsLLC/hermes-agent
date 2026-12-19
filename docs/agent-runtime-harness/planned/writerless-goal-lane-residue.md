@@ -20,7 +20,7 @@ entire write lane at S53 — `create_lane`, `transition`, `park_lane`,
 It still does, twice, under two names:
 `"foreground_runtime": runtime_instances_summary(...)` and
 `"runtime_instances": runtime_instances_summary(...)`
-(`agent_runtime/status.py:110`, `:113`). A grep for `runtime_instance_path` /
+(`hermes_cli/harness_parts/status/read.py:110`, `:113`). A grep for `runtime_instance_path` /
 `runtime_instances_dir` outside tests finds only the read in
 `runtime_instances.py:34,37`, the path helpers, and a checkpoint `EntityClass`
 registration (`agent_runtime/checkpoint.py:94`) — **nothing writes the
