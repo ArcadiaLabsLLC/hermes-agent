@@ -285,10 +285,10 @@ class DiskTier:
         if len(merged) > _DISK_TIER_PRUNE_AT:
             merged = {path: row for path, row in merged.items() if os.path.exists(path)}
         try:
-            from utils import atomic_json_write
+            from .json_document import write_side_file  # a derived cache: no store event, by rule
 
             target.parent.mkdir(parents=True, exist_ok=True)
-            atomic_json_write(target, {"version": DISK_TIER_VERSION, "entries": merged},
+            write_side_file(target, {"version": DISK_TIER_VERSION, "entries": merged},
                               indent=None, separators=(",", ":"))
         except Exception:
             return False

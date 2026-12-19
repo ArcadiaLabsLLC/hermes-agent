@@ -87,7 +87,6 @@ __layer__ = "stores"
 # load_agent_runtime_config, mission_chat_lean_operative_rules, mission_chat_workdir) are served through the
 # config sub-facade, where every caller looked them up at call time before the move.
 _LAZY_EXPORTS: dict[str, str] = {
-    "_dedupe_ids": "agent_runtime.store.base",
     "_event_log_config": "agent_runtime.store.config.sections",
     "_event_view_cache_clear": "agent_runtime.store.events",
     "_file_lock": "agent_runtime.store.locks",
@@ -95,15 +94,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_list_models": "agent_runtime.store.base",
     "_mcp_admission_config": "agent_runtime.store.config.sections",
     "_mission_chat_config": "agent_runtime.store.config.sections",
-    "_normalize_agent_selection": "agent_runtime.store.ledgers",
-    "_parse_intent_basis": "agent_runtime.store.base",
-    "_prune_workspace_lifts": "agent_runtime.store.ledgers",
     "_read_model": "agent_runtime.store.base",
     "_profile_config_paths": "agent_runtime.store.config.loader",
-    "_read_model_config": "agent_runtime.store.config.sections",
     "_resolve_activation_write": "agent_runtime.store.base",
-    "_safe_display_name": "agent_runtime.store.base",
-    "_slugify": "agent_runtime.store.base",
     "_top_level_model_authority": "agent_runtime.store.config.loader",
     "_write_model": "agent_runtime.store.base",
     "ACTIVATION_APPLY": "agent_runtime.store.base",
@@ -281,6 +274,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "workspaces_dir": "agent_runtime.store.locations",
     "WorkspaceStore": "agent_runtime.store.workspaces",
     "write_secure_json": "agent_runtime.store.file_io",
+    "write_side_file": "agent_runtime.store.json_document",
     "write_sync_baseline": "agent_runtime.store.json_document",
 }
 
