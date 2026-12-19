@@ -4,7 +4,8 @@
 A realm pull that cannot adopt a peer's row writes a conflict SIDECAR beside the
 store's files; while it exists, the row is fenced (:func:`guard_no_conflict`), and
 resolving it moves the sidecar aside as ``<token>.resolved.json`` stamped with
-``resolved_at`` (:func:`archive_conflict_sidecar`). :func:`check_revision` is the
+``resolved_at`` (:func:`archive_conflict_sidecar`). Both are side files (``json_document.write_side_file``): the
+caller's hold or resolve tells, never this helper. :func:`check_revision` is the
 optimistic-concurrency check a guarded write spends.
 
 :func:`park_conflict_sidecar` is the PULL side: the one best-effort write of
@@ -23,10 +24,10 @@ from pathlib import Path
 from typing import Any, Mapping
 
 from hermes_time import now
-from utils import atomic_json_write
-
 from agent_runtime.vocabulary import StaleRevision, SyncConflict
 from agent_runtime.vocabulary import read_json, to_jsonable
+
+from .json_document import write_side_file
 
 __layer__ = "stores"
 
@@ -53,7 +54,7 @@ def archive_conflict_sidecar(sidecar_path: Path, resolved_path: Path, fallback: 
     except Exception:
         payload = dict(fallback)
     payload["resolved_at"] = to_jsonable(now())
-    atomic_json_write(resolved_path, payload, indent=2, sort_keys=True)
+    write_side_file(resolved_path, payload, indent=2, sort_keys=True)
     sidecar_path.unlink(missing_ok=True)
 
 
@@ -82,7 +83,7 @@ def park_conflict_sidecar(
         payload["kind"] = kind
     payload.update({"local_hash": local_hash, "remote_hash": remote_hash, remote_field: remote_body})
     try:
-        atomic_json_write(path, payload, indent=2, sort_keys=True)
+        write_side_file(path, payload, indent=2, sort_keys=True)
     except Exception:  # a sidecar write failure does not authorize overwriting the local row
         return False
     return True
