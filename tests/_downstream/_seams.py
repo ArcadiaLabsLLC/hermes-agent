@@ -62,7 +62,7 @@ IN_MODULE_SEAMS = (
     "agent_runtime/skills/root_registry.py::skill_root_rebuilds_this_thread",
     "agent_runtime/skills/root_registry.py::skill_root_walks_this_thread",
     "agent_runtime/agents/characters/verbs/payload_contract.py::build_flag_inventory",
-    "agent_runtime/chat_tools/tool_defs_observability.py::tool_defs_cache_hits_this_thread",
+    "agent_runtime/observability/agent_init.py::tool_defs_cache_hits_this_thread",
 )
 
 #: The launcher-allowlist PROFILE ROW a ``read_only`` admission's tool set was
