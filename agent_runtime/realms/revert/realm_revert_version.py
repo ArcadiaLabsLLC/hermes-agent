@@ -39,6 +39,13 @@ from typing import Any
 from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import level_conflict_path
 from agent_runtime.realms.revert.realm_revert import (
+    admission_refusal,
+    apply_revert,
+    check_selection,
+    require_pulled_subtree,
+    select_items,
+)
+from agent_runtime.realms.revert.realm_revert_decision import (
     CONTAINER_FAMILIES,
     OUTCOME_RESTORED,
     OUTCOME_REVERTED,
@@ -48,14 +55,8 @@ from agent_runtime.realms.revert.realm_revert import (
     REVERT_EVENT_TYPE,
     RevertAction,
     RevertRow,
-    _PROCESS_ORDER,
-    _Upstream,
-    _admission_refusal,
-    _apply_revert,
-    _check_selection,
-    _require_pulled_subtree,
-    _select_items,
 )
+from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER, Upstream
 from agent_runtime.realms.sync.realm_sync import (
     DRIFT_FAMILY_BOARD,
     DRIFT_FAMILY_BOARD_CARD,
@@ -175,7 +176,7 @@ def _container_dirs(*subtrees: Path, kind: str) -> list[str]:
     return sorted(names)
 
 
-def _upstream_moved_rows(realm, workspaces, current: _Upstream, version: _Upstream,
+def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream,
                          current_subtree: Path, version_subtree: Path) -> list[StoreDriftItem]:
     """Rows whose PUBLISHED artifact differs between the last-pulled subtree and
     X. The store matches the newer one for these, so the baseline walk cannot
@@ -271,9 +272,9 @@ def revert_realm_sync_to_version(
     from agent_runtime.board import BoardStore
     from agent_runtime.office import OfficeStore
     requested = [spec for spec in (item_specs or []) if str(spec).strip()]
-    _check_selection(requested, revert_all=revert_all)
+    check_selection(requested, revert_all=revert_all)
     realm = RealmStore().get(realm_id)
-    repo, subtree = _require_pulled_subtree(realm)
+    repo, subtree = require_pulled_subtree(realm)
     sha = _resolve_version(repo, to)
     rel = f"realms/{roots.safe_path_token(realm.id)}"
     workspaces = _workspaces_for_realm(realm)
@@ -281,15 +282,15 @@ def revert_realm_sync_to_version(
     with tempfile.TemporaryDirectory(prefix="realm-revert-to-") as tmp:
         tmp_root = Path(tmp)
         version_subtree = _extract_version_subtree(repo, sha, rel, tmp_root)
-        current = _Upstream(subtree, realm_id=realm.id)
-        version = _Upstream(version_subtree, realm_id=realm.id, skill_commit=(repo, sha))
+        current = Upstream(subtree, realm_id=realm.id)
+        version = Upstream(version_subtree, realm_id=realm.id, skill_commit=(repo, sha))
         candidates = _version_candidates(
             store_drift_items(realm.id, workspaces),
             _upstream_moved_rows(realm, workspaces, current, version, subtree, version_subtree),
         )
-        selected, rows = _select_items(candidates, requested, revert_all=revert_all)
+        selected, rows = select_items(candidates, requested, revert_all=revert_all)
         office_store, board_store = OfficeStore(), BoardStore()
-        for item in sorted(selected, key=lambda r: (_PROCESS_ORDER[r.family], r.family, r.container, r.item_key)):
+        for item in sorted(selected, key=lambda r: (PROCESS_ORDER[r.family], r.family, r.container, r.item_key)):
             rows.append(_restore_one(item, version, office_store=office_store, board_store=board_store,
                                      realm_id=realm.id, dry_run=dry_run))
 
@@ -316,7 +317,7 @@ def revert_realm_sync_to_version(
     }
 
 
-def _restore_one(item: StoreDriftItem, version: _Upstream, *, office_store, board_store,
+def _restore_one(item: StoreDriftItem, version: Upstream, *, office_store, board_store,
                  realm_id: str, dry_run: bool) -> RevertRow:
     entity, unreadable = version.lookup(item.family, item.container, item.item_key)
     row = RevertRow(family=item.family, container=item.container, item_key=item.item_key,
@@ -328,14 +329,14 @@ def _restore_one(item: StoreDriftItem, version: _Upstream, *, office_store, boar
         family=item.family, kind=item.kind, version_present=entity is not None)
     if action is None:
         return row
-    refusal = _admission_refusal(item, entity, item.baseline_key())
+    refusal = admission_refusal(item, entity, item.baseline_key())
     if refusal is not None:
         row.outcome, row.detail = REFUSED_ADMISSION, refusal.code
         return row
     if dry_run:
         return row
     try:
-        _apply_revert(item, entity, action, office_store=office_store, board_store=board_store, realm_id=realm_id)
+        apply_revert(item, entity, action, office_store=office_store, board_store=board_store, realm_id=realm_id)
     except Exception as exc:  # accounted, never silent; the pass continues
         row.outcome, row.detail = REFUSED_STORE_ERROR, type(exc).__name__
     return row

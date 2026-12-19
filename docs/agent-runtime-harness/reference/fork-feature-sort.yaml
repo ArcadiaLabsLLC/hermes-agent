@@ -2623,6 +2623,8 @@ sorts:
       - agent_runtime/realms/rekey/realm_rekey_agents.py
       - agent_runtime/realms/rekey/realm_rekey_triggers.py
       - agent_runtime/realms/revert/realm_revert.py
+      - agent_runtime/realms/revert/realm_revert_decision.py
+      - agent_runtime/realms/revert/realm_revert_families.py
     kind: good
     why: "Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): realm_revert classifies through one (family, kind) table over the shared vocabulary; the re-key triggers ask the serve's liveness through a probe the serve and the argv adopt bind (serve_registry.another_serve_is_live), so realms imports no serve module; the re-key's agent step parks and restores rows through the agents store (park_replica / unpark_replica), which emits the patches."
     by: lane w1127m-hmdoors-realms

@@ -1,8 +1,8 @@
 """The store writes one decided realm revert makes, and the hash it realigns to.
 
-``realm_revert`` decides (``classify_revert``) and accounts (``RevertRow``); this
-module performs the write each decision names — restore, adopt, archive-local —
-through each family's own store door (the skill family's door is its realm skills
+``realm_revert_families`` decides (``classify_revert``) and ``realm_revert_decision``
+accounts (``RevertRow``); this module performs the write each decision names — restore,
+adopt, archive-local — through each family's own store door (the skill family's door is its realm skills
 folder, written back from a commit), and reads back the content hash the
 baseline is realigned to. Every function raises; ``realm_revert._revert_one``
 turns a raise into a ``refused_store_error`` row, so nothing here reports.
@@ -231,9 +231,9 @@ def _archive_local_only(item: StoreDriftItem, *, office_store, board_store) -> N
 
 
 def _actions():
-    """``realm_revert.RevertAction`` (imported late: that module imports this one)."""
+    """``realm_revert_decision.RevertAction``."""
 
-    from agent_runtime.realms.revert.realm_revert import RevertAction
+    from agent_runtime.realms.revert.realm_revert_decision import RevertAction
 
     return RevertAction
 
@@ -252,7 +252,7 @@ def _apply_skill(
     item: StoreDriftItem, entity, action, *, realm_id: str | None, **_stores: Any
 ) -> None:
     # ONE write for every action: the skill's folder in the realm's skills folder becomes what the upstream
-    # commit holds (``realm_revert.SkillAtCommit``) — RESTORE and ADOPT alike. ARCHIVE_LOCAL is a skill
+    # commit holds (``realm_revert_decision.SkillAtCommit``) — RESTORE and ADOPT alike. ARCHIVE_LOCAL is a skill
     # folder that commit never held (``entity`` None): its untracked files are removed, as git's clean would.
     from agent_runtime.realms.sync.realm_sync.git_plumbing import restore_folder_from_commit
     from agent_runtime.realms.sync.realm_sync.sync_repo import realm_skills_dir

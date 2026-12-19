@@ -431,7 +431,7 @@ def _map_status_row(realm_id: str) -> dict[str, Any]:
 
     A top-level key and NOT a ``store_drift`` family, for the reason
     :func:`_level_status_row` spells out one function down: ``realm_revert``
-    subscripts ``_PROCESS_ORDER[row.family]`` directly and dispatches on family
+    subscripts ``PROCESS_ORDER[row.family]`` directly and dispatches on family
     for the upstream lookup, the baseline and the store door, so a family added
     there without a revert arm hands ``revert --all`` a ``KeyError`` and offers
     the operator an exit that does not exist. The map family's revert arm is a
@@ -496,7 +496,7 @@ def _flow_graph_status_row(
     **Why this is a top-level key AS WELL AS a ``store_drift`` family.** It was
     only this one until 2026-09-05: ``store_drift`` rows are exactly the set the
     REVERT lane addresses, ``realm_revert`` sorts them through
-    ``_PROCESS_ORDER[row.family]`` — a direct subscript — and dispatches on
+    ``PROCESS_ORDER[row.family]`` — a direct subscript — and dispatches on
     family for the upstream lookup, the baseline and the store door, so a family
     added there without a revert arm would have handed ``revert --all`` a
     ``KeyError`` and offered the operator an exit that does not exist. The

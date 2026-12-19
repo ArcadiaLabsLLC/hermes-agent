@@ -281,7 +281,7 @@ def test_the_level_family_is_a_store_drift_family_with_a_revert_arm(isolate_agen
     their revert arm, so ``revert --all`` over a drifted level has an exit. The
     revert behaviour itself is ``test_realm_level_revert.py``."""
 
-    from agent_runtime.realms.revert.realm_revert import _FAMILY_ARMS
+    from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS
     from agent_runtime.realms import SyncFamily
 
     realm, _repo, _ws = _realm_with_workspace_and_level(tmp_path)
@@ -290,4 +290,4 @@ def test_the_level_family_is_a_store_drift_family_with_a_revert_arm(isolate_agen
 
     assert {row["family"] for row in store_drift["items"]} == {"level"}
     assert store_drift["levels"] == {"levels_changed": 0, "levels_added": 1, "levels_removed": 0}
-    assert SyncFamily.LEVEL in _FAMILY_ARMS
+    assert SyncFamily.LEVEL in FAMILY_ARMS

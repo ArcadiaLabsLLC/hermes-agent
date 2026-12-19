@@ -3,12 +3,12 @@
 Plan ``docs/agent-runtime-harness/planned/lens-shared-recipes-2026-11-15.md`` §3 (Drift, Revert):
 the ``level`` family's pair (``level_drift.py``, ``realm_revert_level.py``) over the shelf, joined in
 one change, because a drift row the revert lane cannot address is an exit that does not exist.
-``drift.DRIFT_WALKS`` / ``drift._BASELINE_KEY_OF`` and ``realm_revert._FAMILY_ARMS`` register it.
+``drift.DRIFT_WALKS`` / ``drift._BASELINE_KEY_OF`` and ``realm_revert_families.FAMILY_ARMS`` register it.
 
 Every write goes through the shelf's one door, ``DocumentStore(LENS_RECIPE_FAMILY)``, so a revert
 writes nothing a pull could not have written and touches no monitor (a shelf write moves only the
 Lens store revision, the family's ``on_change``). A recipe the realm never carried has no local
-archive (``realm_revert.NO_LOCAL_ARCHIVE_FAMILIES``): un-sharing is ``runtime.lens.recipe.withdraw``.
+archive (``realm_revert_decision.NO_LOCAL_ARCHIVE_FAMILIES``): un-sharing is ``runtime.lens.recipe.withdraw``.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ def lens_recipe_store_drift_items(realm_id: str, workspaces: list[Workspace]) ->
     return items
 
 
-# --- the revert arm (``realm_revert._FAMILY_ARMS``) -------------------------------------------------
+# --- the revert arm (``realm_revert_families.FAMILY_ARMS``) -------------------------------------------------
 
 
 def read_lens_recipe_upstream(subtree: Path) -> tuple[dict[str, bytes], set[str]]:

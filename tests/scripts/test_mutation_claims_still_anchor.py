@@ -14,7 +14,7 @@ main and is discovered by whoever reads the run page.
 Measured on run 33969282189 (2026-09-05, the first main push whose slices
 collected): the job was red on
 ``ir-h4-the-instance-family-is-not-addressable-by-revert``, whose needle stopped
-matching when ``DRIFT_FAMILY_FLOW_GRAPH`` joined ``realm_revert.FAMILIES``.
+matching when ``DRIFT_FAMILY_FLOW_GRAPH`` joined ``realm_revert_families.FAMILIES``.
 Behind it, invisible because the inventory raises on the first one it hits, were
 ``iws-ws1-the-activate-events-free-ride-at-an-undeclaring-client`` (a third entry
 joined the token-gated dict) and ``bipv-the-crossing-refusal-escapes-the-catch-all``

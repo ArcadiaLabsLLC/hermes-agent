@@ -3,7 +3,7 @@
 Owner ruling 2026-10-10 ("fold the ``levels`` status row into ``store_drift``,
 one count"), built by ``docs/agent-runtime-harness/planned/realm-level-revert-arm-2026-10-15.md``
 S2: a level joins the drift set in the same change as its revert arm
-(``realm_revert._FAMILY_ARMS``), the canvas family's rule — a drift row the
+(``realm_revert_families.FAMILY_ARMS``), the canvas family's rule — a drift row the
 revert lane cannot address is an exit that does not exist. The top-level
 ``levels`` status row stays beside it for one release (ruling 2), so an older
 launcher keeps its count.

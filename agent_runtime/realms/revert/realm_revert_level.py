@@ -1,4 +1,4 @@
-"""The workspace LEVEL family's revert arm — its row in ``realm_revert._FAMILY_ARMS``.
+"""The workspace LEVEL family's revert arm — its row in ``realm_revert_families.FAMILY_ARMS``.
 
 Plan: ``docs/agent-runtime-harness/planned/realm-level-revert-arm-2026-10-15.md`` S2
 (owner-approved 2026-10-15). Every write goes through ``level_sync.LevelStore``, the
@@ -60,7 +60,7 @@ def apply_level(item: Any, entity: Any, action: Any, *, realm_id: str | None, **
     from utils import atomic_write_bytes
 
     from agent_runtime.realms.sync.level_sync import LevelStore
-    from agent_runtime.realms.revert.realm_revert import RevertAction
+    from agent_runtime.realms.revert.realm_revert_decision import RevertAction
 
     store = LevelStore()
     token = item.item_key
