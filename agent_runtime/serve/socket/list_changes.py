@@ -32,7 +32,20 @@ chats          ``persona_instance_id``, ``session_id``,        a new chat of the
                                                                or its question was ``asked`` or
                                                                ``answered`` (answered or dismissed);
                                                                ``runtime.persona.chat.list``
+calls          (none)                                          a paired computer's call opened, was
+                                                               forgotten, or a dialer's state or last
+                                                               failure moved; ``runtime.gateway.call.calls``
+                                                               (this computer's operator only)
+build          (none)                                          the checkout's ``HEAD`` or the ref it
+                                                               names moved (an update, an edition
+                                                               switch, a hand ``git pull``);
+                                                               ``runtime.build.status``
 =============  ==============================================  =======================================
+
+A call's change is told by the peer calls' own listener list (``peer_calls.add_call_change_listener``), and a
+build's by one watcher on the checkout (``install_roots.watch_build``) started with the first subscription and
+ended once no connection subscribes (rows RT-PKG-ETERNIA-HEARS-WHEN-A-PAIRED-COMPUTERS-CALL-OPENS-OR-DROPS,
+RT-PKG-ETERNIA-HEARS-WHEN-THE-INSTALLED-HERMES-BUILD-CHANGES).
 
 A chat's creation, delete, archive, unarchive, rename or automatic title can be written by ANOTHER process (the
 command line), so it is read off the event log, not a listener: the writes announce it there
@@ -66,6 +79,7 @@ from typing import Any
 
 from agent_runtime.agents import add_listing_listener
 from agent_runtime.chats import add_chat_activity_listener
+from agent_runtime.peer_calls import add_call_change_listener
 from agent_runtime.serve.socket.serve_workspace_subscriptions import LIST_SUBSCRIPTIONS, LIST_WATCH_KEY, OWNER_FACT
 from agent_runtime.store import add_store_event_listener
 
@@ -86,6 +100,8 @@ class ListKind(StrEnum):
     CHATS = "chats"
     MISSIONS = "missions"
     FLOW = "flow_graph.changed"
+    CALLS = "calls"
+    BUILD = "build"
 
 
 #: A store event's type prefix -> the list it moves.
@@ -154,6 +170,10 @@ def follow_chat_moves() -> None:
     global _follower
     from agent_runtime.store import event_rotation
 
+    from agent_runtime.install_roots import watch_build
+
+    # MUTATION: drop this call and test_a_moved_head_tells_each_listener_once reddens (no build notice).
+    watch_build(lambda: publish_list_change(ListKind.BUILD, {}), LIST_SUBSCRIPTIONS.has_subscribers)
     with _FOLLOW_LOCK:
         if _follower is not None:
             return
@@ -212,6 +232,11 @@ def _chat_activity(session_id: str, change: Any, _persona_instance_id: str | Non
     publish_chat_change(chat[0], session_id, str(change), chat[1])  # the chat's recorded holder, as the list names it
 
 
+def _calls_changed() -> None:
+    publish_list_change(ListKind.CALLS, {})
+
+
 add_store_event_listener(_store_event)
+add_call_change_listener(_calls_changed)
 add_listing_listener(_agent_listing)
 add_chat_activity_listener(_chat_activity)

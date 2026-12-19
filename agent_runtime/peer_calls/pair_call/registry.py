@@ -16,6 +16,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Callable, Generic, Protocol, TypeVar
 
+from .changes import calls_changed
 from .envelope import Endpoint, emit_quietly
 
 __layer__ = "stores"
@@ -92,6 +93,8 @@ class CallRegistry(Generic[C]):
         if keep is call:
             emit_quietly(self._log, {"event": "pair_call_up", "far_install": far, "call": call.call_id,
                         "dialer_install": call.dialer_install, "generation": self._generation[far]})
+            # MUTATION: skip this and test_a_subscriber_hears_open_redial_and_drop_once_each reddens (no open notice).
+            calls_changed()
         return keep is call
 
     def get(self, far_install: str) -> C | None:
@@ -128,9 +131,14 @@ class CallRegistry(Generic[C]):
             self._changed.notify_all()
         for call in calls:
             call.close(reason)
+        if calls:
+            calls_changed()
 
     def _forget(self, call: C) -> None:
         with self._lock:
-            if self._calls.get(call.far.install_id) is call:
+            forgot = self._calls.get(call.far.install_id) is call
+            if forgot:
                 self._calls.pop(call.far.install_id, None)
             self._changed.notify_all()
+        if forgot:
+            calls_changed()

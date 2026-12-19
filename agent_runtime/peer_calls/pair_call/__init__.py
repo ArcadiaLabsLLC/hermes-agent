@@ -14,6 +14,7 @@ module      layer   owns
 ==========  ======  ==========================================================
 envelope    models  a frame's receiver address and its machine-first check
 call        lanes   ``PairCall``: one socket, its lanes, answers matched by lane and id
+changes     stores  who hears that a call or dialer moved (``runtime.lists.changed {kind: calls}``)
 registry    stores  ``CallRegistry``: one call per far install, the dedupe rule
 dialer      lanes   ``CallDialer``: one far install's redial loop
 calls       lanes   ``PairCalls``: the serve's dial, accept, attach, lane admit and check

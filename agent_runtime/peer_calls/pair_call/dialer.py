@@ -16,15 +16,31 @@ blocks while its lane is served, so there is no held call to wait on (fork-same-
 from __future__ import annotations
 
 import random
+import re
 import threading
 from typing import Any, Callable
 
 from .call import PairCall
+from .changes import calls_changed
 from .registry import CallRegistry
 
 __layer__ = "lanes"
 
-__all__ = ["CallDialer"]
+__all__ = ["CallDialer", "failure_word"]
+
+_WORD = re.compile(r"[a-z_]{1,40}(:[a-z0-9_.-]{1,80})?")
+
+
+def failure_word(text: str | None) -> str | None:
+    """*text* when it is a failure word (``kind`` or ``kind:word``), else its kind when that is one, else
+    ``dial_failed``; ``None`` stays ``None``. A free-text outcome never reaches the read."""
+
+    if text is None:
+        return None
+    if _WORD.fullmatch(text):
+        return text
+    kind = text.partition(":")[0]
+    return kind if re.fullmatch(r"[a-z_]{1,40}", kind) else "dial_failed"
 
 _BACKOFF_FIRST = 1.0
 _BACKOFF_MAX = 30.0
@@ -46,10 +62,10 @@ class CallDialer:
         self._max = float(_BACKOFF_MAX if backoff_max is None else backoff_max)
         self._jitter = jitter
         self._stop = threading.Event()
-        self.state = "dialing"
+        self._state = "dialing"
         self.stopped_reason: str | None = None
         self.calls_made = 0
-        self.last_failure: str | None = None
+        self._last_failure: str | None = None
         self._on_stopped = on_stopped
         self._thread = threading.Thread(target=self._run, name=name, daemon=True)
 
@@ -60,6 +76,31 @@ class CallDialer:
         if not self._stop.is_set():
             self.stopped_reason = reason
         self._stop.set()
+
+    @property
+    def state(self) -> str:
+        return self._state
+
+    @state.setter
+    def state(self, value: str) -> None:
+        moved, self._state = value != self._state, value
+        if moved:
+            calls_changed()
+
+    @property
+    def last_failure(self) -> str | None:
+        """The last dial's failure as its kind word (``unreachable``, ``refused`` or ``refused:<word>``),
+        never the text of an exception: only a known word travels on ``runtime.gateway.call.calls``."""
+        return self._last_failure
+
+    @last_failure.setter
+    def last_failure(self, value: str | None) -> None:
+        word = failure_word(value)
+        # MUTATION: notify only on a state change and test_a_subscriber_hears_open_redial_and_drop_once_each
+        # reddens (a redial's new failure is silent).
+        moved, self._last_failure = word != self._last_failure, word
+        if moved:
+            calls_changed()
 
     @property
     def stopping(self) -> bool:

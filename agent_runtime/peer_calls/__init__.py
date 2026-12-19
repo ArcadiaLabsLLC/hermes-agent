@@ -23,6 +23,7 @@ __layer__ = "models"
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
     "CallWay": "agent_runtime.peer_calls.pair_call.calls",
+    "add_call_change_listener": "agent_runtime.peer_calls.pair_call.changes",
     "GRANT_LEVELS": "agent_runtime.peer_calls.reverse_lane.grants",
     "ReverseLanes": "agent_runtime.peer_calls.reverse_lane.lanes",
     "RosterRefused": "agent_runtime.peer_calls.roster",

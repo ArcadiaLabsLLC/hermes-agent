@@ -99,7 +99,7 @@ READ_ACCOUNTS: dict[str, tuple[Answers, str]] = {
     "runtime.gateway.reverse.withdraw": (_P, "the authenticated phone's own grant withdrawal"),
     "runtime.health": (_I, "this serve's health"),
     "runtime.lists.subscribe": (_W, "fenced at delivery: workspaces, realms and agents notices by the rule; chats "
-                                    "and missions by their owner rule"),
+                                    "and missions by their owner rule; calls to the operator alone"),
     "runtime.local_llama.setup.capabilities": (_I, "this machine's local model runtime"),
     "runtime.local_llama.status": (_I, "this machine's local model runtime"),
     "runtime.messaging.status": (_I, "this install's messaging gateways"),
@@ -282,10 +282,19 @@ def _hears_agent(check, facts: dict) -> bool:
     return any(check.placed(item) is Access.ALLOWED for item in placed)
 
 
+def _hears_calls(check, facts: dict) -> bool:
+    """A call notice is heard where ``runtime.gateway.call.calls`` is read: this computer's operator alone
+    (``LOCAL_CONSOLE_METHODS``), never a paired device's account."""
+
+    # MUTATION: return True here and test_a_paired_device_never_hears_a_call_notice reddens.
+    return check.reader.operator
+
+
 @functools.cache
 def _notice_rules() -> dict:
     """Which notice kinds are about workspace-placed facts, and the rule each is heard by."""
 
     from agent_runtime.serve.socket.list_changes import ListKind
 
-    return {ListKind.WORKSPACES: _hears_workspace, ListKind.REALMS: _hears_realm, ListKind.AGENTS: _hears_agent}
+    return {ListKind.WORKSPACES: _hears_workspace, ListKind.REALMS: _hears_realm, ListKind.AGENTS: _hears_agent,
+            ListKind.CALLS: _hears_calls}

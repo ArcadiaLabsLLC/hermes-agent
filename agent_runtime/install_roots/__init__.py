@@ -37,6 +37,8 @@ Which build and edition this is
 - ``checkout_probe``: reads the checkout behind the stamp: its root, HEAD, dirty state, code tree and baked sha.
 - ``build_status``: the running build against the installed one, read now: current, same code, behind, ahead or
   differs, with the counts a stale-build notice words (``runtime.build.status``).
+- ``build_watch``: one watcher on the checkout's ``HEAD`` and the ref it names, while someone listens, telling
+  when to re-read ``runtime.build.status`` (``runtime.lists.changed {kind: build}``).
 - ``boot_code_identity``: home maintenance keyed on the code, not the commit.
 - ``run_provenance``: which edition, commit and code tree ran a turn.
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
@@ -231,6 +233,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "run_provenance": "agent_runtime.install_roots.run_provenance",
     "runs_here": "agent_runtime.install_roots.module_presence",
     "running_build_status": "agent_runtime.install_roots.build_status",
+    "watch_build": "agent_runtime.install_roots.build_watch",
     "runtime_profile_identity": "agent_runtime.install_roots.profile_identity",
     "runtime_resolution": "agent_runtime.install_roots.runtime_resolution",
     "runtime_resolution_scope": "agent_runtime.install_roots.runtime_resolution",
