@@ -29,14 +29,14 @@ _captures: OrderedDict[str, tuple[str, Any]] = OrderedDict()
 _watched: Callable[[str], bool] | None = None
 
 
-def _reset() -> None:
+def _reset_turn_captures() -> None:
     global _watched
     with _lock:
         _captures.clear()
         _watched = None
 
 
-register_process_state(__name__, _reset, holds=("_captures", "_watched"))
+register_process_state(__name__, _reset_turn_captures, holds=("_captures", "_watched"))
 
 
 def watch_chats(watched: Callable[[str], bool] | None) -> None:
