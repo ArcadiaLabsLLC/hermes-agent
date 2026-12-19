@@ -11,6 +11,7 @@ from agent_runtime.chat_tools.chat_lane_toolsets import ChatLaneDrop, chat_lane_
 from agent_runtime.mcp import admission_enabled, admission_requirement_failures, resolve_mcp_admission
 from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.mcp import current_entry_point_lane, mcp_lane_requirement_failures
+from agent_runtime.mcp import MCP_DENIAL_CODES, machine_root_issue_codes
 from agent_runtime.chat_turn import MissionChatWorkdir
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import permission_mode_is_unbounded
@@ -326,7 +327,70 @@ def _requirement_failures(
         rows.extend(opts.mission_chat_workdir.rows(entry_point_lane=lane))
     if declaration is not None:
         rows.extend(issue.row(entry_point_lane=lane) for issue in declaration.issues)
-    return rows, admitted
+    # MUTATION: return ``rows`` unstamped and test_requirement_severity reads no severity.
+    return [{**row, "severity": requirement_severity(row.get("code"))} for row in rows], admitted
+
+
+# ---------------------------------------------------------------------------
+# severity: how serious each requirement row is
+# ---------------------------------------------------------------------------
+#
+# One table, keyed by the row's ``code``; every row ``_requirement_failures`` answers carries its word, so a
+# client reads it instead of keeping its own per-code table
+# (RT-PKG-A-MISSING-REQUIREMENT-SAYS-HOW-SERIOUS-IT-IS). The three words:
+#
+# * ``denied``    — the profile asked for a capability and did not get it;
+# * ``by_design`` — a deliberate cut (lane policy, the build, the skill's own manifest): no setting restores it;
+# * ``degraded``  — the turn runs with less than was configured, or a configured setting does nothing.
+SEVERITY_DENIED = "denied"
+SEVERITY_BY_DESIGN = "by_design"
+SEVERITY_DEGRADED = "degraded"
+
+_DENIED_CODES = frozenset({
+    "mcp_server_not_configured", "mcp_admission_disabled",
+    "mcp_admission_budget_exhausted", "mcp_sdk_unavailable",
+    "envelope_command_requires_grant", "envelope_command_not_grantable",
+})
+_BY_DESIGN_CODES = frozenset({
+    "mcp_not_registered_on_lane", "mcp_client_disabled",
+    "toolset_dropped_by_chat_lane_policy", "tool_dropped_by_chat_lane_policy", "skill_dropped_by_chat_lane_surface",
+})
+_DEGRADED_CODES = frozenset({
+    "mcp_read_only_subset_unknown", "mcp_admission_lane_busy", "mcp_admission_timeout",
+    "mcp_admission_teardown_failed", "mission_chat_workdir_unresolved",
+    "config_read_failed", "unknown_toolset", "persona_toolsets_key_refused", "root_only_knob_in_profile_config",
+}) | machine_root_issue_codes()
+
+
+def requirement_severity(code: Any) -> str:
+    """The severity word for one requirement row's ``code``. A code no producer here emits reads ``degraded``:
+    the turn still runs, with an effect the runtime cannot name."""
+
+    word = str(code or "")
+    if word in _DENIED_CODES:
+        return SEVERITY_DENIED
+    if word in _BY_DESIGN_CODES:
+        return SEVERITY_BY_DESIGN
+    return SEVERITY_DEGRADED
+
+
+def _guard_every_code_decided() -> None:
+    """Every code a producer here emits has one severity (asked by test_requirement_severity: an import-time call
+    would close an import cycle through the agents door)."""
+    from agent_runtime.agents import DeclarationIssueKind
+    from agent_runtime.chat_turn import MISSION_CHAT_WORKDIR_UNRESOLVED
+    from agent_runtime.chat_tools.chat_lane_toolsets import (
+        SKILL_DROPPED_BY_CHAT_LANE_SURFACE, TOOL_DROPPED_BY_CHAT_LANE_POLICY, TOOLSET_DROPPED_BY_CHAT_LANE_POLICY)
+
+    emitted = {*MCP_DENIAL_CODES, *machine_root_issue_codes(), *(str(kind) for kind in DeclarationIssueKind),
+               MISSION_CHAT_WORKDIR_UNRESOLVED, TOOLSET_DROPPED_BY_CHAT_LANE_POLICY,
+               TOOL_DROPPED_BY_CHAT_LANE_POLICY, SKILL_DROPPED_BY_CHAT_LANE_SURFACE}
+    tables = (_DENIED_CODES, _BY_DESIGN_CODES, _DEGRADED_CODES)
+    undecided = sorted(emitted - set().union(*tables))
+    if undecided:
+        raise RuntimeError(f"requirement code(s) with no severity: {undecided}")
+    if (_DENIED_CODES & _BY_DESIGN_CODES) | (_DENIED_CODES & _DEGRADED_CODES) | (_BY_DESIGN_CODES & _DEGRADED_CODES):
+        raise RuntimeError("a requirement code has two severities")
 
 
 def turn_tool_context_for_persona(

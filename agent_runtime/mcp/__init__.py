@@ -25,6 +25,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ENV_VAR_NAME_RE": "agent_runtime.mcp.environment",
     "get_process_mcp_env_overrides": "agent_runtime.mcp.environment",
     "MCP_TOOLSET_PREFIX": "agent_runtime.mcp.admission.vocabulary",
+    "MCP_DENIAL_CODES": "agent_runtime.mcp.admission.vocabulary",
+    "machine_root_issue_codes": "agent_runtime.mcp.admission.vocabulary",
     "resolve_machine_root_tokens": "agent_runtime.mcp.environment",
     "add_registry_spelled_filesystem_reads": "agent_runtime.mcp.guardrail_names",
     "admission_enabled": "agent_runtime.mcp.admission.resolve",
