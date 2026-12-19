@@ -81,20 +81,6 @@ def _mint_receipt_path(key):
     return persona_chat_mint_receipt_path(hashlib.sha256(key.encode("utf-8")).hexdigest())
 
 
-def test_06_a_legacy_reserved_receipt_seeds_the_retry(isolate_agent_runtime_root, tmp_path):
-    """A send reserved under the RETIRED second store resumes its root after the upgrade."""
-    from agent_runtime.chats import legacy_mint_receipt_path
-
-    db = open_test_store(tmp_path / "state.db")
-    store = PersonaInstanceStore()
-    path = legacy_mint_receipt_path("personainst_dev_agent_1", "reserved")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"root_chat_session_id": "persona_chat_reserved", "state": "reserved"}), encoding="utf-8")
-    replay = mint_chat_root(instance_store=store, session_db=db, persona_id="dev", persona_instance_id="personainst_dev_agent_1", idempotency_key="reserved")
-    assert replay.session_id == "persona_chat_reserved"
-    assert replay.state == "bound"
-
-
 def test_06b_send_and_open_chat_mints_share_one_receipt_store(isolate_agent_runtime_root, tmp_path):
     """RT-CHAT-MINT-TWO-RECEIPT-STORES: one key, one receipt, whichever lane minted it.
 

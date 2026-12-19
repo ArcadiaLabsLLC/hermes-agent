@@ -22,10 +22,8 @@ from agent_runtime.upstream_doors import session_record_row
 import hashlib
 import json
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Any
 
-from agent_runtime.chats.locations import persona_chat_mint_receipts_dir
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, require_episode_owner, require_peer_owner, require_session_owner,
 )
@@ -134,30 +132,6 @@ def mint_chat_root(
     ).run()
 
 
-def legacy_mint_receipt_path(persona_instance_id: str, idempotency_key: str) -> Path:
-    """Where the retired second receipt store kept a send-lane receipt.
-
-    Read once, as a SEED: a send that reserved a root under the old store and
-    is retried after the upgrade resumes that root instead of minting a second
-    thread. Nothing writes this path any more.
-    """
-
-    digest = hashlib.sha256(f"{persona_instance_id}\0{idempotency_key}".encode()).hexdigest()
-    return persona_chat_mint_receipts_dir() / f"{digest}.json"
-
-
-def _legacy_root(persona_instance_id: str, idempotency_key: str) -> str:
-    try:
-        raw = json.loads(
-            legacy_mint_receipt_path(persona_instance_id, idempotency_key).read_text(encoding="utf-8")
-        )
-    except Exception:
-        return ""
-    if not isinstance(raw, dict):
-        return ""
-    return safe_assignment_text(raw.get("root_chat_session_id"), limit=240)
-
-
 class ChatRootMint:
     """One idempotent mint, as its phases. Fields are the state the phases share."""
 
@@ -238,12 +212,9 @@ class ChatRootMint:
         )
 
     def seed_root(self) -> str:
-        """The root a FIRST reservation records: a legacy receipt's, else a fresh id."""
+        """The root a FIRST reservation records: a fresh id."""
 
-        key = safe_assignment_text(self.key, limit=240)
-        return (key and _legacy_root(self.instance_id, key)) or persona_chat_session_id_for(
-            self.instance_id
-        )
+        return persona_chat_session_id_for(self.instance_id)
 
     def observe_replay(self) -> MintedChatRoot:
         """A BOUND receipt: answer the original root, move nothing.

@@ -189,7 +189,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_canonical_session_persistence": "agent_runtime.chats.sessions.chat_session_policy",
     "JOURNAL_TRACE_SOURCE": "agent_runtime.chats.sessions.persona_chat_history.trace_journal",
     "KILL_ACTIVE_RETIRED": "agent_runtime.chats.sessions.persona_open_chat",
-    "legacy_mint_receipt_path": "agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts",
     "lend_announcement": "agent_runtime.chats.sessions.conversations.worker_skills",
     "lend_request": "agent_runtime.chats.sessions.conversations.worker_skills",
     "LendRejected": "agent_runtime.chats.sessions.conversations.worker_skills",
