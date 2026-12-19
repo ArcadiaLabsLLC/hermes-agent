@@ -20,7 +20,8 @@ __layer__ = "stores"
 
 def owner_reader(owner):
     """The workspace rule's reader for a discussion's records: the account that owns them, never the operator. A
-    discussion sits in a workspace (read intent) and is its owner's, not the workspace's own content."""
+    discussion sits in a workspace (read intent; run intent to place or run it) and is its owner's, not the
+    workspace's own content."""
     from agent_runtime.workspaces import AccessReader
     return AccessReader(owner, False)
 
@@ -52,11 +53,12 @@ class NativeContext:
             reset_hermes_head_home(head_token)
             reset_hermes_home_override(home_token)
 
-    def authorized_workspaces(self, reader, *, write=False, workspace_id=None):
-        from agent_runtime.workspaces import WorkspaceAccessUnknown, account_workspaces
+    def authorized_workspaces(self, reader, *, intent=None, workspace_id=None):
+        """The workspaces *reader* may read, or run in (*intent* ``Intent.RUN``), by THE rule (``workspaces.access``)."""
+        from agent_runtime.workspaces import Intent, WorkspaceAccessUnknown, account_workspaces
         with self.scope():
             try:
-                rows = account_workspaces(reader, write=write, workspace_id=workspace_id)
+                rows = account_workspaces(reader, intent=intent or Intent.READ, workspace_id=workspace_id)
             except WorkspaceAccessUnknown as exc:
                 # The rule could not check membership: never read as "not yours" (owner ruling 2026-12-18).
                 raise DiscussionError("membership_unavailable") from exc
@@ -66,9 +68,9 @@ class NativeContext:
 
     def agent_writable(self, reader, workspace_id):
         """Whether *reader* may change an agent placed in *workspace_id* (``None``: nowhere): THE rule, write intent."""
-        from agent_runtime.workspaces import Access, AccessCheck
+        from agent_runtime.workspaces import Access, AccessCheck, Intent
         with self.scope():
-            answer = AccessCheck(reader, write=True).placed(workspace_id)
+            answer = AccessCheck(reader, intent=Intent.WRITE).placed(workspace_id)
         if answer is Access.UNKNOWN:
             raise DiscussionError("membership_unavailable")
         return answer is Access.ALLOWED

@@ -192,7 +192,11 @@ class NativeTurns:
 
             owner, workspace = run["owner_scope"], run["workspace_id"]
             from .native_context import owner_reader
-            authorized = self.context.authorized_workspaces(owner_reader(owner), workspace_id=workspace)
+            from agent_runtime.workspaces import Intent
+            # Each turn sets the workspace's agents working: run intent, so a member demoted to pull stops here.
+            # MUTATION: ask read intent here and test_discussion_realm_runs' demoted member's room takes a turn.
+            authorized = self.context.authorized_workspaces(owner_reader(owner), intent=Intent.RUN,
+                                                            workspace_id=workspace)
             if workspace not in authorized or authorized[workspace].archived:
                 if self._stop_revoked is not None:
                     self._stop_revoked(run)

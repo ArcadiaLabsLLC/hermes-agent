@@ -7213,7 +7213,7 @@
       "path": "agent_runtime/workspaces/access.py",
       "symbol": "AccessCheck.placed",
       "operator": "deny-unplaced-to-accounts",
-      "find": "            # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.\n            return Access.ALLOWED if self.reader.scope and not self.write else Access.DENIED",
+      "find": "            # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.\n            return Access.ALLOWED if self.reader.scope and self.intent is not Intent.WRITE else Access.DENIED",
       "replace": "            return Access.DENIED",
       "test": [
         "{python}",
@@ -7708,7 +7708,7 @@
       "path": "agent_runtime/workspaces/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "allow-account-local-writes",
-      "find": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
+      "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
       "replace": "",
       "test": [
         "{python}",
@@ -7723,7 +7723,7 @@
       "path": "agent_runtime/workspaces/access.py",
       "symbol": "AccessCheck.placed",
       "operator": "allow-account-unplaced-writes",
-      "find": "            return Access.ALLOWED if self.reader.scope and not self.write else Access.DENIED",
+      "find": "            return Access.ALLOWED if self.reader.scope and self.intent is not Intent.WRITE else Access.DENIED",
       "replace": "            return Access.ALLOWED if self.reader.scope else Access.DENIED",
       "test": [
         "{python}",
@@ -7753,8 +7753,8 @@
       "path": "agent_runtime/workspaces/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "tell-denied-write-from-missing",
-      "find": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
-      "replace": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.ARCHIVED\n",
+      "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.DENIED\n",
+      "replace": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):\n                return Access.ARCHIVED\n",
       "test": [
         "{python}",
         "-m",
@@ -7768,8 +7768,8 @@
       "path": "agent_runtime/workspaces/access.py",
       "symbol": "AccessCheck.workspace",
       "operator": "deny-the-signed-in-operator",
-      "find": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):\n",
-      "replace": "            if self.write and self._owned_by_no_account(workspace):\n",
+      "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):\n",
+      "replace": "            if self.intent is Intent.WRITE and self._owned_by_no_account(workspace):\n",
       "test": [
         "{python}",
         "-m",
@@ -7858,8 +7858,8 @@
       "path": "agent_runtime/discussions/definition_rpc.py",
       "symbol": "workspace_access",
       "operator": "ask-write-intent-for-placement",
-      "find": "    visible = context.authorized_workspaces(reader, workspace_id=workspace)\n",
-      "replace": "    visible = context.authorized_workspaces(reader, workspace_id=workspace, write=write)\n",
+      "find": "    visible = context.authorized_workspaces(reader, intent=Intent.RUN if write else Intent.READ,\n",
+      "replace": "    visible = context.authorized_workspaces(reader, intent=Intent.WRITE if write else Intent.READ,\n",
       "test": [
         "{python}",
         "-m",
@@ -7986,6 +7986,96 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_discussion_authority.py::test_operator_reads_and_stops_but_cannot_create"
+      ]
+    },
+    {
+      "id": "realmruns-run-intent-asks-pull",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.__init__",
+      "operator": "run-intent-reads-as-read",
+      "find": "        self.write = intent is not Intent.READ",
+      "replace": "        self.write = intent is Intent.WRITE",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_workspace_access_rule.py::test_running_needs_publish_in_a_server_realm_and_reading_in_a_local_instance"
+      ]
+    },
+    {
+      "id": "realmruns-run-intent-denied-locally",
+      "path": "agent_runtime/workspaces/access.py",
+      "symbol": "AccessCheck.workspace",
+      "operator": "run-intent-as-write-locally",
+      "find": "            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):",
+      "replace": "            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_workspace_access_rule.py::test_running_needs_publish_in_a_server_realm_and_reading_in_a_local_instance"
+      ]
+    },
+    {
+      "id": "realmruns-discussion-placed-with-read-intent",
+      "path": "agent_runtime/discussions/definition_rpc.py",
+      "symbol": "workspace_access",
+      "operator": "run-asks-read",
+      "find": "    visible = context.authorized_workspaces(reader, intent=Intent.RUN if write else Intent.READ,\n",
+      "replace": "    visible = context.authorized_workspaces(reader, intent=Intent.READ,\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_realm_runs.py::test_a_pull_only_member_reads_a_realm_workspaces_discussions_and_runs_none"
+      ]
+    },
+    {
+      "id": "realmruns-demoted-member-commands-its-run",
+      "path": "agent_runtime/discussions/definition_rpc.py",
+      "symbol": "workspace_access",
+      "operator": "run-asks-read",
+      "find": "    visible = context.authorized_workspaces(reader, intent=Intent.RUN if write else Intent.READ,\n",
+      "replace": "    visible = context.authorized_workspaces(reader, intent=Intent.READ,\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_realm_runs.py::test_a_member_demoted_to_pull_reads_its_run_and_commands_it_no_more"
+      ]
+    },
+    {
+      "id": "realmruns-local-instance-run-asks-write",
+      "path": "agent_runtime/discussions/definition_rpc.py",
+      "symbol": "workspace_access",
+      "operator": "run-asks-write",
+      "find": "    visible = context.authorized_workspaces(reader, intent=Intent.RUN if write else Intent.READ,\n",
+      "replace": "    visible = context.authorized_workspaces(reader, intent=Intent.WRITE if write else Intent.READ,\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_realm_runs.py::test_a_paired_account_still_runs_in_a_local_instance"
+      ]
+    },
+    {
+      "id": "realmruns-turn-recheck-reads",
+      "path": "agent_runtime/discussions/native.py",
+      "symbol": "NativeTurns._execute",
+      "operator": "turn-asks-read",
+      "find": "            authorized = self.context.authorized_workspaces(owner_reader(owner), intent=Intent.RUN,\n",
+      "replace": "            authorized = self.context.authorized_workspaces(owner_reader(owner), intent=Intent.READ,\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_discussion_realm_runs.py::test_a_member_demoted_to_pull_sets_no_agent_working_on_the_next_turn"
       ]
     }
   ]

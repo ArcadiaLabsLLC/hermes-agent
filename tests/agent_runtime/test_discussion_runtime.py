@@ -41,7 +41,7 @@ class ExecutionContext(NativeContext):
         self.profile = "shared"
         super().__init__(tmp_path / "runtime", tmp_path / "home", "install_A", invoke=self.model)
 
-    def authorized_workspaces(self, owner, *, write=False, workspace_id=None):
+    def authorized_workspaces(self, owner, *, intent=None, workspace_id=None):
         return {key: self.workspace(key) for key in ([workspace_id] if workspace_id else ["ws"])}
 
     def workspace_current(self, reviewed, *, write):

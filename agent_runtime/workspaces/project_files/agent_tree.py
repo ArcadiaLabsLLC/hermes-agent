@@ -36,7 +36,7 @@ from agent_runtime.workspaces.project_files.patterns import Deadline, LinePatter
 from agent_runtime.workspaces.project_files.reader import grep_matches, search_header, tree_entries
 from agent_runtime.workspaces.project_files.replies import page
 from agent_runtime.workspaces.project_files.rules import DEFAULT_DEPTH, MAX_DEPTH, MAX_ENTRIES, MAX_MATCHES, ProjectFileRefusal
-from agent_runtime.workspaces.access import workspace_permitted
+from agent_runtime.workspaces.access import Intent, workspace_permitted
 
 class AgentNotFound(LookupError):
     """No persona instance by that id on this engine."""
@@ -100,7 +100,7 @@ def agent_roots(instance_id: str, *, reader, write: bool = False) -> dict[str, A
         shown = show_instance_slots(instance_id)
     except SlotAssignmentRefused as refused:
         raise AgentNotFound(instance_id) from refused
-    if not workspace_permitted(shown.get("workspace_id"), reader, write=write):
+    if not workspace_permitted(shown.get("workspace_id"), reader, intent=Intent.WRITE if write else Intent.READ):
         return {}
     roots: dict[str, AgentRoot] = {}
     for row in shown.get("slots") or []:

@@ -61,6 +61,8 @@ def execute(service: DiscussionService, operation: str, raw: Any, *, actor_id: s
         return _CONTEXT_READS[operation](service, params)
     if operation in {"roster", "workspaces"}:
         return _catalog(service, operation, params, granted)
+    # run.list reads its own selector; a start asks the one rule with run intent at admission
+    # (``DiscussionService.begin`` / ``begin_room`` through ``definition_access``), so it is not asked twice here.
     if operation not in {"run.list", "run.start", "run.start_room"}:
         from .definition_rpc import workspace_access
         write = operation not in {"run.active", "run.get", "run.member_models"}

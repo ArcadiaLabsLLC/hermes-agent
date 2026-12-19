@@ -6,9 +6,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.workspaces import Access, AccessCheck, AccessReader, OPERATOR, WorkspaceAccessUnknown, account_workspaces
+from agent_runtime.workspaces import (
+    Access, AccessCheck, AccessReader, Intent, OPERATOR, WorkspaceAccessUnknown, account_workspaces,
+)
 
-MEMBER, STRANGER = "a" * 64, "b" * 64
+MEMBER, STRANGER, PUSHER = "a" * 64, "b" * 64, "c" * 64
 
 
 @pytest.fixture
@@ -49,24 +51,27 @@ def world(monkeypatch):
     state = SimpleNamespace(revoked=set(), asked=[], backend="up")
 
     def credential(*, expected_scope):
-        if expected_scope != MEMBER:
+        if expected_scope not in (MEMBER, PUSHER):
             raise RealmSyncError("sync_auth_failed", "No credential bound to this account.")
         return expected_scope
 
-    def authorize(realm, action):
-        state.asked.append((realm.id, action))
-        if state.backend == "down":
-            return SimpleNamespace(allowed=False, code="sync_remote_unreachable")
-        return SimpleNamespace(allowed=action == "pull", code=None if action == "pull" else "role_insufficient")
+    def provider(realm, scope):
+        def authorize(realm, action):
+            state.asked.append((realm.id, action))
+            if state.backend == "down":
+                return SimpleNamespace(allowed=False, code="sync_remote_unreachable")
+            allowed = action == "pull" or scope == PUSHER
+            return SimpleNamespace(allowed=allowed, code=None if allowed else "role_insufficient")
+        return SimpleNamespace(authorize=authorize)
 
     monkeypatch.setattr(realms, "read_realm_revocation", lambda key: {"reason": "x"} if key in state.revoked else None)
     monkeypatch.setattr(realms, "load_realm_sync_credential", credential)
-    monkeypatch.setattr(realms, "select_membership_provider", lambda realm, cred: SimpleNamespace(authorize=authorize))
+    monkeypatch.setattr(realms, "select_membership_provider", provider)
     return state
 
 
-def _answers(reader, *, write=False):
-    check = AccessCheck(reader, write=write)
+def _answers(reader, *, write=False, intent=None):
+    check = AccessCheck(reader, intent=intent or (Intent.WRITE if write else Intent.READ))
     return {key: check.workspace(key) for key in ("local", "local_old", "shared", "shared_old", "removed", "home",
                                                   "shelved", "nowhere")}
 
@@ -111,16 +116,38 @@ def test_the_operator_naming_an_account_answers_by_it_and_changes_what_no_accoun
     assert _answers(desktop, write=True) == dict(local=A, local_old=R, shared=D, shared_old=R, removed=D, home=A,
                                                  shelved=D, nowhere=M)
     assert _answers(AccessReader(STRANGER, True)) == _answers(AccessReader(STRANGER, False))
-    assert [AccessCheck(desktop, write=True).placed(key) for key in (None, "nowhere")] == [A, A]
+    assert [AccessCheck(desktop, intent=Intent.WRITE).placed(key) for key in (None, "nowhere")] == [A, A]
     assert AccessCheck(desktop).realm("r") is A and AccessCheck(AccessReader(STRANGER, True)).realm("r") is D
+
+
+def test_running_needs_publish_in_a_server_realm_and_reading_in_a_local_instance(world):
+    """Owner ruling 2026-12-18 (RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS):
+    placing a discussion or starting or commanding a run (Intent.RUN) needs the realm's ``publish`` where the realm
+    has a server; where no account owns the workspace every reader runs; an archived workspace refuses it."""
+
+    member, pusher, stranger = (AccessReader(key, False) for key in (MEMBER, PUSHER, STRANGER))
+    run = Intent.RUN
+    # MUTATION: set ``self.write`` only for Intent.WRITE and the pull-only member's ``shared`` reads A here.
+    assert _answers(member, intent=run) == dict(local=A, local_old=R, shared=D, shared_old=R, removed=D, home=A,
+                                                shelved=D, nowhere=M)
+    assert ("r", "publish") in world.asked
+    assert _answers(pusher, intent=run) == dict(local=A, local_old=R, shared=A, shared_old=R, removed=D, home=A,
+                                                shelved=D, nowhere=M)
+    # MUTATION: ask ``self.write`` in the no-account-owns arm and every account's ``local``/``home`` read D here.
+    assert _answers(stranger, intent=run) == dict(local=A, local_old=R, shared=D, shared_old=D, removed=D, home=A,
+                                                  shelved=D, nowhere=M)
+    assert _answers(OPERATOR, intent=run) == _answers(OPERATOR, write=True)
+    assert _answers(AccessReader(MEMBER, True), intent=run) == _answers(member, intent=run)
+    assert [AccessCheck(member, intent=run).placed(key) for key in (None, "nowhere")] == [A, A]
+    assert set(account_workspaces(member, intent=run)) == {"local", "local_old", "shared_old", "home"}
 
 
 def test_a_thing_placed_nowhere_is_read_by_every_account_and_changed_by_the_operator(world):
     member = AccessReader(MEMBER, False)
     assert [AccessCheck(member).placed(key) for key in (None, "nowhere", "local")] == [A, A, A]
     # MUTATION: answer ALLOWED to an account's write in ``placed`` and these read allowed.
-    assert [AccessCheck(member, write=True).placed(key) for key in (None, "nowhere", "local")] == [D, D, D]
-    assert [AccessCheck(OPERATOR, write=True).placed(key) for key in (None, "nowhere", "local_old")] == [A, A, R]
+    assert [AccessCheck(member, intent=Intent.WRITE).placed(key) for key in (None, "nowhere", "local")] == [D, D, D]
+    assert [AccessCheck(OPERATOR, intent=Intent.WRITE).placed(key) for key in (None, "nowhere", "local_old")] == [A, A, R]
 
 
 def test_revocation_and_an_unreachable_backend(world):
@@ -160,7 +187,7 @@ def test_the_listing_form_keeps_archived_rows_and_never_hides_an_unknown(world):
     assert set(visible) == {"local", "local_old", "shared", "shared_old", "home"}
     assert visible["shared"].server_id == "server" and visible["shared"].current(write=False)
     assert set(account_workspaces(stranger)) == {"local", "local_old", "home"}
-    assert set(account_workspaces(member, workspace_id="shared_old", write=True)) == {"shared_old"}
+    assert set(account_workspaces(member, workspace_id="shared_old", intent=Intent.WRITE)) == {"shared_old"}
     assert account_workspaces(stranger, workspace_id="shared") == {}
     assert account_workspaces(member, workspace_id="nowhere") == {}
     assert len(account_workspaces(OPERATOR)) == 7

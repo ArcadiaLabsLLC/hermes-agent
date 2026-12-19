@@ -520,9 +520,9 @@ def chart_access(reader, ids: Iterable[str], *, write: bool = False):
     ``Access.ALLOWED`` only when each is allowed, else the first answer that is not (an agent that will not read
     is ``DENIED``). A write over an agent in a workspace no account owns, or placed nowhere, is the operator's
     alone (revision 24). No reader is this install's own code (the CLI), the operator."""
-    from agent_runtime.workspaces import OPERATOR, Access, AccessCheck
+    from agent_runtime.workspaces import OPERATOR, Access, AccessCheck, Intent
 
-    check = AccessCheck(reader or OPERATOR, write=write)
+    check = AccessCheck(reader or OPERATOR, intent=Intent.WRITE if write else Intent.READ)
     store = PersonaInstanceStore()
     seats = []
     # A report includes existing parents, even those drawn by a different owner.

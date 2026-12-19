@@ -239,7 +239,13 @@ RPC_CONTRACT_VERSION = 1
 #       (2026-12-18,
 #       RT-PKG-A-CHANNEL-READ-FROM-A-PAIRED-DEVICE-CARRIES-ONLY-ITS-ACCOUNTS-CHAT,
 #       RT-PKG-ONLY-THIS-COMPUTERS-OPERATOR-CHANGES-A-WORKSPACE-NO-ACCOUNT-OWNS).
-RPC_REVISION = 24
+#  25 — In a shared realm read only means read only: in a workspace whose realm has a server, placing a
+#       discussion record (table, preset, member default) and starting or commanding a run need the member's
+#       ``publish``; a member who may only pull reads, and is refused ``workspace_not_found`` as for a missing
+#       one; a running room whose owner lost ``publish`` takes no next turn. A local instance (no realm, or a
+#       realm with no server) is unchanged (2026-12-18,
+#       RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS).
+RPC_REVISION = 25
 
 
 JSONRPC_VERSION = "2.0"

@@ -14,14 +14,20 @@ for agent files and flow charts):
   (``workspace_archived``), for the operator too. ARCHIVED is answered only to a caller that may read the
   workspace, so it never tells a stranger the workspace exists.
 * A **realm-backed** workspace (its realm has a server) enforces live membership and revocation: the account's
-  realm sync credential asks the backend (``pull`` to read, ``publish`` to write). The answer is
+  realm sync credential asks the backend (``pull`` to read, ``publish`` to write or to run). In a shared realm read
+  only means read only (owner ruling 2026-12-18, row
+  ``RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS``): a member who may only
+  pull reads its discussions but places none and starts or commands no run (:attr:`Intent.RUN`). The answer is
   :attr:`Access.ALLOWED`, :attr:`Access.DENIED` or :attr:`Access.UNKNOWN` (the backend could not be asked), and
   UNKNOWN is never folded into DENIED: a list says it is incomplete, a single read says membership is
   unavailable.
 * A workspace in an **archived realm**, and the archived realm itself, stay the unscoped operator's alone, as
   before the merge.
 * Chats and discussions keep their own owner rule for their RECORDS (``chats.owner_admits``); this rule is
-  only about the workspace they sit in.
+  only about the workspace they sit in, asked with the operation's :class:`Intent`: READ to read, RUN to place a
+  discussion record or start or command a run (the workspace's agents set working), WRITE to change the
+  workspace's own content. RUN is READ in a workspace no account owns (every paired account starts runs in a local
+  instance) and WRITE's membership in a server realm (``publish``); an archived workspace refuses it as a write.
 
 A **reader** carries two facts (:class:`AccessReader`): ``operator``, a fact about the caller's authenticated
 connection (this computer's own console or pipe; never a paired device, never a parameter), and ``scope``, the
@@ -50,6 +56,7 @@ __all__ = [
     "AccessCheck",
     "AccessReader",
     "AccountWorkspace",
+    "Intent",
     "Readable",
     "WorkspaceAccessUnknown",
     "account_workspaces",
@@ -68,6 +75,17 @@ class Access(StrEnum):
     #: A write to an archived workspace, answered only to a caller that may read it.
     ARCHIVED = "archived"
     MISSING = "missing"
+
+
+class Intent(StrEnum):
+    """What an operation does in the workspace it asks about."""
+
+    READ = "read"
+    #: Place a discussion record, start or command a run: the realm member's ``publish`` in a server realm; in a
+    #: workspace no account owns, every reader's who may read it.
+    RUN = "run"
+    #: Change the workspace's own content: ``publish`` in a server realm; the operator's alone where no account owns.
+    WRITE = "write"
 
 
 class WorkspaceAccessUnknown(LookupError):
@@ -121,10 +139,12 @@ _UNREADABLE = object()
 
 
 class AccessCheck:
-    """One operation's answers for one reader and intent (``write``)."""
+    """One operation's answers for one reader and :class:`Intent`."""
 
-    def __init__(self, reader: Any, *, write: bool = False):
-        self.reader, self.write = reader, write
+    def __init__(self, reader: Any, *, intent: Intent = Intent.READ):
+        self.reader, self.intent = reader, intent
+        #: Any intent but READ needs the realm's ``publish`` and is refused by an archived workspace.
+        self.write = intent is not Intent.READ
         self._membership: dict[tuple[str, bool], Access] = {}
         self._realms: dict[str, Any] = {}
         self._readable: Readable | None = None
@@ -148,7 +168,8 @@ class AccessCheck:
             if read is not Access.ALLOWED:
                 return read
             # MUTATION: drop this arm and test_workspace_access_rule's account writes a local workspace.
-            if self.write and not self.reader.operator and self._owned_by_no_account(workspace):
+            # MUTATION: ask ``self.write`` here and test_workspace_access_rule's account runs nothing locally.
+            if self.intent is Intent.WRITE and not self.reader.operator and self._owned_by_no_account(workspace):
                 return Access.DENIED
         # MUTATION: drop this arm and test_workspace_access_rule's archived write is answered allowed.
         if self.write and archived:
@@ -186,7 +207,7 @@ class AccessCheck:
             if self.reader.operator:
                 return Access.ALLOWED
             # MUTATION: answer DENIED to an account here and test_read_accounts' member never reads an unplaced agent.
-            return Access.ALLOWED if self.reader.scope and not self.write else Access.DENIED
+            return Access.ALLOWED if self.reader.scope and self.intent is not Intent.WRITE else Access.DENIED
         return answer
 
     def readable(self) -> Readable:
@@ -299,12 +320,12 @@ def _membership(realm: Any, scope: str, *, write: bool) -> Access:
     return Access.UNKNOWN if getattr(decision, "code", None) == "sync_remote_unreachable" else Access.DENIED
 
 
-def workspace_permitted(workspace_id: str | None, reader: Any, *, write: bool = False) -> bool:
+def workspace_permitted(workspace_id: str | None, reader: Any, *, intent: Intent = Intent.READ) -> bool:
     """The rule's yes for one workspace by id (agent files, flow charts): anything but ALLOWED is no."""
 
     if not workspace_id:
         return False
-    return AccessCheck(reader, write=write).workspace(workspace_id) is Access.ALLOWED
+    return AccessCheck(reader, intent=intent).workspace(workspace_id) is Access.ALLOWED
 
 
 @dataclass(frozen=True, slots=True)
@@ -338,13 +359,13 @@ class AccountWorkspace:
             return False
 
 
-def account_workspaces(reader, *, write=False, workspace_id=None):
-    """The workspaces *reader* may read or, with *write*, change, by id; archived rows are kept (their writer
+def account_workspaces(reader, *, intent=Intent.READ, workspace_id=None):
+    """The workspaces *reader* may read, run in or change (*intent*), by id; archived rows are kept (their writer
     refuses ``workspace_archived``). Raises :class:`WorkspaceAccessUnknown` when any asked workspace's
     membership could not be checked."""
     from agent_runtime.store import RealmStore, WorkspaceStore
 
-    check = AccessCheck(reader, write=write)
+    check = AccessCheck(reader, intent=intent)
     if workspace_id is None:
         candidates = WorkspaceStore().list_all(include_archived=True)
         check._realms.update({realm.id: realm for realm in RealmStore().list_all(include_archived=True)})

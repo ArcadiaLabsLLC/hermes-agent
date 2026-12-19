@@ -1675,6 +1675,22 @@ The method manifest and `agent_runtime/realms/membership/requests.py` enumerate 
   at adoption. Read `outcomes.flow_graph_sync.binding_scan.complete` before interpreting any
   unbound node triples. A failed scan leaves bindings unknown, including in Agent Flow.
 
+#### A realm member who may only pull runs nothing, at revision 25
+
+Contract 1 keeps the same 473 methods. The names here omit `runtime.`. Owner ruling 2026-12-18 ("in a shared
+realm read only means read only"; row
+`RT-PKG-A-REALM-MEMBER-WHO-MAY-ONLY-PULL-STARTS-NO-DISCUSSION-RUN-ON-THE-REALMS-AGENTS`).
+
+* In a workspace whose realm has a server, `discussion.table.save`, `.preset.save` and every other discussion
+  record write, `discussion.run.start`, `.run.start_room` and every run command (`run.send`, `run.stop`,
+  `run.member_model`, ...) need the asking account's `publish` in that realm. A member who may only pull is
+  answered `workspace_not_found` (`error.data.reason`), as for a missing workspace; its reads (`table.list`,
+  `run.list`, `run.get`, `run.active`, `subscribe`) are unchanged. A room whose owner lost `publish` takes no
+  next turn (the turn is cancelled and the room pauses). A membership the backend could not check is
+  `membership_unavailable`, never a refusal.
+* A local instance (no realm, or a realm with no server) is unchanged: every paired account reads it, places
+  discussions and starts runs; only this computer's operator changes the workspace itself.
+
 #### Account chats on a channel, and operator-only local writes, at revision 24
 
 Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
@@ -1698,8 +1714,7 @@ Contract 1 keeps the same 473 methods. The names here omit `runtime.`.
   answers by that account: its chats, a realm workspace's membership and its channels' chats are that
   account's. Only the console naming no account reads every chat.
 * A discussion sits in its workspace with read intent: its tables, presets, rooms and runs are its owner's
-  records, so any account starts one in a workspace it reads, a local one included (and a realm member who
-  may only pull). Its records keep their owner rule: no account reads another's. Saving a member's model as
+  records, so any account starts one in a local workspace it reads (revision 25 narrows a server realm's). Its records keep their owner rule: no account reads another's. Saving a member's model as
   the agent's default writes the agent's own record, so in a workspace no account owns only the operator may
   (`scope_denied`). `run.list`, `run.get`, `run.active` and `run.stop` without `client_scope` are the
   operator's alone; from any other connection they answer `scope_denied`.

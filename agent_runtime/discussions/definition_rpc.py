@@ -9,12 +9,18 @@ __layer__ = "lanes"
 
 
 def workspace_access(context, workspace, reader, *, write):
-    """The workspace a discussion operation sits in, by THE rule with read intent (owner ruling 2026-12-18,
-    revision 24): a discussion's tables, presets, runs and member models are its owner's records, not the
-    workspace's own content, so an account starts one in a workspace no account owns. *write* refuses an archived
-    workspace. A write to the workspace's own content asks the rule with write intent (``agent_writable``)."""
-    # MUTATION: ask ``write=write`` here and test_discussion_instance_models' account never starts a room locally.
-    visible = context.authorized_workspaces(reader, workspace_id=workspace)
+    """The workspace a discussion operation sits in, by THE rule: *write* (placing a table, preset or member
+    default, starting or commanding a run) asks it with run intent, else read intent. A discussion's records are its
+    owner's, not the workspace's own content, so an account starts one in a workspace no account owns (revision
+    24); in a server realm it needs the member's ``publish`` (revision 25, owner: "in a shared realm read only means
+    read only"), and an archived workspace refuses it. A write to the workspace's own content asks the rule with
+    write intent (``agent_writable``)."""
+    from agent_runtime.workspaces import Intent
+
+    # MUTATION: ask ``Intent.WRITE`` here and test_discussion_instance_models' account never starts a room locally.
+    # MUTATION: ask ``Intent.READ`` here and test_discussion_realm_runs' pull-only member starts a room.
+    visible = context.authorized_workspaces(reader, intent=Intent.RUN if write else Intent.READ,
+                                            workspace_id=workspace)
     if workspace not in visible:
         raise DiscussionError("workspace_not_found")
     reviewed = visible[workspace]

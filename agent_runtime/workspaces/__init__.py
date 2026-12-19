@@ -36,6 +36,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Access": "agent_runtime.workspaces.access",
     "AccessCheck": "agent_runtime.workspaces.access",
     "AccessReader": "agent_runtime.workspaces.access",
+    "Intent": "agent_runtime.workspaces.access",
     "OPERATOR": "agent_runtime.workspaces.access",
     "Readable": "agent_runtime.workspaces.access",
     "WorkspaceAccessUnknown": "agent_runtime.workspaces.access",
