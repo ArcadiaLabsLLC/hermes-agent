@@ -1173,8 +1173,9 @@ def test_the_tool_package_never_imports_the_cli_turn_handler():
                 continue
             module = node.module or ""
             names = {alias.name for alias in node.names}
-            if module.endswith("chat_turn_message") or (
-                module in {"agent_runtime.chat_turn", "agent_runtime.chat_turn.engine.turn_pipeline"} and "chat_turn_message" in names
+            handler_modules = {"chat_turn_message", "chat_turn_anchor", "chat_turn_root"}
+            if module.endswith(tuple(handler_modules)) or (
+                module in {"agent_runtime.chat_turn", "agent_runtime.chat_turn.engine.turn_pipeline"} and names & handler_modules
             ):
                 offenders.append(f"{path.name}:{node.lineno}")
     assert len(files) >= 7

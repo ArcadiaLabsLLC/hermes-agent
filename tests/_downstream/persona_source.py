@@ -24,7 +24,7 @@ __all__ = [
     "PACKAGE",
     "ROOT",
     "TURN_COMMIT_PACKAGE",
-    "TURN_MESSAGE_MODULE",
+    "TURN_MESSAGE_MODULES",
     "TURN_PIPELINE",
     "package_files",
     "package_source",
@@ -57,9 +57,11 @@ def package_tree() -> ast.Module:
 #: whose phases live in ``admit.py`` / ``run.py`` / ``settle.py`` beside it.
 TURN_COMMIT_PACKAGE = TURN_PIPELINE / "chat_turn_commit"
 
-#: ``_cmd_mission_chat_message`` reads as named steps in its own module, so a pin keyed by the
-#: handler walks that whole module.
-TURN_MESSAGE_MODULE = TURN_PIPELINE / "chat_turn_message.py"
+#: ``_cmd_mission_chat_message`` reads as named steps in its own module and the two step modules it
+#: calls (``chat_turn_anchor``, ``chat_turn_root``), so a pin keyed by the handler walks all three.
+TURN_MESSAGE_MODULES = tuple(
+    TURN_PIPELINE / name for name in ("chat_turn_message.py", "chat_turn_anchor.py", "chat_turn_root.py")
+)
 
 
 def _file_line_spans() -> list[tuple[Path, int, int]]:
@@ -80,13 +82,14 @@ def turn_body(tree: ast.Module, name: str) -> ast.AST | None:
     which answers with the WHOLE turn commit: every top-level class, function
     and table of ``chat_turn_commit/`` (imports excluded), as one module node;
     and ``_cmd_mission_chat_message``, which answers the same way with its
-    module ``chat_turn_message.py`` (the handler and its step functions).
+    modules ``chat_turn_message.py``, ``chat_turn_anchor.py`` and ``chat_turn_root.py`` (the handler and
+    its step functions).
     ``None`` when nothing is found, so a caller's own "not found" message stands.
     """
 
     owners = {
         "_mission_chat_commit_turn": lambda path: TURN_COMMIT_PACKAGE in path.parents,
-        "_cmd_mission_chat_message": lambda path: path == TURN_MESSAGE_MODULE,
+        "_cmd_mission_chat_message": lambda path: path in TURN_MESSAGE_MODULES,
     }
     if name in owners:
         ranges = [(a, b) for path, a, b in _file_line_spans() if owners[name](path)]

@@ -10,7 +10,7 @@ from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
@@ -63,7 +63,7 @@ def test_exact_live_output_and_replay(monkeypatch, capsys, isolate_agent_runtime
                                    total_tokens=3, latency_ms=4, profile_timing={}, raw={})
 
     _seed(monkeypatch, Provider)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     for key in ("k:0", "k_0"):
         expected = _expected(installation, _SESSION_ID, key)
         for replay in (False, True):

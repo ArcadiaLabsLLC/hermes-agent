@@ -21,7 +21,7 @@ import pytest
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import ensure_persona_chat_session
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_root
 from tests._downstream.state_db_scope import open_test_store
 
 OPERATOR = "a" * 64
@@ -30,7 +30,7 @@ SENDER_ROOT = "persona_chat_personainst_base_806e36791ba2"
 
 
 def _relay_mint(db, *, args: Namespace, requested_by_session: str | None):
-    minted, refused = chat_turn_message._mint_send_root(
+    minted, refused = chat_turn_root._mint_send_root(
         args, instance_store=PersonaInstanceStore(), session_db=db, normalized_persona="qa",
         persona_instance_id="personainst_qa_agent_1", client_message_id="agent-relay-1", session_id=None,
         mint_title="QA chat", existing_root=None, requested_by_session=requested_by_session,

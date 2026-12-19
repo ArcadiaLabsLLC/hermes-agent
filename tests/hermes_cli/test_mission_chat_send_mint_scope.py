@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from argparse import Namespace
 
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_root
 
 
 def _mint(monkeypatch, args: Namespace) -> dict:
@@ -20,8 +20,8 @@ def _mint(monkeypatch, args: Namespace) -> dict:
         seen.update(kwargs)
         return Namespace(session_id="persona_chat_x", dispatched_from={})
 
-    monkeypatch.setattr(chat_turn_message, "mint_chat_root", fake_mint_chat_root)
-    minted, refused = chat_turn_message._mint_send_root(
+    monkeypatch.setattr(chat_turn_root, "mint_chat_root", fake_mint_chat_root)
+    minted, refused = chat_turn_root._mint_send_root(
         args, instance_store=object(), session_db=object(), normalized_persona="base",
         persona_instance_id="personainst_base", client_message_id="m1", session_id=None,
         mint_title="Base chat", existing_root=None, requested_by_session=None,

@@ -39,7 +39,7 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     model_and_skills_commands,
 )
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.chat_turn_request import unserved_turn
 
@@ -102,7 +102,7 @@ def harness_with_stub_provider(monkeypatch):
             raise _ProviderReached("admission reached the provider")
 
     monkeypatch.setattr(
-        chat_turn_message, "load_agent_runtime_config", lambda: AgentRuntimeConfig()
+        chat_turn_anchor, "load_agent_runtime_config", lambda: AgentRuntimeConfig()
     )
     monkeypatch.setattr(
         inspect_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig()

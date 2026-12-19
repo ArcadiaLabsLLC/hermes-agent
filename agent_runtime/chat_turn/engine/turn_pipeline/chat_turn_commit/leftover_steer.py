@@ -306,12 +306,12 @@ def requeue_dead_turn_steers() -> list[str]:
         root = owed["session_id"]
         try:
             with persona_chat_root_lease(root, observer_kind="orphan_sweep"):
-                from .. import chat_turn_message
+                from .. import chat_turn_root
 
                 session_db = persona_session_db_for(
                     resolve_conversation_chat_scope(
                         session_id=root, persona_instance_id=owed.get("persona_instance_id") or None),
-                    process=chat_turn_message._default_persona_session_db,
+                    process=chat_turn_root._default_persona_session_db,
                 )
                 queued += _requeue_from_ledger(
                     owed["send_args"], session_id=root, client_message_id="", session_db=session_db,

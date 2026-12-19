@@ -29,7 +29,7 @@ from hermes_cli.harness_parts.persona import (
     model_and_skills_commands,
 )
 from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_request, chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_request, chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
 # The same autouse persona seed the lifecycle half runs under.
 from tests.agent_runtime.test_relay_session_lifecycle import _persist_explicit_chat_persona_data
@@ -136,7 +136,7 @@ def _install_dispatch_handler_doubles(monkeypatch, *, clarify_request=None):
     from agent_runtime.store import AgentRuntimeConfig
 
     db = _dispatch_store()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
@@ -144,7 +144,7 @@ def _install_dispatch_handler_doubles(monkeypatch, *, clarify_request=None):
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
 
     class _FakeRuntime:
@@ -686,7 +686,7 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
 
     foreign = f"persona_chat_{persona_instance_id_for('qa')}_abcdef123456"
     db.sessions.create(NewSession(session_id=foreign, source="agent_runtime_persona_chat"))
@@ -1219,7 +1219,7 @@ def _install_strict_db(monkeypatch):
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     monkeypatch.setattr("agent_runtime.chats.live_log.chat_verbs.turn_resolve._default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     return db
 
 

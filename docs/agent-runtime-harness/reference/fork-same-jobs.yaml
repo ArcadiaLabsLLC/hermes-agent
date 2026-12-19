@@ -832,3 +832,32 @@ groups:
     goes:
       - "agent_runtime/providers/credential_health.py: namespace_auth_stores' hand walk of <root>/profiles"
     rec: Not folded - list_profiles takes no root and skips leftover profile folders, so folding would change which auth stores are read (a fix that waits, owner 2026-12-19); joins the small-twins row.
+  - id: tool-element-field-caps
+    side: fork
+    sort: twice
+    job: Bound the text fields of a tool element (command, args, status, summary, detail, input, result).
+    keeps: agent_runtime/vocabulary/operator_view.py (the one rule and every cap; the saved turn's records._tool_fields already calls it)
+    goes:
+      - "agent_runtime/chat_turn/engine/chat_frame_tools.py: _tool_started and _tool_finished bound the same fields with their own safe_text limits (_STREAM_TEXT_LIMIT 800 and inline 1200/1800/8000/500/20), so the live element and the saved one can differ"
+    rec: The live frame's tool fields take operator_view's caps, so the streamed and the reloaded element say the same thing (found by lane w1219au-hmsplit splitting chat_frame_emitter.py).
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: reasoning-summary-bound
+    side: fork
+    sort: twice
+    job: Bound a reasoning summary at 500 characters and drop its private _thinking part.
+    keeps: agent_runtime/agents/identity/progress_payload.py (_reasoning_summary, with the ellipsis)
+    goes:
+      - "agent_runtime/chat_turn/engine/chat_frame_side_frames.py: _reasoning_summary re-bounds the already-bounded text at 500 and drops _thinking again (trace_rows does the same on read)"
+    rec: The frame takes the progress payload's bounded text as it is; one bound, one place (found by lane w1219au-hmsplit splitting chat_frame_emitter.py).
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: chat-root-mint-refusals
+    side: fork
+    sort: twice
+    job: Mint a new chat root and turn the mint's typed refusals (and a failed session write) into an answer, with the default "<display name> chat" title.
+    keeps: agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py (mint_chat_root, behind the chats door)
+    goes:
+      - "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_root.py: _mint_send_root's refusal mapping and _mint_title's default title; open_turn_session_db and _mint_send_root also build two near-identical chat_session_persist_failed refusals"
+      - "agent_runtime/chat_turn/engine/first_send_start.py: _start_mint's refusal mapping"
+      - "agent_runtime/chats/live_log/chat_verbs/open_chat.py: the refusal mapping (~l.516) and the default title (~l.134, l.523)"
+    rec: The chats feature answers the mint's refusals and the default title once (a refusal shape on its door); the three callers pass it through (found by lane w1219au-hmsplit splitting chat_turn_message.py).
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)

@@ -2639,8 +2639,8 @@
     },
     {
       "id": "ctp4-the-session-db-open-is-never-timed",
-      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
-      "symbol": "_open_turn_session_db",
+      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_root.py",
+      "symbol": "open_turn_session_db",
       "operator": "drop-measurement",
       "find": "    _session_db_open_ms = max(\n        0, int((time.monotonic() - _session_db_open_started) * 1000)\n    )\n    return session_db, _session_db_open_ms\n",
       "replace": "    return session_db, None\n",

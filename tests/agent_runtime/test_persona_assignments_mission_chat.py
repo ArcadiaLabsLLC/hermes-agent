@@ -36,7 +36,7 @@ from hermes_cli.harness_parts.persona import (
     chat_commands,
 )
 from agent_runtime.chats.live_log.chat_verbs import open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_target, chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_target, chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import context as commit_context
@@ -64,10 +64,10 @@ def test_mission_chat_model_override_is_chat_scoped_and_does_not_mutate_persona(
         "api_mode": "codex_responses",
         "hermes_profile": "profile-dev",
     }
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     # Base-profile foundation: only `base` is seeded into the store now, but this test
     # asserts the chat override does not mutate the *persisted* typed persona, so persist
     # `dev` explicitly (it stays resolvable via the dormant catalog either way).
@@ -200,9 +200,9 @@ def test_a_draft_chats_first_send_pins_its_model_to_the_new_session_only(
         "hermes_profile": "profile-dev",
     }
     db = _TranscriptDB()
-    for module in (chat_turn_message, lifecycle_commands):
+    for module in (chat_turn_anchor, lifecycle_commands):
         monkeypatch.setattr(module, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
     seen: list[str | None] = []
@@ -254,9 +254,9 @@ def test_mission_chat_model_override_rejects_bad_values_before_turn_is_written(
 ):
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
 
     code = chat_turn_message._cmd_mission_chat_message(
         unserved_turn(SimpleNamespace(
@@ -294,10 +294,10 @@ def test_mission_chat_queues_skill_for_next_turn_once(
     from agent_runtime.skills import pending_skills_for_next_turn
 
     cfg = _assignment_config()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
 
     from agent import skill_utils
 
@@ -519,8 +519,8 @@ def test_mission_chat_non_stream_persists_completed_turn_and_prints_one_json(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
 
     class _FakeRuntime:
@@ -595,8 +595,8 @@ def test_mission_chat_post_boundary_failure_marks_outcome_unknown(monkeypatch, c
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
 
     class _FakeRuntime:
         def __init__(self, *args, **kwargs):
@@ -649,8 +649,8 @@ def test_mission_chat_retry_recovers_native_reply_before_refusing_a_rerun(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     instance = PersonaInstanceStore().open_chat(
         persona_id="dev", persona_instance_id="personainst_dev_agent_1", session_id="persona_chat_personainst_dev_agent_1"
     )
@@ -801,8 +801,8 @@ def test_mission_chat_new_turn_interrupts_prior_running_turn(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
     persist_mission_chat_turn(
         session_id="persona_chat_personainst_dev_agent_1",
@@ -870,8 +870,8 @@ def test_mission_chat_post_native_projection_crash_stays_repairable(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
 
     # The native lane no longer calls _update_persona_chat_token_counts (the
     # per-call runtime writes are its sole usage authority - see the
@@ -937,8 +937,8 @@ def test_mission_chat_success_persist_sequence_has_single_terminal_write(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
 
     recorded: list[tuple[str | None, bool]] = []
@@ -1009,8 +1009,8 @@ def test_mission_chat_message_replays_duplicate_client_message_id(
     cfg = _assignment_config()
     db = _TranscriptDB()
     calls = {"count": 0}
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
 
     def _title(**kwargs):
         kwargs['session_db'].sessions.set_title(
@@ -1099,8 +1099,8 @@ def test_mission_chat_message_generates_client_message_id_when_missing(
     cfg = _assignment_config()
     db = _TranscriptDB()
     captured = {}
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(
         "agent.title_generator.generate_title",
         lambda user_message, assistant_response, **kwargs: "Mission Chat",
@@ -1175,8 +1175,8 @@ def test_mission_chat_message_stream_terminal_frame_is_slim(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
 
     class _FakeRuntime:
@@ -1275,8 +1275,8 @@ def test_mission_chat_pre_trace_ack_is_presentation_only(
 
     cfg = _assignment_config()
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **_kwargs: None)
 
     class _FakeRuntime:

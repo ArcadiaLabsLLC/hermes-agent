@@ -112,7 +112,7 @@ def test_real_handler_start_terminal_and_native_status_share_anchor(tmp_path, mo
     from agent_runtime.devices.gateway_identity import ensure_install_identity
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.workspaces import effective_workspace_id
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
     from tests.hermes_cli.test_mission_chat_budget_payload import _seed
     from tests.hermes_cli.test_mission_chat_turn_phases import _args, _streaming_provider
     home = tmp_path / "home"
@@ -129,7 +129,7 @@ def test_real_handler_start_terminal_and_native_status_share_anchor(tmp_path, mo
             statuses.append(call("status", target)["result"])
             return super().mission_chat_reply(*args, **kwargs)
     _seed(monkeypatch, Provider)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", default_persona_session_db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", default_persona_session_db)
     args = _args("handler-anchor", stream=True)
     args.session_id += "_123456abcdef"
     # The chat's owner exists before the send: the instance its root names (``personainst_dev_agent_1``,

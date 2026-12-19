@@ -26,13 +26,13 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 def lane(monkeypatch):
     """The production handler on ONE shared transcript DB, with a provider spy recording each call."""
 
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_root
     from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
     from tests.agent_runtime.persona_assignments_helpers import _TranscriptDB
 
     handler = _install_chat_lane(monkeypatch)
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     calls: list[dict] = []
 
     class _Spy:

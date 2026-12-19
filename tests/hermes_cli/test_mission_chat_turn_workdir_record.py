@@ -39,7 +39,7 @@ from agent_runtime.chat_turn import safe_turn_workdir
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_record
 from agent_runtime.chat_turn import MissionChatWorkdir, MissionChatWorkdirIssue
 from agent_runtime.chat_turn import TURN_WORKDIR_KEY, WORKDIR_REASON_MISSING, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_USER_HOME
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _SESSION_ID,
@@ -79,7 +79,7 @@ def _provider(raw: dict):
 def _drive(monkeypatch, capsys, raw: dict, turn_id: str):
     _seed(monkeypatch, _provider(raw))
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=False))) == 0
     return capsys.readouterr().out, db
 

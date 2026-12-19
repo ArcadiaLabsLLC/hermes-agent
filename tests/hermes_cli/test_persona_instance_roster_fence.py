@@ -30,7 +30,7 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
 )
 from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_root
 
 
 @pytest.fixture(autouse=True)
@@ -63,7 +63,7 @@ def session_db(monkeypatch):
     from agent_runtime.chats import turn_resolve
 
     monkeypatch.setattr(turn_resolve, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     return db
 
 

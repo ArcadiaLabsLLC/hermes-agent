@@ -15,7 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.chat_turn_request import unserved_turn
 
@@ -54,7 +54,7 @@ def heads(tmp_path, monkeypatch):
         def mission_chat_reply(self, *args, **kwargs):
             raise _ProviderReached("admission reached the provider")
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: AgentRuntimeConfig())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _Provider)
     return {"base": base, "alice": alice}
 

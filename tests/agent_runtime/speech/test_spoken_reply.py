@@ -12,7 +12,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.speech import SpokenReply
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from hermes_cli.harness_parts.chat_turn_argv import add_mission_chat_message_args
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn import ChatProtocolV2Emitter
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run, settle
 from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
@@ -70,8 +70,8 @@ def test_the_sentences_arrive_on_the_accepted_turn_before_it_finishes(paired, mo
     add_mission_chat_message_args(parser)
     args = parser.parse_args(argv[3:])
     cfg, db = _assignment_config(), _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: cfg)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: cfg)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(settle, "_maybe_auto_title_persona_chat", lambda **kw: None)
     first = []
 

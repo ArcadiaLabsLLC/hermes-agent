@@ -37,7 +37,7 @@ from hermes_cli.harness_parts.persona import (
     model_and_skills_commands,
 )
 from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from hermes_cli.harness_parts import runtime_commands
 from hermes_cli.harness_parts import agent_commands
@@ -591,7 +591,7 @@ def test_forge_delivery_turn_lands_a_real_turn_and_dedupes_a_retry(
     monkeypatch.setattr(agent_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(init_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(workspace_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
@@ -599,7 +599,7 @@ def test_forge_delivery_turn_lands_a_real_turn_and_dedupes_a_retry(
     monkeypatch.setattr(runtime_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
     monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     dispatch_id = "dispatch-realforge01"

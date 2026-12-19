@@ -9,7 +9,7 @@ runtime root at all.
 import json
 
 import pytest
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.chat_turn_request import unserved_turn
 
@@ -232,8 +232,8 @@ def test_mission_chat_turn_mirrors_the_order_and_the_recorded_reply(
                 raw={},
             )
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: _TranscriptDB())
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_mission_chat_test_args("cm-live-1"))) == 0
@@ -280,8 +280,8 @@ def test_mission_chat_resend_does_not_double_the_mirrored_order(
                 raw={},
             )
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_mission_chat_test_args("cm-resend"))) == 0
@@ -325,8 +325,8 @@ def test_mirror_failure_never_fails_the_mission_chat_turn(
                 raw={},
             )
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: _TranscriptDB())
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_mission_chat_test_args("cm-broken"))) == 0

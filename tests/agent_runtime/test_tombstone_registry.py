@@ -187,6 +187,8 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.persona.chat_tickets_commands",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message",
+    "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_anchor",
+    "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_root",
     "hermes_cli.harness_parts.persona.inspect_commands",
     "hermes_cli.harness_parts.persona.instance_commands",
     "hermes_cli.harness_parts.persona.lifecycle_commands",

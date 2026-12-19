@@ -25,7 +25,7 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     model_and_skills_commands,
 )
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -370,7 +370,7 @@ def test_chat_effective_model_payload_cascade_tiers():
 def _patched_harness(monkeypatch):
     from hermes_cli.harness_parts import parser as harness_tree
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: _cfg())
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", lambda: _cfg())
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", lambda: _cfg())
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", lambda: _cfg())
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", lambda: _cfg())

@@ -18,7 +18,7 @@ from tests._downstream.state_db_scope import all_messages
 
 import json
 
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
 
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
 from agent_runtime.agents import GPTPersonaRuntime
@@ -120,7 +120,7 @@ def _send_on_one_db(monkeypatch, capsys, model, client_message_id="no_model_turn
     _RunnerMustNotRun.calls = 0
     _seed(monkeypatch, _RealRuntime)
     db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     _save_dev(model)
     code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(client_message_id)))
     capsys.readouterr()
@@ -173,7 +173,7 @@ def test_a_row_the_runtime_already_wrote_is_not_written_twice(monkeypatch, capsy
 
     _seed(monkeypatch, _NativeRowRuntime)
     db = _RunnerWritesItsRowThenFails.db = _TranscriptDB()
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     _save_dev("claude-test")
     code = chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("native_turn")))
     payload = json.loads(capsys.readouterr().out)

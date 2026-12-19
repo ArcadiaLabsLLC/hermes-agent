@@ -33,7 +33,7 @@ from tests.agent_runtime.namespace_reads import (
     namespace_reads,
     unresolved_reader_calls,
 )
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 
 
 def _harness_commands() -> dict:
@@ -160,7 +160,8 @@ def test_mission_chat_message_handler_never_writes_the_retired_task_bound_mode()
     # The command bodies live in harness_parts/persona/ (lanes H1/H3); the
     # parser wires each one from its module.
 
-    source = inspect.getsource(chat_turn_message)  # the handler and its step functions
+    # the handler and its step functions
+    source = "".join(inspect.getsource(m) for m in (chat_turn_message, chat_turn_anchor, chat_turn_root))
 
     assert 'instance.mode = "task_bound"' not in source
     assert "instance.current_task_id =" not in source

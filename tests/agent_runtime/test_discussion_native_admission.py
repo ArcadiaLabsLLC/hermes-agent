@@ -14,7 +14,7 @@ from tests.agent_runtime.test_persona_assignments import (
     _assignment_config, _TranscriptDB, _persona,
 )
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from tests.chat_turn_request import unserved_turn
@@ -63,8 +63,8 @@ def test_native_room_turn_preserves_operator_pointer_and_concurrent_row_fields(
             return SimpleNamespace(final_response="Pick a branch" if raw else "Room answer", raw=raw,
                 input_tokens=1, output_tokens=1, total_tokens=2)
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", Provider)
     monkeypatch.setattr(commit_settle, "_maybe_auto_title_persona_chat", lambda **kwargs: None)
     args = _mission_chat_test_args("aux-" + outcome)

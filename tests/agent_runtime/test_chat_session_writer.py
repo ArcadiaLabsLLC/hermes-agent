@@ -281,14 +281,14 @@ def test_replacement_generation_does_not_steal_transferred_reference(canonical_s
 @pytest.mark.usefixtures("persisted_persona_samples")
 def test_real_command_early_refusal_closes_its_canonical_writer(canonical_scope, monkeypatch, capsys, isolate_agent_runtime_root):
     from tests.agent_runtime.test_chat_lease_finalization_tail import _install_chat_lane, _args
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message, chat_turn_root
     _install_chat_lane(monkeypatch)
     opened = []
     def real_factory():
         db = default_persona_session_db()
         opened.append(db)
         return db
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", real_factory)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", real_factory)
     args = _args("writer-early-refusal")
     args.session_id = "persona_chat_missing_writer_test"
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(args)) == 2
@@ -335,20 +335,20 @@ def test_interrupted_launch_releases_before_propagating(canonical_scope, monkeyp
 @pytest.mark.usefixtures("persisted_persona_samples")
 def test_real_command_exception_after_acquisition_releases(canonical_scope, monkeypatch, isolate_agent_runtime_root):
     from tests.agent_runtime.test_chat_lease_finalization_tail import _install_chat_lane, _args
-    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
     _install_chat_lane(monkeypatch)
     opened = []
     def real_factory():
         db = default_persona_session_db()
         opened.append(db)
         return db
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", real_factory)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", real_factory)
     # The first step after the SessionDB open (which now follows the instance
     # resolution, chat-head plan §7.2 decision 5) is the explicit root's
     # canonical-persistence check.
     def fail_after_open(*args, **kwargs):
         raise RuntimeError("pre-admission preparation failed")
-    monkeypatch.setattr(chat_turn_message, "is_canonical_session_persistence", fail_after_open)
+    monkeypatch.setattr(chat_turn_anchor, "is_canonical_session_persistence", fail_after_open)
     with pytest.raises(RuntimeError, match="pre-admission preparation failed"):
         chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("writer-exception")))
     assert len(opened) == 1

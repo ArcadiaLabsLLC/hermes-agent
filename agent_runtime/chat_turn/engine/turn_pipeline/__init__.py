@@ -20,6 +20,10 @@ Lanes:
   also asked by the agent-chat tool before it accepts a send.
 - ``chat_turn_commit/``: The run-and-commit half, ``TurnCommit`` with one method per ledger phase (admit, context,
   stream, run, settle, settle-failure, stopped, the turn record, leftover steers).
+- ``chat_turn_anchor``: Decides which chat a message turn targets and who is asking: the turn's anchor, its
+  target, the named root's check and the relay bind.
+- ``chat_turn_root``: Opens the store a message turn writes and, for a turn that named no session, finds or mints
+  its chat root and title.
 - ``chat_turn_message``: The turn's front door: anchors the turn, resolves its target, opens the store, checks the
   root, then runs the plan and the commit under the chat-root lease.
 

@@ -30,7 +30,7 @@ from hermes_cli.harness_parts.persona import (
     chat_commands,
 )
 from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
-from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes, chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes, chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
@@ -555,8 +555,8 @@ def test_mission_chat_never_forwards_retired_goal_opt_in(
                 raw={},
             )
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     normal = _mission_chat_test_args("client_chat_only")
@@ -584,9 +584,9 @@ def test_mission_chat_required_pre_model_transcript_failure_skips_provider(
             provider_calls.append("called")
             raise AssertionError("provider must not run after transcript persistence failure")
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(
-        chat_turn_message,
+        chat_turn_root,
         "_default_persona_session_db",
         lambda: _FailingTranscriptDB(operation),
     )
@@ -619,7 +619,7 @@ def test_mission_chat_session_db_acquisition_failure_is_typed_and_skips_provider
         def __init__(self, *args, **kwargs):
             provider_calls.append("constructed")
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
     # The turn's writer lease opens its own SessionDB on the profile's shared store (chat_session_writer).
     import persistence_assembly
     monkeypatch.setattr(persistence_assembly, "open_persistence", _fail_session_db)
@@ -662,8 +662,8 @@ def test_mission_chat_fake_runtime_does_not_use_legacy_assistant_append(
                 raw={},
             )
 
-    monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_turn_anchor, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(chat_turn_root, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
 
     code = chat_turn_message._cmd_mission_chat_message(
