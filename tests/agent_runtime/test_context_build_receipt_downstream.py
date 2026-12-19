@@ -1,7 +1,7 @@
 """r-turn: ``_build_context`` stamps every part of ``context_built`` on one log receipt.
 
 The ~8 ms of a warm span that ``context_native_history_ms`` and the builder's sub-stamps did
-not name (registry, journal abandoned-id read, revision, relay marker, session model config,
+not name (registry, journal redone-id read, revision, relay marker, session model config,
 builder glue) is now an exclusive lap each, in microseconds, on ``context_build_receipt``.
 
 *Killing mutations:* drop ``laps.lap("builder")`` in ``_build_context`` -> the builder part is
@@ -22,7 +22,7 @@ from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import ChatTu
 from tests.agent_runtime.test_native_revision_of_read import (  # lineage_home is a fixture
     HISTORY,
     ROOT,
-    _CountingSessionDB,
+    _counting_store,
     lineage_home,
 )
 
@@ -43,7 +43,7 @@ def _run_build_context(monkeypatch, builder_sleep_s: float, home):
 
     monkeypatch.setattr(turn_context_module, "build_mission_chat_turn_context", _slow_builder)
     commit = types.SimpleNamespace(
-        args=types.SimpleNamespace(), session_db=_CountingSessionDB(HISTORY, home), session_id=ROOT,
+        args=types.SimpleNamespace(), session_db=_counting_store(HISTORY, home), session_id=ROOT,
         pre_admit_timings={}, instance_store=None, relay_chain_in=None, persona=None, instance=None,
         cfg=None, model_selection={}, relay_deadline=None, turn_relay_chain=(), message="hello",
         client_message_id="turn-ctx-1", redo_of=None, turn_record=ChatTurnRecord(),
