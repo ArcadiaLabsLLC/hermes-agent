@@ -119,14 +119,14 @@ def test_an_unarmed_turn_and_another_turns_calls_are_not_counted():
 
 
 @pytest.fixture
-def door():
+def door(monkeypatch):
     from agent_runtime.chat_turn import mission_chat_door
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
     bound, opener = _Door(), _OpenChat()
-    mission_chat_door.bind_mission_chat_turn(bound)
+    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", bound)
     mission_chat_door.bind_open_chat(opener)
     yield bound
-    mission_chat_door.bind_mission_chat_turn(None)
     mission_chat_door.bind_open_chat(None)
 
 

@@ -34,7 +34,7 @@ from agent_runtime.running_work import (
     mint_dispatch_id,
     record_dispatch,
 )
-from agent_runtime.chat_turn import mission_chat_door
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.running_work import agent_chat_dispatch
 from agent_runtime.running_work import local
 from tools.agent_chat_tool import agent_chat_dispatches
@@ -82,7 +82,7 @@ def _children(monkeypatch, payloads: list[dict]) -> list[dict]:
         args.payload_sink(payload)
         return 0 if payload.get("ok") else 2
 
-    monkeypatch.setattr(mission_chat_door._DOOR, "turn", turn)
+    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", turn)
     return ran
 
 

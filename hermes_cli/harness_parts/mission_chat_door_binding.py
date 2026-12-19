@@ -1,9 +1,9 @@
-"""Binds the runtime's mission-chat door to the CLI turn handler (ruling Q10).
+"""Binds the CLI's handlers that the runtime's mission-chat door runs (ruling Q10).
 
-``agent_runtime.chat_turn.engine.mission_chat_door`` is the slot; this is the CLI side filling
-it. The bound callable looks the handler up at CALL time, so a stub on
-``chat_turn_message._cmd_mission_chat_message`` still reaches every caller of
-the door, as it reached the direct calls the door replaced.
+``agent_runtime.chat_turn.engine.mission_chat_door`` holds the slots; this is the CLI side filling
+them with what stays in the CLI: open-chat, ``persona chat delete`` and ``persona instance create``.
+The turn itself and its target resolver live in the chat-turn feature, and the door runs them
+without a binding.
 
 It also binds the turn's context-resolver composer (``chat_turn_resolvers``, above chat-turn), so the
 turn asks the door for its resolvers instead of importing the harness; composed per turn, as before.
@@ -17,48 +17,13 @@ from __future__ import annotations
 from agent_runtime.chat_turn import (
     CHAT_DELETE_VERB,
     INSTANCE_CREATE_VERB,
-    TURN_TARGET_VERB,
     bind_chat_verb,
-    bind_mission_chat_turn,
     bind_open_chat,
     bind_turn_resolvers,
 )
 
 __layer__ = "lanes"
 __all__ = ["bind_mission_chat_door"]
-
-
-def _head_scope():
-    """The runtime head's home, bound for a caller inside the sender's profile.
-
-    Inline relays (and a send's admission) arrive inside the sender's profile. Admission belongs to
-    the runtime head; the chosen persona binds its own profile for execution. Do not invent an
-    override for an already-head caller: without an explicit head authority, transcript durability
-    must refuse an unbound override.
-    """
-    from contextlib import nullcontext
-
-    from agent_runtime.install_roots import process_home_scope
-    from agent_runtime.install_roots import get_hermes_head_home
-    from hermes_constants import get_hermes_home
-
-    head = get_hermes_head_home()
-    return nullcontext() if head == get_hermes_home() else process_home_scope(head)
-
-
-def _mission_chat_turn_via_cli(args) -> int:
-    from agent_runtime.chat_turn import chat_turn_message
-
-    with _head_scope():
-        return chat_turn_message._cmd_mission_chat_message(args)
-
-
-def _turn_target_via_cli(args) -> int:
-    """The turn's own target resolver, asked before a send is accepted (``chat_turn_target``)."""
-    from agent_runtime.chat_turn import chat_turn_target
-
-    with _head_scope():
-        return chat_turn_target._cmd_mission_chat_target(args)
 
 
 def _open_chat_via_cli(args) -> int:
@@ -82,9 +47,7 @@ def _instance_create_via_cli(args) -> int:
 def bind_mission_chat_door() -> None:
     from hermes_cli.harness_parts.chat_turn_resolvers import chat_turn_resolvers
 
-    bind_mission_chat_turn(_mission_chat_turn_via_cli)
     bind_turn_resolvers(chat_turn_resolvers)
     bind_open_chat(_open_chat_via_cli)
     bind_chat_verb(CHAT_DELETE_VERB, _chat_delete_via_cli)
     bind_chat_verb(INSTANCE_CREATE_VERB, _instance_create_via_cli)
-    bind_chat_verb(TURN_TARGET_VERB, _turn_target_via_cli)

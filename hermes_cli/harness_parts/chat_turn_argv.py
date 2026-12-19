@@ -13,8 +13,8 @@ full tree gives them — both trees take them from :func:`add_mission_chat_messa
 cannot drift into two.
 
 Handlers: the serve-side ones. In a serve request the full tree's ``message`` func
-(``persona.chat_serve_route.cmd_mission_chat_send``) runs ``chat_turn_message._cmd_mission_chat_message``
-itself (a serve request id is bound), so the embedded tree binds that directly; ``steer`` binds the
+(``persona.chat_serve_route.cmd_mission_chat_send``) runs the turn itself through the chat-turn door's
+``run_mission_chat_message`` (a serve request id is bound), so the embedded tree binds that directly; ``steer`` binds the
 full tree's own ``chat_coordinator._cmd_mission_chat_steer``. Any other root or verb is refused by the
 parser, as a desktop serve refuses an unknown verb (``argv_parse_failed``).
 
@@ -134,12 +134,11 @@ def add_mission_chat_steer_args(parser: argparse.ArgumentParser) -> None:
 
 
 def _mission_chat_message(args: Any) -> int:
-    from agent_runtime.chat_turn import with_turn_request
-    from agent_runtime.chat_turn import chat_turn_message
+    from agent_runtime.chat_turn import run_mission_chat_message
     from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
 
     # The turn carries the serve request it runs under, read from the serve's frames here.
-    return chat_turn_message._cmd_mission_chat_message(with_turn_request(args, serve_turn_request()))
+    return run_mission_chat_message(args, request=serve_turn_request())
 
 
 def _mission_chat_steer(args: Any) -> int:

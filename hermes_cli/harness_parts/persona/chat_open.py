@@ -27,7 +27,7 @@ from agent_runtime.chats import (
 )
 from agent_runtime.chats import mint_chat_root
 from agent_runtime.chats import PersonaChatMintError
-from agent_runtime.chat_turn import _emit_persona_verb_payload, _retired_persona_instance_payload
+from agent_runtime.chat_turn import emit_persona_verb_payload, retired_persona_instance_payload
 from agent_runtime.chats import persona_chat_session_owner
 from .lifecycle_commands import _instance_session_db
 
@@ -35,7 +35,7 @@ __layer__ = "lanes"
 __all__ = [
     "_cmd_persona_instance_open_chat",
     "_cmd_persona_instance_open_new_chat",
-    "_emit_persona_verb_payload",
+    "emit_persona_verb_payload",
 ]
 
 
@@ -75,7 +75,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
         refusal = {**placing_door_moved("add_instance"),
                    "next_expected": "place the agent with `harness persona instance create --add-instance "
                                     "--workspace-id <id>` (runtime.agent.place), then open its chat"}
-        _emit_persona_verb_payload(args, refusal, plain=refusal["error"])
+        emit_persona_verb_payload(args, refusal, plain=refusal["error"])
         return 2
     coordinator_scope = None
     if bool(getattr(args, "new_session", False)):
@@ -89,7 +89,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
     try:
         if not safe_assignment_text(getattr(args, "session_id", None), limit=200):
             data = {"ok": False, "error": "session_id is required unless new_session is true"}
-            _emit_persona_verb_payload(args, data)
+            emit_persona_verb_payload(args, data)
             return 2
         # RETIREMENT, asked before the session-existence cutoff below.
         # Retiring a placement archives the row but deliberately leaves its
@@ -127,7 +127,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
                 "error_kind": ChatErrorKind.UNKNOWN_CHAT_SESSION,
                 "error": f"unknown explicit persona chat root: {args.session_id}",
             }
-            _emit_persona_verb_payload(args, data)
+            emit_persona_verb_payload(args, data)
             return 2
         target_instance_id = safe_assignment_token(
             getattr(args, "persona_instance_id", None)
@@ -194,7 +194,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
                     "session_id": args.session_id,
                     "next_expected": "use the server-minted root returned for this exact persona instance",
                 }
-                _emit_persona_verb_payload(args, data)
+                emit_persona_verb_payload(args, data)
                 return 2
             target_instance_id = getattr(getattr(move_to, "instance", None), "id", move_to) or session_owner
         if move_to is None:
@@ -234,14 +234,14 @@ def _cmd_persona_instance_open_chat(args) -> int:
                 "session_id": args.session_id,
                 "next_expected": "open the instance that owns this chat session, or start a fresh thread",
             }
-            _emit_persona_verb_payload(args, data)
+            emit_persona_verb_payload(args, data)
             return 2
     except RetiredPersonaInstanceError as exc:
-        data = _retired_persona_instance_payload(exc)
-        _emit_persona_verb_payload(args, data)
+        data = retired_persona_instance_payload(exc)
+        emit_persona_verb_payload(args, data)
         return 2
     except (ValueError, OSError) as exc:
-        _emit_persona_verb_payload(args, {"ok": False, "error": str(exc)})
+        emit_persona_verb_payload(args, {"ok": False, "error": str(exc)})
         return 2
     except PersonaChatPersistenceError as exc:
         # ``add_instance``'s mint refuses rather than binding an unpersistable
@@ -255,7 +255,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
             "persona_id": persona_id,
             "next_expected": "restore canonical persona chat transcript storage and retry",
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
     try:
         _ensure_persona_chat_session(
@@ -276,7 +276,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
             "session_id": instance.default_chat_session_id,
             "next_expected": "restore canonical persona chat transcript storage and retry",
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
     # Placed AFTER the transcript row is durable (the ensure above) so the warm
     # can read the root's native tip and revision — the two values that decide
@@ -312,7 +312,7 @@ def _cmd_persona_instance_open_chat(args) -> int:
         "coordinator_permission_scope": asdict(coordinator_scope) if coordinator_scope is not None else None,
         "next_expected": "resume or send on this chat session to boot the persona instance history",
     }
-    _emit_persona_verb_payload(
+    emit_persona_verb_payload(
         args,
         data,
         plain=f"opened {instance.id} on chat {instance.default_chat_session_id}",
@@ -595,9 +595,9 @@ def _cmd_persona_instance_open_new_chat(args, *, persona_id: str, coordinator_sc
             persona_instance_id=target_instance_id,
         )
     except RetiredPersonaInstanceError as exc:
-        data = _retired_persona_instance_payload(exc)
+        data = retired_persona_instance_payload(exc)
         data.update(_mint_receipt_fields(exc))
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
     except PersonaChatPersistenceError as exc:
         data = {
@@ -610,7 +610,7 @@ def _cmd_persona_instance_open_new_chat(args, *, persona_id: str, coordinator_sc
             **_mint_receipt_fields(exc),
             "next_expected": "restore canonical persona chat transcript storage and retry with the same idempotency key",
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
     instance = receipt.instance
 
@@ -620,7 +620,7 @@ def _cmd_persona_instance_open_new_chat(args, *, persona_id: str, coordinator_sc
     # transcript row is durable by this line.
     _prewarm_chat_actor_for_open(receipt.session_id)
     data = _new_chat_opened_payload(receipt, coordinator_scope)
-    _emit_persona_verb_payload(
+    emit_persona_verb_payload(
         args,
         data,
         plain=f"opened {instance.id} on new chat {receipt.session_id}",
@@ -793,5 +793,5 @@ def _emit_persona_open_chat_error(
         "persona_instance_id": persona_instance_id,
         "next_expected": next_expected,
     }
-    _emit_persona_verb_payload(args, data)
+    emit_persona_verb_payload(args, data)
     return 2

@@ -236,11 +236,11 @@ def test_admission_and_the_turn_refuse_with_the_same_words(on_chain):
 
     from types import SimpleNamespace
 
-    from agent_runtime.chat_turn import TURN_TARGET_VERB, TurnRequest, run_chat_verb, run_mission_chat_turn
+    from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn, run_turn_target
 
     fields = dict(persona_id="dev", persona_instance_id=None, session_id=None,
                   clarify_token=None, requested_by_session=None, relay_chain=[DEV])
-    _, admitted = run_chat_verb(TURN_TARGET_VERB, SimpleNamespace(**fields))
+    admitted = run_turn_target(SimpleNamespace(**fields))
     turn_args = SimpleNamespace(
         **fields, message="hi", new_session=None, task_id=None, goal_id=None, title=None, provider=None,
         model=None, use_agent_default=False, surface_prompt="", intent_hint="chat",

@@ -123,11 +123,11 @@ def admit_send(
     2026-11-21, dispatch-c58c34703868): Base's ``wait=false`` send to ``@personainst_base`` (itself)
     answered ``ok: true, dispatched: true`` and the background turn refused it ``relay_cycle``. The
     cycle, depth, unknown-persona, ambiguous-target and retired-target answers belong to the turn's
-    front door; this asks that door's resolver (``chat_turn_target``, through the door's
-    :data:`~agent_runtime.mission_chat_door.TURN_TARGET_VERB`) with the very fields the turn will be
+    front door; this asks that door's resolver (``chat_turn_target``, through the chat-turn door's
+    :func:`~agent_runtime.chat_turn.engine.mission_chat_door.run_turn_target`) with the very fields the turn will be
     handed, so the two cannot disagree, and a refused send is never queued. No rule is restated here.
     """
-    from agent_runtime.chat_turn import TURN_TARGET_VERB, MissionChatDoorUnbound, run_chat_verb
+    from agent_runtime.chat_turn import run_turn_target
 
     args = SimpleNamespace(
         persona_id=persona_id,
@@ -138,9 +138,7 @@ def admit_send(
         relay_chain=list(chain or ()),
     )
     try:
-        _, payload = run_chat_verb(TURN_TARGET_VERB, args)
-    except MissionChatDoorUnbound as exc:
-        return refusal_json(str(exc), error_kind="mission_chat_door_unbound", target_persona=persona_id)
+        payload = run_turn_target(args)
     except Exception as exc:  # the turn could not be resolved: nothing is promised on it
         return refusal_json(
             f"could not check the target before sending ({type(exc).__name__}); nothing was sent.",

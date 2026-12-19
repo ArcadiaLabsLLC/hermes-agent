@@ -5,7 +5,7 @@ ONE target resolver for a turn, asked by two callers:
 - the turn's front door (``chat_turn_message._cmd_mission_chat_message``), which runs the three steps
   below in its own order, with its session handling between them;
 - ``agent_chat_send``'s admission (``agent_runtime/running_work/dispatch/agent_chat/addressing.py``), through the door's
-  :data:`agent_runtime.chat_turn.engine.mission_chat_door.TURN_TARGET_VERB` and :func:`admit_turn_target`, which runs
+  :func:`agent_runtime.chat_turn.engine.mission_chat_door.run_turn_target` and :func:`admit_turn_target`, which runs
   the same three steps synchronously in the sender's turn, so a send the turn would refuse is refused
   there, with ``ok: false``, and is never queued.
 
@@ -364,9 +364,3 @@ def admit_turn_target(args) -> dict[str, Any]:
         "relay_chain": list(chain),
     }
 
-
-def _cmd_mission_chat_target(args) -> int:
-    """The door's verb: :func:`admit_turn_target`'s payload through ``args.payload_sink``."""
-    payload = admit_turn_target(args)
-    args.payload_sink(payload)
-    return 0 if payload.get("ok") else 2

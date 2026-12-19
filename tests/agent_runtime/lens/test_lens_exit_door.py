@@ -5,7 +5,7 @@ notification (``notify``); either way the door writes a RECEIPT, and the receipt
 is written before the turn so a second admission never forges a second turn.
 
 No serve is started and no model is called: the turn runs through a fake handler
-bound on ``mission_chat_door.bind_mission_chat_turn``; the clock is fixed; the
+stubbed on ``chat_turn_message._cmd_mission_chat_message``; the clock is fixed; the
 home is the test's isolated ``HERMES_HOME``.
 
 Gates and their killing mutations (each red was recorded in the stage's commit):
@@ -292,16 +292,16 @@ class _OpenChat:
 @pytest.fixture
 def door(monkeypatch):
     from agent_runtime.chat_turn import mission_chat_door
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     from hermes_constants import get_hermes_home
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
 
     bound, opener = _Door(), _OpenChat()
     bound.opener = opener
-    mission_chat_door.bind_mission_chat_turn(bound)
+    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", bound)
     mission_chat_door.bind_open_chat(opener)
     yield bound
-    mission_chat_door.bind_mission_chat_turn(None)
     mission_chat_door.bind_open_chat(None)
 
 
@@ -483,8 +483,8 @@ def test_a_paused_monitors_episode_stays_owed_until_enabled(door):
     assert _forge().tick() == ["forged"]
 
 
-def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door):
-    from agent_runtime.chat_turn import mission_chat_door
+def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door, monkeypatch):
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
     store = _armed(_monitor())
 
@@ -493,7 +493,7 @@ def test_a_failed_turn_is_a_typed_receipt_and_is_not_retried(door):
         args.payload_sink({"ok": False, "error_kind": "provider_refused"})
         return 1
 
-    mission_chat_door.bind_mission_chat_turn(refusing)
+    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", refusing)
     assert _forge().tick() == ["forge_failed:provider_refused"]
     assert _forge().tick() == [] and len(door.calls) == 1
     assert store.receipt(_episode(1).id)["outcome"] == "forge_failed:provider_refused"

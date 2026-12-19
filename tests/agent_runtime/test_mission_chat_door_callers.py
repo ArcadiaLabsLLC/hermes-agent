@@ -17,6 +17,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import mission_chat_door
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.discussions import native_context
 from agent_runtime.chat_turn import MissionChatDoorUnbound
 from agent_runtime.chats import perform_persona_instance_open_chat
@@ -43,19 +44,13 @@ def test_the_caller_never_imports_the_cli_namespace(path):
     assert reaches == [], f"{path} imports hermes_cli at line(s) {reaches}"
 
 
-def test_native_turn_unbound_is_the_typed_refusal(monkeypatch):
-    monkeypatch.setattr(mission_chat_door._DOOR, "turn", None)
-    with pytest.raises(MissionChatDoorUnbound):
-        native_context._invoke_native(SimpleNamespace(payload_sink=lambda _row: None))
-
-
 def test_native_turn_bound_hands_the_last_payload_to_the_worker(monkeypatch):
     def handler(args):
         args.payload_sink({"stage": "admitted"})
         args.payload_sink({"ok": True})
         return 0
 
-    monkeypatch.setattr(mission_chat_door._DOOR, "turn", handler)
+    monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", handler)
     seen: list[dict] = []
     assert native_context._invoke_native(SimpleNamespace(payload_sink=seen.append)) == 0
     assert seen == [{"ok": True}]

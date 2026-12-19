@@ -27,7 +27,7 @@ from agent_runtime.chats import (
 from agent_runtime.chats import announce_chat_deleted, resolve_conversation_chat_scope
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from hermes_constants import get_hermes_home
-from agent_runtime.chat_turn import _emit_persona_verb_payload
+from agent_runtime.chat_turn import emit_persona_verb_payload
 from agent_runtime.chats import persona_chat_bound_owner, persona_chat_session_owner
 
 __layer__ = "lanes"
@@ -91,7 +91,7 @@ def _cmd_persona_chat_delete(args) -> int:
     session_id = safe_assignment_text(getattr(args, "session_id", None), limit=200)
     if not session_id:
         data = {"ok": False, "error": "session_id is required"}
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
 
     requested_persona = None
@@ -117,7 +117,7 @@ def _cmd_persona_chat_delete(args) -> int:
             "persistence_operation": exc.operation,
             "error": str(exc),
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
     owner_instance_id = persona_chat_session_owner(session_db, session_id)
     if not owner_instance_id:
@@ -136,7 +136,7 @@ def _cmd_persona_chat_delete(args) -> int:
             "cleared_bindings": [],
             "error": f"persona chat session not found: {session_id}",
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
     # Archive's order: not found, then the account, then the persona fence. A
     # scoped caller never deletes another account's chat; an unscoped call (the
@@ -155,7 +155,7 @@ def _cmd_persona_chat_delete(args) -> int:
                 "error": "This conversation belongs to another account.",
                 "session_id": session_id,
             }
-            _emit_persona_verb_payload(args, data)
+            emit_persona_verb_payload(args, data)
             return 2
     # Third site of the same shape: the STORED ``owner_instance.persona_id``
     # compared raw against ``requested_persona``, which is
@@ -188,7 +188,7 @@ def _cmd_persona_chat_delete(args) -> int:
             "session_id": session_id,
             "persona_instance_id": requested_instance or None,
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
     if not bool(getattr(args, "_persona_chat_delete_lease_acquired", False)):
         try:
@@ -213,7 +213,7 @@ def _cmd_persona_chat_delete(args) -> int:
                 "lease_owner": exc.owner,
                 "error": str(exc),
             }
-            _emit_persona_verb_payload(args, data)
+            emit_persona_verb_payload(args, data)
             return 2
     try:
         from agent_runtime.chats import delete_compression_lineage
@@ -231,7 +231,7 @@ def _cmd_persona_chat_delete(args) -> int:
             "session_id": session_id,
             "error": f"failed to delete persona chat session: {exc}",
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
 
     instance_store = PersonaInstanceStore()
@@ -279,7 +279,7 @@ def _cmd_persona_chat_delete(args) -> int:
             "error": f"persona chat session not found: {session_id}",
             "next_expected": "refresh Harness snapshot; if the row is still visible, inspect SessionDB source and persona_instance.default_chat_session_id",
         }
-        _emit_persona_verb_payload(args, data)
+        emit_persona_verb_payload(args, data)
         return 2
 
     # The chats list push (``serve.list_changes``) reads it off the log, from any process.
@@ -301,5 +301,5 @@ def _cmd_persona_chat_delete(args) -> int:
         "cleared_binding_count": len(cleared_bindings),
         "next_expected": "refresh Harness snapshot; deleted persona chat should be absent and active bindings should be cleared",
     }
-    _emit_persona_verb_payload(args, data, plain=f"deleted persona chat {session_id}")
+    emit_persona_verb_payload(args, data, plain=f"deleted persona chat {session_id}")
     return 0

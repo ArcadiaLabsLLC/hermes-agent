@@ -58,7 +58,7 @@ from .chat_request import (
     _mission_chat_caller_refusal,
     _mission_chat_retired_target_refusal,
     _resolve_mission_chat_clarify_binding,
-    _retired_persona_instance_payload,
+    retired_persona_instance_payload,
 )
 from agent_runtime.chats import persona_chat_session_owner
 from agent_runtime.agents import display_name_for_profile
@@ -723,7 +723,7 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
         # asserts bindability before its first durable write and BINDS
         # before its first session-visible one, so a refusal from either
         # point precedes the titled row that used to survive it.
-        data = _retired_persona_instance_payload(exc)
+        data = retired_persona_instance_payload(exc)
         # Pre-lease refusal, same as the pre-flight arm above — durably
         # recorded via `publish_persona_chat_send_refused_event`. No
         # `session_id` yet: the mint that would have established one

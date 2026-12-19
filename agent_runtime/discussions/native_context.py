@@ -15,7 +15,7 @@ from .definitions import ParticipantRef
 from .run_values import DiscussionError
 from .app_functions import DiscussionAppFunctions
 
-__layer__ = "stores"
+__layer__ = "lanes"  # runs a member's turn through the chat-turn door (a lane)
 
 
 def owner_reader(owner):
@@ -237,7 +237,7 @@ class NativeContext:
 def _invoke_native(args: Any) -> int:
     """One turn through the mission-chat door (ruling Q10) — never the CLI
     namespace. The door installs its own sink, so the last payload is handed
-    on to the worker's; an unbound door raises ``MissionChatDoorUnbound``."""
+    on to the worker's."""
     from agent_runtime.chat_turn import TurnRequest, run_mission_chat_turn
     sink = args.payload_sink
     # The discussion worker runs its turns under no serve request.

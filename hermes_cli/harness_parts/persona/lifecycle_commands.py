@@ -30,7 +30,7 @@ from .chat_coordinator import (
     _coordinator_spawn_scope,
     _maybe_stamp_spawned_by,
 )
-from agent_runtime.chat_turn import _emit_persona_verb_payload, _retired_persona_instance_payload
+from agent_runtime.chat_turn import emit_persona_verb_payload, retired_persona_instance_payload
 from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"
@@ -200,7 +200,7 @@ def _cmd_persona_instance_create(args) -> int:
     try:
         owner = _valid_client_scope(getattr(args, "client_scope", None))
     except ConversationOwnerError as exc:
-        _emit_persona_verb_payload(args, {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."})
+        emit_persona_verb_payload(args, {"ok": False, "error_kind": exc.reason, "error": "Invalid conversation owner."})
         return 2
     display_name = safe_assignment_text(getattr(args, "display_name", None), limit=120)
     add_instance = bool(getattr(args, "add_instance", False))
@@ -215,7 +215,7 @@ def _cmd_persona_instance_create(args) -> int:
     coordinator_scope, refused = _coordinator_spawn_scope(
         "persona.instance.create", coordinator_id, spawns=bool(display_name or add_instance))
     if refused is not None:
-        _emit_persona_verb_payload(args, refused, plain=refused["message"])
+        emit_persona_verb_payload(args, refused, plain=refused["message"])
         return 2
     # UC-H4. Until now this handler minted a roster row and a chat root for any
     # id that TOKENISED — `--persona qa_agent` against a roster of
@@ -230,7 +230,7 @@ def _cmd_persona_instance_create(args) -> int:
     # still before any store write.
     refusal = require_known_persona(persona_id, persona)
     if refusal is not None:
-        _emit_persona_verb_payload(args, refusal)
+        emit_persona_verb_payload(args, refusal)
         return 2
     if add_instance or independent:
         # RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT: placing and copying
@@ -252,7 +252,7 @@ def _cmd_persona_instance_create(args) -> int:
 
             target_instance_id, place_refusal = reuse_or_place(persona_id)
             if place_refusal is not None:
-                _emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON,
+                emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON,
                                                   "error": place_refusal["message"]})
                 return 2
         try:
@@ -266,11 +266,11 @@ def _cmd_persona_instance_create(args) -> int:
             if coordinator_id:
                 instance = _maybe_stamp_spawned_by(instance, coordinator_id=coordinator_id)
         except RetiredPersonaInstanceError as exc:
-            data = _retired_persona_instance_payload(exc)
-            _emit_persona_verb_payload(args, data)
+            data = retired_persona_instance_payload(exc)
+            emit_persona_verb_payload(args, data)
             return 2
         except (ValueError, OSError) as exc:
-            _emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON, "error": str(exc)})
+            emit_persona_verb_payload(args, {"ok": False, "error_kind": AGENT_CREATE_REFUSED_REASON, "error": str(exc)})
             return 2
         except PersonaChatPersistenceError as exc:
             # The mint itself now refuses rather than binding a root it could not
@@ -284,7 +284,7 @@ def _cmd_persona_instance_create(args) -> int:
                 "persona_id": persona_id,
                 "next_expected": "restore canonical persona chat transcript storage and retry",
             }
-            _emit_persona_verb_payload(args, data)
+            emit_persona_verb_payload(args, data)
             return 2
         try:
             _ensure_persona_chat_session(
@@ -306,10 +306,10 @@ def _cmd_persona_instance_create(args) -> int:
                 "session_id": instance.default_chat_session_id,
                 "next_expected": "restore canonical persona chat transcript storage and retry",
             }
-            _emit_persona_verb_payload(args, data)
+            emit_persona_verb_payload(args, data)
             return 2
         data = _instance_created_reply(instance, owner=owner, coordinator_scope=coordinator_scope)
-        _emit_persona_verb_payload(args, data, plain=f"created {instance.id} on chat {instance.default_chat_session_id}")
+        emit_persona_verb_payload(args, data, plain=f"created {instance.id} on chat {instance.default_chat_session_id}")
         return 0
     return _retired_assignment_lane_refusal(args, persona_id)
 
@@ -357,7 +357,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     from agent_runtime.chat_turn import ChatErrorKind
 
     if safe_assignment_text(getattr(args, "session_id", None), limit=200):
-        _emit_persona_verb_payload(args, {
+        emit_persona_verb_payload(args, {
             "ok": False, "error_kind": ChatErrorKind.INVALID_REQUEST,
             "error": "--session-id is not taken with --add-instance or --independent-agent: "
                      "a placed or new agent starts on its own chat",
@@ -386,7 +386,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     if outcome.refusal is not None:
         refusal = outcome.refusal
         data = {**refusal.data, "ok": False, "error_kind": refusal.reason, "error": refusal.message}
-        _emit_persona_verb_payload(args, data, plain=refusal.message)
+        emit_persona_verb_payload(args, data, plain=refusal.message)
         return 2
     result = dict(outcome.result or {})
     if independent and coordinator_id and result.get("persona_instance_id"):
@@ -408,7 +408,7 @@ def _place_or_make_through_agent_create(args, *, persona_id: str, persona, indep
     }
     plain = (f"created {data['agent_profile_id']} on chat {session_id}" if session_id else
              f"created agent {result.get('persona_id')} (a template: no instance until it is placed)")
-    _emit_persona_verb_payload(args, data, plain=plain)
+    emit_persona_verb_payload(args, data, plain=plain)
     return 0
 
 
@@ -433,5 +433,5 @@ def _retired_assignment_lane_refusal(args, persona_id: str) -> int:
             "send messages with `harness mission-chat message`"
         ),
     }
-    _emit_persona_verb_payload(args, data)
+    emit_persona_verb_payload(args, data)
     return 2

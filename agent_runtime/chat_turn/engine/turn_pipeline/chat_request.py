@@ -19,7 +19,7 @@ from agent_runtime.chats import requested_chat_model_override
 
 __layer__ = "stores"
 __all__ = [
-    "_emit_persona_verb_payload",
+    "emit_persona_verb_payload",
     "_invalid_chat_model_override_payload",
     "_missing_chat_message_payload",
     "_mission_chat_caller_refusal",
@@ -27,12 +27,12 @@ __all__ = [
     "_mission_chat_retired_target_refusal",
     "_requested_turn_model",
     "_resolve_mission_chat_clarify_binding",
-    "_retired_persona_instance_payload",
+    "retired_persona_instance_payload",
     "_settle_mission_chat_clarify_binding",
 ]
 
 
-def _retired_persona_instance_payload(
+def retired_persona_instance_payload(
     exc: RetiredPersonaInstanceError,
 ) -> dict[str, object]:
     return _retired_persona_instance_refusal(
@@ -373,7 +373,7 @@ def _mission_chat_retired_target_refusal(
     )
 
 
-def _emit_persona_verb_payload(args, data: dict, *, plain: str | None = None) -> None:
+def emit_persona_verb_payload(args, data: dict, *, plain: str | None = None) -> None:
     """Hand ONE open-chat / chat-delete / instance-create payload to whoever owns this call's transport.
 
     Lives here, below ``chat_open``, because ``chat_delete`` and

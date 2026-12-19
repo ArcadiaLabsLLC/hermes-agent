@@ -63,7 +63,7 @@ def _dispatch_homes() -> tuple[str, str]:
     """``(ambient_home, background_work_home)`` for the dispatched turn.
 
     The ambient home is the HEAD home — the same authority every mission-chat turn
-    enters (``mission_chat_door_binding._mission_chat_turn_via_cli`` wraps the
+    enters (``mission_chat_door._turn`` wraps the
     handler in ``process_home_scope(get_hermes_head_home())``) — and not the
     sender persona's profile home. The two differ inside a persona turn, and the
     difference is the roster: the launcher pins the serve's head to

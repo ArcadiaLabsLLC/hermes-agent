@@ -422,10 +422,9 @@ def forge_delivery_turn(**fields: Any) -> tuple[bool, dict[str, Any] | None]:
     """Run one delivery as a real mission-chat turn. Returns ``(ok, payload)``.
 
     *fields* are :func:`delivery_turn_args`'s. Goes through the mission-chat turn door
-    (:mod:`agent_runtime.chat_turn.engine.mission_chat_door`), which the CLI binds to the canonical handler at
-    plugin registration and at serve boot; the door takes the payload off the handler's
-    ``payload_sink`` seam, so nothing is printed into the serve frame protocol. An unbound door
-    raises ``MissionChatDoorUnbound`` — a forge exception, which the caller records as
+    (:mod:`agent_runtime.chat_turn.engine.mission_chat_door`), which runs the chat-turn pipeline's canonical
+    handler; the door takes the payload off the handler's ``payload_sink`` seam, so nothing is printed
+    into the serve frame protocol. A turn that raises is a forge exception, which the caller records as
     ``forge_failed:exception`` and retries within its budget.
     """
 

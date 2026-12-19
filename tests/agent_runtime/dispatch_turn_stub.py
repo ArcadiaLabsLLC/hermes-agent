@@ -2,7 +2,7 @@
 
 A dispatched turn runs natively (``agent_runtime/running_work/dispatch/agent_chat_dispatch/native.py``): the supervisor runs
 ``agent_runtime.chat_turn.engine.mission_chat_door.run_mission_chat_turn`` on a thread of the serve. :class:`StubTurn`
-is bound as the door's handler (:func:`bind_stub_turn`): it records the arguments it was called with,
+stands in for the turn handler the door runs (:func:`bind_stub_turn`): it records the arguments it was called with,
 hands a payload to ``args.payload_sink`` as the real handler does, and, when ``block`` is set, registers
 in ``live_turns`` under the request id (the key ``native.interrupt_dispatch_turn`` falls back to) and
 waits there until its agent is interrupted — or ``release`` is set — so a test can drive Stop and the
@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.chat_turn import live_turns
-from agent_runtime.chat_turn import mission_chat_door
+from agent_runtime.chat_turn import mission_chat_door, with_turn_request
 from agent_runtime.vocabulary import safe_assignment_token
 
 STOPPED_PAYLOAD = {"ok": True, "stopped": True, "execution_state": "stopped", "reply": "", "session_id": "s-dev"}
@@ -88,9 +88,10 @@ class StubTurn:
 
 
 def bind_stub_turn(monkeypatch, stub: StubTurn) -> StubTurn:
-    """Bind ``stub`` as the door's turn handler for one test."""
+    """Stub the turn the door runs with ``stub``, for one test: in place of the handler and its head
+    scope, so the stub sees the home the dispatch bound."""
 
-    monkeypatch.setattr(mission_chat_door._DOOR, "turn", stub)
+    monkeypatch.setattr(mission_chat_door, "_turn", lambda args, request: stub(with_turn_request(args, request)))
     return stub
 
 

@@ -50,7 +50,7 @@ from ..chat_request import (
     _invalid_chat_model_override_payload,
     _invalid_operator_message_payload,
     _requested_turn_model,
-    _retired_persona_instance_payload,
+    retired_persona_instance_payload,
 )
 from agent_runtime.chats import (
     requested_chat_model_override,
@@ -183,7 +183,7 @@ class _AdmitPhases:
             # lands after it archives a row that legitimately owned the thread
             # (`retire` preserves chat history by contract). This still refuses, and
             # still refuses with the same typed error.
-            data = _retired_persona_instance_payload(exc)
+            data = retired_persona_instance_payload(exc)
             mission_chat_emit(args, data)
             return 2
         except ValueError as exc:
