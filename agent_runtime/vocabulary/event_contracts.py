@@ -156,7 +156,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # Same rule as S25/S36/S37: a contract with no writer is a shape
     # EventLog.append accepts and no reader will ever see. Historical rows are
     # unaffected (append type-checks on WRITE only), and none of the six was in
-    # events.OPERATOR_SUMMARY_EVENT_TYPES, so no summary arm went with them. See
+    # event_summary.OPERATOR_SUMMARY_EVENT_TYPES, so no summary arm went with them. See
     # tests/agent_runtime/test_s44_role_envelope_family_removal.py (deleted 2026-09-24).
     "persona_instance.created": EventContract("persona_instance.created", "Persona instance created", ("persona_instance_id",), ("persona_id",)),
     # A replication mint is a THIRD intent class, neither authored create nor
@@ -274,7 +274,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # remaining SEVEN repo_bundle.* contracts followed their emitters out:
     # created / updated / assigned / running / verified / rejected / woke.
     # Unlike S44, two of them (updated, assigned) WERE operator-summary types,
-    # so events.OPERATOR_SUMMARY_EVENT_TYPES and their shared formatter arm in
+    # so event_summary.OPERATOR_SUMMARY_EVENT_TYPES and their shared formatter arm in
     # operator_event_summary went with them -- the S21/S25 rule that the
     # frozenset may not name a de-registered type. The store's READ side stays
     # live; status.py still projects bundles off list_all. See

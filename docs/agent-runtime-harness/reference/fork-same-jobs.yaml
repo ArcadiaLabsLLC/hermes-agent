@@ -97,7 +97,7 @@ groups:
     goes: []
     rec: "Done (lane w1127m-hmdoors-install-roots-2): safe_path_token took a fallback argument and the copies in
       tool_turn_history (fallback None) and mission_chat_steer (fallback 'default'; its ASCII-only, 160-char spelling
-      went with it) call it through the install-roots door. Two look-alikes stay on purpose: events._safe_token
+      went with it) call it through the install-roots door. Two look-alikes stay on purpose: event_summary._safe_token
       makes an event-log label, not a file name (it drops a value that holds a secret, masks local paths and keeps
       ':'), and serde.safe_id makes a wire key (keeps ':', None for an empty id)."
   - id: raw-git

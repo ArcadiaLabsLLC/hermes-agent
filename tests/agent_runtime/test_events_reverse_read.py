@@ -24,8 +24,8 @@ _CAP_ENV = "HERMES_EVENT_LOG_ROTATION_CAP_BYTES"
 def _legacy_for_session(session_id, *, limit=50, since=None, types=None):
     """The pre-change ``EventLog._for_matching`` for a session, verbatim."""
 
-    token = events._session_id_json_token(session_id)
-    type_tokens = events._type_json_tokens(types)
+    token = events.session_id_json_token(session_id)
+    type_tokens = events.type_json_tokens(types)
     selected = []
     for sl in event_rotation.reversed_slices():
         if not sl.path.exists():

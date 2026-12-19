@@ -161,16 +161,16 @@ def test_cached_event_log_matches_base_and_reads_once(isolate_agent_runtime_root
     assert len(list(cached.iter_from_offset(0))) == len(list(base.iter_from_offset(0)))
 
     # The live slice is read exactly once regardless of how many reads happen.
-    from agent_runtime.store import events as events_module
+    import agent_runtime.store.cached_event_log as cached_event_log
 
     reads: list[int] = []
-    real_read = events_module._read_live_from
+    real_read = cached_event_log._read_live_from
 
     def counting_read(path, start):
         reads.append(start)
         return real_read(path, start)
 
-    monkeypatch.setattr(events_module, "_read_live_from", counting_read)
+    monkeypatch.setattr(cached_event_log, "_read_live_from", counting_read)
     _event_view_cache_clear()
     fresh = CachedEventLog()
     fresh.for_task("task_a")
@@ -469,17 +469,17 @@ def _append_rows(log, start, count, *, session_id="chat_s1"):
 
 @pytest.fixture
 def live_reads(monkeypatch):
-    from agent_runtime.store import events as events_module
+    import agent_runtime.store.cached_event_log as cached_event_log
 
     reads: list[tuple[int, int]] = []
-    real_read = events_module._read_live_from
+    real_read = cached_event_log._read_live_from
 
     def counting_read(path, start):
         data = real_read(path, start)
         reads.append((start, len(data)))
         return data
 
-    monkeypatch.setattr(events_module, "_read_live_from", counting_read)
+    monkeypatch.setattr(cached_event_log, "_read_live_from", counting_read)
     return reads
 
 

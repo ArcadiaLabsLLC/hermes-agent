@@ -178,7 +178,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # tests/agent_runtime/test_s49_operator_control_removal.py.
 # Then -7 at S52: the remaining repo_bundle.* family, de-registered with the
 # RepoBundleStore write lane (their only emitter). Two of the seven were also
-# operator-summary types, so events.OPERATOR_SUMMARY_EVENT_TYPES and their
+# operator-summary types, so event_summary.OPERATOR_SUMMARY_EVENT_TYPES and their
 # formatter arm went with them; owned by
 # tests/agent_runtime/test_s52_repo_bundle_write_lane_removal.py.
 # Then -4 at S53: lane.created / .transitioned / .transition_rejected and

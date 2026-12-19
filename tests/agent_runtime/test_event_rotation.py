@@ -270,19 +270,19 @@ def test_event_log_health_accounts_rotation(isolate_agent_runtime_root, monkeypa
 def test_cached_event_view_rebuilds_on_rotation_and_on_a_sealed_slice_rewrite(isolate_agent_runtime_root, monkeypatch):
     # S1 (h-snap-events): the appending view is keyed on the slice LIST and the
     # sealed slices' (mtime, size); either moving rebuilds it whole.
-    from agent_runtime.store import events as events_module
+    import agent_runtime.store.cached_event_log as cached_event_log
 
     reads: list[int] = []
-    real_read = events_module._read_live_from
+    real_read = cached_event_log._read_live_from
 
     def counting_read(path, start):
         reads.append(start)
         return real_read(path, start)
 
-    monkeypatch.setattr(events_module, "_read_live_from", counting_read)
+    monkeypatch.setattr(cached_event_log, "_read_live_from", counting_read)
 
     def fresh_lines():
-        events_module._event_view_cache_clear()
+        cached_event_log._event_view_cache_clear()
         view = CachedEventLog()
         return view._cached_lines()[: view._line_count]
 

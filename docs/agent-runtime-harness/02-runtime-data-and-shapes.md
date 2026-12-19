@@ -285,7 +285,7 @@ manifest, verbatim:
  "live":{"file":"events_archive/events.81417412.jsonl","base_offset":81417412}}
 ```
 
-`CachedEventLog` (`events.py:323`) reads the log once per build and serves every
+`CachedEventLog` (`cached_event_log.py:52`) reads the log once per build and serves every
 `for_task`/`for_session`/`tail` from the cached lines, concatenating slices
 oldest-first so the flat cumulative byte position *is* the logical offset. It is
 a point-in-time view by design: appends made during a build are not reflected,

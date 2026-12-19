@@ -2438,8 +2438,8 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "whole-log convenience iterators were test-only; tests now observe the live logical-offset reader",
         "store.events.EventLog.iter_all",
         "store.events.EventLog.iter_since",
-        "store.events.CachedEventLog.iter_all",
-        "store.events.CachedEventLog.iter_since",
+        "store.cached_event_log.CachedEventLog.iter_all",
+        "store.cached_event_log.CachedEventLog.iter_since",
         scope=_AR,
     ),
     *rows(

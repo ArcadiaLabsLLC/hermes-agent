@@ -36,8 +36,11 @@ Stores:
 
 - ``locks``: the runtime's named cross-process lock files under the install's lock folder, each held with the
   configured deadline.
-- ``events``: the event log: append and read back, its append lock, its health and the operator summary each event
-  carries.
+- ``event_summary``: the operator summary each event carries: a redaction-safe ``summary`` (and a ``run.progress``
+  event id) stamped on append.
+- ``events``: the plain event log: append and read back, its append lock, its rotation cap and its health.
+- ``cached_event_log``: ``CachedEventLog``, a build's reads served from one process-wide, incrementally refreshed
+  view of the log's lines and its id-token index.
 - ``event_rotation``: seals the event log's live slice at its size cap and keeps the manifest and offsets valid
   across rotation.
 - ``event_cursor``: this store's journal id and a bounded page of events read after a durable cursor.
@@ -85,7 +88,7 @@ __layer__ = "stores"
 # config sub-facade, where every caller looked them up at call time before the move.
 _LAZY_EXPORTS: dict[str, str] = {
     "_event_log_config": "agent_runtime.store.config.sections",
-    "_event_view_cache_clear": "agent_runtime.store.events",
+    "_event_view_cache_clear": "agent_runtime.store.cached_event_log",
     "_file_lock": "agent_runtime.store.locks",
     "_legacy_key": "agent_runtime.store.config.persona_records",
     "_list_models": "agent_runtime.store.base",
@@ -120,7 +123,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cached_by_mtime": "agent_runtime.store.parse_cache",
     "cached_file_sha256": "agent_runtime.store.parse_cache",
     "cached_yaml_file": "agent_runtime.store.parse_cache",
-    "CachedEventLog": "agent_runtime.store.events",
+    "CachedEventLog": "agent_runtime.store.cached_event_log",
     "CORRELATION_ID_KEY": "agent_runtime.store.correlation_ids",
     "CORRELATION_ID_MAX_LEN": "agent_runtime.store.correlation_ids",
     "CURRENT_RUNTIME_SCHEMA_VERSION": "agent_runtime.store.counts",
@@ -153,7 +156,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "event_cursor": "agent_runtime.store.event_cursor",
     "event_log_health": "agent_runtime.store.events",
     "event_rotation": "agent_runtime.store.event_rotation",
-    "event_summary_missing": "agent_runtime.store.events",
     "EventLog": "agent_runtime.store.events",
     "events": "agent_runtime.store.events",
     "events_archive_dir": "agent_runtime.store.locations",
@@ -205,8 +207,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OBSERVE": "agent_runtime.store.config.schema",
     "office_lock": "agent_runtime.store.locks",
     "on_disk_tier_dirty": "agent_runtime.store.parse_cache",
-    "operator_event_summary": "agent_runtime.store.events",
-    "OPERATOR_SUMMARY_EVENT_TYPES": "agent_runtime.store.events",
+    "operator_event_summary": "agent_runtime.store.event_summary",
+    "OPERATOR_SUMMARY_EVENT_TYPES": "agent_runtime.store.event_summary",
     "os_error_reason": "agent_runtime.store.file_io",
     "OutsideStoreRoot": "agent_runtime.store.host_store.binding",
     "OVERRIDE_STATE_REDUNDANT": "agent_runtime.store.config.loader",

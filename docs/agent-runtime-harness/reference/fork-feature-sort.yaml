@@ -498,9 +498,15 @@ sorts:
     by: lane w1127m-hmdoors-chat-turn
   - paths:
       - agent_runtime/store/events.py
+      - agent_runtime/store/cached_event_log.py
     kind: good
-    why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the event views and the rotation cap are keyed by the store root's paths, and the contract warning is a once-per-shape log throttle"
+    why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the event views and the rotation cap are keyed by the store root's paths, and the contract warning is a once-per-shape log throttle; split into the plain log (events) and the cached view (cached_event_log), each registering its own state (w1219au-hmsplit)"
     by: lane w1127m-hmdoors-store
+  - paths:
+      - agent_runtime/store/event_summary.py
+    kind: good
+    why: "The operator summary each event carries, split out of events.py (w1219au-hmsplit); holds no process state."
+    by: lane w1219au-hmsplit
   - paths:
       - agent_runtime/store/parse_cache.py
     kind: good

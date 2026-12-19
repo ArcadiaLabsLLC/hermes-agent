@@ -53,7 +53,7 @@ IN_MODULE_SEAMS = (
     "agent_runtime/running_work/running/builds/detect.py::detection_enabled",
     "agent_runtime/chat_turn/engine/chat_root_send_runner.py::QueuedSendRunner.busy_roots",
     "agent_runtime/chat_turn/engine/chat_turn_settles.py::read_settle",
-    "agent_runtime/store/events.py::_event_view_cache_clear",
+    "agent_runtime/store/cached_event_log.py::_event_view_cache_clear",
     "agent_runtime/vocabulary/client_requests.py::ClientRequests.open_count",
     "agent_runtime/store/parse_cache.py::clear_parse_cache",
     "agent_runtime/agents/profiles/profile_readiness.py::_provider_issue_cache_clear",

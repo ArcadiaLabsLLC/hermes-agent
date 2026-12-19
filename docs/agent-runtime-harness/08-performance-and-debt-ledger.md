@@ -254,7 +254,7 @@ depth counter that does not.
 ### Closed on verification, 2026-08-22
 
 - **"One event-log scan per build" (archived doc 14 item 2) is CLOSED.**
-  `CachedEventLog` (`agent_runtime/store/events.py:323-363`) reads every rotated slice once
+  `CachedEventLog` (`agent_runtime/store/cached_event_log.py:52`) reads every rotated slice once
   per build, keys a process-local immutable view on the slices' `(path, mtime_ns, size)`
   fingerprint, and serves `for_task` / `for_session` / `tail` from the cached lines while
   keeping the base class's selective parse. The 22-scans-per-build figure no longer
