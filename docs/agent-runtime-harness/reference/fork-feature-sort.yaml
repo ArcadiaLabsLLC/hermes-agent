@@ -2190,6 +2190,11 @@ sorts:
     why: "One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself)."
     by: sort sweep (w1127m-hmsort1)
   - paths:
+      - agent_runtime/install_roots/serve_files.py
+    kind: good
+    why: "Moved out of paths.py (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE slice 5, lane w1219ah-hmstores): the names of the files a serve leaves in its store root, below the serve so discovery and the backup exclusions name them without the daemon shell."
+    by: lane w1219ah-hmstores
+  - paths:
       - agent_runtime/install_roots/serve_discovery.py
       - agent_runtime/devices/gateway_report.py
       - agent_runtime/serve/lifecycle/gateway_listener/

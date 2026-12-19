@@ -15,6 +15,8 @@ Roots and homes
 - ``root_anchor``: publishes the machine root anchor, the fact "this machine's runtime root is X".
 - ``anchor_config``: adds the anchor's absent keys to the platform-default ``config.yaml``, text-level and verified.
 - ``root_observability``: stamps which runtime root a ``--json`` envelope was answered from.
+- ``serve_discovery``: the published serve record discovery and the owning socket lock read.
+- ``serve_files``: the names of the files a serve leaves in its store root.
 - ``config_read_scope``: context-local config projections, section folds and last-good source references.
 - ``profile_home``: the head home, the shared auth home and the shared roots.
 - ``profile_identity``: the serve profile beside the CLI's sticky profile.
@@ -112,10 +114,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RootAnchorReport": "agent_runtime.install_roots.root_anchor",
     "RouteGateError": "agent_runtime.install_roots.bundle_profiles.route_gate",
     "RuntimeResolution": "agent_runtime.install_roots.runtime_resolution",
-    "SERVE_AUTH_TOKEN_FILENAME": "agent_runtime.install_roots.serve_discovery",
-    "SERVE_INSTANCES_DIRNAME": "agent_runtime.install_roots.serve_discovery",
-    "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.serve_discovery",
-    "SOCKET_OWNER_FILENAME": "agent_runtime.install_roots.serve_discovery",
+    "SERVE_AUTH_TOKEN_FILENAME": "agent_runtime.install_roots.serve_files",
+    "SERVE_INSTANCES_DIRNAME": "agent_runtime.install_roots.serve_files",
+    "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.serve_files",
+    "SOCKET_OWNER_FILENAME": "agent_runtime.install_roots.serve_files",
     "SOURCE_BUILD_SHA_FILE": "agent_runtime.install_roots.process_stamp",
     "SOURCE_GIT": "agent_runtime.install_roots.process_stamp",
     "SOURCE_UNKNOWN": "agent_runtime.install_roots.process_stamp",
@@ -191,9 +193,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_tree_list": "agent_runtime.install_roots.build_identity",
     "path_exists_safe": "agent_runtime.install_roots.paths",
     "path_token_issues": "agent_runtime.install_roots.machine_roots",
-    "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_discovery",
-    "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.serve_discovery",
-    "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.serve_discovery",
+    "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_files",
+    "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.serve_files",
+    "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.serve_files",
     "read_owner_record": "agent_runtime.install_roots.serve_discovery",
     "read_socket_owner": "agent_runtime.install_roots.serve_discovery",
     "socket_owner_path": "agent_runtime.install_roots.serve_discovery",
