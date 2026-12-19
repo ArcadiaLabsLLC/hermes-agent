@@ -9,7 +9,7 @@ Work on the workspace todo boards: tasks, their claims and outcomes, schedules, 
 - **boards** (Todo boards and batches): Work on the workspace todo boards, and the batch dispatcher that runs ready rows.
 - **course** (Course authoring): An agent authors a git course on a branch and opens its pull request.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 78 / 15,614; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 79 / 15,705; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `tools/course_tool.py`: upstream discovery path
@@ -59,7 +59,7 @@ Extraction: done (`RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-EACH-LIVE-IN-ONE-FOLD
 
 - Waits on: chat-turn, chats, install-roots, store, vocabulary, workspaces.
 - Waited on by: harness-cli, messaging, serve.
-- Uses (links): workspaces (55), vocabulary (34), chat-turn (25), install-roots (18), chats (12), store (12), agents (8), realms (6), chat-tools (2), devices (2), office (1), running-work (1), skills (1).
+- Uses (links): workspaces (55), vocabulary (34), chat-turn (25), install-roots (19), chats (12), store (12), agents (8), realms (6), chat-tools (2), devices (2), office (1), running-work (1), skills (1).
 - Used by (links): serve (28), harness-cli (15), messaging (13), chats (12), realms (10), workspaces (8), chat-turn (5).
 
 ### Upward edges it owns
@@ -147,4 +147,5 @@ None.
 | `agent_runtime/work/course/__init__.py` | course | 9 | good | move whole | One job each: the dispatch, boards and course parts' docstring-only inits, a push feed's per-workspace fan-out class (stdlib only), and the dispatch-delivery feed its publisher writes into, below the serve that subscribes connections to it. |  |  |
 | `agent_runtime/work/course/course_authoring.py` | course | 473 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/running_work/dispatch/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). |  |  |
 | `agent_runtime/work/course/course_tool.py` | course | 191 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/running_work/dispatch/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). |  |  |
+| `agent_runtime/work/locations.py` | boards | 91 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `tools/course_tool.py` | course | 40 | good | move whole | Reached, one job each, no copy and no design fault found (the thread-handle globals in builds/sweep.py, dispatch_delivery/drain.py and agent_runtime/running_work/dispatch/agent_chat_dispatch/cancel_watch.py are start-once handles, not account state; waits.py is reached by scripts/work_row.py; agent_runtime/running_work/dispatch/agent_chat_remote.py shares only a tiny _refuse helper with fake_draftsman; the supervisor pool, cancel marks, supervised set, backlog-report throttle and ledgerless retry counts in local.py, supervision.py, writes.py and completions.py are declared process state with their resets, w1127m-hmdoors-work S6b). | plugin-doors |  |

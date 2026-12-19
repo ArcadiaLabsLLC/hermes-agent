@@ -14,9 +14,9 @@ Moved here from the harness CLI (``hermes_cli/harness_parts/persona/``). Its mod
 - ``chat_turn_target`` (lanes): which persona and instance a turn runs as, and whether its relay chain lets it
   run; also asked by the agent-chat tool before it accepts a send.
 - ``chat_turn_commit`` (lanes): the run-and-commit half, ``TurnCommit`` with one method per ledger phase
-  (admit, run, settle, stopped, the turn record, leftover steers).
-- ``chat_turn_message`` (lanes): ``_cmd_mission_chat_message``, the turn's front door (target, caller,
-  clarify binding, admission, then the commit).
+  (admit, context, stream, run, settle, settle-failure, stopped, the turn record, leftover steers).
+- ``chat_turn_message`` (lanes): ``_cmd_mission_chat_message``, the turn's front door, read as its steps (anchor,
+  target, store open, explicit-root check, omitted-session root, then the plan and the commit under the lease).
 
 Outside code imports ``agent_runtime.chat_turn``, never this folder.
 """

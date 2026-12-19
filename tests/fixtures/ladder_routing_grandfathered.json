@@ -6,14 +6,6 @@
    "site": "agent_runtime/observability/health.py|_safe_event_payload|isinstance|value"
   },
   {
-   "arms": 4,
-   "site": "agent_runtime/vocabulary/sync_merge.py|classify_three_way_pull|ladder|ls"
-  },
-  {
-   "arms": 3,
-   "site": "agent_runtime/vocabulary/sync_merge.py|classify_three_way_pull|ladder|rs"
-  },
-  {
    "arms": 3,
    "site": "agent_runtime/agents/characters/verbs/payload_contract.py|_boolean_paths|isinstance|value"
   },

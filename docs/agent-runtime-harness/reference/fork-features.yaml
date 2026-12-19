@@ -98,6 +98,9 @@ features:
           - agent_runtime/vocabulary/yaml_io.py
           - agent_runtime/vocabulary/stage42_envelopes.py
           - agent_runtime/vocabulary/__init__.py
+          - agent_runtime/vocabulary/sync_merge.py
+          - agent_runtime/vocabulary/sync_take.py
+          - agent_runtime/vocabulary/sync_text.py
           - agent_runtime/vocabulary/callers.py
           # Redaction moved down from observability (RT-PKG-REDACTION-MOVES-INTO-THE-SHARED-VOCABULARY,
           # owner "Yes, both" 2026-12-11): it imports only upstream's public agent.redact, and the
@@ -179,6 +182,7 @@ features:
           - agent_runtime/install_roots/__init__.py
           - agent_runtime/install_roots/roots.py
           - agent_runtime/install_roots/serve_discovery.py
+          - agent_runtime/install_roots/serve_files.py
           # runtime_resolution.py moved up from vocabulary (w1127m-hmdoors-vocabulary-4): which runtime root
           # this process resolved reads the root config through the store's parse cache, so it is this
           # feature's job, not a shared word.
@@ -186,7 +190,9 @@ features:
           - agent_runtime/install_roots/machine_roots.py
           - agent_runtime/install_roots/docs/machine_roots_path_portability.md
           - agent_runtime/install_roots/machine_identity.py
+          - agent_runtime/install_roots/this_address.py
           - agent_runtime/install_roots/root_anchor.py
+          - agent_runtime/install_roots/anchor_config.py
           - agent_runtime/install_roots/root_observability.py
           - agent_runtime/install_roots/profile_home.py
           - agent_runtime/install_roots/config_read_scope.py
@@ -200,6 +206,7 @@ features:
           - namespace *
         paths:
           - agent_runtime/install_roots/namespace.py
+          - agent_runtime/install_roots/namespace_layout.py
           - agent_runtime/install_roots/namespace_admin.py
           - agent_runtime/install_roots/namespace_config_guard.py
           - agent_runtime/install_roots/namespace_seed/
@@ -214,7 +221,9 @@ features:
         paths:
           - agent_runtime/install_roots/build_identity.py
           - agent_runtime/install_roots/process_stamp.py
+          - agent_runtime/install_roots/checkout_probe.py
           - agent_runtime/install_roots/build_status.py
+          - agent_runtime/install_roots/build_watch.py
           - agent_runtime/install_roots/boot_code_identity.py
           - agent_runtime/install_roots/run_provenance.py
           - agent_runtime/install_roots/execution_id.py
@@ -283,6 +292,10 @@ features:
           - harness persona *
           - harness persona-instance *
         paths:
+          - agent_runtime/agents/__init__.py
+          - agent_runtime/agents/locations.py
+          - agent_runtime/agents/identity/__init__.py
+          - agent_runtime/agents/identity/agent_store.py
           - agent_runtime/agents/identity/actions.py
           - agent_runtime/agents/identity/impact.py
           - agent_runtime/agents/identity/targets.py
@@ -290,6 +303,8 @@ features:
           - agent_runtime/agents/identity/persona_templates/
           - agent_runtime/agents/identity/persona_assignments/
           - agent_runtime/agents/identity/personas.py
+          - agent_runtime/agents/identity/roster.py
+          - agent_runtime/agents/identity/skill_repoint.py
           - agent_runtime/agents/identity/persona_instance_identity.py
           - agent_runtime/agents/identity/persona_instance_prune_rules.py
           - agent_runtime/agents/identity/persona_instance_graph_prune.py
@@ -299,6 +314,7 @@ features:
           - agent_runtime/agents/identity/instance_working.py
           - agent_runtime/agents/identity/persona_lifecycle.py
           - agent_runtime/agents/identity/persona_runtime.py
+          - agent_runtime/agents/identity/mission_chat_turn_inputs.py
           # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
           # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
           - agent_runtime/agents/identity/progress.py
@@ -371,6 +387,8 @@ features:
           - harness persona instance open-chat
           - harness persona-instance chat-bindings
         paths:
+          - agent_runtime/chats/__init__.py
+          - agent_runtime/chats/locations.py
           - agent_runtime/chats/sessions/
       - id: chats.history
         name: Undo, redo and checkpoints
@@ -428,6 +446,7 @@ features:
           - harness serve settles
         paths:
           - agent_runtime/chat_turn/__init__.py
+          - agent_runtime/chat_turn/locations.py
           - agent_runtime/chat_turn/engine/
       - id: chat-turn.warmup
         name: Warming a chat before it starts
@@ -462,6 +481,7 @@ features:
         calls:
           - runtime.persona.toolset.*
         paths:
+          - agent_runtime/chat_tools/__init__.py
           - agent_runtime/chat_tools/chat_lane_*.py
           - agent_runtime/chat_tools/tool_surface.py
           - agent_runtime/chat_tools/tool_visibility.py
@@ -587,9 +607,11 @@ features:
           - agent_runtime/providers/account_metadata.py
           - agent_runtime/providers/account_render.py
           - agent_runtime/providers/agent_scope.py
+          - agent_runtime/providers/anthropic_source.py
           - agent_runtime/providers/api_key_check.py
           - agent_runtime/providers/auth_extensions.py
           - agent_runtime/providers/auth_noninteractive.py
+          - agent_runtime/providers/billed_lane.py
           - agent_runtime/providers/browser_login.py
           - agent_runtime/providers/challenge.py
           - agent_runtime/providers/configuration.py
@@ -606,11 +628,13 @@ features:
           - agent_runtime/providers/pool_snapshot.py
           - agent_runtime/providers/pool_verify.py
           - agent_runtime/providers/probes.py
+          - agent_runtime/providers/qa_credential_marks.py
           - agent_runtime/providers/refusal_pool.py
           - agent_runtime/providers/retry_wait.py
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
+          - agent_runtime/providers/visibility.py
           - agent_runtime/providers/usage_lanes/
       - id: providers.connections
         name: Provider connections
@@ -684,6 +708,8 @@ features:
         commands:
           - harness workspace *
         paths:
+          - agent_runtime/workspaces/__init__.py
+          - agent_runtime/workspaces/access.py
           - agent_runtime/workspaces/manage/
           - agent_runtime/workspaces/access.py
       - id: workspaces.slots
@@ -700,6 +726,7 @@ features:
           - harness workspace slots *
           - harness persona slots *
         paths:
+          - agent_runtime/workspaces/locations.py
           - agent_runtime/workspaces/slots/
       - id: workspaces.project-files
         name: Project folders
@@ -728,6 +755,7 @@ features:
         commands:
           - harness realm *
         paths:
+          - agent_runtime/realms/__init__.py
           - agent_runtime/realms/membership/
       - id: realms.sync
         name: Pulling and merging
@@ -735,6 +763,7 @@ features:
         commands:
           - harness realm sync *
         paths:
+          - agent_runtime/realms/locations.py
           - agent_runtime/realms/sync/
       - id: realms.rekey
         name: Re-keying a realm
@@ -786,6 +815,7 @@ features:
           - agent_runtime/board/card_mechanics.py
           - agent_runtime/board/defaults.py
           - agent_runtime/board/files.py
+          - agent_runtime/board/locations.py
           - agent_runtime/board/models.py
           - agent_runtime/board/order.py
           - agent_runtime/board/rows.py
@@ -902,6 +932,7 @@ features:
           - runtime.operator.conversation.targets
         paths:
           - agent_runtime/work/__init__.py
+          - agent_runtime/work/locations.py
           - agent_runtime/work/boards/
       - id: work.course
         name: Course authoring
@@ -963,6 +994,8 @@ features:
         calls:
           - runtime.messaging.*
         paths:
+          - agent_runtime/messaging/__init__.py
+          - agent_runtime/messaging/locations.py
           - agent_runtime/messaging/platforms/
       - id: messaging.upstream_gateway
         name: Upstream's messaging gateway, fork side
@@ -992,6 +1025,8 @@ features:
         commands:
           - harness gateway *
         paths:
+          - agent_runtime/devices/__init__.py
+          - agent_runtime/devices/locations.py
           - agent_runtime/devices/serve_gateway_auth/
           - agent_runtime/devices/gateway_pairing_codes.py
           - agent_runtime/devices/gateway_identity.py
@@ -1134,6 +1169,8 @@ features:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
     calls:
       - runtime.client.*
+    paths:
+      - agent_runtime/console/__init__.py
     parts:
       - id: console.hud
         name: The runtime strip
@@ -1218,6 +1255,8 @@ features:
     commands:
       - harness serve
       - harness serve connect
+    paths:
+      - agent_runtime/serve/__init__.py
     rows:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-UPSTREAM-CODE-REACHES-THE-RUNTIME-THROUGH-ONE-SEAM-PACKAGE

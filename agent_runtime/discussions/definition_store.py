@@ -10,21 +10,20 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass, replace
 from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from gateway.hosted_rooms_common import connect
 from hermes_cli.sqlite_util import transaction
 
 from .definitions import (
     MAX_REVISION, Configuration, DefinitionError, PresetSpec, TableSpec,
     apply_preset, fields, identifier, revision, plan_seats,
 )
-from .run_schema import run_schema_ready, initialize_runs
+from .run_schema import open_runs
 from .run_values import DiscussionError, digest, encode
 
 __layer__ = "stores"
@@ -265,8 +264,7 @@ class DefinitionStore:
         return self._db_path
 
     def _connect(self) -> sqlite3.Connection:
-        return connect(self._db_path, db_label="discussion-definitions", ready=run_schema_ready,
-                       initialize=initialize_runs, lock_retries=4)
+        return open_runs(self._db_path, "discussion-definitions")
 
     def get(self, access, kind, workspace_id, definition_id):
         key = definition_key(access, kind, workspace_id, definition_id)

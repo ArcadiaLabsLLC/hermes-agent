@@ -33,6 +33,12 @@ def test_two_globs_naming_one_file_is_owned_twice():
     assert problems == ["pkg/chat_turn.py: owned twice, by a (pkg/chat_*.py) and b (pkg/*_turn.py)"]
 
 
+def test_a_fork_file_no_part_owns_is_a_problem():
+    taken, _problems, _used = fmap.assign(["pkg/a.py", "new/b.py"], [_owner("a", "pkg/")])
+
+    assert fmap.unowned(["pkg/a.py", "new/b.py"], taken) == ["new/b.py: a fork file no feature or part owns"]
+
+
 def test_an_exact_path_beats_a_glob_and_a_glob_beats_a_folder():
     owners = [_owner("folder", "pkg/"), _owner("glob", "pkg/chat_*.py"), _owner("exact", "pkg/chat_turn.py")]
 

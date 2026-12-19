@@ -115,7 +115,7 @@ def test_task_rows_reads_each_turn_as_a_view(room, monkeypatch):
     monkeypatch.setattr(room_state.driver, "list_tasks", lambda store, *, placement, room_id: [{
         **TASK, "status": "dispatched",
         "payload": {"target_member_id": "m1", "source_event_seq": 1}}])
-    monkeypatch.setattr(room_state.policy, "task_round_index", lambda identity, limits: 0)
+    monkeypatch.setattr(room_state.policy, "task_round_index", lambda identity: 0)
     state = room_state.RoomState.__new__(room_state.RoomState)
     state.store, state.placement = None, room_state.PLACEMENT
     state.limits = lambda run: None
