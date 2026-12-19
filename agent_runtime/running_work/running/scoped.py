@@ -47,7 +47,7 @@ from typing import Any
 
 from agent_runtime.running_work.running.row_context import RowContext
 from agent_runtime.running_work.running.rows import _iso
-from agent_runtime.running_work.running.surface import UnknownWorkKind, build_running_work
+from agent_runtime.running_work.running.surface import UnknownWorkKind, build_running_work, running_counts
 from agent_runtime.running_work.running.vocabulary import KIND_CHAT_TURN, KIND_DISPATCH, KIND_TOOL_CALL, RUNNING_WORK_KINDS
 
 __layer__ = "lanes"
@@ -146,16 +146,17 @@ def _still(value: Any) -> Any:
     return value
 
 
-def _revision(rows: list[dict[str, Any]], sources: dict[str, Any]) -> str:
+def _revision(rows: list[dict[str, Any]], sources: dict[str, Any], counts: dict[str, int]) -> str:
     still = [_still(row) for row in rows]
-    text = json.dumps([still, sources], sort_keys=True, ensure_ascii=True, default=str)
+    text = json.dumps([still, sources, counts], sort_keys=True, ensure_ascii=True, default=str)
     return hashlib.sha256(text.encode("ascii")).hexdigest()[:16]
 
 
 def running_work_in_scope(
     *, scope: tuple[str, str] | None = None, kind: str = "", since_revision: str = "",
 ) -> dict[str, Any]:
-    """The scope's running work: ``{scope, rows, sources, generated_at, revision}``.
+    """The scope's running work: ``{scope, rows, sources, counts, generated_at, revision}``; ``counts`` is
+    ``surface.running_counts`` over the scope's rows (``runtime.work.running.list``'s shape).
 
     ``scope`` is ``(key, value)`` with ``key`` in :data:`SCOPE_KEYS`, or ``None`` for the
     :data:`UNSCOPED_RECENT` most recent rows. ``sources`` is each lane's health
@@ -186,15 +187,19 @@ def running_work_in_scope(
         if held is not None and str(row.get("work_id")) not in held:
             continue
         rows.append(_lean(row, workspace_id))
-    if scope is None:
-        rows.sort(key=lambda row: str(row.get("started_at") or ""), reverse=True)
-        rows = rows[:UNSCOPED_RECENT]
     sources = {
         name: {key: entry.get(key) for key in ("status", "reason") if entry.get(key)}
         for name, entry in (projection.get("sources") or {}).items() if isinstance(entry, dict)
     }
-    revision = _revision(rows, sources)
+    # The scope's own rows, counted before the unscoped recent cut (the list's shape and rule).
+    # MUTATION: answer projection["counts"] and test_a_scoped_read_counts_only_its_scope reddens.
+    counts = running_counts(rows, sources)
+    if scope is None:
+        rows.sort(key=lambda row: str(row.get("started_at") or ""), reverse=True)
+        rows = rows[:UNSCOPED_RECENT]
+    revision = _revision(rows, sources, counts)
     named = None if scope is None else {scope[0]: scope[1]}
     if since_revision and since_revision == revision:
         return {"scope": named, "unchanged": True, "generated_at": generated_at, "revision": revision}
-    return {"scope": named, "rows": rows, "sources": sources, "generated_at": generated_at, "revision": revision}
+    return {"scope": named, "rows": rows, "sources": sources, "counts": counts, "generated_at": generated_at,
+            "revision": revision}

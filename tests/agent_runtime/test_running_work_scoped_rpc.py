@@ -81,6 +81,15 @@ def test_a_workspace_answers_its_running_and_just_ended_turns_and_not_another_wo
     assert _call({"workspace_id": "ws-none"})["result"]["rows"] == []
 
 
+def test_a_scoped_read_counts_only_its_scope(turns):
+    """``counts`` is the list's shape over the scope's own rows (``surface.running_counts``). KILLING
+    MUTATION: ``running_work_in_scope`` answering ``projection["counts"]`` -> ws-a counts 3 rows, red."""
+    counts = _call({"workspace_id": "ws-a"})["result"]["counts"]
+    assert (counts["total"], counts["running"], counts["completed"]) == (2, 1, 1)
+    assert _call({"session_id": "chat-b"})["result"]["counts"]["total"] == 1
+    assert _call({"workspace_id": "ws-none"})["result"]["counts"]["total"] == 0
+
+
 def test_a_row_is_lean_and_its_detail_is_the_peek(turns):
     [row] = _call({"session_id": "chat-a"})["result"]["rows"]
     for heavy in ("command", "tail_preview", "progress", "pid", "plan", "goal", "asked_by", "source_lane"):

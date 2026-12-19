@@ -44,7 +44,7 @@ def test_the_list_is_the_argv_envelope(projection, monkeypatch):
     reply = _rpc("runtime.work.running.list")["result"]
     assert reply["kind"] == "list" and reply["item_kind"] == "running_work"
     assert [row["work_id"] for row in reply["items"]] == ["terminal:a", "terminal:b", "chat_turn:c"]
-    assert reply["sources"] == {"terminal": "ok"} and reply["counts"] == {"rows": 3}
+    assert reply["sources"] == {"terminal": "ok"} and reply["counts"] == {"total": 3, "unavailable_sources": 0}
     assert reply["ambient"] == {"home": "here"} and "completeness" in reply
 
     printed = []
@@ -58,6 +58,14 @@ def test_the_list_filters_sorts_and_cuts_at_its_limit(projection):
     reply = _rpc("runtime.work.running.list", kind="terminal", sort="label", limit=1)["result"]
     assert [row["work_id"] for row in reply["items"]] == ["terminal:b"]
     assert reply["truncated"] is True
+
+
+def test_a_kind_filtered_list_counts_only_its_kind(projection):
+    """The counts are the listed kind's rows, counted before the limit cut. KILLING MUTATION:
+    ``running_work_listing`` counting ``projection["rows"]`` -> total 3, red."""
+    reply = _rpc("runtime.work.running.list", kind="terminal", limit=1)["result"]
+    assert reply["counts"]["total"] == 2
+    assert _rpc("runtime.work.running.list", kind="chat_turn")["result"]["counts"]["total"] == 1
 
 
 @pytest.mark.parametrize("params", [{"kind": "nonsense"}, {"limit": 0}, {"limit": True}, {"limit": "2"},
