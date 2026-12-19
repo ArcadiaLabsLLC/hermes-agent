@@ -5,10 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.vocabulary import yaml_io
-
-from hermes_constants import get_config_path
-
 __layer__ = "stores"
 
 __all__ = [
@@ -31,12 +27,13 @@ def raw_persona_overrides(config: Any) -> dict[str, Any]:
 
 
 def load_raw_config(config_path: Path | None = None) -> dict[str, Any]:
-    path = Path(config_path) if config_path is not None else get_config_path()
-    try:
-        loaded = yaml_io.load(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml_io.YAMLError):
-        return {}
-    return loaded if isinstance(loaded, dict) else {}
+    """``config.yaml`` as written (the active profile's, or ``config_path``), through upstream's
+    config store and its selected backend; ``{}`` when missing or unreadable."""
+
+    from hermes_cli.config_store import ConfigLayer, ConfigStore, OnReadError
+
+    store = ConfigStore.for_path(config_path) if config_path is not None else ConfigStore.active()
+    return store.read(ConfigLayer.RAW, on_error=OnReadError.EMPTY)
 
 
 def resolved_persona_records(config_path: Path | None = None) -> dict[str, Any]:
