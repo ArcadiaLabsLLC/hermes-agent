@@ -17,6 +17,8 @@ from scripts.bundles.plan import first_party_plan
 
 NAMESPACE_MODULES = {
     "hermes_cli.fork_install.namespace_bootstrap",  # the resolver main.py runs before any hermes import
+    "hermes_cli.fork_install.qa_provider_pool",  # the QA provider pool the resolver binds
+    "agent_runtime.install_roots.namespace_layout",  # the id rules and layout the resolver applies
     "hermes_cli.namespace_cmd",  # `hermes namespace probe | list | reset | delete` (+ the dev-only refusals)
     "agent_runtime.install_roots.namespace",  # the store-root isolation gate
     "agent_runtime.install_roots.namespace_admin",  # the admin verbs
@@ -61,6 +63,7 @@ def test_the_dev_only_modules_exist_so_their_absence_is_not_vacuous():
 #: its own interpreter before the embedded serve starts, so the phone bundle carries the verb.
 PHONE_NAMESPACE_MODULES = {
     "agent_runtime.install_roots.namespace_admin",
+    "agent_runtime.install_roots.namespace_layout",
     "hermes_cli.fork_install.namespace_bootstrap",
     "agent_runtime.install_roots.namespace_manifest",
     "agent_runtime.vocabulary.file_locks",

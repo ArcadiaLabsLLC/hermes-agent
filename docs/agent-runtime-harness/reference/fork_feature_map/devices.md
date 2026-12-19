@@ -49,13 +49,12 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
 - Waited on by: agents, harness-cli, peer-calls, running-work, serve.
-- Uses (links): vocabulary (32), store (24), chats (10), install-roots (10), agents (8), chat-turn (6), running-work (6), install-and-update (2, up), messaging (2), upstream-doors (2), workspaces (2), chat-tools (1).
+- Uses (links): vocabulary (32), store (24), install-roots (12), chats (10), agents (8), chat-turn (6), running-work (6), messaging (2), upstream-doors (2), workspaces (2), chat-tools (1).
 - Used by (links): harness-cli (77), serve (71), peer-calls (68), running-work (22), agents (11), chat-turn (7), chats (6), realms (4), chat-tools (3), console (2), work (2), lens (1), messaging (1), providers (1), workspaces (1).
 
 ### Upward edges it owns
 
-Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild slices remove them: move the code down, publish an event or return a result):
-- to **install-and-update** (L5, 2): `agent_runtime/devices/hello_address.py` 72
+None.
 
 ## Files
 

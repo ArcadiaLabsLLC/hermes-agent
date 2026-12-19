@@ -107,7 +107,7 @@ def borrowed_login_fenced(provider: str = "anthropic") -> bool:
         return False
     import os
 
-    from hermes_cli.fork_install import launcher_spawned
+    from agent_runtime.install_roots import launcher_spawned
 
     # MUTATION: return False here and test_anthropic_account_never_borrows_claude_code_login reddens.
     return launcher_spawned(os.environ)

@@ -6,11 +6,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .paths import SOCKET_OWNER_FILENAME, OWNER_STATE_MALFORMED, OWNER_STATE_UNREADABLE, OWNER_STATE_ABSENT
+from .serve_files import OWNER_STATE_ABSENT, OWNER_STATE_MALFORMED, OWNER_STATE_UNREADABLE, SOCKET_OWNER_FILENAME
 
 __layer__ = "stores"
 __all__ = ["read_owner_record", "read_socket_owner", "socket_owner_path"]
-
 
 def socket_owner_path(store_root: Path | str) -> Path:
     return Path(store_root) / SOCKET_OWNER_FILENAME

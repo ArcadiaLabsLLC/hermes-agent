@@ -11,6 +11,11 @@ This test makes the convention structural: every function in
 event append in its own body or be explicitly classified below with a
 written justification. A new write path fails CI until consciously
 classified. See docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/12-read-path-freshness-hardening.md.
+
+A SIDE FILE (a sync baseline, a conflict sidecar, a derived cache) is not a store record: it is written through
+``json_document.write_side_file``, whose rule (its module docstring; row
+RT-PKG-A-STORE-WRITE-WITH-NO-EVENT-IS-DECIDED-ONCE-FOR-SIDECARS-AND-BASELINES) puts the event on the calling
+operation, so a side-file write is not a record write here and needs no exemption.
 """
 
 from __future__ import annotations
@@ -22,6 +27,8 @@ import agent_runtime.store as store_module
 
 # Write primitives whose presence marks a function as a store writer.
 _WRITE_CALLS = {"_write_model", "atomic_json_write"}
+# The side-file primitive: the one place a non-record file is written (its rule is the class, not a name list).
+_SIDE_FILE_PRIMITIVE = "<module>.write_side_file"
 # Calls that count as coupling an event to the mutation.
 _EVENT_CALLS = {"append", "emit_store_event"}
 
@@ -84,8 +91,10 @@ def test_every_store_writer_couples_an_event_or_is_classified():
     writers = _qualified_writers()
     assert writers, "AST scan found no store writers — the scan itself broke"
 
+    # MUTATION: write a conflict sidecar through atomic_json_write again and this reddens.
     unclassified = sorted(
-        name for name, appends in writers.items() if not appends and name not in EXEMPT
+        name for name, appends in writers.items()
+        if not appends and name not in EXEMPT and name != _SIDE_FILE_PRIMITIVE
     )
     assert not unclassified, (
         "Store writer(s) with NO event append and no reviewed exemption: "
@@ -94,6 +103,12 @@ def test_every_store_writer_couples_an_event_or_is_classified():
         "via store_events.emit_store_event inside the mutator, or add a justified "
         "EXEMPT entry in this test."
     )
+
+
+def test_the_side_file_primitive_is_the_only_unevented_writer_by_rule():
+    """The rule's primitive exists and is a plain write; every other event-less writer must be a record exemption."""
+    writers = _qualified_writers()
+    assert writers.get(_SIDE_FILE_PRIMITIVE) is False
 
 
 def test_exemptions_do_not_rot():

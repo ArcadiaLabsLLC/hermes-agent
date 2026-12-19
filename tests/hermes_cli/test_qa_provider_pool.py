@@ -17,6 +17,8 @@ from pathlib import Path
 import pytest
 
 from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as nsl
+from hermes_cli.fork_install.qa_provider_pool import qa_provider_pool_home
 
 REPO = Path(__file__).resolve().parents[2]
 POOL = "stagec-smoke"
@@ -25,7 +27,7 @@ LANE = "stagec-smoke-lane-0123456789"
 
 @pytest.fixture(autouse=True)
 def _long_paths(monkeypatch):
-    monkeypatch.setattr(ns, "long_paths_enabled", lambda: True)
+    monkeypatch.setattr(nsl, "long_paths_enabled", lambda: True)
 
 
 @pytest.fixture
@@ -91,7 +93,7 @@ def test_first_lane_initializes_the_pool_without_reseeding_credentials(base: Pat
     original_manifest = manifest.read_bytes()
     record = json.loads(original_manifest)
     assert record["id"] == POOL
-    assert record["origin"] == ns.ORIGIN_LAUNCHER_PROFILE
+    assert record["origin"] == nsl.ORIGIN_LAUNCHER_PROFILE
     assert record["epoch"]
     assert auth.exists() is has_credentials
     if has_credentials:
@@ -109,38 +111,38 @@ def test_a_non_qa_namespace_may_not_join_the_pool(base: Path, folder: Path, name
     (folder / pool).mkdir(exist_ok=True)
     (folder / pool / "namespace.json").write_text("{}", encoding="utf-8")
     env = _env(base, folder, namespace=namespace, HERMES_QA_PROVIDER_POOL=pool)
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         _updates(env)
-    assert caught.value.reason is ns.Reason.QA_POOL_REFUSED
+    assert caught.value.reason is nsl.Reason.QA_POOL_REFUSED
 
 
 def test_a_folder_holding_an_account_namespace_is_the_owners_no_pool(base: Path, folder: Path):
     (folder / "acct-0123456789abcdef").mkdir()
     manifest = folder / POOL / "namespace.json"
     manifest.unlink()
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         _updates(_env(base, folder))
-    assert caught.value.reason is ns.Reason.QA_POOL_REFUSED
+    assert caught.value.reason is nsl.Reason.QA_POOL_REFUSED
     assert "owner" in caught.value.detail
     assert not manifest.exists()
 
 
 def test_the_pool_is_a_launcher_hand_off(base: Path, folder: Path):
-    item = ns.layout(LANE, _env(base, folder))
+    item = nsl.layout(LANE, _env(base, folder))
     env = _env(base, folder)
     del env["HERMES_LAUNCHER_SPAWNED"]
     manifest = folder / POOL / "namespace.json"
     manifest.unlink()
-    with pytest.raises(ns.NamespaceRefused) as caught:
-        ns.qa_provider_pool_home(item, env)
-    assert caught.value.reason is ns.Reason.QA_POOL_REFUSED
+    with pytest.raises(nsl.NamespaceRefused) as caught:
+        qa_provider_pool_home(item, env)
+    assert caught.value.reason is nsl.Reason.QA_POOL_REFUSED
     assert not manifest.exists()
 
 
 def test_a_pool_id_is_an_id_never_a_path(base: Path, folder: Path):
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         _updates(_env(base, folder, HERMES_QA_PROVIDER_POOL=str(base)))
-    assert caught.value.reason is ns.Reason.INVALID_ID
+    assert caught.value.reason is nsl.Reason.INVALID_ID
 
 
 def test_a_refused_pool_stops_the_process_with_exit_2(base: Path, folder: Path):
@@ -181,7 +183,8 @@ def test_a_lane_reads_the_sign_in_the_pool_holds(base: Path, folder: Path, monke
 _HOLD_LOCK = """
 import sys
 from hermes_cli.fork_install import namespace_bootstrap as ns
-ns.long_paths_enabled = lambda: True
+from agent_runtime.install_roots import namespace_layout as nsl
+nsl.long_paths_enabled = lambda: True
 ns.apply_cli_namespace(["hermes", "version"])
 from hermes_cli.auth import _auth_store_lock
 try:
@@ -241,9 +244,9 @@ def test_a_named_pool_folder_holding_an_account_namespace_is_the_owners(base: Pa
     (folder / "acct-0123456789abcdef").mkdir()
     manifest = folder / POOL / "namespace.json"
     manifest.unlink()
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         _updates(_env(base, moved, HERMES_QA_PROVIDER_POOL_DIR=str(folder)))
-    assert caught.value.reason is ns.Reason.QA_POOL_REFUSED
+    assert caught.value.reason is nsl.Reason.QA_POOL_REFUSED
     assert "owner" in caught.value.detail
     assert not manifest.exists()
 
@@ -252,21 +255,21 @@ def test_a_named_pool_folder_holding_an_account_namespace_is_the_owners(base: Pa
 def test_a_pool_folder_must_be_absolute_and_clear_of_the_base_root(base: Path, moved: Path, which: str):
     value = {"relative": "qa-sandbox/hermes-namespaces", "base": str(base),
              "inside-base": str(base / "hermes-namespaces")}[which]
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         _updates(_env(base, moved, HERMES_QA_PROVIDER_POOL_DIR=value))
-    assert caught.value.reason is ns.Reason.QA_POOL_REFUSED
+    assert caught.value.reason is nsl.Reason.QA_POOL_REFUSED
 
 
 def test_a_named_pool_folder_is_qa_only_and_a_launcher_hand_off(base: Path, folder: Path, moved: Path):
     manifest = folder / POOL / "namespace.json"
     manifest.unlink()
     env = _env(base, moved, namespace="qa", HERMES_QA_PROVIDER_POOL_DIR=str(folder))
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         _updates(env)
-    assert caught.value.reason is ns.Reason.QA_POOL_REFUSED
+    assert caught.value.reason is nsl.Reason.QA_POOL_REFUSED
     env = _env(base, moved, HERMES_QA_PROVIDER_POOL_DIR=str(folder))
     del env["HERMES_LAUNCHER_SPAWNED"]
-    with pytest.raises(ns.NamespaceRefused) as caught:
-        ns.qa_provider_pool_home(ns.layout(LANE, env), env)
-    assert caught.value.reason is ns.Reason.QA_POOL_REFUSED
+    with pytest.raises(nsl.NamespaceRefused) as caught:
+        qa_provider_pool_home(nsl.layout(LANE, env), env)
+    assert caught.value.reason is nsl.Reason.QA_POOL_REFUSED
     assert not manifest.exists()

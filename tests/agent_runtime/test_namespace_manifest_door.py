@@ -10,7 +10,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import namespace_manifest as nm
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as ns
+from agent_runtime.install_roots import probe_namespace
 
 NS = "stagec-smoke"
 
@@ -36,7 +37,7 @@ def test_an_older_build_refuses_a_newer_namespace_with_the_update_message_and_wr
     before, frames = manifest.read_bytes(), []
 
     assert nm.refuse_newer_store(frames.append, env) == nm.EXIT_REFUSED
-    probed = ns.probe(env, NS)
+    probed = probe_namespace(env, NS)
 
     assert frames[0]["reason"] == probed["refusal"]["reason"] == "namespace_epoch_newer"
     assert nm.UPDATE_MESSAGE in frames[0]["detail"] and nm.UPDATE_MESSAGE in probed["refusal"]["detail"]

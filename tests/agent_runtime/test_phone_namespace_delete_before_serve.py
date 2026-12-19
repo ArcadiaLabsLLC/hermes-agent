@@ -22,7 +22,7 @@ import pytest
 import agent_runtime
 from agent_runtime.store import binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as ns
 from hermes_cli import namespace_cmd
 from hermes_cli.harness_parts.serve import in_memory
 from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, configure_app_folder, delete_namespace

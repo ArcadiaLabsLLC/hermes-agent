@@ -33,7 +33,7 @@ happened to live there.
 Why chat history lives in ``agent-profile:base`` and not in the chat's own agent profile: this split
 read. One head had to be pinned for every chat so the write lane and the read lane opened the same
 ``state.db``, and the Launcher already named ``profiles/base``; nothing per-agent was decided. That is
-the ``agent-profile:base`` of the three "base"s (``hermes_cli/fork_install/namespace_bootstrap.py`` docstring,
+the ``agent-profile:base`` of the three "base"s (``agent_runtime/install_roots/namespace_layout.py`` docstring,
 row RT-THREE-BASES — not the base-root, and not ``persona-instance:base``). Naming-map ruling 4 moves
 each persona instance's chat head to its own agent profile (``RT-CHAT-HEAD-PER-PROFILE``).
 

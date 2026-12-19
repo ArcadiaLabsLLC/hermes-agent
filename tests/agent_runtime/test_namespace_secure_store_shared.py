@@ -18,7 +18,8 @@ from agent_runtime.install_roots import apply_to_config, load_profile
 from agent_runtime.store import binding
 from hermes_cli.fork_install import desktop_secure_store
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as ns
+from agent_runtime.install_roots import ensure_manifest
 
 NS = "acct-0123456789abcdef"
 SECRET = {"providers": {"nous": {"access_token": "shared-store-token-6c1a"}}}
@@ -37,7 +38,7 @@ def home(tmp_path: Path, monkeypatch) -> Path:
     env = {"HERMES_DEPENDENCY_ROOT": str(tmp_path / ".hermes"), "HERMES_NAMESPACES_DIR": str(tmp_path / "ns"),
            "HERMES_NAMESPACE": NS}
     item = ns.layout(NS, env)
-    ns.ensure_manifest(item)
+    ensure_manifest(item)
     for key, value in env.items():
         monkeypatch.setenv(key, value)
     monkeypatch.setenv("HERMES_HOME", str(item.home()))

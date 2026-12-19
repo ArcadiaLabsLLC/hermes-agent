@@ -22,6 +22,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from .namespace_layout import ORIGINS, SCHEMA, Layout, NamespaceRefused, Reason, inferred_origin, layout, namespace_stamp
+
 __layer__ = "stores"
 
 STORE_EPOCH = 1
@@ -114,8 +116,6 @@ def epoch_admitted(item: Any, *, write: bool = False) -> Decision:
     """A verb that reads or writes the namespace *item* (a bootstrap ``Layout``) refuses a shape this build cannot read."""
     decision = guard(item.manifest_path, write=write)
     if decision.refusal is not None:
-        from .namespace import NamespaceRefused, Reason
-
         raise NamespaceRefused(Reason.EPOCH_NEWER, decision.detail(item.id))
     return decision
 
@@ -124,8 +124,6 @@ def refuse_newer_store(emit: Callable[[dict[str, Any]], None], env: Mapping[str,
                        *, write: bool = True) -> int | None:
     """The serve's first act after ``booting``: ``None`` when its namespace opens, else :data:`EXIT_REFUSED`
     after one ``namespace_refused`` frame, before anything writes into the store."""
-    from .namespace import layout, namespace_stamp
-
     source = os.environ if env is None else env
     ns_id = namespace_stamp(source)
     decision = guard(layout(ns_id, source, long_paths=True).manifest_path if ns_id else None, write=write)
@@ -139,6 +137,43 @@ def refuse_newer_store(emit: Callable[[dict[str, Any]], None], env: Mapping[str,
     except Exception:  # the frame is the receipt; stderr is a second audience
         pass
     return EXIT_REFUSED
+
+
+def ensure_manifest(item: Layout, origin: str | None = None) -> bool:
+    """Write ``namespace.json`` on first resolve; True when this call created it.
+
+    A new store records this build's store shape (:func:`stamped`). It records ``origin`` (RT-NAMESPACE-ORIGIN): the
+    one the launcher handed in, else the id form's. A manifest written before ``origin`` existed gets
+    it once, the same way; a recorded origin is never rewritten.
+    """
+    if item.manifest_path.is_file():
+        _backfill_origin(item, origin)
+        return False
+    item.root.mkdir(parents=True, exist_ok=True)
+    record = stamped({"schema": SCHEMA, "id": item.id, "origin": origin or inferred_origin(item.id),
+                                         "created_at": datetime.now(UTC).isoformat(timespec="seconds")})
+    try:
+        with open(item.manifest_path, "x", encoding="utf-8") as handle:
+            json.dump(record, handle, indent=2, sort_keys=True)
+    except FileExistsError:
+        return False
+    return True
+
+
+def _backfill_origin(item: Layout, origin: str | None) -> None:
+    try:
+        record = json.loads(item.manifest_path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return  # an unreadable manifest is the epoch guard's to judge, never rewritten here
+    if not isinstance(record, dict) or record.get("origin") in ORIGINS:
+        return
+    record["origin"] = origin or inferred_origin(item.id)
+    tmp = item.manifest_path.with_suffix(".json.origin.tmp")
+    try:
+        tmp.write_text(json.dumps(record, indent=2, sort_keys=True), encoding="utf-8")
+        os.replace(tmp, item.manifest_path)
+    except OSError:
+        tmp.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":  # pragma: no cover

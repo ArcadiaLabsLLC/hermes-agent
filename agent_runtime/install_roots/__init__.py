@@ -15,6 +15,8 @@ Roots and homes
 - ``root_anchor``: publishes the machine root anchor, the fact "this machine's runtime root is X".
 - ``anchor_config``: adds the anchor's absent keys to the platform-default ``config.yaml``, text-level and verified.
 - ``root_observability``: stamps which runtime root a ``--json`` envelope was answered from.
+- ``serve_discovery``: the published serve record discovery and the owning socket lock read.
+- ``serve_files``: the names of the files a serve leaves in its store root.
 - ``config_read_scope``: context-local config projections, section folds and last-good source references.
 - ``profile_home``: the head home, the shared auth home and the shared roots.
 - ``profile_identity``: the serve profile beside the CLI's sticky profile.
@@ -22,10 +24,12 @@ Roots and homes
 - ``worktree_age``: the worktree-age floor ``harness doctor`` sweeps with.
 
 Namespaces
+- ``namespace_layout``: where a namespace lives: its id rules, its layout beside the base root, the active record and
+  the typed refusals (stdlib only at import: the CLI's namespace pre-parse reads it before the app's modules import).
 - ``namespace``: the store-root isolation assertion.
-- ``namespace_admin``: the ``hermes namespace list | reset | delete | move`` verbs.
-- ``namespace_manifest``: the namespace manifest's store shape version and writer stamp; an older build refuses a
-  newer shape.
+- ``namespace_admin``: the ``hermes namespace probe | list | reset | delete | move`` verbs.
+- ``namespace_manifest``: the namespace manifest's store shape version and writer stamp, written on first resolve; an
+  older build refuses a newer shape.
 - ``namespace_config_guard``: on a bundled install, an agent's file tools never write a config that steers another
   profile.
 - ``namespace_seed/``: ``hermes namespace seed`` (Developer Edition only): the plan and copy, hired instances,
@@ -61,8 +65,6 @@ __layer__ = "models"
 # last segment exports the module itself (``model_downloads`` is the module under ``bundle_profiles/``).
 _LAZY_EXPORTS: dict[str, str] = {
     "active_profile_name": "agent_runtime.install_roots.profile_identity",
-    "BASE_ID": "agent_runtime.install_roots.namespace",
-    "base_root": "agent_runtime.install_roots.namespace",
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
     "BuildStamp": "agent_runtime.install_roots.process_stamp",
     "BuildStatus": "agent_runtime.install_roots.build_status",
@@ -84,7 +86,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ISSUE_ROOT_TARGET_MISSING": "agent_runtime.install_roots.machine_roots",
     "ISSUE_UNBOUND_ROOT": "agent_runtime.install_roots.machine_roots",
     "KEYS_READ_OUTSIDE_DEFAULTS": "agent_runtime.install_roots.bundle_profiles.manifest",
-    "layout": "agent_runtime.install_roots.namespace",
     "MACHINE_ID_PREFIX": "agent_runtime.install_roots.machine_identity",
     "MACHINE_ROOTS_FILENAME": "agent_runtime.install_roots.machine_roots",
     "MACHINE_ROOTS_SCHEMA_VERSION": "agent_runtime.install_roots.machine_roots",
@@ -93,7 +94,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MachineIdentityUnavailable": "agent_runtime.install_roots.machine_identity",
     "MachineRootError": "agent_runtime.install_roots.machine_roots",
     "MachineRoots": "agent_runtime.install_roots.machine_roots",
-    "NamespaceRefused": "agent_runtime.install_roots.namespace",
     "NON_RUNTIME_PREFIXES": "agent_runtime.install_roots.build_identity",
     "NON_RUNTIME_ROOT_SUFFIXES": "agent_runtime.install_roots.build_identity",
     "NamespaceIsolationViolation": "agent_runtime.install_roots.namespace",
@@ -114,10 +114,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RootAnchorReport": "agent_runtime.install_roots.root_anchor",
     "RouteGateError": "agent_runtime.install_roots.bundle_profiles.route_gate",
     "RuntimeResolution": "agent_runtime.install_roots.runtime_resolution",
-    "SERVE_AUTH_TOKEN_FILENAME": "agent_runtime.install_roots.paths",
-    "SERVE_INSTANCES_DIRNAME": "agent_runtime.install_roots.paths",
-    "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.paths",
-    "SOCKET_OWNER_FILENAME": "agent_runtime.install_roots.paths",
+    "SERVE_AUTH_TOKEN_FILENAME": "agent_runtime.install_roots.serve_files",
+    "SERVE_INSTANCES_DIRNAME": "agent_runtime.install_roots.serve_files",
+    "SOCKET_LOCK_FILENAME": "agent_runtime.install_roots.serve_files",
+    "SOCKET_OWNER_FILENAME": "agent_runtime.install_roots.serve_files",
     "SOURCE_BUILD_SHA_FILE": "agent_runtime.install_roots.process_stamp",
     "SOURCE_GIT": "agent_runtime.install_roots.process_stamp",
     "SOURCE_UNKNOWN": "agent_runtime.install_roots.process_stamp",
@@ -185,19 +185,17 @@ _LAZY_EXPORTS: dict[str, str] = {
     "namespace_admin": "agent_runtime.install_roots.namespace_admin",
     "namespace_config_guard": "agent_runtime.install_roots.namespace_config_guard",
     "namespace_config_write_refusal": "agent_runtime.install_roots.namespace_config_guard",
-    "namespace_kind": "agent_runtime.install_roots.namespace",
     "namespace_roots": "agent_runtime.install_roots.namespace_config_guard",
     "namespace_seed": "agent_runtime.install_roots.namespace_seed",
-    "namespace_stamp": "agent_runtime.install_roots.namespace",
     "parse_ls_files_stage_z": "agent_runtime.install_roots.build_identity",
     "parse_ls_tree_z": "agent_runtime.install_roots.build_identity",
     "parse_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
     "parse_tree_list": "agent_runtime.install_roots.build_identity",
     "path_exists_safe": "agent_runtime.install_roots.paths",
     "path_token_issues": "agent_runtime.install_roots.machine_roots",
-    "OWNER_STATE_ABSENT": "agent_runtime.install_roots.paths",
-    "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.paths",
-    "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.paths",
+    "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_files",
+    "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.serve_files",
+    "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.serve_files",
     "read_owner_record": "agent_runtime.install_roots.serve_discovery",
     "read_socket_owner": "agent_runtime.install_roots.serve_discovery",
     "socket_owner_path": "agent_runtime.install_roots.serve_discovery",
@@ -251,6 +249,48 @@ _LAZY_EXPORTS: dict[str, str] = {
     "validate_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
     "write_machine_roots": "agent_runtime.install_roots.machine_roots",
     "namespace_manifest": "agent_runtime.install_roots.namespace_manifest",
+    "ACTIVE_RECORD_NAME": "agent_runtime.install_roots.namespace_layout",
+    "AUTH_HOME_ENV": "agent_runtime.install_roots.namespace_layout",
+    "BASE_ID": "agent_runtime.install_roots.namespace_layout",
+    "BASE_PROFILE": "agent_runtime.install_roots.namespace_layout",
+    "DEPENDENCY_ENV": "agent_runtime.install_roots.namespace_layout",
+    "DIR_ENV": "agent_runtime.install_roots.namespace_layout",
+    "ENV": "agent_runtime.install_roots.namespace_layout",
+    "FENCE_DEFAULTS": "agent_runtime.install_roots.namespace_layout",
+    "KIND_PROFILE": "agent_runtime.install_roots.namespace_layout",
+    "LAUNCHER_ENV": "agent_runtime.install_roots.namespace_layout",
+    "Layout": "agent_runtime.install_roots.namespace_layout",
+    "MANIFEST_NAME": "agent_runtime.install_roots.namespace_layout",
+    "MAX_PATH_CHARS": "agent_runtime.install_roots.namespace_layout",
+    "NamespaceRefused": "agent_runtime.install_roots.namespace_layout",
+    "ORIGIN_ACCOUNT": "agent_runtime.install_roots.namespace_layout",
+    "ORIGIN_ENV": "agent_runtime.install_roots.namespace_layout",
+    "ORIGIN_LAUNCHER_PROFILE": "agent_runtime.install_roots.namespace_layout",
+    "PINNED_PATH_ENVS": "agent_runtime.install_roots.namespace_layout",
+    "QA_POOL_DIR_ENV": "agent_runtime.install_roots.namespace_layout",
+    "QA_POOL_ENV": "agent_runtime.install_roots.namespace_layout",
+    "QA_PREFIX": "agent_runtime.install_roots.namespace_layout",
+    "ROOT_BUDGET": "agent_runtime.install_roots.namespace_layout",
+    "Reason": "agent_runtime.install_roots.namespace_layout",
+    "SOURCE_ENV": "agent_runtime.install_roots.namespace_layout",
+    "STORE_DIRNAME": "agent_runtime.install_roots.namespace_layout",
+    "base_root": "agent_runtime.install_roots.namespace_layout",
+    "is_inside": "agent_runtime.install_roots.namespace_layout",
+    "launcher_spawned": "agent_runtime.install_roots.namespace_layout",
+    "layout": "agent_runtime.install_roots.namespace_layout",
+    "long_paths_enabled": "agent_runtime.install_roots.namespace_layout",
+    "namespace_kind": "agent_runtime.install_roots.namespace_layout",
+    "namespace_layout": "agent_runtime.install_roots.namespace_layout",
+    "namespace_origin": "agent_runtime.install_roots.namespace_layout",
+    "namespace_stamp": "agent_runtime.install_roots.namespace_layout",
+    "namespaces_dir": "agent_runtime.install_roots.namespace_layout",
+    "read_active_record": "agent_runtime.install_roots.namespace_layout",
+    "requested_origin": "agent_runtime.install_roots.namespace_layout",
+    "same_path": "agent_runtime.install_roots.namespace_layout",
+    "sandbox_account": "agent_runtime.install_roots.namespace_layout",
+    "validate_id": "agent_runtime.install_roots.namespace_layout",
+    "ensure_manifest": "agent_runtime.install_roots.namespace_manifest",
+    "probe_namespace": "agent_runtime.install_roots.namespace_admin",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

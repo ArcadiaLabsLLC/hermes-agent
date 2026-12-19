@@ -1,9 +1,8 @@
 """The runtime half of profile namespaces: the store-root isolation assertion.
 
 Plan: ``EterniaLauncher/docs/embedded_hermes/planned/ONE_HERMES_INSTALL_PROFILE_NAMESPACE_2026-10-19.md``
-§2.1, §4 H1. The resolver itself (ids, layout, the CLI pre-parse) is
-``hermes_cli/fork_install/namespace_bootstrap.py`` — stdlib only, because it runs before any hermes module is
-importable; this module re-exports what the runtime needs from it.
+§2.1, §4 H1. The id rules and layout are :mod:`.namespace_layout`; the CLI pre-parse that applies them before
+the app's modules import is ``hermes_cli/fork_install/namespace_bootstrap.py``.
 
 :func:`assert_namespace_isolation` sits beside ``resolution.assert_probe_isolation`` in
 ``paths.store_root``: while a namespace is named, every resolved store root, home and head home
@@ -19,42 +18,20 @@ import re
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from hermes_cli.fork_install import (
-    BASE_ID,
-    ENV,
-    QA_PREFIX,
-    Layout,
-    NamespaceRefused,
-    Reason,
-    base_root,
-    layout,
-    namespace_kind,
-    namespace_stamp,
-    validate_id,
-)
-
 from agent_runtime.vocabulary import AgentRuntimeError
+
+from .namespace_layout import QA_PREFIX, NamespaceRefused, Reason, base_root, layout, namespace_stamp
 
 __layer__ = "models"
 
 __all__ = [
-    "BASE_ID",
-    "base_root",
-    "ENV",
-    "Layout",
     "NamespaceIsolationViolation",
-    "NamespaceRefused",
-    "Reason",
     "assert_namespace_isolation",
     "install_stamp",
-    "layout",
-    "namespace_kind",
     "namespace_named",
-    "namespace_stamp",
     "qa_blocked_push_url",
     "qa_namespace",
     "store_identity",
-    "validate_id",
 ]
 
 _VERIFIED: set[tuple[Any, ...]] = set()
