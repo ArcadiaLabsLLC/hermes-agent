@@ -27,7 +27,7 @@ from agent_runtime.chats import (
 from agent_runtime.chats import announce_chat_deleted, resolve_conversation_chat_scope
 from agent_runtime.chats import ConversationOwnerError, require_session_owner
 from hermes_constants import get_hermes_home
-from .chat_request import _emit_persona_verb_payload
+from agent_runtime.chat_turn import _emit_persona_verb_payload
 from agent_runtime.chats import persona_chat_bound_owner, persona_chat_session_owner
 
 __layer__ = "lanes"

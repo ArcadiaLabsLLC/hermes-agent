@@ -40,7 +40,7 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _seed,
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from hermes_cli.harness_parts import parser as harness_parser
 from tests.chat_turn_request import unserved_turn
 

@@ -26,8 +26,8 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 def lane(monkeypatch):
     """The production handler on ONE shared transcript DB, with a provider spy recording each call."""
 
-    from hermes_cli.harness_parts.persona import chat_turn_message
-    from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
     from tests.agent_runtime.persona_assignments_helpers import _TranscriptDB
 
     handler = _install_chat_lane(monkeypatch)

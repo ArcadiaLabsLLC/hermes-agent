@@ -114,7 +114,7 @@ def test_a_caller_that_hands_no_workdir_still_gets_the_ladder(tmp_path, monkeypa
 def test_the_handler_hands_the_turn_contexts_workdir_to_the_reply(monkeypatch, capsys, tmp_path):
     """The live handler path: the reply receives the turn context's resolve, never None."""
 
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     from tests.hermes_cli.test_mission_chat_budget_payload import _args, _seed
 
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(tmp_path / "runtime"))

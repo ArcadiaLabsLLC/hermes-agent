@@ -13,31 +13,48 @@ import logging
 from collections import Counter
 from typing import Any
 
-from agent_runtime.chat_turn import turn_budget as _turn_budget
+from agent_runtime.chat_turn.engine import turn_budget as _turn_budget
 from agent_runtime.chats import auxiliary_result_metadata, is_auxiliary_chat
-from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, FinalizationWarningKind, classify_turn_failure, refusal_never_left_hermes
-from agent_runtime.chat_turn import with_media_lines
-from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY, TURN_TIMING_KEY as MISSION_CHAT_TURN_TIMING_KEY, turn_timing_block
-from agent_runtime.chat_turn import transition_mission_chat_turn
+from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn.engine.mission_chat_finalization import FinalizationWarningKind
+from agent_runtime.chat_turn.engine.turn_failure_classification import classify_turn_failure
+from agent_runtime.chat_turn.engine.provider_refusal_verdict import refusal_never_left_hermes
+from agent_runtime.chat_turn.engine.operator_images import with_media_lines
+from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
+from agent_runtime.chat_turn.engine.mission_chat_turn_timing import (
+    TURN_TIMING_KEY as MISSION_CHAT_TURN_TIMING_KEY,
+    turn_timing_block,
+)
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_ROUTE
-from agent_runtime.chat_turn import TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOME_KEY, TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY
-from agent_runtime.chat_turn import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED, mission_chat_turn_record, turn_facts
+from agent_runtime.chat_turn.record.turn_outcome import TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOME_KEY
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY
+from agent_runtime.chat_turn.engine.mission_chat_workdir_words import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+    MissionChatTurnPersistOutcome,
+    TURN_STATE_BUDGET_EXHAUSTED,
+    TURN_STATE_INTERRUPTED,
+    TURN_STATE_NATIVE_COMMITTED,
+    TURN_STATE_PROJECTED,
+    TURN_STATE_PROVIDER_REFUSED,
+    turn_facts,
+)
+from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import PersonaChatPersistenceError
 from agent_runtime.prompt_observability import slim_chat_final_observability
-from agent_runtime.chat_turn import CUT_OFF_KEY, reply_cut_off
-from agent_runtime.chat_turn import turn_run_budget_metadata
+from agent_runtime.chat_turn.engine.reply_cut_off import CUT_OFF_KEY, reply_cut_off
+from agent_runtime.chat_turn.engine.run_budget import turn_run_budget_metadata
 from agent_runtime.vocabulary import WorkerSessionState
-from agent_runtime.chat_turn import VERDICT_FAILED
-from agent_runtime.chat_turn import TurnVisibility, printable_reply_text
-from agent_runtime.chat_turn import TURN_USAGE_KEY, turn_usage_block
-from agent_runtime.chat_turn import (
+from agent_runtime.chat_turn.record.turn_outcome import VERDICT_FAILED
+from agent_runtime.chat_turn.record.turn_visibility import TurnVisibility, printable_reply_text
+from agent_runtime.chat_turn.record.turn_usage import TURN_USAGE_KEY, turn_usage_block
+from agent_runtime.chat_turn.engine.persona_chat_events import (
     mission_chat_emit,
     publish_persona_chat_metadata_event,
     publish_persona_chat_projection_event,
 )
-from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from ..chat_history_writes import (
     _append_persona_operator_turn,
     _chat_turn_tool_names,

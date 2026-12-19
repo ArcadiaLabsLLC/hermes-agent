@@ -18,7 +18,8 @@ import json
 import pytest
 
 from agent_runtime.chat_turn import TurnRequest, turn_request_of
-from hermes_cli.harness_parts.persona import chat_serve_route, chat_turn_message
+from hermes_cli.harness_parts.persona import chat_serve_route
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from hermes_cli.harness_parts.serve.frames import current_serve_request_id
 from tests.agent_runtime.test_serve_socket_lane import running_serve
 

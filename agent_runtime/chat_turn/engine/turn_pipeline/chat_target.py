@@ -9,7 +9,7 @@ from __future__ import annotations
 import threading
 
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
-from agent_runtime.chat_turn import resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
+from agent_runtime.chat_turn.engine.mission_chat_persona import resolve_mission_chat_persona_id as _resolve_mission_chat_persona_id
 
 __layer__ = "stores"
 __all__ = [

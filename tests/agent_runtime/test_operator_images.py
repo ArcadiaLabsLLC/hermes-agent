@@ -110,7 +110,7 @@ def test_a_turn_without_images_keeps_its_plain_message():
 
 
 def _admit(monkeypatch, refs, *, vision):
-    from hermes_cli.harness_parts.persona.chat_turn_commit import admit
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit
 
     emitted = []
     monkeypatch.setattr(admit, "mission_chat_emit", lambda args, data, *a, **k: emitted.append(data))

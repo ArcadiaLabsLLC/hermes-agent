@@ -49,7 +49,8 @@ class ChatTurnRecord:
 
 
 def _admitted_origin(args: Any) -> dict[str, Any]:
-    from agent_runtime.chat_turn import ORIGIN_ARG, turn_request_of
+    from agent_runtime.chat_turn.engine.chat_root_send_queue import ORIGIN_ARG
+    from agent_runtime.chat_turn.engine.turn_request import turn_request_of
 
     carried = getattr(args, ORIGIN_ARG, None)
     # MUTATION: read the turn request's origin first and a queued run's record names no sender

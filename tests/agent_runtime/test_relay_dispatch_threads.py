@@ -24,15 +24,14 @@ from agent_runtime.chats import (
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,
-    chat_request,
     chat_tickets_commands,
-    chat_turn_message,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
     model_and_skills_commands,
 )
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run, settle as commit_settle
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_request, chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
 # The same autouse persona seed the lifecycle half runs under.
 from tests.agent_runtime.test_relay_session_lifecycle import _persist_explicit_chat_persona_data
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

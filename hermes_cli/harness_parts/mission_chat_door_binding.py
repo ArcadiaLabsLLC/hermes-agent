@@ -47,7 +47,7 @@ def _head_scope():
 
 
 def _mission_chat_turn_via_cli(args) -> int:
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn import chat_turn_message
 
     with _head_scope():
         return chat_turn_message._cmd_mission_chat_message(args)
@@ -55,7 +55,7 @@ def _mission_chat_turn_via_cli(args) -> int:
 
 def _turn_target_via_cli(args) -> int:
     """The turn's own target resolver, asked before a send is accepted (``chat_turn_target``)."""
-    from hermes_cli.harness_parts.persona import chat_turn_target
+    from agent_runtime.chat_turn import chat_turn_target
 
     with _head_scope():
         return chat_turn_target._cmd_mission_chat_target(args)

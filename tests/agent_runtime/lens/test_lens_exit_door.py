@@ -145,7 +145,7 @@ def test_receipts_past_the_budget_are_refused(monkeypatch):
 
 
 def _marker_for(requested_by):
-    from hermes_cli.harness_parts.persona import chat_history_writes
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 
     class _Store:
         def list_all(self):

@@ -20,7 +20,8 @@ import uuid
 import pytest
 
 from hermes_cli.harness import build_parser
-from hermes_cli.harness_parts.persona import chat_delete, chat_target
+from hermes_cli.harness_parts.persona import chat_delete
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_target
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 

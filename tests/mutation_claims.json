@@ -2609,7 +2609,7 @@
     },
     {
       "id": "ctp4-plan-drops-the-session-db-measurement",
-      "path": "hermes_cli/harness_parts/persona/chat_turn_message.py",
+      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
       "symbol": "_cmd_mission_chat_message",
       "operator": "drop-plan-field",
       "find": "        session_db_open_ms=_session_db_open_ms,\n",
@@ -2624,7 +2624,7 @@
     },
     {
       "id": "ctp4-unmeasured-session-db-open-becomes-a-zero",
-      "path": "hermes_cli/harness_parts/persona/chat_turn_commit/run.py",
+      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py",
       "symbol": "_RunPhases._fold_profile_timing",
       "operator": "fabricate-zero-for-absent",
       "find": "        if isinstance(_session_db_open_ms, int) and not isinstance(\n            _session_db_open_ms, bool\n        ):\n            _profile_timing[\"session_db_open_ms\"] = _session_db_open_ms",
@@ -2639,7 +2639,7 @@
     },
     {
       "id": "ctp4-the-session-db-open-is-never-timed",
-      "path": "hermes_cli/harness_parts/persona/chat_turn_message.py",
+      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py",
       "symbol": "_cmd_mission_chat_message",
       "operator": "drop-measurement",
       "find": "    _session_db_open_ms = max(\n        0, int((time.monotonic() - _session_db_open_started) * 1000)\n    )\n    if (\n        session_id\n",
@@ -2730,7 +2730,7 @@
     },
     {
       "id": "p4-reply-media-mint-loses-its-peer-gate",
-      "path": "hermes_cli/harness_parts/persona/chat_reply_stamps.py",
+      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_reply_stamps.py",
       "symbol": "_stamp_reply_media",
       "operator": "drop-origin-gate",
       "find": "        if not requested_by.startswith(PEER_REQUESTED_BY_PREFIX):\n            return data\n",
@@ -7133,7 +7133,7 @@
     },
     {
       "id": "rev22-write-ahead-claims-a-model-call",
-      "path": "hermes_cli/harness_parts/persona/chat_turn_commit/run.py",
+      "path": "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py",
       "symbol": "_RunPhases._write_ahead",
       "operator": "false-provider-submitted",
       "find": "                # No ``provider_submitted``: its one writer is the provider boundary (``turn_may_have_run``).\n",

@@ -113,7 +113,7 @@ REMOVED_BINDINGS = {
     # ``test_every_source_symbol_the_bindings_pointed_at_is_untouched`` below and
     # owned by tests/agent_runtime/test_s56_worker_session_lane_removal.py (deleted 2026-09-24).
     # The ``agent_runtime.vocabulary.states`` line moved with the settle phase (lane H3).
-    "hermes_cli/harness_parts/persona/chat_turn_commit/settle.py": {"_relay_time"},
+    "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py": {"_relay_time"},
 }
 
 #: The retained half of an import line that only lost some of its names, and the
@@ -125,7 +125,7 @@ RETAINED_BINDINGS = {
     "hermes_cli/harness_parts/usage/commands.py": {"emit_json"},
     # Its only reader is the turn commit's settle phase, which imports it itself
     # (lanes H1, H3 — H3 moved the line out of the package ``__init__``).
-    "hermes_cli/harness_parts/persona/chat_turn_commit/settle.py": {"WorkerSessionState"},
+    "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py": {"WorkerSessionState"},
     # ``TYPE_CHECKING`` left with ``apply_chat_lane_tool_scope`` (lane L5 moved the
     # chat-lane scope family to ``chat_lane_bundle``; its annotation was the only reader).
     "agent_runtime/agents/identity/persona_runtime.py": {"Callable"},

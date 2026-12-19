@@ -26,12 +26,8 @@ import pytest
 
 from agent_runtime.install_roots import paths
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
-from hermes_cli.harness_parts.persona import (
-    chat_delete,
-    chat_open,
-    chat_turn_message,
-    lifecycle_commands,
-)
+from hermes_cli.harness_parts.persona import chat_delete, chat_open, lifecycle_commands
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 
 @pytest.fixture(autouse=True)

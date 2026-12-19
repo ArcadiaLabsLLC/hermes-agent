@@ -33,7 +33,7 @@ from tests.agent_runtime.namespace_reads import (
     namespace_reads,
     unresolved_reader_calls,
 )
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 
 def _harness_commands() -> dict:

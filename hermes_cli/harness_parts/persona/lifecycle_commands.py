@@ -30,7 +30,7 @@ from .chat_coordinator import (
     _coordinator_spawn_scope,
     _maybe_stamp_spawned_by,
 )
-from .chat_request import _emit_persona_verb_payload, _retired_persona_instance_payload
+from agent_runtime.chat_turn import _emit_persona_verb_payload, _retired_persona_instance_payload
 from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"

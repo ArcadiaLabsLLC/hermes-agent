@@ -123,6 +123,8 @@ budgets it, and pushes when it settles. Its modules:
   the turn.
 - ``turn_lock_wait``: The ``turn_root_lock_wait`` receipt: how long a chat turn waited for its chat's run lock, and on
   what.
+- ``turn_pipeline/``: The turn's admit, run and settle pipeline: one mission-chat message from its front door to its
+  settled reply (moved from the harness CLI).
 - ``turn_reasoning``: The reasoning effort a chat turn's agent sends, and the receipt saying where it came from.
 - ``turn_secrets``: Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
 - ``turn_stop``: Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY-

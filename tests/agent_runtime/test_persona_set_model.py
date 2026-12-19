@@ -21,12 +21,12 @@ from agent_runtime.chats import persona_chat_session as chat_session
 from tests._downstream.split_package_source import patch_where_bound
 from hermes_cli.harness_parts.persona import (
     chat_open,
-    chat_turn_message,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
     model_and_skills_commands,
 )
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 

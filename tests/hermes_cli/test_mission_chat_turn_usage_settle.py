@@ -16,7 +16,8 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
-from hermes_cli.harness_parts.persona import chat_tickets_commands, chat_turn_message
+from hermes_cli.harness_parts.persona import chat_tickets_commands
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
     _SESSION_ID,

@@ -433,7 +433,7 @@ def test_the_run_workdir_outranks_the_ladder_and_a_missing_one_refuses(tmp_path)
 def test_a_lane_turn_whose_worktree_is_gone_is_refused_not_grounded_on_the_ladder(tmp_path, monkeypatch):
     """RT-BATCH-RUN-WORKDIR-FAILS-OPEN: the admit phase refuses with a typed reason before anything runs."""
 
-    from hermes_cli.harness_parts.persona.chat_turn_commit import admit
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit
 
     emitted = []
     monkeypatch.setattr(admit, "mission_chat_emit", lambda _args, data: emitted.append(data))

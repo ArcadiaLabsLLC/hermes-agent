@@ -12,9 +12,9 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.speech import SpokenReply
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from hermes_cli.harness_parts.chat_turn_argv import add_mission_chat_message_args
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.chat_turn import ChatProtocolV2Emitter
-from hermes_cli.harness_parts.persona.chat_turn_commit import run, settle
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run, settle
 from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
 from tests.chat_turn_request import unserved_turn
 

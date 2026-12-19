@@ -25,14 +25,9 @@ from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, persona_instance_summary
 from agent_runtime.chats import persona_chat_history_summary
-from hermes_cli.harness_parts.persona import (
-    chat_delete,
-    chat_history_writes,
-    chat_open,
-    chat_turn_message,
-    lifecycle_commands,
-)
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from hermes_cli.harness_parts.persona import chat_delete, chat_open, lifecycle_commands
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes, chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _FailingTranscriptDB,

@@ -1584,7 +1584,7 @@ it. Send either action with a fresh request ID. A negative offer has action
 `agent_runtime/chats/sessions/persona_chat_history/messages.py::RetryAdmission`
 checks lineage beyond the page and resolves stored attachments again. The
 send path repeats the decision under the root lease in
-`hermes_cli/harness_parts/persona/chat_turn_commit/admit.py::_admit_retry`,
+`agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py::_admit_retry`,
 including queued sends. Only the successor stores `retry_of`.
 
 #### Root chat missions at revision 15
@@ -2793,7 +2793,7 @@ counters of the session lineage, not quota and not per turn.
 - **The auto-title runs after the chat-root lease releases.** The settle step
   publishes `persona_chat.projected` and emits the terminal frame inside the
   lease, then only PACKAGES the auto-title
-  (`hermes_cli/harness_parts/persona/chat_turn_commit/settle.py::_defer_auto_title`);
+  (`agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py::_defer_auto_title`);
   the caller runs that thunk once the `persona_chat_root_lease` block has
   exited, and it publishes `persona_chat.metadata_updated` only when the title
   actually moved. So for one turn the two events are separated by a whole

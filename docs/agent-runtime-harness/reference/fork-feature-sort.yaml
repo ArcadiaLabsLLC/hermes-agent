@@ -465,7 +465,7 @@ sorts:
   - paths:
       - hermes_cli/harness_parts/persona/chat_delete.py
       - hermes_cli/harness_parts/persona/chat_open.py
-      - hermes_cli/harness_parts/persona/chat_turn_message.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py
     kind: needs rewrite
     why: CLI verb modules carrying oversized long functions that hold domain logic instead of calling a domain
       door.
@@ -2195,17 +2195,17 @@ sorts:
     why: 'Whether the serve is busy or idle and the busy frame it sends, moved out of the command-line layer behind the serve door; the session keeps the thread and the drain ops.'
     by: modules lane (w1218yj-hmmods, RT-PKG-THE-SERVES-BUSY-AND-IDLE-DECISIONS-LIVE-BEHIND-THE-SERVE-DOOR)
   - paths:
-      - hermes_cli/harness_parts/persona/chat_target.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py
     kind: needs rewrite
     why: 'Keeps a module-level set of already-auto-titled sessions (_AUTO_TITLE_ATTEMPTED, allowlisted with reason owed) as process-global per-session state.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/harness_parts/persona/chat_turn_commit/run.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py
     kind: needs rewrite
     why: '894 lines over the 800-line ceiling, one class carrying build, observe, stream and model-run phases.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/harness_parts/persona/chat_turn_commit/settle.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py
     kind: needs rewrite
     why: '816 lines over the 800-line ceiling, one class carrying failure settling, commit and projection.'
     by: design sweep (w1127m-hmsort1)
@@ -2270,20 +2270,20 @@ sorts:
       - hermes_cli/harness_parts/parser/scope.py
       - hermes_cli/harness_parts/parser/surfaces.py
       - hermes_cli/harness_parts/persona/__init__.py
-      - hermes_cli/harness_parts/persona/chat_admission.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_admission.py
       - hermes_cli/harness_parts/persona/chat_coordinator.py
-      - hermes_cli/harness_parts/persona/chat_history_writes.py
-      - hermes_cli/harness_parts/persona/chat_reply_stamps.py
-      - hermes_cli/harness_parts/persona/chat_request.py
-      - hermes_cli/harness_parts/persona/chat_send_queue.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_history_writes.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_reply_stamps.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_send_queue.py
       - hermes_cli/harness_parts/persona/chat_serve_route.py
       - hermes_cli/harness_parts/persona/chat_tickets_commands.py
-      - hermes_cli/harness_parts/persona/chat_turn_commit/__init__.py
-      - hermes_cli/harness_parts/persona/chat_turn_commit/admit.py
-      - hermes_cli/harness_parts/persona/chat_turn_commit/leftover_steer.py
-      - hermes_cli/harness_parts/persona/chat_turn_commit/stopped.py
-      - hermes_cli/harness_parts/persona/chat_turn_commit/turn_record.py
-      - hermes_cli/harness_parts/persona/chat_turn_target.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/__init__.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/leftover_steer.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/stopped.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/turn_record.py
+      - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_target.py
       - hermes_cli/harness_parts/persona/context_memory_commands.py
       - hermes_cli/harness_parts/persona/inspect_commands.py
       - hermes_cli/harness_parts/persona/instance_commands.py

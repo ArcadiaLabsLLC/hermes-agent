@@ -29,5 +29,5 @@ For any change under `hermes_cli/harness.py` or `hermes_cli/harness_parts/`. Rea
 ## Surface map
 
 - Families in `build_parser` (`harness_parts/parser/`): roots, gateway, skills, workspace, realm, persona, chat, characters, doctor, serve, office/board/level/flow/checkpoint.
-- Handlers: `_cmd_<family>_<verb>`; chat turn = `persona/chat_turn_message.py::_cmd_mission_chat_message` → `persona/chat_turn_commit::_mission_chat_commit_turn`; serve = `harness_parts/serve/commands.py::_cmd_serve` → `serve/session.py::serve_loop`.
+- Handlers: `_cmd_<family>_<verb>`; chat turn = `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py::_cmd_mission_chat_message` → `turn_pipeline/chat_turn_commit::_mission_chat_commit_turn` (moved from `persona/` into the chat-turn feature; the CLI reaches it through `agent_runtime.chat_turn`); serve = `harness_parts/serve/commands.py::_cmd_serve` → `serve/session.py::serve_loop`.
 - Tests: `tests/hermes_cli/test_harness_*.py`, `tests/agent_runtime/` (patch the part module that reads the name).

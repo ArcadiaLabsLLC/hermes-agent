@@ -49,7 +49,7 @@ def phone_modules() -> frozenset[str]:
 #: What a phone chat turn imports to reach its handler, and what Intelligence Chat's service is.
 TURN_AND_DISCUSSION = (
     "hermes_cli.harness_parts.chat_turn_argv",
-    "hermes_cli.harness_parts.persona.chat_turn_message",
+    "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message",
     "hermes_cli.harness_parts.persona.chat_coordinator",
     "hermes_cli.harness_parts.serve.argv_lane",
     "agent_runtime.discussions.service",

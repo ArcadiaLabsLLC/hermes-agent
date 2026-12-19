@@ -6,8 +6,8 @@ removed. Independent conversations and discussion runs share runtime authority
 without replacing the operator's session or prompt policy.
 Every claim cites the file and line holding it at HEAD; anything the code could not be made to say
 sits under `## Open rows`, `## Unverified carry-forward`, or is gone. The handler is
-`_cmd_mission_chat_message` in `hermes_cli/harness_parts/persona/chat_turn_message.py`, which hands the run to
-`hermes_cli/harness_parts/persona/chat_turn_commit/`; most of the turn's logic lives in the `agent_runtime/` modules they call.
+`_cmd_mission_chat_message` in `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py`, which hands the run to
+`agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/`; most of the turn's logic lives in the `agent_runtime/` modules they call.
 
 ## Message-local skill selection
 

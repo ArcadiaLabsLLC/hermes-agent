@@ -5,7 +5,7 @@ Owner doc: ``docs/agent-runtime-harness/05-chat-turn-lane.md`` (the turn journal
 Entry points (what calls in), and the modules an agent opens to follow each:
 
 * ``persist_mission_chat_turn`` / ``transition_mission_chat_turn`` /
-  ``resolve_mission_chat_turn`` (``harness_parts/persona/chat_turn_commit/*``,
+  ``resolve_mission_chat_turn`` (``turn_pipeline/chat_turn_commit/*``,
   ``chat_admission``, ``chat_tickets_commands``) -> ``journal`` -> ``storage``
   (lock, read, write, cap) and ``records`` (the record's shape); ``states`` for
   ``next_turn_state`` and the transition table.

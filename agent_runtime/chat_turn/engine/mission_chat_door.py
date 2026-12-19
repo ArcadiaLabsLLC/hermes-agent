@@ -1,7 +1,7 @@
 """The runtime's door onto the CLI's mission-chat turn (program ruling Q10).
 
 A mission-chat turn has ONE front door, the CLI handler
-``hermes_cli.harness_parts.persona.chat_turn_message._cmd_mission_chat_message``
+``agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message._cmd_mission_chat_message``
 (session dedup, transcript persistence, prompt observability, the relay
 guard). Callers outside the CLI run a turn in-process through it — an agent
 request's dispatched turn (``agent_runtime/running_work/dispatch/agent_chat_dispatch/native.py``), the dispatch

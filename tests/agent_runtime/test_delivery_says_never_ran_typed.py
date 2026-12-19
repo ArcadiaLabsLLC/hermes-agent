@@ -38,7 +38,7 @@ from agent_runtime.running_work import STATE_ERROR, get_dispatch, mint_dispatch_
 from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
 from agent_runtime.chats import PERSONA_HARNESS_DELIVERY_KIND
 from agent_runtime.running_work import parse_harness_delivery_marker
-from hermes_cli.harness_parts.persona import chat_history_writes
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests.agent_runtime._delivery_queue import Turns, run_deliveries
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
 from agent_runtime.running_work import agent_chat_dispatch

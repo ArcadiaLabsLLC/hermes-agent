@@ -189,7 +189,7 @@ def test_a_sibling_chat_moves_with_no_flag(two_qa_instances):
 
 
 def test_a_relay_sent_from_a_moved_chat_names_the_instance_that_holds_it(two_qa_instances):
-    from hermes_cli.harness_parts.persona.chat_history_writes import _resolve_relay_sender_marker
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import _resolve_relay_sender_marker
 
     first, second = two_qa_instances
     chat = first["default_chat_session_id"]

@@ -135,11 +135,11 @@ def add_mission_chat_steer_args(parser: argparse.ArgumentParser) -> None:
 
 def _mission_chat_message(args: Any) -> int:
     from agent_runtime.chat_turn import with_turn_request
-    from hermes_cli.harness_parts.persona.chat_turn_message import _cmd_mission_chat_message
+    from agent_runtime.chat_turn import chat_turn_message
     from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
 
     # The turn carries the serve request it runs under, read from the serve's frames here.
-    return _cmd_mission_chat_message(with_turn_request(args, serve_turn_request()))
+    return chat_turn_message._cmd_mission_chat_message(with_turn_request(args, serve_turn_request()))
 
 
 def _mission_chat_steer(args: Any) -> int:

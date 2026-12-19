@@ -9,8 +9,8 @@ runtime root at all.
 import json
 
 import pytest
-from hermes_cli.harness_parts.persona import chat_turn_message
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -99,7 +99,7 @@ def test_the_file_keeps_growing_after_the_path_is_handed_out(isolate_agent_runti
 
     from pathlib import Path
 
-    from hermes_cli.harness_parts.persona.chat_history_writes import _append_persona_assistant_text
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import _append_persona_assistant_text
     from tests._downstream.state_db_scope import open_test_store
     from tests.agent_runtime.test_agent_chat_tool import _seed_persona_chat
 

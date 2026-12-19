@@ -26,7 +26,7 @@ from agent_runtime.chat_turn import chat_root_send_runner, submit_mission_chat_s
 from agent_runtime.install_roots import paths
 from agent_runtime.upstream_doors import PendingSteer
 from agent_runtime.work.boards.work_store.persona_turn import _turn_args
-from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import steer_ids
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.leftover_steer import steer_ids
 from run_agent import AIAgent
 from tests.agent_runtime.held_model_turn import Running
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # fixtures

@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 from types import SimpleNamespace
 
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 from agent_runtime.chat_turn import mission_chat_turn_record
 from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore

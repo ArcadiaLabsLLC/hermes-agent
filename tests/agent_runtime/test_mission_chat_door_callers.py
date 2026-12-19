@@ -85,6 +85,6 @@ def test_open_chat_bound_answers_with_the_handler_row(monkeypatch):
 
 def test_the_cli_resolves_a_target_through_the_runtime_resolver():
     from agent_runtime.chat_turn import resolve_mission_chat_persona_id
-    from hermes_cli.harness_parts.persona import chat_target
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_target
 
     assert chat_target._resolve_mission_chat_persona_id is resolve_mission_chat_persona_id

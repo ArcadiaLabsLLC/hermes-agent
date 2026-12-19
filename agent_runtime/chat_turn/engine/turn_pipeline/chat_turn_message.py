@@ -14,7 +14,8 @@ from agent_runtime.chats import (
     is_canonical_session_persistence,
 )
 from agent_runtime.chats import resolve_conversation_chat_scope
-from agent_runtime.chat_turn import ChatTurnPresence, turn_request_of
+from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
+from agent_runtime.chat_turn.engine.turn_request import turn_request_of
 from agent_runtime.chats import (
     current_chat_session_writer_owner,
     with_chat_session_writer_owner,
@@ -49,7 +50,10 @@ from .chat_admission import (
     _visibility_bundle_builds,
     _within_admitted_turn,
 )
-from agent_runtime.chat_turn import mission_chat_emit, publish_persona_chat_send_refused_event
+from agent_runtime.chat_turn.engine.persona_chat_events import (
+    mission_chat_emit,
+    publish_persona_chat_send_refused_event,
+)
 from .chat_request import (
     _mission_chat_caller_refusal,
     _mission_chat_retired_target_refusal,
@@ -80,8 +84,10 @@ def _cmd_mission_chat_message(args) -> int:
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
     # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, MissionChatDeferredFinalization, MissionChatTurnPlan
-    from agent_runtime.chat_turn import TurnPhaseMarks
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+    from agent_runtime.chat_turn.engine.mission_chat_finalization import MissionChatDeferredFinalization
+    from agent_runtime.chat_turn.engine.mission_chat_turn_plan import MissionChatTurnPlan
+    from agent_runtime.chat_turn.engine.mission_chat_phases import TurnPhaseMarks
 
     # ── the turn's monotonic anchor ────────────────────────────────────────
     # FIRST statement of the handler, ahead of the capability bind, the config
@@ -143,7 +149,7 @@ def _cmd_mission_chat_message(args) -> int:
     relay_chain_in, turn_relay_chain = turn_target.relay_chain_in, turn_target.turn_relay_chain
     relay_deadline = turn_target.relay_deadline
 
-    from agent_runtime.chat_turn import InstanceReadEpoch
+    from agent_runtime.chat_turn.engine.preparation_reads import InstanceReadEpoch
     instance_read_epoch = InstanceReadEpoch()
     instance_store = PersonaInstanceStore(preparation_epoch=instance_read_epoch)
     persona_instance_id = caller_instance_pin(args, normalized_persona)
@@ -522,7 +528,8 @@ def _cmd_mission_chat_message(args) -> int:
                 return refused
             session_id = minted.session_id
             if peer:
-                from agent_runtime.chat_turn import bind_peer_turn_root, turn_secrets
+                from agent_runtime.chat_turn.engine.chat_turn_reservations import bind_peer_turn_root
+                from agent_runtime.chat_turn.engine import turn_secrets
 
                 bind_peer_turn_root(turn_secrets.current_turn_request_id(), peer, session_id)
             session_established = session_established_payload(
@@ -674,7 +681,7 @@ def _mint_send_root(args, *, instance_store, session_db, normalized_persona, per
                     client_message_id, session_id, mint_title, existing_root, requested_by_session, peer=None):
     """The send lane's fresh-root mint through the ONE mint (``mint_chat_root``), its typed refusals
     emitted here: ``(minted, None)``, or ``(None, exit_code)`` once the refusal frame is out."""
-    from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
 
     try:
         minted = mint_chat_root(

@@ -18,7 +18,7 @@ from tests._downstream.state_db_scope import all_messages
 
 import json
 
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState, classify_turn_failure
 from agent_runtime.agents import GPTPersonaRuntime

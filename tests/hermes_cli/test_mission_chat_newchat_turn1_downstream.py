@@ -29,7 +29,7 @@ from tests.hermes_cli.test_mission_chat_turn_phases import (  # type: ignore
 )
 from tests.hermes_cli.test_mission_chat_budget_payload import _seed  # type: ignore
 from agent_runtime.agents import persona_by_id
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 
 def _prewarm_the_bundle(monkeypatch) -> None:

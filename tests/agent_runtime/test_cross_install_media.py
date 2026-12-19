@@ -155,7 +155,7 @@ def _stamp_reply_media():
     site reads it from — the same object the five reply sites call.
     """
 
-    from hermes_cli.harness_parts.persona import chat_reply_stamps
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_reply_stamps
 
     return chat_reply_stamps._stamp_reply_media
 

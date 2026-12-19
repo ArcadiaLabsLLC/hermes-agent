@@ -414,7 +414,7 @@ definition — the anchor, and the only always-present key), `context_built`,
 and the counters `registry_probe_rounds` / `builds_overlapped` /
 `visibility_bundle_builds` / `prewarm_overlapped`, all five absent when the fact
 could not be established honestly — the thread-cumulative pair baselined at the
-handler anchor in `hermes_cli/harness_parts/persona/chat_turn_message.py` and
+handler anchor in `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py` and
 delta-counted at the ready callback, the flag and the two overlap counts set
 after `stream_done`, the overlaps themselves counted by
 `agent_runtime/snapshot_build_ledger.py` and (chat-turn-prep Stage 6)

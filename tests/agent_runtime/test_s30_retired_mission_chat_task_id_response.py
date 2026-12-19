@@ -29,14 +29,14 @@ What this contract deliberately does NOT touch:
 from __future__ import annotations
 
 import inspect
-from hermes_cli.harness_parts.persona import chat_turn_commit, chat_turn_message
-from hermes_cli.harness_parts.persona.chat_turn_commit import admit, run, settle
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_commit, chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit, run, settle
 
 
 def _mission_chat_message_source() -> str:
     """Source of the mission-chat send handler, BOTH halves.
 
-    They live in ``hermes_cli.harness_parts.persona.chat_turn_message`` and the
+    They live in ``agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message`` and the
     ``...persona.chat_turn_commit`` package, whose phase modules carry the reply
     envelopes (lane H3, 2026-09-24).
 

@@ -181,7 +181,7 @@ def test_the_actual_target_reads_one_projection_scan(instances, monkeypatch):
     # (RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT); the target decision still reads the
     # instance directory exactly once per epoch.
     from agent_runtime.agents import persona_assignments
-    from hermes_cli.harness_parts.persona.chat_target import _mission_chat_target_decision
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_target import _mission_chat_target_decision
     epoch = InstanceReadEpoch(); store = PersonaInstanceStore(preparation_epoch=epoch)
     monkeypatch.setattr(persona_assignments, "sender_scope_workspace_id", lambda *args, **kwargs: None)
     original = Path.read_text; reads = []

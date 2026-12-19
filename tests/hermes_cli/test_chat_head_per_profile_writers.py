@@ -15,8 +15,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE, CHAT_HEAD_KIND_PROCESS
-from hermes_cli.harness_parts.persona import chat_turn_message
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.chat_turn_request import unserved_turn
 
 REPO = Path(__file__).resolve().parents[2]

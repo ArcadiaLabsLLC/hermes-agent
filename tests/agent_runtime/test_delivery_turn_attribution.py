@@ -24,7 +24,7 @@ from agent_runtime.running_work import (
     parse_harness_delivery_marker,
     parse_relay_sender_marker,
 )
-from hermes_cli.harness_parts.persona import chat_history_writes
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests._downstream.split_package_source import patch_where_bound
 
 

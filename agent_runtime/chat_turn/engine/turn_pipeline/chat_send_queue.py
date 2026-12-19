@@ -20,9 +20,9 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_turn import chat_root_send_queue
-from agent_runtime.chat_turn import ExecutionState
-from agent_runtime.chat_turn import mission_chat_emit
+from agent_runtime.chat_turn.engine import chat_root_send_queue
+from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
+from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
 
 __layer__ = "lanes"
 __all__ = [
@@ -85,7 +85,7 @@ def _mission_chat_enqueue_busy(args: Any, *, session_id: str, client_message_id:
 
 
 def _enqueue_and_answer(args: Any, *, session_id: str, client_message_id: str) -> int:
-    from agent_runtime.chat_turn import turn_request_of
+    from agent_runtime.chat_turn.engine.turn_request import turn_request_of
 
     origin = dict(turn_request_of(args).origin)
     entry, position, replay = chat_root_send_queue.enqueue(
@@ -140,7 +140,7 @@ def _live_serve_on_this_store() -> bool:
 
 def _wake_queued_send_runner() -> None:
     try:
-        from agent_runtime.chat_turn import wake_queued_send_runner
+        from agent_runtime.chat_turn.engine.chat_root_send_runner import wake_queued_send_runner
 
         wake_queued_send_runner()
     except Exception:  # a wake is an optimisation; the runner also ticks

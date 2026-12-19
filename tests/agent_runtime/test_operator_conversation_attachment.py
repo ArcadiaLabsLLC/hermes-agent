@@ -159,7 +159,7 @@ def test_the_turn_that_asks_mints_a_ticket_holding_its_question(tmp_path, monkey
     ``_mission_chat_clarify_request_payload``'s mint and this reddens."""
     from types import SimpleNamespace
 
-    from hermes_cli.harness_parts.persona.chat_request import _mission_chat_clarify_request_payload
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_request import _mission_chat_clarify_request_payload
 
     a = fixture(tmp_path / "a", monkeypatch, "Amelia")
     raw = {"clarify_request": {"question": "Which branch?", "choices": ["main", "release"]}}

@@ -25,7 +25,7 @@ HIDDEN = persona_instance_id_for(DEV)
 
 
 def _resolve(**overrides):
-    from hermes_cli.harness_parts.persona.chat_turn_target import resolve_turn_instance
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_target import resolve_turn_instance
 
     fields = dict(
         instance_store=PersonaInstanceStore(), normalized_persona=DEV, raw_persona_id=DEV,
@@ -76,7 +76,7 @@ def test_an_agents_send_to_an_unplaced_persona_is_refused():
 def test_an_agents_send_is_refused_in_the_sending_turn(monkeypatch):
     """Through ``agent_chat_send``: admission asks the turn's resolver, so the refusal comes back now."""
     from agent_runtime.running_work import relay_policy
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     from tools.agent_chat_tool import agent_chat_send
 
     ensure_default_scope(boot=True)

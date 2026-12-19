@@ -18,7 +18,7 @@ from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.chat_turn import chat_turn_settles
 from agent_runtime.chat_turn import RunnerPolicy
 from agent_runtime.chats import persona_chat_root_lease
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests._downstream._seams import run_queued_sends_once
 from tests.agent_runtime.test_chat_lease_finalization_tail import (
     ROOT,
@@ -182,7 +182,7 @@ def test_a_relay_send_to_a_busy_root_keeps_its_chat_busy_refusal():
     a queue of their own (``dispatch_store``) or need the reply in the calling
     turn, so ``chat_busy`` keeps its meaning there."""
 
-    from hermes_cli.harness_parts.persona.chat_send_queue import _busy_root_queues
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_send_queue import _busy_root_queues
 
     assert _busy_root_queues(SimpleNamespace(requested_by_session=None)) is True
     assert _busy_root_queues(SimpleNamespace()) is True
@@ -617,7 +617,7 @@ def test_a_one_shot_cli_send_says_it_waits_for_the_runtime(
     queued with no serve running answers "queued until the runtime starts" — it does
     not run the send itself. With a live serve on the store the usual answer stands."""
 
-    from hermes_cli.harness_parts.persona import chat_send_queue
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_send_queue
 
     monkeypatch.setattr(chat_send_queue, "_live_serve_on_this_store", lambda: serve_live)
     handler = _install_chat_lane(monkeypatch)
@@ -631,7 +631,7 @@ def test_a_one_shot_cli_send_says_it_waits_for_the_runtime(
 
 
 def test_no_registered_serve_reads_as_no_runtime(isolate_agent_runtime_root):
-    from hermes_cli.harness_parts.persona import chat_send_queue
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_send_queue
 
     assert chat_send_queue._live_serve_on_this_store() is False
 

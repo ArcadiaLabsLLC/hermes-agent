@@ -6,9 +6,10 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 - ``engine/``: the turn itself: accepting a message, running the turn once, queueing sends while a chat is busy,
   steering, stopping and budgeting it, pushing when it settles, the profile runner, the turn records and the
-  native-gateway turn modules, the chat frame writer (``chat_frame_emitter``, the protocol-v2 frames a turn
-  streams, with its tool heartbeat), the turn's event-log publishes and payload exit
-  (``persona_chat_events``) and the chat text redactor.
+  native-gateway turn modules, the turn's admit, run and settle pipeline (``turn_pipeline/``: front door,
+  admission, send queue, target, commit and history writes, moved from the harness CLI), the chat frame writer
+  (``chat_frame_emitter``, the protocol-v2 frames a turn streams, with its tool heartbeat), the turn's event-log
+  publishes and payload exit (``persona_chat_events``) and the chat text redactor.
 - ``warmup/``: warming a chat before its first message (resident agent, system prompt, provider connection, plugin
   selection, idle-turn keeping and readiness demand).
 - ``record/``: what a turn left behind (cost, outcome, visibility, usage, tool history and patch artifacts).
@@ -622,6 +623,18 @@ _LAZY_EXPORTS: dict[str, str] = {
     "worktree_patch_size_estimate": "agent_runtime.chat_turn.engine.repo_context",
     "worktree_patch_text": "agent_runtime.chat_turn.engine.repo_context",
     "worktree_source_root": "agent_runtime.chat_turn.engine.repo_context",
+    "chat_admission": "agent_runtime.chat_turn.engine.turn_pipeline.chat_admission",
+    "chat_history_writes": "agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes",
+    "chat_reply_stamps": "agent_runtime.chat_turn.engine.turn_pipeline.chat_reply_stamps",
+    "chat_request": "agent_runtime.chat_turn.engine.turn_pipeline.chat_request",
+    "chat_send_queue": "agent_runtime.chat_turn.engine.turn_pipeline.chat_send_queue",
+    "chat_target": "agent_runtime.chat_turn.engine.turn_pipeline.chat_target",
+    "chat_turn_commit": "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit",
+    "chat_turn_message": "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message",
+    "chat_turn_target": "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_target",
+    "_emit_persona_verb_payload": "agent_runtime.chat_turn.engine.turn_pipeline.chat_request",
+    "_retired_persona_instance_payload": "agent_runtime.chat_turn.engine.turn_pipeline.chat_request",
+    "requeue_dead_turn_steers": "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.leftover_steer",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

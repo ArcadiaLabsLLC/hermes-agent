@@ -225,7 +225,7 @@ def cmd_mission_chat_send(args: Any) -> int:
     """The parser's ``mission-chat message`` func: the serve's turn when one is live."""
 
     from agent_runtime.chat_turn import with_turn_request
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn import chat_turn_message
     from hermes_cli.harness_parts.serve.frames import current_serve_request_id
     from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
 

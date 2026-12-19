@@ -75,7 +75,7 @@ class TurnPersona:
 
 
 def _rejected(error_kind: str, error: str, **fields) -> dict[str, Any]:
-    from agent_runtime.chat_turn import ExecutionState
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
 
     return {
         "ok": False,
@@ -156,7 +156,7 @@ def caller_instance_pin(args, normalized_persona: str) -> str | None:
 def resolve_turn_persona(args, cfg) -> tuple[TurnPersona | None, dict[str, Any] | None]:
     """Step 1: ``(TurnPersona, None)``, or ``(None, the handler's refusal payload)``."""
     from agent_runtime.running_work import relay_policy
-    from agent_runtime.chat_turn import ChatErrorKind
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 
     try:
         normalized_persona = _resolve_mission_chat_persona_id(

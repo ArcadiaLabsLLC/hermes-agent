@@ -46,7 +46,7 @@ def test_the_upstream_checkpoint_manager_reaches_chats_through_the_door():
 
 
 def test_the_cli_reads_the_doors_own_chat_model_override():
-    from hermes_cli.harness_parts.persona import chat_request
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_request
 
     # MUTATION: define a local `requested_chat_model_override` in chat_request.py -> the identity assert reddens.
     assert chat_request.requested_chat_model_override is chats.requested_chat_model_override

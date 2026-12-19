@@ -40,13 +40,13 @@ from agent_runtime.chats import (
 from hermes_cli.harness_parts.persona import (
     chat_delete,
     chat_open,
-    chat_turn_message,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
     model_and_skills_commands,
 )
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run, settle as commit_settle
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
 from agent_runtime.chat_turn import with_turn_request
 from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
 from tests.chat_turn_request import unserved_turn

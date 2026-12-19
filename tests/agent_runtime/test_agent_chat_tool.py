@@ -15,7 +15,7 @@ import json
 import os
 
 import pytest
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
@@ -1171,7 +1171,7 @@ def test_the_tool_package_never_imports_the_cli_turn_handler():
             module = node.module or ""
             names = {alias.name for alias in node.names}
             if module.endswith("chat_turn_message") or (
-                module == "hermes_cli.harness_parts.persona" and "chat_turn_message" in names
+                module in {"agent_runtime.chat_turn", "agent_runtime.chat_turn.engine.turn_pipeline"} and "chat_turn_message" in names
             ):
                 offenders.append(f"{path.name}:{node.lineno}")
     assert len(files) >= 7

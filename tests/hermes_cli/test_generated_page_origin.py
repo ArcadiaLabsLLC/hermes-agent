@@ -12,7 +12,7 @@ from agent_runtime.chats import persona_chat_session_messages
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.install_roots import paths
 from agent_runtime.serve import serve_rpc
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
 from tests._downstream.state_db_scope import open_test_store
@@ -101,7 +101,7 @@ def test_exact_live_output_and_replay(monkeypatch, capsys, isolate_agent_runtime
 
 
 def test_ambiguous_native_reply_is_never_chosen_by_order():
-    from hermes_cli.harness_parts.persona.chat_history_writes import stored_turn_row_ids
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import stored_turn_row_ids
 
     rows = [{"role": "assistant", "platform_message_id": f"k:0:assistant:{n}", "message_uid": str(n)}
             for n in (1, 2)]

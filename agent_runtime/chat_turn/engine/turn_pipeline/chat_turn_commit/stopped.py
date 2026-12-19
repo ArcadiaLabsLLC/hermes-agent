@@ -20,16 +20,20 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_turn import ExecutionState, FinalizationWarningKind
-from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
-from agent_runtime.chat_turn import stop_mission_chat_turn
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_INTERRUPTED
+from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
+from agent_runtime.chat_turn.engine.mission_chat_finalization import FinalizationWarningKind
+from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal import stop_mission_chat_turn
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+    MissionChatTurnPersistOutcome,
+    TURN_STATE_INTERRUPTED,
+)
 from agent_runtime.chats import (
     persona_chat_native_read,
     persona_chat_native_revision_of_read,
 )
-from agent_runtime.chat_turn import mission_chat_emit
-from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
+from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from ..chat_history_writes import _mirror_persona_chat_message, stored_turn_row_ids
 from ..chat_reply_stamps import _stamp_turn_visibility
 

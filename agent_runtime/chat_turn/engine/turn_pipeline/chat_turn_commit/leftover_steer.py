@@ -29,11 +29,11 @@ from agent_runtime.chats import with_chat_session_writer_owner
 
 from typing import Any, Mapping
 
-from agent_runtime.chat_turn import ORIGIN_ARG
-from agent_runtime.chat_turn import INTENT_HINT_DEFAULT, OPERATOR_REQUESTED_BY, SURFACE_PROMPT_DEFAULT
-from agent_runtime.chat_turn import STEER_OF_FIELD
+from agent_runtime.chat_turn.engine.chat_root_send_queue import ORIGIN_ARG
+from agent_runtime.chat_turn.engine.chat_turn import INTENT_HINT_DEFAULT, OPERATOR_REQUESTED_BY, SURFACE_PROMPT_DEFAULT
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import STEER_OF_FIELD
 from agent_runtime.chats import PERSONA_RUNTIME_NOTICE_KIND
-from agent_runtime.chat_turn import is_work_requester
+from agent_runtime.chat_turn.engine.turn_attendance import is_work_requester
 
 __layer__ = "lanes"
 __all__ = ["leftover_steer_client_message_id", "queue_leftover_steer", "requeue_dead_turn_steers",
@@ -147,7 +147,7 @@ def _steer_sender(session_id: str, ids: list[str]) -> dict | None:
     """
 
     from agent_runtime.install_roots import paths
-    from agent_runtime.chat_turn import accepted_steer_origin
+    from agent_runtime.chat_turn.engine.mission_chat_steer import accepted_steer_origin
 
     for steer_id in ids[:1]:
         return accepted_steer_origin(runtime_root=paths.store_root(), session_id=session_id,
@@ -197,7 +197,7 @@ def queue_leftover_steer(args: Any, *, session_id: str, client_message_id: str, 
     the chat-root lease, so the entry is on disk before the root frees; the lease release wakes the runner.
     """
 
-    from agent_runtime.chat_turn import chat_root_send_queue
+    from agent_runtime.chat_turn.engine import chat_root_send_queue
 
     pending = raw.get("pending_steer") if isinstance(raw, dict) else None
     text = _next_turn_text(pending)
@@ -229,7 +229,7 @@ def requeue_undelivered_steers(
     Called under the chat-root lease, like ``queue_leftover_steer``.
     """
 
-    from agent_runtime.chat_turn import chat_root_send_queue
+    from agent_runtime.chat_turn.engine import chat_root_send_queue
 
     if not session_id:
         return []
@@ -253,9 +253,9 @@ def _requeue_from_ledger(
 ) -> list[str]:
     """Take the root's ledger and queue what is owed, each as ``send_args`` with the steer's text."""
 
-    from agent_runtime.chat_turn import chat_root_send_queue
+    from agent_runtime.chat_turn.engine import chat_root_send_queue
     from agent_runtime.install_roots import paths
-    from agent_runtime.chat_turn import take_accepted_steers
+    from agent_runtime.chat_turn.engine.mission_chat_steer import take_accepted_steers
 
     from ..chat_history_writes import _persona_chat_existing_turn
 
@@ -297,7 +297,7 @@ def requeue_dead_turn_steers() -> list[str]:
 
     from agent_runtime.install_roots import paths
     from agent_runtime.chats import resolve_conversation_chat_scope
-    from agent_runtime.chat_turn import roots_owing_steers
+    from agent_runtime.chat_turn.engine.mission_chat_steer import roots_owing_steers
     from agent_runtime.chats import persona_chat_root_lease
     from agent_runtime.chats import persona_session_db_for
 

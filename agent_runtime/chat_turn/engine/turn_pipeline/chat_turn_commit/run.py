@@ -12,22 +12,32 @@ import logging
 import time
 from typing import Any
 
-from agent_runtime.chat_turn import with_file_lines
-from agent_runtime.chat_turn import with_media_lines
+from agent_runtime.chat_turn.engine.operator_files import with_file_lines
+from agent_runtime.chat_turn.engine.operator_images import with_media_lines
 from agent_runtime.running_work import relay_policy
 from agent_runtime.install_roots import paths
 from agent_runtime.chats import is_auxiliary_chat, verified_turn_account
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import resolve_mission_chat_turn_seconds
 from agent_runtime.observability import ContextBuildLaps
-from agent_runtime.chat_turn import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY, mark_from_trace_payload as _mark_turn_phase_from_trace_payload, on_request_sent, phase_timing_marker_step
-from agent_runtime.chat_turn import start_active_mission_chat_turn
-from agent_runtime.chat_turn import RUN_WORKDIR_ARG
-from agent_runtime.chat_turn import TURN_MODEL_FIELDS, redone_message_ids
-from agent_runtime.chat_turn import STEER_OF_FIELD, safe_steer_of
-from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.chat_turn import is_turn_message, mission_chat_turn_records
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PENDING
+from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
+from agent_runtime.chat_turn.engine.mission_chat_phases import mark_from_trace_payload as _mark_turn_phase_from_trace_payload
+from agent_runtime.chat_turn.engine.mission_chat_phase_hooks import on_request_sent, phase_timing_marker_step
+from agent_runtime.chat_turn.engine.mission_chat_steer import start_active_mission_chat_turn
+from agent_runtime.chat_turn.engine.mission_chat_workdir import RUN_WORKDIR_ARG
+from agent_runtime.chat_turn.engine.chat_turn_redo import TURN_MODEL_FIELDS, redone_message_ids
+from agent_runtime.chat_turn.engine.mission_chat_turns.records import STEER_OF_FIELD, safe_steer_of
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal import (
+    mark_stale_inflight_turns_interrupted,
+    persist_mission_chat_turn,
+    transition_mission_chat_turn,
+)
+from agent_runtime.chat_turn.engine.mission_chat_turns.reads import is_turn_message, mission_chat_turn_records
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+    MissionChatTurnPersistOutcome,
+    TURN_STATE_EXECUTING,
+    TURN_STATE_PENDING,
+)
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import persona_chat_runtime_registry, safe_native_history
 from agent_runtime.agents import GPTPersonaRuntime
@@ -39,11 +49,11 @@ from agent_runtime.prompt_observability import (
     turn_usage_from_result,
 )
 from agent_runtime.skills import TurnRootRegistries, revalidate_served_roots
-from agent_runtime.chat_turn import persist_tool_turn_actual
+from agent_runtime.chat_turn.record.tool_turn_history import persist_tool_turn_actual
 from agent_runtime.vocabulary import list_flag_or_empty
 from agent_runtime.observability import begin_turn_attempts
 from agent_runtime.providers import execution_model_route
-from agent_runtime.chat_turn import attended_for_requester, is_work_requester
+from agent_runtime.chat_turn.engine.turn_attendance import attended_for_requester, is_work_requester
 from ..chat_admission import (
     _prewarm_constructions_overlapped,
     _registry_probe_rounds,
@@ -52,8 +62,8 @@ from ..chat_admission import (
     _visibility_bundle_builds,
     _visibility_bundle_rebuild_components,
 )
-from agent_runtime.chat_turn import ChatProtocolV2Emitter
-from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.chat_turn.engine.chat_frame_emitter import ChatProtocolV2Emitter
+from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from ..chat_history_writes import (
     _mirror_persona_chat_message,
     _persona_chat_fault_injection,
@@ -131,7 +141,8 @@ class _RunPhases:
         """Native history, the relay marker and the WHOLE per-turn context. Marks ``context_built``."""
 
         # Function-local: the builder's module is not on the harness import path.
-        from agent_runtime.chat_turn import bound_turn_resolvers, build_mission_chat_turn_context
+        from agent_runtime.chat_turn.engine.mission_chat_door import bound_turn_resolvers
+        from agent_runtime.chat_turn.engine.mission_chat_turn_context import build_mission_chat_turn_context
 
         args = self.args
         session_db = self.session_db
@@ -445,7 +456,7 @@ class _RunPhases:
         try:
             if not getattr(self.args, "stream", False) and not _is_work_turn(self.turn_record.requested_by):
                 return None
-            from agent_runtime.chat_turn import chat_root_send_queue
+            from agent_runtime.chat_turn.engine import chat_root_send_queue
 
             handle = start_active_mission_chat_turn(
                 runtime_root=paths.store_root(),
@@ -467,7 +478,7 @@ class _RunPhases:
 
     def _operator_origin(self, account):
         from agent_runtime.agents import install_id
-        from agent_runtime.chat_turn import operator_origin
+        from agent_runtime.chat_turn.engine.mission_chat_turns.records import operator_origin
 
         if not account or not account[0] or getattr(self.args, "client_scope", None) != account[0]:
             return None
@@ -552,7 +563,7 @@ class _RunPhases:
         self.worktree_watch = start_turn_observation(
             getattr(self.instance, "workspace_id", None), persona_instance_id=self.instance.id,
             chat_id=session_id, turn_id=stream_emitter.turn_id)
-        from agent_runtime.chat_turn import current_hot_window
+        from agent_runtime.chat_turn.engine.turn_activity import current_hot_window
 
         self.hot_window = current_hot_window()
         if self.hot_window is not None:

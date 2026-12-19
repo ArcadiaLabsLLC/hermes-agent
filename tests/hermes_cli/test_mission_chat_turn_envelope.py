@@ -44,14 +44,10 @@ from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _TranscriptDB,
     isolate_agent_runtime_root,  # (re-exported fixture)
 )
-from hermes_cli.harness_parts.persona import (
-    chat_admission,
-    chat_delete,
-    chat_turn_commit,
-    chat_turn_message,
-)
+from hermes_cli.harness_parts.persona import chat_delete
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission, chat_turn_commit, chat_turn_message
 from agent_runtime.chat_turn.engine import persona_chat_events
-from hermes_cli.harness_parts.persona.chat_turn_commit import admit as commit_admit, run as commit_run, settle as commit_settle
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import admit as commit_admit, run as commit_run, settle as commit_settle
 from tests._downstream.persona_source import package_source, turn_body
 from tests.chat_turn_request import unserved_turn
 

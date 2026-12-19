@@ -39,7 +39,7 @@ from agent_runtime.chat_turn import safe_turn_workdir
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_record
 from agent_runtime.chat_turn import MissionChatWorkdir, MissionChatWorkdirIssue
 from agent_runtime.chat_turn import TURN_WORKDIR_KEY, WORKDIR_REASON_MISSING, WORKDIR_SOURCE_PERSONA_CONFIG, WORKDIR_SOURCE_USER_HOME
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 from tests.hermes_cli.test_mission_chat_budget_payload import (  # type: ignore
     _SESSION_ID,

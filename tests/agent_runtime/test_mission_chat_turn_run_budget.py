@@ -574,7 +574,7 @@ def test_the_turn_commit_binds_the_adapter_it_calls():
     that calls the adapter binds the one ``agent_runtime.chat_turn.engine.run_budget`` owns."""
 
     from agent_runtime.chat_turn import run_budget
-    from hermes_cli.harness_parts.persona.chat_turn_commit import settle
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import settle
 
     assert settle.turn_run_budget_metadata is run_budget.turn_run_budget_metadata
 

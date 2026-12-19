@@ -6,7 +6,7 @@ from the request alone plus the clarify-ticket store.
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_message
+from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
 
 from agent_runtime.install_roots import paths
 from agent_runtime.vocabulary import emit_json
@@ -64,7 +64,7 @@ def _retired_persona_instance_refusal(
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
     # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.chat_turn import ExecutionState
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
 
     return {
         "ok": False,
@@ -124,7 +124,7 @@ def _invalid_chat_model_override_payload(
     # Function-local: the convention from before lane H1, when this file was
     # exec'd into harness.py's globals. The turn-outcome vocabulary is owned by
     # agent_runtime.chat_turn.engine.mission_chat_outcome; nothing re-spells its values.
-    from agent_runtime.chat_turn import ChatErrorKind
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 
     return {
         "ok": False,
@@ -407,7 +407,7 @@ def _emit_persona_verb_payload(args, data: dict, *, plain: str | None = None) ->
 
 
 def _invalid_operator_message_payload(exc: OperatorMessageInvalid) -> dict[str, object]:
-    from agent_runtime.chat_turn import ChatErrorKind
+    from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind
 
     if exc.reason == "message_required":
         return _missing_chat_message_payload()

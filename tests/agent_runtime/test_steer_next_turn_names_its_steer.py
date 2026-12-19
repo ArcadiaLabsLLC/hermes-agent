@@ -34,7 +34,7 @@ from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.work.boards.work_store.persona_turn import _turn_args
-from hermes_cli.harness_parts.persona.chat_turn_commit import leftover_steer
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import leftover_steer
 from tests.agent_runtime import test_dead_turn_steer_boot_requeue as boot
 from tests.agent_runtime import test_steer_accepted_as_reply_ends as gap
 from tests.agent_runtime.held_model_turn import Running, operator_call, operator_params

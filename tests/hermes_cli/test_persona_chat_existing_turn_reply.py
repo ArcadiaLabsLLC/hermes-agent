@@ -18,7 +18,7 @@ from persistence.conversation.messages import NewMessage
 import json
 
 from tests._downstream.state_db_scope import open_test_store
-from hermes_cli.harness_parts.persona.chat_history_writes import _persona_chat_existing_turn
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import _persona_chat_existing_turn
 
 _SESSION = "persona_chat_personainst_dev_agent_test"
 _CMID = "agent-chat-send-b9477f43-dd5f-442d-b270-f7d7ba97f6a5"

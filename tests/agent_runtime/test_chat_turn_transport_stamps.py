@@ -148,7 +148,7 @@ def test_install_is_idempotent_and_chains_a_callers_trace(local_server):
 def test_the_native_history_reload_rides_the_pre_admit_fold():
     """The handler's history reload is folded beside the context sub-spans."""
 
-    from hermes_cli.harness_parts.persona.chat_admission import _safe_pre_admit_timings
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_admission import _safe_pre_admit_timings
 
     assert _safe_pre_admit_timings({"context_native_history_ms": 41, "unlisted_ms": 9}) == {
         "context_native_history_ms": 41

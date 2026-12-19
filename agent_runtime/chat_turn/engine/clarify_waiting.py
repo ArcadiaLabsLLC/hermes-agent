@@ -1,7 +1,7 @@
 """Whether a chat's open question still waits for the operator (MC-A-QUESTION-THE-CHAT-MOVED-PAST-STILL-WAITS-FOR-YOUR-ANSWER).
 
 A clarify ticket is settled by the next turn that lands in its own chat
-(``hermes_cli/harness_parts/persona/chat_request.py::_settle_mission_chat_clarify_binding``),
+(``agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py::_settle_mission_chat_clarify_binding``),
 so an open ticket is always its chat's newest turn. It was never settled when the operator moved
 on in ANOTHER chat with the same agent: seen 2026-11-20, a lead's question asked at 13:14 in one
 chat kept Home's "Waiting for your answer" (and every idle check of that chat) six hours after the

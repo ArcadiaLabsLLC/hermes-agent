@@ -178,7 +178,7 @@ def test_unresolved_override_still_refuses_before_registry(canonical_scope, monk
 
 def test_async_tail_owns_writer_after_real_dispatch_and_turn_exit(canonical_scope, monkeypatch, closes):
     from agent_runtime.chat_turn import TurnRequest
-    from hermes_cli.harness_parts.persona.chat_turn_message import _run_deferred_tail
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message import _run_deferred_tail
     served = TurnRequest("test-owned-tail", {"owner": "stdio", "gateway": False})
     entered, finish, done = threading.Event(), threading.Event(), threading.Event()
     releases = closes
@@ -281,7 +281,7 @@ def test_replacement_generation_does_not_steal_transferred_reference(canonical_s
 @pytest.mark.usefixtures("persisted_persona_samples")
 def test_real_command_early_refusal_closes_its_canonical_writer(canonical_scope, monkeypatch, capsys, isolate_agent_runtime_root):
     from tests.agent_runtime.test_chat_lease_finalization_tail import _install_chat_lane, _args
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     _install_chat_lane(monkeypatch)
     opened = []
     def real_factory():
@@ -335,7 +335,7 @@ def test_interrupted_launch_releases_before_propagating(canonical_scope, monkeyp
 @pytest.mark.usefixtures("persisted_persona_samples")
 def test_real_command_exception_after_acquisition_releases(canonical_scope, monkeypatch, isolate_agent_runtime_root):
     from tests.agent_runtime.test_chat_lease_finalization_tail import _install_chat_lane, _args
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     _install_chat_lane(monkeypatch)
     opened = []
     def real_factory():

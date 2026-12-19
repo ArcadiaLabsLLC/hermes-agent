@@ -1,7 +1,7 @@
 """Which persona a mission-chat target names — the runtime's own resolver.
 
 ``resolve_mission_chat_persona_id`` used to live in the CLI part
-``hermes_cli/harness_parts/persona/chat_target.py`` although it is a pure
+``hermes_cli/harness_parts/persona/chat_target.py`` (now ``turn_pipeline/chat_target.py``) although it is a pure
 composition of :mod:`agent_runtime.agents.identity.persona_assignments` primitives, so the
 runtime's peer roster (``peer_directory``) reached UP into the CLI to call it.
 It lives here now, beside the primitives it composes; ``chat_target`` binds its

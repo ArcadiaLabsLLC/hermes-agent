@@ -23,8 +23,8 @@ from agent_runtime.upstream_doors import PendingSteer
 from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer, take_accepted_steers
-from hermes_cli.harness_parts.persona import chat_history_writes
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _install_chat_lane
 from tests.chat_turn_request import unserved_turn
 
@@ -37,7 +37,7 @@ def test_an_absorbed_steer_is_found_in_a_real_session_db_under_its_own_id(tmp_pa
     from agent.interrupt_control import InterruptControlMixin
     from agent.session_persistence import SessionPersistenceMixin
     from agent_runtime.chat_turn import ChatProtocolV2Emitter
-    from hermes_cli.harness_parts.persona.chat_history_writes import _persona_chat_existing_turn
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import _persona_chat_existing_turn
     from tests._downstream.state_db_scope import open_test_store
 
     class NativeAgent(InterruptControlMixin, SessionPersistenceMixin):

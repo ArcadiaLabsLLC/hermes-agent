@@ -711,7 +711,7 @@ class BootPhases:
             from agent_runtime.chat_turn import roots_owing_steers
 
             if roots_owing_steers(runtime_root=_paths.store_root()):
-                from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import requeue_dead_turn_steers
+                from agent_runtime.chat_turn import requeue_dead_turn_steers
 
                 requeue_dead_turn_steers()
         except Exception:

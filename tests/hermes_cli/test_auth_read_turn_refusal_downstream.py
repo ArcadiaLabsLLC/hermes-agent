@@ -6,7 +6,7 @@ import pytest
 from pathlib import Path
 
 from hermes_cli import auth
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from .test_mission_chat_budget_payload import _args, _seed, isolate_agent_runtime_root as _runtime_fixture
 from tests.chat_turn_request import unserved_turn
 

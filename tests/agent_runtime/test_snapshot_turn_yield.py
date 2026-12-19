@@ -43,7 +43,7 @@ def test_the_hot_window_is_the_pre_admit_span_and_each_provider_wait():
     own start row reaches the board (``test_serve_gateway_chat_reply_lanes``).
     """
 
-    from hermes_cli.harness_parts.persona.chat_turn_commit.run import _steer_hot_window
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.run import _steer_hot_window
 
     def _marker(step):
         return {"type": "run.progress", "phase": "timing", "step": step}

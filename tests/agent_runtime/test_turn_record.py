@@ -1,6 +1,6 @@
 """A chat turn records who sent it, from where and when it started, once (TASK-ONE-TURN-RECORD).
 
-``hermes_cli/harness_parts/persona/chat_turn_commit/turn_record.py`` takes the record when the
+``agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/turn_record.py`` takes the record when the
 turn is admitted; the write-ahead journal record's ``started_at``, the active-turn hand-off the
 steer watcher keeps (``active.json`` ``send_args``) and the leftover-steer queues read it.
 
@@ -29,8 +29,8 @@ from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_steer
 from agent_runtime.chat_turn import mission_chat_turn_record
-from hermes_cli.harness_parts.persona.chat_turn_commit import TurnCommit, run as commit_run
-from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import admit_turn_record
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import TurnCommit, run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.turn_record import admit_turn_record
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _install_chat_lane
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
 from tests.chat_turn_request import served_turn, unserved_turn

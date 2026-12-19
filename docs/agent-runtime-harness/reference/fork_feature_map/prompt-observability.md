@@ -17,12 +17,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done; wave 9 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: chat-turn, install-roots, skills, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, serve.
 - Uses (links): vocabulary (48), skills (25), chat-turn (7), upstream-doors (6), store (5), install-roots (3).
-- Used by (links): serve (15), harness-cli (14).
+- Used by (links): serve (15), chat-turn (7, up), harness-cli (7).
 
 ### Upward edges it owns
 
@@ -32,7 +32,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/prompt_observability/__init__.py` |  | 86 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | harness-cli, serve |  |
+| `agent_runtime/prompt_observability/__init__.py` |  | 86 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | chat-turn, harness-cli, serve |  |
 | `agent_runtime/prompt_observability/agent_section.py` |  | 435 | good | move whole | One agent's prompt-observability section and the skills-catalog fill, built per call; moved out of snapshot/details.py (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/prompt_observability/catalog_store.py` |  | 155 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |
 | `agent_runtime/prompt_observability/context_budget.py` |  | 613 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |

@@ -41,11 +41,8 @@ from agent_runtime.chats import (
 )
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
-from hermes_cli.harness_parts.persona import (
-    chat_delete,
-    chat_history_writes,
-    chat_open,
-)
+from hermes_cli.harness_parts.persona import chat_delete, chat_open
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from tests._downstream.persona_source import package_source
 
 

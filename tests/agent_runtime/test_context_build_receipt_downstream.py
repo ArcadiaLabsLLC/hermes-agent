@@ -18,7 +18,7 @@ import time
 import types
 
 from agent_runtime.observability import CONTEXT_BUILD_PARTS, ContextBuildLaps
-from hermes_cli.harness_parts.persona.chat_turn_commit.turn_record import ChatTurnRecord
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.turn_record import ChatTurnRecord
 from tests.agent_runtime.test_native_revision_of_read import (  # lineage_home is a fixture
     HISTORY,
     ROOT,
@@ -29,7 +29,7 @@ from tests.agent_runtime.test_native_revision_of_read import (  # lineage_home i
 
 def _run_build_context(monkeypatch, builder_sleep_s: float, home):
     from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
-    from hermes_cli.harness_parts.persona.chat_turn_commit import run as run_module
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as run_module
 
     monkeypatch.setattr(run_module, "redone_message_ids", lambda records, **_kw: set())
     monkeypatch.setattr(run_module, "persona_chat_runtime_registry", lambda: None)

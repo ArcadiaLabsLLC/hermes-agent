@@ -7,7 +7,7 @@ RT-AGENT-CHAT-SEND-DISPLAY-NAME-ACCEPTED (found live 2026-11-06, Eternia w1106b-
 import json
 
 import pytest
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 from tools.agent_chat_tool import agent_chat_send as _agent_chat_send
 from tests.agent_runtime.dispatch_turn_stub import a_lane_that_takes_the_answer_back

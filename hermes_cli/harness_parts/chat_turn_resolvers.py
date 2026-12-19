@@ -2,7 +2,7 @@
 
 ``agent_runtime.chat_turn`` sits below prompt-observability, so the turn context's context-file
 loader (``AGENTS.md``, declared slot files) and the first turn's skill-catalog warm step are handed
-in from here, above both: by the harness turn (``persona.chat_turn_commit.run``) and by the serve,
+in from here, above both: by the harness turn (``agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py``) and by the serve,
 which starts the chat-actor prewarm worker with them (``serve.session``).
 """
 

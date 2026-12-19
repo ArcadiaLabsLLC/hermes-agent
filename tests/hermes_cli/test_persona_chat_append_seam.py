@@ -92,7 +92,7 @@ def test_the_seam_still_exists(name: str):
 def test_every_writer_redacts_without_shortening_admitted_text(tmp_path, role):
     from contextlib import closing
     from tests._downstream.state_db_scope import open_test_store
-    from hermes_cli.harness_parts.persona.chat_history_writes import (
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import (
         _append_persona_operator_turn, _append_persona_assistant_text,
     )
 

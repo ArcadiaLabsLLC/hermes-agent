@@ -197,7 +197,7 @@ def _provider(reasoning_window):
 def _drive_handler(monkeypatch, capsys, reasoning_window, turn_id):
     from tests.hermes_cli.test_mission_chat_budget_payload import _seed
     from tests.hermes_cli.test_mission_chat_turn_phases import _args, _record_on_disk
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
     _seed(monkeypatch, _provider(reasoning_window))
     assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args(turn_id, stream=True))) == 0

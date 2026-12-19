@@ -42,7 +42,7 @@ from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.work.boards.work_store.persona_turn import _turn_args
 from hermes_cli.harness_parts.persona import chat_coordinator
-from hermes_cli.harness_parts.persona.chat_turn_commit import leftover_steer
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import leftover_steer
 from hermes_cli.harness_parts.serve import queued_turn_origin
 from hermes_cli.harness_parts.serve.frames import _request_id, _request_sink
 from hermes_cli.harness_parts.serve.manifest import GATEWAY_TRANSPORT

@@ -40,7 +40,7 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
-from hermes_cli.harness_parts.persona import chat_target
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_target
 from tests._downstream.persona_source import package_source, turn_body
 
 TITLE = "_maybe_auto_title_persona_chat"

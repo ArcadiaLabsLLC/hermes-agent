@@ -357,7 +357,7 @@ def test_the_handler_rekeys_the_turn_onto_its_resolved_instance():
     import ast
     import inspect
 
-    from hermes_cli.harness_parts.persona import chat_turn_target
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_target
 
     assert "bind_turn" in _mission_chat_message_call_names()
     bind_calls = {

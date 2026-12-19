@@ -14,8 +14,8 @@ from tests.agent_runtime.test_persona_assignments import (
     _assignment_config, _TranscriptDB, _persona,
 )
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
-from hermes_cli.harness_parts.persona import chat_turn_message
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run, settle as commit_settle
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from tests.chat_turn_request import unserved_turn
 

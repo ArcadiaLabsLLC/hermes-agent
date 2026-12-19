@@ -12,13 +12,24 @@ from enum import Enum, auto
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
-from agent_runtime.chat_turn import BUSY_RETRY_AFTER_MS, chat_observation_guidance
-from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
-from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chat_turn import ChatTurnReservationError, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, refuse_rerun
+from agent_runtime.chat_turn.engine.chat_observation_policy import BUSY_RETRY_AFTER_MS, chat_observation_guidance
+from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
+from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+    TURN_STATE_EXECUTING,
+    TURN_STATE_INTERRUPTED,
+    TURN_STATE_NATIVE_COMMITTED,
+    TURN_STATE_PENDING,
+    TURN_STATE_PROJECTED,
+)
+from agent_runtime.chat_turn.engine.message_admission import refuse_rerun
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.chat_turn import mission_chat_emit, publish_persona_chat_send_refused_event
-from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.chat_turn.engine.persona_chat_events import (
+    mission_chat_emit,
+    publish_persona_chat_send_refused_event,
+)
+from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from .chat_history_writes import (
     _persona_chat_existing_turn,
 )
@@ -447,7 +458,7 @@ def _mission_chat_lease_provenance(args) -> tuple[str | None, str]:
     input instead of reaching up into the serve.
     """
 
-    from agent_runtime.chat_turn import turn_request_of
+    from agent_runtime.chat_turn.engine.turn_request import turn_request_of
 
     serve_request_id = turn_request_of(args).request_id
     return serve_request_id, ("serve" if serve_request_id is not None else "cli")
@@ -540,14 +551,14 @@ def _within_admitted_turn(handler):
     @functools.wraps(handler)
     def _admitted(args) -> int:
         # Function-local, like every other import in this file.
-        from agent_runtime.chat_turn import turn_stop_handle
-        from agent_runtime.chat_turn import admitted_turn
+        from agent_runtime.chat_turn.engine.live_turns import turn_stop_handle
+        from agent_runtime.chat_turn.engine.turn_activity import admitted_turn
 
         # The turn's id, read when a build receipt names the turns it overlapped
         # (``turn_overlap_watch``): the handler writes a minted id back to ``args``.
         # Every reply's ONE stop handle, whoever started it (RT-STOP-REACHES-EVERY-
         # RUNNING-REPLY-THROUGH-ONE-SEAM): a Stop reaches it from the first line on.
-        from agent_runtime.chat_turn import release_turn
+        from agent_runtime.chat_turn.engine.operator_gateway_goal import release_turn
 
         try:
             with admitted_turn(turn_id=lambda: getattr(args, "client_message_id", None)), turn_stop_handle(args):
@@ -728,7 +739,7 @@ def _prewarm_constructions_overlapped(marks, *, until_ms):
     if until_ms is None:
         return None
     try:
-        from agent_runtime.chat_turn import persona_chat_actor_prewarm
+        from agent_runtime.chat_turn.warmup import persona_chat_actor_prewarm
 
         anchor = marks.anchor_monotonic
         return persona_chat_actor_prewarm.overlapping_constructions(

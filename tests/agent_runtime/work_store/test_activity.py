@@ -157,7 +157,7 @@ def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stam
     from types import SimpleNamespace
 
     from agent_runtime.chats import workspace_chat_export
-    from hermes_cli.harness_parts.persona.chat_turn_commit import run
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run
 
     assert workspace_chat_export.export_after_turn(None, "chat_free") is None
     assert read_activity(WS)["last_activity_at"] is None

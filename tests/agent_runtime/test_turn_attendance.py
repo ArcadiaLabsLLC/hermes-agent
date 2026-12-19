@@ -68,7 +68,7 @@ def test_a_delegated_child_stays_unattended_inside_a_console_turn():
 def test_the_chat_lane_hands_the_requester_down(monkeypatch, capsys, isolate_agent_runtime_root):
     """``mission-chat message`` passes ``attended`` from ``--requested-by`` to the runtime."""
 
-    from hermes_cli.harness_parts.persona import chat_turn_message
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     from tests.hermes_cli.test_mission_chat_budget_payload import _seed  # type: ignore
     from tests.hermes_cli.test_mission_chat_turn_phases import _args  # type: ignore
 

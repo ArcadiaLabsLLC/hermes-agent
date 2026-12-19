@@ -15,7 +15,7 @@ Extraction: done (`RT-PKG-TIMING-RECEIPTS-AND-TRACES-LIVE-IN-ONE-FOLDER-BEHIND-O
 - Waits on: store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, harness-cli, providers.
 - Uses (links): vocabulary (10), store (1), upstream-doors (1).
-- Used by (links): harness-cli (22), chat-turn (11), agents (3), providers (2), chats (1).
+- Used by (links): harness-cli (17), chat-turn (16), agents (3), providers (2), chats (1).
 
 ### Upward edges it owns
 

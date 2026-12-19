@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import split_operator_channel_id
-from hermes_cli.harness_parts.persona import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from tests.agent_runtime.test_mission_chat_send_refused_guard_events import (
     _canonical_db,
     _chat_lane,

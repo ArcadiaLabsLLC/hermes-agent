@@ -381,6 +381,6 @@ def test_the_turn_run_phase_binds_turn_usage_from_result():
     module, not its spelling — and be the one ``prompt_observability`` owns.
     """
     from agent_runtime import prompt_observability
-    from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+    from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 
     assert commit_run.turn_usage_from_result is prompt_observability.turn_usage_from_result

@@ -27,7 +27,7 @@ from agent_runtime.chats import (
 )
 from agent_runtime.chats import mint_chat_root
 from agent_runtime.chats import PersonaChatMintError
-from .chat_request import _emit_persona_verb_payload, _retired_persona_instance_payload
+from agent_runtime.chat_turn import _emit_persona_verb_payload, _retired_persona_instance_payload
 from agent_runtime.chats import persona_chat_session_owner
 from .lifecycle_commands import _instance_session_db
 

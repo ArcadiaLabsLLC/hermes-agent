@@ -18,8 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli.harness_parts.persona import chat_turn_message
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 
 from agent_runtime.chat_turn import operator_files as of
 from agent_runtime.chat_turn import ChatErrorKind

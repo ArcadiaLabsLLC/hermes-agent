@@ -217,7 +217,7 @@ def test_admission_and_status_own_observation_guidance(tmp_path, monkeypatch):
 
 
 def test_busy_refusal_carries_retry_guidance_without_admission(monkeypatch):
-    from hermes_cli.harness_parts.persona import chat_admission
+    from agent_runtime.chat_turn.engine.turn_pipeline import chat_admission
     rows = []
     monkeypatch.setattr(chat_admission, "publish_persona_chat_send_refused_event", lambda **kw: None)
     send = SimpleNamespace(args=SimpleNamespace(payload_sink=rows.append),

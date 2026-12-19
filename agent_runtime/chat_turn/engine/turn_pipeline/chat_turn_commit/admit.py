@@ -8,16 +8,30 @@ the turn".
 
 from __future__ import annotations
 
-from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_message
+from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
 
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
-from agent_runtime.chat_turn import refusal_never_left_hermes, ChatErrorKind, ChatTurnReservationError, ExecutionState, refuse_rerun
-from agent_runtime.chat_turn import transition_mission_chat_turn
+from agent_runtime.chat_turn.engine.provider_refusal_verdict import refusal_never_left_hermes
+from agent_runtime.chat_turn.engine.mission_chat_outcome import ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn.engine.chat_turn_reservations import ChatTurnReservationError
+from agent_runtime.chat_turn.engine.message_admission import refuse_rerun
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_UNSET_REASON
-from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, REPLY_RECOVERABLE_TURN_STATES, SETTLING_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
+from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
+    INFLIGHT_TURN_STATES,
+    REPLY_RECOVERABLE_TURN_STATES,
+    SETTLING_TURN_STATES,
+    TURN_STATE_BUDGET_EXHAUSTED,
+    TURN_STATE_EXECUTING,
+    TURN_STATE_INTERRUPTED,
+    TURN_STATE_NATIVE_COMMITTED,
+    TURN_STATE_PENDING,
+    TURN_STATE_PROJECTED,
+    TURN_STATE_PROVIDER_REFUSED,
+)
 from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.agents import RetiredPersonaInstanceError
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -26,8 +40,8 @@ from agent_runtime.chats import (
     ensure_persona_chat_session as _ensure_persona_chat_session,
 )
 from ..chat_admission import _may_have_run_payload
-from agent_runtime.chat_turn import mission_chat_emit, publish_persona_chat_projection_event
-from agent_runtime.chat_turn import redact_persona_chat_text
+from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit, publish_persona_chat_projection_event
+from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from ..chat_history_writes import (
     _persona_chat_existing_turn,
 )
@@ -267,7 +281,7 @@ class _AdmitPhases:
     def _admit_qa_overrides(self) -> int | None:
         """RT-QA-TURN-LIMIT-OVERRIDES: the ``--qa-*`` limits, honoured only in a QA namespace under a QA pool."""
 
-        from agent_runtime.chat_turn import INVALID, QaTurnOverridesRefused, qa_turn_overrides
+        from agent_runtime.chat_turn.engine.qa_turn_overrides import INVALID, QaTurnOverridesRefused, qa_turn_overrides
 
         args = self.args
         try:
@@ -290,7 +304,7 @@ class _AdmitPhases:
     def _admit_images(self) -> int | None:
         """Pasted images: resolve the references, and refuse a model without vision before any token."""
 
-        from agent_runtime.chat_turn import OperatorImagesInvalid, resolve_image_refs as resolve_refs, vision_supported
+        from agent_runtime.chat_turn.engine.operator_images import OperatorImagesInvalid, resolve_refs, vision_supported
         from agent_runtime.agents import turn_provider_model
 
         self.user_image_paths = ()
@@ -322,7 +336,7 @@ class _AdmitPhases:
     def _admit_files(self) -> int | None:
         """Reviewed files (RT-MISSION-CHAT-MESSAGE-TAKES): resolve the references into ``user_files``."""
 
-        from agent_runtime.chat_turn import OperatorFilesInvalid, resolve_file_refs as resolve_refs
+        from agent_runtime.chat_turn.engine.operator_files import OperatorFilesInvalid, resolve_refs
 
         self.user_files = ()
         refs = getattr(self.args, "files", None) or ()
@@ -474,7 +488,7 @@ class _AdmitPhases:
         (RT-BATCH-RUN-WORKDIR-FAILS-OPEN). Checked before the write-ahead, so nothing was run or journaled.
         """
 
-        from agent_runtime.chat_turn import RUN_WORKDIR_ARG, run_override_refusal
+        from agent_runtime.chat_turn.engine.mission_chat_workdir import RUN_WORKDIR_ARG, run_override_refusal
 
         refused = run_override_refusal(getattr(self.args, RUN_WORKDIR_ARG, None))
         if refused is None:

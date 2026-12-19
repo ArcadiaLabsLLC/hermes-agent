@@ -18,9 +18,9 @@ from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.install_roots import paths
 from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_steer, take_accepted_steers
 from agent_runtime.chats import persona_chat_root_lease
-from hermes_cli.harness_parts.persona import chat_history_writes
-from hermes_cli.harness_parts.persona.chat_turn_commit import TurnCommit, run as commit_run
-from hermes_cli.harness_parts.persona.chat_turn_commit.leftover_steer import requeue_dead_turn_steers
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import TurnCommit, run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit.leftover_steer import requeue_dead_turn_steers
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _install_chat_lane
 from tests.agent_runtime.test_persona_assignments_chat_history import _mission_chat_test_args
 from tests.chat_turn_request import unserved_turn

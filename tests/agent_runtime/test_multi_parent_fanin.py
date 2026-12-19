@@ -14,12 +14,12 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from hermes_cli.harness_parts.persona import (
     chat_open,
-    chat_turn_message,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
     model_and_skills_commands,
 )
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 
 

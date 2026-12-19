@@ -18,7 +18,7 @@ There is one runtime execution surface. `GPTPersonaRuntime`
 (`agent_runtime/agents/identity/persona_runtime.py`) exposes exactly **one** public method,
 `mission_chat_reply` — there is no `run_persona`, no tick, no worker
 loop. The entry point is `_cmd_mission_chat_message` — defined at
-`hermes_cli/harness_parts/persona/chat_turn_message.py::_cmd_mission_chat_message`, a real module
+`agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_message.py::_cmd_mission_chat_message`, a real module
 (lanes H1/H3, 2026-09-24) wired to argparse at
 `hermes_cli/harness_parts/parser/persona.py::add_mission_chat`.
 
@@ -30,7 +30,7 @@ keeps transcript, live log, turn journal and projection consistent for free.
 Two narrower append seams do exist and are deliberate, turn-less writes — the
 bounded child-summary mirror (`agent_runtime/continuity.py:52-62`, posted by
 `return_summary_to_parent_session`) and the explicit-append seam
-(`hermes_cli/harness_parts/persona/chat_history_writes.py::_persist_persona_chat_row`, whose own docstring records the open question of
+(`agent_runtime/chat_turn/engine/turn_pipeline/chat_history_writes.py::_persist_persona_chat_row`, whose own docstring records the open question of
 declaring the persona-chat write path native-only). Doc 05 §8 owns their
 contract; neither runs a turn or reaches the provider.
 

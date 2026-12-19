@@ -1,11 +1,14 @@
-"""The ``hermes_cli/harness_parts/persona/`` package as ONE parseable text.
+"""The ``hermes_cli/harness_parts/persona/`` package and the chat turn's pipeline as ONE parseable text.
 
 Lane H3 split ``hermes_cli/harness_parts/persona_commands.py`` into that
 package. The AST pins that read the old file look functions up by NAME, and
 keep doing so over the package: its files are concatenated in path order with
 their ``from __future__`` lines blanked (a future import is legal only at the
 top of a module), so ``ast.parse`` and ``ast.get_source_segment`` agree on the
-one text these helpers return.
+one text these helpers return. The turn's admit, run and settle modules moved out of that package into
+``agent_runtime/chat_turn/engine/turn_pipeline/`` (row
+``RT-PKG-A-CHAT-TURNS-ADMIT-RUN-AND-SETTLE-LIVE-IN-THE-CHAT-TURN-FEATURE``); the pins still find their
+functions by name, so both folders make the one text.
 """
 
 from __future__ import annotations
@@ -13,14 +16,25 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-PACKAGE = Path(__file__).resolve().parents[2] / "hermes_cli" / "harness_parts" / "persona"
+ROOT = Path(__file__).resolve().parents[2]
+PACKAGE = ROOT / "hermes_cli" / "harness_parts" / "persona"
+TURN_PIPELINE = ROOT / "agent_runtime" / "chat_turn" / "engine" / "turn_pipeline"
 
-__all__ = ["PACKAGE", "TURN_COMMIT_PACKAGE", "package_files", "package_source", "package_tree", "turn_body"]
+__all__ = [
+    "PACKAGE",
+    "ROOT",
+    "TURN_COMMIT_PACKAGE",
+    "TURN_PIPELINE",
+    "package_files",
+    "package_source",
+    "package_tree",
+    "turn_body",
+]
 
 
 def package_files() -> list[Path]:
-    """Every module of the persona package, in path order."""
-    return sorted(PACKAGE.rglob("*.py"))
+    """Every module of the persona package, then of the turn pipeline, each in path order."""
+    return sorted(PACKAGE.rglob("*.py")) + sorted(TURN_PIPELINE.rglob("*.py"))
 
 
 def package_source() -> str:
@@ -37,10 +51,10 @@ def package_tree() -> ast.Module:
     return ast.parse(package_source())
 
 
-#: The turn commit's package inside ``persona/``: since lane H3's CHANGE,
+#: The turn commit's package inside the turn pipeline: since lane H3's CHANGE,
 #: ``_mission_chat_commit_turn`` is a two-line entry that runs ``TurnCommit``,
 #: whose phases live in ``admit.py`` / ``run.py`` / ``settle.py`` beside it.
-TURN_COMMIT_PACKAGE = PACKAGE / "chat_turn_commit"
+TURN_COMMIT_PACKAGE = TURN_PIPELINE / "chat_turn_commit"
 
 
 def _file_line_spans() -> list[tuple[Path, int, int]]:

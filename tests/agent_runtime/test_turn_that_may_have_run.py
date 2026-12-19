@@ -21,7 +21,7 @@ from agent_runtime.chat_turn import (
 from agent_runtime.chat_turn.engine.operator_execution import execution_status
 from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _tool_started_payload
 from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.agent_runtime.test_chat_lease_finalization_tail import ROOT, _args, _envelopes, _install_chat_lane
 from tests.chat_turn_request import unserved_turn
 

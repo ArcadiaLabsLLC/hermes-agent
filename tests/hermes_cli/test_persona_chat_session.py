@@ -15,7 +15,7 @@ from persistence.conversation.messages import NewMessage
 import pytest
 
 from agent_runtime.chat_turn import redact_persona_chat_text
-from hermes_cli.harness_parts.persona.chat_history_writes import (
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import (
     _append_persona_assistant_text,
     _append_persona_operator_turn,
     _update_persona_chat_token_counts,

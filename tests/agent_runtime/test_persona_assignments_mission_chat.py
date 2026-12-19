@@ -32,14 +32,13 @@ from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     chat_coordinator,
     chat_open,
-    chat_target,
     chat_tickets_commands,
-    chat_turn_message,
     lifecycle_commands,
 )
+from agent_runtime.chat_turn.engine.turn_pipeline import chat_target, chat_turn_message
 from agent_runtime.chat_turn.engine import chat_frame_emitter
-from hermes_cli.harness_parts.persona.chat_turn_commit import run as commit_run
-from hermes_cli.harness_parts.persona.chat_turn_commit import settle as commit_settle
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
+from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import settle as commit_settle
 from tests.agent_runtime.persona_assignments_helpers import (
     REPO_ROOT,
     _assignment_config,

@@ -379,7 +379,7 @@ def test_the_cli_chat_lane_reads_the_vocabulary_instead_of_spelling_it():
     import ast
     import importlib
 
-    from tests._downstream.persona_source import PACKAGE, package_files
+    from tests._downstream.persona_source import ROOT, package_files
 
     def _is_vocabulary(name: str) -> bool:
         return name.startswith("TURN_STATE_") or name.endswith("_TURN_STATES")
@@ -387,8 +387,8 @@ def test_the_cli_chat_lane_reads_the_vocabulary_instead_of_spelling_it():
     unresolvable: list[str] = []
     used_anywhere = False
     for path in package_files():
-        relative = path.relative_to(PACKAGE.parent).with_suffix("").as_posix().replace("/", ".")
-        dotted = "hermes_cli.harness_parts." + relative.removesuffix(".__init__")
+        relative = path.relative_to(ROOT).with_suffix("").as_posix().replace("/", ".")
+        dotted = relative.removesuffix(".__init__")
         module = importlib.import_module(dotted)
         tree = ast.parse(path.read_text(encoding="utf-8"))
         # vocabulary name -> the top-level functions whose body USES it.
