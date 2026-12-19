@@ -1733,6 +1733,12 @@ sorts:
       - agent_runtime/realms/sync/realm_sync/families.py
       - agent_runtime/realms/sync/realm_sync/git_binary.py
       - agent_runtime/realms/sync/realm_sync/git_dulwich.py
+      - agent_runtime/realms/sync/realm_sync/git_dulwich_history.py
+      - agent_runtime/realms/sync/realm_sync/git_dulwich_local.py
+      - agent_runtime/realms/sync/realm_sync/git_dulwich_merge.py
+      - agent_runtime/realms/sync/realm_sync/git_dulwich_remote.py
+      - agent_runtime/realms/sync/realm_sync/git_dulwich_words.py
+      - agent_runtime/realms/sync/realm_sync/git_dulwich_worktree.py
       - agent_runtime/realms/sync/realm_sync/git_port.py
       - agent_runtime/realms/sync/realm_sync/history.py
       - agent_runtime/realms/sync/realm_sync/host_refusal.py

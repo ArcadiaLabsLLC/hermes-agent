@@ -220,6 +220,12 @@ packaging:
     # realm_sync.git_backend, so it runs the git program (agent_runtime/realms/sync/realm_sync/git_plumbing.py::sync_git_backend,
     # the one owner of "which backend"); dulwich (extra realm-sync-pure) never ships on desktop.
     - agent_runtime.realms.sync.realm_sync.git_dulwich
+    - agent_runtime.realms.sync.realm_sync.git_dulwich_history
+    - agent_runtime.realms.sync.realm_sync.git_dulwich_local
+    - agent_runtime.realms.sync.realm_sync.git_dulwich_merge
+    - agent_runtime.realms.sync.realm_sync.git_dulwich_remote
+    - agent_runtime.realms.sync.realm_sync.git_dulwich_words
+    - agent_runtime.realms.sync.realm_sync.git_dulwich_worktree
     - tests
     - scripts
     - evals

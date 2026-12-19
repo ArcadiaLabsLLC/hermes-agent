@@ -8,7 +8,7 @@ fix, the stdlib's default context refuses a server that CA signed (positive cont
 certifi); AFTER :func:`ensure_phone_tls_trust`, urllib and the
 httpx clients ``resolve_httpx_verify`` configures both reach it, and both still refuse a server
 signed by a CA nothing trusts. So does the realm sync client the phone engine clones and fetches with
-(``git_dulwich._BrokeredHttpClient``, dulwich over urllib3, the client the Android emulator's verified
+(``git_dulwich_remote._BrokeredHttpClient``, dulwich over urllib3, the client the Android emulator's verified
 github.com clone used): through ``DulwichSyncGit``'s ``_wire`` it completes the handshake with the trusted
 server (the server speaks no git, so the step fails on git's answer, never on the certificate) and is
 refused the untrusted one with a certificate verification error (review w1118a.36 D5).

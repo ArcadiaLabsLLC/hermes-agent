@@ -121,7 +121,7 @@ def test_only_the_phone_bundle_ships_the_pure_python_git():
 
     desktop = kept("bundled-desktop")
     assert "agent_runtime.realms.sync.realm_sync.git_binary" in desktop  # positive control: the walk reached the backends
-    assert "agent_runtime.realms.sync.realm_sync.git_dulwich" not in desktop
+    assert not [m for m in desktop if m.startswith("agent_runtime.realms.sync.realm_sync.git_dulwich")]
     assert "agent_runtime.realms.sync.realm_sync.git_dulwich" in kept("bundled-phone")
     assert "realm-sync-pure" not in load_profile("bundled-desktop", validate=False).packaging_extras
 

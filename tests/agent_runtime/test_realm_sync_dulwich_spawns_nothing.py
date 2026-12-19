@@ -1,6 +1,6 @@
 """The phone's git starts no process and ships nothing GPL-only (plan phone-realm-sync-dulwich-2026-11-16 §2, §5).
 
-``agent_runtime/realms/sync/realm_sync/git_dulwich.py`` and ``agent_runtime/realms/sync/realm_sync/merge_theirs.py`` (once it exists)
+Every ``agent_runtime/realms/sync/realm_sync/git_dulwich*.py`` module and ``agent_runtime/realms/sync/realm_sync/merge_theirs.py`` (once it exists)
 are walked as source, a NEGATIVE proof, where over-approximating is the safe direction: they never name
 ``subprocess``, a process spawner, dulwich's URL-guessing ``get_transport_and_path`` (it may build a
 ``SubprocessGitClient`` or ``SSHGitClient``), a ``porcelain`` network verb, ``porcelain.diff`` (the
@@ -25,7 +25,7 @@ import pytest
 pytestmark = pytest.mark.gate
 
 _ROOT = Path(__file__).resolve().parents[2] / "agent_runtime" / "realms" / "sync" / "realm_sync"
-_WALKED = ("git_dulwich.py", "merge_theirs.py")
+_WALKED = ("merge_theirs.py",)
 
 #: Names whose mere mention in the backend's source is refused (``re`` over the text, comments included).
 _REFUSED = (
@@ -47,9 +47,9 @@ _REFUSED = (
 
 
 def _sources() -> list[Path]:
-    found = [_ROOT / name for name in _WALKED if (_ROOT / name).is_file()]
-    assert found and found[0].name == "git_dulwich.py", "the dulwich backend moved: point this gate at it"
-    return found
+    backend = sorted(_ROOT.glob("git_dulwich*.py"))
+    assert _ROOT / "git_dulwich.py" in backend, "the dulwich backend moved: point this gate at it"
+    return backend + [_ROOT / name for name in _WALKED if (_ROOT / name).is_file()]
 
 
 def _code_text(path: Path) -> str:
@@ -74,10 +74,10 @@ def test_the_phone_git_never_names(pattern):
 
 
 def test_the_backend_imports_only_dulwich_and_the_standard_library():
-    """A positive control on the walk: it reads the real module (its dulwich imports are seen)."""
+    """A positive control on the walk: it reads the real modules (their dulwich imports are seen)."""
 
-    tree = ast.parse((_ROOT / "git_dulwich.py").read_text(encoding="utf-8"))
-    roots = {(node.module or "").split(".")[0] for node in ast.walk(tree)
+    roots = {(node.module or "").split(".")[0] for path in _sources()
+             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
              if isinstance(node, ast.ImportFrom) and node.level == 0}
     assert "dulwich" in roots
     assert "subprocess" not in roots

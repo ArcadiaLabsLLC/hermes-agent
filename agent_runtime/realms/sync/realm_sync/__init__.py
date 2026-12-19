@@ -39,6 +39,18 @@ Git:
 - ``git_binary``: the git program's answers to the git port: runs each step's argv and parses git's text.
 - ``git_dulwich``: the pure-Python git's answers to the git port for a device with no git program, starting no
   process.
+- ``git_dulwich_words``: the phone git's shared words: the ref prefixes, utf-8 bytes both ways, git's refusal for a
+  failed step, the sync identity, a config read.
+- ``git_dulwich_worktree``: the phone git's working-tree helpers: a hard reset, git's spelling of a status listing,
+  and the path filter every step shares.
+- ``git_dulwich_local``: the phone git's local steps: the repository, its remotes, branches and refs, the working
+  tree, the index and the commit.
+- ``git_dulwich_merge``: the phone git's merges and checkouts: a three-way merge favouring one side, and moving the
+  working tree to a commit.
+- ``git_dulwich_remote``: the phone git's network steps: the transport, brokered smart HTTP, fetch, clone, pull,
+  merge from the remote and push.
+- ``git_dulwich_history``: the phone git's history: git's default ``log`` walk over a subtree, lazily, and the newest
+  version of one.
 - ``git_redaction``: makes a git step's error text safe: scrubs config values, secrets and home paths.
 - ``git_authorization``: decides who may sync or publish a realm, asked by every feature that writes realm-synced
   data.
