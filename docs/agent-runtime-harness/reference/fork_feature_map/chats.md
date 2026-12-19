@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the chat verbs Eternia runs on it: open, history, delete, archive, rename, queue a skill, resolve or audit a turn, dismiss a question.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 129 / 28,152; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 129 / 28,105; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -106,7 +106,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: agents, chat-tools, install-roots, observability, providers, store, upstream-doors, vocabulary.
 - Waited on by: chat-turn, discussions, harness-cli, messaging, prompt-observability, serve, work.
-- Uses (links): vocabulary (160), chat-turn (126), agents (116), upstream-doors (106), install-roots (36), store (31), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), serve (3, up), console (2), observability (1).
+- Uses (links): vocabulary (172), chat-turn (126), agents (116), upstream-doors (106), install-roots (36), store (31), chat-tools (25), workspaces (23), running-work (20), providers (19), work (12), skills (9), devices (6), serve (3, up), console (2), observability (1).
 - Used by (links): chat-turn (159), serve (138), agents (59), harness-cli (38), discussions (25), devices (12), work (12), running-work (11), prompt-observability (5), chat-tools (4), lens (4), workspaces (4), messaging (3), console (2), realms (1).
 
 ### Upward edges it owns
@@ -235,7 +235,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/persona_chat_history/text.py` | curates one message's text for display: strips scaffolding, summarizes decisions, masks secrets and makes the preview. | sessions | 154 | good | move whole | Curates a chat message's display text through one redaction verdict and one presentable-body filter; no copy. |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/trace.py` | answers the bounded tail of a persona's tool trace events from the event log. | sessions | 315 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/trace_journal.py` | pages a chat's trace by turn, filling settled turns the event tail no longer covers from the turn journal. | sessions | 160 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/persona_chat_history/trace_rows.py` | turns one trace event into a redaction-safe operator row. | sessions | 306 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/sessions/persona_chat_history/trace_rows.py` | turns one trace event into a redaction-safe operator row. | sessions | 259 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/vocabulary.py` | the chat projection's words: message kinds and roles, terminal and silent turn markers, read statuses, limits and the canonical persona, turn and message ids. | sessions | 454 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_identity.py` | hashes a resident persona chat's identity fields (permissions, runtime) into revisions that tell when its actor must be rebuilt. | sessions | 125 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/persona_chat_mints.py` | keeps the chat-root mint receipt: reserves a mint under its cross-process lock, validates its key and marks it bound. | sessions | 245 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
