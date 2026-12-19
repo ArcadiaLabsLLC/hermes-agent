@@ -18,7 +18,7 @@ import pytest
 from agent_runtime.providers import dependencies as deps
 from agent_runtime.providers import packs as provider_packs
 from agent_runtime.providers.account import ProviderRefused
-from hermes_cli.fork_install import runtime_environment
+import agent_runtime.providers.runtime_environment as runtime_environment
 
 COMMIT = "c0ffee" * 6 + "abcd"
 PACKS = {"speech": ["speech-tts", "stt-onnx"], "provider-bedrock": ["bedrock"], "provider-vertex": ["vertex"]}

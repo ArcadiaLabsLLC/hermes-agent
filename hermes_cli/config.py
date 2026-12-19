@@ -1792,7 +1792,7 @@ def load_config() -> dict[str, Any]:
 def load_config_readonly() -> dict[str, Any]:
     """Read cached config without scaffolding the home or writing a last-known-good backup;
     mutations are refused. The result may alias the in-process cache: never mutate it."""
-    from hermes_cli.fork_install import project_readonly_config  # fork seam
+    from agent_runtime.install_roots import project_readonly_config  # fork seam
     token = _FORK_READONLY_LOAD.set(True)
     try:
         return project_readonly_config(ConfigStore.active().read(ConfigLayer.MERGED, readonly=True))

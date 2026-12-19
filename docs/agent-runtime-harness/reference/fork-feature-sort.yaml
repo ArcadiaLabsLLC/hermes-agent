@@ -2468,7 +2468,7 @@ sorts:
       - hermes_cli/fork_install/profile_bootstrap.py
       - hermes_cli/fork_install/registry_write_fence.py
       - hermes_cli/fork_install/child_interpreter.py
-      - hermes_cli/fork_install/config_switches.py
+      - agent_runtime/install_roots/install_switches.py
       - agent_runtime/vocabulary/flag_binding.py
       - hermes_cli/fork_install/gateway_windows_launcher.py
       - hermes_cli/fork_install/gettext_find_memo.py
@@ -2482,12 +2482,12 @@ sorts:
       - hermes_cli/fork_install/plugins_declared_cli.py
       - hermes_cli/fork_install/plugins_declared_cli_cache.py
       - hermes_cli/fork_install/plugins_manifest_cli_commands.py
-      - hermes_cli/fork_install/runtime_environment.py
+      - agent_runtime/providers/runtime_environment.py
       - hermes_cli/fork_install/postinstall_flags.py
       - hermes_cli/fork_install/update_fleet_roster.py
       - hermes_cli/fork_install/update_history.py
       - hermes_cli/fork_install/update_inventory_history.py
-      - hermes_cli/fork_install/venv_integrity.py
+      - agent_runtime/providers/venv_integrity.py
       - hermes_cli/fork_install/version_info_cache.py
       - hermes_cli/fork_install/windows_console.py
       - hermes_cli/fork_install/windows_env.py
@@ -2496,9 +2496,9 @@ sorts:
       - hermes_cli/fork_install/utf8_console.py
       - hermes_cli/fork_install/default_extras.py
       - hermes_cli/fork_install/dependency_borrow.py
-      - hermes_cli/fork_install/extra_install.py
+      - agent_runtime/providers/extra_install.py
       - hermes_cli/fork_install/python_flavor.py
-      - hermes_cli/fork_install/uv_retry.py
+      - agent_runtime/vocabulary/uv_retry.py
       - hermes_cli/fork_install/worker_exit.py
     kind: good
     why: "Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines."

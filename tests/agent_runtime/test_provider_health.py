@@ -4,7 +4,7 @@ import types
 
 import pytest
 
-from hermes_cli.fork_install.runtime_environment import missing_runtime_packages_for, runtime_environment_status
+from agent_runtime.providers.runtime_environment import missing_runtime_packages_for, runtime_environment_status
 
 from agent_runtime.vocabulary import AgentPersona, AgentRun
 from types import SimpleNamespace
@@ -48,7 +48,7 @@ def test_status_includes_provider_runtime_health(isolate_agent_runtime_root):
 
 
 def test_corrupt_jiter_from_json_is_reported_before_token_spend(monkeypatch):
-    from hermes_cli.fork_install import runtime_environment
+    import agent_runtime.providers.runtime_environment as runtime_environment
 
     monkeypatch.setattr(runtime_environment, "module_available", lambda module: module == "openai")
     # Isolate the from_json symptom probe from the structural venv-integrity

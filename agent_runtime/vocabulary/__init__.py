@@ -49,6 +49,7 @@ Process helpers
 - ``clock``: Monotonic-clock helpers the fork shares: one owner each (program rule 15).
 - ``file_locks``: Exclusive, non-blocking byte-0 file locks on an open handle (program rule 15).
 - ``git_cmd``: One door for running ``git`` as a subprocess (program rule 15's ``git_cmd``).
+- ``uv_retry``: Re-run a ``uv`` call that failed only on a Windows sharing violation (ledger row ``pm/environment.py``).
 - ``lazy_door``: A package door that serves its names lazily (PEP 562), shared by every door that must not import
   eagerly.
 - ``host_tools``: Which tool on this host: the fork's ONE answer for git, node and the platform-default root
@@ -296,6 +297,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "ROUTE_NAMESPACE_UNPROVEN": "agent_runtime.vocabulary.callers",
     "ROUTE_OWNER_STDIO": "agent_runtime.vocabulary.callers",
     "RpcCaller": "agent_runtime.vocabulary.callers",
+    "retry_sync_on_sharing_violation": "agent_runtime.vocabulary.uv_retry",
     "run_git": "agent_runtime.vocabulary.git_cmd",
     "run_records": "agent_runtime.vocabulary.run_records",
     "RunState": "agent_runtime.vocabulary.states",

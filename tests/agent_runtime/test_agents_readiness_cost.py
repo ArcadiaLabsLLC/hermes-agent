@@ -37,7 +37,7 @@ from agent_runtime.skills import resolution as sr
 from agent_runtime.skills import policy
 from agent_runtime.skills import root_registry
 from agent_runtime.skills import scan
-from hermes_cli.fork_install import runtime_environment as renv
+import agent_runtime.providers.runtime_environment as renv
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
 

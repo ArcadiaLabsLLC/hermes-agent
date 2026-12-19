@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_cli.fork_install import runtime_environment
-from hermes_cli.fork_install.runtime_environment import (
+import agent_runtime.providers.runtime_environment as runtime_environment
+from agent_runtime.providers.runtime_environment import (
     install_command_for,
     missing_runtime_packages_for,
     required_packages_for,

@@ -4,7 +4,7 @@ import sys
 from typing import Any
 
 from hermes_constants import get_hermes_home
-from hermes_cli.fork_install import required_packages_for, runtime_environment_status
+from .runtime_environment import required_packages_for, runtime_environment_status
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona

@@ -32,13 +32,15 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Iterator
 
-from hermes_cli.fork_install.venv_integrity import (
+from agent_runtime.providers.venv_integrity import (
     canonical_distribution,
     import_name_for,
     metadata_listing_scope,
     module_available,
     venv_integrity_issues,
 )
+
+__layer__ = "stores"
 
 
 @dataclass(frozen=True, slots=True)

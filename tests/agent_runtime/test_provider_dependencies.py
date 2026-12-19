@@ -11,7 +11,7 @@ import pytest
 
 from agent_runtime.providers import dependencies as deps
 from agent_runtime.providers.account import ProviderRefused
-from hermes_cli.fork_install import runtime_environment
+import agent_runtime.providers.runtime_environment as runtime_environment
 
 
 def _missing(table: dict):

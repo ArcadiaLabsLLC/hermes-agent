@@ -49,7 +49,7 @@ def _select(package, recorded, *, extras=None, shipped=None, repair=False):
 
 
 def test_the_list_is_the_connections_provider_extras_and_upstream_all_is_untouched():
-    from hermes_cli.fork_install.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
+    from agent_runtime.providers.runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
     from hermes_cli.fork_install.default_extras import DEFAULT_EXTRAS, PROVIDER_SDK_EXTRAS
 
     assert set(PROVIDER_SDK_EXTRAS) == set(_PM_EXTRA_FOR_DISTRIBUTION.values())

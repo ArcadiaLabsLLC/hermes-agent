@@ -1,7 +1,7 @@
 """A bundled install's shipped switches hold on every read (RT-FU-A-BUNDLED-INSTALLS-SWITCHES-HOLD-ON-EVERY-PROFILE,
 RT-FU-A-BUNDLED-DESKTOP-WRITES-ITS-PROFILE-SWITCHES-TO-ITS-CONFIG).
 
-``hermes_cli.fork_install.with_install_switches`` (applied by ``load_config_readonly`` and by the provider
+``agent_runtime.install_roots.with_install_switches`` (applied by ``load_config_readonly`` and by the provider
 read view ``agent_runtime.providers.provider_configuration``) lays the SHIPPED profile's install-only switches
 over the config in memory, on the serve root and on every second profile alike. Nothing is written: the
 bundled desktop's serve root is the account's shared namespace home, which the Developer Edition opens too.
@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import apply_to_config, load_profile
-from hermes_cli.fork_install import config_switches
+import agent_runtime.install_roots.install_switches as config_switches
 from hermes_constants import get_hermes_home, reset_hermes_home_override, set_hermes_home_override
 
 PHONE = "bundled-phone"
