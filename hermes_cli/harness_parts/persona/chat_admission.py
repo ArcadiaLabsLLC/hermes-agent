@@ -17,8 +17,8 @@ from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import ChatTurnReservationError, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, refuse_rerun
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit, _publish_persona_chat_send_refused_event
-from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn import mission_chat_emit, publish_persona_chat_send_refused_event
+from agent_runtime.chat_turn import redact_persona_chat_text
 from .chat_history_writes import (
     _persona_chat_existing_turn,
 )
@@ -122,7 +122,7 @@ def _busy_duplicate_in_flight(send: _BusySend) -> int:
             "client_message_id after the turn settles to replay its committed reply"
         ),
     }
-    _publish_persona_chat_send_refused_event(
+    publish_persona_chat_send_refused_event(
         session_id=send.session_id,
         client_message_id=send.client_message_id,
         persona_id=send.normalized_persona,
@@ -130,7 +130,7 @@ def _busy_duplicate_in_flight(send: _BusySend) -> int:
         error_kind=ChatErrorKind.CHAT_TURN_DUPLICATE_IN_FLIGHT,
         lease_owner=send.exc.owner,
     )
-    _mission_chat_emit(send.args, data)
+    mission_chat_emit(send.args, data)
     return 2
 
 
@@ -177,7 +177,7 @@ def _busy_may_have_run(send: _BusySend) -> int | None:
     try:
         refuse_rerun(send.journal)
     except ChatTurnReservationError as refusal:
-        _mission_chat_emit(send.args, _may_have_run_payload(
+        mission_chat_emit(send.args, _may_have_run_payload(
             session_id=send.session_id, client_message_id=send.client_message_id, turn_id=send.turn_id,
             journal_state=send.journal_state, refusal=refusal))
         return 2
@@ -199,7 +199,7 @@ def _busy_replay(send: _BusySend) -> int | None:
             stored_reply = assistant.get("content")
     if stored_reply is None:
         return None
-    reply_text = _redact_persona_chat_text(
+    reply_text = redact_persona_chat_text(
         stored_reply
     )
     data = {
@@ -230,7 +230,7 @@ def _busy_replay(send: _BusySend) -> int | None:
     }
     _stamp_turn_visibility(data, reply_text)
     _stamp_reply_media(data, reply_text, send.args)
-    _mission_chat_emit(
+    mission_chat_emit(
         send.args, data, f"mission chat reply for {send.normalized_persona}"
     )
     return 0
@@ -259,7 +259,7 @@ def _busy_refused(send: _BusySend) -> int:
     # the transcript, not in the turn journal, not in the EventLog. The
     # refusal envelope on stdout was the only evidence, and it died with the
     # banner that rendered it.
-    _publish_persona_chat_send_refused_event(
+    publish_persona_chat_send_refused_event(
         session_id=send.session_id,
         client_message_id=send.client_message_id,
         persona_id=send.normalized_persona,
@@ -267,7 +267,7 @@ def _busy_refused(send: _BusySend) -> int:
         error_kind=ChatErrorKind.CHAT_BUSY,
         lease_owner=send.exc.owner,
     )
-    _mission_chat_emit(send.args, data)
+    mission_chat_emit(send.args, data)
     return 2
 
 

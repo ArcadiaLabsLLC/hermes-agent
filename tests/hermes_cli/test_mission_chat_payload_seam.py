@@ -1,6 +1,6 @@
 """The mission-chat payload seam, and the capability answer bound beside it.
 
-``_mission_chat_emit`` is the ONE place a mission-chat turn payload leaves the
+``mission_chat_emit`` is the ONE place a mission-chat turn payload leaves the
 handler. Before it existed, an in-process caller (the agent-to-agent relay) got
 the payload by wrapping the call in ``contextlib.redirect_stdout`` and parsing
 the captured text back into JSON — which rebinds ``sys.stdout``
@@ -32,7 +32,7 @@ def _emit(args, *rest, **kwargs) -> str:
 
     buffer = io.StringIO()
     with redirect_stdout(buffer):
-        chat_frame_emitter._mission_chat_emit(args, *rest, **kwargs)
+        chat_frame_emitter.mission_chat_emit(args, *rest, **kwargs)
     return buffer.getvalue()
 
 

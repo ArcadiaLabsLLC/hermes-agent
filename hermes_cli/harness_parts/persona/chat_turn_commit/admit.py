@@ -26,8 +26,8 @@ from agent_runtime.chats import (
     ensure_persona_chat_session as _ensure_persona_chat_session,
 )
 from ..chat_admission import _may_have_run_payload
-from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit, _publish_persona_chat_projection_event
-from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn import mission_chat_emit, publish_persona_chat_projection_event
+from agent_runtime.chat_turn import redact_persona_chat_text
 from ..chat_history_writes import (
     _persona_chat_existing_turn,
 )
@@ -170,11 +170,11 @@ class _AdmitPhases:
             # (`retire` preserves chat history by contract). This still refuses, and
             # still refuses with the same typed error.
             data = _retired_persona_instance_payload(exc)
-            _mission_chat_emit(args, data)
+            mission_chat_emit(args, data)
             return 2
         except ValueError as exc:
             data = {"ok": False, "error": safe_assignment_text(str(exc), limit=240)}
-            _mission_chat_emit(args, data)
+            mission_chat_emit(args, data)
             return 2
 
         # The retired mission lane's re-entry point used to live here: --task/--goal
@@ -204,7 +204,7 @@ class _AdmitPhases:
                 "persona_instance_id": instance.id,
                 "next_expected": "restore canonical persona chat transcript storage and retry the message",
             }
-            _mission_chat_emit(args, data)
+            mission_chat_emit(args, data)
             return 2
         self.instance = instance
         return self._select_model()
@@ -233,7 +233,7 @@ class _AdmitPhases:
                 persona_instance_id=instance.id,
                 session_id=session_id,
             )
-            _mission_chat_emit(args, data)
+            mission_chat_emit(args, data)
             return 2
         except Exception as exc:
             data = {
@@ -246,7 +246,7 @@ class _AdmitPhases:
                 "chat_session_id": session_id,
                 "next_expected": "inspect Harness session metadata storage; chat-scoped model override was not applied and Hermes profile defaults were not changed",
             }
-            _mission_chat_emit(args, data)
+            mission_chat_emit(args, data)
             return 2
         self.model_selection = model_selection
         # Resolve the effective instance once. Prompt receipts and execution must
@@ -256,7 +256,7 @@ class _AdmitPhases:
             message = normalize_operator_message(getattr(args, "message", None))
         except OperatorMessageInvalid as exc:
             data = _invalid_operator_message_payload(exc)
-            _mission_chat_emit(args, data)
+            mission_chat_emit(args, data)
             return 2
         self.message = message
         refused = self._admit_images()
@@ -279,7 +279,7 @@ class _AdmitPhases:
         except QaTurnOverridesRefused as exc:
             kind = (ChatErrorKind.QA_TURN_OVERRIDES_INVALID if exc.error_kind == INVALID
                     else ChatErrorKind.QA_TURN_OVERRIDES_REFUSED)
-            _mission_chat_emit(args, {
+            mission_chat_emit(args, {
                 "ok": False, "capability_id": "mission.chat.message", "execution_state": ExecutionState.REJECTED,
                 "persona_id": self.normalized_persona, "persona_instance_id": self.instance.id,
                 "session_id": self.session_id, "error_kind": kind, "error": str(exc),
@@ -303,7 +303,7 @@ class _AdmitPhases:
         try:
             paths = resolve_refs(refs)
         except OperatorImagesInvalid as exc:
-            _mission_chat_emit(self.args, {**base, "error_kind": ChatErrorKind.IMAGE_INVALID, "error": exc.message,
+            mission_chat_emit(self.args, {**base, "error_kind": ChatErrorKind.IMAGE_INVALID, "error": exc.message,
                                            "next_expected": "re-send the images with the message"})
             return 2
         provider, model = turn_provider_model(
@@ -311,7 +311,7 @@ class _AdmitPhases:
             model_override=self.model_selection.get("effective_model"),
             default_provider=self.cfg.default_provider, default_model=self.cfg.default_model)
         if not vision_supported(provider, model):
-            _mission_chat_emit(self.args, {
+            mission_chat_emit(self.args, {
                 **base, "error_kind": ChatErrorKind.VISION_UNSUPPORTED, "provider": provider, "model": model,
                 "error": f"model {model or '(default)'} on {provider or '(default)'} does not accept images",
                 "next_expected": "switch this chat to a vision-capable model, or send the message without images"})
@@ -331,7 +331,7 @@ class _AdmitPhases:
         try:
             self.user_files = tuple(resolve_refs(refs))
         except OperatorFilesInvalid as exc:
-            _mission_chat_emit(self.args, {
+            mission_chat_emit(self.args, {
                 "ok": False, "capability_id": "mission.chat.message", "execution_state": ExecutionState.REJECTED,
                 "persona_id": self.normalized_persona, "persona_instance_id": self.instance.id,
                 "session_id": self.session_id, "error_kind": ChatErrorKind.FILE_INVALID, "error": exc.message,
@@ -362,7 +362,7 @@ class _AdmitPhases:
             from agent_runtime.chats import stored_row_id
 
             reply_id = None if replay.get("ambiguous") else stored_row_id(replay["assistant"])
-            recovered_reply = _redact_persona_chat_text(
+            recovered_reply = redact_persona_chat_text(
                 replay["assistant"].get("content")
             )
             _settled = transition_mission_chat_turn(
@@ -393,7 +393,7 @@ class _AdmitPhases:
         if journal_state in SETTLING_TURN_STATES:
             stored_reply = journal.get("stored_reply")
             if stored_reply is None and replay.get("assistant"):
-                stored_reply = _redact_persona_chat_text(
+                stored_reply = redact_persona_chat_text(
                     replay["assistant"].get("content")
                 )
             _settled = transition_mission_chat_turn(
@@ -452,11 +452,11 @@ class _AdmitPhases:
             "error": "retry_of must name an eligible terminal turn or the latest reply with a turn model",
             "next_expected": "send the message again without retry_of; nothing was run",
         }
-        _mission_chat_emit(self.args, data)
+        mission_chat_emit(self.args, data)
         return 2
 
     def _missing_retry_media(self, retry_of: str, missing: list[str]) -> int:
-        _mission_chat_emit(self.args, {
+        mission_chat_emit(self.args, {
             "ok": False, "capability_id": "mission.chat.message", "execution_state": ExecutionState.REJECTED,
             "error_kind": ChatErrorKind.ATTACHMENT_MISSING, "persona_instance_id": self.instance.id,
             "persona_id": self.normalized_persona, "session_id": self.session_id,
@@ -495,7 +495,7 @@ class _AdmitPhases:
             "error": f"the run's workdir {refused.reason.replace('_', ' ')}; the turn was not run",
             "next_expected": "re-cut the lane's worktree and send again; nothing was run",
         }
-        _mission_chat_emit(self.args, data)
+        mission_chat_emit(self.args, data)
         return 2
 
     def _answer_prior_attempt(self) -> int | None:
@@ -506,7 +506,7 @@ class _AdmitPhases:
         if refusal is not None:
             data = refusal(self)
             self._stamp_finalization(data)
-            _mission_chat_emit(self.args, data)
+            mission_chat_emit(self.args, data)
             return 2
         if self.journal_state == TURN_STATE_PROJECTED and self.journal.get("stored_reply") is not None:
             return self._replay_projected()
@@ -538,7 +538,7 @@ class _AdmitPhases:
             turn_id=self.journal.get("turn_id") or self.client_message_id,
             journal_state=self.journal_state, refusal=refusal)
         self._stamp_finalization(data)
-        _mission_chat_emit(self.args, data)
+        mission_chat_emit(self.args, data)
         return 2
 
     def _replay_projected(self) -> int:
@@ -563,7 +563,7 @@ class _AdmitPhases:
             row_id = stored_row_id(self.replay["assistant"])
             if row_id and record.get("native_assistant_message_id") == row_id and record.get("origin"):
                 output = {"origin": record["origin"], "reply_row_id": row_id}
-        _publish_persona_chat_projection_event(
+        publish_persona_chat_projection_event(
             session_id=session_id,
             client_message_id=client_message_id,
             turn_id=journal.get("turn_id") or client_message_id,
@@ -574,7 +574,7 @@ class _AdmitPhases:
             native_revision=journal.get("native_revision")
             or persona_chat_native_revision(session_db, session_id),
         )
-        reply_text = _redact_persona_chat_text(
+        reply_text = redact_persona_chat_text(
             journal.get("stored_reply")
         )
         data = {
@@ -604,7 +604,7 @@ class _AdmitPhases:
         _stamp_turn_visibility(data, reply_text)
         _stamp_reply_media(data, reply_text, args)
         self._stamp_finalization(data)
-        _mission_chat_emit(args, data, f"mission chat reply for {normalized_persona}")
+        mission_chat_emit(args, data, f"mission chat reply for {normalized_persona}")
         return 0
 
     def _replay_from_transcript(self) -> int:
@@ -616,7 +616,7 @@ class _AdmitPhases:
         client_message_id = self.client_message_id
         normalized_persona = self.normalized_persona
         instance = self.instance
-        reply_text = _redact_persona_chat_text(
+        reply_text = redact_persona_chat_text(
             self.replay["assistant"].get("content")
         )
         for state, metadata, step in (
@@ -633,7 +633,7 @@ class _AdmitPhases:
                 metadata=metadata,
             )
             self._route_turn_write(_settled, step=step)
-        _publish_persona_chat_projection_event(
+        publish_persona_chat_projection_event(
             session_id=session_id,
             client_message_id=client_message_id,
             turn_id=client_message_id,
@@ -677,5 +677,5 @@ class _AdmitPhases:
         _stamp_turn_visibility(data, reply_text)
         _stamp_reply_media(data, reply_text, args)
         self._stamp_finalization(data)
-        _mission_chat_emit(args, data, f"mission chat reply for {normalized_persona}")
+        mission_chat_emit(args, data, f"mission chat reply for {normalized_persona}")
         return 0

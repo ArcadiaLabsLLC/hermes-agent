@@ -2095,7 +2095,7 @@ The chat lane's per-request protocol-v2 frames (`turn.start`, `segment.*`, `tool
 their one additive turn-end pair — `reasoning_tokens` / `reasoning_ms` on `turn.end` and
 `chat.final`, and on each history-replay `thinking_summary` message carried in the core's
 operator-channel conversation — is doc 05 §2b. Every `segment.delta` carries `t_ms`: an int,
-milliseconds since that turn's emitter started (`_ChatProtocolV2Emitter._started_at`, monotonic),
+milliseconds since that turn's emitter started (`ChatProtocolV2Emitter._started_at`, monotonic),
 stamped at emit, so a consumer can tell which hop bunches streamed text (launcher `MC-STREAM-CHOPPY`).
 
 `persona_chat_turn` (plan h-turn1 §2 C1/C2) replaces the demote core of a batch
@@ -2789,7 +2789,7 @@ counters of the session lineage, not quota and not per turn.
   and both sit inside the lease a refused send never took; the event carries
   `client_message_id`, `error_kind` and the identity keys, and `lease_owner`
   reduced to pid / kind / acquired_at
-  (`hermes_cli/harness_parts/persona/chat_events.py::_publish_persona_chat_send_refused_event`).
+  (`hermes_cli/harness_parts/persona/chat_events.py::publish_persona_chat_send_refused_event`).
 - **The patch lane's saving is a mechanism with one historical figure.** A fully
   coverable batch ships as a v2 `patch` frame of op-based wire patches and no
   core (`agent_runtime/stream/frames.py::patch_batch_frame`), under the 4 KB cap

@@ -436,7 +436,7 @@ def test_a_lane_turn_whose_worktree_is_gone_is_refused_not_grounded_on_the_ladde
     from hermes_cli.harness_parts.persona.chat_turn_commit import admit
 
     emitted = []
-    monkeypatch.setattr(admit, "_mission_chat_emit", lambda _args, data: emitted.append(data))
+    monkeypatch.setattr(admit, "mission_chat_emit", lambda _args, data: emitted.append(data))
     turn = SimpleNamespace(
         args=SimpleNamespace(**{RUN_WORKDIR_ARG: str(tmp_path / "gone")}), instance=SimpleNamespace(id="inst-a"),
         normalized_persona="neko", session_id="root-lane", client_message_id="cm-1",

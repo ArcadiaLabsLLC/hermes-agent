@@ -22,7 +22,7 @@ from typing import Any
 
 from agent_runtime.chat_turn import chat_root_send_queue
 from agent_runtime.chat_turn import ExecutionState
-from agent_runtime.chat_turn.engine.chat_frame_emitter import _mission_chat_emit
+from agent_runtime.chat_turn import mission_chat_emit
 
 __layer__ = "lanes"
 __all__ = [
@@ -120,7 +120,7 @@ def _enqueue_and_answer(args: Any, *, session_id: str, client_message_id: str) -
     }
     if not replay:
         _wake_queued_send_runner()
-    _mission_chat_emit(
+    mission_chat_emit(
         args, data,
         "message queued until the runtime starts" if waiting_for_runtime
         else "message queued behind the current turn",

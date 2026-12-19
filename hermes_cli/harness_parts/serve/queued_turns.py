@@ -57,9 +57,9 @@ class QueuedTurnStream:
         # printing it, so ``chat.final`` is printed here — through the same
         # proxy, in this request's context — exactly once.
         if isinstance(payload, dict):
-            from agent_runtime.chat_turn.engine.chat_frame_emitter import _emit_chat_final
+            from agent_runtime.chat_turn import emit_chat_final
 
-            _emit_chat_final(payload)
+            emit_chat_final(payload)
         self.session.stdout_proxy.flush_request(self.rid)
         self.session.stderr_proxy.flush_request(self.rid)
         self.sink.emit({"id": self.rid, "event": "exit", "code": int(exit_code)})

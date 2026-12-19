@@ -12,7 +12,7 @@ from persistence.conversation.messages import NewMessage, TranscriptRead, Transc
 import json
 import logging
 import os
-from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import chat_session_held_by
@@ -311,7 +311,7 @@ def _append_persona_operator_turn(
         )
     if skip_if_present:
         return True
-    safe_message = _redact_persona_chat_text(message)
+    safe_message = redact_persona_chat_text(message)
     if not safe_message:
         return True
     return _persist_persona_chat_row(
@@ -341,14 +341,14 @@ def _append_persona_assistant_text(
     # pre-trace ack lane that used to inject a canned assistant row here (with
     # a finish_reason marker the projections then had to suppress) is retired —
     # acks are a presentation-only `turn.ack` v2 stream frame now (see
-    # _ChatProtocolV2Emitter.ack). Pre-C8 ack rows persisted before this change
+    # ChatProtocolV2Emitter.ack). Pre-C8 ack rows persisted before this change
     # stay in SessionDB (archive-never-delete) and keep their typed kind on the
     # read side.
     if session_db is None or not session_id:
         return _persona_chat_persistence_failed(
             "assistant_append", None, required=required
         )
-    safe = _redact_persona_chat_text(text)
+    safe = redact_persona_chat_text(text)
     if not safe:
         return True
     safe_client_message_id = safe_assignment_text(client_message_id, limit=200)
@@ -470,7 +470,7 @@ def _mirror_persona_chat_message(
 
     The mission-chat lane's hook (the explicit-append lanes use the
     ``mirrored_persona_chat_append`` seam instead). The text handed in has
-    ALREADY crossed the ``_redact_persona_chat_text`` write boundary, so the
+    ALREADY crossed the ``redact_persona_chat_text`` write boundary, so the
     mirror is redaction-safe by construction; the mirror re-runs the shared
     secret rule anyway, because "the caller already did it" is exactly how a
     redaction boundary rots.

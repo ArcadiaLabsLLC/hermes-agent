@@ -56,7 +56,7 @@ def store_write_counter(monkeypatch):
 
 def _emitter(clock, *, session_id="s1", client_message_id="m1"):
 
-    return chat_frame_emitter._ChatProtocolV2Emitter(
+    return chat_frame_emitter.ChatProtocolV2Emitter(
         turn_id="turn_perf",
         client_message_id=client_message_id,
         emit_frames=False,
@@ -354,7 +354,7 @@ def test_frames_from_worker_thread_carry_construction_context(monkeypatch):
 
     def _build_in_request_context():
         request_id.set("req-42")
-        return chat_frame_emitter._ChatProtocolV2Emitter(
+        return chat_frame_emitter.ChatProtocolV2Emitter(
             turn_id="turn_ctx",
             client_message_id="m-ctx",
             emit_frames=True,

@@ -441,7 +441,7 @@ person joining the two by hand needs, and not having it written down cost the
 
 **Each element's own settle time (`settled_at`, RT-TURN-ELEMENT-TIMESTAMPS).** A segment
 stamps `settled_at` (microsecond `Z`, `now_iso_micro`) when it ends and a tool when it finishes, in
-`_ChatProtocolV2Emitter`; the turn store keeps it absent-when-absent (`records._settled_at`). It is the
+`ChatProtocolV2Emitter`; the turn store keeps it absent-when-absent (`records._settled_at`). It is the
 wall time a history row shows for that element — a reloaded turn no longer stamps every row with the
 agent message's one time. Records written before 2026-10-26 carry none.
 

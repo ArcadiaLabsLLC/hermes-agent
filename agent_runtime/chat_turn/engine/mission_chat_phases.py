@@ -40,7 +40,7 @@ launcher, which is the reason the boot investigation worked:
    (write-ahead + terminal); this module adds no writes and no I/O of its own.
 
 **Why the emitter's ``ttft_ms`` is not enough** (gap G1). The
-``_ChatProtocolV2Emitter`` is constructed only AFTER replay checks, the native
+``ChatProtocolV2Emitter`` (``chat_frame_emitter``) is constructed only AFTER replay checks, the native
 history load, the turn-context build and the prompt-observability row build, so
 its clock cannot see the several seconds of profile bootstrap that precede it
 on a cold turn. ``phases`` is a SUPERSET of that measurement, not a

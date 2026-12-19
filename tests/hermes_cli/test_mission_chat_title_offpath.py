@@ -14,7 +14,7 @@ the importable `_maybe_auto_title_persona_chat` seam.
 
 One handler carries the chat lane and is guarded here:
   * `_cmd_mission_chat_message` / `_mission_chat_commit_turn` — emits inline
-    (`_mission_chat_emit`); the title runs after that emit, wrapped so it
+    (`mission_chat_emit`); the title runs after that emit, wrapped so it
     cannot raise into the crash-tail guard.
 
 (The free-floating runner variant this file also guarded —
@@ -45,12 +45,12 @@ from tests._downstream.persona_source import package_source, turn_body
 
 TITLE = "_maybe_auto_title_persona_chat"
 # WP-H2 routed every mission-chat terminal payload through ONE seam
-# (``_mission_chat_emit``), which owns the stream/print branch this guard used
+# (``mission_chat_emit``), which owns the stream/print branch this guard used
 # to read directly. The main handler is pinned on the seam; the free-floating
-# lane still calls ``_emit_chat_final`` itself and is pinned on that. Naming
+# lane still calls ``emit_chat_final`` itself and is pinned on that. Naming
 # both is what keeps the guard following the code instead of quietly finding
 # nothing and passing.
-EMIT_SEAM = "_mission_chat_emit"
+EMIT_SEAM = "mission_chat_emit"
 
 
 def _persona_commands_tree() -> ast.Module:
@@ -154,8 +154,8 @@ def test_the_commit_phase_never_titles_outside_the_deferred_thunk():
     # The metadata event reports a title CHANGE, so it belongs to the title and
     # travels with it. Left behind, it would read a title the thunk has not
     # written yet and never fire.
-    assert _calls_named(func, "_publish_persona_chat_metadata_event") == _calls_named(
-        thunk, "_publish_persona_chat_metadata_event"
+    assert _calls_named(func, "publish_persona_chat_metadata_event") == _calls_named(
+        thunk, "publish_persona_chat_metadata_event"
     ), "the title-change metadata event must move with the title it reports"
 
 

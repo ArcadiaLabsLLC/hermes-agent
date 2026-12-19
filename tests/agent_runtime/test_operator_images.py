@@ -113,7 +113,7 @@ def _admit(monkeypatch, refs, *, vision):
     from hermes_cli.harness_parts.persona.chat_turn_commit import admit
 
     emitted = []
-    monkeypatch.setattr(admit, "_mission_chat_emit", lambda args, data, *a, **k: emitted.append(data))
+    monkeypatch.setattr(admit, "mission_chat_emit", lambda args, data, *a, **k: emitted.append(data))
     monkeypatch.setattr(oi, "vision_supported", lambda provider, model, **k: vision)
     turn = SimpleNamespace(
         args=SimpleNamespace(images=refs), normalized_persona="alice", session_id="root-1",

@@ -21,7 +21,7 @@ from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 def emitter(**kwargs):
 
-    return chat_frame_emitter._ChatProtocolV2Emitter(
+    return chat_frame_emitter.ChatProtocolV2Emitter(
         turn_id="turn_1",
         client_message_id="client_1",
         emit_frames=False,

@@ -6,7 +6,7 @@ admissible only if the runtime persists exactly one stored row per live frame,
 in the order the frames were emitted. This drives the real chain end to end:
 
     progress callback -> ChatProgressSink (EventLog append + on_trace)
-                      -> _ChatProtocolV2Emitter (the live reasoning.summary frame)
+                      -> ChatProtocolV2Emitter (the live reasoning.summary frame)
     EventLog -> persona_chat_trace_summary (the raw trace lane)
              -> operator_channel_summary (the conversation's thinking_summary rows)
 
@@ -66,7 +66,7 @@ def _instance():
 
 def _run_turn(payloads):
     log = EventLog()
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id=TURN, client_message_id=TURN, emit_frames=True)
     sink = ChatProgressSink(session_id=SESSION, persona_id="dev", turn_id=TURN, event_log=log,
                             on_trace=emitter.progress)
     callback = sink.callback()

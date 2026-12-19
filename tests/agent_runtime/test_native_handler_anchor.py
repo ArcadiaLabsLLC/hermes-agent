@@ -37,7 +37,7 @@ def test_start_uses_supplied_handler_anchor_not_emitter_clock(monkeypatch):
     frames = []
     monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", lambda payload: frames.append(payload))
     marks = TurnPhaseMarks(monotonic=lambda: 10.0, wall_now=lambda: ANCHOR)
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="delayed", client_message_id="delayed", clock=lambda: 999.0, turn_phases=marks)
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="delayed", client_message_id="delayed", clock=lambda: 999.0, turn_phases=marks)
     try:
         start = frames[0]
         assert start["type"] == "turn.start"
@@ -53,7 +53,7 @@ def test_start_omits_invalid_or_absent_handler_stamp(monkeypatch, anchor):
     from agent_runtime.chat_turn.engine import chat_frame_emitter
     frames = []
     monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", frames.append)
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="invalid", client_message_id="invalid", turn_phases=SimpleNamespace(anchored_at=anchor))
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="invalid", client_message_id="invalid", turn_phases=SimpleNamespace(anchored_at=anchor))
     try:
         assert "anchored_at" not in frames[0]
     finally:
@@ -64,7 +64,7 @@ def test_legacy_emitter_does_not_invent_anchor(monkeypatch):
     from agent_runtime.chat_turn.engine import chat_frame_emitter
     frames = []
     monkeypatch.setattr(chat_frame_emitter, "_emit_chat_frame", lambda payload: frames.append(payload))
-    emitter = chat_frame_emitter._ChatProtocolV2Emitter(turn_id="old", client_message_id=None, clock=lambda: 999.0)
+    emitter = chat_frame_emitter.ChatProtocolV2Emitter(turn_id="old", client_message_id=None, clock=lambda: 999.0)
     try:
         assert "anchored_at" not in frames[0]
     finally:

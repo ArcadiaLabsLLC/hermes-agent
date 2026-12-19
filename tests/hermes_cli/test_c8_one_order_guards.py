@@ -81,7 +81,7 @@ def test_legacy_chat_delta_lane_is_retired():
 
 
 def test_emitter_has_no_legacy_method():
-    emitter = _class(ast.parse(_emitter_source()), "_ChatProtocolV2Emitter")
+    emitter = _class(ast.parse(_emitter_source()), "ChatProtocolV2Emitter")
     method_names = {
         node.name for node in emitter.body if isinstance(node, ast.FunctionDef)
     }
@@ -128,7 +128,7 @@ def test_pre_trace_callback_wires_to_the_emitter_ack():
 
 
 def test_ack_method_is_presentation_only():
-    emitter = _class(ast.parse(_emitter_source()), "_ChatProtocolV2Emitter")
+    emitter = _class(ast.parse(_emitter_source()), "ChatProtocolV2Emitter")
     ack = next(
         node
         for node in emitter.body

@@ -32,12 +32,12 @@ from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_turn import VERDICT_FAILED
 from agent_runtime.chat_turn import TurnVisibility, printable_reply_text
 from agent_runtime.chat_turn import TURN_USAGE_KEY, turn_usage_block
-from agent_runtime.chat_turn.engine.chat_frame_emitter import (
-    _mission_chat_emit,
-    _publish_persona_chat_metadata_event,
-    _publish_persona_chat_projection_event,
+from agent_runtime.chat_turn import (
+    mission_chat_emit,
+    publish_persona_chat_metadata_event,
+    publish_persona_chat_projection_event,
 )
-from agent_runtime.chat_turn.engine.chat_text import _redact_persona_chat_text
+from agent_runtime.chat_turn import redact_persona_chat_text
 from ..chat_history_writes import (
     _append_persona_operator_turn,
     _chat_turn_tool_names,
@@ -268,7 +268,7 @@ class _SettlePhases:
             data.update({"journal_state": TURN_STATE_INTERRUPTED, **turn_facts(record)})
         if failed_outcome is not None and failed_outcome is not MissionChatTurnPersistOutcome.PERSISTED:
             data["turn_persist_outcome"] = failed_outcome.value
-        _mission_chat_emit(self.args, data, data["blocker"])
+        mission_chat_emit(self.args, data, data["blocker"])
         return turn_outcome.exit_code
 
     def _budget_metadata(self) -> dict[str, object]:
@@ -324,7 +324,7 @@ class _SettlePhases:
         # ``printable_reply_text``: a model that returned nothing leaves upstream's "(empty)"
         # sentinel (or its explainer sentence) here; that is no reply, and the turn settles
         # silent through ``turn_visibility`` (RT-EMPTY-MODEL-REPLY-SETTLES-AS-A-REPLY).
-        reply_text = _redact_persona_chat_text(printable_reply_text(
+        reply_text = redact_persona_chat_text(printable_reply_text(
             getattr(self.chat_result, "final_response", "") or "", raw=getattr(self.chat_result, "raw", None)))
         # Stamp, then read (lineage-stamp S3): the read is the revision's input AND the
         # history the resident actor hands the next turn while the stamp holds.
@@ -690,7 +690,7 @@ class _SettlePhases:
         if self.terminal_outcome is not MissionChatTurnPersistOutcome.PERSISTED:
             data["turn_persist_outcome"] = self.terminal_outcome.value
         else:
-            _publish_persona_chat_projection_event(
+            publish_persona_chat_projection_event(
                 session_id=self.session_id,
                 client_message_id=self.client_message_id,
                 turn_id=stream_emitter.turn_id,
@@ -705,7 +705,7 @@ class _SettlePhases:
         # never decoded them (turn structure arrives via the incremental v2
         # frames), and the turn store is the element/replay authority for
         # reconnect. Emitting them here was a pure duplicate carriage.
-        _mission_chat_emit(
+        mission_chat_emit(
             self.args,
             data,
             f"mission chat reply for {self.normalized_persona}",
@@ -761,7 +761,7 @@ class _SettlePhases:
                     owner = session_client_scope(session_record_row(session_db, session_id) or {})
                 except ConversationOwnerError:
                     owner = "unreadable"  # not an account scope: only the unscoped operator hears it
-                _publish_persona_chat_metadata_event(
+                publish_persona_chat_metadata_event(
                     session_id=session_id,
                     persona_id=normalized_persona,
                     persona_instance_id=instance_id,
@@ -817,5 +817,5 @@ class _SettlePhases:
         _stamp_turn_visibility(data, self.reply_text, chat_result=self.chat_result)
         _stamp_reply_media(data, self.reply_text, self.args)
         self._stamp_finalization(data)
-        _mission_chat_emit(self.args, data, data["blocker"])
+        mission_chat_emit(self.args, data, data["blocker"])
         return 2

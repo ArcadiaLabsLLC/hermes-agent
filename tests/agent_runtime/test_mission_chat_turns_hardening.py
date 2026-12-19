@@ -519,7 +519,7 @@ def test_chat_emitter_carries_explicit_empty_todo_state_on_both_lanes():
 
     def _drive(payload):
         frames: list[dict] = []
-        emitter = chat_frame_emitter._ChatProtocolV2Emitter(
+        emitter = chat_frame_emitter.ChatProtocolV2Emitter(
             turn_id="turn_todo", client_message_id="m1", emit_frames=False
         )
         emitter._emit_chat_frame = lambda frame: frames.append(frame)  # capture frames

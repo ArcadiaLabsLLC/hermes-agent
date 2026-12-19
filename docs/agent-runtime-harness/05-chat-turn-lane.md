@@ -140,7 +140,7 @@ Controls are in `tests/agent_runtime/test_clarify_dismiss.py` and
 `agent_runtime/chat_turn/engine/operator_message.py::normalize_operator_message` is the admission
 policy for RPC, CLI and steering: nonempty text up to 64,000 Unicode characters,
 preserving whitespace. Oversize input receives a typed refusal before dispatch.
-`hermes_cli/harness_parts/persona/chat_history_writes.py::_redact_persona_chat_text`
+`agent_runtime/chat_turn/engine/chat_text.py::redact_persona_chat_text`
 and `mission_chat_turns/records.py::_safe_journal_metadata` retain whole redacted
 operator/reply bodies, including recorded-empty replies. They do not introduce
 another post-admission slice. The real admission/handler proof is
@@ -669,7 +669,7 @@ name), so the only cost is that the tuple lists the pre-admit half below the pos
 seconds live, and until Stage 6 it was readable only by opening the ledger file — which an
 operator cannot do for the OTHER machine.
 
-**Which frame it rides, precisely.** The payload is the one dict `_mission_chat_emit` hands out:
+**Which frame it rides, precisely.** The payload is the one dict `mission_chat_emit` hands out:
 the argv lane's `--json` object, and the streamed lane's `chat.final`. Under a served
 `runtime.chat.message` that is the last frame carrying a PAYLOAD on the per-request lane — the
 frame after it, `exit`, carries `{id, event, code}` and nothing else, and the launcher's fold
@@ -711,7 +711,7 @@ update per surface:
 | surface | carrier |
 |---|---|
 | live | `turn.end` frame, `reasoning_tokens` / `reasoning_ms` beside `output_tokens` |
-| terminal payload | `chat.final` (the `_mission_chat_emit` dict), same two keys |
+| terminal payload | `chat.final` (the `mission_chat_emit` dict), same two keys |
 | turn record | `mission_chat_turns/*.json`, top-level keys on the projected record (`_safe_journal_metadata`) |
 | stored Thinking rows | ONE `run.progress` event, step `reasoning_usage` (`ChatProgressSink.record_reasoning_usage`, written by `mission_chat_reply` after the run), folded by `persona_chat_history.trace._fold_reasoning_usage` onto every Thinking entry of the same `turn_id`; the carrier is no row of its own (`reasoning_usage_folded`, by design) |
 | history replay | every `thinking_summary` message of the turn (conversation schema v3), same two keys |
@@ -1094,7 +1094,7 @@ An MCP call asks its server for progress: `tools/call` carries `_meta.progressTo
 chat stream's `tool.progress` beat (every `TOOL_HEARTBEAT_SECONDS`) as the `progress_*` fields —
 `progress_state`, `progress`, `progress_total`, `progress_message`, `progress_phase`, `expected_ms`,
 `seconds_since_progress`, `progress_updates`. The frame contract, field by field, is the docstring of
-`hermes_cli/harness_parts/persona/tool_heartbeat.py`; the relay is `agent_runtime/chat_tools/mcp_progress_relay.py`.
+`agent_runtime/chat_turn/engine/tool_heartbeat.py`; the relay is `agent_runtime/chat_tools/mcp_progress_relay.py`.
 The join is by IDENTITY, never by name: `registry.dispatch` opens a record on the tool's worker
 thread keyed by the `args` dict it hands the handler, the instrumented `session.call_tool` finds it
 by that same object, and `live_turns.live_turn_view` joins it on the thread id the foreground
@@ -1124,7 +1124,7 @@ EventLog row, no text — the launcher writes its own copy, and that copy says t
 was summarised, never that the visible transcript changed. The path: upstream's two-argument
 `status_callback(kind, text)` → `profile_runner.status.StatusEmitter.status` (only the compaction
 kinds cross; `conversation_observability.compaction_progress_payload`) → `ChatProgressSink`
-(`_forward_compaction_state`, `step` alone) → `_ChatProtocolV2Emitter._compaction`.
+(`_forward_compaction_state`, `step` alone) → `ChatProtocolV2Emitter._compaction`.
 The agent's `status_callback` has that ONE convention: the fork's dict timing receipts go through
 `agent_runtime/observability/receipt_sink.py::receipt_callback` to the profile runner's `ReceiptSink.receipt`
 only, so a CLI / gateway / TUI / api_server callback never receives one.
@@ -1144,7 +1144,7 @@ wait read "Thinking" in the console (row `RT-CHAT-PROVIDER-RETRY-WAIT-FRAME`, la
 element `seq`, no segment end, no EventLog row; the next frame of any kind supersedes it. The path:
 `agent/turn_api_error.py::settle_unrecovered_error` (one seam call after `compute_error_backoff`) →
 `agent_runtime/providers/retry_wait.py::emit_provider_retry_wait` → the agent's `ReceiptSink.receipt`
-→ `ChatProgressSink._forward_provider_retry_wait` → `_ChatProtocolV2Emitter._provider_retry_wait`;
+→ `ChatProgressSink._forward_provider_retry_wait` → `ChatProtocolV2Emitter._provider_retry_wait`;
 every hop re-reads it through `safe_provider_retry_wait`'s closed set.
 
 **A reset no retry can reach ends the cycle instead** (row `RT-RETRY-AFTER-CAP-RETRIES-WEEK-LIMIT`):

@@ -13,7 +13,7 @@ from agent_runtime.speech import SpokenReply
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from hermes_cli.harness_parts.chat_turn_argv import add_mission_chat_message_args
 from hermes_cli.harness_parts.persona import chat_turn_message
-from agent_runtime.chat_turn.engine.chat_frame_emitter import _ChatProtocolV2Emitter
+from agent_runtime.chat_turn import ChatProtocolV2Emitter
 from hermes_cli.harness_parts.persona.chat_turn_commit import run, settle
 from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
 
@@ -133,7 +133,7 @@ def test_a_shifted_final_resumes_after_the_last_sentence_already_spoken():
     (False, "completed", "private tail"), (True, "interrupted", "private tail"),
     (True, "failed", "private tail"), (True, "completed", "")])
 def test_off_cancel_failure_and_hidden_final_never_flush_a_sentence(enabled, state, visible, capsys):
-    emitter = _ChatProtocolV2Emitter(turn_id="a", client_message_id="a", prepare_spoken_reply=enabled)
+    emitter = ChatProtocolV2Emitter(turn_id="a", client_message_id="a", prepare_spoken_reply=enabled)
     emitter.progress({"type": "run.progress", "step": "reasoning_summary", "reasoning_summary": "Never read. "})
     emitter.delta("private tail")
     emitter.finish(state=state, visible_reply=visible)
