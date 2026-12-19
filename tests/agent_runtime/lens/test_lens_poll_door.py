@@ -144,6 +144,35 @@ def test_raw_rows_older_than_a_day_are_folded_into_rollups_then_removed():
     assert store.record("status", "api", observed_at=T0, received_at=T0, value=1.0, reason="ok").sequence == 5
 
 
+def test_a_range_across_the_fold_answers_one_ordered_series():
+    """``runtime.lens.range`` answers ``points``: folded minutes and raw rows in one time order, gaps kept, a
+    minute that still has raw rows answered by them alone (RT-PKG-A-LENS-RANGE-READ-ANSWERS-ONE-MERGED-SERIES).
+    KILLING MUTATIONS: ``merged_points`` keeping a minute that has raw rows (the late minute answers twice) or
+    dropping its sort (minutes after raw rows) -> red."""
+    from agent_runtime.serve import serve_rpc
+
+    store = LensStore()
+    store.create(_manifest())
+    early, late = T0 - timedelta(hours=26), T0 - timedelta(hours=25)
+    for i, value in enumerate([10.0, 30.0]):
+        store.record("status", "api", observed_at=early + timedelta(seconds=10 * i), received_at=early, value=value,
+                     reason="ok")
+    store.record("status", "api", observed_at=late, received_at=late, value=None, reason="timeout")
+    store.record("status", "api", observed_at=T0, received_at=T0, value=None, reason="timeout")
+    apply_retention(store, T0)
+    # A reading landing in an already folded minute: that minute now answers its raw row only.
+    store.record("status", "api", observed_at=early + timedelta(seconds=30), received_at=T0, value=5.0, reason="ok")
+
+    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": 1, "method": "runtime.lens.range", "params": {
+        "monitor_id": "status", "feed_id": "api", "start_ms": int((T0 - timedelta(days=2)).timestamp() * 1000),
+        "end_ms": int((T0 + timedelta(minutes=1)).timestamp() * 1000)}})["result"]
+
+    minute = int(late.timestamp() * 1000) // 60_000 * 60_000
+    assert [(p["source"], p["value"], p["gap"]) for p in reply["points"]] == [
+        ("raw", 5.0, False), ("minute", None, True), ("raw", None, True)]
+    assert reply["points"][1]["at_ms"] == minute and (reply["points"][1]["samples"], reply["points"][1]["gaps"]) == (0, 1)
+
+
 def test_rollups_older_than_seven_days_are_removed():
     store = LensStore()
     store.create(_manifest())

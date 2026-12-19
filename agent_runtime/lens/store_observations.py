@@ -2,7 +2,9 @@
 
 :class:`ObservationRows` is mixed into ``LensStore`` and opens the file through its ``_db``. A recorded
 gap is a row with ``value`` NULL and a typed ``reason``; ``series`` answers a bounded range with explicit
-gaps (``runtime.lens.range``, ``lens_read``).
+gaps (``runtime.lens.range``, ``lens_read``), and the raw rows and minute rollups merged into one time-ordered
+``points`` series (:func:`merged_points`): raw rows against folded minutes is the retention rule
+(``retention.py``: raw older than 24 h folds into its minute), so a reader charts one line.
 """
 
 from __future__ import annotations
@@ -16,7 +18,33 @@ from .wire_value import WireError, WireRefusal
 
 __layer__ = "stores"
 
-__all__ = ["ObservationRows"]
+__all__ = ["ObservationRows", "merged_points"]
+
+_MINUTE_MS = 60_000
+
+
+def merged_points(observations: list[dict[str, Any]], rollups: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One series oldest first: each raw row ``{at_ms, value, gap, source: "raw"}`` and each folded minute
+    ``{at_ms, value, gap, source: "minute", min, max, samples, gaps}`` whose ``value`` is the mean of its
+    readings (``sum / samples``: ``samples`` counts readings, ``gaps`` the gaps, never averaged in) and ``gap`` true when it held
+    nothing but gaps. A minute that still has raw rows answers them, never its partial fold as well."""
+
+    raw_minutes = {row["observed_ms"] // _MINUTE_MS * _MINUTE_MS for row in observations}
+    points = [{"at_ms": row["observed_ms"], "value": row["value"], "gap": row["value"] is None, "source": "raw"}
+              for row in observations]
+    for minute in rollups:
+        # MUTATION: keep a minute that has raw rows and test_a_range_across_the_fold_answers_one_ordered_series
+        # reddens (that minute answers twice).
+        if minute["minute_ms"] in raw_minutes:
+            continue
+        readings = int(minute["samples"] or 0)
+        value = minute["sum"] / readings if readings > 0 and minute["sum"] is not None else None
+        points.append({"at_ms": minute["minute_ms"], "value": value, "gap": value is None, "source": "minute",
+                       "min": minute["min"], "max": minute["max"], "samples": minute["samples"],
+                       "gaps": minute["gaps"]})
+    # MUTATION: drop the sort and the same test reddens (minutes after raw rows).
+    points.sort(key=lambda point: point["at_ms"])
+    return points
 
 
 class ObservationRows:
@@ -109,4 +137,5 @@ class ObservationRows:
                "end_ms": end_ms, "observations": rows[:limit], "truncated": len(rows) > limit, "rollups": rollups}
         if rollup_limit is not None:
             out["rollups"], out["rollups_truncated"] = rollups[-rollup_limit:], len(rollups) > rollup_limit
+        out["points"] = merged_points(out["observations"], out["rollups"])
         return out

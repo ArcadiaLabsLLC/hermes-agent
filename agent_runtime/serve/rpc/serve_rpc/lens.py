@@ -44,7 +44,8 @@ preview                {manifest} -> {feeds: [{feed_id, status, number, reason, 
                        (one read per feed, typed as the poller would store it;
                        NOTHING is written)
 latest                 {monitor_id} -> {latest: [row per feed]}
-range                  {monitor_id, feed_id, start_ms, end_ms} -> {series, observations, rollups}
+range                  {monitor_id, feed_id, start_ms, end_ms} -> {series, observations, rollups, points}
+                       (``points``: both merged, oldest first, gaps kept; ``store_observations.merged_points``)
 episodes               {monitor_id?, state?, workspace_id?} -> {episodes}; each row also carries
                        ``workspace_id`` (its monitor's) and ``orphan``: null, or why nothing will
                        ever observe it again (monitor_gone | monitor_retired | monitor_paused)
