@@ -725,6 +725,12 @@ sorts:
     by: lane w1127m-hmdoors-install-roots
   # store
   - paths:
+      - agent_runtime/store/base.py
+      - agent_runtime/store/correlation_ids.py
+    kind: good
+    why: "Reached and used, no copy found (lane w1219ah-hmstores): base is the record-file floor every store shares (the one model writer _write_model, the model reads and lists, the active-pointer compare-and-set, the run and incident record stores), and correlation_ids the pure correlation-id grammar events and RPC replies share. Seven private names the store door served with no caller outside the store were dropped from it."
+    by: lane w1219ah-hmstores
+  - paths:
       - agent_runtime/store/config/report.py
       - agent_runtime/store/counts.py
     kind: good
@@ -1707,9 +1713,10 @@ sorts:
   - paths:
       - agent_runtime/install_roots/namespace_admin.py
       - agent_runtime/install_roots/namespace_manifest.py
+      - agent_runtime/install_roots/namespace_layout.py
     kind: good
-    why: "The admin verbs take the serve's marks as ServeEvidence (lane w1127m-hmdoors-install-roots-3), and the store shape guard is one small check in namespace_manifest with no migrations or consent (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE, lane w1127m-hminstall4). Their namespace_bootstrap import stays upward into install-and-update until RT-PKG-THE-NAMESPACE-BOOTSTRAP-MOVES-BEHIND-THE-INSTALL-DOOR-AT-THE-NEXT-PIN-BUMP moves it."
-    by: lane w1127m-hminstall4
+    why: "The admin verbs take the serve's marks as ServeEvidence (lane w1127m-hmdoors-install-roots-3), and the store shape guard is one small check in namespace_manifest with no migrations or consent (RT-PKG-AN-OLDER-EDITION-JUST-DOES-NOT-OPEN-A-NEWER-NAMESPACE, lane w1127m-hminstall4). The namespace id rules, layout and refusals are namespace_layout, stdlib only at import, moved down from the install code's namespace_bootstrap so install-roots reaches nothing above it (lane w1219ah-hmstores)."
+    by: lane w1219ah-hmstores
   # work
   - paths:
       - agent_runtime/work/boards/work_store/checkout_remote.py
@@ -2368,9 +2375,10 @@ sorts:
   # install-and-update
   - paths:
       - hermes_cli/fork_install/namespace_bootstrap.py
-    kind: needs rewrite
-    why: "A 697-line file holding the namespace id rules, layout, the CLI pre-parse, the QA provider pool lookup and manifest writing, with a module-level path-length cache."
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/fork_install/qa_provider_pool.py
+    kind: good
+    why: "Rebuilt from one 697-line file (RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR, lane w1219ah-hmstores): namespace_bootstrap is the CLI pre-parse and qa_provider_pool the QA pool lookup; the id rules, layout, refusals and manifest writer moved down into install-roots (namespace_layout, namespace_manifest), which they read through its door."
+    by: lane w1219ah-hmstores
   - paths:
       - hermes_cli/fork_install/bytecode_sweep.py
     kind: good

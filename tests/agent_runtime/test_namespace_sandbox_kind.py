@@ -15,7 +15,8 @@ import pytest
 
 from agent_runtime.install_roots import namespace_admin as admin
 from agent_runtime.install_roots import namespace_seed as seeding
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as ns
+from agent_runtime.install_roots import ensure_manifest
 from hermes_cli.namespace_cmd import serve_evidence
 
 SERVE = serve_evidence()  # the desktop CLI's serve marks (socket lock and registry)
@@ -36,7 +37,7 @@ def env(tmp_path: Path) -> dict[str, str]:
     out = {"HERMES_DEPENDENCY_ROOT": str(base), "HERMES_NAMESPACES_DIR": str(tmp_path / "hermes-namespaces")}
     for ns_id in (ACCT, OTHER):
         item = ns.layout(ns_id, out)
-        ns.ensure_manifest(item)
+        ensure_manifest(item)
         (item.root / "config.yaml").write_text("model: x\n", encoding="utf-8")
         (item.home() / "memories").mkdir(parents=True)
         (item.home() / "memories" / "MEMORY.md").write_text("m\n", encoding="utf-8")
@@ -51,7 +52,7 @@ def _refused(call) -> str:
 
 def test_list_reports_the_sandbox_as_its_own_kind(env):
     for ns_id in (SANDBOX, QA):
-        ns.ensure_manifest(ns.layout(ns_id, env))
+        ensure_manifest(ns.layout(ns_id, env))
     kinds = {row["id"]: row["kind"] for row in admin.list_namespaces(env, serve=SERVE)["namespaces"]}
     assert kinds == {ACCT: "account", OTHER: "account", SANDBOX: "account-sandbox", QA: "profile"}
 

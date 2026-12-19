@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 
 from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as nsl
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -22,7 +23,7 @@ REPO = Path(__file__).resolve().parents[2]
 @pytest.fixture(autouse=True)
 def _long_paths(monkeypatch):
     """The path budget has its own file; here a long ``tmp_path`` must not decide a resolution."""
-    monkeypatch.setattr(ns, "long_paths_enabled", lambda: True)
+    monkeypatch.setattr(nsl, "long_paths_enabled", lambda: True)
 
 
 @pytest.fixture
@@ -48,7 +49,7 @@ def test_a_namespace_is_a_sibling_root_of_the_base_and_homes_the_process_inside_
     res = ns.resolve_cli(["hermes", "harness", "serve"], env)
     root = base.parent / "hermes-namespaces" / "stagec-smoke"
     assert res.layout is not None and res.layout.root == root and res.source == "env"
-    assert not ns.is_inside(root, base) and not ns.is_inside(base, root)
+    assert not nsl.is_inside(root, base) and not nsl.is_inside(base, root)
     updates = ns.env_updates(res, env)
     assert updates["HERMES_HOME"] == str(root / "profiles" / "base")  # the base-root HOME names the install
     assert updates["HERMES_HEAD_HOME"] == str(root / "profiles" / "base")
@@ -87,16 +88,16 @@ def test_the_namespaces_dir_override_and_the_dependency_root_name_the_base(base:
 )
 def test_an_explicit_path_outside_the_namespace_refuses(base: Path, key, where):
     env = _launcher(base, HERMES_NAMESPACE="qa", HERMES_DEPENDENCY_ROOT=str(base), **{key: str(where(base))})
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         ns.resolve_cli(["hermes"], env)
-    assert caught.value.reason is ns.Reason.HOME_ESCAPE
+    assert caught.value.reason is nsl.Reason.HOME_ESCAPE
 
 
 def test_the_namespaces_dir_may_not_sit_inside_the_base(base: Path):
     env = _launcher(base, HERMES_NAMESPACE="qa", HERMES_NAMESPACES_DIR=str(base / "hermes-namespaces"))
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         ns.resolve_cli(["hermes"], env)
-    assert caught.value.reason is ns.Reason.CONTAINMENT
+    assert caught.value.reason is nsl.Reason.CONTAINMENT
 
 
 def test_base_is_reserved_and_names_the_base_root(base: Path):
@@ -104,9 +105,9 @@ def test_base_is_reserved_and_names_the_base_root(base: Path):
     res = ns.resolve_cli(["hermes", "chat"], env)
     assert res.layout is None and res.namespace == ""
     assert ns.env_updates(res, env) == {"HERMES_NAMESPACE": "base", "HERMES_NAMESPACE_SOURCE": "env"}
-    with pytest.raises(ns.NamespaceRefused) as caught:
-        ns.layout("base", env)
-    assert caught.value.reason is ns.Reason.RESERVED
+    with pytest.raises(nsl.NamespaceRefused) as caught:
+        nsl.layout("base", env)
+    assert caught.value.reason is nsl.Reason.RESERVED
 
 
 def test_unset_in_a_launcher_spawned_serve_changes_nothing(base: Path):
@@ -125,9 +126,9 @@ def test_the_flag_is_stripped_anywhere_before_the_separator_and_must_agree_with_
     res = ns.apply_cli_namespace(argv, env)
     assert res.source == "argv" and env["HERMES_NAMESPACE"] == "qa"
     assert argv == ["hermes", "harness", "serve", "--ndjson", "--", "--namespace", "x"]
-    with pytest.raises(ns.NamespaceRefused) as caught:
+    with pytest.raises(nsl.NamespaceRefused) as caught:
         ns.resolve_cli(["hermes", "--namespace=qa"], _launcher(base, HERMES_NAMESPACE="other"))
-    assert caught.value.reason is ns.Reason.ARGV_ENV_MISMATCH
+    assert caught.value.reason is nsl.Reason.ARGV_ENV_MISMATCH
 
 
 def test_the_manifest_is_written_once_on_first_resolve(base: Path):
@@ -145,15 +146,15 @@ def test_the_manifest_is_written_once_on_first_resolve(base: Path):
 
 @pytest.mark.parametrize("good", ["qa", "stagec-smoke", "acct-0123456789abcdef", "a", "x" * 48, "0-bob"])
 def test_valid_ids(good):
-    assert ns.validate_id(good) == good
+    assert nsl.validate_id(good) == good
 
 
 @pytest.mark.parametrize(
     "bad", ["", "Bob", "-x", "a/b", "a\\b", "..", ".", "a.b", "x" * 49, " qa", "qa ", "nul", "com1", "a_b", "é"])
 def test_malformed_ids_refuse(bad):
-    with pytest.raises(ns.NamespaceRefused) as caught:
-        ns.validate_id(bad)
-    assert caught.value.reason is ns.Reason.INVALID_ID
+    with pytest.raises(nsl.NamespaceRefused) as caught:
+        nsl.validate_id(bad)
+    assert caught.value.reason is nsl.Reason.INVALID_ID
 
 
 def test_a_malformed_id_refuses_to_start_and_never_falls_back_to_the_base(base: Path):

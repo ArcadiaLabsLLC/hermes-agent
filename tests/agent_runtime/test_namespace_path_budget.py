@@ -15,7 +15,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import paths
-from hermes_cli.fork_install import namespace_bootstrap as ns
+from agent_runtime.install_roots import namespace_layout as ns
+from agent_runtime.install_roots import probe_namespace
 
 ID = "i" * 32  # a uuid4 hex: the representative id length the budget is measured at
 _STORE_ROOT_ARGS = {"gateway_dir", "install_record_path"}
@@ -83,7 +84,7 @@ def test_a_root_over_the_budget_refuses_unless_long_paths_are_enabled(tmp_path: 
 def test_probe_reports_the_root_length_and_the_budget(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(ns, "long_paths_enabled", lambda: False)
     env = {"HERMES_DEPENDENCY_ROOT": str(tmp_path / ".hermes")}
-    out = ns.probe(env, "acct-0123456789abcdef")
+    out = probe_namespace(env, "acct-0123456789abcdef")
     assert out["root_length"] == len(str(tmp_path / "hermes-namespaces" / "acct-0123456789abcdef"))
     assert out["root_budget"] == ns.ROOT_BUDGET and out["max_path"] == ns.MAX_PATH_CHARS
     assert out["long_paths"] is False

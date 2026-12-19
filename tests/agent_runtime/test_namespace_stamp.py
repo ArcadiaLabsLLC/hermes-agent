@@ -18,7 +18,7 @@ import pytest
 from agent_runtime.serve import list_serve_instances, register_serve_instance
 from agent_runtime.serve import SocketOwnerLock, read_socket_owner, socket_owner_path
 from agent_runtime.work import receipts
-from hermes_cli.fork_install import namespace_bootstrap as ns_boot
+from agent_runtime.install_roots import namespace_layout as ns_boot
 
 NS = "acct-0123456789abcdef"
 
