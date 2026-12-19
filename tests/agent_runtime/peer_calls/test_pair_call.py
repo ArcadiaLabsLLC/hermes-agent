@@ -22,15 +22,15 @@ The phone's call door (hermes row
 2026-11-26 "Option 2, private door"): the phone is the REAL embedded serve (``EmbeddedShell``), and its
 Eternia is a client on the socket FILE that serve opens, over real AF_UNIX sockets:
 
-* ``BootPhases._boot_socket_lane``: skip ``_boot_call_door`` (the embedded serve's door unopened, its
+* ``SocketBoot._boot_socket_lane``: skip ``_boot_call_door`` (the embedded serve's door unopened, its
   ``socket`` block ``disabled``), and the phone's Eternia cannot reach its computer;
-* ``BootPhases._open_call_door``: drop ``path`` from the ``socket`` block, and the greeting no longer
+* ``SocketBoot._open_call_door``: drop ``path`` from the ``socket`` block, and the greeting no longer
   names the door;
-* ``BootPhases._open_call_door``: bind in the store root instead of the host's ``call_door_dir``, and
+* ``SocketBoot._open_call_door``: bind in the store root instead of the host's ``call_door_dir``, and
   a phone-deep store root's door reads ``error:path_too_long``;
-* ``BootPhases._open_call_door``: pass an authenticator that admits any hello, and a hello without the
+* ``SocketBoot._open_call_door``: pass an authenticator that admits any hello, and a hello without the
   root's proof is admitted;
-* ``BootPhases._open_call_door``: dispatch through ``_handle_socket_line``, and an ordinary method line
+* ``SocketBoot._open_call_door``: dispatch through ``_handle_socket_line``, and an ordinary method line
   on the door is answered.
 """
 

@@ -50,7 +50,18 @@ handshake           lanes   ``HandshakeOps``: hello, version, connections,
 drain_ops           lanes   ``DrainOps``: the drain asks and ``shutdown``
 request_dispatch    lanes   ``RequestDispatch``: the method and argv lanes, cancel
 handle_message      lanes   ``MessageHandling`` and the ``OP_HANDLERS`` table
-session             lanes   ``ServeSession``: fields, boot order, liveness;
+boot_steps          lanes   ``best_effort`` / ``start_or_warn``: a boot step never
+                            fails the boot
+boot_greeting       lanes   the store root; the build, auth and install blocks
+boot_records        lanes   the registry row, boot prunes, service stderr log,
+                            end-reason recorder
+boot_sweeps         lanes   the pre-ready sweeps and the keys they earn
+ready_frame         lanes   the ``ready`` frame and the prewarm thread
+serve_homes         lanes   the captured homes, the root anchor, skill install
+boot_sockets        lanes   ``SocketBoot``: loopback lane, call door, gateway lane
+background_workers  lanes   ``BackgroundWorkers``: the workers beside the lanes
+serve_ending        lanes   ``ServeEnding``: the reader loop and every ending
+session             lanes   ``ServeSession``: fields, boot order, the pool;
                             ``serve_loop`` (builds a session, runs it)
 commands            lanes   ``_cmd_serve``, ``_cmd_serve_connect``, pipe claim
 in_memory           lanes   ``InMemoryPipe``, ``EmbeddedServe``, the app folder

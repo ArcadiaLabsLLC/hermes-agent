@@ -664,8 +664,7 @@ class MissionChatObservability:
             # fact — the pre-C1 alias keys (``skills_catalog`` ≡ available_skills,
             # ``skills`` ≡ accessible_skills) are DELETED, no compat emission
             # (ruling 0). Readers were audited and retargeted to the canonical two;
-            # legacy persisted rows that still carry the aliases are normalized at
-            # the read/persist boundaries.
+            # an old row's alias keys are not read.
             "accessible_skills": self.accessible_skills,
             "available_skills": self.available_skills,
             "chat_history_context": self.history,

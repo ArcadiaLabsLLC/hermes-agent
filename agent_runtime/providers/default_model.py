@@ -330,7 +330,7 @@ def reconcile_default_model_at_start(*, requested_by: str = "serve.start",
     nothing to do. Saved API keys and ambient env keys are not candidates (an env key on a desktop is
     not a choice the operator made in Eternia; a key saved in-serve was already seeded by
     ``runtime.provider.key.set``). Never raises; returns the write's answer or None. Run off the boot
-    critical path (``BootPhases._start_default_model_reconcile``): the recommendation may read a
+    critical path (``BackgroundWorkers._start_default_model_reconcile``): the recommendation may read a
     provider catalog over the network.
     """
 

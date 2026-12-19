@@ -1,18 +1,18 @@
 """``ServeSession`` — one serve process's state and its boot order.
 
-The fields are what ``serve_loop``'s closures used to capture; the methods are
-those closures, on modules by what they do: this one (boot order, the end
-reason, the registry row, the stdio owner), ``boot_phases`` (the boot steps
-between the stdio swap and ``ready``), ``handle_message`` (the op table and the
-dispatcher), ``lanes`` (the pool), ``subscriptions`` (the
-socket lanes' plumbing), ``drain``, ``settle_push`` and ``liveness`` (the
-``busy`` frame, the pump, the per-request silence report). ``serve_loop`` builds one and
-runs it; nothing else constructs one.
+The fields are what ``serve_loop``'s closures used to capture; the methods sit on modules by what
+they do: this one (the fields, the boot order, the request state, the pool), ``boot_greeting`` (the
+store root and greeting blocks), ``boot_sockets`` (the socket lane, call door and gateway lane),
+``boot_records`` (the registry row, the prunes, the end-reason recorder), ``boot_sweeps``,
+``ready_frame``, ``serve_homes`` (the captured homes and machine declarations),
+``background_workers``, ``serve_ending`` (the reader loop and every ending), ``handle_message`` (the
+op table and the dispatcher), ``lanes`` (the pool), ``subscriptions`` (the socket lanes' plumbing),
+``drain``, ``settle_push`` and ``liveness``. ``serve_loop`` builds one and runs it; nothing else
+constructs one.
 
-``serve_loop`` — the entry point every caller and test drives — lives here,
-at the end of the module: it builds one session and runs it, and the loop's
-contract (transports, drain, service mode, the stdout discipline) is the
-class docstring.
+``serve_loop`` — the entry point every caller and test drives — lives here, at the end of the
+module: it builds one session and runs it, and the loop's contract (transports, drain, service mode,
+the stdout discipline) is the class docstring.
 """
 
 from __future__ import annotations
@@ -21,33 +21,40 @@ import json
 import os
 import sys
 import threading
-import time
 import uuid
 from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
 from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest, dispatch_argv
-from hermes_cli.harness_parts.serve.boot_phases import BootPhases
-from hermes_cli.harness_parts.serve.boot import _annotate_import_tax, _runtime_state_fingerprint
+from hermes_cli.harness_parts.serve.background_workers import BackgroundWorkers
+from hermes_cli.harness_parts.serve.boot import (
+    _annotate_import_tax,
+    _maybe_inject_boot_fault,
+    _repoint_logging_root_stderr,
+    _runtime_state_fingerprint,
+)
+from hermes_cli.harness_parts.serve.boot_greeting import GreetingBlocks, read_greeting
+from hermes_cli.harness_parts.serve.boot_records import (
+    arm_end_reason,
+    open_service_stderr_log,
+    prune_revoked_devices,
+    prune_stale_rows,
+    register_row,
+)
+from hermes_cli.harness_parts.serve.boot_sockets import SocketBoot
+from hermes_cli.harness_parts.serve.boot_steps import best_effort
+from hermes_cli.harness_parts.serve.boot_sweeps import run_boot_sweeps
 from hermes_cli.harness_parts.serve.constants import (
-    _DRAIN_ABANDON_GRACE_SECONDS,
     _DRAIN_POLL_INTERVAL_SECONDS,
     _DRAIN_SOCKET_MINIMUM_DEADLINE_SECONDS,
     _READ_CACHE_MAX_AGE_SECONDS,
-    _SERVICE_PARK_POLL_SECONDS,
     DEFAULT_DRAIN_DEADLINE_SECONDS,
     DEFAULT_POOL_SIZE,
-    DRAIN_TIMEOUT_EXIT_CODE,
-    READER_STOP,
     SERVE_SCHEMA_VERSION,
 )
 from hermes_cli.harness_parts.serve.drain import DrainLane, _DrainState
-from hermes_cli.harness_parts.serve.end_reason import (
-    EndReason,
-    _install_service_stop_signal,
-    _restore_service_stop_signal,
-)
+from hermes_cli.harness_parts.serve.end_reason import EndReason
 from hermes_cli.harness_parts.serve.frames import (
     _FrameWriter,
     _LineFrameProxy,
@@ -58,7 +65,10 @@ from hermes_cli.harness_parts.serve.handle_message import MessageHandling
 from hermes_cli.harness_parts.serve.lanes import ArgvLanes
 from hermes_cli.harness_parts.serve.launcher_supervision import LauncherSupervision
 from hermes_cli.harness_parts.serve.liveness import LivenessPump
+from hermes_cli.harness_parts.serve.ready_frame import ready_frame, start_prewarms
 from hermes_cli.harness_parts.serve.request_pool import RequestPool, TurnClaims
+from hermes_cli.harness_parts.serve.serve_ending import ServeEnding
+from hermes_cli.harness_parts.serve.serve_homes import capture_serve_homes, install_skills, publish_root_anchor
 from hermes_cli.harness_parts.serve.settle_push import SettlePush
 from hermes_cli.harness_parts.serve.shell import ServeShell, default_shell
 from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
@@ -69,99 +79,39 @@ __layer__ = "lanes"
 
 __all__ = ["ServeSession", "serve_loop"]
 
-#: How long a serve's end waits, in all, for its background workers to finish (``_stop_background_workers``).
-_WORKER_JOIN_SECONDS = 3.0
-
 
 class ServeSession(
-    BootPhases, MessageHandling, SubscriptionLanes, ArgvLanes, DrainLane, SettlePush, LivenessPump,
-    LauncherSupervision,
+    SocketBoot, ServeEnding, BackgroundWorkers, MessageHandling, SubscriptionLanes, ArgvLanes, DrainLane,
+    SettlePush, LivenessPump, LauncherSupervision,
 ):
-    """Core dispatch loop over explicit streams. stdio is transport #1; the
-    localhost socket is transport #2, and both feed THIS dispatcher.
+    """Core dispatch loop over explicit streams. stdio is transport #1; the localhost socket is
+    transport #2, and both feed THIS dispatcher.
 
-    ``socket_lane`` is injected and OFF by default — the same contract as
-    ``root_anchor`` and ``hard_exit`` — so every pre-socket test observes the
-    byte-identical stdio loop, and a caller that wants the durable service says
-    so explicitly. When it is on, this loop races for the per-root socket lock,
-    binds an ephemeral loopback port before ``ready`` (so the ready frame and
-    the registry entry can both carry it), and starts accepting only after the
-    request pool exists.
+    Every process-level lever is injected and OFF by default, so a ``serve_loop`` unit test observes
+    the byte-identical stdio loop and never touches the machine; the real entry points
+    (``_cmd_serve``, ``EmbeddedServe``) turn on what they need:
 
-    ``service`` is L-h: the runtime's lifetime stops being the stdin's. OFF by
-    default and injected like every other lever here, so a serve that nobody
-    asked to outlive its starter behaves exactly as it always has — stdin EOF
-    ends everything, byte for byte.
-
-    With it ON, EOF means one thing only: **the starter detached.** The loop
-    logs ``stdio_owner_detached``, swaps the stdio frame sink for a null sink
-    (the pipe has no reader left, and a service must not die of its observer
-    leaving), keeps BOTH socket lanes serving, and parks the main thread on a
-    stop event. Three things set that event and nothing else does: a
-    ``{"op":"drain","force":true}`` over the socket (the operator's restart
-    verb, from outside), ``SIGTERM`` where the platform delivers one, and — the
-    unchanged case — a stdio ``shutdown`` received BEFORE EOF, which never
-    reaches the park at all. When the park ends, the finalization below runs
-    exactly as it does for a stdio EOF: pool shutdown, terminal frame,
-    ``_close_socket_lane``, ``_unregister_instance``, the same exit codes.
-
-    ``record_end_reason`` is RL-16, and takes the SAME injection contract as
-    ``root_anchor`` and ``skill_install`` for a sharper version of their reason:
-    turning it on registers an ``atexit`` hook, a Windows console control
-    handler and ``SIGTERM``/``SIGHUP`` dispositions ON THE HOST PROCESS. In a
-    ``serve_loop`` unit test the host process is pytest — which would then
-    acquire a serve's signal handlers and write a sidecar into a long-deleted
-    ``tmp_path`` at interpreter exit. So the mechanism is OFF here and ON in
-    ``_cmd_serve``, where the host process really is the runtime; the reasons
-    themselves are proven against spawned children
-    (``test_serve_ended_sidecar_child_e2e.py``), which is the only honest seam
-    for "what happens when this process is killed" anyway.
-
-    ``drain_wakeup`` and ``hard_exit`` are the two process-level levers the
-    drain needs and a unit test must not be given: the first unblocks a reader
-    parked on an idle pipe once the drain has finished (the real entry point
-    closes the protocol descriptor), the second takes the process down when
-    in-flight work outlived the deadline. The timeout case CANNOT be a plain
-    return: ``concurrent.futures`` registers an atexit hook that JOINS every
-    worker thread, so an interpreter carrying a stuck worker hangs on the way
-    out — which is the same "forever" the deadline exists to bound. Both are
-    injected and OFF by default, the same contract as the prewarms and
-    ``root_anchor``, so ``serve_loop``'s own tests observe the frames and the
-    return code without ever exiting the test process.
-
-    ``boot_timeline`` is the caller's already-running :class:`BootTimeline`
-    (``_cmd_serve`` starts one at the process's first hermes instruction, so
-    ``interpreter_ms`` covers the import tax); the loop starts its own when a
-    caller supplies none.
-
-    ``provider_prewarm`` is the post-``ready`` warmup of the chat turn's one-time costs (lazy OpenAI SDK
-    import, SSL context / CA verification, tool-definition registry) and takes
-    the SAME injection contract for the same reason — it was an unconditional
-    ``Thread.start()`` in this loop, which meant every unit test of the loop
-    imported the OpenAI SDK. It runs on the prewarm thread, first.
-
-    ``actor_prewarm`` is the persona-chat resident-actor pass and rides the same
-    thread SECOND, on the same injection contract: it queues real agent
-    constructions, so a loop unit test must never fire it by default.
-
-    ``toolset_census`` rides it THIRD and last (tool-visibility split, slice 2):
-    one ``toolset_census`` log line naming plugin toolsets no persona declares.
-    Last because the provider warmup has already discovered plugins by then, and
-    injected because a loop unit test must not run plugin discovery.
-
-    ``default_model_reconcile`` (``reconcile_default_model_at_start``) writes ``config.yaml``: OFF
-    here, on in ``_cmd_serve`` and ``EmbeddedServe``, run once after ``ready`` on its own thread.
-
-    ``skill_install`` re-joins the runtime's installed canonical skill packages
-    to this repo's copies (:func:`install_harness_skills_at_boot`) and takes the
-    SAME injection contract as ``root_anchor``, for the same reason and with more
-    at stake: it WRITES into the machine-global ``get_shared_skills_dir()``, so a
-    loop unit test that fired it by default would edit the operator's live
-    runtime. On, therefore, only where the real entry point turns it on. It runs
-    SYNCHRONOUSLY and before the pool exists — the whole point is that no request
-    is ever dispatched against a stale package — and it is bounded work (a hash
-    per canonical package; ``install_harness_skill`` writes nothing when they
-    match), unlike the prewarms it sits beside.
+    * ``socket_lane``: race for the per-root socket lock, bind a loopback port before ``ready`` (so
+      the ready frame and the registry row carry it), accept once the pool exists (``boot_sockets``).
+    * ``service`` (L-h): the runtime's lifetime stops being the stdin's. EOF then means only **the
+      starter detached**: the loop logs ``stdio_owner_detached``, swaps the stdio sink for a null
+      sink, keeps both socket lanes serving and parks on a stop event that only a forced ``drain``
+      over the socket, ``SIGTERM`` or a stdio ``shutdown`` before EOF can set. When the park ends,
+      the finalization runs exactly as for a stdio EOF (``serve_ending``).
+    * ``record_end_reason`` (RL-16): an ``atexit`` hook, a console control handler and signal
+      dispositions ON THE HOST PROCESS, which in a unit test is pytest; the reasons are proven
+      against spawned children (``test_serve_ended_sidecar_child_e2e.py``) (``boot_records``).
+    * ``drain_wakeup`` / ``hard_exit``: unblock a reader parked on an idle pipe once the drain has
+      finished, and take the process down when in-flight work outlived the deadline (a plain return
+      would hang on ``concurrent.futures``' atexit join of a stuck worker).
+    * ``root_anchor`` and ``skill_install`` write machine-global config and skills (``serve_homes``);
+      ``default_model_reconcile`` writes ``config.yaml`` once after ``ready`` on its own thread
+      (``background_workers``).
+    * ``provider_prewarm``, ``actor_prewarm`` and ``toolset_census`` ride one prewarm thread in that
+      order (``ready_frame.start_prewarms``): the SDK import, queued agent constructions and plugin
+      discovery a unit test must never pay.
+    * ``boot_timeline``: the caller's already-running :class:`BootTimeline` (``_cmd_serve`` starts
+      one at the first hermes instruction, so ``interpreter_ms`` covers the import tax).
     """
     def __init__(
         self,
@@ -195,16 +145,15 @@ class ServeSession(
         phone_account_scope: Callable[[], str | None] | None = None,
         call_door_dir: str | Path | None = None,
     ) -> None:
-        #: The host-process concerns (registry row, sidecars, build stamp, token) —
-        #: :mod:`hermes_cli.harness_parts.serve.shell`. Checked FIRST: a lever the
-        #: shell cannot honour is refused before anything else is set up.
+        #: The host-process concerns (registry row, sidecars, build stamp, token): ``shell``.
+        #: Checked FIRST: a lever the shell cannot honour is refused before anything is set up.
         self.shell: ServeShell = shell if shell is not None else default_shell()
         self.shell.refuse_levers(socket_lane=socket_lane, service=service,
                                  record_end_reason=record_end_reason, parent_pid=parent_pid)
         self.phone_account_scope = phone_account_scope
         #: The folder the embedded serve's call door is bound in, named by the host (its app
         #: folder): a phone's store root sits too deep for an AF_UNIX path
-        #: (``boot_phases._open_call_door``). None: the store root.
+        #: (``boot_sockets._open_call_door``). None: the store root.
         self.call_door_dir = None if call_door_dir is None else Path(call_door_dir)
         self.reader = reader
         self._suggestions = None
@@ -231,15 +180,35 @@ class ServeSession(
         self.socket_lane = socket_lane
         self.service = service
         self.record_end_reason = record_end_reason
-        #: ``--parent-pid``: the process that owns this runtime (a bundled Launcher). When it
-        #: exits — a crash included — the runtime drains itself. ``None``: nothing is watched
-        #: until a launcher beats. Each ``launcher_beat`` re-targets the watch to its pid
-        #: (``agent_runtime.launcher_supervision``, owned by ``launcher_watchdog``).
+        #: ``--parent-pid``: the owner whose exit (a crash included) drains this runtime; ``None``
+        #: until a launcher beats, and each ``launcher_beat`` re-targets the watch to its pid.
         self.parent_pid = parent_pid
         self.launcher_watchdog: Any = None
+        #: What the boot found about itself (``boot_greeting``); ``None`` until the boot reads it.
+        self.greeting: GreetingBlocks | None = None
         self._owner_admission = threading.Lock()
         self._owner_end_before_admission: str | None = None
         self._owner_admitted = False
+
+    @property
+    def store_root_path(self) -> Path | None:
+        return None if self.greeting is None else self.greeting.store_root
+
+    @property
+    def runtime_root(self) -> str | None:
+        return None if self.greeting is None else self.greeting.runtime_root
+
+    @property
+    def build_block(self) -> dict[str, Any]:
+        return self.greeting.build
+
+    @property
+    def auth_block(self) -> dict[str, Any]:
+        return self.greeting.auth
+
+    @property
+    def install_block(self) -> dict[str, Any]:
+        return self.greeting.install
 
     def run(self) -> int:
         """Boot, serve until the reader ends, unwind. The process's exit code."""
@@ -258,34 +227,18 @@ class ServeSession(
         try:
             return self._boot_and_serve()
         except KeyboardInterrupt:
-            # POSIX's Ctrl-C, and Windows' too once the console handler has declined
-            # to handle it. Named rather than folded into ``uncaught:`` below
-            # because it is not a fault: somebody interrupted this runtime, which is
-            # the same fact the console table spells ``ctrl_c``. The latch is
-            # first-wins, so on Windows the handler's word is already in place and
-            # this is a no-op.
+            # Somebody interrupted this runtime: the same fact the console table spells ``ctrl_c``,
+            # named rather than folded into ``uncaught:`` because it is not a fault. First-wins.
             self._note_end(EndReason.CTRL_C)
             raise
         except Exception as exc:
-            # The class of death that used to be indistinguishable from a hard kill:
-            # a stale row, a gone pid, and no way to tell a bug in this process from
-            # a ``taskkill`` outside it. The type name is the whole value of the
-            # word — it is what turns "it crashed" into a grep.
-            #
-            # ``SystemExit`` and ``GeneratorExit`` are deliberately NOT caught here:
-            # they are BaseExceptions, an orderly exit runs ``atexit``, and an
-            # orderly exit that set no reason is exactly what ``unknown_exit`` is
-            # for. Re-raised unchanged: this arm records, it never handles.
+            # The type name turns "it crashed" into a grep, where a hard kill leaves only a stale
+            # row. ``SystemExit``/``GeneratorExit`` are not caught: an orderly exit that set no
+            # reason is what ``unknown_exit`` is for. Re-raised unchanged: this arm only records.
             self._note_end(f"uncaught:{type(exc).__name__}")
-            # RL-19, and the one thing the redirect alone cannot deliver. MEASURED
-            # 2026-09-06 on this branch: an uncaught exception out of a serve child
-            # produces no traceback on ANY channel, service or not — the harness
-            # dispatch converts it into an error envelope and the ``--ndjson`` serve
-            # emits nothing for it, so all three frames on stdout are ``booting``,
-            # ``root_anchor``, ``ready`` and the process exits 1 having said nothing
-            # about why. The interpreter never gets the exception, so restoring
-            # ``sys.stderr`` restores a channel nobody writes the traceback to.
-            # This line is therefore the traceback's only author.
+            # RL-19: an uncaught exception out of a serve child produces no traceback on ANY channel
+            # (measured 2026-09-06: the harness dispatch turns it into an error envelope the
+            # ``--ndjson`` serve never emits), so this line is the traceback's only author.
             if self.service_stderr_log is not None:
                 try:
                     import traceback as _traceback
@@ -314,7 +267,7 @@ class ServeSession(
         from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
         bind_mission_chat_door()  # ruling Q10: bound before any request can run a turn
-        self._boot_store_and_identity()
+        self.greeting = read_greeting(self.shell, mark=self.timeline.mark)
         # Reconcile historical Lens chats before any connection can list them.
         from agent_runtime.lens import migrate_episode_chat_owners
 
@@ -323,16 +276,60 @@ class ServeSession(
         if exit_code is not None:
             return exit_code
         self._boot_embedded_discussions()
-        self._boot_register_instance()
-        self._arm_service_stderr_log()
-        self._prune_stale_records()
-        self._arm_end_reason()
-        self._boot_sweeps_and_ready_frame()
-        self._announce_ready()
+        self._write_records()
+        earned = run_boot_sweeps(self.timeline.mark)
+        self._bind_subscription_lanes()
+        self._start_pool()
+        self._boot_gateway_lane()
+        self._announce_ready(earned)
         self._start_background_workers()
         self._start_loopback()
         self._arm_parent_watch()
         return self._serve_until_eof()
+
+    def _write_records(self) -> None:
+        """The registry row, the service stderr log, the row prune, the end-reason recorder and the
+        revoked-device prune, in that order (``boot_records`` says why each sits where it does)."""
+
+        root = self.store_root_path
+        self.instance_block = register_row(
+            self.shell, root, transport=self.socket_transport, build=self.build_block, boot_id=self.boot_id,
+            socket_server=self.socket_server, service=self.service, starter_pid=self.starter_pid)
+        self.service_stderr_log = open_service_stderr_log(
+            self.shell, root, service=self.service, boot_id=self.boot_id, build=self.build_block)
+        if self.service_stderr_log is not None:
+            self.stderr_proxy.set_mirror(self.service_stderr_log)
+            _repoint_logging_root_stderr(
+                self.service_stderr_log, previous=(self.original_stderr, sys.__stderr__, self.stderr_proxy))
+            # What ``sys.stderr`` becomes again when this loop unwinds: everything written after it
+            # (an interpreter message, a late ``atexit`` hook) lands in the log. Never closed on
+            # purpose; line-buffered, so nothing is owed a flush.
+            self.original_stderr = self.service_stderr_log
+        prune_stale_rows(self.shell, root, log=self._service_log, boot_id=self.boot_id)
+        self.end_reason = arm_end_reason(self.shell, root, record=self.record_end_reason, boot_id=self.boot_id)
+        prune_revoked_devices(root)
+        self.timeline.mark("service_foundations_ms")
+
+    def _announce_ready(self, earned: dict[str, Any]) -> None:
+        """Start the prewarms, emit ``ready``, and log the boot timeline (``ready_frame``)."""
+
+        frame = ready_frame(
+            self.greeting, boot_id=self.boot_id, service=self.service, starter_pid=self.starter_pid,
+            parent_pid=self.parent_pid, instance=self.instance_block, socket=self.socket_block,
+            gateway=self.gateway_block, earned=earned)
+        stamps = best_effort(self.timeline.stamps)
+        if stamps is not None:
+            frame["boot_timeline"] = stamps
+        # The chat turn's provider costs, the persona-chat actor prewarm (it queues agent
+        # constructions, which then skip the SDK import) and the ``toolset_census`` receipt last.
+        start_prewarms((self.provider_prewarm, self.actor_prewarm, self.toolset_census))
+        self.frames.emit(frame)
+        # RL-16's test seam, inert without ``HERMES_SERVE_BOOT_FAULT``: after ``ready`` because every
+        # arm needs a booted runtime with its recorder armed and its row on disk.
+        _maybe_inject_boot_fault()
+        import logging
+
+        best_effort(lambda: logging.getLogger(__name__).info(self.timeline.log_line("harness serve boot timeline:")))
 
     def _boot_prelude(self) -> None:
         from agent_runtime.serve import BootTimeline
@@ -340,105 +337,17 @@ class ServeSession(
         self.timeline = self.boot_timeline if self.boot_timeline is not None else BootTimeline()
         _annotate_import_tax(self.timeline)
         self.frames = _FrameWriter(self.writer, detachable=self.service)
-        # Emitted before ANY heavy boot work (the agent_runtime import, root
-        # config load, registry init, and the pre-ready orphan sweep below): a
-        # supervising launcher can tell a live cold boot from a wedged child by
-        # this frame alone. A cold-cache boot can run past any short watchdog
-        # before ``ready``; killing it mid-boot respawns into another cold boot
-        # forever (2026-07-26 launcher kill-loop incident). Consumers that
-        # predate this frame ignore unknown events, so it is purely additive.
-        #
-        # ``boot``: the self-attributing cold-boot stamp (T9). A >25s cold boot has
-        # been recorded and is not reproducible on demand (the OS file cache is
-        # warm on any machine that just ran the launcher), so the boot measures
-        # itself instead: ``interpreter_ms`` here is the interpreter + hermes CLI
-        # import tax the supervisor can see NO other way, and the ``ready`` frame
-        # below carries the per-phase breakdown of everything after it.
-        self.frames.emit(
-            {
-                "event": "booting",
-                "pid": os.getpid(),
-                "schema_version": SERVE_SCHEMA_VERSION,
-                "boot": self.timeline.stamps(),
-            }
-        )
-        # ── THIS SERVE'S OWN HERMES HOME, captured HERE and nowhere later ──────────
-        #
-        # Before anything that could install a context-local home override (the
-        # registry, the anchor, the sweeps, the ready frame, the prewarm thread and
-        # every dispatched request), then handed to every argv request below (see
-        # ``_run``). It reads ``get_hermes_home`` (the runtime home), not the head:
-        # under an operator-supplied ``HERMES_HEAD_HOME`` the two are different
-        # directories on purpose, and an argv request belongs to the runtime one.
-        #
-        # WHAT IT FIXES (measured 2026-08-27, operator's screen). This process is
-        # booted onto one home and then runs ``persona_chat_actor_prewarm`` over
-        # every placed persona; each warm binds ``persona_profile_context`` with the
-        # ``os.environ`` mirror ON — necessarily, because a spawned MCP server and a
-        # raw-env in-process plugin have no other channel. On the incident boot that
-        # was four instances on the profile ``launcher-qa``, 20:56:06-20:56:14, the
-        # first bind held 11.25 s. For that whole span every pool worker without a
-        # binding of its own resolved ``get_hermes_home()`` to ``launcher-qa``:
-        # ``harness characters status --draft 20260827-150945-7ba0cb`` read
-        # ``profiles\launcher-qa\characters\.drafts`` and reported a base-authored
-        # draft as nonexistent.
-        #
-        # Captured, never re-read per request: at this instant no persona scope can
-        # exist in the process (the anchor, the store-root resolve, the sweeps, the
-        # ready frame and the prewarm thread all come after), whereas a read at
-        # request entry would inherit a flip that was already live — which is half
-        # the field cases.
-        from hermes_constants import get_hermes_home as _get_hermes_home
-
-        self.serve_request_home = _get_hermes_home()
-        from agent_runtime.chats import (
-            initialize_persona_chat_runtime_registry,
-        )
-        from agent_runtime.store import load_root_runtime_config
-
-        persona_chat_cfg = load_root_runtime_config().persona_chat
-        initialize_persona_chat_runtime_registry(
-            enabled=persona_chat_cfg.hot_sessions_enabled,
-            max_entries=persona_chat_cfg.max_hot_sessions,
-            ttl_seconds=persona_chat_cfg.idle_ttl_seconds,
-        )
-        if persona_chat_cfg.hot_sessions_enabled:
-            # The chat-actor prewarm worker, handed the turn's resolvers from above chat-turn.
-            from agent_runtime.chat_turn import start_chat_actor_prewarm
-            from agent_runtime.prompt_observability import chat_turn_resolvers
-
-            start_chat_actor_prewarm(chat_turn_resolvers())
-        self.timeline.mark("chat_registry_ms")
-        # Publish this process's EXPLICIT chat head home into the shared runtime
-        # store root — the ONE writer of that pointer. The Launcher always starts
-        # serve with HERMES_HEAD_HOME; a plain CLI turn started later names no head
-        # and, without the pointer, degrades to its own profile database, minting
-        # the transcript where the cockpit never looks while writing the binding
-        # into the shared store (the 2026-07-27 read-lane gap). No-op when this
-        # process named no head of its own, and best effort by contract.
-        from agent_runtime.chats import publish_chat_head_home
-
-        publish_chat_head_home()
-        # A serve nothing names a head for (no HERMES_HEAD_HOME, no pointer, no
-        # declaration -- a hand-started serve on a fresh root) takes its own home as the
-        # head of its requests (``process_home_scope(head_home=...)``), context-locally:
-        # the boot frame still reports ``head.outcome = no_explicit_head`` and nothing is
-        # declared machine-wide. Captured here, like ``serve_request_home``.
-        from agent_runtime.chats import resolve_process_chat_scope
-
-        self.serve_head_home = (
-            None if resolve_process_chat_scope().authoritative else self.serve_request_home
-        )
-        if self.serve_head_home is not None:
-            import logging as _head_logging
-
-            _head_logging.getLogger(__name__).info(
-                "serve_head_fallback head_home=%s reason=no_head_authority", self.serve_head_home
-            )
-        self.timeline.mark("head_publish_ms")
-        from agent_runtime.install_roots import get_hermes_head_home
-
-        self.serve_suggestion_home = get_hermes_head_home() if self.serve_head_home is None else self.serve_head_home
+        # Before ANY heavy boot work, so a supervisor tells a live cold boot from a wedged child by
+        # this frame alone (killing a cold boot respawns into another, 2026-07-26 kill-loop
+        # incident). ``boot`` (T9) is the interpreter and CLI import tax no one can see otherwise;
+        # the ``ready`` frame carries the per-phase breakdown of everything after it.
+        self.frames.emit({
+            "event": "booting", "pid": os.getpid(), "schema_version": SERVE_SCHEMA_VERSION,
+            "boot": self.timeline.stamps(),
+        })
+        homes = capture_serve_homes(self.timeline.mark)
+        self.serve_request_home, self.serve_head_home, self.serve_suggestion_home = (
+            homes.request, homes.head, homes.suggestion)
 
     def _console_suggestions_service(self):
         from agent_runtime.console import ConsoleSuggestions
@@ -466,68 +375,9 @@ class ServeSession(
             return self._speech
 
     def _boot_anchor_and_skills(self) -> None:
-        # Publish the machine root anchor: `agent_runtime.store_root` into the
-        # PLATFORM DEFAULT home's config.yaml, so a later ambient process (no
-        # HERMES_HOME, no HERMES_AGENT_RUNTIME_ROOT) resolves this serve's real
-        # runtime root — and therefore finds the chat-head pointer above — instead
-        # of the %LOCALAPPDATA% shadow runtime (the 2026-08-12 ambient
-        # chat-history incident: `ok: true, count: 0` from the wrong root).
-        # Injected and OFF unless the real entry point turns it on — the same
-        # contract as the prewarms — so the loop's unit tests can never
-        # write the machine-global config. Best effort by contract, but ACCOUNTED:
-        # the typed outcome is emitted as its own frame either way, because a
-        # silent skip here is exactly the false-all-clear class the anchor
-        # retires. Consumers that predate this frame ignore unknown events.
-        #
-        # Since 2026-08-13 the same call also DECLARES `agent_runtime.head_home`
-        # when this serve was started with an explicit head, and the frame carries
-        # that outcome additively under `head`. That is the runtime declaring its
-        # own identity: the Launcher's `HERMES_HEAD_HOME` pin demotes from sole
-        # authority to an override plus a consistency check, and the launcher
-        # compares its pin against this frame (a disagreement is a durable
-        # `root_declaration_mismatch` transport receipt, never a silent divergence).
-        if self.root_anchor is not None:
-            try:
-                anchor_report = self.root_anchor()
-                anchor_frame = {"event": "root_anchor", **anchor_report.payload()}
-            except Exception as exc:  # must never take the boot down
-                anchor_frame = {
-                    "event": "root_anchor",
-                    "outcome": "unwritable",
-                    "detail": type(exc).__name__,
-                }
-            self.frames.emit(anchor_frame)
+        publish_root_anchor(self.root_anchor, self.frames.emit)
         self.timeline.mark("root_anchor_ms")
-        # ── The installed-skill join, at the moment a CONSUMER acquires drift ─────
-        #
-        # See :func:`install_harness_skills_at_boot` for what it repairs and why the
-        # pre-push hook was the wrong trigger for it. Three things about the PLACE:
-        #
-        # * AFTER ``booting``, so the frame a supervising launcher uses to tell a
-        #   live cold boot from a wedged child is already out. Nothing goes in front
-        #   of that frame (2026-07-26 kill-loop incident, above);
-        # * AFTER the root anchor, which is the call that declares this machine's
-        #   ``agent_runtime.head_home``. The install destination derives from the
-        #   resolved hermes home, so the declaration that names it is published
-        #   first — the same ordering the verify script's resolution ladder assumes;
-        # * BEFORE the stdout/stderr swap on the line below. ``sys.stderr`` is still
-        #   the inherited descriptor here — the serve log lane — so the summary
-        #   CANNOT reach the NDJSON stdout bridge even by accident. That is the
-        #   stdout discipline made structural instead of careful.
-        #
-        # Loud, never fatal: a chat runtime that refuses to boot because a package
-        # would not copy is worse than one that boots carrying a stale package and
-        # says so, and the next boot retries for free.
-        if self.skill_install is not None:
-            try:
-                print(self.skill_install(), file=sys.stderr, flush=True)
-            except Exception as exc:
-                print(
-                    f"harness serve: skill install FAILED — {type(exc).__name__}: {exc}"
-                    " (booting anyway; the installed packages may be stale)",
-                    file=sys.stderr,
-                    flush=True,
-                )
+        install_skills(self.skill_install)
         self.timeline.mark("skill_install_ms")
 
     def _init_request_state(self) -> None:
@@ -536,73 +386,56 @@ class ServeSession(
         self.read_cache = _PollResponseCache(self.read_cache_max_age)
 
         self.inflight: dict[str, _ArgvRequest] = {}
-        # Futures by request id so ``{"op":"cancel"}`` can drop work that is
-        # still queued behind the pool. A running request is uninterruptible —
-        # cancel() then returns False and the client is told the side effect may
-        # still land.
+        # Futures by request id, so ``cancel`` drops work still queued behind the pool (a running
+        # request is uninterruptible, and the client is told its side effect may still land).
         self.inflight_futures: dict[str, Future] = {}
         self.inflight_lock = threading.Lock()
         #: One handler per chat turn (``request_pool.TurnClaims``).
         self.turn_claims = TurnClaims()
 
-        # Drain state. ``None`` until a `drain` op arrives; from then on it is the
-        # single answer to "are we still accepting work", read by the request path
-        # and written once by the op.
+        # ``None`` until a `drain` op arrives; then the one answer to "are we still accepting work".
         self.drain_state: _DrainState | None = None
         self.drain_exit_code = 0
         self.drain_finished = threading.Event()
-        #: Latched the instant a drain DECIDES how it ended, before it publishes
-        #: anything. A drain has exactly one terminal frame: without this latch a
-        #: mid-drain EOF could publish ``drain_abandoned`` after a completed drain
-        #: had already published ``drain_complete``, telling a supervisor that a
-        #: successful restart gave up — and exiting 3 on it.
+        #: Latched the instant a drain DECIDES how it ended: its one terminal frame, so a mid-drain
+        #: EOF never publishes ``drain_abandoned`` after ``drain_complete`` (and exits 3 on it).
         self.drain_terminal_published = threading.Event()
         self.drain_terminal_lock = threading.Lock()
         self.reader_unwound = threading.Event()
         self.pool_shutdown_wait = True
         self.boot_id = uuid.uuid4().hex
-        #: WHO started this runtime, read NOW and never again. In service mode the
-        #: whole point is that the starter goes away, and a parent read after that
-        #: names the reaper/init that adopted us — a different process, and on
-        #: Windows often no process at all. Published on the greeting frames and the
-        #: registry row so an attaching client can tell "the launcher I am running
-        #: in started this" from "this was already here", which is the difference
-        #: between RL-4's ``started by this launcher`` and ``attached``. ``None`` when
-        #: the parent at boot only ADOPTED this process (a POSIX subreaper or init,
-        #: after a detached spawn's starter exited): ``agent_runtime.serve.registry.serve_starter``.
+        #: WHO started this runtime, read NOW and never again (a parent read later names the
+        #: reaper that adopted us). On the greeting frames and the registry row, so a client tells
+        #: RL-4's ``started by this launcher`` from ``attached``; ``None`` when the boot parent only
+        #: ADOPTED this process (``agent_runtime.serve.registry.serve_starter``).
         from agent_runtime.serve import boot_starter_pid
 
         self.starter_pid: int | None = boot_starter_pid()
-        #: The service park's only wakeup. Set by the drain's terminal path, by
-        #: SIGTERM where the platform delivers one, and by nothing else.
+        #: The service park's only wakeup: the drain's terminal path, or SIGTERM where delivered.
         self.service_stop = threading.Event()
-        #: RL-16's recorder, armed below once the store root is known AND the caller
-        #: asked for it. ``None`` until then — and forever, in every ``serve_loop``
-        #: unit test — which is why every use goes through the two shims beside it
-        #: rather than through the attribute.
+        #: RL-16's recorder (``boot_records.arm_end_reason``), armed once the store root is known
+        #: AND the caller asked for it. ``None`` until then — and forever, in every ``serve_loop``
+        #: unit test — which is why every use goes through ``_note_end`` / ``_write_end``.
         self.end_reason: Any = None
-        #: RL-19's file handle, opened below for the ``--service`` arm only and
-        #: ``None`` in every other serve and every unit test. Held as a name because
-        #: the uncaught arm at the bottom of this function writes the one thing the
-        #: rest of the wiring cannot deliver — see there.
+        #: RL-19's file handle (``boot_records.open_service_stderr_log``), for the ``--service``
+        #: arm only and ``None`` in every other serve and every unit test. Held as a name because
+        #: ``run``'s uncaught arm writes the one thing the rest of the wiring cannot deliver.
         self.service_stderr_log: Any = None
 
         # ── socket lane state (all None unless ``socket_lane`` is on AND this
         # serve wins the per-root ownership lock) ────────────────────────────────
         self.socket_server: Any = None
         self.socket_lock: Any = None
+        self.socket_block: dict[str, Any] = {"outcome": "disabled"}
+        self.socket_transport = "stdio"
+        self.instance_block: dict[str, Any] = {"outcome": "error:root_unresolved"}
         self.gateway_listener: Any = None
         self._inactive_gateway_block = {"outcome": "socket_unavailable"}
-        #: The reverse lanes (``reverse_lanes.open_reverse_lanes``): a paired phone's
-        #: parked lane and its splice when this serve is the computer, and the lanes this
-        #: engine dialled when it is the phone. Opened beside the pool, on every serve.
+        #: The reverse lanes (``reverse_lanes.open_reverse_lanes``), opened beside the pool.
         self.reverse_lanes: Any = None
-        #: ONE lock over the lane handles above. They used to be swapped by
-        #: bare ``nonlocal`` assignment from the drain path, the shutdown path, and
-        #: the EOF path — three threads racing an unsynchronised read-modify-write
-        #: on the objects whose whole job is to be released exactly once. Held for
-        #: the SWAP only, never across a join: the point is that two closers cannot
-        #: both take the same handle, not that teardown is serialised.
+        #: ONE lock over the lane handles above, which the drain, shutdown and EOF paths all
+        #: release exactly once. Held for the SWAP only, never across a join: two closers cannot
+        #: both take the same handle; teardown itself is not serialised.
         self.lane_lock = threading.Lock()
 
     def _swap_stdio(self) -> None:
@@ -612,205 +445,13 @@ class ServeSession(
         self.queued_send_runner = None
         sys.stdout, sys.stderr = self.stdout_proxy, self.stderr_proxy
 
-    def _start_background_workers(self) -> None:
-        self.liveness_stop = threading.Event()
-
-        threading.Thread(
-            target=self._liveness_pump,
-            name="harness-serve-liveness",
-            daemon=True,
-        ).start()
-        # Settle push: resumes any pending settle a previous serve left on disk,
-        # and stops with the liveness pump.
-        self._start_settle_pusher()
-        # Dispatch delivery. This is the half that makes every
-        # `agent_chat_send` honest: the target's turn ran in the
-        # background, its answer is durable, and this thread forges it back into
-        # the SENDER's thread once that thread is idle. It lives HERE, and only
-        # here, because serve is the one long-lived process that hosts persona
-        # turns — a one-shot CLI exits long before a 30-minute dispatch lands.
-        #
-        # Started after `ready` (so a cold boot is never delayed by a delivery)
-        # and stopped with the liveness pump before `shutdown` (so it cannot
-        # forge a turn into a process that is on its way down). Best effort by
-        # contract: a runtime that cannot start the drain still serves, and the
-        # completions stay pending for the next boot rather than being lost.
-        #
-        # NOT on a serve that asked for the socket lane and found another live
-        # owner holding it: the store's writers are the owner's, and a second
-        # delivery drain over the same store is two processes forging into one
-        # thread (2026-09-26: pid 22388, a non-owner stdio child, ran 5,401
-        # passes on the live store beside the owner). Its completions are
-        # durable and the owner's drain delivers them. A lock that could not be
-        # TAKEN for another reason (``error:*``) proves no owner exists, so that
-        # serve still drains rather than leave deliveries with nobody.
-        if self._another_serve_owns_this_root():
-            self._service_log(
-                {
-                    "event": "dispatch_delivery_drain_skipped",
-                    "boot_id": self.boot_id,
-                    "reason": "not_socket_owner",
-                    "owner_pid": self.socket_block.get("pid"),
-                }
-            )
-        else:
-            self._start_delivery_drain()
-        # Independent lifecycle: failure in another delivery consumer does
-        # not disable room execution. Capabilities report accepting=False if
-        # this worker itself could not start.
-        if self.discussion_owner is not None:
-            try:
-                self.discussion_owner.start()
-            except Exception:
-                import logging as _discussion_logging
-                _discussion_logging.getLogger(__name__).warning(
-                    "discussion worker did not start", exc_info=True,
-                )
-        self._start_default_model_reconcile()
-
-    def _stop_background_workers(self, timeout: float = _WORKER_JOIN_SECONDS) -> None:
-        """Set ``liveness_stop``, wake the workers that sleep on their own event, and join them, bounded.
-
-        The settle pusher sleeps on ``settle_wake`` and the queued-send dispatcher on the runner's wake, so
-        ``liveness_stop`` alone ended them only at their next tick, after the serve had already returned —
-        a drained serve left its own workers running (RT-MESSAGING-TESTS-LEAVE-SERVE-AND-SIGNAL-THREADS-RUNNING,
-        review w1118a.52 D13). One deadline covers every join: a worker caught mid-pass is left to finish
-        on its daemon thread rather than hold the serve's end."""
-
-        self.liveness_stop.set()
-        wake = getattr(self, "settle_wake", None)
-        if wake is not None:
-            wake.set()
-        threads = [getattr(self, name, None) for name in (
-            "settle_pusher_thread", "delivery_drain_thread", "default_model_reconcile_thread")]
-        runner = getattr(self, "queued_send_runner", None)
-        if runner is not None:
-            from agent_runtime.chat_turn import wake_queued_send_runner
-
-            wake_queued_send_runner()
-            threads.append(getattr(runner, "thread", None))
-        deadline = time.monotonic() + timeout
-        for thread in threads:
-            if isinstance(thread, threading.Thread) and thread is not threading.current_thread():
-                thread.join(max(0.0, deadline - time.monotonic()))
-
-    def _another_serve_owns_this_root(self) -> bool:
-        """This serve asked for the socket lane and a LIVE owner holds it."""
-
-        # A serve that never asked for the socket lane (boot_phases' default block) has no owner
-        # to defer to, and neither has the embedded phone serve: it ships agent_runtime.serve.socket.serve_socket
-        # (its call door, ``boot_phases._open_call_door``, and the call listener) but not the
-        # per-root owner lock, so its ``socket`` block is the door's and never ``lock_held_by``.
-        if self.socket_block.get("outcome") == "disabled":
-            return False
-        from agent_runtime.serve import LOCK_OUTCOME_HELD
-
-        return self.socket_block.get("outcome") == LOCK_OUTCOME_HELD
-
-    def _start_delivery_drain(self) -> None:
-        try:
-            from agent_runtime.running_work import start_delivery_drain
-
-            # Durable delegation completions are restored by upstream's
-            # ProcessRegistry constructor, at the singleton's first import.
-            self.delivery_drain_thread = start_delivery_drain(stop_event=self.liveness_stop)
-        except Exception:
-            # Function-local: parts files are exec'd into harness.py's globals,
-            # which carry no module logger.
-            #
-            # WARNING, not debug: a drain that fails to start disables the
-            # entire `agent_chat_send` lane for the life of this
-            # serve — every dispatch is refused with
-            # `async_delivery_unavailable` — and at debug level that
-            # feature-killing fact was invisible in every live log
-            # (2026-08-09 dispatch-lane investigation).
-            import logging as _logging
-
-            _logging.getLogger(__name__).warning(
-                "dispatch delivery drain did not start; "
-                "agent_chat_send will be refused for this serve",
-                exc_info=True,
-            )
-        # An owed realm re-key runs the moment the serve is idle (RT-REKEY-RUNS-WHEN-IDLE-AND-AT-START).
-        try:
-            from agent_runtime.realms import start_rekey_ticker
-
-            start_rekey_ticker(stop_event=self.liveness_stop, home=self.serve_request_home)
-        except Exception:
-            import logging as _rekey_logging
-
-            _rekey_logging.getLogger(__name__).warning(
-                "realm re-key ticker did not start; an owed re-key waits for the next serve start", exc_info=True)
-        # Same owner: the Work engine (work plan §6.3), built BEFORE the runner so its boot read of
-        # the run records precedes the runner's first pass.
-        try:
-            from hermes_cli.harness_parts.serve.queued_turns import start_serve_work_engine
-
-            start_serve_work_engine(self)
-        except Exception:
-            import logging as _work_logging
-
-            _work_logging.getLogger(__name__).warning(
-                "work engine did not start; claimed rows wait for the next serve", exc_info=True)
-        # Same owner as the drain: one serve runs the busy-root send queue.
-        try:
-            from agent_runtime.chat_turn import start_queued_send_runner
-            from hermes_cli.harness_parts.serve.queued_turns import queued_turn_runner_policy
-
-            self.queued_send_runner = start_queued_send_runner(
-                stop_event=self.liveness_stop,
-                home=self.serve_request_home,
-                policy=queued_turn_runner_policy(self),
-            )
-        except Exception:
-            import logging as _queue_logging
-
-            _queue_logging.getLogger(__name__).warning(
-                "queued-send runner did not start; sends queued behind a busy root wait for "
-                "the next serve", exc_info=True,
-            )
-        # Same owner again: one watcher writes the home's Lens store (plan eternia-lens L1).
-        try:
-            from agent_runtime.lens import start_lens_poller
-
-            start_lens_poller(stop_event=self.liveness_stop)
-        except Exception:
-            import logging as _lens_logging
-
-            _lens_logging.getLogger(__name__).warning("lens poller did not start", exc_info=True)
-        # Beside it, the exit door: owed Episodes get their one turn on its own thread (L2).
-        try:
-            from agent_runtime.lens import start_lens_forge
-
-            start_lens_forge(stop_event=self.liveness_stop)
-        except Exception:
-            import logging as _forge_logging
-
-            _forge_logging.getLogger(__name__).warning("lens forge did not start", exc_info=True)
-        # And the push door: the in-serve ingress listener, loopback unless bound (L3), armed here and
-        # bound only while a route exists (ingress.sync_ingress).
-        try:
-            from agent_runtime.lens import start_lens_ingress
-
-            start_lens_ingress(stop_event=self.liveness_stop)
-        except Exception:
-            import logging as _ingress_logging
-
-            _ingress_logging.getLogger(__name__).warning("lens ingress did not start", exc_info=True)
-
     def _bind_subscription_lanes(self) -> None:
-
-        # ── socket lane plumbing ────────────────────────────────────────────
-        #
-        # Everything below is inert on a stdio-only serve: ``socket_server`` is
-        # None, no connection ever exists, and the stdio path never reaches a
-        # branch that touches it.
+        """The per-connection sinks; inert on a stdio-only serve, where no connection ever exists."""
 
         self.connection_sinks: dict[str, _SafeSink] = {}
         self.connection_sinks_lock = threading.Lock()
 
     def _start_pool(self) -> None:
-
         self.pool = RequestPool(self.pool_size)
         # Beside the pool, for the reason the socket waits for it: a computer's call over a
         # reverse lane dispatches into this pool. Opens no socket by itself.
@@ -820,288 +461,29 @@ class ServeSession(
             self.reverse_lanes = open_reverse_lanes(self)
 
     def _start_loopback(self) -> None:
-        # The socket starts ACCEPTING only now: the listener has been bound
-        # since before the ready frame (so the port could be published), but a
-        # connection whose first request landed before this pool existed would
-        # have nowhere to dispatch. The backlog holds them for the microseconds
-        # in between.
-        if self.socket_server is not None:
-            try:
-                self.socket_server.start_accepting()
-            except Exception as exc:
-                self._service_log(
-                    {
-                        "event": "serve_socket_accept_start_failed",
-                        "boot_id": self.boot_id,
-                        "reason": type(exc).__name__,
-                    }
-                )
-                self._close_socket_lane(reason="accept_start_failed")
+        """Start ACCEPTING only now: the listener was bound before ``ready`` (so the port could be
+        published), but a request that landed before the pool existed would have nowhere to go."""
 
-    def _serve_until_eof(self) -> int:
-
-        stdio_shutdown = False
+        if self.socket_server is None:
+            return
         try:
-            for raw in self.reader:
-                line = raw.strip()
-                if not line:
-                    continue
-                if self._handle_line(line, self.frames) == READER_STOP:
-                    stdio_shutdown = True
-                    break
-            # A stdio ``shutdown`` is an ORDER and EOF is an OBSERVATION, and
-            # until service mode existed the loop could not tell them apart —
-            # both simply ended the reader. They part here, and only here: an
-            # order still ends the runtime exactly as it always has (which is
-            # what makes ``--service`` safe for Update/Repair to keep using),
-            # while EOF on a service means the starter closed its end and
-            # walked away.
-            if self.service and not stdio_shutdown:
-                self._detach_stdio_owner()
-                self._park_until_service_stop()
-        except BaseException:
-            # The reader itself failed: unwind as before — the pool is joined on
-            # the way out, and the exception is the run's to record.
-            self.reader_unwound.set()
-            self.pool.shutdown(wait=self.pool_shutdown_wait)
-            raise
-        # The reader is done; from here the process is unwinding normally,
-        # which is what the drain monitor's grace window is waiting to see.
-        self.reader_unwound.set()
-        if self.drain_state is None:
-            return self._end_without_drain(stdio_shutdown)
-        # ``wait`` is True everywhere except after a drain TIMEOUT, where the
-        # whole point is that the remaining work has already outlived its
-        # deadline and joining it would restore the hang. The drain's own exit
-        # watchdog bounds this join; the drain owns the lane and the lock.
-        self.pool.shutdown(wait=self.pool_shutdown_wait)
-        self._stop_background_workers()
-        return self._await_drain_terminal()
-
-    def _await_drain_terminal(self) -> int:
-        """The reader ended while a drain was in progress: its verdict, or ``drain_abandoned``.
-
-        The drain owns the terminal frame (``drain_complete`` / ``drain_timeout``);
-        emitting ``shutdown`` as well would tell a consumer that a TIMED-OUT drain
-        ended cleanly — the one thing it must not conclude. But the reader can get
-        here BEFORE the monitor has published anything: a `shutdown` op, or the
-        pipe reaching EOF, while a drain is still in progress. A drain that exits
-        silently is exactly the crash it exists to replace, so wait a bounded moment
-        for the monitor (the pool is already joined, so it is normally one poll
-        away) and, if it never publishes, say so in a typed frame of its own.
-        """
-
-        if self.drain_finished.wait(_DRAIN_ABANDON_GRACE_SECONDS):
-            # ``_finish_drain`` published the frame, closed the socket lane, and
-            # unregistered; ``drain_exit_code`` is its verdict, not this path's.
-            return self.drain_exit_code
-        if self.drain_terminal_published.is_set():
-            # A drain that already DECIDED how it ended owns the terminal frame;
-            # publishing ``drain_abandoned`` on top of a completed drain told a
-            # supervisor that a successful restart gave up, and exited 3 on it.
-            # The exit watchdog covers the case where the publisher is the thing
-            # that hung.
-            return self.drain_exit_code
-        abandoned = {
-            "event": "drain_abandoned",
-            "pid": os.getpid(),
-            "boot_id": self.boot_id,
-            **self.drain_state.counters(),
-            "drain_ms": self.drain_state.elapsed_ms(),
-            "detail": (
-                "the transport closed while a drain was still in "
-                "progress; the drain published no terminal frame"
-            ),
-        }
-        self._emit_stdio(abandoned)
-        self._broadcast_lanes(abandoned)
-        self._close_socket_lane(reason="drain_abandoned")
-        self._unregister_instance(reason="drain_abandoned")
-        self._note_end(EndReason.DRAINED)
-        self._write_end()
-        # Nonzero on purpose, and the SAME code a timeout uses: a supervisor
-        # must be able to tell "drained" from "gave up".
-        return DRAIN_TIMEOUT_EXIT_CODE
-
-    def _end_without_drain(self, stdio_shutdown: bool) -> int:
-        """A stdio ``shutdown`` or EOF with no drain: a bounded join, and on EOF the lane goes FIRST.
-
-        The fix for the 2026-09-26 wedge (``X:/wt/_holds/serve-wedge-0926``): this
-        tail joined the pool (``shutdown(wait=True)``, unbounded) BEFORE closing the
-        socket lane, releasing the owner lock, unregistering and writing the end
-        note, so ONE worker that never returned — the stdio consumer's own standing
-        ``harness stream`` — kept a dead runtime registered as the live socket owner,
-        listener open, for two hours while every launcher attached to it.
-
-        Now the join is bounded by the drain's exit deadline — held only by a chat turn
-        or a long run, the holds a drain honours — after which the process is taken
-        down. On EOF (the parent is gone) the runtime stops being the owner before it
-        waits for anything. A ``shutdown`` ORDER keeps the old order: its sender is
-        alive and reading, and work it queued in front of the order still runs as
-        the registered runtime (``test_serve_service_foundations``).
-        """
-
-        # RL-16. The two events that reach this line are the two service mode
-        # taught the loop to tell apart, and the sidecar keeps them apart too: a
-        # stdio ``{"op":"shutdown"}`` is an ORDER somebody gave, while EOF is an
-        # OBSERVATION that the pipe closed. ``stdin_eof`` is unreachable under
-        # ``--service`` by construction — there EOF parks instead of exiting —
-        # so it is a word only a launcher's stdio child can ever write.
-        self.liveness_stop.set()
-        self._note_end(EndReason.SHUTDOWN_OP if stdio_shutdown else EndReason.STDIN_EOF)
-        shutdown_frame: dict[str, Any] = {"event": "shutdown", "pid": os.getpid()}
-        if stdio_shutdown:
-            stuck = self._join_pool_within_exit_deadline()
-            self._give_up_the_lane(shutdown_frame)
-        else:
-            self._give_up_the_lane(shutdown_frame)
-            stuck = self._join_pool_within_exit_deadline()
-        if stuck is None:
-            self._emit_stdio(shutdown_frame)
-            return 0
-        self._emit_stdio({**shutdown_frame, "stuck_request_ids": stuck})
-        if self.hard_exit is not None:
-            self.hard_exit(DRAIN_TIMEOUT_EXIT_CODE)
-        return DRAIN_TIMEOUT_EXIT_CODE
-
-    def _give_up_the_lane(self, shutdown_frame: dict[str, Any]) -> None:
-        if self._suggestions is not None:
-            self._suggestions.close()
-        # Socket clients hear it BEFORE the transport closes under them: an
-        # attached client whose socket simply died could not tell a clean
-        # service shutdown from a crash.
-        self._broadcast_lanes(shutdown_frame)
-        self._close_socket_lane(reason="shutdown")
-        self._unregister_instance(reason="shutdown")
-        self._write_end()
-
-    def _note_end(self, reason: str) -> None:
-        """Latch WHY this runtime is ending. Inert when unarmed; never raises."""
-
-        if self.end_reason is not None:
-            self.end_reason.note(reason)
-
-    def _write_end(self, reason: str | None = None) -> None:
-        """Put the record on disk NOW, for a path that will not reach ``atexit``.
-
-        The drain's exit is ``os._exit``; a signal handler's is the OS. Both run
-        no interpreter shutdown at all, so the fallback hook is not a fallback
-        for them.
-        """
-
-        if self.end_reason is not None:
-            self.end_reason.write(reason)
+            self.socket_server.start_accepting()
+        except Exception as exc:
+            self._service_log({
+                "event": "serve_socket_accept_start_failed", "boot_id": self.boot_id, "reason": type(exc).__name__,
+            })
+            self._close_socket_lane(reason="accept_start_failed")
 
     def _service_log(self, payload: dict[str, Any]) -> None:
         """One structured line per transport event, on the serve's own stderr.
 
-        Which means it arrives at the supervisor as an ordinary
-        ``{"id":null,"event":"stderr","line":…}`` frame — the lane serve already
-        uses for everything a handler writes to stderr. No new frame type, no
-        new sink, and correlatable by ``boot_id`` against the ready frame.
-        Every line names its store (``namespace``, RT-NAMESPACE-STAMP).
+        It reaches the supervisor as an ordinary ``{"id":null,"event":"stderr","line":…}`` frame: no
+        new frame type, correlatable by ``boot_id`` against the ready frame, and every line names its
+        store (``namespace``, RT-NAMESPACE-STAMP).
         """
 
-        try:
-            sys.stderr.write(
-                json.dumps({"namespace": namespace_stamp(), **payload}, ensure_ascii=False, default=str) + "\n"
-            )
-        except Exception:
-            pass
-
-    def _unregister_instance(self, reason: str = "shutdown") -> None:
-        """Drop this serve's registry entry. Idempotent, never raises.
-
-        ``reason`` is the exit path that called it — the same three words
-        the teardown already uses on ``_close_socket_lane`` beside it — and
-        it exists so the receipt below names WHICH ending removed the row.
-        """
-
-        if self.store_root_path is None:
-            return
-        try:
-            removed, row_path = self.shell.unregister_instance(self.store_root_path)
-            if row_path is None:
-                return  # nothing was advertised (an embedded shell)
-            if removed:
-                # RS-3. The one line that marks the INSTANT this runtime
-                # stopped advertising itself. The drain's terminal frame is
-                # published before the teardown it accounts for, so until
-                # this existed nothing on the wire dated the row's removal —
-                # and that instant is what a contender's ``lock_held_by``
-                # has to be read against.
-                self._service_log(
-                    {
-                        "event": "serve_instance_unregistered",
-                        "boot_id": self.boot_id,
-                        "pid": os.getpid(),
-                        "reason": reason,
-                        "path": str(row_path),
-                    }
-                )
-            else:
-                # Reported, not swallowed. A clean exit that leaves its
-                # entry behind makes the registry claim a serve that is on
-                # its way out, and the next client's discovery would try to
-                # connect to it. The read-time classification eventually
-                # calls it dead — "eventually" is the part an operator has
-                # to be able to see coming.
-                if row_path.exists():
-                    self._service_log(
-                        {
-                            "event": "serve_instance_unregister_failed",
-                            "boot_id": self.boot_id,
-                            "pid": os.getpid(),
-                            "reason": reason,
-                            "path": str(row_path),
-                        }
-                    )
-        except Exception:
-            pass
-
-    def _detach_stdio_owner(self) -> None:
-        """The starter has gone; stop writing to its pipe and say so once.
-
-        Order matters and is the whole function: the receipt is published
-        BEFORE the sink is swapped, so a starter that is merely slow to
-        close (or a socket client attached right now) actually sees it, and
-        a starter that has already gone costs one swallowed
-        ``BrokenPipeError`` instead of taking the runtime down with it.
-        """
-
-        detached = {
-            "event": "stdio_owner_detached",
-            "pid": os.getpid(),
-            "boot_id": self.boot_id,
-            "starter_pid": self.starter_pid,
-        }
-        self._service_log(detached)
-        # Attached socket clients are owed this too: from here the runtime
-        # answers only them, and "the launcher that started this closed" is
-        # a fact a client showing a runtime sheet wants without asking.
-        self._broadcast_lanes(detached)
-        self.frames.detach()
-
-    def _park_until_service_stop(self) -> None:
-        """Hold the main thread open until something asks the service to stop.
-
-        This is the ENTIRE lifetime change. The reader is gone, the pool and
-        both socket lanes are untouched and still serving, and the thread
-        that used to be blocked on ``os.read`` is blocked here instead —
-        so when it is released, the finalization below it runs exactly as
-        it does for a stdio EOF. Nothing is skipped, nothing is duplicated.
-
-        The event is the mechanism; the poll is a bound. See
-        ``_SERVICE_PARK_POLL_SECONDS``.
-        """
-
-        saved = _install_service_stop_signal(self.service_stop, note=self._note_end)
-        try:
-            while not self.service_stop.wait(_SERVICE_PARK_POLL_SECONDS):
-                if self.drain_terminal_published.is_set():
-                    break
-        finally:
-            _restore_service_stop_signal(saved)
+        best_effort(lambda: sys.stderr.write(
+            json.dumps({"namespace": namespace_stamp(), **payload}, ensure_ascii=False, default=str) + "\n"))
 
 
 def serve_loop(reader: TextIO, writer: TextIO, **options: Any) -> int:

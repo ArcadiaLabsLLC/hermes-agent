@@ -1633,15 +1633,6 @@ def test_prompt_observability_refreshes_stale_derived_fields(
         "persona_instance_id": "personainst_profile_alice",
         "profile": "alice",
         "session_id": "persona_chat_alice",
-        "skills": [
-            {
-                "name": "harness-mission-lead",
-                "kind": "skill",
-                "status": "loaded",
-                "hash_tracked": True,
-                "source": "persona_definition",
-            }
-        ],
         "used_skills": None,
         "model_selection": {
             "effective_provider": "openai-codex",
@@ -1681,17 +1672,14 @@ def test_prompt_observability_refreshes_stale_derived_fields(
         session_db=db,
     )
 
-    merged = prompt_observability.context_store._merge_latest_contexts([built])
+    merged = prompt_observability.context_store._merge_latest_contexts(
+        [built], disk_rows=[prompt_observability.load_persisted_context_row("ctx_stale")])
 
     refreshed = merged[0]
     assert refreshed["context_id"] == "ctx_stale"
     assert refreshed["chat_title"] == "Alice Agent chat"
     assert refreshed["used_skills"] == []
     assert [item["name"] for item in refreshed["accessible_skills"]] == ["fresh-profile-skill"]
-    # C1 record-once (2026-07-17): the `skills` alias key is retired — the row
-    # carries ONE canonical copy (`accessible_skills`); the legacy alias on the
-    # persisted input is normalized in, never re-emitted.
-    assert "skills" not in refreshed
     assert refreshed["accessible_skills"][0]["source"] == "profile_skills_snapshot"
     assert refreshed["context_budget"]["used_tokens"] == 25
 

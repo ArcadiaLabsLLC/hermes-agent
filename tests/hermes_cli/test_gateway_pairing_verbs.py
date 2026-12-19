@@ -381,7 +381,7 @@ def test_a_live_listener_is_preferred_over_the_config(capsys):
 
 
 def _failed_bind_sidecar(pid: int) -> None:
-    """The sidecar a serve whose gateway bind failed publishes (``boot_phases``)."""
+    """The sidecar a serve whose gateway bind failed publishes (``boot_sockets``)."""
 
     from agent_runtime.serve import socket_owner_path
     from agent_runtime.vocabulary import write_json_atomic

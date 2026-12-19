@@ -66,11 +66,14 @@ def _dirty_and_read(module_name: str):
     if module_name == "agent_runtime.agents.profiles.profile_persona_discovery":
         window = module._admission_window
         return lambda: window.close("leak", 99.0), lambda: window.root is None and window.at == 0.0
-    memo = {
-        "agent_runtime.prompt_observability.skills_resolver": "_skill_catalog_memo",
-    }[module_name]
-    target = getattr(module, memo)
-    return lambda: target.update(rows=["leak"], at=99.0), lambda: target["rows"] is None and target["at"] == 0.0
+    assert module_name == "agent_runtime.prompt_observability.skills_resolver"
+    memo, shared = module._skill_catalog_memo, module._SHARED_CATALOGS
+
+    def dirty():
+        memo.update(rows=["leak"], at=99.0)
+        shared._rows["leak"] = {}
+
+    return dirty, lambda: memo["rows"] is None and memo["at"] == 0.0 and shared.rows_for("leak") is None
 
 
 OWNERS = (

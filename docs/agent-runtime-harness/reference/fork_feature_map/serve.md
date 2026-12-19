@@ -10,7 +10,7 @@ The long-running Hermes process Eternia talks to: its socket, its named calls an
 - **socket** (The socket): One durable socket per runtime root and its pushes.
 - **registry** (Which serves run): Which serves run on this root, who started them, their secret and boot timeline.
 - **lifecycle** (Local serve recovery and gateway listener): Reconciles the desktop gateway in place and reports its live address. Separately recovers an authenticated serve on request.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 120 / 24,079; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 120 / 24,081; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.events.after`: hermes-connection.event-plumbing
@@ -31,7 +31,7 @@ Extraction: done (`RT-PKG-THE-SERVE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 
 - Waits on: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, install-roots, lens, messaging, office, phone, prompt-observability, providers, realms, running-work, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: harness-cli, peer-calls.
 - Uses (links): vocabulary (178), chats (138), lens (81), devices (76), workspaces (72), agents (70), chat-turn (60), realms (42), install-roots (36), providers (30), chat-tools (28), work (28), office (23), skills (17), store (17), peer-calls (16), running-work (16), prompt-observability (15), discussions (13), board (11), messaging (9), console (6), install-and-update (1, up), phone (1), snapshot (1, up), speech (1), upstream-doors (1).
-- Used by (links): harness-cli (75), peer-calls (40), chats (5, up), chat-turn (1, up).
+- Used by (links): harness-cli (75), peer-calls (40), chats (3, up), chat-turn (1, up).
 
 ### Upward edges it owns
 
@@ -68,7 +68,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/serve/rpc/gateway/contract_catalog_data.py` | rpc | 308 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
 | `agent_runtime/serve/rpc/gateway/contract_seam.py` | rpc | 83 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. | other |  |
 | `agent_runtime/serve/rpc/gateway/rendered_contracts.py` | rpc | 49 | good | move whole | Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): importing it does no work; freeze() takes the one catalog copy at the end of the contracts package and module __getattr__ serves its four tables. | other |  |
-| `agent_runtime/serve/rpc/gateway_extensions.py` | rpc | 61 | good | move whole | The serve's wiring on upstream's tui_gateway server (prepares its connector aliases and installs the fork's gateway methods); re-sorted from messaging to serve by the coordinator 2026-12-12 (runbook "RPC methods are the wiring"; part of option A on RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT). | other |  |
+| `agent_runtime/serve/rpc/gateway_extensions.py` | rpc | 63 | good | move whole | The serve's wiring on upstream's tui_gateway server (prepares its connector aliases and installs the fork's gateway methods); re-sorted from messaging to serve by the coordinator 2026-12-12 (runbook "RPC methods are the wiring"; part of option A on RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT). | other |  |
 | `agent_runtime/serve/rpc/serve_rpc/__init__.py` | rpc | 273 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). | other |  |
 | `agent_runtime/serve/rpc/serve_rpc/account_fence.py` | rpc | 300 | good | move whole | Sorted 2026-12-19 (lane w1219ag-hmserve): account_fence is the serve's one workspace fence over read-tier methods (READ_ACCOUNTS, access_check, refusal) through the workspaces door's AccessCheck; workspace_reads is one family of thin reads behind it. Both reached by the running serve, no copy found. workspace_reads is under an open branch of the teammate's (account writes); sorted only, no code touched. |  |  |
 | `agent_runtime/serve/rpc/serve_rpc/admission.py` | rpc | 92 | good | move whole | One method family or one socket-lane piece each, behind the registry or the lane's own door, all reached by the running serve, no copy found, no per-account global (the two registry dicts are the method table itself). |  |  |

@@ -579,10 +579,9 @@ sorts:
     by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/devices/gateway_endpoints/candidates.py
-    kind: needs rewrite
-    why: Stores and census modules import serve_registry or serve_socket upward, coupling a domain to the 
-      transport and discovery layer.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: 'Re-read 2026-12-19 (w1219ak-hmdomain2): no serve import remains; it reads the serve ownership sidecar through the install_roots door, config through store and liveness through upstream_doors, every edge pointing down.'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/devices/gateway_announce.py
       - agent_runtime/devices/gateway_targets.py
@@ -2070,14 +2069,14 @@ sorts:
   # prompt-observability
   - paths:
       - agent_runtime/prompt_observability/skills_resolver.py
-    kind: needs rewrite
-    why: "Keeps _TURN_SHARED_CATALOG and _catalog_refresh as module-level mutable globals (allowlist, reason owed), so per-profile catalog state is shared in one process; 542 lines."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Its process state is declared and owned: the installed-catalog memo with its one in-flight refresh, and a shared-catalog memo object keyed by the shared skills root every profile of one root shares; one declared reset clears both (2026-12-19).'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/prompt_observability/context_store.py
-    kind: needs rewrite
-    why: "667 lines that persist rows in two shapes (inline field plus legacy alias) and keep a legacy glob read path beside the index, so one fact is stored and read two ways."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'One shape stored and read: canonical lists persist as refs only, and reads go through the latest-pointer index alone, so an absent or corrupt index or a dangling pointer is a typed absence healed at the next persist (2026-12-19).'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/prompt_observability/__init__.py
       - agent_runtime/prompt_observability/catalog_store.py
@@ -2300,11 +2299,6 @@ sorts:
     why: 'The send handler reads as its steps (anchor, target, store open, explicit-root check, omitted-session root, plan and lease run), and the ownership rule of an explicit root sits behind the chats door as explicit_root_owner (2026-12-19, w1219ak-hmdomain2).'
     by: modules lane (w1219ak-hmdomain2)
   - paths:
-      - hermes_cli/harness_parts/serve/boot_phases.py
-    kind: needs rewrite
-    why: '1097 lines in one class holding a dozen unrelated boot steps (greeting blocks, sockets, registry row, prunes, sweeps) with repeated best-effort patching.'
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - hermes_cli/harness_parts/serve/drain_ops.py
       - hermes_cli/harness_parts/serve/handle_message.py
       - hermes_cli/harness_parts/serve/handshake.py
@@ -2318,10 +2312,19 @@ sorts:
     why: "Sorted 2026-12-19 (lane w1219ag-hmserve): the two facts the serve session hands console drafts (the process probe and this install's id), each through its feature's door; the phone's single-process stand-in is the fork's own phone design (runbook: phone copies stay)."
     by: lane w1219ag-hmserve
   - paths:
+      - hermes_cli/harness_parts/serve/background_workers.py
+      - hermes_cli/harness_parts/serve/boot_greeting.py
+      - hermes_cli/harness_parts/serve/boot_records.py
+      - hermes_cli/harness_parts/serve/boot_sockets.py
+      - hermes_cli/harness_parts/serve/boot_steps.py
+      - hermes_cli/harness_parts/serve/boot_sweeps.py
+      - hermes_cli/harness_parts/serve/ready_frame.py
+      - hermes_cli/harness_parts/serve/serve_ending.py
+      - hermes_cli/harness_parts/serve/serve_homes.py
       - hermes_cli/harness_parts/serve/session.py
-    kind: needs rewrite
-    why: '1282 lines holding one session object with boot order, end reason, registry row, stdio owner and the serve_loop entry, a god object rebuilt from captured closures.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rewritten 2026-12-19 (RT-PKG-THE-SERVES-BOOT-STEPS-AND-SESSION-EACH-DO-ONE-JOB-PER-MODULE): the old boot_phases and session split by job, each under 500 lines; the greeting blocks, records, sweeps, ready frame and homes are plain functions taking what they read and returning what they found, one best-effort wrapper replaces the repeated try/except, and the session keeps its fields and boot order."
+    by: lane w1219al-hmserve2
   - paths:
       - hermes_cli/harness_parts/errors.py
       - hermes_cli/harness_parts/request_json.py

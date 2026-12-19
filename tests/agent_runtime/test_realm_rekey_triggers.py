@@ -7,7 +7,6 @@ OS refuses); a build and a second serve are stood in at the one function that li
 are named per test."""
 import threading
 import time
-import types
 from pathlib import Path
 
 import pytest
@@ -189,10 +188,10 @@ def test_an_argv_child_with_no_serve_probe_never_rekeys_and_waits_for_the_serve(
 
 
 def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_path, monkeypatch):
-    """Mutation: drop the ``run_owed_rekeys`` call from ``BootPhases._run_boot_sweeps`` -> the realm still
+    """Mutation: drop the ``run_owed_rekeys`` call from ``boot_sweeps.run_boot_sweeps`` -> the realm still
     holds its old id after the boot sweeps, red."""
     from agent_runtime.running_work import sweep
-    from hermes_cli.harness_parts.serve.boot_phases import BootPhases
+    from hermes_cli.harness_parts.serve.boot_sweeps import run_boot_sweeps
 
     realm, _first, _second, _extra, _head = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
@@ -200,7 +199,7 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     triggers.set_serve_liveness(None)  # the boot binds it (mutation: drop that bind -> busy ``serve``, red)
     marks: list[str] = []
 
-    BootPhases._run_boot_sweeps(types.SimpleNamespace(timeline=types.SimpleNamespace(mark=marks.append)))
+    run_boot_sweeps(marks.append)
 
     assert _state(realm.id) == RekeyState.DONE.value
     held = {item.id for item in RealmStore().list_all(include_archived=True)}

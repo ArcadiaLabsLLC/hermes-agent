@@ -184,7 +184,7 @@ def drain_recorder(monkeypatch):
     # and arming it installs a process-wide console-control handler on Windows.
     # A unit test has no business leaving one on the pytest process.
     monkeypatch.setattr(
-        serve_module.boot_phases, "_install_console_ctrl_reason_handler", lambda recorder: None
+        serve_module.boot_records, "_install_console_ctrl_reason_handler", lambda recorder: None
     )
     seen["steps"] = steps
     return seen
