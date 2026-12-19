@@ -32,7 +32,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "adopt_remote": "agent_runtime.workspaces.slots.git_remote_adopt",
     "Adoption": "agent_runtime.workspaces.slots.git_remote_adopt",
     "AdoptRefused": "agent_runtime.workspaces.slots.git_remote_adopt",
-    "account_workspaces": "agent_runtime.workspaces.project_files.agent_tree",
+    "account_workspaces": "agent_runtime.workspaces.access",
     "agent_tree": "agent_runtime.workspaces.project_files.agent_tree",
     "AgentNotFound": "agent_runtime.workspaces.project_files.agent_tree",
     "all_runs": "agent_runtime.workspaces.slots.workspace_slot_runs",
