@@ -100,7 +100,7 @@ def handshake(
     server._timeout_limiter.record_success()
     connection.client = _client_text(message.get("client"))
     connection.client_build = _client_text(message.get("client_build"))
-    if not _admit(server, connection, reader, message, key):
+    if not _admit_hello(server, connection, reader, message, key):
         return None
     try:
         sock.settimeout(server._io_timeout)
@@ -180,7 +180,7 @@ def _bind_identity(connection: SocketConnection, outcome: HelloAuthOutcome) -> N
     connection.computer_binding = outcome.computer_binding
 
 
-def _admit(
+def _admit_hello(
     server: ServeSocketServer, connection: SocketConnection, reader: _LineReader, message: dict[str, Any], key: str
 ) -> bool:
     """Revalidate admission and join the connection table; False when retired or handed off."""

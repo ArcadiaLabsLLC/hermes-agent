@@ -16,11 +16,6 @@
    "unit": "agent_runtime/chat_turn/engine/repo_context.py|_sever_worktree_reparse_points"
   },
   {
-   "depth": 5,
-   "lines": 121,
-   "unit": "agent_runtime/devices/serve_gateway_auth/pairing.py|redeem_pairing_code"
-  },
-  {
    "depth": 4,
    "lines": 236,
    "unit": "hermes_cli/harness_parts/persona/chat_delete.py|_cmd_persona_chat_delete"
