@@ -1,13 +1,14 @@
 {
  "generatedBy": "python scripts/fork_feature_map.py --write",
- "about": "Each fork feature's Python package, module (its home, dotted) and door, and the serve-RPC calls and CLI commands it owns. Eternia's capability map copies this file (dart tool/monorepo/capability_map.dart --refresh-hermes <hermes checkout>).",
+ "about": "Each fork feature's Python package, module (its home, dotted) and door, and the serve-RPC calls and CLI commands it owns, and the names it pushes (events: names in its files that are no registered call). Eternia's capability map copies this file (dart tool/monorepo/capability_map.dart --refresh-hermes <hermes checkout>).",
  "features": {
   "vocabulary": {
    "package": "agent_runtime",
    "module": "agent_runtime.vocabulary",
    "door": "agent_runtime/vocabulary/__init__.py",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "install-roots": {
    "package": "agent_runtime",
@@ -27,14 +28,16 @@
     "namespace probe",
     "namespace reset",
     "namespace seed"
-   ]
+   ],
+   "pushes": []
   },
   "store": {
    "package": "agent_runtime",
    "module": "agent_runtime.store",
    "door": "agent_runtime/store/__init__.py",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "agents": {
    "package": "agent_runtime",
@@ -138,6 +141,10 @@
     "harness pets install",
     "harness pets sprite",
     "harness pets thumb"
+   ],
+   "pushes": [
+    "runtime.operator.conversation",
+    "runtime.persona.instance.changed"
    ]
   },
   "chats": {
@@ -229,6 +236,10 @@
     "harness persona chat tool-io",
     "harness persona instance open-chat",
     "harness persona-instance chat-bindings"
+   ],
+   "pushes": [
+    "runtime.conversation.send",
+    "runtime.worker.ready"
    ]
   },
   "chat-turn": {
@@ -259,6 +270,10 @@
     "harness mission-chat turn-resolve",
     "harness serve settles",
     "harness serve settles rearm"
+   ],
+   "pushes": [
+    "runtime.lists.changed",
+    "runtime.persona.open_chat"
    ]
   },
   "chat-tools": {
@@ -273,6 +288,9 @@
    ],
    "commands": [
     "harness persona permission set"
+   ],
+   "pushes": [
+    "peer.media.index"
    ]
   },
   "skills": {
@@ -307,7 +325,8 @@
     "harness skills pending list",
     "harness skills pending reject",
     "harness skills publishable"
-   ]
+   ],
+   "pushes": []
   },
   "providers": {
    "package": "agent_runtime",
@@ -367,6 +386,9 @@
     "harness persona set-model",
     "harness providers",
     "harness usage"
+   ],
+   "pushes": [
+    "runtime.provider.signin"
    ]
   },
   "workspaces": {
@@ -422,7 +444,8 @@
     "harness workspace slots show",
     "harness workspace unarchive",
     "harness workspace use"
-   ]
+   ],
+   "pushes": []
   },
   "realms": {
    "package": "agent_runtime",
@@ -470,7 +493,8 @@
     "harness realm sync status",
     "harness realm unarchive",
     "harness realm use"
-   ]
+   ],
+   "pushes": []
   },
   "board": {
    "package": "agent_runtime",
@@ -503,7 +527,8 @@
     "harness flow list",
     "harness flow set",
     "harness flow show"
-   ]
+   ],
+   "pushes": []
   },
   "office": {
    "package": "agent_runtime",
@@ -539,6 +564,9 @@
     "harness office resolve-conflict",
     "harness office set-folders",
     "harness office show"
+   ],
+   "pushes": [
+    "runtime.office.patch"
    ]
   },
   "running-work": {
@@ -563,6 +591,10 @@
     "harness work peek",
     "harness work restart",
     "harness worktree reap"
+   ],
+   "pushes": [
+    "runtime.operator.channel.deliveries.changed",
+    "runtime.operator.conversation.approvals.changed"
    ]
   },
   "work": {
@@ -608,7 +640,8 @@
     "runtime.work.start",
     "runtime.work.unlink_board"
    ],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "lens": {
    "package": "agent_runtime",
@@ -652,7 +685,10 @@
     "runtime.lens.subscribe",
     "runtime.lens.undo"
    ],
-   "commands": []
+   "commands": [],
+   "pushes": [
+    "runtime.lens.changed"
+   ]
   },
   "discussions": {
    "package": "agent_runtime",
@@ -691,7 +727,10 @@
     "runtime.discussion.table.save",
     "runtime.discussion.workspaces"
    ],
-   "commands": []
+   "commands": [],
+   "pushes": [
+    "runtime.discussion.changed"
+   ]
   },
   "messaging": {
    "package": "agent_runtime",
@@ -713,7 +752,10 @@
     "runtime.messaging.status.subscribe",
     "runtime.messaging.status.unsubscribe"
    ],
-   "commands": []
+   "commands": [],
+   "pushes": [
+    "runtime.messaging.lane.changed"
+   ]
   },
   "devices": {
    "package": "agent_runtime",
@@ -749,6 +791,10 @@
     "harness gateway peers pair",
     "harness gateway peers revoke",
     "harness gateway rename"
+   ],
+   "pushes": [
+    "runtime.gateway.peers.changed",
+    "runtime.office.patch"
    ]
   },
   "phone": {
@@ -756,7 +802,8 @@
    "module": "agent_runtime.phone",
    "door": "agent_runtime/phone/__init__.py",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "speech": {
    "package": "agent_runtime",
@@ -774,14 +821,20 @@
     "runtime.speech.synthesize.cancel",
     "runtime.speech.unload"
    ],
-   "commands": []
+   "commands": [],
+   "pushes": [
+    "runtime.speech.recognize.final",
+    "runtime.speech.recognize.partial",
+    "runtime.speech.synthesize.chunk"
+   ]
   },
   "mcp": {
    "package": "agent_runtime",
    "module": "agent_runtime.mcp",
    "door": "agent_runtime/mcp/__init__.py",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "prompt-observability": {
    "package": "agent_runtime",
@@ -797,7 +850,8 @@
    "commands": [
     "harness persona set-context",
     "harness prompt-context show"
-   ]
+   ],
+   "pushes": []
   },
   "observability": {
    "package": "agent_runtime",
@@ -807,14 +861,16 @@
    "commands": [
     "harness observe",
     "harness observe turn-timing"
-   ]
+   ],
+   "pushes": []
   },
   "snapshot": {
    "package": "agent_runtime",
    "module": "agent_runtime.parity.py",
    "door": "agent_runtime/parity.py",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "console": {
    "package": "agent_runtime",
@@ -830,6 +886,10 @@
    ],
    "commands": [
     "harness doctor"
+   ],
+   "pushes": [
+    "runtime.console_suggestions.settings",
+    "runtime.operator.conversation.suggestions"
    ]
   },
   "peer-calls": {
@@ -854,7 +914,8 @@
     "runtime.gateway.reverse.revoke",
     "runtime.gateway.reverse.withdraw"
    ],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "serve": {
    "package": "agent_runtime",
@@ -871,6 +932,25 @@
     "harness serve",
     "harness serve connect",
     "harness serve recover"
+   ],
+   "pushes": [
+    "runtime.agent",
+    "runtime.character",
+    "runtime.discussion.changed",
+    "runtime.gateway.listen.changed",
+    "runtime.gateway.peers.changed",
+    "runtime.lens.changed",
+    "runtime.lists.changed",
+    "runtime.messaging.lane.changed",
+    "runtime.office",
+    "runtime.office.patch",
+    "runtime.office.surface_update",
+    "runtime.operator.channel.deliveries.changed",
+    "runtime.operator.conversation.approvals.changed",
+    "runtime.persona.instance.changed",
+    "runtime.persona_instance.open_chat",
+    "runtime.speech.recognize.partial",
+    "runtime.speech.synthesize.chunk"
    ]
   },
   "upstream-doors": {
@@ -878,14 +958,16 @@
    "module": "agent_runtime.upstream_doors",
    "door": "agent_runtime/upstream_doors/__init__.py",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "plugin-doors": {
    "package": "agent_runtime",
    "module": "agent_runtime.plugin_doors",
    "door": "agent_runtime/plugin_doors/__init__.py",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   },
   "harness-cli": {
    "package": "hermes_cli",
@@ -906,6 +988,9 @@
     "harness update apply",
     "harness update check",
     "harness verify"
+   ],
+   "pushes": [
+    "peer.peer_code"
    ]
   },
   "install-and-update": {
@@ -915,14 +1000,16 @@
    "calls": [],
    "commands": [
     "postinstall"
-   ]
+   ],
+   "pushes": []
   },
   "test-quality": {
    "package": "tool",
    "module": "tool.test_quality",
    "door": "tool/test_quality/README.md",
    "calls": [],
-   "commands": []
+   "commands": [],
+   "pushes": []
   }
  }
 }

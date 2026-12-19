@@ -139,11 +139,12 @@ def test_the_links_export_names_each_features_package_module_calls_and_commands(
                                                 "commands": {"harness realm sync pull": ["realms"]}}))[0]
 
     links = json.loads(fcommands.links([feature], {"runtime.realm.list": owner},
-                                       {"harness realm sync pull": owner}))
+                                       {"harness realm sync pull": owner}, {"realms": {"runtime.realm.changed"}}))
 
     assert links["features"] == {"realms": {
         "package": "agent_runtime", "module": "agent_runtime.realms", "door": "agent_runtime/realms/__init__.py",
-        "calls": ["runtime.realm.list"], "commands": ["harness realm sync pull"]}}
+        "calls": ["runtime.realm.list"], "commands": ["harness realm sync pull"],
+        "pushes": ["runtime.realm.changed"]}}
     assert callers.of_command("harness realm sync pull") == ["realms"]
 
 
