@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1733 | 347,913 |
-| ... owned by a feature | 1733 | 347,913 |
+| Mapped fork files | 1732 | 347,798 |
+| ... owned by a feature | 1732 | 347,798 |
 | ... unowned | 0 | 0 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
 | needs rewrite | 8 | 3,861 |
-| good | 1723 | 343,826 |
+| good | 1722 | 343,711 |
 | not sorted yet | 2 | 226 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 473, 473 claimed by a feature. Fork commands: 176, each owned by a feature (`--check` reds an unowned file, call or command).
@@ -38,7 +38,7 @@ Counts are files / lines.
 | <a id="realms"></a>[Realms and sync](fork_feature_map/realms.md) `realms` | L2 | Keeps a realm's shared copy in step across your machines: membership, pulling and merging each kind of thing, reverting, re-keying a realm that went local, and publishing. | `agent_runtime/realms/`, door `agent_runtime/realms/__init__.py` (exists) | backend | 96 / 24,571 | 0 / 0 | 0 / 0 | 0 / 0 | 96 / 24,571 | 0 / 0 | no | 19 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="board"></a>[The Mission Board and flow charts](fork_feature_map/board.md) `board` | L2 | The Mission Board's cards, their order and the board tool agents use, and the agent flow charts you draw, read back whole. | `agent_runtime/board/`, door `agent_runtime/board/__init__.py` (exists) | hermes | 14 / 3,125 | 0 / 0 | 0 / 0 | 0 / 0 | 14 / 3,125 | 0 / 0 | no | 11 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="office"></a>[The office floor, levels, maps and prefabs](fork_feature_map/office.md) `office` | L2 | Where each agent sits on the office floor and its surfaces, workspace levels and maps, and the prefabs you save. | `agent_runtime/office/`, door `agent_runtime/office/__init__.py` (exists) | hermes | 18 / 4,122 | 0 / 0 | 0 / 0 | 1 / 128 | 17 / 3,994 | 0 / 0 | no | 18 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="running-work"></a>[Dispatch and running work](fork_feature_map/running-work.md) `running-work` | L2 | Work agents hand each other and what runs in the background: dispatched tasks and their delivery, what is running now, builds, and cancelling or restarting it. | `agent_runtime/running_work/`, door `agent_runtime/running_work/__init__.py` (exists) | hermes | 77 / 18,526 | 0 / 0 | 0 / 0 | 0 / 0 | 77 / 18,526 | 0 / 0 | no | 9 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES`, `RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE` |
+| <a id="running-work"></a>[Dispatch and running work](fork_feature_map/running-work.md) `running-work` | L2 | Work agents hand each other and what runs in the background: dispatched tasks and their delivery, what is running now, builds, and cancelling or restarting it. | `agent_runtime/running_work/`, door `agent_runtime/running_work/__init__.py` (exists) | hermes | 76 / 18,411 | 0 / 0 | 0 / 0 | 0 / 0 | 76 / 18,411 | 0 / 0 | no | 9 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES`, `RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE` |
 | <a id="work"></a>[Todo boards and course authoring](fork_feature_map/work.md) `work` | L2 | Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch dispatcher that runs ready rows, and an agent authoring a git course. | `agent_runtime/work/`, door `agent_runtime/work/__init__.py` (exists) | hermes | 82 / 15,818 | 0 / 0 | 0 / 0 | 0 / 0 | 82 / 15,818 | 0 / 0 | no | 37 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES`, `RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES` |
 | <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, opens Episodes when its rules breach, runs or proposes an agent turn for each within your budgets, shares monitor recipes, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 60 / 11,544 | 0 / 0 | 0 / 0 | 0 / 0 | 60 / 11,544 | 0 / 0 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 31 / 4,792 | 0 / 0 | 0 / 0 | 0 / 0 | 31 / 4,792 | 0 / 0 | no | 31 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS`, `RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS` |
@@ -519,7 +519,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 8 | [realms](fork_feature_map/realms.md) | L2 | done | agents, board, install-roots, lens, office, store, vocabulary, workspaces | harness-cli, prompt-observability, serve | 96 / 24,571 | 5 | 10 | 14 | 0 (0) | 1 |
 | 9 | [chat-turn](fork_feature_map/chat-turn.md) | L2 | done | agents, chat-tools, chats, install-roots, observability, providers, skills, store, upstream-doors, vocabulary | discussions, harness-cli, messaging, prompt-observability, running-work, serve, work | 180 / 39,080 | 3 | 15 | 18 | 0 (0) | 1 |
 | 10 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | agents, chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary, workspaces | harness-cli, serve | 18 / 5,521 | 0 | 2 | 11 | 0 (0) |  |
-| 10 | [running-work](fork_feature_map/running-work.md) | L2 | done | agents, chat-turn, devices, install-roots, store, upstream-doors, vocabulary | discussions, doctor, harness-cli, peer-calls, serve | 77 / 18,526 | 2 | 12 | 12 | 0 (0) | 1 |
+| 10 | [running-work](fork_feature_map/running-work.md) | L2 | done | agents, chat-turn, devices, install-roots, store, upstream-doors, vocabulary | discussions, doctor, harness-cli, peer-calls, serve | 76 / 18,411 | 2 | 12 | 12 | 0 (0) | 1 |
 | 10 | [work](fork_feature_map/work.md) | L2 | done | chat-turn, chats, install-roots, store, vocabulary, workspaces | harness-cli, messaging, serve | 82 / 15,818 | 2 | 7 | 13 | 0 (0) | 1 |
 | 11 | [discussions](fork_feature_map/discussions.md) | L2 | done | agents, chat-tools, chat-turn, chats, install-roots, running-work, store, upstream-doors, vocabulary, workspaces | harness-cli, serve | 31 / 4,792 | 0 | 3 | 10 | 0 (0) | 1 |
 | 11 | [messaging](fork_feature_map/messaging.md) | L2 | done | agents, chat-turn, chats, install-roots, store, upstream-doors, vocabulary, work | doctor, harness-cli, install-and-update, peer-calls, serve | 19 / 2,845 | 2 | 6 | 11 | 0 (0) | 1 |

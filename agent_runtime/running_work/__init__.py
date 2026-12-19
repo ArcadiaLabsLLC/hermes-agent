@@ -160,7 +160,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "process_presence": "agent_runtime.running_work.running.process_presence",
     "PROCESS_PRESENCE_EVENT_TYPES": "agent_runtime.running_work.running.process_presence",
     "PROGRESS": "agent_runtime.running_work.running.builds.liveness",
-    "projection": "agent_runtime.running_work.running.projection",
     "promote_to_background": "agent_runtime.running_work.running.promote",
     "read_settled_dispatches": "agent_runtime.running_work.running.settled_dispatches",
     "readable_log_path": "agent_runtime.running_work.running.builds.registry",

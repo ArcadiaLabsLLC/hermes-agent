@@ -22,7 +22,12 @@ import pytest
 
 import agent_runtime.running_work as running_work_door
 from agent_runtime.running_work.running import cancel, peek
-from agent_runtime.running_work import projection as running_work
+from agent_runtime.running_work.running.lanes_delegation import _delegation_status
+from agent_runtime.running_work.running.lanes_process import _cron_owned_here
+from agent_runtime.running_work.running.ownership import _head_home, _owner_of
+from agent_runtime.running_work.running.rows import _iso_from_naive_local, _module, _preview, _stale_thresholds
+from agent_runtime.running_work.running.surface import _COLLECTORS
+from agent_runtime.running_work.running.vocabulary import _MAX_ROWS_PER_SOURCE, LANE_DURABLE, PEEK_TAIL_LIMIT, STATUS_ERROR
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 from agent_runtime.running_work import (
     KIND_CHAT_TURN,
@@ -237,7 +242,7 @@ def test_an_explicit_head_is_reported_as_such_in_the_ambient_context(real_home):
 
 
 def _head_home_provenance() -> str:
-    return running_work._head_home()[1]
+    return _head_home()[1]
 
 
 def test_the_checkpoint_path_is_resolved_per_call_not_frozen_at_import(
@@ -557,7 +562,7 @@ def test_an_absent_checkpoint_is_ok_not_unavailable(home):
     terminal = payload["sources"][KIND_TERMINAL]
 
     assert terminal["status"] == SOURCE_OK
-    assert terminal["lane"] == running_work.LANE_DURABLE
+    assert terminal["lane"] == LANE_DURABLE
     assert _rows_of_kind(payload, KIND_TERMINAL) == []
     assert "detail" not in terminal
 
@@ -582,13 +587,13 @@ def test_a_lane_that_explodes_cannot_break_the_frame(home, monkeypatch):
     def _boom(**_kwargs):
         raise RuntimeError("lane exploded")
 
-    monkeypatch.setattr(running_work.lanes_chat_turn, "_collect_chat_turns", _boom)
+    monkeypatch.setattr(running_work_door.lanes_chat_turn, "_collect_chat_turns", _boom)
     monkeypatch.setattr(
-        running_work.surface,
+        running_work_door.surface,
         "_COLLECTORS",
         tuple(
             (name, _boom if name == KIND_CHAT_TURN else fn, takes_now)
-            for name, fn, takes_now in running_work._COLLECTORS
+            for name, fn, takes_now in _COLLECTORS
         ),
     )
 
@@ -1053,11 +1058,11 @@ def test_a_read_only_question_does_not_run_delegation_recovery(tmp_path):
     ],
 )
 def test_staleness_maps_a_frozen_progress_token_to_stalled(record, expected):
-    idle, in_tool = running_work._stale_thresholds()
+    idle, in_tool = _stale_thresholds()
     assert (idle, in_tool) == (450.0, 1200.0)
 
     assert (
-        running_work._delegation_status(record, idle_stale=idle, in_tool_stale=in_tool)
+        _delegation_status(record, idle_stale=idle, in_tool_stale=in_tool)
         == expected
     )
 
@@ -1280,7 +1285,7 @@ def test_a_process_that_is_not_the_scheduler_answers_from_the_ledger(cron_homes,
     *Killing mutation:* either arm returns the old ``unavailable / not_in_process`` source.
     """
 
-    original_module = running_work._module
+    original_module = _module
     _patch_bound(monkeypatch, "_module",
                  lambda name: scheduler if name == "cron.scheduler" else original_module(name))
     head, _default, _neko = cron_homes
@@ -1329,7 +1334,7 @@ def test_connected_mcp_transports_are_capabilities_not_running_work(home, monkey
                 }
             ]
 
-    original_module = running_work._module
+    original_module = _module
     _patch_bound(
         monkeypatch,
         "_module",
@@ -1351,10 +1356,10 @@ def test_cron_ownership_requires_more_than_module_residency():
     class _Owner:
         _parallel_pools = {"home": object()}
 
-    assert running_work._cron_owned_here(_Bare(), set()) is False
-    assert running_work._cron_owned_here(_Owner(), set()) is True
+    assert _cron_owned_here(_Bare(), set()) is False
+    assert _cron_owned_here(_Owner(), set()) is True
     # A live running id proves ownership even before any pool is inspected.
-    assert running_work._cron_owned_here(_Bare(), {"job-1"}) is True
+    assert _cron_owned_here(_Bare(), {"job-1"}) is True
 
 
 def test_cron_ownership_reads_the_real_schedulers_pools(monkeypatch):
@@ -1371,10 +1376,10 @@ def test_cron_ownership_reads_the_real_schedulers_pools(monkeypatch):
     monkeypatch.setattr(scheduler, "_parallel_pools", {})
     monkeypatch.setattr(scheduler, "_parallel_pool_max_workers", {})
     monkeypatch.setattr(scheduler, "_inflight_home_paths", {})
-    assert running_work._cron_owned_here(scheduler, set()) is False
+    assert _cron_owned_here(scheduler, set()) is False
     pool = scheduler._get_parallel_pool(1)
     try:
-        assert running_work._cron_owned_here(scheduler, set()) is True
+        assert _cron_owned_here(scheduler, set()) is True
     finally:
         pool.shutdown(wait=False)
 
@@ -1409,7 +1414,7 @@ def test_a_broken_scheduler_is_unreadable_not_someone_elses_process(home, monkey
 def test_the_tail_preview_is_bounded_and_the_bound_is_declared_by_design():
     accountant = ProjectionAccountant("running_work")
 
-    preview = running_work._preview("x" * 5000, accountant)
+    preview = _preview("x" * 5000, accountant)
 
     assert len(preview) <= TAIL_PREVIEW_LIMIT
     summary = accountant.summary()
@@ -1426,12 +1431,12 @@ def test_the_tail_preview_is_bounded_and_the_bound_is_declared_by_design():
 def test_a_short_preview_records_no_drop():
     accountant = ProjectionAccountant("running_work")
 
-    assert running_work._preview("all done", accountant) == "all done"
+    assert _preview("all done", accountant) == "all done"
     assert accountant.summary()["reasons"] == {}
 
 
 def test_previews_mask_secret_assignments():
-    assert "hunter2" not in running_work._preview("export API_KEY=hunter2", None)
+    assert "hunter2" not in _preview("export API_KEY=hunter2", None)
 
 
 def test_a_lane_that_floods_is_capped_and_the_cap_is_accounted(home):
@@ -1446,14 +1451,14 @@ def test_a_lane_that_floods_is_capped_and_the_cap_is_accounted(home):
                 "host_start_time": _self_start_time(),
                 "started_at": 1_800_000_000.0 + index,
             }
-            for index in range(running_work._MAX_ROWS_PER_SOURCE + 25)
+            for index in range(_MAX_ROWS_PER_SOURCE + 25)
         ],
     )
     accountant = ProjectionAccountant("running_work")
 
     rows = _rows_of_kind(build_running_work(accountant), KIND_TERMINAL)
 
-    assert len(rows) == running_work._MAX_ROWS_PER_SOURCE
+    assert len(rows) == _MAX_ROWS_PER_SOURCE
     summary = accountant.summary()
     assert summary["reasons"]["lane_capped"] == 25
     assert summary["truncated"] is True
@@ -1527,7 +1532,7 @@ def test_every_started_at_on_the_wire_carries_a_utc_offset(home, monkeypatch):
     class _Module:
         process_registry = _Registry()
 
-    real_module = running_work._module
+    real_module = _module
     _patch_bound(
         monkeypatch,
         "_module",
@@ -1554,7 +1559,7 @@ def test_every_started_at_on_the_wire_carries_a_utc_offset(home, monkeypatch):
     ],
 )
 def test_anchored_and_unusable_stamps_are_left_alone(raw, expected):
-    assert running_work._iso_from_naive_local(raw) == expected
+    assert _iso_from_naive_local(raw) == expected
 
 
 @pytest.mark.parametrize(
@@ -1638,7 +1643,7 @@ def test_peek_never_marks_output_consumed(home):
 
     assert payload["found"] is True
     assert payload["consumed"] is False
-    assert payload["tail_limit"] == running_work.PEEK_TAIL_LIMIT
+    assert payload["tail_limit"] == PEEK_TAIL_LIMIT
     # This process does not own the registry, so there is no buffer to read —
     # and the honest answer is "unavailable", not an empty tail that would read
     # as "produced no output".
@@ -1776,7 +1781,7 @@ def test_cancel_routes_terminal_work_through_the_registry_kill_seam(home, monkey
     class _Module:
         process_registry = _Registry()
 
-    real_module = running_work._module
+    real_module = _module
     _patch_bound(
         monkeypatch,
         "_module",
@@ -1842,7 +1847,7 @@ def test_the_registry_exited_word_is_the_one_the_live_registry_writes(
     class _Module:
         process_registry = _Registry()
 
-    real_module = running_work._module
+    real_module = _module
     _patch_bound(
         monkeypatch,
         "_module",
@@ -1898,7 +1903,7 @@ def test_the_kill_not_found_word_is_the_one_the_kill_seam_answers(home, monkeypa
     class _Module:
         process_registry = _Registry()
 
-    real_module = running_work._module
+    real_module = _module
     _patch_bound(
         monkeypatch,
         "_module",
@@ -1944,7 +1949,7 @@ def test_cancelling_work_owned_by_another_process_says_so(home, monkeypatch):
     class _Module:
         process_registry = _EmptyRegistry()
 
-    real_module = running_work._module
+    real_module = _module
     _patch_bound(
         monkeypatch,
         "_module",
@@ -1985,7 +1990,7 @@ def test_cancelling_a_delegation_this_process_does_not_hold_says_so(home, monkey
         def interrupt_delegation(*_args, **_kwargs):
             raise AssertionError("must not reach the interrupt seam")
 
-    real_module = running_work._module
+    real_module = _module
     _patch_bound(
         monkeypatch,
         "_module",
@@ -2144,7 +2149,7 @@ def test_an_ABANDONED_delivery_stays_visible_with_its_reason(dispatch_home):
     assert row["work_id"] == f"dispatch:{dispatch_id}"
     # `error`, not `unknown`: nothing here is uncertain. The dispatch settled,
     # and its answer will never be delivered.
-    assert row["status"] == running_work.STATUS_ERROR
+    assert row["status"] == STATUS_ERROR
     assert "undelivered" in row["label"]
     # The reason is the whole point — "could not be delivered" is useless
     # without "because".
@@ -2518,7 +2523,7 @@ def test_the_projection_and_the_delivery_lane_share_one_owner_resolver(monkeypat
         "redirected_persona",
         "redirected_instance",
     )
-    assert running_work._owner_of(_OWNED_ROOT) == (
+    assert _owner_of(_OWNED_ROOT) == (
         "redirected_persona",
         "redirected_instance",
     )
@@ -2706,7 +2711,7 @@ def test_an_ended_request_stays_listed_with_how_it_ended_then_leaves(dispatch_ho
 
     assert _ended_shape(rows[f"dispatch:{stopped}"]) == ("error", "stopped", True, False)
     assert _ended_shape(rows[f"dispatch:{failed}"]) == ("error", "failed", True, False)
-    assert running_work.cancel_work(f"dispatch:{stopped}")["code"] == "already_ended"
+    assert cancel_work(f"dispatch:{stopped}")["code"] == "already_ended"
 
     _past_the_window(monkeypatch)
     assert [row for row in build_running_work()["rows"] if row["kind"] == "dispatch"] == []

@@ -19,7 +19,6 @@
 - ``ownership.py``: who owns what (the head home, the store paths, PID identity, the session owner).
 - ``peek.py``: a bounded read-only look at what one piece of running work is doing, by kind.
 - ``process_presence.py``: a terminal background process publishes its own start and end on the stream lane.
-- ``projection.py``: the unified ``running_work`` projection, what is running right now (never board tasks).
 - ``promote.py``: a running foreground tool call sent to the background.
 - ``row_context.py``: who asked for a piece of running work, the workspace it runs in, and its plan's steps.
 - ``rows.py``: the row and source shape every lane emits.

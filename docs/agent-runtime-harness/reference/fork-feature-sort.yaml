@@ -1845,7 +1845,6 @@ sorts:
       - agent_runtime/running_work/running/ownership.py
       - agent_runtime/running_work/running/peek.py
       - agent_runtime/running_work/running/process_presence.py
-      - agent_runtime/running_work/running/projection.py
       - agent_runtime/running_work/running/promote.py
       - agent_runtime/running_work/running/row_context.py
       - agent_runtime/running_work/running/rows.py
