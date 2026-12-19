@@ -795,3 +795,40 @@ groups:
     keeps: agent_runtime/skills/install.py (shipped_harness_skill_hash beside installed_harness_skill_hash)
     goes: []
     rec: Done (lane w1219aw-hmjobmap) - agents/profiles/skill_readiness._expected_hash is gone.
+  - id: active-provider-label
+    side: upstream
+    sort: twice
+    job: Name the provider a turn runs on now.
+    keeps: hermes_cli/status.py (_effective_provider_label; private, so no fork call)
+    goes:
+      - "agent_runtime/providers/provider_lanes.py: active_provider_id (its docstring says it repeats upstream's)"
+    rec: Kept until upstream exposes a public call; no public function gives the same answer (get_active_provider reads only the auth store, resolve_runtime_provider has side effects).
+  - id: readiness-words
+    side: fork
+    sort: read-alike
+    job: Words for whether a turn can run.
+    keeps: both - agents/profiles/readiness_words (persona readiness, auth_attention) and providers/provider_access (lane connection states, auth_failed)
+    goes: []
+    rec: Different jobs on two wires Eternia reads (harness_snapshot_wire.dart and provider_parse.dart); no fold.
+  - id: token-digest
+    side: fork
+    sort: read-alike
+    job: Hash a credential token.
+    keeps: both - credential_health.token_digest (stripped, never emitted) and picker_policy's cache key (raw token, written to disk)
+    goes: []
+    rec: Different bytes and contracts, and a fold would point upward (policy below stores); no fold.
+  - id: token-preview
+    side: upstream
+    sort: overlap
+    job: Show a short preview of a token.
+    keeps: agent_runtime/providers/credential_health.py (_TOKEN_PREVIEW_CHARS; upstream hermes_cli/web_server_oauth.py _truncate_token is private, and mask_secret changes the token_preview shape Eternia reads)
+    goes: []
+    rec: No fold; credential_health's comment still cites web_server.py, upstream moved the helper to web_server_oauth.py.
+  - id: namespace-profile-walk
+    side: upstream
+    sort: overlap
+    job: List the profile folders under a root.
+    keeps: hermes_cli/profiles.py (list_profiles)
+    goes:
+      - "agent_runtime/providers/credential_health.py: namespace_auth_stores' hand walk of <root>/profiles"
+    rec: Not folded - list_profiles takes no root and skips leftover profile folders, so folding would change which auth stores are read (a fix that waits, owner 2026-12-19); joins the small-twins row.
