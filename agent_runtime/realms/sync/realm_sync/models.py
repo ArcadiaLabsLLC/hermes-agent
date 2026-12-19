@@ -14,7 +14,7 @@ from typing import Any
 
 from hermes_constants import get_hermes_home
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import DERIVED_CACHE_DIRNAME
 from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
 from agent_runtime.vocabulary import Realm
@@ -205,6 +205,6 @@ def _safe_display_path(path: Path) -> str:
         return path.relative_to(get_hermes_home()).as_posix()
     except ValueError:
         try:
-            return path.relative_to(paths.store_root()).as_posix()
+            return path.relative_to(roots.store_root()).as_posix()
         except ValueError:
             return path.name

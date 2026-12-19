@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from typing import Any, Iterator
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, write_json_atomic
 
 from agent_runtime.chats.sessions.chat_activity import ChatActivity, tell_chat_activity
@@ -83,7 +83,7 @@ class PersonaChatClarifyTicketStore:
         self.index = ClarifyTicketIndex(self._root_dir, self.scan_records)
 
     def _root_dir(self) -> Path:
-        return paths.store_root() / "persona_chat_clarify_tickets"
+        return roots.store_root() / "persona_chat_clarify_tickets"
 
     def _path(self, token: str) -> Path:
         digest = hashlib.sha256(str(token or "").encode("utf-8")).hexdigest()

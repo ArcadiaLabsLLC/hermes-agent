@@ -6,7 +6,7 @@ import re
 import time
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import register_process_state
 from agent_runtime.work.boards.work_store.board import PERSONAL_BOARD_ID
 
@@ -37,7 +37,7 @@ def brain_repo_name(workspace_id: str) -> str:
         slug = str(WorkspaceStore().get(workspace_id).slug or "")
     except Exception:  # a workspace with no record still names its brain
         slug = ""
-    token = re.sub(r"[^a-z0-9._-]+", "-", (slug or paths.safe_path_token(workspace_id)).lower()).strip("-.")
+    token = re.sub(r"[^a-z0-9._-]+", "-", (slug or roots.safe_path_token(workspace_id)).lower()).strip("-.")
     return ("eternia-work-" + (token or "workspace"))[:100]
 
 

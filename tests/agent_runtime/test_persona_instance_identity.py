@@ -18,7 +18,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
@@ -50,7 +50,7 @@ def _seed_row(
         profile_id=profile_id,
         spawned_by=spawned_by,
         steered_by=list(steered_by or []),
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode=mode,
         default_chat_session_id=session_id,

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import threading
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.skills import consume_skills_for_next_turn, pending_skills_for_next_turn, queue_skills_for_next_turn
 
 
 def test_queue_skills_batch_is_deduped_and_consumed_once(tmp_path, monkeypatch):
-    monkeypatch.setattr(paths, "store_root", lambda: tmp_path)
+    monkeypatch.setattr(roots, "store_root", lambda: tmp_path)
 
     payload = queue_skills_for_next_turn(
         persona_id="dev",
@@ -26,7 +26,7 @@ def test_queue_skills_batch_is_deduped_and_consumed_once(tmp_path, monkeypatch):
 
 
 def test_concurrent_batches_merge_without_lost_update(tmp_path, monkeypatch):
-    monkeypatch.setattr(paths, "store_root", lambda: tmp_path)
+    monkeypatch.setattr(roots, "store_root", lambda: tmp_path)
     barrier = threading.Barrier(3)
 
     def queue(skill: str) -> None:

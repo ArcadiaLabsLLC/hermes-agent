@@ -149,9 +149,9 @@ def phone(monkeypatch, tmp_path):
 
 
 def _phone_root() -> Path:
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return paths.store_root()
+    return roots.store_root()
 
 
 # ── the computer: its two listeners and the reverse lanes' hook ──────────────

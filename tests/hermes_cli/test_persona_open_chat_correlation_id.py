@@ -17,9 +17,12 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
-from hermes_cli.harness_parts.persona import chat_open, lifecycle_commands
+from hermes_cli.harness_parts.persona import (
+    lifecycle_commands,
+)
+from agent_runtime.chats.live_log.chat_verbs import open_chat
 
 TOKEN = "g-office-open-1"
 
@@ -31,7 +34,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}."
     )
@@ -43,8 +46,7 @@ def session_db(monkeypatch):
     from tests._downstream.state_db_scope import open_test_store
 
     db = open_test_store(canonical=False)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     return db
 
 

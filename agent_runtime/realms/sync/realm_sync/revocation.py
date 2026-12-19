@@ -40,7 +40,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
@@ -116,7 +116,7 @@ BACKEND_REFUSAL_REASONS: dict[str, RealmRevokedReason] = {
 
 
 def realm_revocation_path(realm_id: str) -> Path:
-    return paths.store_root() / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}.revoked.json"
+    return roots.store_root() / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}.revoked.json"
 
 
 def read_realm_revocation(realm_id: str) -> dict[str, Any] | None:
@@ -140,7 +140,7 @@ def read_realm_revocation(realm_id: str) -> dict[str, Any] | None:
 
 
 def realm_shared_from_path(realm_id: str) -> Path:
-    return paths.store_root() / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}.shared_from.json"
+    return roots.store_root() / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}.shared_from.json"
 
 
 def read_realm_shared_from(realm_id: str) -> dict[str, Any] | None:

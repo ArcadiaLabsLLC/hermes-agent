@@ -41,7 +41,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats.locations import workspace_chat_exports_dir, workspace_chat_export_path, workspace_chat_fold_path
 
 __layer__ = "stores"
@@ -97,7 +97,7 @@ class ChatHome:
         return bound_path(slot, workspace_id=self.id)
 
     def exports_dir(self) -> Path:
-        return workspace_chat_exports_dir() / paths.safe_path_token(self.id)
+        return workspace_chat_exports_dir() / roots.safe_path_token(self.id)
 
     def export_path(self, session_id: str) -> Path:
         return workspace_chat_export_path(self.id, session_id)
@@ -108,7 +108,7 @@ class ChatHome:
     def writer_workspace(self) -> str:
         """The Work writer's pseudo-workspace: its own worktree and sparse root, never a board's."""
 
-        return f"workspace_chats_{paths.safe_path_token(self.id)}"
+        return f"workspace_chats_{roots.safe_path_token(self.id)}"
 
     def require_publish(self, credentials: dict[str, Any] | None) -> None:
         """The realm PUBLISH decision of the workspace's realm (``credentials`` keyed by realm id)."""
@@ -140,7 +140,7 @@ def shared_homes_of(session_id: str) -> list[ChatHome]:
     """Every workspace this machine exports ``session_id`` into (a cursor with ``shared: true``)."""
 
     root = workspace_chat_exports_dir()
-    name = f"{paths.safe_path_token(session_id)}.json"
+    name = f"{roots.safe_path_token(session_id)}.json"
     return [ChatHome(path.parent.name) for path in sorted(root.glob(f"*/{name}"))
             if _shared_record(path) is not None] if root.is_dir() else []
 
@@ -173,7 +173,7 @@ def writer_file_name() -> str:
 
     from agent_runtime.workspaces import machine_id, report_namespace
 
-    return f"{paths.safe_path_token(machine_id())}.{paths.safe_path_token(report_namespace())}.jsonl"
+    return f"{roots.safe_path_token(machine_id())}.{roots.safe_path_token(report_namespace())}.jsonl"
 
 
 # ── the lines ────────────────────────────────────────────────────────────────
@@ -352,14 +352,14 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
     if not lines:
         return {**home.tag(), "session_id": session_id, "exported": 0, "shared": True}
     body = "".join(json.dumps(line, sort_keys=True, ensure_ascii=False) + "\n" for line in lines)
-    payload: dict[str, Any] = {"appends": {f"{paths.safe_path_token(session_id)}/{writer_file_name()}": body}}
+    payload: dict[str, Any] = {"appends": {f"{roots.safe_path_token(session_id)}/{writer_file_name()}": body}}
     if not cursor.get("chat_written"):
         session = session_record_row(session_db, session_id) or {}
-        payload["files"] = {f"{paths.safe_path_token(session_id)}/chat.json": json.dumps({
+        payload["files"] = {f"{roots.safe_path_token(session_id)}/chat.json": json.dumps({
             "format": EXPORT_FORMAT, "session_id": session_id, "title": session.get("title"),
             "persona_instance_id": lines[0]["author"].get("persona_instance_id"),
             "mission_chat_root_id": session_id, "first_turn_at": lines[0]["ts"]}, indent=2, sort_keys=True) + "\n"}
-    receipt = _publish_chat_turns(home, session_id, f"chat.{paths.safe_path_token(session_id)}.{lines[-1]['turn_uid']}",
+    receipt = _publish_chat_turns(home, session_id, f"chat.{roots.safe_path_token(session_id)}.{lines[-1]['turn_uid']}",
                                   payload)
     _write_cursor(home, session_id, {**following, "chat_written": True, "updated_at": _now()})
     receipts.emit("workspace_chat.exported", **home.tag(), session_id=session_id, lines=len(lines),
@@ -395,8 +395,8 @@ def _unshare(home: ChatHome, session_id: str) -> dict[str, Any]:
     receipt = None
     if load_cursor(home, session_id) is not None:
         stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%f")
-        receipt = _publish_chat_turns(home, session_id, f"chat.{paths.safe_path_token(session_id)}.unshare.{stamp}",
-                                      {"remove": [paths.safe_path_token(session_id)]})
+        receipt = _publish_chat_turns(home, session_id, f"chat.{roots.safe_path_token(session_id)}.unshare.{stamp}",
+                                      {"remove": [roots.safe_path_token(session_id)]})
     home.export_path(session_id).unlink(missing_ok=True)
     receipts.emit("workspace_chat.unshared", **home.tag(), session_id=session_id,
                   commit=receipt.commit if receipt else None)

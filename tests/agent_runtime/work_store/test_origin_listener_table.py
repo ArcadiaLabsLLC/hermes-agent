@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_goal_loop
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import goal_turns
 from agent_runtime.work import (
@@ -24,7 +24,7 @@ ROOT = "persona_chat_root_kinds"
 
 class _Instances:
     def get(self, instance_id):
-        return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(paths.store_root()))
+        return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(roots.store_root()))
 
 
 @pytest.fixture

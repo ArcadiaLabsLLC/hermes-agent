@@ -64,7 +64,7 @@ def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
     if not target.named:
         yield None
         return
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.agents import persona_profile_context, resolve_persona_profile
     from agent_runtime.install_roots import active_profile_name
 
@@ -72,7 +72,7 @@ def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         raise ProviderRefused("agent_profile_unavailable", persona_id=persona.id, profile=binding.hermes_profile)
-    with persona_profile_context(binding, runtime_root=paths.store_root()):
+    with persona_profile_context(binding, runtime_root=roots.store_root()):
         yield {"persona_id": persona.id, "persona_instance_id": target.persona_instance_id,
                "profile": binding.hermes_profile or active_profile_name()}
 

@@ -28,7 +28,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
@@ -60,7 +60,7 @@ def desk():
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     caps = rpc("runtime.work.capabilities", {})["result"]
     owner = next(row for row in caps["owners"] if row["workspace_id"] == ws)
     assert "result" in rpc("runtime.work.create_brain", {"install_id": caps["install_id"], "owner": owner["owner"],

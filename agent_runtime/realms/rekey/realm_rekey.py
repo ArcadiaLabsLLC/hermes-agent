@@ -45,7 +45,7 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import REALM_SYNC_DIRNAME, realm_sync_root, LEVELS_DIRNAME
 from agent_runtime.lens import LENS_RECIPES_DIRNAME
 from agent_runtime.board import boards_root, board_cards_dir, board_archive_dir
@@ -244,7 +244,7 @@ def _file_done_journal(realm_id: str, journal: dict[str, Any]) -> None:
     """A realm id that was re-keyed, came back with a re-join and is left AGAIN: the first cycle's journal is
     filed beside (``<old>.<new>.json``) — it is still what names the first local copy's ``rekeyed_from``."""
     path = rekey_journal_path(realm_id)
-    path.replace(path.with_name(f"{path.stem}.{paths.safe_path_token(journal['map']['realm_new'])}.json"))
+    path.replace(path.with_name(f"{path.stem}.{roots.safe_path_token(journal['map']['realm_new'])}.json"))
 
 
 def team_catalogues_dir(realm_id: str) -> Path:
@@ -255,8 +255,8 @@ def team_catalogues_dir(realm_id: str) -> Path:
 def _keep_team_catalogues(realm_id: str) -> None:
     """At the moment a re-key is owed — the leave, before any sync of the now-local realm moves them. A realm
     left under the older build has that moment's set in its ``team_baselines`` folder: that one is read."""
-    live = realm_sync_root() / paths.safe_path_token(realm_id)
-    legacy = paths.store_root() / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}"
+    live = realm_sync_root() / roots.safe_path_token(realm_id)
+    legacy = roots.store_root() / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}"
     source, kept = (legacy if legacy.is_dir() else live), team_catalogues_dir(realm_id)
     shutil.rmtree(kept, ignore_errors=True)
     for name in CATALOGUE_BASELINES:
@@ -270,7 +270,7 @@ def restore_team_catalogues(realm_id: str) -> list[str]:
     fresh pull then takes what the TEAM changed while the member was away, keeps what the MEMBER changed as an
     unpublished change, and holds only what both changed — instead of holding every difference as "both
     added". Never over a baseline that is already there. Returns the file names restored."""
-    kept, live = team_catalogues_dir(realm_id), realm_sync_root() / paths.safe_path_token(realm_id)
+    kept, live = team_catalogues_dir(realm_id), realm_sync_root() / roots.safe_path_token(realm_id)
     restored = []
     for source in sorted(kept.glob("*.json")) if kept.is_dir() else []:
         if not (live / source.name).exists():
@@ -357,7 +357,7 @@ def _rewrite_level(path: Path, forms: dict[str, str]) -> None:
 
 def _step_content(root: Path, mapping: RekeyMap) -> None:
     forms = mapping.forms()
-    own_realm = {f"{paths.safe_path_token(mapping.realm_old)}.json", f"{paths.safe_path_token(mapping.realm_new)}.json"}
+    own_realm = {f"{roots.safe_path_token(mapping.realm_old)}.json", f"{roots.safe_path_token(mapping.realm_new)}.json"}
     for path in _moves_files(root):
         relative = path.relative_to(root)
         if not path.is_file() or path.suffix != ".json":
@@ -428,7 +428,7 @@ def _step_ledgers(root: Path, mapping: RekeyMap) -> None:
     """The delete ledger and the lifts speak to the team's copy about the team's ids; the local copy starts clean.
     So does a set of drift baselines an older build set aside at the leave for a re-bind that no longer exists."""
     for realm_id in (mapping.realm_old, mapping.realm_new):
-        shutil.rmtree(root / "realm_sync_state" / f"{paths.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}",
+        shutil.rmtree(root / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}{LEGACY_TEAM_BASELINES_SUFFIX}",
                       ignore_errors=True)
     path = realm_path(mapping.realm_new)
     try:
@@ -456,7 +456,7 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
         if journal["state"] == RekeyState.DONE.value:
             return journal
         mapping = RekeyMap(**journal["map"])
-        root = paths.store_root()
+        root = roots.store_root()
         journal = _write_journal({**journal, "state": RekeyState.RUNNING.value, "steps_done": []})
         for name, step in STEPS:
             try:

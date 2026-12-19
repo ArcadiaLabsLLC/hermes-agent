@@ -26,7 +26,7 @@ import pytest
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.chat_turn import turn_budget
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import WallBudgetCheckpoint
@@ -72,7 +72,7 @@ def _a_work_turn_held_across_its_checkpoint(chat, model, checkpoint_opened) -> t
 
 def test_a_late_steer_is_queued_without_the_ended_turns_checkpoint_notice(chat, model, checkpoint_opened):
     root, turn = _a_work_turn_held_across_its_checkpoint(chat, model, checkpoint_opened)
-    ack = submit_mission_chat_steer(runtime_root=paths.store_root(), session_id=root,
+    ack = submit_mission_chat_steer(runtime_root=roots.store_root(), session_id=root,
                                     message="also water the roses", client_message_id=STEER_ID, timeout_seconds=20)
     assert ack["ok"] is True and ack["execution_state"] == "accepted", ack
     model.hold = False

@@ -10,7 +10,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import get_hermes_head_home, paths
+from agent_runtime.install_roots import get_hermes_head_home, roots
 from agent_runtime.discussions import running_room_seats
 from agent_runtime.discussions import DefinitionStore
 from agent_runtime.discussions import RoomSpec
@@ -48,7 +48,7 @@ def instances():
 def test_last_used_is_the_newest_turn_start_on_that_instance(placed_agent):
     """Mutation (run, red): keep the first stamp seen (``instance_id not in newest`` for the ``>`` compare)
     -> the second-turn assert reds."""
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     placed, canonical = instances()
     assert {row["last_used_at"] for row in directory().values()} == {None}
     first = turn(placed, "cm-1")
@@ -80,7 +80,7 @@ def test_directory_says_seated_only_while_the_room_runs(placed_agent):
     """Mutations (run, red): ``False`` instead of ``None`` with no discussion store -> the first assert reds; every
     instance seated -> the canonical assert reds; the RPC door passes no ``seated`` -> the seated assert reds;
     drop the run-phase rule -> the after-end assert reds."""
-    install_id = ensure_install_identity(paths.store_root()).install_id
+    install_id = ensure_install_identity(roots.store_root()).install_id
     placed, canonical = instances()
     assert {row["in_running_group_chat"] for row in directory().values()} == {None}
     runs = RunStore(DefinitionStore(get_hermes_head_home() / "state.db"))

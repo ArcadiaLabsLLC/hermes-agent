@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Callable
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.rekey.realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal
 
 __layer__ = "lanes"
@@ -108,7 +108,7 @@ class RekeyAttempt:
 
 def pending_rekeys() -> list[str]:
     """The realms (by their id before the re-key) whose journal is ``owed`` or ``running``, oldest debt first."""
-    directory = paths.store_root() / JOURNAL_DIRNAME
+    directory = roots.store_root() / JOURNAL_DIRNAME
     found = []
     for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
         try:

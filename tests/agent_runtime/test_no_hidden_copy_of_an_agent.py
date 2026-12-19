@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
@@ -66,20 +66,20 @@ def test_a_cli_open_on_an_agents_bare_name_says_it_is_not_placed(monkeypatch, ca
     """The CLI open of a saved root on an agent's bare id goes through placement; with no Default workspace
     to place in it refuses in its own words (``agent_not_placed``, naming the place step), never "foreign
     chat session", and makes no row. Kill-mutation: answer ``foreign_chat_session`` in
-    ``chat_open._place_for_bare_open`` → red. The placed and reused arms:
+    ``open_chat._place_for_bare_open`` → red. The placed and reused arms:
     ``test_bare_name_chat_open.py``."""
     import json
     from argparse import Namespace
 
-    from hermes_cli.harness_parts.persona import chat_open, lifecycle_commands
+    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from hermes_cli.harness_parts.persona import chat_commands, lifecycle_commands
     from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
 
     db = _TranscriptDB()
-    for module in (chat_open, lifecycle_commands):
-        monkeypatch.setattr(module, "load_agent_runtime_config", _assignment_config)
-        monkeypatch.setattr(module, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
 
-    code = chat_open._cmd_persona_instance_open_chat(
+    code = chat_commands._cmd_persona_instance_open_chat(
         Namespace(persona_id="dev", session_id="chat_old_123", json=True))
 
     payload = json.loads(capsys.readouterr().out)
@@ -103,7 +103,7 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
     legacy_id = persona_instance_id_for("dev")
     row = PersonaInstance(
         id=legacy_id, persona_id="dev", role="dev", display_name="Dev", profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="configured",
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, mode="configured",
         workspace_id=DEFAULT_WORKSPACE_ID, adopted_from_global="2026-11-21",
     )
     path = persona_instance_path(legacy_id)

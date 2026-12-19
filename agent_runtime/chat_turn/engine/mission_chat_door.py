@@ -26,14 +26,11 @@ A turn run through the door carries who asked for it: both turn functions take a
 before the handler runs — every caller says who it is, no "unbound means CLI" fallback (coordinator
 ruling, row ``RT-PKG-A-CHAT-TURNS-ADMIT-RUN-AND-SETTLE-LIVE-IN-THE-CHAT-TURN-FEATURE``).
 
-The CLI still binds what stays in the CLI: its OPEN-CHAT handler
-(``chat_open._cmd_persona_instance_open_chat``, :func:`bind_open_chat` / :func:`run_open_chat`, run
-in-process by ``runtime.persona.open_chat``'s shim ``agent_runtime/chats/sessions/persona_open_chat.py``)
-and, by NAME, the chat verbs ``persona chat delete`` and ``persona instance create``
-(:func:`bind_chat_verb` / :func:`run_chat_verb`, names :data:`CHAT_DELETE_VERB` /
-:data:`INSTANCE_CREATE_VERB`), all bound by ``hermes_cli.harness_parts.mission_chat_door_binding`` at
-plugin registration and serve boot. An unbound handler raises :class:`MissionChatDoorUnbound` — a typed
-refusal, never a silent no-op.
+The CLI still binds what stays in the CLI: by NAME, the chat verb ``persona instance create``
+(:func:`bind_chat_verb` / :func:`run_chat_verb`, name :data:`INSTANCE_CREATE_VERB`), bound by
+``hermes_cli.harness_parts.mission_chat_door_binding`` at plugin registration and serve boot. Opening and
+deleting a chat are the chats feature's own (``agent_runtime.chats``), called without a binding. An unbound
+handler raises :class:`MissionChatDoorUnbound` — a typed refusal, never a silent no-op.
 
 The same binding hands the turn its context resolvers: :func:`bind_turn_resolvers` takes the harness's
 composer (``hermes_cli.harness_parts.chat_turn_resolvers.chat_turn_resolvers``, above chat-turn) once at
@@ -54,21 +51,17 @@ from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
 __all__ = [
-    "CHAT_DELETE_VERB",
     "INSTANCE_CREATE_VERB",
     "MissionChatDoorUnbound",
     "bind_chat_verb",
-    "bind_open_chat",
     "bind_turn_resolvers",
     "bound_turn_resolvers",
     "run_chat_verb",
     "run_mission_chat_message",
     "run_mission_chat_turn",
-    "run_open_chat",
     "run_turn_target",
 ]
 
-CHAT_DELETE_VERB = "persona.chat.delete"
 INSTANCE_CREATE_VERB = "persona.instance.create"
 
 
@@ -85,8 +78,6 @@ class _DoorSlots:
     def reset(self) -> None:
         """Unbind every handler, as a fresh import left the door."""
 
-        #: The open-chat handler, or None when unbound.
-        self.open_chat: Callable[[Any], int] | None = None
         #: verb capability id -> its handler.
         self.verbs: dict[str, Callable[[Any], int]] = {}
         #: The composer of a turn's context resolvers, or None when unbound.
@@ -105,11 +96,6 @@ register_process_state(__name__, _DOOR.reset, holds=("_DOOR",))
 
 class MissionChatDoorUnbound(RuntimeError):
     """No mission-chat turn handler is bound in this process."""
-
-
-def bind_open_chat(handler: Callable[[Any], int] | None) -> None:
-    """Bind the open-chat handler (``None`` unbinds). The last binding wins."""
-    _DOOR.open_chat = handler
 
 
 def bind_turn_resolvers(compose: Callable[[], Any] | None) -> None:
@@ -199,15 +185,6 @@ def run_turn_target(args: Any) -> dict:
 
     with _head_scope():
         return chat_turn_target.admit_turn_target(args)
-
-
-def run_open_chat(args: Any) -> tuple[int, dict | None]:
-    """Open a chat in-process through the CLI's open-chat handler.
-
-    ``(exit_code, last payload or None)``, as :func:`run_mission_chat_turn`;
-    :class:`MissionChatDoorUnbound` when nothing is bound.
-    """
-    return _run_handler(_DOOR.open_chat, "open-chat", args)
 
 
 def bind_chat_verb(name: str, handler: Callable[[Any], int] | None) -> None:

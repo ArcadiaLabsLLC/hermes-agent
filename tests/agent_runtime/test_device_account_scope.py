@@ -90,12 +90,12 @@ def test_a_device_whose_pairing_bound_no_account_is_told_so_at_hello(gateway_on)
     -> hello_ok, red."""
     from agent_runtime.devices.hello_address import hello_fields
     from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from tests.agent_runtime.test_serve_gateway_lane import device_client, running_serve
 
     from agent_runtime.devices.serve_gateway_auth.store import read_devices, write_devices
 
-    root = paths.store_root()
+    root = roots.store_root()
     # No code mints an unbound device any more (``pairing._account_scope_refusal``); a row left from
     # before that rule is written by hand, and hello still refuses it.
     unbound = redeem_pairing_code(root, mint_pairing_code(root, name="old phone", client_scope=OTHER_SCOPE).code,
@@ -116,8 +116,8 @@ def test_a_channel_credential_is_minted_only_for_an_account(isolate_agent_runtim
     """Owner 2026-12-12: "for ours we should also require it to go through the accounts namespace or
     originate from it". Kill-mutation: drop ``_account_scope_refusal`` from ``mint_pairing_code`` -> red."""
     from agent_runtime.devices.serve_gateway_auth import mint_pairing_code
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
 
-    refused = mint_pairing_code(paths.store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=["personainst_x"])
+    refused = mint_pairing_code(roots.store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=["personainst_x"])
     assert refused.reason == "client_scope_required"

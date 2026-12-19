@@ -244,7 +244,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # feeds the snapshot/read-model pipeline. Emitter:
     # ``publish_persona_chat_send_refused_event`` in agent_runtime/chat_turn/engine/persona_chat_events.py.
     "persona_chat.send_refused": EventContract("persona_chat.send_refused", "Persona chat send refused", ("root_chat_session_id", "client_message_id", "error_kind"), ("persona_instance_id", "lease_owner_pid", "lease_owner_kind", "lease_acquired_at")),
-    # The operator chat-delete CLI verb (_cmd_persona_chat_delete). It was
+    # The chat delete (chats chat_verbs.chat_delete.delete_chat). It was
     # emitted but never registered, so the append raised inside its own
     # try/except and the delete left no durable record while the per-instance
     # unbind (persona_instance.chat_binding_cleared) did land — a split trail.

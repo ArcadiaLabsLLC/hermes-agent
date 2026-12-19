@@ -8,7 +8,7 @@ from dataclasses import replace
 import json
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LOCAL_CONSOLE, UNKNOWN_CALLER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chat_turn import persist_mission_chat_turn
@@ -29,7 +29,7 @@ from tests.agent_runtime.test_skill_inspection import put_skill
 def target(instance, persona=PERSONA):
     session = _call(dict(persona_id=persona, persona_instance_id=instance,
         new_session=True, idempotency_key=f"inspect-{instance}", client_scope=OWNER))["result"]
-    return dict(install_id=ensure_install_identity(paths.store_root()).install_id,
+    return dict(install_id=ensure_install_identity(roots.store_root()).install_id,
                 workspace_id=WORKSPACE, persona_id=persona, persona_instance_id=instance,
                 session_id=session["session_id"], client_scope=OWNER)
 

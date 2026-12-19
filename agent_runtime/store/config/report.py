@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store.config import (
     AgentRuntimeConfig,
     persona_records_from_config,
@@ -23,7 +23,7 @@ def effective_config_summary(
 ) -> dict[str, Any]:
     cfg = cfg or load_agent_runtime_config()
     data = asdict(cfg)
-    data["store_root"] = str(paths.store_root())
+    data["store_root"] = str(roots.store_root())
     data["schema_version"] = int(getattr(cfg, "schema_version", CURRENT_RUNTIME_SCHEMA_VERSION) or CURRENT_RUNTIME_SCHEMA_VERSION)
     data["validation"] = validate_runtime_config(cfg)
     data["effective_personas"] = _effective_persona_summary(cfg)

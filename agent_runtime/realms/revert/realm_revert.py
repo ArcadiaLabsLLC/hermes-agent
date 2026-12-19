@@ -60,7 +60,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import board_baseline_path
 from agent_runtime.realms.sync.realm_sync import (
     DRIFT_FAMILY_BOARD,
@@ -314,7 +314,7 @@ class _Upstream:
         from agent_runtime.realms.sync.office_sync import _read_remote_office
 
         if workspace_id not in self._offices:
-            office_dir = self._subtree / "store" / "office" / paths.safe_path_token(workspace_id)
+            office_dir = self._subtree / "store" / "office" / roots.safe_path_token(workspace_id)
             self._offices[workspace_id] = _read_remote_office(office_dir)
         return self._offices[workspace_id]
 
@@ -322,7 +322,7 @@ class _Upstream:
         from agent_runtime.realms.sync.board_sync import _read_remote_board
 
         if board_id not in self._boards:
-            board_dir = self._subtree / "store" / "boards" / paths.safe_path_token(board_id)
+            board_dir = self._subtree / "store" / "boards" / roots.safe_path_token(board_id)
             self._boards[board_id] = _read_remote_board(board_dir)
         return self._boards[board_id]
 
@@ -397,7 +397,7 @@ class _Upstream:
         repo, sha = self._skill_commit
         if self._skill_tree is None:
             self._skill_tree = sync_git(repo).tree_paths(sha)
-        rel = f"realms/{paths.safe_path_token(self._realm_id)}/skills/{slug}"
+        rel = f"realms/{roots.safe_path_token(self._realm_id)}/skills/{slug}"
         return (SkillAtCommit(repo, sha, rel) if f"{rel}/SKILL.md" in self._skill_tree else None), False
 
     def _office_surface(self, container: str, _item_key: str) -> tuple[Any, bool]:

@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from hermes_time import now
 
 from agent_runtime.realms import realm_held
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.board.locations import board_realm_held_path, board_conflicts_dir, board_conflict_path
 from agent_runtime.vocabulary import NotFound, SyncConflict
 from agent_runtime.store import board_lock
@@ -227,7 +227,7 @@ def resolve_conflict(store: BoardStore, card_id: str, *, take: str, board_id: st
                     archive_card_locked(board, card, reason="remote_removed", updated_by=updated_by, emit=None)
         archive_conflict_sidecar(
             sidecar_path,
-            board_conflicts_dir(board_id) / f"{paths.safe_path_token(card_id)}.resolved.json",
+            board_conflicts_dir(board_id) / f"{roots.safe_path_token(card_id)}.resolved.json",
             fallback={"card_id": card_id},
         )
         store._emit(

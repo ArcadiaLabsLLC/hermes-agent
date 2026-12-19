@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Any
 
 import agent_runtime.store.event_rotation as event_rotation
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store.locations import deleted_archive_dir, events_path, lock_dir
 from agent_runtime.vocabulary import EVENT_PAYLOAD_LIMIT_BYTES, Event, payload_bytes, register_process_state
 from agent_runtime.vocabulary import (
@@ -93,7 +93,7 @@ def _rotation_cap_bytes() -> int:
         except (TypeError, ValueError):
             pass
     try:
-        root = str(paths.store_root())
+        root = str(roots.store_root())
     except Exception:
         return event_rotation.DEFAULT_ROTATION_CAP_BYTES
     cached = _ROTATION_CAP_CACHE.get(root)

@@ -572,12 +572,12 @@ def test_the_clarify_token_never_appears_in_a_filename(isolate_agent_runtime_roo
 
     import hashlib
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     store = PersonaChatClarifyTicketStore()
     token = _clarify_ticket(store)
 
-    files = list((paths.store_root() / "persona_chat_clarify_tickets").glob("*.json"))
+    files = list((roots.store_root() / "persona_chat_clarify_tickets").glob("*.json"))
     assert len(files) == 1
     assert files[0].stem == hashlib.sha256(token.encode("utf-8")).hexdigest()
     assert token not in files[0].name
@@ -1221,7 +1221,7 @@ def test_mint_refuses_a_retired_target_before_its_first_durable_write(
     titled thread in Mission Control for a dispatch that could never be served.
     The refusal is decidable from the store before any of it, so it is."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.agents import RetiredPersonaInstanceError
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 
@@ -1250,7 +1250,7 @@ def test_mint_refuses_a_retired_target_before_its_first_durable_write(
             SessionQuery(sources=(PERSONA_CHAT_SESSION_SOURCE,)), SessionWindow(limit=50, offset=0)
         )
     ] == []
-    assert not (paths.store_root() / "persona_chat_mint_receipts").exists()
+    assert not (roots.store_root() / "persona_chat_mint_receipts").exists()
     # And the tombstone is still a tombstone — the refusal never revives the row.
     assert placement.id not in {row.id for row in store.list_all()}
 

@@ -9,7 +9,7 @@
 from __future__ import annotations
 
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import contract_manifest
@@ -362,7 +362,7 @@ def _attach_runtime_service_blocks(data: dict, *, prune_stale: bool) -> None:
             prune_stale_serve_instances,
         )
 
-        root = paths.store_root()
+        root = roots.store_root()
         if prune_stale:
             data["serve_instances_pruned"] = prune_stale_serve_instances(root)
         data["serve_instances"] = list_serve_instances(root)

@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from collections.abc import Iterator
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
@@ -76,7 +76,7 @@ def inspect_operator_permissions(params: dict[str, Any]) -> dict[str, Any]:
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
-        with persona_profile_context(binding, runtime_root=paths.store_root()):
+        with persona_profile_context(binding, runtime_root=roots.store_root()):
             facts = permission_state_for_chat(persona, session_id=params["session_id"])
         return {**inspection_identity(params, session.owner), "permission_state": facts}
 
@@ -114,7 +114,7 @@ def _operator_skill_document(persona: AgentPersona, params: dict[str, Any], *, c
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         raise OperatorConversationRefused("profile_unavailable")
-    with persona_profile_context(binding, runtime_root=paths.store_root()):
+    with persona_profile_context(binding, runtime_root=roots.store_root()):
         options = permission_options_for_chat(persona, session_id=params["session_id"])
         options = apply_chat_lane_tool_scope(persona, options, session_id=params["session_id"])
         visibility = resolve_tool_visibility(persona, options, include_readiness=False)
@@ -170,7 +170,7 @@ def inspect_operator_memory(params: dict[str, Any]) -> dict[str, Any]:
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
-        with persona_profile_context(binding, runtime_root=paths.store_root()):
+        with persona_profile_context(binding, runtime_root=roots.store_root()):
             document = _memory_document()
         return {**inspection_identity(params, session.owner),
                 "memory": {"on_lane": bool(persona.include_profile_memory), **document}}

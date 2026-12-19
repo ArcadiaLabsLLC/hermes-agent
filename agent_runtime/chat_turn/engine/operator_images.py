@@ -124,9 +124,9 @@ def _one_image(index: int, part: Any) -> OperatorImage:
 
 def images_dir(store_root: Path | None = None) -> Path:
     if store_root is None:
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
-        store_root = paths.store_root()
+        store_root = roots.store_root()
     return Path(store_root) / IMAGES_DIRNAME
 
 

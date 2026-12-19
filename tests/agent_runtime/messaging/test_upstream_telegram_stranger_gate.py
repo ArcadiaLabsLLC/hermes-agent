@@ -16,7 +16,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import mission_chat_door
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.messaging import Binding, BindingStore
 from agent_runtime.messaging import MessagingBridge
 from agent_runtime.messaging import Platform
@@ -63,7 +63,7 @@ def build(monkeypatch):
             on_refused=(lambda user_id, chat_id, display: refused.append((user_id, chat_id, display)))
             if hardened else None)
         alice = SimpleNamespace(id="inst-alice", persona_id="alice", display_name="Alice",
-                                runtime_root=str(paths.store_root()))
+                                runtime_root=str(roots.store_root()))
         turns = PersonaTurnExecutor(instances=SimpleNamespace(get=lambda _id: alice),
                                     root_of=lambda store, **_: ROOT, wake=lambda: None)
         bridge = MessagingBridge(transport, turns, roster=lambda: [alice], root_busy=lambda _root: False)

@@ -14,7 +14,7 @@ from dataclasses import replace
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import agents_dir, agent_path
 from agent_runtime.agents import sync_shipped_agents
 from agent_runtime.agents.create.bundled_agents import catalog
@@ -57,7 +57,7 @@ def _rpc(method: str, **params) -> dict:
 
 
 def _directory() -> dict[str, dict]:
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     result = _rpc("runtime.agent.directory")
     assert result["instance_conversations"] == 1
     assert all(not row["canonical"] for row in result["agents"])

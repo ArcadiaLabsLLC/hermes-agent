@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.messaging.locations import messaging_operators_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.messaging.platforms.bindings import field_text
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 def _user_id(value: Any) -> str:
     text = field_text(value, "user_id")
-    if paths.safe_path_token(text) != text:
+    if roots.safe_path_token(text) != text:
         raise MessagingRefused(Reason.INVALID, "user_id")
     return text
 

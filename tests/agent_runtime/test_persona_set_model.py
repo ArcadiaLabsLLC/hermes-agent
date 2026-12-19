@@ -20,7 +20,6 @@ import pytest
 from agent_runtime.chats import persona_chat_session as chat_session
 from tests._downstream.split_package_source import patch_where_bound
 from hermes_cli.harness_parts.persona import (
-    chat_open,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
@@ -30,7 +29,7 @@ from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.agents import ensure_persisted_personas
@@ -111,7 +110,7 @@ def _persona_args(persona_id: str, **overrides) -> Namespace:
 
 
 def _events(event_type: str) -> list[dict]:
-    path = paths.store_root() / "events.jsonl"
+    path = roots.store_root() / "events.jsonl"
     if not path.exists():
         return []
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -371,7 +370,6 @@ def test_chat_effective_model_payload_cascade_tiers():
 def _patched_harness(monkeypatch):
     from hermes_cli import harness
 
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", lambda: _cfg())
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", lambda: _cfg())
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", lambda: _cfg())
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", lambda: _cfg())

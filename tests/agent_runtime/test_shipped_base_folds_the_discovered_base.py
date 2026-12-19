@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime.agents import instance_catalog
 from agent_runtime.vocabulary import yaml_io
-from agent_runtime.install_roots import paths, profile_home
+from agent_runtime.install_roots import roots, profile_home
 from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.agents import REFERENCE_BODY
 from agent_runtime.agents import ensure_persisted_personas
@@ -105,7 +105,7 @@ def _one_base(seat) -> None:
     assert instances.get(OLD_CHANNEL).persona_id == "base"
     assert OLD_CHANNEL not in load_persona_instance_aliases()
     # Nothing deleted: the old record is archived.
-    assert list((paths.store_root() / "agents_archive").rglob(f"{DISCOVERED}.json"))
+    assert list((roots.store_root() / "agents_archive").rglob(f"{DISCOVERED}.json"))
     # Discovery does not make it again: the shipped Base owns the profile.
     assert reconcile_profile_personas() == []
 

@@ -507,10 +507,10 @@ def serve_liveness_bound():
     """This process stands in a booted serve: the realm re-key's ``serve`` fact asks the serve registry, as the
     serve's boot binds it (``set_serve_liveness``); unbound, every re-key waits for a serve."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.realms import set_serve_liveness
     from agent_runtime.serve import another_serve_is_live
 
-    set_serve_liveness(lambda: another_serve_is_live(paths.store_root()))
+    set_serve_liveness(lambda: another_serve_is_live(roots.store_root()))
     yield
     set_serve_liveness(None)

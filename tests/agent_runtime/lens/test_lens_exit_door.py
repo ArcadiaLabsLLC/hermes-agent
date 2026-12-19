@@ -274,10 +274,10 @@ class _OpenChat:
         self.calls: list = []
         self.roots: dict[str, str] = {}
 
-    def __call__(self, args) -> int:
+    def __call__(self, args):
         from contextlib import closing
 
-        from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
+        from agent_runtime.chats import VerbAnswer, default_persona_session_db, ensure_persona_chat_session
 
         self.calls.append(args)
         root = self.roots.setdefault(args.idempotency_key, f"persona_chat_qa_{len(self.roots) + 1}")
@@ -285,13 +285,12 @@ class _OpenChat:
             ensure_persona_chat_session(session_db=db, session_id=root, persona_id=args.persona_id, required=True,
                                         title=args.title or "QA chat", client_scope=args.client_scope,
                                         lens_monitor_id=args.lens_monitor_id)
-        args.payload_sink({"ok": True, "session_id": root, "persona_instance_id": "qa"})
-        return 0
+        return VerbAnswer(0, {"ok": True, "session_id": root, "persona_instance_id": "qa"})
 
 
 @pytest.fixture
 def door(monkeypatch):
-    from agent_runtime.chat_turn import mission_chat_door
+    from agent_runtime.chats.live_log.chat_verbs import open_chat
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     from hermes_constants import get_hermes_home
 
@@ -300,9 +299,8 @@ def door(monkeypatch):
     bound, opener = _Door(), _OpenChat()
     bound.opener = opener
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", bound)
-    mission_chat_door.bind_open_chat(opener)
+    monkeypatch.setattr(open_chat, "open_persona_chat", opener)
     yield bound
-    mission_chat_door.bind_open_chat(None)
 
 
 def _armed(manifest: dict, *ordinals: int, state=None) -> LensStore:
@@ -371,16 +369,16 @@ def test_the_forged_turn_runs_on_a_chat_already_held_read_only(door):
     assert seen == {"mode": "read_only", "other": None}
 
 
-def test_a_refused_open_forges_no_turn(door):
-    from agent_runtime.chat_turn import mission_chat_door
+def test_a_refused_open_forges_no_turn(door, monkeypatch):
+    from agent_runtime.chats import VerbAnswer
+    from agent_runtime.chats.live_log.chat_verbs import open_chat
 
     store = _armed(_monitor())
 
-    def refusing(args):
-        args.payload_sink({"ok": False, "error_kind": "retired_persona_instance", "error": "retired"})
-        return 2
+    def refusing(ask):
+        return VerbAnswer(2, {"ok": False, "error_kind": "retired_persona_instance", "error": "retired"})
 
-    mission_chat_door.bind_open_chat(refusing)
+    monkeypatch.setattr(open_chat, "open_persona_chat", refusing)
     assert _forge().tick() == ["forge_failed:retired_persona_instance"]
     assert door.calls == []
     assert store.receipt(_episode(1).id)["tool_admission"] == "read_only"

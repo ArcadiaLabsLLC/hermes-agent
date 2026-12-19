@@ -25,7 +25,7 @@ import json
 import pytest
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
@@ -78,7 +78,7 @@ def _bind(instance_id: str, *, persona_id: str, session_id: str):
         role=persona_id,
         display_name=instance_id,
         profile_id=None,
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,

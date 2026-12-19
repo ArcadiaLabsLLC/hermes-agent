@@ -61,10 +61,10 @@ def _cmd_gateway_id(args) -> int:
     against roots it does not own.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices import read_install_identity
 
-    identity = read_install_identity(paths.store_root())
+    identity = read_install_identity(roots.store_root())
     if not identity.ok:
         return _gateway_identity_error(identity, args=args)
     # The identity is PER STORE ROOT, so "which root answered" is not decoration
@@ -88,7 +88,7 @@ def _cmd_gateway_rename(args) -> int:
     run would refuse that too.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices import (
         clean_display_name,
         read_install_identity,
@@ -114,7 +114,7 @@ def _cmd_gateway_rename(args) -> int:
             ),
         )
 
-    root = paths.store_root()
+    root = roots.store_root()
     if dry_run:
         identity = read_install_identity(root)
         if not identity.ok and not identity.state.endswith(":absent"):

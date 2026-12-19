@@ -120,14 +120,13 @@ def test_an_unarmed_turn_and_another_turns_calls_are_not_counted():
 
 @pytest.fixture
 def door(monkeypatch):
-    from agent_runtime.chat_turn import mission_chat_door
+    from agent_runtime.chats.live_log.chat_verbs import open_chat
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
     bound, opener = _Door(), _OpenChat()
     monkeypatch.setattr(chat_turn_message, "_cmd_mission_chat_message", bound)
-    mission_chat_door.bind_open_chat(opener)
+    monkeypatch.setattr(open_chat, "open_persona_chat", opener)
     yield bound
-    mission_chat_door.bind_open_chat(None)
 
 
 def _armed_store(*ordinals: int) -> LensStore:

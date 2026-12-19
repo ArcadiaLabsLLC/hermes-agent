@@ -19,11 +19,9 @@ from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceErr
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import (
     PersonaChatPersistenceError,
-    default_persona_session_db as _default_persona_session_db,
     ensure_persona_chat_session as _ensure_persona_chat_session,
-    persona_session_db_for,
+    instance_session_db,
 )
-from agent_runtime.chats import resolve_conversation_chat_scope
 from .chat_coordinator import (
     _coordinator_actor_id,
     _coordinator_confirm_payload,
@@ -154,23 +152,6 @@ def _agent_retire_outcome(args):
     )
 
 
-def _instance_session_db(instance):
-    """THE writer for *instance*'s own chat head: the create's root and the new-chat mint.
-
-    Acquired through the one conversation resolver, so a never-bound instance (no
-    chat pointer, no recorded head) writes where its first bind will stamp the head
-    (``chat_heads.first_bind_chat_head``) and the send and the model read find the
-    root there (RT-FU-A-NEW-CHAT-WITH-AN-AGENT-ON-ITS-OWN-PROFILE-CANNOT-TAKE-ITS-FIRST-MESSAGE:
-    the mint asked ``resolve_instance_chat_scope``, which has no first-bind rule, and
-    wrote Neko's new chat into ``profiles/base``). A bound instance gets the answer
-    ``resolve_instance_chat_scope`` gives, unchanged.
-    """
-
-    return persona_session_db_for(
-        resolve_conversation_chat_scope(instance=instance), process=_default_persona_session_db
-    )
-
-
 def _owner_refusal_reason(exc: BaseException) -> str | None:
     """``conversation_owner_changed`` when a chat write was refused for its owner.
 
@@ -288,7 +269,7 @@ def _cmd_persona_instance_create(args) -> int:
             return 2
         try:
             _ensure_persona_chat_session(
-                session_db=_instance_session_db(instance),
+                session_db=instance_session_db(instance),
                 session_id=instance.default_chat_session_id,
                 persona_id=instance.persona_id,
                 title=f"{instance.display_name} chat",

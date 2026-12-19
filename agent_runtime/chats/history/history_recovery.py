@@ -2,14 +2,14 @@
 from __future__ import annotations
 import hashlib
 import json
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from utils import atomic_json_write
 
 __layer__ = "stores"
 
 
 def _path(session: str):
-    return paths.store_root() / "history_recovery" / (hashlib.sha256(session.encode()).hexdigest() + ".json")
+    return roots.store_root() / "history_recovery" / (hashlib.sha256(session.encode()).hexdigest() + ".json")
 
 
 def pending_history_operation(session: str) -> str | None:

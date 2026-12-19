@@ -21,16 +21,6 @@
    "unit": "agent_runtime/devices/serve_gateway_auth/pairing.py|redeem_pairing_code"
   },
   {
-   "depth": 4,
-   "lines": 236,
-   "unit": "hermes_cli/harness_parts/persona/chat_delete.py|_cmd_persona_chat_delete"
-  },
-  {
-   "depth": 4,
-   "lines": 258,
-   "unit": "hermes_cli/harness_parts/persona/chat_open.py|_cmd_persona_instance_open_chat"
-  },
-  {
    "depth": 5,
    "lines": 84,
    "unit": "scripts/doc_cite_report.py|run"

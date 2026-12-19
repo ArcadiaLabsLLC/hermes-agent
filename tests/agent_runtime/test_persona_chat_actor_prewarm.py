@@ -1197,7 +1197,7 @@ def test_the_receipt_formats_name_only_ids_timings_and_outcomes():
 
 
 def _prewarm_call_sites() -> set[str]:
-    """Which functions in the persona command part queue a chat-actor prewarm.
+    """Which functions in the open-chat sequence queue a chat-actor prewarm.
 
     A CALL-SITE CENSUS rather than a source-shape assertion about one function:
     the property under test is genuinely "which seams fire this and which do
@@ -1207,10 +1207,11 @@ def _prewarm_call_sites() -> set[str]:
     """
 
     import ast
+    import pathlib
 
-    from tests._downstream.persona_source import package_source
+    from agent_runtime.chats.live_log.chat_verbs import open_chat
 
-    tree = ast.parse(package_source())
+    tree = ast.parse(pathlib.Path(open_chat.__file__).read_text(encoding="utf-8"))
     sites: set[str] = set()
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -1231,8 +1232,8 @@ def test_both_open_chat_arms_queue_a_prewarm_and_nothing_else_does():
     that is not its first."""
 
     assert _prewarm_call_sites() == {
-        "_cmd_persona_instance_open_chat",
-        "_cmd_persona_instance_open_new_chat",
+        "open_persona_chat",
+        "_open_new_chat",
     }
 
 
@@ -1260,7 +1261,7 @@ def test_the_open_chat_helper_can_never_fail_an_open(monkeypatch):
     """Best effort by contract: an operator's chat must open even when the warm
     cannot be queued at all."""
 
-    from hermes_cli.harness_parts.persona.chat_open import _prewarm_chat_actor_for_open
+    from agent_runtime.chats.live_log.chat_verbs.open_chat import _prewarm_chat_actor_for_open
 
     seen: list[str] = []
     monkeypatch.setattr(

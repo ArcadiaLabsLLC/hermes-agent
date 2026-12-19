@@ -14,7 +14,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats import CHAT_HEAD_MISSING, SessionDbAccess, resolve_process_chat_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.chats import list_instance_conversations
@@ -123,7 +123,7 @@ def test_a_per_profile_head_that_is_gone_is_a_typed_drop_never_a_base_read(heads
 
 def test_the_history_list_merges_every_head_newest_first(heads, opens):
     _agents(heads, CHAT_HEAD_KIND_PER_PROFILE)
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
 
     page = list_instance_conversations({"install_id": install, "all_accounts": True, "limit": 50})
 

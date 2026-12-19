@@ -146,11 +146,11 @@ def _steer_sender(session_id: str, ids: list[str]) -> dict | None:
     ``None`` when no record names one: a steer accepted before 2026-11-12, or one sent with no serve request.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.chat_turn.engine.mission_chat_steer import accepted_steer_origin
 
     for steer_id in ids[:1]:
-        return accepted_steer_origin(runtime_root=paths.store_root(), session_id=session_id,
+        return accepted_steer_origin(runtime_root=roots.store_root(), session_id=session_id,
                                      client_message_id=steer_id)
     return None
 
@@ -254,13 +254,13 @@ def _requeue_from_ledger(
     """Take the root's ledger and queue what is owed, each as ``send_args`` with the steer's text."""
 
     from agent_runtime.chat_turn.engine import chat_root_send_queue
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.chat_turn.engine.mission_chat_steer import take_accepted_steers
 
     from ..chat_history_writes import _persona_chat_existing_turn
 
     queued: list[str] = []
-    for steer in take_accepted_steers(runtime_root=paths.store_root(), session_id=session_id):
+    for steer in take_accepted_steers(runtime_root=roots.store_root(), session_id=session_id):
         steer_id = str(steer.get("client_message_id") or "").strip()
         text = str(steer.get("message") or "").strip()
         if not steer_id or not text or steer.get("notification") is True:
@@ -295,14 +295,14 @@ def requeue_dead_turn_steers() -> list[str]:
     opened keeps its ledger for the next settle. Fail-open per root, like the orphan sweep.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.chats import resolve_conversation_chat_scope
     from agent_runtime.chat_turn.engine.mission_chat_steer import roots_owing_steers
     from agent_runtime.chats import persona_chat_root_lease
     from agent_runtime.chats import persona_session_db_for
 
     queued: list[str] = []
-    for owed in roots_owing_steers(runtime_root=paths.store_root()):
+    for owed in roots_owing_steers(runtime_root=roots.store_root()):
         root = owed["session_id"]
         try:
             with persona_chat_root_lease(root, observer_kind="orphan_sweep"):

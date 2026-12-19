@@ -31,7 +31,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.chats import process_index
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "process_index"
 _KEYS = ["pid", "started_at_ticks", "store_root", "purpose", "recorded_by_pid"]
@@ -84,7 +84,7 @@ def test_a_record_names_this_store_and_a_forget_removes_only_its_own_identity(mo
     stored = json.loads(_entry_file(os.getpid()).read_text(encoding="utf-8"))
     assert list(stored) == _KEYS
     assert stored["purpose"] == "hermes_child"
-    assert stored["store_root"] == str(paths.store_root())
+    assert stored["store_root"] == str(roots.store_root())
     assert stored["recorded_by_pid"] == os.getpid()
     assert stored["started_at_ticks"] == entry.started_at_ticks
 

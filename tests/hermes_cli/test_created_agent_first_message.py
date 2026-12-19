@@ -34,7 +34,6 @@ import pytest
 from agent_runtime.chat_turn import ChatErrorKind
 from tests.agent_runtime.office_seed import seed_workspace_record
 from hermes_cli.harness_parts.persona import (
-    chat_open,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
@@ -102,9 +101,6 @@ def harness_with_stub_provider(monkeypatch):
         def mission_chat_reply(self, *args, **kwargs):
             raise _ProviderReached("admission reached the provider")
 
-    monkeypatch.setattr(
-        chat_open, "load_agent_runtime_config", lambda: AgentRuntimeConfig()
-    )
     monkeypatch.setattr(
         chat_turn_message, "load_agent_runtime_config", lambda: AgentRuntimeConfig()
     )

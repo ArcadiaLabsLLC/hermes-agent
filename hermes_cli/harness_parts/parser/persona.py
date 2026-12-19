@@ -15,8 +15,7 @@ from .lazy import lazy_module
 
 agent_commands = lazy_module("hermes_cli.harness_parts.agent_commands")
 chat_coordinator = lazy_module("hermes_cli.harness_parts.persona.chat_coordinator")
-chat_delete = lazy_module("hermes_cli.harness_parts.persona.chat_delete")
-chat_open = lazy_module("hermes_cli.harness_parts.persona.chat_open")
+chat_commands = lazy_module("hermes_cli.harness_parts.persona.chat_commands")
 chat_tickets_commands = lazy_module("hermes_cli.harness_parts.persona.chat_tickets_commands")
 context_memory_commands = lazy_module("hermes_cli.harness_parts.persona.context_memory_commands")
 chat_serve_route = lazy_module("hermes_cli.harness_parts.persona.chat_serve_route")
@@ -169,7 +168,7 @@ def _add_persona_chat_and_model_verbs(persona_subs) -> None:
     persona_chat_delete.add_argument("--persona-instance-id", default=None)
     persona_chat_delete.add_argument("--requested-by", default="cli")
     persona_chat_delete.add_argument("--json", action="store_true")
-    persona_chat_delete.set_defaults(func=chat_delete._cmd_persona_chat_delete)
+    persona_chat_delete.set_defaults(func=chat_commands._cmd_persona_chat_delete)
     persona_chat_history = persona_chat_subs.add_parser("history", help="Page a persona chat session's complete redaction-safe transcript")
     persona_chat_history.add_argument("--session-id", dest="session_id", required=True)
     persona_chat_history.add_argument("--limit", type=int, default=40, help="Page size (clamped 1..40)")
@@ -277,7 +276,7 @@ def _add_persona_instance_lifecycle_verbs(persona_instance_subs) -> None:
     persona_instance_open.add_argument("--correlation-id", dest="correlation_id", default=None)
     _add_coordinator_permission_args(persona_instance_open)
     persona_instance_open.add_argument("--json", action="store_true")
-    persona_instance_open.set_defaults(func=chat_open._cmd_persona_instance_open_chat)
+    persona_instance_open.set_defaults(func=chat_commands._cmd_persona_instance_open_chat)
     # `persona instance resolve-chat-turn` lived here until 2026-08-19: a
     # second parser binding the SAME handler as `mission-chat turn-resolve`,
     # with the same four required flags and the instance id positional instead

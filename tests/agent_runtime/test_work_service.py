@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import LOCAL_CONSOLE, STDIO_OWNER, UNKNOWN_CALLER
@@ -29,7 +29,7 @@ def work():
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
     owner = next(row for row in caps["owners"] if row["workspace_id"] == ws)
     scope = {"install_id": caps["install_id"], "owner": owner["owner"], "client_scope": "a" * 64}

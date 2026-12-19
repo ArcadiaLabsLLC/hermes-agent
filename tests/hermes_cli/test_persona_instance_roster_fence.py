@@ -24,9 +24,12 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
-from hermes_cli.harness_parts.persona import chat_delete, chat_open, lifecycle_commands
+from hermes_cli.harness_parts.persona import (
+    lifecycle_commands,
+)
+from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
 
@@ -41,7 +44,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}."
     )
@@ -54,14 +57,13 @@ def session_db(monkeypatch):
     from tests._downstream.state_db_scope import open_test_store
 
     db = open_test_store(canonical=False)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: db)
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: db)
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: db)
     # turn resolve moved below the CLI (5167db9ce9); its session-db seam moved with it.
     from agent_runtime.chats import turn_resolve
 
     monkeypatch.setattr(turn_resolve, "_default_persona_session_db", lambda: db)
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: db)
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: db)
     return db
 
 

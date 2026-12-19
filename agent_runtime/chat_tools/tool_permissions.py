@@ -30,7 +30,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.vocabulary import (
     FALLBACK_DEFAULT_PERMISSION_MODE,
@@ -93,7 +93,7 @@ class ChatToolPermission:
 
 class ChatToolPermissionStore:
     def __init__(self, path=None):
-        self.path = path or paths.store_root() / "tool_permissions.json"
+        self.path = path or roots.store_root() / "tool_permissions.json"
 
     def get(self, *, persona_id: str, session_id: str | None) -> ChatToolPermission | None:
         if not session_id:

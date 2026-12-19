@@ -23,7 +23,7 @@ def suggestion_process_probe():
 def suggestion_install_id() -> str:
     """This installation's id, read in the caller's home scope: console drafts refuse a call naming another."""
     from agent_runtime.devices import read_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return read_install_identity(paths.store_root()).install_id
+    return read_install_identity(roots.store_root()).install_id
 

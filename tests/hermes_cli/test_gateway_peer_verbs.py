@@ -29,7 +29,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_endpoints import candidates as endpoint_candidates
 
 
@@ -44,7 +44,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents, (
         f"store_root() resolved to {resolved}, OUTSIDE {root}: this test would "
         "pair an install against a runtime root nobody in this repo controls."
@@ -143,9 +143,9 @@ def test_a_wildcard_bind_in_the_live_sidecar_still_yields_a_dialable_payload(
     import os
     from agent_runtime.devices import ensure_certificate
 
-    pin = ensure_certificate(paths.store_root()).fingerprint
+    pin = ensure_certificate(roots.store_root()).fingerprint
     write_json_atomic(
-        socket_owner_path(paths.store_root()),
+        socket_owner_path(roots.store_root()),
         {
             "pid": os.getpid(),
             "port": 111,
@@ -194,8 +194,8 @@ def test_peers_pair_refuses_when_a_wildcard_bind_enumerates_no_address(
 
     assert code == ERROR_EXIT_CODES["runtime_unavailable"]
     assert NO_DIAL_HOST_SENTENCE in (out.out + out.err)
-    assert not pairing_store_path(paths.store_root()).exists()
-    assert list_peers(paths.store_root()) == []
+    assert not pairing_store_path(roots.store_root()).exists()
+    assert list_peers(roots.store_root()) == []
 
 
 def test_the_payload_names_peer_code_so_the_two_ceremonies_cannot_be_confused(capsys):
@@ -219,8 +219,8 @@ def test_pair_writes_no_peer_row_because_a_code_is_only_an_invitation(capsys):
 
     _run(capsys, "pair")
 
-    assert list_peers(paths.store_root()) == []
-    assert not peer_store_path(paths.store_root()).exists()
+    assert list_peers(roots.store_root()) == []
+    assert not peer_store_path(roots.store_root()).exists()
 
 
 def test_the_code_appears_on_stdout_and_nowhere_else(capsys):
@@ -229,7 +229,7 @@ def test_the_code_appears_on_stdout_and_nowhere_else(capsys):
 
     _code, payload = _run(capsys, "pair")
 
-    stored = (paths.store_root() / "gateway" / "pairing.json").read_bytes().decode()
+    stored = (roots.store_root() / "gateway" / "pairing.json").read_bytes().decode()
     assert payload["peer_code"] not in stored
 
 
@@ -252,13 +252,13 @@ def test_pair_mints_the_identity_and_certificate_the_payload_has_to_name(capsys)
     from agent_runtime.devices import install_record_path
     from agent_runtime.devices.gateway_tls import certificate_path
 
-    assert not certificate_path(paths.store_root()).exists()
-    assert not install_record_path(paths.store_root()).exists()
+    assert not certificate_path(roots.store_root()).exists()
+    assert not install_record_path(roots.store_root()).exists()
 
     _code, payload = _run(capsys, "pair")
 
-    assert certificate_path(paths.store_root()).exists()
-    assert install_record_path(paths.store_root()).exists()
+    assert certificate_path(roots.store_root()).exists()
+    assert install_record_path(roots.store_root()).exists()
     assert len(payload["cert_fingerprint"]) == 64
     assert payload["install_id"]
 
@@ -477,7 +477,7 @@ def test_the_join_dials_the_payloads_candidates_in_order_until_one_answers(
 
     assert code == 0, output
     assert fake_dials.dialled == [("192.0.2.1", 8765), ("10.0.0.9", 8765)]
-    (row,) = list_peers(paths.store_root())
+    (row,) = list_peers(roots.store_root())
     assert list(row.endpoints) == [{"host": "10.0.0.9", "port": 8765}]
 
 
@@ -518,7 +518,7 @@ def test_a_certificate_mismatch_stops_the_loop_instead_of_trying_the_next_addres
     assert code == ERROR_EXIT_CODES["invalid_payload"]
     assert "tls_fingerprint_mismatch" in output
     assert fake_dials.dialled == [("192.0.2.1", 8765)]
-    assert list_peers(paths.store_root()) == []
+    assert list_peers(roots.store_root()) == []
 
 
 def test_the_refusal_names_every_address_it_tried_with_the_failure_beside_it(
@@ -709,7 +709,7 @@ def test_a_failed_join_writes_no_row(capsys):
         "2",
     )
 
-    assert list_peers(paths.store_root()) == []
+    assert list_peers(roots.store_root()) == []
 
 
 # ── join: a store this machine cannot write (R-D14) ──────────────────────────
@@ -798,7 +798,7 @@ def test_the_write_refusal_names_the_file_and_the_os_error(
     _dispatch(["harness", "gateway", "peers", "join", _successful_payload(), "--json"])
     message = json.loads(capsys.readouterr().out)["error"]["message"]
 
-    assert str(peer_store_path(paths.store_root())) in message
+    assert str(peer_store_path(roots.store_root())) in message
     assert "WinError 5" in message
     assert "permission_denied" in message, (
         "the store's own word is not lost when the wire word is collapsed"
@@ -830,7 +830,7 @@ def test_the_stores_own_refusal_door_gives_the_identical_answer(
 
     assert code == 1
     assert envelope["error"]["code"] == "store_unwritable"
-    assert str(paths.store_root()) in envelope["error"]["message"]
+    assert str(roots.store_root()) in envelope["error"]["message"]
 
 
 def test_a_dial_that_never_landed_is_still_the_networks_answer(capsys):
@@ -879,7 +879,7 @@ def test_every_peer_write_verb_reports_an_unwritable_store_the_same_way(
 
     assert code == 1
     assert envelope["error"]["code"] == "store_unwritable"
-    assert str(pairing_store_path(paths.store_root())) in envelope["error"]["message"]
+    assert str(pairing_store_path(roots.store_root())) in envelope["error"]["message"]
 
     monkeypatch.setattr(
         gateway_peers,
@@ -890,7 +890,7 @@ def test_every_peer_write_verb_reports_an_unwritable_store_the_same_way(
 
     assert code == 1
     assert envelope["error"]["code"] == "store_unwritable"
-    assert str(gateway_peers.peer_store_path(paths.store_root())) in (
+    assert str(gateway_peers.peer_store_path(roots.store_root())) in (
         envelope["error"]["message"]
     )
 
@@ -912,14 +912,14 @@ def _seeded_unreachable(peer_install_id: str = "inst_far") -> None:
     from agent_runtime.devices.gateway_peers import note_dial_result
 
     note_dial_result(
-        paths.store_root(), peer_install_id, ok=False, error="18:03 said no"
+        roots.store_root(), peer_install_id, ok=False, error="18:03 said no"
     )
 
 
 def _cached(peer_install_id: str = "inst_far"):
     from agent_runtime.devices.gateway_peers import read_peer_cache
 
-    return read_peer_cache(paths.store_root()).get(peer_install_id)
+    return read_peer_cache(roots.store_root()).get(peer_install_id)
 
 
 def test_a_completed_join_marks_the_peer_reachable(capsys, fake_dials):
@@ -1018,7 +1018,7 @@ def test_the_reachability_word_lands_in_the_cache_and_not_the_trust_store(
     code, output = _join(capsys, _successful_payload(), "--timeout", "2")
     assert code == 0, output
 
-    root = paths.store_root()
+    root = roots.store_root()
     trust = json.loads(peer_store_path(root).read_bytes().decode("utf-8"))
     cached = json.loads(peer_cache_path(root).read_bytes().decode("utf-8"))
 
@@ -1194,7 +1194,7 @@ def test_one_candidate_that_answers_leaves_the_policy_word_unsaid(
     code, output = _join(capsys, payload, "--timeout", "2")
 
     assert code == 0, output
-    assert len(list_peers(paths.store_root())) == 1
+    assert len(list_peers(roots.store_root())) == 1
     assert _cached().reachability == REACHABILITY_REACHABLE
 
 
@@ -1391,14 +1391,14 @@ def test_list_shows_revoked_rows_and_never_a_credential(capsys):
     from agent_runtime.devices.gateway_peers import record_peer, revoke_peer
 
     record_peer(
-        paths.store_root(),
+        roots.store_root(),
         peer_install_id="inst_far",
         secret="f" * 64,
         display_name="workstation",
         endpoints=[{"host": "10.0.0.9", "port": 8765}],
         cert_fingerprint="ab" * 32, machine_id=install_address()["machine_id"]
     )
-    revoke_peer(paths.store_root(), "inst_far")
+    revoke_peer(roots.store_root(), "inst_far")
 
     code, payload = _run(capsys, "list")
 
@@ -1420,7 +1420,7 @@ def _seed_peer(install_id: str = "inst_far") -> None:
     from agent_runtime.devices.gateway_peers import record_peer
 
     record_peer(
-        paths.store_root(),
+        roots.store_root(),
         peer_install_id=install_id,
         secret="f" * 64,
         display_name="workstation", machine_id=install_address()["machine_id"]
@@ -1456,7 +1456,7 @@ def test_revoke_previews_a_real_row_before_cutting_an_install_off(capsys):
     # What the WRITE would land…
     assert payload["revoked"] is True
     # …and nothing landed.
-    assert lookup_peer(paths.store_root(), "inst_far").revoked is False
+    assert lookup_peer(roots.store_root(), "inst_far").revoked is False
 
 
 def test_revoking_an_install_nobody_paired_is_nothing_to_act_on(capsys):
@@ -1590,7 +1590,7 @@ def test_each_hello_validation_refuses_with_its_own_word_and_writes_no_row(
 
     assert code != 0
     assert word in output, output
-    assert list_peers(paths.store_root()) == [], "a refused hello records nothing"
+    assert list_peers(roots.store_root()) == [], "a refused hello records nothing"
 
 
 def test_join_refuses_an_unfit_correlation_before_it_dials(capsys, fake_dials):

@@ -437,7 +437,7 @@ def test_the_projection_never_writes_the_journal_it_reads(isolate_agent_runtime_
     store — a projection that writes is how a read path starts inventing
     history."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
     _settle(
         session_id="s-readonly",
@@ -449,7 +449,7 @@ def test_the_projection_never_writes_the_journal_it_reads(isolate_agent_runtime_
             **turn_run_budget_metadata(result=_untripped_result()),
         },
     )
-    store_dir = paths.store_root() / "mission_chat_turns"
+    store_dir = roots.store_root() / "mission_chat_turns"
     before = {
         path.name: (path.stat().st_mtime_ns, path.read_bytes())
         for path in sorted(store_dir.glob("*.json"))

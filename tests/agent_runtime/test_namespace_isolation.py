@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import NamespaceIsolationViolation, assert_namespace_isolation
 from agent_runtime.install_roots import RuntimeResolution, resolve_runtime
 from agent_runtime.install_roots import RootAnchorOutcome, publish_store_root_anchor
@@ -83,10 +83,10 @@ def test_store_root_fails_fast_when_a_namespaced_process_resolves_the_base(layou
     monkeypatch.setenv("HERMES_HOME", str(own / "profiles" / "base"))
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(own / "agent-runtime"))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    assert paths.store_root() == own / "agent-runtime"
+    assert roots.store_root() == own / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(base / "agent-runtime"))
     with pytest.raises(NamespaceIsolationViolation):
-        paths.store_root()
+        roots.store_root()
 
 
 def test_root_anchor_refuses_a_namespace_root(layout, tmp_path, monkeypatch):

@@ -314,7 +314,7 @@ def _realm_over_workspace(tmp_path) -> str:
     arm would archive it.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.office import OfficeStore
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.store import RealmStore, WorkspaceStore
@@ -329,8 +329,8 @@ def _realm_over_workspace(tmp_path) -> str:
     workspace = WorkspaceStore().get(WORKSPACE)
     workspace.realm_id = realm.id
     WorkspaceStore().save(workspace)
-    subtree = tmp_path / "sync_repo" / "realms" / paths.safe_path_token(realm.id)
-    office_dir = subtree / "store" / "office" / paths.safe_path_token(WORKSPACE)
+    subtree = tmp_path / "sync_repo" / "realms" / roots.safe_path_token(realm.id)
+    office_dir = subtree / "store" / "office" / roots.safe_path_token(WORKSPACE)
     atomic_json_write(office_dir / "office.json", to_jsonable(OfficeStore().get_surface(WORKSPACE)), indent=2,
                       sort_keys=True)
     return realm.id

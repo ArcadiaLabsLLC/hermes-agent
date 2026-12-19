@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realms import realm_sync_clone_dir, level_path
 from agent_runtime.board import boards_root, board_cards_dir, board_card_path
 from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir, work_worktree_dir

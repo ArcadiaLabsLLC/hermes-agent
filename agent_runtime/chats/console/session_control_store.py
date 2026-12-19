@@ -5,7 +5,7 @@ import hashlib
 import json
 from threading import RLock
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import write_json_atomic
 
 __layer__ = "stores"
@@ -15,7 +15,7 @@ _LOCK = RLock()
 class SessionControlStore:
     def _path(self, session_id: str):
         digest = hashlib.sha256(session_id.encode("utf-8")).hexdigest()
-        return paths.store_root() / "session_controls" / f"{digest}.json"
+        return roots.store_root() / "session_controls" / f"{digest}.json"
 
     def read(self, session_id: str) -> dict:
         path = self._path(session_id)

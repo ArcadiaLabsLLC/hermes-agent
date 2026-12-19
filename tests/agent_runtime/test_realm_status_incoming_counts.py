@@ -31,7 +31,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths as runtime_paths
+from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realms import publish_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.realms import REALM_MANIFEST_FILENAME

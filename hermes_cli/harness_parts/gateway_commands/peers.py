@@ -26,9 +26,9 @@ def cmd_gateway_peers_list(args) -> int:
     """
 
     from agent_runtime.devices import peer_directory_rows
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    rows = peer_directory_rows(paths.store_root())
+    rows = peer_directory_rows(roots.store_root())
     envelope = attach_root_observability(_list_envelope("gateway_peer", rows))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
@@ -58,13 +58,13 @@ def cmd_gateway_peers_revoke(args) -> int:
     written to nobody.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.devices import lookup_peer, peer_store_path, revoke_peer
     from agent_runtime.devices import StoreRefusal
 
     peer_install_id = str(getattr(args, "peer_install_id", "") or "").strip()
     if bool(getattr(args, "dry_run", False)):
-        record = lookup_peer(paths.store_root(), peer_install_id)
+        record = lookup_peer(roots.store_root(), peer_install_id)
         if record is None:
             return emit_harness_error(
                 RuntimeError("unknown_peer"),
@@ -100,16 +100,16 @@ def cmd_gateway_peers_revoke(args) -> int:
         from agent_runtime.devices import announce_to_peers
 
         receipts = announce_to_peers(
-            paths.store_root(),
+            roots.store_root(),
             {"revoked_you": True},
             only=[peer_install_id],
         )
         announced = any(receipt.ok for receipt in receipts)
 
-    peers = peer_store_path(paths.store_root())
+    peers = peer_store_path(roots.store_root())
     try:
         outcome = revoke_peer(
-            paths.store_root(), peer_install_id, announced=announced
+            roots.store_root(), peer_install_id, announced=announced
         )
     except OSError as exc:
         # ``revoke_peer`` catches OSError around its own locked write and

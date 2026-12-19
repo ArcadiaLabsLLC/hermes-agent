@@ -25,7 +25,7 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime import office
 from agent_runtime.board import locations as board_locations
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, WorkspaceDeleteBlocked
@@ -63,7 +63,7 @@ def _corrupt_instance_rows(count: int) -> list[str]:
 
 
 def _corrupt_assignment_rows(count: int) -> list[str]:
-    directory = paths.store_root() / "persona_assignments"  # the retired store a profile may still hold
+    directory = roots.store_root() / "persona_assignments"  # the retired store a profile may still hold
     directory.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
     for index in range(count):
@@ -232,7 +232,7 @@ def test_an_undecodable_assignment_row_is_no_longer_a_retire_refusal(
 
     assert result["persona_instance_id"] == instance.id
     assert not persona_instance_path(instance.id).exists()
-    directory = paths.store_root() / "persona_assignments"  # the retired store a profile may still hold
+    directory = roots.store_root() / "persona_assignments"  # the retired store a profile may still hold
     assert sorted(p.name for p in directory.glob("*.json")) == sorted(corrupt)
 
 

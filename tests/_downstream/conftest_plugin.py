@@ -1092,7 +1092,7 @@ def pytest_configure(config):  # pytest hook
 def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     """Every hermes process that runs a turn has the harness plugin registered,
     and registration binds the mission-chat door's CLI handlers (ruling Q10):
-    open-chat, the chat verbs and the turn's context resolvers
+    ``persona instance create`` and the turn's context resolvers
     (``bind_turn_resolvers``). A test process has no registration, so they are
     bound here the same way, after the process-state reset, which unbinds them.
     The turn itself needs no binding: the door runs the pipeline's handler,
@@ -1102,10 +1102,10 @@ def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
 
     door = mission_chat_door._DOOR
-    previous = door.open_chat, dict(door.verbs), door.resolvers
+    previous = dict(door.verbs), door.resolvers
     bind_mission_chat_door()
     yield
-    door.open_chat, door.verbs, door.resolvers = previous
+    door.verbs, door.resolvers = previous
 
 
 @pytest.fixture(autouse=True)

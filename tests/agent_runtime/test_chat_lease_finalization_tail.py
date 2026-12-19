@@ -38,13 +38,12 @@ from agent_runtime.chats import (
     persona_chat_root_lease,
 )
 from hermes_cli.harness_parts.persona import (
-    chat_delete,
-    chat_open,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
     model_and_skills_commands,
 )
+from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
 from agent_runtime.chat_turn import with_turn_request
@@ -88,16 +87,14 @@ def _install_chat_lane(monkeypatch, reply: str = "the recorded reply"):
                 raw={},
             )
 
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(model_and_skills_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(chat_delete, "_default_persona_session_db", lambda: _TranscriptDB())
-    monkeypatch.setattr(chat_open, "_default_persona_session_db", lambda: _TranscriptDB())
+    monkeypatch.setattr(chat_delete, "default_persona_session_db", lambda: _TranscriptDB())
+    monkeypatch.setattr(open_chat, "default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(chat_turn_message, "_default_persona_session_db", lambda: _TranscriptDB())
-    monkeypatch.setattr(lifecycle_commands, "_default_persona_session_db", lambda: _TranscriptDB())
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _ProviderSpy)
     return chat_turn_message
 

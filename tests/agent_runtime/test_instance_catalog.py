@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import WorkspaceStore
@@ -18,7 +18,7 @@ def call(method):
 
 
 def test_native_directory_keeps_authored_canonical_and_placed_identity(placed_agent):
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     profile = profiles._get_profiles_root() / "alice"
     profile.mkdir(parents=True)
     (profile / "config.yaml").write_text("{}\n", encoding="utf-8")

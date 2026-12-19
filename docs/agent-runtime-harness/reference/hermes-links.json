@@ -272,8 +272,7 @@
     "harness serve settles rearm"
    ],
    "pushes": [
-    "runtime.lists.changed",
-    "runtime.persona.open_chat"
+    "runtime.lists.changed"
    ]
   },
   "chat-tools": {

@@ -13,7 +13,6 @@ from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from hermes_cli.harness_parts.persona import (
-    chat_open,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
@@ -226,7 +225,6 @@ def _run_steer(harness, capsys, args):
 def test_cli_steer_verbs_and_json_shape(monkeypatch, capsys):
     from hermes_cli import harness
 
-    monkeypatch.setattr(chat_open, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(chat_turn_message, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(inspect_commands, "load_agent_runtime_config", _assignment_config)
     monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)

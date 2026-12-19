@@ -29,7 +29,7 @@ needs from the switched-off tree.
 every `switched_off_modules` prefix absent (the e2e blocks them in a child interpreter), and the
 profile names what the phone does not ship. Per bucket, before -> after: browser 21 -> 0 (the
 browser family is switched off; the loop's `cleanup_browser` / `_is_headed_mode` answer through
-placeholders); pinned 31 -> 3 (daemon-shell constants moved to `agent_runtime.install_roots.paths`; ImportError
+placeholders); pinned 31 -> 3 (daemon-shell constants moved to `agent_runtime.install_roots.roots`; ImportError
 seams in `tui_gateway/server.py`, `host_supervisor`, `copilot_acp_client`, `codex_app_server`,
 `tts_tool`, `tts_tool_lifecycle`, `gateway/run_agent_cache`, `tools/mcp_tool`; the gateway
 platform ADAPTERS, not the platform core, switched off; cron / STT / setup / local-models routes

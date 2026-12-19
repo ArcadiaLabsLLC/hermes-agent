@@ -377,10 +377,10 @@ def _mint_on_the_cli_lane(session_id: str) -> None:
     """Mint a persona-chat session through the REAL CLI-lane acquisition.
 
     The session-DB acquisition the CLI lane itself calls, imported from the
-    module that looks it up (``harness_parts/persona/``, lanes H1/H3).
+    module that looks it up (``agent_runtime.chats``).
     """
 
-    from hermes_cli.harness_parts.persona.chat_delete import _default_persona_session_db
+    from agent_runtime.chats import default_persona_session_db as _default_persona_session_db
 
     db = _default_persona_session_db()
     db.sessions.create(NewSession(session_id=session_id, source=PERSONA_CHAT_SESSION_SOURCE))

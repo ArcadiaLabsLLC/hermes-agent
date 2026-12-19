@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 
 from agent_runtime.chat_turn.engine.operator_images import with_media_lines
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats import verified_turn_account
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
 from agent_runtime.chat_turn.engine.mission_chat_phases import mark_from_trace_payload as _mark_turn_phase_from_trace_payload
@@ -168,7 +168,7 @@ class _StreamPhases:
             from agent_runtime.chat_turn.engine import chat_root_send_queue
 
             handle = start_active_mission_chat_turn(
-                runtime_root=paths.store_root(),
+                runtime_root=roots.store_root(),
                 session_id=self.session_id,
                 agent=agent,
                 persona_id=self.normalized_persona,

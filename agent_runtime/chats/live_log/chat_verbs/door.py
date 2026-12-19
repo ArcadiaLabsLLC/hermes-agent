@@ -1,8 +1,8 @@
 """Run a CLI-owned chat verb through ``mission_chat_door`` and hand back its row.
 
-The ``persona_open_chat`` discipline: the argparse handler IS the one
-implementation, so the method builds that handler's namespace and reads the row
-off ``args.payload_sink`` — never ``redirect_stdout``, which rebinds
+Only ``persona instance create`` is still CLI-owned (open and delete are this folder's ``open_chat`` and
+``chat_delete``): its argparse handler is the one implementation, so the method builds that handler's
+namespace and reads the row off ``args.payload_sink`` — never ``redirect_stdout``, which rebinds
 ``sys.stdout`` process-globally on a serve whose stdout is the frame protocol.
 """
 

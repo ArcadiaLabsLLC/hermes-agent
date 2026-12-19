@@ -20,7 +20,7 @@ from utils import atomic_json_write
 
 from agent_runtime.office import defaults as office_models
 from agent_runtime.board import defaults as board_models
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.board import board_archived_card_path
 from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.board import BoardStore
@@ -82,7 +82,7 @@ def _make_realm_workspace(tmp_path) -> tuple[str, str]:
 
 
 def _subtree(realm_id: str, tmp_path):
-    path = tmp_path / "sync_repo" / "realms" / paths.safe_path_token(realm_id)
+    path = tmp_path / "sync_repo" / "realms" / roots.safe_path_token(realm_id)
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -94,7 +94,7 @@ def _publish_office_to_subtree(subtree, ws: str) -> None:
     import shutil
 
     store = OfficeStore()
-    office_dir = subtree / "store" / "office" / paths.safe_path_token(ws)
+    office_dir = subtree / "store" / "office" / roots.safe_path_token(ws)
     if office_dir.exists():
         shutil.rmtree(office_dir)
     atomic_json_write(office_dir / "office.json", to_jsonable(store.get_surface(ws)), indent=2, sort_keys=True)
@@ -111,13 +111,13 @@ def _publish_board_to_subtree(subtree, board_id: str) -> None:
     import shutil
 
     store = BoardStore()
-    board_dir = subtree / "store" / "boards" / paths.safe_path_token(board_id)
+    board_dir = subtree / "store" / "boards" / roots.safe_path_token(board_id)
     if board_dir.exists():
         shutil.rmtree(board_dir)
     atomic_json_write(board_dir / "board.json", to_jsonable(store.get(board_id)), indent=2, sort_keys=True)
     for card in store.list_cards(board_id):
         atomic_json_write(
-            board_dir / "cards" / f"{paths.safe_path_token(card.card_id)}.json",
+            board_dir / "cards" / f"{roots.safe_path_token(card.card_id)}.json",
             to_jsonable(card),
             indent=2,
             sort_keys=True,
@@ -277,7 +277,7 @@ def test_reverting_a_local_only_actor_archives_without_a_tombstone(tmp_path):
 
     shutil.rmtree(subtree / "store" / "office")
     _publish_office_to_subtree(subtree, ws)
-    (subtree / "store" / "office" / paths.safe_path_token(ws) / "actors" / "scratch.json").unlink()
+    (subtree / "store" / "office" / roots.safe_path_token(ws) / "actors" / "scratch.json").unlink()
 
     result = revert_realm_sync(realm_id, item_specs=[f"office_actor:{ws}:scratch"])
 
@@ -394,7 +394,7 @@ def test_a_baseline_entry_with_no_subtree_artifact_is_dropped(tmp_path):
 
     realm_id, ws, subtree = _synced_office(tmp_path)
     OfficeStore().remove_actor(ws, "dev")
-    (subtree / "store" / "office" / paths.safe_path_token(ws) / "actors" / "dev.json").unlink()
+    (subtree / "store" / "office" / roots.safe_path_token(ws) / "actors" / "dev.json").unlink()
 
     result = revert_realm_sync(realm_id, item_specs=[f"office_actor:{ws}:dev"])
 
@@ -481,7 +481,7 @@ def test_an_undecodable_subtree_artifact_is_refused_not_read_as_absence(tmp_path
 
     realm_id, ws, subtree = _synced_office(tmp_path)
     OfficeStore().remove_actor(ws, "dev")
-    actor_file = subtree / "store" / "office" / paths.safe_path_token(ws) / "actors" / "dev.json"
+    actor_file = subtree / "store" / "office" / roots.safe_path_token(ws) / "actors" / "dev.json"
     actor_file.write_text("{not json", encoding="utf-8")
 
     result = revert_realm_sync(realm_id, item_specs=[f"office_actor:{ws}:dev"])
@@ -498,7 +498,7 @@ def test_the_admission_door_holds_against_the_subtree(tmp_path):
 
     realm_id, ws, subtree = _synced_office(tmp_path)
     OfficeStore().upsert_actor(ws, _payload("dev", x=99.0))  # local edit → changed
-    actor_file = subtree / "store" / "office" / paths.safe_path_token(ws) / "actors" / "dev.json"
+    actor_file = subtree / "store" / "office" / roots.safe_path_token(ws) / "actors" / "dev.json"
     payload = json.loads(actor_file.read_text(encoding="utf-8"))
     payload["backing_profile"] = "C:\\Users\\somebody\\.hermes"  # machine-shaped
     atomic_json_write(actor_file, payload, indent=2, sort_keys=True)

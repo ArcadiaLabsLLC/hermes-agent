@@ -1,7 +1,7 @@
 """Exact-owner reads and writes for a conversation's native execution settings."""
 from __future__ import annotations
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused, exact_operator_target
 from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
@@ -31,7 +31,7 @@ def operator_control_facts(params: dict) -> dict:
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
-        with persona_profile_context(binding, runtime_root=paths.store_root()):
+        with persona_profile_context(binding, runtime_root=roots.store_root()):
             from hermes_cli.config import load_config_readonly
             config_model = load_config_readonly().get("model") or {}
             base_url = getattr(instance, "base_url", None) or (config_model.get("base_url") if isinstance(config_model, dict) else None)
@@ -74,7 +74,7 @@ def set_operator_control(params: dict) -> dict:
 def _approval_rows(instance, root: str) -> list[dict]:
     persona = inspection_persona(instance, load_agent_runtime_config())
     binding = resolve_persona_profile(persona)
-    with persona_profile_context(binding, runtime_root=paths.store_root()):
+    with persona_profile_context(binding, runtime_root=roots.store_root()):
         return pending_session_approvals(root)
 
 
@@ -108,7 +108,7 @@ def _install_approvals(params: dict) -> dict:
         account = request_client_scope(params)
     except ConversationOwnerError as exc:
         raise OperatorConversationRefused(exc.reason) from exc
-    install = read_install_identity(paths.store_root()).install_id
+    install = read_install_identity(roots.store_root()).install_id
     if not install or params["install_id"] != install:
         raise OperatorConversationRefused("installation_changed")
     revision = reserve_chat_read_revision()

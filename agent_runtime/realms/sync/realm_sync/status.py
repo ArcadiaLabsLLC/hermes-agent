@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_root
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.store import RealmStore, realm_write_lock
@@ -528,7 +528,7 @@ def _flow_graph_status_row(
         for graph_id, body_hash in projection.hashes().items()
         if baseline.get(flow_graph_baseline_key(graph_id)) != body_hash
     )
-    conflicts = realm_sync_root() / paths.safe_path_token(realm_id) / "flow_graph_conflicts"
+    conflicts = realm_sync_root() / roots.safe_path_token(realm_id) / "flow_graph_conflicts"
     from agent_runtime.board import owner_instance_id_of
 
     held = sorted(path.stem for path in conflicts.glob("*.json")

@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from agent_runtime.devices import read_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.realms.sync.realm_sync.guards import compare, seal
@@ -26,7 +26,7 @@ def text(params, key):
 
 
 def install():
-    return read_install_identity(paths.store_root()).install_id
+    return read_install_identity(roots.store_root()).install_id
 
 
 def check_install(params):
@@ -68,7 +68,7 @@ class Scope:
 def checked_scope(params, caller):
     installation = check_install(params)
     realm_id = text(params, "realm_id")
-    if paths.safe_path_token(realm_id) != realm_id:
+    if roots.safe_path_token(realm_id) != realm_id:
         invalid("realm_id")
     realm = RealmStore().get(realm_id)
     if realm.id != realm_id:
@@ -81,7 +81,7 @@ def checked_scope(params, caller):
         invalid("workspace_id")
     workspace = params["workspace_id"]
     if workspace is not None:
-        if paths.safe_path_token(text(params, "workspace_id")) != workspace:
+        if roots.safe_path_token(text(params, "workspace_id")) != workspace:
             invalid("workspace_id")
         item = WorkspaceStore().get(workspace)
         if (item.id != workspace or item.realm_id != realm.id or item.archived
