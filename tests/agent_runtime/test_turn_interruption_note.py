@@ -20,7 +20,8 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message, read_chat_message
+from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message
 from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.chat_turn import NOTE_OPEN
 from agent_runtime.chat_turn import with_interruption_note

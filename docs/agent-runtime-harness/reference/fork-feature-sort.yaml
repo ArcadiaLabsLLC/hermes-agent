@@ -42,9 +42,8 @@ sorts:
     by: lane w1219aj-hmmods3
   - paths:
       - agent_runtime/chat_turn/engine/chat_sends.py
-      - agent_runtime/chat_turn/engine/chat_send_params.py
     kind: good
-    why: "w1219ai-hmdomain: the chat turn takes a typed send (message, steer or peer execute), never a params dict; chat_send_params reads and checks the wire params into one and moves up into the serve with RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE"
+    why: "w1219ai-hmdomain: the chat turn takes a typed send (message, steer or peer execute), never a params dict; the serve's chat_send_params reads and checks the wire params into one (moved into the serve by RT-PKG-RPC-PARAMETER-READERS-MOVE-TO-THE-SERVE)"
     by: lane w1219ai-hmdomain
   - paths:
       - agent_runtime/chat_turn/engine/turn_request.py
@@ -584,10 +583,20 @@ sorts:
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/gateway_actions.py
-    kind: needs rewrite
-    why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
-      depends on the command line.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "Rewritten 2026-12-19 (lane w1219ag-hmserve): each method checks its params, calls one devices-door verb and shapes the answer (the envelope, or the verb's GatewayVerbRefused as the JSON-RPC error); it imports nothing from hermes_cli."
+    by: lane w1219ag-hmserve
+  - paths:
+      - agent_runtime/devices/gateway_verbs/__init__.py
+      - agent_runtime/devices/gateway_verbs/devices_list.py
+      - agent_runtime/devices/gateway_verbs/introduce.py
+      - agent_runtime/devices/gateway_verbs/join.py
+      - agent_runtime/devices/gateway_verbs/join_payload.py
+      - agent_runtime/devices/gateway_verbs/peers_revoke.py
+      - agent_runtime/devices/gateway_verbs/refusals.py
+    kind: good
+    why: "Built 2026-12-19 (lane w1219ag-hmserve): the gateway verbs both the harness CLI and runtime.gateway.* run, each a plain function of the flags that answers its envelope or raises one typed refusal; they import the devices feature's own modules and dial through the transport's peer_join_hello the caller hands in, never upward."
+    by: lane w1219ag-hmserve
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/characters.py
       - agent_runtime/serve/rpc/serve_rpc/pets.py
@@ -652,7 +661,6 @@ sorts:
       - agent_runtime/vocabulary/git_cmd.py
       - agent_runtime/vocabulary/host_tools.py
       - agent_runtime/vocabulary/operation_result.py
-      - agent_runtime/vocabulary/param_readers.py
       - agent_runtime/vocabulary/permission_modes.py
       - agent_runtime/vocabulary/process_env_defaults.py
       - agent_runtime/vocabulary/process_identity.py
@@ -2137,6 +2145,7 @@ sorts:
       - agent_runtime/serve/rpc/serve_rpc/chat.py
       - agent_runtime/serve/rpc/serve_rpc/chat_goal.py
       - agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py
+      - agent_runtime/serve/rpc/serve_rpc/chat_send_params.py
       - agent_runtime/serve/rpc/serve_rpc/chat_verbs.py
       - agent_runtime/serve/rpc/serve_rpc/client.py
       - agent_runtime/serve/rpc/serve_rpc/console_suggestions.py
@@ -2163,6 +2172,7 @@ sorts:
       - agent_runtime/serve/rpc/serve_rpc/operator_history.py
       - agent_runtime/serve/rpc/serve_rpc/operator_inspection.py
       - agent_runtime/serve/rpc/serve_rpc/operator_subagents.py
+      - agent_runtime/serve/rpc/serve_rpc/param_readers.py
       - agent_runtime/serve/rpc/serve_rpc/params.py
       - agent_runtime/serve/rpc/serve_rpc/peer.py
       - agent_runtime/serve/rpc/serve_rpc/prefab.py
@@ -2283,6 +2293,11 @@ sorts:
     why: 'split by job (RT-PKG-THE-SERVES-MESSAGE-HANDLER-SPLITS-BY-JOB): the op table and line parse, the handshake ops, the drain asks and the request dispatch each in its own module under the ceiling.'
     by: lane w1218yn-hmmods2
   - paths:
+      - hermes_cli/harness_parts/serve/suggestion_wiring.py
+    kind: good
+    why: "Sorted 2026-12-19 (lane w1219ag-hmserve): the two facts the serve session hands console drafts (the process probe and this install's id), each through its feature's door; the phone's single-process stand-in is the fork's own phone design (runbook: phone copies stay)."
+    by: lane w1219ag-hmserve
+  - paths:
       - hermes_cli/harness_parts/serve/session.py
     kind: needs rewrite
     why: '1282 lines holding one session object with boot order, end reason, registry row, stdio owner and the serve_loop entry, a god object rebuilt from captured closures.'
@@ -2306,7 +2321,6 @@ sorts:
       - hermes_cli/harness_parts/gateway_commands/devices.py
       - hermes_cli/harness_parts/gateway_commands/introduce.py
       - hermes_cli/harness_parts/gateway_commands/join.py
-      - hermes_cli/harness_parts/gateway_commands/join_payload.py
       - hermes_cli/harness_parts/gateway_commands/peers.py
       - hermes_cli/harness_parts/gateway_commands/refusals.py
       - hermes_cli/harness_parts/gateway_identity_commands.py

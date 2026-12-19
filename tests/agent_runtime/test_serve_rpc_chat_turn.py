@@ -33,7 +33,8 @@ from agent_runtime.chat_turn import chat_turn_reservations_dir, chat_turn_reserv
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_tools import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
-from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, lower_chat_message, read_chat_message, lower_chat_steer, read_chat_steer, perform_chat_turn_from_params
+from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, lower_chat_message, lower_chat_steer
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message, read_chat_steer, perform_chat_turn_from_params
 from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, reserve_chat_turn, turn_request_digest
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.test_serve_socket_lane import (

@@ -1,14 +1,14 @@
 """RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES: the gateway verbs' typed calls.
 
-``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` each run the verb's own handler in
-process (``stage42_operation_result``), so the claims here are: the method answers the envelope the verb prints
-(one body, two doors), a refusal is the verb's own word on ``error.data``, the typed params reach the verb as
-its flags, and only this install's own console may call any of the five (review w1118a.77).
+``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` each call one verb
+on the ``devices`` door, the body the harness CLI prints, so the claims here are: the method answers the envelope the
+verb prints (one body, two doors), a refusal is the verb's own word on ``error.data``, the typed params reach the
+verb as its flags, and only this install's own console may call any of the five (review w1118a.77).
 
 Killing mutations, each seen red:
 
-* drop the ``operation_result_sink`` branch in ``operation_result.emit_operation_result`` -> every method finds no
-  envelope (and the verb prints to stdout), so ``test_gateway_id_answers_the_verbs_own_envelope`` is red;
+* answer ``err`` for every ``GatewayVerbRefused`` as ``reason = code`` in ``gateway_actions._verb_reply`` -> the
+  unknown-peer revoke says ``not_found``, ``test_revoking_an_install_nobody_paired_is_not_found`` red;
 * drop ``"not_found"`` from ``gateway_actions._ERROR_CODES`` -> the unknown-peer revoke answers 4090,
   ``test_revoking_an_install_nobody_paired_is_not_found`` red;
 * drop ``flags["port"] = port`` in ``_runtime_gateway_peers_join`` -> the verb never sees the port,
@@ -164,24 +164,23 @@ def test_devices_list_answers_the_verbs_own_envelope(root, capsys):
 
 
 def test_join_hands_the_verb_its_flags(monkeypatch):
-    from hermes_cli.harness_parts.gateway_commands import join
-    from hermes_cli.harness_support import _object_envelope
-    from hermes_cli.harness_parts.operation_result import emit_envelope
+    from agent_runtime.devices.gateway_verbs import join
+    from agent_runtime.peer_calls import peer_join_hello
+    from agent_runtime.vocabulary import object_envelope
 
     seen = []
 
-    def verb(args):
-        seen.append(args)
-        emit_envelope(_object_envelope("gateway_peer", {"peer_install_id": PEER}), args=args)
-        return 0
+    def verb(**flags):
+        seen.append(flags)
+        return object_envelope("gateway_peer", {"peer_install_id": PEER})
 
-    monkeypatch.setattr(join, "cmd_gateway_peers_join", verb)
+    monkeypatch.setattr(join, "gateway_peers_join", verb)
     result = _rpc("runtime.gateway.peers.join", payload='{"peer_code":"ABCD2345"}', expect_fingerprint="ab" * 32,
                   correlation="grant_1", host="10.0.0.9", port=9000)["result"]
     assert result["peer_install_id"] == PEER
-    (args,) = seen
-    assert (args.payload, args.expect_fingerprint, args.correlation, args.host, args.port) == (
-        '{"peer_code":"ABCD2345"}', "ab" * 32, "grant_1", "10.0.0.9", 9000)
+    (flags,) = seen
+    assert flags == {"payload": '{"peer_code":"ABCD2345"}', "expect_fingerprint": "ab" * 32, "correlation": "grant_1",
+                     "host": "10.0.0.9", "port": 9000, "dial_hello": peer_join_hello}
 
 
 def test_a_join_payload_that_is_not_json_is_the_verbs_refusal_and_dials_nothing(monkeypatch):
@@ -200,9 +199,9 @@ def test_a_join_payload_that_is_not_json_is_the_verbs_refusal_and_dials_nothing(
                                     {"payload": "ABCD2345", "host": "10.0.0.9", "port": "9000"},
                                     {"payload": "ABCD2345", "host": "10.0.0.9", "port": 0}])
 def test_a_malformed_join_is_refused_before_the_verb(params, monkeypatch):
-    from hermes_cli.harness_parts.gateway_commands import join
+    from agent_runtime.devices.gateway_verbs import join
 
-    monkeypatch.setattr(join, "cmd_gateway_peers_join", lambda args: pytest.fail("the verb ran"))
+    monkeypatch.setattr(join, "gateway_peers_join", lambda **flags: pytest.fail("the verb ran"))
     assert _rpc("runtime.gateway.peers.join", **params)["error"]["code"] == serve_rpc.ERR_INVALID_PARAMS
 
 

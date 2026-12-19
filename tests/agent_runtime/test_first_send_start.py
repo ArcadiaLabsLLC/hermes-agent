@@ -37,7 +37,8 @@ import threading
 
 import pytest
 
-from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, ChatTurnSpawnRefused, perform_chat_turn_from_params, read_chat_turn_receipt
+from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, ChatTurnSpawnRefused, read_chat_turn_receipt
+from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
 from agent_runtime.chat_turn.engine import first_send_start
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.vocabulary import LOCAL_CONSOLE

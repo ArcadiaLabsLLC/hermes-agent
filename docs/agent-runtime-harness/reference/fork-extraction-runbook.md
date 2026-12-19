@@ -16,6 +16,14 @@ read by heading; this file does not restate them:
   built code is rebuilt lean, only good code moves whole. Here the sort is
   [`fork-feature-sort.yaml`](fork-feature-sort.yaml) and the `does` lines are
   [`fork-features.yaml`](fork-features.yaml).
+- "Sort every piece before it moves", its parts read in full, not only the four kinds above: "Plan the modules
+  first" (each job one module behind its own door, each fact's owner named, a size target per module), "The
+  plan's file list is sorted by who reads each file, before any code" (each file's importers and the facts each
+  takes decide its module; a file read by several modules goes last), and "Three questions every sort asks"
+  (a fact re-derived here that its owner answers, two modules doing one job — widen one, and state that
+  outlives its owner). Here the owner of a fact is upstream Hermes or the fork feature that serves it.
+- "Bugs and security holes go through the interface": a found bug is recorded and checked after its feature's
+  extraction, not patched onto tangled code.
 - "One feature at a time": one lane per feature with helper agents, from its sort to its close-out; a spent
   lane hands back a slice plan of at most 15 lines.
 - "No legacy paths": a retired way just stops working; no migration, no compatibility reader.

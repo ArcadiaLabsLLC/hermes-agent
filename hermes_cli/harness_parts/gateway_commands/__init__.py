@@ -79,30 +79,34 @@ candidate list and the R-D20 classifier).
 ============  ======  ========================================================
 module        layer   owns
 ============  ======  ========================================================
-join_payload  policy  the ``peers join`` payload grammar
-refusals      lanes   ``StoreRefusal`` -> harness error, the operator sentences,
-                      the grant payload's shape, ``_dial_target``
+refusals      lanes   ``GatewayVerbRefused`` rendered as the harness error,
+                      the shared preconditions in the CLI-only verbs' shape
 devices       lanes   ``pair``, ``devices list``, ``devices revoke``
 introduce     lanes   ``peers pair``, ``introduce``
 join          lanes   ``peers join``
 peers         lanes   ``peers list``, ``peers revoke``
 ============  ======  ========================================================
 
+``introduce``, ``peers join``, ``peers revoke`` and ``devices list`` are thin here:
+their bodies are the devices feature's (``agent_runtime.devices``, ``gateway_verbs/``),
+which the serve's ``runtime.gateway.*`` methods run too, and this package reads the
+flags, calls the door and prints the envelope or the refusal. The refusal taxonomy,
+the operator sentences and the grant payload's shape live there as well.
+
 Entry points (the parser's ``func=`` targets, read as attributes of this
 package by ``parser/machine.py``) and the modules an agent opens:
 ``pair`` / ``devices list`` / ``devices revoke`` — devices, refusals,
 gateway_endpoints; ``peers pair`` / ``introduce`` — introduce, refusals,
-gateway_endpoints; ``peers join`` — join, join_payload, refusals;
+gateway_endpoints; ``peers join`` — join, refusals;
 ``peers list`` / ``peers revoke`` — peers, refusals.
 
 Stores written: none directly — every write is ``agent_runtime.devices.gateway_peers``'
 or ``serve_gateway_auth``'s, through their public doors.
 
-Re-exported below: the eight ``cmd_*`` (the parser's ``func=`` targets), the
+Re-exported below: the eight ``cmd_*`` (the parser's ``func=`` targets) and the
 ``__all__`` names (the R-D20 words and ``classify_dial_error``, which live in
-``agent_runtime.devices.gateway_endpoints``), and the refusal vocabulary the tests pin.
-The address policy is imported from ``agent_runtime.devices.gateway_endpoints``, never
-from here.
+``agent_runtime.devices.gateway_endpoints``). The address policy is imported from
+``agent_runtime.devices``, never from here.
 """
 
 from __future__ import annotations
@@ -126,14 +130,6 @@ from .join import cmd_gateway_peers_join
 from .peers import (
     cmd_gateway_peers_list,
     cmd_gateway_peers_revoke,
-)
-from .refusals import (
-    _REFUSAL_CODES,
-    _STORE_WRITE_REASONS,
-    GRANT_PAYLOAD_KEYS,
-    GRANT_PAYLOAD_MAX_BYTES,
-    LISTENER_OFF_SENTENCE,
-    NO_DIAL_HOST_SENTENCE,
 )
 
 __layer__ = "lanes"
