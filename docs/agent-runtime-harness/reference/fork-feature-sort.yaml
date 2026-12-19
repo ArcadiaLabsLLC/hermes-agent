@@ -558,10 +558,20 @@ sorts:
     by: design sweep (fixtures, then read)
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/gateway_actions.py
-    kind: needs rewrite
-    why: Runtime code imports CLI verbs from hermes_cli.harness_parts, an inverted layer where the domain 
-      depends on the command line.
-    by: design sweep (fixtures, then read)
+    kind: good
+    why: "Rewritten 2026-12-19 (lane w1219ag-hmserve): each method checks its params, calls one devices-door verb and shapes the answer (the envelope, or the verb's GatewayVerbRefused as the JSON-RPC error); it imports nothing from hermes_cli."
+    by: lane w1219ag-hmserve
+  - paths:
+      - agent_runtime/devices/gateway_verbs/__init__.py
+      - agent_runtime/devices/gateway_verbs/devices_list.py
+      - agent_runtime/devices/gateway_verbs/introduce.py
+      - agent_runtime/devices/gateway_verbs/join.py
+      - agent_runtime/devices/gateway_verbs/join_payload.py
+      - agent_runtime/devices/gateway_verbs/peers_revoke.py
+      - agent_runtime/devices/gateway_verbs/refusals.py
+    kind: good
+    why: "Built 2026-12-19 (lane w1219ag-hmserve): the gateway verbs both the harness CLI and runtime.gateway.* run, each a plain function of the flags that answers its envelope or raises one typed refusal; they import the devices feature's own modules and dial through the transport's peer_join_hello the caller hands in, never upward."
+    by: lane w1219ag-hmserve
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/characters.py
       - agent_runtime/serve/rpc/serve_rpc/pets.py
@@ -2273,7 +2283,6 @@ sorts:
       - hermes_cli/harness_parts/gateway_commands/devices.py
       - hermes_cli/harness_parts/gateway_commands/introduce.py
       - hermes_cli/harness_parts/gateway_commands/join.py
-      - hermes_cli/harness_parts/gateway_commands/join_payload.py
       - hermes_cli/harness_parts/gateway_commands/peers.py
       - hermes_cli/harness_parts/gateway_commands/refusals.py
       - hermes_cli/harness_parts/gateway_identity_commands.py
