@@ -366,10 +366,10 @@ know (`serve.py`):
    `commit`: on 2026-09-07 at 16:25:09Z a **docs-only** hermes landing moved the commit, drained
    a healthy runtime, and the replacement lost the socket lock for the rest of the session. The
    restart asks `drain_if_idle`; a refusal names its hold in `held_by`
-   (`hermes_cli/harness_parts/serve/idle_drain.py::IdleDrainHold`), and a cron job running in this
+   (`agent_runtime/serve/lifecycle/serve_idle.py::IdleDrainHold`), and a cron job running in this
    process (`cron.scheduler.get_running_job_ids()`, the set upstream's gateway drain reads) holds
    it as `cron_job`; a send-queue entry a scheduler fire or a platform message queued holds it as
-   `scheduled_turn` / `messaging_turn` (`idle_drain._QUEUED_TURN_HOLDS`, one row per origin). All
+   `scheduled_turn` / `messaging_turn` (`serve_idle._QUEUED_TURN_HOLDS`, one row per origin). All
    of it is `agent_runtime/install_roots/build_identity.py`, and the two implementations — this one and the
    launcher's Dart — are held to one answer by a byte-equal fixture hashed on both sides:
    `tests/fixtures/build_identity/code_tree_parity_tree.txt` and

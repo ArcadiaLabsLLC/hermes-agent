@@ -20,31 +20,15 @@ from __future__ import annotations
 import sys
 from contextlib import nullcontext
 from enum import Enum
-from typing import Any
+from typing import Any, Iterable
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.discussions import DiscussionError
 
 __layer__ = "lanes"
 
+__all__ = ["IdleDrainHold", "claim_idle_drain", "claim_restart_drain", "native_pending_count"]
 
-def serve_drain(
-    self, message: dict[str, Any], sink: Any, connection: Any
-) -> str | None:
-    return self._request_drain(message, sink, connection, only_if_idle=False)
-
-def serve_drain_if_idle(
-    self, message: dict[str, Any], sink: Any, connection: Any
-) -> str | None:
-    return self._request_drain(message, sink, connection, only_if_idle=True)
-
-def serve_drain_for_restart(
-    self, message: dict[str, Any], sink: Any, connection: Any
-) -> str | None:
-    if message.get("boot_id") != self.boot_id:
-        sink.emit({"event": "drain_deferred", "reason": "boot_changed"})
-        return None
-    return self._request_drain(message, sink, connection, only_if_idle=False, for_restart=True)
 
 class IdleDrainHold(str, Enum):
     """Why an idle-drain claim was refused — the ``held_by`` of the refusal."""
@@ -61,6 +45,13 @@ class IdleDrainHold(str, Enum):
     def reason(self) -> str:
         """The refusal's ``reason`` word, unchanged for older clients."""
         return "unavailable" if self is IdleDrainHold.UNREADABLE else "busy"
+
+
+def claim_restart_drain(inflight: Iterable[Any]) -> IdleDrainHold | None:
+    """A drain for restart waits only on a chat turn; called under the serve admission lock."""
+    if any(item.is_chat_turn for item in inflight):
+        return IdleDrainHold.CHAT_TURN
+    return None
 
 
 def claim_idle_drain(session: Any) -> IdleDrainHold | None:

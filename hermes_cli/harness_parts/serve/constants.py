@@ -39,7 +39,7 @@ Protocol (NDJSON, one frame per line):
              "running","waited_ms":N,"running_ms":N,"pending":M,
              "pool_size":P}`` — UNSOLICITED, on the lane that asked, for a
              request that has produced nothing for
-             ``_REQUEST_SILENCE_SECONDS``. A request's first frame is written
+             ``agent_runtime.serve.REQUEST_SILENCE_SECONDS``. A request's first frame is written
              by its HANDLER, so before the fix "queued behind a full pool",
              "slow handler" and "wedged" were one silence; ``state`` separates
              the first from the other two, and it is the field that says
@@ -315,7 +315,6 @@ __all__ = [
     "_FINGERPRINT_STORE_DIRS",
     "_LONG_RUN_COMMANDS",
     "_READ_CACHE_MAX_AGE_SECONDS",
-    "_REQUEST_SILENCE_SECONDS",
     "_SERVICE_PARK_POLL_SECONDS",
 ]
 
@@ -516,26 +515,6 @@ _DRAIN_ABANDON_GRACE_SECONDS = 5.0
 #: that drained, published its terminal frame, and then sat there forever. Half
 #: a second of a sleeping thread costs nothing and bounds that class of bug.
 _SERVICE_PARK_POLL_SECONDS = 0.5
-
-
-#: How long ONE request may produce nothing before the loop describes it, on
-#: the lane that asked, as ``{"id":…,"event":"request_progress","state":…}``.
-#:
-#: An argv request's first frame is written by its HANDLER, so until then a
-#: request queued behind a full pool, one whose handler is merely slow, and one
-#: whose handler has wedged are the same silence on the wire. Measured
-#: 2026-08-27: a ``characters list --json`` on an authenticated socket read ZERO
-#: frames for >120s while the same serve answered a later connection's identical
-#: argv in ~6s — and the client could not tell which of the three it had.
-#:
-#: The budget is deliberately longer than any healthy read (``status`` and
-#: ``snapshot`` are the launcher's cadence polls and a warm ``snapshot`` is
-#: ~7s), so the normal path pays no extra frames at all and only a request that
-#: has genuinely gone quiet is described.
-#:
-#: Read from the module at call time on purpose — a test lowers it, the same
-#: seam ``_DRAIN_EXIT_DEADLINE_SECONDS`` uses.
-_REQUEST_SILENCE_SECONDS = 15.0
 
 # Chat turns must survive supervisor recycles (recording safety): these argv
 # shapes mark a request as an in-flight chat turn for the busy/ping frame.
