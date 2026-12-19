@@ -78,15 +78,10 @@ def _cfg(**kwargs) -> types.SimpleNamespace:
 
 
 def _bind_profile(monkeypatch, profile_home):
-    """Point BOTH declaration probes at one profile home.
-
-    ``mcp_declarations`` resolves the binding for the declaration union and
-    ``mcp_admission`` resolves it again for the server configs; patching only one
-    would let a test pass against a half-wired persona.
-    """
+    """Point the persona's profile binding at one profile home: the declaration union and the server
+    configs both read it through ``mcp.persona_mcp_servers``."""
 
     from agent_runtime.agents import profile_context
-    from agent_runtime.agents.profiles import mcp_declarations
     from agent_runtime.install_roots import PersonaProfileBinding
 
     binding = lambda persona: PersonaProfileBinding(  # one-line stub
@@ -96,7 +91,6 @@ def _bind_profile(monkeypatch, profile_home):
         readiness="ready",
         summary="profile exists",
     )
-    monkeypatch.setattr(mcp_declarations, "resolve_persona_profile", binding)
     monkeypatch.setattr(profile_context, "resolve_persona_profile", binding)
 
 

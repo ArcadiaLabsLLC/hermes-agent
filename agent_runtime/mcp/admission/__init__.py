@@ -155,6 +155,7 @@ Entry points (what calls in, and what each opens)::
     render_mcp_admission_line (persona runtime, mcp_lane) outcomes
     scope_toolsets_to_admission / admitted_operating_
       skill_ids / admission_requirement_failures          resolve -> outcomes
+    persona_mcp_servers (agents' declared server names)   resolve
 
 A monkeypatch lands where a name is BOUND (``_default_registrar`` is read by
 ``registration``; ``_PARKED_WAKE_TIMEOUT_SECONDS`` by ``transport``): patch the
