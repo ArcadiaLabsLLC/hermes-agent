@@ -8,118 +8,140 @@ Entry points (what calls in):
 * ``protocol`` — the frames and ``ERR_*`` codes every handler and several
   services (``chat_turn``, ``persona_open_chat``, ``scope_activation``) spend.
 
-Modules, lowest layer first (no module imports one above it — W0-G6):
+Modules, lowest layer first (no module imports one above it — W0-G6).
 
-=======================  ======  ================================================
-module                   layer   owns
-=======================  ======  ================================================
-protocol                 models  frames, ``ERR_*`` codes, ``RpcContext`` (and the
-                                 protocol prose, as its docstring)
-registry                 models  ``_METHODS`` / ``_METHOD_TIERS`` and ``@method``
-                                 (the rule-12 reference registry), the manifest
-reasons                  models  ``RpcRefusal``: every ``data.reason`` a guard here spends
-twin_params              models  the honoured ``params`` of every argv-twin method (L4.22)
-param_readers            models  the refusing readers (``read_text``, ``read_flag``,
-                                 ``read_strings``), each lane's own exception
-params                   policy  the typed parameter readers, ``ParamRefused``, and
-                                 the guard frames every office/level verb shares
-office_errors            policy  store exception -> frame rows and the MRO walker
-                                 the four office write verbs' tables use
-dispatch                 lanes   ``handle_request``: the one reader of ``_METHODS``
-office_read              lanes   ``runtime.office.get/subscribe/unsubscribe``
-office_actor_writes      lanes   ``runtime.office.upsert/remove``
-office_surface_writes    lanes   ``runtime.office.surface_update/resolve_conflict``
-board                    lanes   ``runtime.board.card.*`` / ``.resolve_conflict`` (the
-                                 board's write twins over ``BoardStore``)
-level                    lanes   ``runtime.level.*``
-map                      lanes   ``runtime.map.*``
-prefab                   lanes   ``runtime.prefab.*`` (a profile's prefab shelf)
-agent                    lanes   ``runtime.agent.create/retire``
-chat                     lanes   open_chat, prewarm, ``runtime.chat.message/steer``
-chat_send_params         lanes   the chat verbs' params read into the chat turn's typed
-                                 sends, then handed to ``perform_chat_turn``
-channel                  lanes   ``runtime.channel.message`` (the owner's external gateways)
-operator_conversation    lanes   exact-session read, message, Stop and execution status
-operator_inspection      lanes   native session model controls, usage and skills
-chat_prompt_context      lanes   ``runtime.prompt_context.chat`` (one chat's latest prompt
-                                 context, through the store's latest-pointer index)
-running_work_scoped      lanes   ``runtime.work.running.scoped`` (a chat's, agent's or workspace's
-                                 running work, lean, polled by revision)
-instance_history         lanes   account-scoped native conversation directory
-scope                    lanes   ``runtime.workspace.use`` / ``runtime.realm.use``
-workspace_slots          lanes   ``runtime.workspace.slots.*`` / ``.slot.*`` (repo slots) and the
-                                 workspace's content (``.category.set``, ``.guidance.set``,
-                                 ``.artifacts.list``, ``.chat.share``, ``.chat.fold``)
-work                     lanes   ``runtime.work.cancel`` / ``.restart`` (Stop and Restart a row)
-media                    lanes   ``runtime.media.index/get``
-project_files            lanes   ``runtime.files.status`` / ``.diff`` (git on this device's folder; local console)
-agent_files              lanes   ``runtime.agent.files.tree/read/grep`` (an agent's roots as one
-                                 confined tree; ``agent_runtime/workspaces/project_files/agent_tree.py``)
-peer                     lanes   the ``peer.*`` verbs
-gateway_peers            lanes   ``runtime.gateway.peers.*``
-gateway_actions          lanes   ``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` /
-                                 ``.peers.revoke`` / ``.devices.list`` (the ``harness gateway``
-                                 verbs, run in process)
-reverse_lane             lanes   ``runtime.gateway.reverse.dial`` / ``.hangup`` / ``.lanes`` (a
-                                 phone's outbound lane to a computer it granted)
-provider                 lanes   ``runtime.provider.*`` (catalog, sign-in, usage)
-default_model            lanes   ``runtime.default_model.set`` / ``.get`` (the serve
-                                 profile's ``model.default`` / ``model.provider``)
-profile_identity         lanes   ``runtime.profile.identity.get`` (the serve profile beside
-                                 the terminal's sticky one; ``agent_runtime/install_roots/profile_identity.py``)
-speech                   lanes   ``runtime.speech.*`` (load, recognize, synthesize)
-text                     lanes   ``runtime.text.summarize`` (an auxiliary-task summary;
-                                 ``agent_runtime/console/drafts/text_summary.py``)
-local_inference          lanes   ``runtime.embed.texts`` / ``runtime.vision.tag`` (small
-                                 local ONNX models; ``agent_runtime/providers/local_inference/``)
-admission                lanes   ``runtime.admission.*`` (the model memory budget)
-health                   lanes   ``runtime.health`` (the ``harness health`` block)
-build_status             lanes   ``runtime.build.status`` (the running build against the
-                                 installed one; ``agent_runtime/install_roots/build_status.py``)
-chat_verbs               lanes   the chat-family argv twins (history, instance
-                                 create, turn resolve, queue skill, delete)
-chat_goal                lanes   ``runtime.chat.goal.*`` (upstream's goal engine on a
-                                 chat root; ``agent_runtime/chat_turn/engine/chat_goal.py``)
-schedule                 lanes   ``runtime.schedule.arm/disarm/list`` (the serve's
-                                 scheduler; ``work_store/serve_scheduler.py``)
-realm                    lanes   ``runtime.realm.sync.*`` / ``.skills.*`` /
-                                 ``.agents.*`` / ``.adopt`` (the realm argv twins)
-course                   lanes   ``runtime.course.*`` (agent authoring on a git
-                                 course; ``agent_runtime/work/course/course_authoring.py``)
-characters               lanes   ``runtime.characters.list/status/thumb/sprite/recolour``
-                                 (the character-sheet read twins; recolour writes)
-pets                     lanes   ``runtime.pets.thumb`` (a pet's idle-frame portrait,
-                                 bytes inline; ``agent/pet/store.py``) and
-                                 ``runtime.pets.gallery`` / ``.sprite`` / ``.install`` (the
-                                 ``harness pets`` verbs' payloads, run in process)
-profiles                 lanes   ``runtime.profiles.avatar`` (a profile's avatar image,
-                                 bytes inline; ``profile_context.profile_home_for_token``)
-character_assignment     lanes   ``runtime.character.assignment.*`` (shared agent identity)
-settles                  lanes   ``runtime.settles.list/rearm`` (the settle-push
-                                 outbox's operator verbs)
-lens                     lanes   ``runtime.lens.*`` (Eternia Lens; code under
-                                 ``agent_runtime/lens/``)
-lens_recipes             lanes   ``runtime.lens.recipe.list/share/withdraw/add`` (a
-                                 workspace's shared Lens recipes; ``lens/recipe_shelf.py``)
-skills_pending           lanes   ``runtime.skills.pending.list/approve/reject`` (staged
-                                 skill writes; ``agent_runtime/skills/review_pending.py``)
-                                 and ``runtime.skills.changes.list`` (applied changes)
-skill_grants             lanes   ``runtime.workspace.skills.list`` / ``.add`` / ``.remove`` (the
-                                 ``skills`` feature's workspace skills), ``runtime.realm.skills.list``
-                                 / ``.share`` (a realm's folder skills; Share moves a local one in)
-events_after             lanes   ``runtime.events.after`` (Lens/turn events after a durable
-                                 cursor; ``agent_runtime/store/event_cursor.py``)
-reads                    lanes   the lean, scoped lists and their detail calls:
-                                 ``runtime.persona.instance.list``,
-                                 ``runtime.persona.list`` / ``.get``,
-                                 ``runtime.workspace.list`` / ``.get``,
-                                 ``runtime.realm.list`` / ``.get``,
-                                 ``runtime.board.list`` / ``.get``,
-                                 ``runtime.persona.chat.list``,
-                                 ``runtime.persona.chat.trace``,
-                                 ``runtime.operator.channel.list`` / ``.get``,
-                                 ``runtime.persona.instance.resolve`` (never ``snapshot``)
-=======================  ======  ================================================
+Models:
+
+- ``protocol``: the JSON-RPC 2.0 frame vocabulary: error codes, ok/err/notification frames, the deferred-reply
+  sentinel and ``RpcContext`` (and the protocol prose, as its docstring).
+- ``registry``: the ``@method`` registry of every named call with its tier, and the manifest that rides ``ready``,
+  ``hello_ok`` and the ``version`` reply.
+- ``reasons``: names every ``data.reason`` this lane's own guards refuse with (``RpcRefusal``).
+- ``twin_params``: lists the parameters each command-line-twin method honours, for the manifest's ``params``
+  block.
+- ``param_readers``: the refusing parameter readers (text, flag, string list), one validation body raising each
+  lane's own exception.
+- ``request_origin``: reads a request's optional ``origin`` (which Eternia action, caller and trigger asked) and
+  carries it as one bounded token onto the serve's log receipts.
+
+Policy:
+
+- ``params``: the typed parameter readers the verb families share (workspace id, correlation id, level and map
+  expectations and ids), ``ParamRefused`` and the shared guard frames.
+- ``office_errors``: turns store exceptions into JSON-RPC error frames, as data, for the four office write verbs.
+
+Lanes:
+
+- ``dispatch``: detects a JSON-RPC frame, normalises the request, checks the caller against the method's tier and
+  runs its handler.
+- ``account_fence``: declares whose facts every read-tier method answers and hides a workspace's facts from an
+  account that may not read that workspace, answering as if missing.
+- ``identity``: the shared reply for agent edits (create, duplicate, delete, portrait, character) that turns the
+  ``agents`` door's refusals into error frames.
+- ``office_read``: ``runtime.office.get/subscribe/unsubscribe``: reads and watches a workspace's office, and logs
+  every office write.
+- ``office_actor_writes``: ``runtime.office.upsert/remove``: adds, changes or removes one actor row in the office.
+- ``office_surface_writes``: ``runtime.office.surface.update/resolve_conflict``: updates the office surface and
+  resolves a conflicting write.
+- ``board``: ``runtime.board.card.*`` and ``.resolve_conflict``: adds, edits, moves, archives and restores a board
+  card through the board store.
+- ``level``: ``runtime.level.get/set/clear``: reads, saves and clears a workspace's level document.
+- ``map``: ``runtime.map.list/get/set/clear``: lists, reads, saves and clears map documents.
+- ``prefab``: ``runtime.prefab.*``: lists, reads, saves and clears a profile's prefab shelf.
+- ``agent``: ``runtime.agent.*``: creates, places, retires, duplicates, deletes and previews edits to agents, and
+  lists templates and the agent directory.
+- ``chat``: opens an agent's chat, prewarms an agent, creates a conversation and sends or steers a chat message.
+- ``chat_send_params``: reads ``runtime.chat.message``, ``.steer`` and ``peer.agent_chat.execute`` params into the
+  chat turn's typed sends.
+- ``chat_verbs``: a chat's history, search, content, rename, archive, delete, queue, rules, turn resolve and audit,
+  and creating an agent instance.
+- ``chat_goal``: ``runtime.chat.goal.*``: sets, reads, pauses, resumes and clears upstream's goal engine on a chat.
+- ``chat_prompt_context``: ``runtime.prompt_context.chat``: one chat's latest prompt context in one call.
+- ``channel``: ``runtime.channel.message``: takes one inbound message from the owner's own external gateway
+  (Telegram and the like) into an agent.
+- ``client``: ``runtime.client.capabilities``: records which server-to-client requests a connected client can
+  answer.
+- ``home``: ``runtime.home.next_chat.ensure/get``: makes sure Home has a ready next chat and reads it.
+- ``operator_conversation``: reads, messages, stops and reports the status of one existing operator
+  conversation.
+- ``operator_inspection``: a conversation's models, settings, controls, memory, permissions, skills and approval
+  answers, without running a turn.
+- ``operator_history``: a conversation's checkpoints and undo/redo history: preview, apply, restore and recover.
+- ``operator_subagents``: lists and inspects a conversation's child agents and sends them commands.
+- ``console_operations``: the Agent Console's agent settings: model, profile, context, skills, permissions,
+  toolsets, flows, prompt context and skill sync.
+- ``console_suggestions``: the Console's suggestion settings and a conversation's suggestions, through the
+  console drafts service.
+- ``instance_history``: ``runtime.mission.list``: the account's native conversation directory.
+- ``running_work_scoped``: ``runtime.work.running.scoped``: what is running now in one chat, agent or workspace,
+  polled by revision, and which dispatches settled.
+- ``work``: ``runtime.work.cancel/restart/background.promote`` and running lists: stops, restarts, backgrounds and
+  lists what is running now.
+- ``work_tasks``: ``runtime.work.<operation>``: the board Task operations, run off the reader lane.
+- ``batch``: ``runtime.batch.*``: plans, starts, watches, stops, approves and lands a dispatcher batch of board
+  rows.
+- ``schedule``: ``runtime.schedule.*``: arms, disarms, lists, pauses and resumes the serve's clock that starts
+  agent turns.
+- ``scope``: ``runtime.workspace.use`` and ``runtime.realm.use/create/set_default/archive/unarchive``: switches
+  the active workspace or realm and manages realms.
+- ``workspace``: ``runtime.workspace.*``: creates, renames, archives, unarchives and deletes a workspace, moves it
+  between realms and lists its conversations.
+- ``workspace_slots``: a workspace's repo slots, recipes, category, guidance, artifacts and chat share/fold, and
+  an agent's slots and recall.
+- ``workspace_reads``: reads workspaces, realms, boards, operator channels and an agent's steering, fenced to the
+  asking account.
+- ``reads``: the lean list and detail reads Eternia shows each screen with: agents, personas, chats, chat trace,
+  installed skills, list subscriptions.
+- ``realm``: ``runtime.realm.sync.*``, ``.agents.*``, ``.adopt``, ``.publishing.push``: syncs, publishes and
+  adopts a realm through the realms door.
+- ``media``: ``runtime.media.index/get``: lists and streams media by handle, in chunks shared with the peer lane.
+- ``project_files``: ``runtime.files.status/diff``: git status and one file's diff in this device's project
+  folder.
+- ``agent_files``: ``runtime.agent.files.*``: browses, reads, searches and writes an agent's roots as one confined
+  file tree.
+- ``peer``: the ``peer.*`` calls one install serves another: ping, agent chat run and cancel, media, announce,
+  roster and thread read.
+- ``gateway_peers``: lists and watches paired installs and their rosters, and reads and sets this machine's LAN
+  listen and access settings.
+- ``gateway_actions``: ``runtime.gateway.id/introduce/peers.join/peers.revoke/devices.list``: this install's
+  identity, pairing and device list.
+- ``reverse_lane``: ``runtime.gateway.reverse.*`` and ``.call.*``: phone grants, offers and accepts, and dialing,
+  listening for and hanging up device calls.
+- ``provider``: ``runtime.provider.*``: model providers: catalog, models, sign-in, keys, usage, refresh and
+  sign-out.
+- ``default_model``: ``runtime.default_model.set/get``: reads and saves the serve profile's default model and
+  provider.
+- ``profile_identity``: ``runtime.profile.identity.get``: which profile this serve runs, beside the one a terminal
+  ``hermes`` would edit.
+- ``profiles``: ``runtime.profiles.avatar`` and ``.avatar.set``: reads and saves a profile's avatar image.
+- ``speech``: ``runtime.speech.*``: speech model status, load and unload, streaming recognition, synthesis and
+  call settings.
+- ``text``: ``runtime.text.summarize``: one short summary through the user's own auxiliary model.
+- ``local_inference``: ``runtime.embed.texts`` and ``runtime.vision.tag``: text embeddings and image tags from
+  small local ONNX models.
+- ``admission``: ``runtime.admission.*``: lets another Hermes process reserve, release and read the shared
+  local-model memory budget.
+- ``health``: ``runtime.health``: the same health block ``harness health`` prints.
+- ``build_status``: ``runtime.build.status``: whether this serve runs the code that is installed.
+- ``course``: ``runtime.course.checkout/commit/pull_request``: authors an agent on a git course.
+- ``characters``: ``runtime.characters.*``: lists and reads character sheets and runs their generation steps
+  (compose, rows, turnaround, reroll, recolour).
+- ``character_assignment``: reads, sets and restores an agent's character, its appearance and portrait, with
+  revision checks.
+- ``pets``: ``runtime.pets.*``: a pet's portrait and sprite, the pet gallery and installing a pet.
+- ``settles``: ``runtime.settles.list/rearm``: lists the settle-push outbox and re-arms a stuck entry.
+- ``lens``: ``runtime.lens.*``: Eternia Lens: create, list, watch, episodes, proposals, receipts, budget, ingress
+  and undo.
+- ``lens_recipes``: ``runtime.lens.recipe.*``: lists, shares, withdraws and adds a workspace's shared Lens
+  recipes.
+- ``skills_pending``: ``runtime.skills.pending.*`` and ``.changes.list``: lists, approves and rejects staged skill
+  writes and lists applied ones.
+- ``skill_grants``: lists, adds and removes a workspace's own skills, and lists and shares a realm's folder
+  skills.
+- ``events_after``: ``runtime.events.after``: Lens and agent-turn events after a durable cursor, for a webhook
+  source catching up.
+- ``discussion``: ``runtime.discussion.*``: the discussions feature's calls and its change feed.
+- ``messaging``: ``runtime.messaging.*``: the messaging bridge's status, its subscription and the messaging verbs.
 
 Each verb family registers its handlers on import; the family import below is
 in the original definition order, so ``method_names()`` and ``manifest()`` are

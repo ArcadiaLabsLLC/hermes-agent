@@ -9,16 +9,19 @@ sides compute the same way; every frame names its receiver, checked machine firs
 
 Modules, lowest layer first:
 
-==========  ======  ==========================================================
-module      layer   owns
-==========  ======  ==========================================================
-envelope    models  a frame's receiver address and its machine-first check
-call        lanes   ``PairCall``: one socket, its lanes, answers matched by lane and id
-changes     stores  who hears that a call or dialer moved (``runtime.lists.changed {kind: calls}``)
-registry    stores  ``CallRegistry``: one call per far install, the dedupe rule
-dialer      lanes   ``CallDialer``: one far install's redial loop
-calls       lanes   ``PairCalls``: the serve's dial, accept, attach, lane admit and check
-==========  ======  ==========================================================
+- ``envelope``: puts the receiver's address on every call frame and checks an arriving frame's receiver, machine
+  first.
+- ``call``: one socket between two of your devices' engines carrying many lanes in both directions, matching
+  answers by lane and request id.
+- ``changes``: tells subscribers (``runtime.lists.changed {kind: calls}``) that a call or dialer opened, redialed
+  or dropped, with no row content.
+- ``registry``: keeps at most one call per far install, closing the duplicate by a rule both sides compute the
+  same way.
+- ``dialer``: keeps redialing one far install until a call connects, from whichever side reaches the other first.
+- ``listener``: opens the phone's port for the call while its Eternia is in front and signed in, admitting only
+  computers holding this phone's grant.
+- ``calls``: the serve's whole call surface: dial, accept, attach, admit each lane and check that lane's
+  credential.
 """
 
 __layer__ = "models"

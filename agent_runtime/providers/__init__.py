@@ -6,44 +6,112 @@ The door of the ``providers`` feature on the fork feature map
 this folder, upstream's fork lines and the RPC methods import the names below, never a module;
 the modules import one another, never this door.
 
-Accounts: ``account`` (list,
-usage, reset, credential removal, refresh, sign-out), ``account_metadata`` and ``account_render`` (account display fields),
-``agent_scope`` (a provider read for one agent, under its profile), ``api_key_check`` (the one
-check a key passes), ``auth_extensions`` (credential selection state, Codex readiness),
-``auth_noninteractive`` (the machine-drivable ``hermes auth`` verbs), ``qa_credential_marks`` (a QA copy
-marks its own credential spent or refused), ``browser_login``
-(machine sign-in over upstream's account flows), ``challenge`` (a Cloudflare 403, typed),
-``configuration`` and ``credentials`` (the bound owner's provider definitions and credential reads,
-which upstream's credential readers and writers call through this door),
-``credential_source`` (which stored credential a provider spends) and ``anthropic_source`` (Anthropic's
-two credential families), ``dependencies``,
-``dependency_error`` and ``packs`` (missing provider SDKs: the report, the refusal, the
-download), ``failure`` (native error classification on a terminal result), ``health``
-(``runtime.health``), ``login_catalog`` (login-flow metadata), ``login_expiry`` (a refusal
-naming its provider), ``pool_rotation``, ``pool_snapshot`` and ``refusal_pool`` (credential-pool
-selection, snapshots and refusals), ``probes`` (provider readiness), ``retry_wait`` (the
-``provider.retry_wait`` frame), ``signin`` (pollable sign-in sessions), ``source_card`` (the
-dashboard's effective-source card), ``usage_source`` (the usage lane per credential source),
-``usage_lanes/`` (the one usage answer: the lane table, which lanes are signed in, one provider's
-usage and the envelope over every signed-in lane, for ``runtime.provider.usage`` and ``hermes harness usage``), ``billed_lane`` (the account or plan lane a chat's next
-turn and each provider call bill), ``visibility`` (the provider list).
+Accounts and sign-in:
 
-Connections: ``anthropic_keepalive`` and ``pool_verify`` (the shared keep-alive pool),
-``cache_routing`` (persona cache routing), ``connection_target`` (the connection a warm-up
-opens, typed), ``preconnect`` (opening the connection before the first turn), ``keep_warm`` (its
-connections warm until the first request), ``idle_connection`` (the next turn's connection open
-between turns), ``stream_reuse`` (a settled stream's connection back to the pool), ``sdk_free/``
-(the raw-httpx provider clients of a build without the provider SDKs).
+- ``account``: the ``runtime.provider.*`` account verbs over upstream's code: list, configure, save a key, pick a
+  credential source, refresh, reset, remove a credential and sign out.
+- ``account_metadata``: reads an account's display fields (plan, usage snapshot) from the provider reports that
+  already exist, with no new network call.
+- ``account_render``: turns account fields into the account text and view a client shows, leaving unknown fields
+  empty.
+- ``agent_scope``: answers a provider read for one agent, under that agent's profile, the way its turn would run.
+- ``api_key_check``: the one check an API key passes before it is saved or leased: no hidden characters in it.
+- ``auth_extensions``: reads and writes the raw per-provider credential-rotation state file, and checks Codex
+  sign-in readiness read-only.
+- ``auth_noninteractive``: the machine-drivable ``hermes auth`` verbs: set a provider key or sign in without
+  prompts, in a chosen home.
+- ``browser_login``: signs this machine in to a provider through upstream's own account flows in a browser, with no
+  second OAuth engine.
+- ``signin``: runs a provider sign-in inside this Hermes as a session a client polls and can cancel.
+- ``login_catalog``: the login facts per provider: which sign-in modes it offers, whether sign-in is required, and
+  its disconnect command.
+- ``login_expiry``: builds the refusal that names the provider a turn needed, with an expired sign-in or refused
+  key as its reason.
+- ``challenge``: recognizes a provider 403 that is a Cloudflare challenge page and refuses it, typed, naming the
+  guarded path.
+- ``qa_credential_marks``: lets a QA copy mark its own provider credential spent or refused, and clear the mark.
+- ``visibility``: ``hermes harness providers``: which providers, keys and logins this operator can see and use.
 
-Models: ``api_mode`` (the api mode a provider/model pair runs on), ``cache_policy`` (a session's
-prompt-cache policy), ``default_model`` (the serve profile's default model), ``effort`` (the
-effort a request carries), ``model_route`` (the provider/model of one execution),
-``picker_policy`` (model-picker provenance), ``reasoning`` and ``reasoning_control_catalog``
-(reasoning facts and the control catalog).
+Credentials and pools:
 
-Local: ``local_inference/`` (embeddings and image tags on onnxruntime), ``local_llama/`` (the
-managed local llama), ``managed_local_floor`` (its context-floor exemption), ``model_admission``
-(the one memory admission authority for local models).
+- ``configuration``: reads the bound owner's shared provider definitions without changing any profile's config.
+- ``credentials``: reads provider secrets, config and credential files from the explicitly bound credential owner,
+  and refuses writes it does not own.
+- ``credential_source``: which stored credential a provider's turns spend (``providers.<id>.credential_source``),
+  and the refusal when that one is unusable.
+- ``anthropic_source``: tells Anthropic's two credential families (API key, account sign-in) apart: which is stored
+  and which a turn spends.
+- ``pool_rotation``: the typed credential-pool rotation cursor each provider resumes from, over the raw state
+  ``auth_extensions`` stores.
+- ``pool_snapshot``: within one call, loads each provider's credential pool once and reuses that snapshot.
+- ``refusal_pool``: marks the exact pooled credential a provider refused, so the next turn skips it.
+- ``probes``: checks whether a provider is ready to run a turn, choosing credentials in-context without saving the
+  choice.
+- ``source_card``: the dashboard's Anthropic account card: which credential source is in effect and which one it
+  benches.
+
+Usage, billing and health:
+
+- ``usage_source``: which usage numbers the usage chip can honestly show for the chosen credential source of each
+  provider.
+- ``usage_lanes/``: the one usage answer: the lane table, which lanes are signed in, one provider's usage and the
+  envelope over every signed-in lane, for ``runtime.provider.usage`` and ``hermes harness usage``.
+- ``billed_lane``: which account or plan lane a chat bills: the next turn's before it is sent, and each provider
+  call's as it is made.
+- ``health``: ``runtime.health`` and each persona's provider health: whether this interpreter can import the
+  provider client packages its personas need.
+- ``failure``: attaches a provider's native error code and detail to the turn's terminal result, never to the
+  agent.
+- ``retry_wait``: emits the typed ``provider.retry_wait`` frame while a chat turn waits out a provider retry or
+  reset.
+
+Missing SDKs:
+
+- ``dependencies``: reports which provider SDKs are missing for a Connections row, and installs the one extra a
+  provider needs.
+- ``dependency_error``: the typed refusal a turn gets before its first token when a provider SDK or chat model is
+  missing.
+- ``packs``: the provider SDK packs the bundled Eternia Harness downloads instead of shipping, their sizes and
+  their activation.
+
+Connections:
+
+- ``anthropic_keepalive``: puts the Anthropic request client on the process-shared keep-alive connection pool
+  instead of one connection per turn.
+- ``pool_verify``: the TLS trust (``verify``, from the provider's CA and verify settings) a fork-built keep-alive
+  client uses so it shares the turn's connection pool.
+- ``cache_routing``: routes a persona's requests to its prompt cache (cache key and scope) and records
+  redaction-safe evidence of it.
+- ``connection_target``: names, typed, which client, URL and identity a provider warm-up opens a connection to.
+- ``preconnect``: opens the provider connection on the prewarm thread so the first turn does not wait for it.
+- ``keep_warm``: keeps a freshly pre-connected actor's connections alive until its first request goes out.
+- ``idle_connection``: keeps the next turn's provider connection open between turns with one ``HEAD`` per keeper
+  tick.
+- ``stream_reuse``: hands a finished provider stream's connection back to the pool instead of dropping it.
+- ``sdk_free/``: the raw-httpx provider clients of a build without the provider SDKs.
+
+Models and reasoning:
+
+- ``api_mode``: decides which API mode (wire) a provider and model pair runs on, one rule for a saved pick and a
+  turn.
+- ``cache_policy``: the one authority for a session's prompt-cache policy at the snapshot boundary.
+- ``default_model``: ``runtime.default_model.set`` and ``.get``: reads and writes the serve profile's default
+  model and provider, and seeds it after sign-in.
+- ``effort``: reads the reasoning effort an assembled provider request carries, as the one word a receipt logs.
+- ``model_route``: the bounded provider and model identity one model execution ran on.
+- ``picker_policy``: where the model picker's choices for a provider come from (non-secret), including verified
+  Codex model ids.
+- ``reasoning``: read-only reasoning facts per profile: whether a model reasons and which effort levels it
+  declares.
+- ``reasoning_control_catalog``: caches the serving catalog's reasoning-effort facts per profile scope and reads
+  them back.
+
+Local models:
+
+- ``local_inference/``: text embeddings and zero-shot image tags from small ONNX models on onnxruntime.
+- ``local_llama/``: the managed local llama: its ``runtime.local_llama.*`` contract over upstream's runtime.
+- ``managed_local_floor``: exempts the managed local llama from the main and auxiliary context-size floors.
+- ``model_admission``: the one memory admission authority that decides whether a local model may load.
 
 The surface is exported lazily (PEP 562): upstream's ``agent/`` and ``hermes_cli/`` reach this
 door from modules the provider modules themselves import, so eager imports here would cycle,

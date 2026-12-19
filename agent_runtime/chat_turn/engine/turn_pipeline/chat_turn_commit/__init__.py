@@ -17,6 +17,21 @@ The object's fields are the turn's locals; a phase reads what an earlier phase
 set and never reaches back into the plan. Every durable write from
 ``open_chat`` onward is issued from here, so the lease that serialises a chat
 root covers all of them.
+
+Its modules:
+
+- ``admit``: The phases before context is built: binds the instance and answers from any settled or replayable prior
+  attempt of this turn id.
+- ``context``: Builds the turn's prompt context and its observability record, without crossing the provider boundary.
+- ``stream``: Opens the turn's protocol-v2 chat stream, writes the turn record ahead and publishes the turn's start.
+- ``run``: Runs the turn across the provider boundary, from built context to the end of the model's stream.
+- ``settle``: Settles a returned reply: commits it natively, projects it to the chat and logs the turn outcome.
+- ``settle_failure``: Settles a run whose provider call raised or was refused as a typed terminal state.
+- ``stopped``: Settles a run the operator stopped as an interrupted turn with its partial reply, not as an ordinary
+  reply.
+- ``turn_record``: Takes a turn's admission record once: who sent it, from where and when it started.
+- ``leftover_steer``: Queues a steer the turn finished before absorbing as the chat root's next turn, and requeues
+  steers a dead turn never delivered.
 """
 
 from __future__ import annotations

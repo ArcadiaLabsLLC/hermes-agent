@@ -18,65 +18,75 @@ Entry points (what calls in):
   ``profile_artifact_sync`` import back; neither imports an applier, so the
   lazy cycles with the per-family appliers stay lazy.
 
-Modules, lowest layer first (no module imports one above it — W0-G6):
+Modules, lowest layer first (no module imports one above it — W0-G6), grouped by layer:
 
-=================  ======  =====================================================
-module             layer   owns
-=================  ======  =====================================================
-models             models  ``RealmSyncError``, ``RealmSyncArtifact``, membership
-                           boundary, secret/state path sets, the LF pin
-families           policy  ``SyncFamily`` (the ONE family vocabulary) and
-                           ``SYNC_PATH_FAMILIES`` (path -> family, kind,
-                           generic destination, owning applier); the
-                           profile-file destination vocabulary; secret /
-                           hard-excluded predicates
-ledgers            policy  the RD-11 ledger unions
-git_port           models  ``SyncGit`` — the named git steps realm sync asks
-                           for, and their typed answers (the ONE verb contract)
-git_redaction      stores  a git step's stderr made safe: ``-c`` values scrubbed,
-                           secrets and home paths redacted
-git_plumbing       stores  ``sync_git`` / ``sync_git_backend`` (which git answers,
-                           per call), ``run_sync_git`` / ``_sync_git_stdout`` (over
-                           ``agent_runtime.vocabulary.git_cmd.run_git``), the
-                           shared push/merge steps, the clone's state, revert's
-                           reset and folder restore
-sync_repo          stores  the realm's clone (``sync_repo_path``,
-                           ``realm_has_clone``), made and kept by
-                           ``_ensure_sync_repo``, the team copy pulled in, and
-                           its skills folder (``realm_skills_dir``,
-                           ``is_skill_folder_junk``)
-git_authorization  stores  ``_authorize`` / ``may_publish``: who may sync a realm
-git_binary         stores  ``SyncGit`` over the host's git program: today's
-                           argv, and the parse of git's text, behind the verbs
-host_refusal       stores  a git call the host refused for its authorization,
-                           reported to the backend once per verb (re-broker,
-                           or the ``git_host_binding_lost`` host-state mark)
-publish_scans      stores  the board / office / level / map one-pass scans
-persona_artifacts  stores  profile files, the three synthesized projections,
-                           the base-seed and portability guards
-artifacts          stores  ``_resolve_artifacts_with_projection`` — the ONE
-                           "what does this realm publish" pass (a realm's
-                           skills are not artifacts: its skills folder is
-                           their home, committed in place)
-drift              stores  ``DRIFT_WALKS`` -> ``store_drift_items`` and the
-                           counts derived from its rows
-sidecar            stores  status sidecar, manifest, timestamps, sync events
-revocation         stores  the revoked mark and the ``shared_from`` record a
-                           left realm's local copy keeps
-secret_scan        stores  the secret scan both verbs run
-pull_overwrite     stores  the pull's generic overwrite and the realm-JSON
-                           reconciliation (``_pulled_artifact_bytes``)
-pull_accounting    stores  the pull envelope's family rows and the workspace
-                           tombstones applied last
-pull               lanes   ``pull_realm_sync`` over ``PULL_APPLIERS`` (ORDER is
-                           the argument)
-publish            lanes   ``publish_realm_sync`` and ``BASELINE_FAMILIES``
-status             lanes   ``realm_sync_status``
-history            lanes   ``realm_sync_history`` — the published versions,
-                           ``git log`` over the realm subtree (read-only)
-remote             lanes   ``remote set|clear``: a local realm's backup remote,
-                           through the credential's adoption path
-=================  ======  =====================================================
+Models and policy:
+
+- ``models``: realm sync's error type, the artifact record, the membership boundary, secret and state path sets and
+  the LF pin.
+- ``families``: the one synced-family vocabulary and the table mapping each path to its family, kind, destination
+  and applier.
+- ``ledgers``: how two members' resurrection-guard ledgers (workspace lifts, deleted workspaces) merge on pull.
+- ``merge_theirs``: a pure-Python three-way text merge where the remote side wins overlapping hunks, for the phone's
+  git.
+
+Git:
+
+- ``git_port``: the named git steps realm sync asks for and their typed answers: the one contract both git backends
+  meet.
+- ``git_plumbing``: picks which git backend answers each call, runs the git program, and holds the shared push, pull,
+  merge and reset steps.
+- ``git_binary``: the git program's answers to the git port: runs each step's argv and parses git's text.
+- ``git_dulwich``: the pure-Python git's answers to the git port for a device with no git program, starting no
+  process.
+- ``git_redaction``: makes a git step's error text safe: scrubs config values, secrets and home paths.
+- ``git_authorization``: decides who may sync or publish a realm, asked by every feature that writes realm-synced
+  data.
+- ``host_refusal``: reports a git call the host refused for authorization to the backend, once per verb.
+- ``path_diff``: one changed path's diff (``HEAD`` blob against the working file), shared by both git backends.
+- ``sync_repo``: the realm's sync clone on this machine: where it is, how it is cloned and kept, and its skills
+  folder.
+- ``preview``: runs git previews in a private copy of the clone, never touching the live checkout.
+
+Stores and reviews:
+
+- ``guards``: install-local HMAC review stamps over realm state, so an operation refuses when what was reviewed
+  changed.
+- ``journal``: saves the before images of a locked multi-file change and rolls them back if the change fails.
+- ``adoption``: answers whether this machine's store has adopted what its sync clone holds, so stale store copies
+  never publish.
+- ``publish_scans``: the one-pass scans of boards, office, levels and maps a publish reads.
+- ``publish_keep``: decides which board and office documents a publish writes from the store and which keep the
+  team's bytes.
+- ``persona_artifacts``: resolves the persona profile files and synthesized persona projections a realm publishes,
+  with seed and portability guards.
+- ``artifacts``: the one pass answering what this realm publishes, across every family.
+- ``document_family``: the whole-document synced family (levels, maps): one class merging one stored document per
+  entity three ways.
+- ``record_merge``: merges the workspace and realm records field by field against the last-published baseline on
+  pull.
+- ``drift``: walks every family for unpublished local changes and counts them.
+- ``level_drift``: the workspace level family's part of the drift walk.
+- ``lens_recipe_drift``: the shared Lens recipe family's drift rows and its revert arm.
+- ``settle``: after adopting the team's copy, records each adopted key's baseline hash so nothing is left to publish.
+- ``workspace_changes``: what this machine's next publish would do to the realm's workspaces, for the status read.
+- ``sidecar``: the files sync verbs leave behind: the status sidecar, manifest, timestamps and events, read by the
+  snapshot.
+- ``revocation``: the revoked mark and the ``shared_from`` record a left realm's local copy keeps.
+- ``secret_scan``: refuses any artifact that is secret-shaped by path or holds a secret assignment, on publish and
+  pull.
+- ``pull_overwrite``: the pull's generic overwrite of families with no merge and its realm-JSON reconciliation.
+
+Lanes (the verbs):
+
+- ``pull_accounting``: the pull's per-family result rows and the workspace tombstones applied last.
+- ``pull_receipt``: the install-private, tamper-stamped record of the last pull taken, kept pending while one runs.
+- ``holds``: lists the live conflicts a pull parked and settles one by taking the local or the team's value.
+- ``pull``: ``pull_realm_sync``: brings the team's commits in and runs each family's applier in order.
+- ``publish``: ``publish_realm_sync``: commits and pushes this machine's realm data and updates the baselines.
+- ``status``: ``realm_sync_status``: the realm's sync state: ahead, behind, unpublished changes and conflicts.
+- ``history``: the realm's published versions, read-only from ``git log`` over the realm subtree.
+- ``remote``: points a server-less realm at a backup repository, or clears it.
 
 Stores written: the realm sync git repo (``sync_repo``), ``realm_sync_state/``
 (``sidecar``), the per-family baselines (through each applier), the event log

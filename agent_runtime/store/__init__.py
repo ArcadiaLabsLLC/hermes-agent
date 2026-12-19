@@ -14,58 +14,53 @@ Entry points and the modules to open, at most three:
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-==========  ======  ===========================================================
-module      layer   owns
-==========  ======  ===========================================================
-locations   models  where the runtime's own stores keep their files under the store
-                    root (records, pointers, event log, locks, graveyards)
-locks       stores  the runtime's named cross-process lock files under the install's
-                    lock folder, each held with the configured deadline
-events      stores  the event log: ``EventLog`` / ``CachedEventLog`` append and read
-                    back, its append lock (``events_lock``) and health, the operator
-                    summary each event carries
-event_rotation stores  the log's slices: sealing the live slice at the cap, the
-                    manifest, logical offsets that survive rotation
-event_cursor stores  this store's journal id and a bounded page read after a cursor
-store_events stores  ``emit_store_event``: a store write's event and its listeners
-ledgers     policy  workspace lifts, ``prune_settled_ledger``,
-                    ``ledger_time``, the cap, the two selection normalizers,
-                    ``validate_skill_slug`` (the one skill-slug shape check)
-base        stores  the model files (``_write_model`` — the ONE writer), the
-                    slug / display-name bounds, the active-pointer
-                    compare-and-set,
-                    ``RunStore``, ``IncidentStore``, ``ACTIVE_RUN_STATES``
-realms      stores  ``RealmStore``
-workspaces  stores  ``WorkspaceStore``
-runtime_config models  the typed ``agent_runtime.*`` config sections (``RuntimeConfig``
-                    and its section dataclasses)
-json_document models  the versioned JSON document reader: a store file read as
-                    ``{schema_version, <collection>: {}}``
-read_only_snapshot models  a ``mode=ro`` open of a WAL store in a directory this
-                    process cannot write
-parse_cache models  the process-wide, mtime-keyed parse cache for hot, idempotent
-                    file loads
-harness_settings models  the harness's own config keys: ONE reader, under the
-                    plugin manifest
-file_io     stores  typed-outcome plumbing for per-root store files: ONE authority
-file_io_windows stores  the Windows half of ``file_io.narrow_windows_acl``: the
-                    DACL, in-process
-conflicts   stores  sync-conflict sidecars and the revision check, for every store
-                    that has them
-correlation_ids policy  the correlation-id grammar: the key, the cap and
-                    ``normalize_correlation_id`` (the payload-side fence)
-counts      stores  the store's record counts for the status reads
-                    (``store_counts_status``) and the runtime schema version
-==========  ======  ===========================================================
+Models:
+
+- ``locations``: where the runtime's own stores keep their files under the store root: workspace and realm records,
+  active pointers, runs, incidents, the event log, locks and graveyards.
+- ``runtime_config``: the typed ``agent_runtime.*`` config sections, ``RuntimeConfig`` and its section dataclasses.
+- ``json_document``: reads and writes a versioned store file shaped ``{schema_version, <collection>: {}}`` and its
+  sync baseline.
+- ``read_only_snapshot``: opens a WAL store read-only when this process cannot write its directory.
+- ``parse_cache``: the process-wide parse cache for hot file loads, keyed by file mtime.
+- ``harness_settings``: the one reader of the harness's own config keys, under the plugin manifest.
+
+Policy:
+
+- ``ledgers``: the realm ledger rules: deleted-workspace lifts, the settled-first prune, the ledger time stamp, the
+  agent selection normalizer and the one skill-slug shape check.
+- ``correlation_ids``: the correlation-id grammar every event payload and RPC boundary shares, and the normalizer
+  that fences it.
+
+Stores:
+
+- ``locks``: the runtime's named cross-process lock files under the install's lock folder, each held with the
+  configured deadline.
+- ``events``: the event log: append and read back, its append lock, its health and the operator summary each event
+  carries.
+- ``event_rotation``: seals the event log's live slice at its size cap and keeps the manifest and offsets valid
+  across rotation.
+- ``event_cursor``: this store's journal id and a bounded page of events read after a durable cursor.
+- ``store_events``: the one way a store write appends its domain event and tells its listeners.
+- ``base``: reads and writes the model files (``_write_model`` is the one writer), the active-pointer
+  compare-and-set, and the run and incident stores.
+- ``realms``: ``RealmStore``: creates, saves, archives and activates realms and binds their server and agent
+  publish selection.
+- ``workspaces``: ``WorkspaceStore``: creates, saves, renames, archives and activates workspaces and adds or removes
+  their agents.
+- ``file_io``: typed-outcome reads and writes of per-root store files, secure JSON writes and the store file lock.
+- ``file_io_windows``: narrows a Windows store file's access list (the DACL) to the current user, in-process.
+- ``conflicts``: sync-conflict sidecars (guard, archive, park) and the revision check, for every store that has
+  them.
+- ``counts``: how many runs, agents, incidents and archive batches the store holds, and the runtime schema version,
+  for the status reads.
 
 Inner folders:
 
-* ``config/`` — the ``agent_runtime.*`` config.yaml sections, their loaders and
-  the effective-config report (its own sub-door, ``agent_runtime.store.config``;
-  the report's two names are served by this door only).
-* ``host_store/`` — the host secure-store seam (credentials and chat history on a
-  phone, the desktop OS keystore) and ``secret_files``, the credential-file seam the
-  upstream fork lines import through this door.
+- ``config/``: the ``agent_runtime.*`` config.yaml sections, their loaders and the effective-config report (its own
+  sub-door, ``agent_runtime.store.config``; the report's two names are served by this door only).
+- ``host_store/``: the host secure-store seam (credentials and chat history on a phone, the desktop OS keystore)
+  and ``secret_files``, the credential-file seam the upstream fork lines import through this door.
 
 Stores written: the model files under ``paths.store_root()`` (agents,
 workspaces, realms, the two active pointers) — ``base._write_model`` only; the

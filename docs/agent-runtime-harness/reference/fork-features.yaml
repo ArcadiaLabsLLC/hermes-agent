@@ -202,7 +202,8 @@ features:
           - agent_runtime/install_roots/worktree_age.py
       - id: install-roots.namespaces
         name: Namespaces
-        does: Keeps each namespace's stores apart, and lists, resets, seeds and imports them.
+        does: >-
+          Keeps each namespace's stores apart, and probes, lists, resets, deletes, moves and seeds them.
         commands:
           - namespace *
         paths:
@@ -238,9 +239,9 @@ features:
   - id: store
     name: The runtime's stores
     does: >-
-      Reads and writes the runtime's own files on disk: workspaces, realms, runs and
-      the event log, with conflict sidecars, typed outcomes and a read-only open for a store it
-      cannot write.
+      Reads and writes the runtime's own files on disk — workspaces, realms, runs, the event log, locks and
+      the agent_runtime config — with conflict sidecars, typed outcomes, the host secure store and a read-only
+      open for a store it cannot write.
     layer: L1
     home: agent_runtime/store/
     door: agent_runtime/store/__init__.py
@@ -272,8 +273,8 @@ features:
       - id: agents.create
         name: Making and removing agents
         does: >-
-          Creates an agent from a template, duplicates or copies one, retires or deletes it,
-          and seeds the agents every install ships with.
+          Creates an agent from a template, places or reuses more instances of one in a workspace, duplicates
+          or copies one, retires or deletes it, and seeds the agents every install ships with.
         calls:
           - runtime.agent.*
           - runtime.persona.instance.create
@@ -286,8 +287,9 @@ features:
       - id: agents.identity
         name: Who each agent is
         does: >-
-          Resolves exact seats and templates, reports permitted actions and realm impact,
-          reviews shipped changes and applies one profile section at a time.
+          Keeps each agent's template and its instances (ids, aliases, roster, steering, retire), runs an
+          agent's chat turn, says which agent is working, and reviews and applies agent edits with their
+          permitted actions and realm impact.
         calls:
           - runtime.persona.*
           - runtime.admission.*
@@ -328,16 +330,11 @@ features:
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
           - agent_runtime/agents/identity/harness_query/
-          - agent_runtime/agents/identity/__init__.py
-          - agent_runtime/agents/identity/agent_store.py
-          - agent_runtime/agents/identity/mission_chat_turn_inputs.py
-          - agent_runtime/agents/identity/roster.py
-          - agent_runtime/agents/identity/skill_repoint.py
       - id: agents.profiles
         name: Agent profiles
         does: >-
-          Binds each agent to its Hermes profile and reads what that profile allows: its
-          toolsets, context, readiness, settings and files.
+          Binds each agent to its Hermes profile, promotes named profiles to agents, and reads what that
+          profile allows: its toolsets, context, readiness, artwork, settings and files.
         calls:
           - runtime.profiles.*
           - runtime.files.*
@@ -359,7 +356,9 @@ features:
           - agent_runtime/agents/characters/
       - id: agents.subagents
         name: Agents an agent starts
-        does: Tracks the child agents a running agent starts, and the skills lent to them.
+        does: >-
+          Shows and steers the child agents a running agent starts (history, live output, delegation defaults,
+          the spawn pause), and the skills lent to them.
         paths:
           - agent_runtime/agents/subagents/
 
@@ -378,8 +377,9 @@ features:
       - id: chats.sessions
         name: Chat sessions
         does: >-
-          Which session a chat is, its title and model, opening or moving it, and the lean list of
-          an agent's recent chats.
+          Which session a chat is and who owns it, its title, model and standing rule, its transcript and
+          trace, opening, moving and minting it, its lease and clarify tickets, the native conversation
+          workers, Home's ready next chat and the mission list.
         calls:
           - runtime.persona.chat.*
           - runtime.persona.instance.open_chat
@@ -401,8 +401,8 @@ features:
       - id: chats.console
         name: The Agent Console's chats
         does: >-
-          The Agent Console's view of each agent's chat: its channel, its settings and
-          models, approvals and what it may do, and the paged history of all its chats.
+          The Agent Console's view of each agent's chat: its channel and conversation, its settings, models
+          and approvals, and what its session runs with.
         calls:
           - runtime.operator.*
           - runtime.channel.*
@@ -419,7 +419,9 @@ features:
           - agent_runtime/chats/workspace_shared/
       - id: chats.live-log
         name: Live chat log and chat verbs
-        does: A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
+        does: >-
+          A live, greppable mirror of each chat, and the chat verbs Eternia runs on it: open, history, delete,
+          archive, rename, queue a skill, resolve or audit a turn, dismiss a question.
         paths:
           - agent_runtime/chats/live_log/
 
@@ -509,7 +511,9 @@ features:
           - agent_runtime/chat_tools/registry_probe_accounting.py
       - id: chat-tools.permissions
         name: Tool permissions and approvals
-        does: What a chat may do without asking, what it must ask, and a coordinator's budget.
+        does: >-
+          Who may call which serve method, what a chat may do without asking and what it must ask, its blocked
+          tools, and a coordinator's budget.
         calls:
           - runtime.persona.permission.*
         commands:
@@ -534,7 +538,9 @@ features:
           - agent_runtime/chat_tools/foreground_watch.py
       - id: chat-tools.file-tools
         name: Fork file-tool helpers
-        does: File identity, version clocks and long-call bookkeeping for the file and MCP tools.
+        does: >-
+          Path identity and version clocks for the file tools, long tool calls moved to the background, and
+          MCP job wakes, progress relay and completion events.
         paths:
           - agent_runtime/chat_tools/path_identity.py
           - agent_runtime/chat_tools/file_version_clocks.py
@@ -579,8 +585,8 @@ features:
   - id: providers
     name: Model providers
     does: >-
-      Connects agents to model providers: sign-in, keys and credentials, usage, health, which
-      model and reasoning a turn runs on, and models that run on this device.
+      Connects agents to model providers: sign-in, keys and credentials, usage, health, which model and
+      reasoning a turn runs on, warm provider connections, and models that run on this device.
     layer: L2
     home: agent_runtime/providers/
     door: agent_runtime/providers/__init__.py
@@ -610,11 +616,9 @@ features:
           - agent_runtime/providers/account_metadata.py
           - agent_runtime/providers/account_render.py
           - agent_runtime/providers/agent_scope.py
-          - agent_runtime/providers/anthropic_source.py
           - agent_runtime/providers/api_key_check.py
           - agent_runtime/providers/auth_extensions.py
           - agent_runtime/providers/auth_noninteractive.py
-          - agent_runtime/providers/billed_lane.py
           - agent_runtime/providers/browser_login.py
           - agent_runtime/providers/challenge.py
           - agent_runtime/providers/configuration.py
@@ -632,15 +636,12 @@ features:
           - agent_runtime/providers/packs.py
           - agent_runtime/providers/pool_rotation.py
           - agent_runtime/providers/pool_snapshot.py
-          - agent_runtime/providers/pool_verify.py
           - agent_runtime/providers/probes.py
-          - agent_runtime/providers/qa_credential_marks.py
           - agent_runtime/providers/refusal_pool.py
           - agent_runtime/providers/retry_wait.py
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
-          - agent_runtime/providers/visibility.py
           - agent_runtime/providers/usage_lanes/
       - id: providers.connections
         name: Provider connections
@@ -653,6 +654,7 @@ features:
           - agent_runtime/providers/preconnect.py
           - agent_runtime/providers/keep_warm.py
           - agent_runtime/providers/idle_connection.py
+          - agent_runtime/providers/pool_verify.py
           - agent_runtime/providers/sdk_free/
       - id: providers.models
         name: Model choice
@@ -691,7 +693,7 @@ features:
     name: Workspaces
     does: >-
       Creates and manages workspaces: their realm, categories and guidance, the repositories
-      each one binds (slots) and how this machine fills them, and project folders.
+      each one binds (slots) and how this machine fills them, project folders, and who may read or change them.
     layer: L2
     home: agent_runtime/workspaces/
     door: agent_runtime/workspaces/__init__.py
@@ -708,7 +710,9 @@ features:
     parts:
       - id: workspaces.manage
         name: Making and managing workspaces
-        does: Creates, renames, archives, scopes and templates workspaces.
+        does: >-
+          Creates, unarchives, moves, scopes and templates workspaces, with their categories, guidance and the
+          workspace and realm lists.
         calls:
           - runtime.workspace.*
         commands:
@@ -736,7 +740,9 @@ features:
           - agent_runtime/workspaces/slots/
       - id: workspaces.project-files
         name: Project folders
-        does: Reads a project folder directly, with a native matcher where one is built.
+        does: >-
+          Reads, searches and writes a project folder under Eternia's file rule spec, with git status and diff
+          and an agent's roots served as one tree.
         paths:
           - agent_runtime/workspaces/project_files/
           - crates/
@@ -755,7 +761,9 @@ features:
     parts:
       - id: realms.membership
         name: Realm membership
-        does: Which realms you belong to, the default realm, leaving one, archiving one.
+        does: >-
+          Which realms you belong to, the default realm, leaving and archiving one, which agents and skills a
+          realm shares, and the checked entry every realm request goes through.
         calls:
           - runtime.realm.*
         commands:
@@ -885,8 +893,8 @@ features:
       - id: running-work.dispatch
         name: Agent-to-agent dispatch
         does: >-
-          Sends a task to another agent, routes it, and lands its answer in the sender's chat once
-          that chat is idle.
+          Sends a task to another agent here or on a paired install, lands its answer in the sender's chat
+          once idle, and the agent-chat roster, thread and harness reads.
         calls:
           - peer.agent_chat.*
         paths:
@@ -930,7 +938,9 @@ features:
     parts:
       - id: work.boards
         name: Todo boards and batches
-        does: Work on the workspace todo boards, and the batch dispatcher that runs ready rows.
+        does: >-
+          Work on the workspace todo boards (rows, claims, schedules, board links, the board template), and
+          the batch dispatcher that runs ready rows.
         calls:
           - runtime.work.*
           - runtime.batch.*
@@ -952,8 +962,8 @@ features:
   - id: lens
     name: Eternia Lens
     does: >-
-      Watches what you point it at, folds it into episodes and proposals, and tells Eternia
-      when the Lens moved.
+      Watches what you point it at, opens Episodes when its rules breach, runs or proposes an agent turn for
+      each within your budgets, shares monitor recipes, and tells Eternia when the Lens moved.
     layer: L2
     home: agent_runtime/lens/
     door: agent_runtime/lens/__init__.py
@@ -984,7 +994,9 @@ features:
 
   - id: messaging
     name: Messaging platforms
-    does: Lets your agents talk on chat platforms such as Telegram through the fork's gateway.
+    does: >-
+      Lets your agents talk on chat platforms such as Telegram, and keeps the fork's side of upstream's
+      messaging gateway.
     layer: L2
     home: agent_runtime/messaging/
     door: agent_runtime/messaging/__init__.py
@@ -1014,8 +1026,8 @@ features:
   - id: devices
     name: Your devices together
     does: >-
-      Lets your other devices pair with this install, see and call it, run agents on each
-      other and fetch each other's media.
+      Lets your other devices and installs pair with this one, see what it lets them see, hear what changed
+      here and fetch each other's media.
     layer: L2
     home: agent_runtime/devices/
     door: agent_runtime/devices/__init__.py
@@ -1025,7 +1037,9 @@ features:
     parts:
       - id: devices.pairing
         name: Pairing and access
-        does: Pairing codes, device and peer credentials, the certificate and the Allow access setting.
+        does: >-
+          Pairing codes, device and peer credentials, the certificate, the Allow access setting and where
+          another install dials this one.
         calls:
           - runtime.gateway.*
         commands:
@@ -1231,8 +1245,8 @@ features:
   - id: peer-calls
     name: Calls between your devices
     does: >-
-      Keeps the call between two devices' engines and the reverse lanes
-      a computer drives a phone over, and checks the credential each gateway hello carries.
+      Keeps the call between two devices' engines and the reverse lanes a computer drives a phone over, dials
+      a paired install and asks who is on it, and checks the credential each gateway hello carries.
     layer: L4
     home: agent_runtime/peer_calls/
     door: agent_runtime/peer_calls/__init__.py
@@ -1271,12 +1285,16 @@ features:
     parts:
       - id: serve.rpc
         name: Named calls
-        does: The registry of named calls and one handler file per area.
+        does: >-
+          The registry of named calls with one handler file per area, the account fence on reads, and the
+          serve's wiring and contract catalog on upstream's gateway server.
         paths:
           - agent_runtime/serve/rpc/
       - id: serve.socket
         name: The socket
-        does: One durable socket per runtime root and its pushes.
+        does: >-
+          One durable socket per runtime root: its hello and connections, the CLI relay, request control, and
+          its pushes and subscriptions.
         paths:
           - agent_runtime/serve/socket/
       - id: serve.registry
@@ -1286,7 +1304,9 @@ features:
           - agent_runtime/serve/registry/
       - id: serve.lifecycle
         name: Local serve recovery and gateway listener
-        does: Reconciles the desktop gateway in place and reports its live address. Separately recovers an authenticated serve on request.
+        does: >-
+          Reconciles the desktop gateway in place and reports its live address, recovers an authenticated
+          serve on request, and says when the serve is busy or idle.
         calls:
           - runtime.gateway.listen.*
         commands:
@@ -1333,7 +1353,8 @@ features:
     name: The fork plugins' doors
     does: >-
       The fork plugins' published API into the runtime: one door per fork plugin, the only
-      fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json).
+      fork names on the plugin surface (hermes_cli/data/plugin_api_fork.json), and loads the fork's
+      self-registering tool modules.
     layer: L5
     home: agent_runtime/plugin_doors/
     door: agent_runtime/plugin_doors/__init__.py

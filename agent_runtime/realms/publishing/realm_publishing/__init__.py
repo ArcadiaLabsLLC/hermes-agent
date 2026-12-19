@@ -12,12 +12,10 @@ Nothing here reads or writes the sync clone; it reuses realm sync's git plumbing
 Entry point: :func:`publish_folder`, wired as ``runtime.realm.publishing.push`` (``serve_rpc.realm``) through
 ``realm_verbs.realm_publishing_push``.
 
-=================  ======  =====================================================
-module             layer   owns
-=================  ======  =====================================================
-push               lanes   ``publish_folder``: the refusals, the backend ask,
-                           the publishing clone, the commit and the push
-=================  ======  =====================================================
+Its module:
+
+- ``push``: (lanes) ``publish_folder``: checks the folder, asks the backend for the publishing repository, and
+  commits and pushes the folder as it is to its Pages branch.
 """
 
 from __future__ import annotations

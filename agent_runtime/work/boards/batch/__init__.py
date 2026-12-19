@@ -4,15 +4,36 @@ Plan ``docs/agent-runtime-harness/archive/dispatcher-and-libraries-2026-10-18.md
 package holds no state of its own: a batch IS its manifest note in the workspace's default brain plus
 the rows' claim marks; every object here is rebuilt from those on each call.
 
-planner (policy): ``plan`` — ready rows → thick lanes by ``Domain``, budgeted by row effort, one landing;
-machine (policy): the batch and lane state tables, the budget rule, the land rule;
-manifest (stores): the manifest note — render, parse, fold — and its store over the W2 writer;
-board_source (stores): ``BoardSource``, the production ``WorkSource`` over the boards and the writer;
-lane_git (stores): where a lane works in git — worktrees beside the clone, ``--no-ff`` merges, the ff push (B5);
-lane_executor (lanes): ``BatchLaneExecutor`` — a lane as one persona turn in its own worktree (B5);
-lander (lanes): ``GitLander`` — ``approve``'s fast-forward push of the landing (B5);
-dispatcher (lanes): ``BatchDispatcher`` — plan / start / status / stop / land / approve, settles, the tick;
-requests (lanes): ``batch_request`` — one console call authorized, scoped to its ``owner``'s workspace and run;
+Policy:
+
+- ``planner``: plans ready rows into thick lanes, one per domain, budgeted by how many files each row names, with one
+  landing lane.
+- ``machine``: the batch and lane state tables, the budget rule and the land rule; any other move is refused.
+
+Stores:
+
+- ``manifest``: the batch manifest note in the default brain: render, parse and fold its lines, and its store over
+  the writer.
+- ``board_source``: ``BoardSource``, the dispatcher's reads of ready rows and its one-row claim, release, block and
+  done writes over the boards and the writer.
+- ``lane_git``: where a lane works in git: worktrees beside the clone, lane and landing branches, ``--no-ff``
+  merges, the fast-forward push.
+
+Lanes:
+
+- ``lane_executor``: ``BatchLaneExecutor``, runs a lane as one persona turn in its own worktree with a rendered
+  brief, and the landing lane's merges.
+- ``gate``: runs each slot's gate commands in its landing worktree and returns receipts; approve requires them
+  green.
+- ``lander``: ``GitLander``, approve's fast-forward push of each landing worktree onto its repo's default branch.
+- ``dispatcher``: ``BatchDispatcher``, plan, start, status, stop, land and approve a batch, settling lanes on each
+  tick.
+- ``review``: checks a reviewed batch action against the exact manifest and execution evidence; release only
+  retires an abandoned batch.
+- ``usage``: what a batch lane's run cost, read from its turn record's token totals and priced at read time.
+- ``requests``: ``batch_request``, one console batch call authorized and scoped to its owner's workspace, run on the
+  serve's dispatcher.
+
 The console methods over it, ``runtime.batch.plan|start|status|stop|land|approve``, are the serve's
 ``serve_rpc/batch.py``: each calls ``batch_request`` and shapes a refusal.
 """

@@ -7,6 +7,9 @@ Pairing and access
 - ``gateway_pairing_codes``: the pairing-code discipline both gateway ceremonies share.
 - ``serve_gateway_auth/``: per-device credentials for the gateway listener (pair, verify, revoke).
 - ``gateway_identity``: this root's install identity, minted at boot and presented.
+- ``gateway_report``: Builds the install and listener facts the gateway identity RPC and CLI both answer with.
+- ``locations``: Names where this install's gateway record lives under a store root: ``gateway/install.json`` and its
+  folder.
 - ``gateway_tls``: the self-signed per-install certificate the listener wraps itself in.
 - ``gateway_access``: the "Allow access" fact, read at call time.
 - ``gateway_listen_setting``: the narrow writes of the listen pair and the "Allow access" flag.

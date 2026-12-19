@@ -12,23 +12,26 @@ Entry points (what calls in):
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-==========  ======  ========================================================
-module      layer   owns
-==========  ======  ========================================================
-vocabulary  models  limits, the hello contract version, ``REJECT_*``, owner states
-wire        models  line framing, JSON/text coercion, the reached-at stamp
-hello       policy  rate limiter, proof, ``HelloAuthOutcome``, hello errors
-owner_lock  stores  the one-owner lock, owner record, drain wait (byte locks:
-                    ``agent_runtime.vocabulary.file_locks``)
-connection  stores  ``SocketConnection``
-target      stores  ``SocketTarget``, ``resolve_socket_target``
-handshake   lanes   TLS wrap, the hello, authentication, rejection, read loop
-admit       lanes   ``ConnectionAdmitter``: admit, dispatch, drain, close — no listener
-server      lanes   ``ServeSocketServer``: bind and accept, on top of the admitter
-client      lanes   ``ServeSocketClient``
-cli_route   lanes   ``relay_argv``: one CLI argv relay, the typed ``RelayOutcome``,
-                    the one fallback rule (``FallbackPolicy``)
-==========  ======  ========================================================
+- ``vocabulary``: every socket-lane constant: the loopback host, lock and owner file names, connection and hello
+  limits, the hello contract version, the ``REJECT_*`` reasons, timeouts and owner states.
+- ``wire``: reads bounded newline-framed lines, parses a frame's JSON object, coerces text, classifies accept
+  errors and stamps ``reached_at``.
+- ``chat_frames``: after the hello, reads one enlarged line for a caller allowed to send pictures, a
+  ``runtime.chat.message`` with images or files, bounded so only the attachment bytes exceed the ordinary limit.
+- ``hello``: the hello's checks: the per-peer rate limiter, the HMAC proof and its verification, the protocol and
+  pin-mismatch errors and the typed authentication outcome.
+- ``owner_lock``: decides which one serve owns a runtime root's socket, through a byte-range file lock and an
+  owner record, and runs the drain handshake.
+- ``connection``: one accepted, authenticated client: its framed writer, its row in the connections census and
+  its close.
+- ``target``: works out where a client should connect, from the owner record and the serve registry.
+- ``handshake``: on each new socket, wraps TLS, requires and authenticates the hello, sends the typed rejection,
+  then runs the read loop.
+- ``admit``: admits authenticated connections, dispatches their frames, counts them and drops or drains them.
+- ``server``: binds the serve's socket and hands each accepted connection to the admitter.
+- ``client``: connects to a serve as a client: TLS wrap, any of the four hello kinds, framed send and read.
+- ``cli_route``: relays one ``harness …`` command line to the live serve, with the one rule for when it may run
+  locally instead.
 
 Stores written: ``<runtime_root>/<SOCKET_LOCK_FILENAME>`` and
 ``<SOCKET_OWNER_FILENAME>`` (``owner_lock`` only). The protocol (hello v3,

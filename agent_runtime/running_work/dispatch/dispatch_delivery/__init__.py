@@ -58,29 +58,24 @@ Entry points are what the outside calls; everything else is reached only from
 inside. Layers point down (models <- policy <- stores <- lanes <- wiring); this
 map is ``lanes`` because the highest layer it re-exports is ``lanes``.
 
-    agent_runtime/running_work/dispatch/dispatch_delivery/
-      __init__.py       lanes    this docstring and map; re-exports the importer and test names
-      vocabulary.py     models   DELIVERY_REQUESTED_BY and the requested_by marker (build /
-                                 parse), the drain
-                                 bounds, the DELIVERED_* reasons, DRAIN_STATE_FILENAME,
-                                 STEER_ACK_SECONDS, the terminal / transient refusal classes,
-                                 BOUNCE_GATES + IDLE_SUB_REASONS (the closed outcome vocabulary)
-      accounting.py     stores   [A] IdleProbe, _DrainTelemetry (record_bounce refuses a gate
-                                 outside BOUNCE_GATES) + the process singleton,
-                                 _event_key, _delivery_outcome, _record_sender_busy, and the
-                                 cross-process mirror file (read_delivery_drain_state)
-      forge.py          lanes    format_dispatch_delivery, idle gating, DrainPolicy
-                                 (_probe_sender_idle, _sender_is_idle, sender_persona),
-                                 delivery_turn_args, forge_delivery_turn (through
-                                 agent_runtime.chat_turn.engine.mission_chat_door), announce_delivery
-      completions.py    lanes    the background-completion lane: ownership (_chat_root_of_
-                                 completion, _orphaned_persona_root), the durable claim/settle,
-                                 the steer, drain_background_completions = BackgroundDrain
-                                 (own -> probe -> claim -> forge_turn -> settle per event)
-      drain.py          lanes    DispatchDeliveryLane (a finished dispatch's delivery send, run
-                                 by the chat send queue: chat_root_send_runner.ORIGIN_LANES),
-                                 the sweeps, start_delivery_drain and its thread;
-                                 delivery_drain_status / delivery_drain_is_live
+Models:
+
+- ``vocabulary``: the drain's closed vocabulary: the requested-by provenance marker, the drain bounds, the delivered
+  reasons, the drain-state file name, and the terminal and transient refusal classes.
+
+Stores:
+
+- ``accounting``: the typed idle probe, the bounded drain telemetry with its process singleton, the delivery outcome
+  classifier, and the cross-process drain-state mirror file.
+
+Lanes:
+
+- ``forge``: formats a dispatch's answer and forges it into the sender's thread as a new turn when the sender is
+  idle, then announces the delivery on the push feed.
+- ``completions``: the background-completion lane: finds each completion's owning chat, claims it durably, forges
+  its turn and settles it.
+- ``drain``: the delivery drain's daemon thread and sweeps, the chat send queue's lane for a finished dispatch's
+  delivery, and the drain status readers.
 
     entry point                                     opens
     start_delivery_drain (serve boot)               drain -> completions, accounting

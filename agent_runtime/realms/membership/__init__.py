@@ -6,6 +6,14 @@
 - ``realm_manage.py``: putting a realm away and bringing it back, one implementation per verb.
 - ``realm_verbs.py``: the eight realm verbs, one implementation behind both the command line and the method lane.
 - ``realm_held.py``: who archived each key of a resurrection-guard ledger, this machine or the realm.
+- ``realm_scope.py``: checks a realm request's install, realm, workspace and reviewed binding stamp before any realm
+  operation runs.
+- ``realm_selection.py``: shows and changes which agent definitions a realm shares, refusing a stale review or a
+  caller without the publish right.
+- ``realm_sharing.py``: lists a realm's skills and shares a local skill into the realm, repointing every agent and
+  workspace that used it.
+- ``requests.py``: the one checked entry for every ``runtime.realm.*`` request (local or served): validates its
+  fields and routes it to the realm verb.
 
 Outside code imports ``agent_runtime.realms``, never this folder.
 """

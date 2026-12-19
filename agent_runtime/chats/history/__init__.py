@@ -8,7 +8,8 @@
 - ``operator_checkpoints.py``: profile-scoped workspace checkpoint inspection and reviewed restoration.
 - ``operator_history.py``: preview/apply history controls on one explicitly addressed operator chat.
 - ``operator_history_recovery.py``: discover an unfinished command by durable session, without client storage.
-- ``operator_redo.py``: one reversible redo, owned by the existing history coordinator and stores.
+- ``operator_redo.py``: keeps what the last undo removed so it can be redone: previews the redo, says whether one
+  is available and restores the history.
 - ``operator_turn_changes.py``: turn-attributed changes and an exact, read-only combined undo preview.
 - ``operator_undo.py``: one recoverable command coordinating native file restore and chat rewind.
 - ``turn_checkpoints.py``: durable operator-turn provenance for native workspace checkpoints.

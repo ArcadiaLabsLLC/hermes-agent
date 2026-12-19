@@ -3,6 +3,8 @@
 - ``serve_lifecycle/``: local serve lifetime; recovery coordinates discovery and operator restart.
 - ``serve_busy``: the ``busy`` frame, when the liveness pump announces it, and the quiet-request ``request_progress`` frame.
 - ``serve_idle``: what holds an idle drain or a drain for restart (``IdleDrainHold``).
+- ``gateway_listener/``: keeps the desktop serve's LAN gateway listener bound to the saved listen and access
+  settings and publishes each change to discovery and paired peers.
 
 Outside code imports ``agent_runtime.serve``, never this folder.
 """

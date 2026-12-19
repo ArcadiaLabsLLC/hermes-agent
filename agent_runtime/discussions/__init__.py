@@ -3,24 +3,42 @@
 The door of the fork feature ``discussions``: upstream code, the serve's RPC methods and every other fork feature
 import only the names in ``__all__``; the modules here import one another, never this door. Its modules:
 
-- ``contract``: the additive Discussion RPC contract (methods, tiers, parameter checks).
-- ``rpc``: what a ``runtime.discussion.*`` call does: routes one operation, says what a ``subscribe`` watches.
-- ``definition_rpc`` / ``run_rpc``: definition authoring handlers; run projections and admissions.
-- ``definitions`` / ``definition_store``: immutable table and preset values; their revision-checked store.
-- ``run_store`` / ``run_schema`` / ``run_records`` / ``run_admission`` / ``run_values``: durable room admission and
-  command intents, their schema, atomic records, one admission, and the shared run identity and refusal values.
-- ``attempt_store``: native-turn joins and pending human input.
-- ``service``: one owned runtime over the hosted-room worker; the serve binds it and hands it the change feed.
-- ``native`` / ``native_context`` / ``executions`` / ``session_rpc``: instance-bound turns, participant resolution,
-  the execution adapter and the exact room-task transport.
-- ``room_state`` / ``room_commands`` / ``room_definition`` / ``room_display`` / ``room_owner``: room policy and read
-  projection, idempotent commands, configuration, the words every surface reads, and the account scope.
-- ``member_models`` / ``member_schema``: room model controls and optional persona ownership.
-- ``app_functions``: connection-bound app functions for admitted runs.
-- ``hosted_room_driver_ext``: independent-member observation for upstream's hosted-room runtime.
-- ``hosted_room_message_intent`` / ``hosted_room_limits`` / ``hosted_room_parallel_admission`` /
-  ``hosted_room_history_pins``: per-message response policy, the host-declared limits and conclusion, which members
-  may answer in parallel, and explicitly retained meeting transcripts.
+- ``contract``: The additive Discussion RPC contract: its methods, tiers and parameter checks.
+- ``rpc``: What a ``runtime.discussion.*`` call does: routes one operation and says what a ``subscribe`` watches.
+- ``definition_rpc``: Handles account-bound reads, edits and commit notices for discussion tables and presets.
+- ``run_rpc``: Handles discussion run calls: lists active runs, starts a table or room run and projects a run.
+- ``definitions``: The immutable table and preset values: participants, settings, seats and their shape checks.
+- ``definition_store``: Stores table and preset definitions per install, with revision-checked saves.
+- ``run_store``: Stores durable room admissions and command intents, claiming tables and instances in one transaction.
+- ``run_schema``: Creates and versions the discussion run database schema under one write transaction.
+- ``run_records``: Reads and advances run and member records, checking revisions and claiming table members.
+- ``run_admission``: Admits one spatial or non-spatial discussion run atomically.
+- ``run_values``: The shared run identity values (run, member and session ids) and the safe refusal error.
+- ``attempt_store``: Stores each member turn's native-turn join and any pending human input.
+- ``service``: One owned runtime over the hosted-room worker; the serve binds it and hands it the change feed.
+- ``native``: Runs and recovers a member's instance-bound turn on the native Mission Control execution lane.
+- ``native_context``: Resolves the host-selected runtime and the Mission Control participants, read as the account
+  that owns the discussion.
+- ``executions``: The execution adapter: runs native member turns on the room scheduler and offers each attempt's
+  recovery actions.
+- ``session_rpc``: Carries one room task to a member's native session over either execution adapter.
+- ``room_state``: Room policy and read projection over the hosted-room journal: roster, limits, publish, retention
+  and the room view.
+- ``room_commands``: Applies room commands idempotently: send, invite, remove, stop, cancel, respond, answer, retry,
+  abandon.
+- ``room_definition``: The non-spatial room configuration and the execution-only projection a run uses.
+- ``room_display``: Resolves the words and state codes every discussion surface shows for a room and its tasks.
+- ``room_owner``: Scopes a room to the account that owns it and refuses other accounts.
+- ``member_models``: Reads and switches a room member's model, with its context fill, through the chat's one
+  model write.
+- ``member_schema``: The discussion member table's columns and the record a member row reads as.
+- ``app_functions``: Connection-bound app functions for admitted runs.
+- ``hosted_room_driver_ext``: Independent-member observation for upstream's hosted-room runtime.
+- ``hosted_room_message_intent``: Reads each message's response policy: who should answer and how, and the
+  published watermark.
+- ``hosted_room_limits``: The host-declared discussion limits and the scheduled conclusion turn.
+- ``hosted_room_parallel_admission``: Picks which members may answer the same public message in parallel.
+- ``hosted_room_history_pins``: Pins and unpins a meeting transcript the host chose to keep.
 
 Importing it creates no files or workers: the serve binds the service. The surface is served lazily (PEP 562,
 ``lazy_door``): the modules import upstream's hosted-room code and other features' doors, so eager submodule imports

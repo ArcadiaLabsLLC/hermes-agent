@@ -11,26 +11,39 @@ Entry points (what calls in):
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-=========================  ======  ============================================
-module                     layer   owns
-=========================  ======  ============================================
-errors                     models  runner errors, provider-error capture
-models                     models  ``AgentRunRequest``, ``AgentRunResult``
-chat_compaction_receipt    models  the compaction threshold decision and its receipt
-system_prompt_sections     models  prompt tier and block offsets, a reused prompt's slots
-prompt_surface_accounting  models  tool schema, skills index and prompt surface sizes
-budget                     policy  wall budget, tool guard, result budgets
-status                     policy  timing, status callback, profile binding
-operator_redaction         policy  the operator-facing scrubbers
-workdir                    stores  working directory, in-flight census
-tool_payloads              stores  tool/dev-work/todo payloads, safe labels
-dispatch_payloads          stores  dispatch payload fields (reads a persona label)
-progress                   stores  callback -> progress payloads
-model_input_observability  stores  the model-input record (what the turn sent)
-mcp_lane                   lanes   MCP admission notices in a run
-runner                     lanes   ``ProfileAgentRunner`` (the caller: submit the turn,
-                                   normalize, post-run budgets, MCP admission calls)
-=========================  ======  ============================================
+Models:
+
+- ``errors``: The runner's failures: profile admission, native execution, a spent run budget and a yielded prewarm.
+- ``models``: ``AgentRunRequest`` and ``AgentRunResult``: what one agent run is asked and what it answers.
+- ``chat_compaction_receipt``: Decides when this chat root compacts, returns its receipt, and reads back what the
+  live compressor will actually compact at.
+- ``system_prompt_sections``: Records where each prompt tier and block sits in the captured system prompt, and
+  which slots a reused prompt carried.
+- ``prompt_surface_accounting``: Measures what a turn's request is made of: wire tool schemas, the skills index and
+  the prompt surface, by part in chars.
+
+Policy:
+
+- ``budget``: Enforces a run's budgets: the wall-clock checkpoint, the tool-call guard, result budgets and the
+  budget-pressure warning.
+- ``status``: Emits request timing and the profile status callback, and looks up a profile's binding.
+- ``operator_redaction``: Scrubs commands, outputs, tool inputs and results, targets and paths to what an operator's
+  tool view may show.
+
+Stores:
+
+- ``workdir``: Picks and checks the run's working directory, holds the chat root's run lock and counts runs in flight.
+- ``tool_payloads``: Builds the tool started and finished, dev-work, patch and todo-state payloads with safe labels
+  and exit codes.
+- ``dispatch_payloads``: Builds an agent-chat dispatch's payload fields: the target label and the scrubbed order.
+- ``progress``: Turns the agent's callbacks into the progress payloads the turn streams.
+- ``model_input_observability``: Builds the redaction-safe record of what this turn actually sent the model.
+
+Lanes:
+
+- ``mcp_lane``: Raises the MCP admission notices inside a run: the steer notice and the budget-exhausted receipt.
+- ``runner``: ``ProfileAgentRunner``: validates a run request, submits the turn to the serve's turn engine,
+  normalizes its result and enforces post-run budgets.
 
 Stores written: none of its own beyond the process memo of ``workdir`` (the runtime-resolution
 memo is ``agent_runtime.chat_turn.engine.operator_turn_runtime``'s); receipts ride the progress callback and the observability

@@ -9,27 +9,26 @@ Package map (lane B3, sheet ``god-file-layout-sheets/persona_chat_continuity.md`
 from inside. Layers point down (models <- policy <- stores <- lanes <- wiring);
 this map is ``stores`` because the highest layer it re-exports is ``stores``.
 
-    agent_runtime/chats/sessions/persona_chat_continuity/
-      __init__.py          stores   this map; re-exports the importer and test names
-      bounds.py            policy   the composed-user-content bound: per-part ceilings,
-                                    ContentBoundNote / BoundedUserContent, redacted_chat_text
-      content.py           policy   native text/JSON redaction; provider blocks stay typed
-      wire.py              policy   THE wire boundary: native_wire_row, safe_native_*,
-                                    record_wire_boundary_drift, native_history_revision
-      lease.py             stores   the chat-root lease, THE busy check over it
-                                    (chat_root_is_busy / chat_root_lease_holder),
-                                    + the scopes a turn holds
-                                    (tool_execution_scope, chat_root_session_key_scope),
-                                    repair_orphaned_chat_turns
-      mint_receipts.py     stores   mint_chat_root, the ONE chat-root mint, and its Mint
-                                    phases over persona_chat_mints' receipt (precondition
-                                    -> reserve -> early bind -> session -> meta -> title
-                                    -> mark bound; retract)
-      clarify_tickets.py   stores   CLARIFY_* words and PersonaChatClarifyTicketStore
-      clarify_index.py     stores   ClarifyTicketIndex: the store's by-session pointer
-                                    index (lookup/add/drop/rebuild/sweep), expired()
-      runtime_registry.py  stores   ResidentPersonaChatRuntime + PersonaChatRuntimeRegistry,
-                                    RUNTIME_STATES
+Policy:
+
+- ``bounds``: bounds the user content composed into one turn (per-part ceilings), redacts it and records a typed
+  note for each cut.
+- ``content``: redacts secrets from native message content and metadata, keeping provider blocks and JSON types.
+- ``wire``: decides what history the model receives on the persona-chat lane, records drift at that boundary and
+  computes the history revision.
+
+Stores:
+
+- ``lease``: holds the chat-root lease (the one busy check for a chat), the scopes a running turn holds, and
+  repairs turns cut off mid-run.
+- ``mint_receipts``: mints a chat root once, idempotently, through recorded phases, and records its dispatch
+  lineage.
+- ``clarify_tickets``: binds an agent's clarify question to its chat so the answer reaches the thread it was asked
+  in.
+- ``clarify_index``: keeps the per-session index of open clarify tickets beside the tickets (lookup, add, drop,
+  rebuild, sweep expired).
+- ``runtime_registry``: keeps one resident agent per chat root in this process, bounded, and records its runtime
+  observations.
 
     entry point                                          opens
     persona_chat_root_lease / repair_orphaned_chat_turns lease

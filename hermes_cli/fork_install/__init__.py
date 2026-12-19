@@ -9,8 +9,10 @@ Modules:
 - ``bytecode_sweep``: one sweeper per checkout change around upstream's launch-time bytecode sweep.
 - ``profile_bootstrap``: who may run the CLI's pre-argparse profile bootstrap.
 - ``registry_write_fence``: a fenced (sandboxed) process never writes the real Windows registry.
-- ``launch_relaunch`` / ``interpreter_abi``: the launch's relaunch step, and never activating a
-  dependency generation built for another Python.
+- ``launch_relaunch``: The launch's relaunch step: finishes a pending source update and re-enters the managed
+  interpreter before dependencies activate.
+- ``interpreter_abi``: Refuses to activate a dependency generation built for another Python version and names the
+  interpreter to re-enter.
 - ``child_interpreter``: the one builder of a child interpreter's leading argv.
 - ``main_declared_parser``: the parser for an argv naming a manifest-declared plugin command.
 - ``main_plugin_cli``: attaching one plugin-provided command, and the argv-named declared command
@@ -22,18 +24,33 @@ Modules:
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
   ``HERMES_HOME`` untouched (stdlib-only at import: ``hermes_constants`` reads it).
 - ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
-- ``default_extras``, ``dependency_borrow``, ``borrowed_home``, ``python_flavor``,
-  ``worker_exit``, ``utf8_console``: ``pm``'s fork additions (default extra set, a borrowed
-  dependency environment and home, the interpreter flavor, a slow
-  worker exit, UTF-8 activation output).
-- ``downstream_cli`` / ``postinstall_flags`` / ``install_method`` / ``path_setup`` /
-  ``windows_env``: ``hermes postinstall`` (its handler, flags, install provenance, the PATH shim
-  and registry-safe User environment on Windows).
-- ``kept_launcher_refresh``, ``gateway_windows_launcher``, ``windows_console``: the kept shared
-  launcher, the Windows gateway wrapper pin and terminal writes.
-- ``update_history`` / ``update_inventory_history`` / ``update_fleet_roster`` /
-  ``version_info_cache``: the updater's fork-history guard and plan block, the receipt's roster
-  reading, and the per-commit version-info cache.
+- ``default_extras``: The Developer Edition's default extra set: upstream's ``all`` plus every provider SDK, read by
+  setup and ``pm install``.
+- ``dependency_borrow``: Lets a data root borrow another root's dependency environment read-only, and refuses syncs
+  while borrowing.
+- ``borrowed_home``: Finds the owner's committed environment when a checkout's launcher runs under a borrowed home
+  with no install state of its own.
+- ``python_flavor``: Picks which python-build-standalone build the package manager pins and downloads per target.
+- ``worker_exit``: Lets a package-manager worker that already returned its result exit slowly without failing the
+  request.
+- ``utf8_console``: Prints the package manager's environment activation exports as UTF-8 on any console.
+- ``downstream_cli``: The ``hermes postinstall`` handler: provisions Git Bash and extras through the package manager.
+- ``postinstall_flags``: Declares the ``hermes postinstall`` subcommand's flags.
+- ``install_method``: Stamps how this install was made, for downstream postinstall.
+- ``path_setup``: Puts ``hermes`` on the user's PATH through a stable wrapper shim in one fixed folder.
+- ``windows_env``: Adds a User-scope PATH entry in the Windows registry and broadcasts the change, without
+  PowerShell.
+- ``kept_launcher_refresh``: Rewrites a kept shared launcher so it keeps its interpreter but runs the current
+  bootstrap script.
+- ``gateway_windows_launcher``: Pins the named-profile Windows gateway wrapper and reads back the interpreter the
+  installed launcher runs.
+- ``windows_console``: Writes terminal escapes to stdout on Windows, where there is no ``/dev/tty``.
+- ``update_history``: Assesses a checkout's fork history and guards an update from rewriting a fork branch.
+- ``update_inventory_history``: Shows, in ``hermes update --plan``, how a fork checkout's cached ``origin/main``
+  relates to HEAD.
+- ``update_fleet_roster``: Reads a gateway multiplexer's published roster for the update receipt, in either shape.
+- ``version_info_cache``: Caches the git answers behind ``hermes`` version info per commit, so a process start
+  spawns no git calls.
 - ``base_profile_config``: the base profile settings provisioned by harness init.
 - ``update_restart_truth``: an update whose gateway did not restart retries once and says so.
 - ``desktop_secure_store``: the bundled desktop's process-start bind of the OS secure store and the

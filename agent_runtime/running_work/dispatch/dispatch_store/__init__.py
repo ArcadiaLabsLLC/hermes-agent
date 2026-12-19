@@ -20,20 +20,16 @@ Entry points and the modules to open, at most three:
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-===========  ======  ============================================================
-module       layer   owns
-===========  ======  ============================================================
-models       models  the row vocabulary (states, delivery states, reasons, re-arm
-                     outcomes, bounds), row ↔ dict, the media-map shape check
-supervision  stores  which dispatch ids a live supervisor in THIS process still
-                     answers for (the tools lane writes it, ``db`` reads it)
-db           stores  the one database: path, connect, schema + migrations, the
-                     always-close transaction, the read-only query and the six
-                     projections, the owner identity, the event append
-writes       lanes   ``record_dispatch`` / ``record_completion`` + ``_prune`` and
-                     the throttled backlog report
-delivery     lanes   the delivery-state machine and the boot sweep
-===========  ======  ============================================================
+- ``models``: (models) the row vocabulary (states, delivery states, reasons, re-arm outcomes, bounds), row ↔ dict,
+  the media-map shape check.
+- ``supervision``: (stores) which dispatch ids a live supervisor in THIS process still answers for (the tools lane
+  writes it, ``db`` reads it).
+- ``db``: (stores) the one dispatch database: path, connect, schema and migrations, the always-close transaction,
+  the read-only queries and projections, the owner identity, the event append.
+- ``writes``: (lanes) records a dispatch and its completion, prunes old rows, reports the backlog, and queues a
+  settled row's delivery send.
+- ``delivery``: (lanes) the delivery-state machine (begin, refund, delivered, re-arm) and the boot sweep that settles
+  orphaned running rows.
 
 No module here imports ``agent_runtime.running_work.dispatch.agent_chat_dispatch``: the supervisors'
 process-local registry lives in ``supervision`` (they write it, ``db`` reads it),

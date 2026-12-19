@@ -2,7 +2,8 @@
 
 - ``persona_templates/``: the persona (agent template) rows and their listing.
 - ``persona_assignments/``: the persona-assignment package: instance rows, identity, roster, profile writes, retire, repair, replicate, chat binding and steering.
-- ``harness_query/``: the one read-only core for roster, instance, sessions and live QA reads, and its serve route.
+- ``harness_query/``: the one read-only core answering roster, instance, sessions and live QA questions for the
+  in-turn ``harness_query`` tool and the ``hermes harness query`` verb.
 - ``personas.py``: the agent persona model and its role coercion.
 - ``persona_instance_identity.py``: persona-instance identity aliases and the store reconciler, one named step per phase.
 - ``persona_instance_prune_rules.py``: which instance rows are orphans or ghosts of an archived placement, and which are held.
@@ -19,6 +20,19 @@
 - ``account_name.py``: the signed-in Eternia account's name, for the ``{user}`` placeholder in an agent's prompt text.
 - ``seat_follow.py``: a seat's office placement and chats name the agent its instance record names.
 - ``roster_reach.py``: the roster offers only agents a message can reach.
+- ``edits/``: the reviewed agent edits: the edit vocabulary, the admission check, the one apply boundary, signed
+  reviews and receipts, and the settings, instructions and copy writes.
+- ``actions.py``: which actions (open, edit, copy, delete and so on) each agent offers a caller, and the fresh check
+  that authorizes one at the write.
+- ``impact.py``: which realms and shared profiles reference an agent, the evidence an agent action's offer and
+  refusal read.
+- ``targets.py``: resolves typed agent targets on one install to exactly one reachable record, refusing a sibling or
+  a borrowed chat.
+- ``agent_store.py``: reads an agent record, laying a shipped agent's definition over it, and is its one writer.
+- ``roster.py``: reads the persona roster: the persisted persona store merged over the config records, and each
+  persona's skill sources.
+- ``skill_repoint.py``: when a skill moves, repoints every persona skill list and instance skill override that held
+  the old pointer.
 - ``docs/``: the design notes for the persona-instance orphan prune and for retired-id reuse.
 
 Outside code imports ``agent_runtime.agents``, never this folder.

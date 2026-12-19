@@ -5,15 +5,15 @@ missing skills and MCP servers, and every profile template it can place.
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-==========  ======  ============================================================
-module      layer   owns
-==========  ======  ============================================================
-rows        stores  the ``agents[]`` / ``available_personas[]`` wire rows, the
-                    profile-template memo, the profile-persona discovery tick,
-                    the label sanitizers
-listing     lanes   the readiness walk (the demand rule) and the lists the frame
-                    and ``runtime.persona.list`` both answer with
-==========  ======  ============================================================
+Stores:
+
+- ``rows``: the persona wire rows: one ``agents[]`` row per persona, one ``available_personas[]`` row per profile
+  template, and the label sanitizers they pass through.
+
+Lanes:
+
+- ``listing``: works out each persona's readiness (missing skills, MCP servers) and answers the template lists the
+  frame and ``runtime.persona.list`` return.
 
 Callers import the module they need (``agent_runtime.agents.identity.persona_templates.rows``).
 """

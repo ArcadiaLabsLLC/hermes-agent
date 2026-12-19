@@ -19,24 +19,23 @@ Entry points (what calls in), and the modules an agent opens to follow each:
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-========  ======  ==========================================================
-module    layer   owns
-========  ======  ==========================================================
-states    models  VOCABULARY/TABLE (floor-exempt): the turn states, the
-                  lifecycle buckets, the decision sets, the transition table,
-                  the import-time guard, ``next_turn_state``, the two state
-                  readers
-records   policy  the durable record shape: ``_safe_record``, the journal
-                  metadata whitelist, profile timing, provider refusal; the
-                  elements (segment / tool) and their bounded sub-shapes
-storage   stores  the store on disk: layout constants + every path, the
-                  per-session lock, read / write / archive of one session
-                  file, the per-session turn cap, the session-file GC, the
-                  one-time monolith migration
-journal   stores  the four writes over ``_mutate_session`` — the ONE write
-                  chokepoint
-reads     stores  elements / record / records / in-flight roots / rows
-========  ======  ==========================================================
+Models:
+
+- ``states``: The turn-lifecycle vocabulary: the turn states, lifecycle buckets, decision sets, the transition
+  table with its import-time guard, and ``next_turn_state``, the one transition authority.
+
+Policy:
+
+- ``records``: The durable record shape: what a turn record and each of its segment and tool elements may say,
+  with the read projection and the metadata whitelist.
+
+Stores:
+
+- ``storage``: The turn store on disk: one file per chat session, its lock, read, write and archive, the
+  per-session turn cap and the session-file cleanup.
+- ``journal``: The journal's writes (persist, transition, resolve, stop, mark stale), all through one locked
+  read-modify-write chokepoint.
+- ``reads``: The journal's reads: a turn's elements, one record, a session's records and the in-flight turn scans.
 
 Stores written: ``<store_root>/mission_chat_turns/<safe_session_key>.json`` +
 ``.lock``, ``mission_chat_turns_archive/``, and the legacy monolith's rename

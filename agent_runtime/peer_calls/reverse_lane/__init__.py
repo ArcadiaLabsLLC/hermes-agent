@@ -6,15 +6,14 @@ Plan: Eternia ``docs/embedded_hermes/planned/PHONE_DRIVEN_BY_A_COMPUTER_2026-11-
 
 Modules, lowest layer first:
 
-=======  ======  ==============================================================
-module   layer   owns
-=======  ======  ==============================================================
-grants   stores  the phone's grants: level, verifier, the pairing they are bound to
-accepts  stores  the computer's held offers (memory) and accepted phones (no secret)
-lanes    lanes   ``ReverseLanes`` (park and splice; dial and admit), the hello hook
-dialer   lanes   ``ReverseDialer``: one granted computer's dial loop
-offer    lanes   the phone grants and offers the credential over its pinned connection
-=======  ======  ==============================================================
+- ``grants``: stores the phone's grants: which paired computer may drive this phone's engine, at what level, with
+  which verifier, bound to which pairing.
+- ``accepts``: stores the computer's side: the offers it holds in memory and the phones its owner accepted
+  (no secret kept).
+- ``lanes``: parks a phone's dialed-in lane on the computer and splices it to a caller, and the hello hook that
+  admits it, for both roles.
+- ``dialer``: the phone's outbound loop to one granted computer: dial, park, wait, serve, redial.
+- ``offer``: the phone grants a paired computer and offers it the credential over its pinned connection.
 
 What the computer's caller may do on the phone is ``call_authorization``'s computer arm:
 an allowlist per grant level, never a device tier.

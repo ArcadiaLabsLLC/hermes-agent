@@ -1,19 +1,35 @@
 """Builds as a first-class ``running_work`` kind — the package map (program rule 16).
 
 Plan: ``docs/agent-runtime-harness/archive/build-running-work-2026-10-04.md`` §9.
-Modules, lowest layer first; no module imports one above it (W0-G6)::
+Modules, lowest layer first; no module imports one above it (W0-G6). This ``__init__`` is the map and imports
+nothing: every consumer names its module.
 
-    agent_runtime/running_work/running/builds/
-      __init__.py          lanes    this map (imports nothing: every consumer names its module)
-      unknowns.py          models   the typed-unknown kinds, the bounded/deduped index, evidence redaction
-      vocabulary.py        models   the build wire enums (stage, source, liveness, outcome, controls, …), one tuple each, the limits
-      flutter_argv.py      models   the Flutter argv parser lifted from flutter_build_guard, FlutterCommand
-      recognizer_flutter.py policy  FLUTTER_STAGES (forward-only), the Built artifact line, stage-line unknowns
-      registry.py          stores   record schema v1, reader rules (liveness/stall/expiry), writer helper, gc, the dir
-      liveness.py          stores   progress across snapshots (output chars, CPU seconds) -> liveness, stalling
-      history.py           stores   history.jsonl append + the median ETA
-      detect.py            lanes    the psutil scan under this machine's bound slots (+ scan cost), serve-only
-      sweep.py             lanes    serve tick: stall-fail (agent/announced ONLY), build.ended, history, gc, boot
+Models:
+
+- ``unknowns``: records everything hermes could not classify about a build, with redacted evidence, in a bounded
+  deduplicated index.
+- ``vocabulary``: the build row's wire words (stage, source, liveness, outcome, controls), one tuple each, and the
+  limits.
+- ``flutter_argv``: reads which ``flutter`` command a shell line runs, and in which folder.
+
+Policy:
+
+- ``recognizer_flutter``: reads a Flutter build's stage (forward only) and its built artifact from the build's own
+  output lines.
+
+Stores:
+
+- ``registry``: the announced-build registry: one JSON record per build a writer announces, and the reader's
+  liveness, stall and expiry rules.
+- ``liveness``: tracks how long since a build's progress signal (output or CPU time) last moved, and calls it
+  stalled.
+- ``history``: appends each ended build to the history file and estimates a build's duration from the median.
+
+Lanes:
+
+- ``detect``: scans this machine's processes for Flutter builds running under its bound repo slots (serve only).
+- ``sweep``: the serve's build tick: fails stalled builds, ends finished ones, writes history, clears old records.
+- ``control``: Stop and Restart for every build row, decided per source (agent-started, announced, detected).
 
 The package ``__init__`` deliberately imports no submodule, so ``import
 agent_runtime.running_work.running.builds.flutter_argv`` costs the parser and nothing else.

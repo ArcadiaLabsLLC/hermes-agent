@@ -4,11 +4,16 @@ budgets it, and pushes when it settles. Its modules:
 - ``agent_commit_attribution``: Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT-
   ATTRIBUTION).
 - ``background_completion``: Background-process completion policy the eternia-harness plugin applies at spawn.
+- ``chat_frame_emitter``: Writes the protocol-v2 frames a chat turn streams: turn start and end, reply segments, tool
+  elements, reasoning, compaction, retry waits and spoken sentences.
 - ``chat_goal``: The goal door — upstream's ``GoalManager`` on a persona chat root (dispatcher plan §5, stage B3).
 - ``chat_goal_loop``: A chat's standing goal, continued turn by turn: the one loop, for any chat.
 - ``chat_observation_policy``: Hermes-owned guidance for observing admitted work and retrying a busy root.
 - ``chat_root_send_queue``: Operator sends accepted while their chat root was busy, run in arrival order.
 - ``chat_root_send_runner``: The serve's queued-send runner: run each idle root's waiting send, record its settle.
+- ``chat_sends``: The three chat sends (message, steer, peer chat) as checked, typed values the turn takes instead of
+  raw params.
+- ``chat_text``: Redacts a reply's full text before it is spoken or saved as a persona chat message.
 - ``chat_turn``: The chat-turn SERVICE behind ``runtime.chat.message`` / ``runtime.chat.steer``.
 - ``chat_turn_presence``: A chat turn publishes its own START and END on the stream lane.
 - ``chat_turn_redo``: Redo a delivered reply on another model, once, without moving the chat's model (RT-CHAT-TURN-
@@ -89,6 +94,8 @@ budgets it, and pushes when it settles. Its modules:
   (``agent_runtime.chat_turn.engine.operator_turn_policy``) reads around one turn of a Mission Control chat.
 - ``operator_turn_scopes``: The operator turn's whole-run scope stack, the chat root's lock first and the run's MCP
   scope last.
+- ``persona_chat_events``: Publishes a turn's chat-list, metadata and send-refused events to the event log and hands
+  the turn's final payload to its caller.
 - ``persona_turn_binding``: The bound persona turn's wire-tool receipt: what its first dispatched request carried.
 - ``preparation_reads``: An explicit request-preparation snapshot of the persona instances; authority always uses
   fresh readers.
@@ -111,6 +118,8 @@ budgets it, and pushes when it settles. Its modules:
 - ``title_upgrade_defer``: h-title-defer: a turn's title upgrade starts at its ``request_sent``, never before
   (2026-10-06).
 - ``tool_call_outcome``: How a finished tool call ended, carried from one record of it to the next.
+- ``tool_heartbeat``: Sends a periodic tool-progress frame while a tool runs, so a long silent command shows as
+  running, not hung.
 - ``turn_activity``: Is a chat turn ADMITTED right now?
 - ``turn_attendance``: Whether a person is reading the Mission Control chat turn that is running (RT-MC-TURN-READS-
   UNATTENDED).

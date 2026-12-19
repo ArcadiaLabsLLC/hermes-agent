@@ -109,20 +109,22 @@ Entry points, and the modules an agent opens to follow each:
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-========  ======  ==========================================================
-module    layer   owns
-========  ======  ==========================================================
-lines     policy  the shape of one line: role normalization, the logical
-                  client key, the origin fields, the session-id guard, secret
-                  masking + bound, encode / decode
-files     stores  the file on disk and the process state over it: the
-                  captured root, the path, claim + publish + wait, append +
-                  rotate, the replay-dedupe index, the failure tally
-backfill  lanes   the tool lane's materialization (the paged projection walk,
-                  create / complete under a claim) and ``chat_live_log_stats``
-writes    lanes   the hot lane: the append seam, ``record_chat_message``,
-                  ``record_chat_tool``, ``ensure_chat_live_log``
-========  ======  ==========================================================
+Policy:
+
+- ``lines``: shapes one mirror line: normalizes the role, the client key and origin fields, guards the session
+  id, masks secrets and bounds the text, and encodes and decodes it.
+
+Stores:
+
+- ``files``: owns the mirror file on disk: the captured root, the path, claim and atomic publish, append and
+  rotate, the replay-dedupe index and the failure tally.
+
+Lanes:
+
+- ``backfill``: fills a mirror from the SessionDB projection on the tool lane (create or complete under a claim)
+  and answers ``chat_live_log_stats``.
+- ``writes``: the hot lane: appends each chat message and tool line as it happens, and ensures a chat's mirror
+  exists.
 
 Stores written: ``<head_home>/chat_live_logs/<session>.jsonl`` (+ ``.1``,
 ``.materializing``), by ``files`` only.

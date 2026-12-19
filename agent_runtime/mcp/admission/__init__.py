@@ -114,31 +114,35 @@ The package map (program rule 16; layout sheet ``mcp_admission.md`` §1)
 The seven invariants above are the map: resolution is pure (2-3), registration
 is single-flight and bounded (4, 6), the registry scope belongs to the run and
 the transport to the process (5), the agent is told (7). Modules, lowest layer
-first; no module imports one above it (W0-G6)::
+first; no module imports one above it (W0-G6). ``__init__.py`` (lanes) is this
+docstring and map and re-exports the importers' and the tests' names.
 
-    agent_runtime/mcp/admission/
-      __init__.py       lanes   this docstring + map; re-exports the importers' and the tests' names
-      vocabulary.py     models  the MCP_* denial codes and MCP_DENIAL_CODES, LANE_MISSION_CHAT, the toolset prefix,
-                                TRANSPORT_WARM / _COLD, the parked-wake bound, the read-only
-                                tool tables, MCP_OPERATING_SKILLS (+ MCP_OPERATING_SKILL_STALE), the two defaults
-                                (a vocabulary module: exempt from the floor)
-      outcomes.py       models  McpAdmissionDenial, McpAdmission, McpAdmissionOutcome,
-                                McpTeardownOutcome, McpCallBudget; render_mcp_admission_line and the
-                                stale-manual clause that rides it (render_stale_manual_clause)
-      resolve.py        policy  resolution, pure (zero spawns): admission_config / _enabled,
-                                resolve_mcp_admission (Resolution: gate -> configured ->
-                                resolve_roots -> admission), scope_toolsets_to_admission,
-                                admitted_operating_skill_ids, admission_requirement_failures
-      transport.py      stores  the process's warm transports, behind agent_runtime.upstream_doors:
-                                _default_registrar, classify_admission_transport,
-                                mcp_sdk_available, the live / parked reads, the parked wake,
-                                the warm re-registration
-      resident.py       stores  the resident registry scope: ResidentScope, BudgetSlot,
-                                RESIDENT_SCOPES (ResidentScopes: partition / record / release)
-      registration.py   lanes   the registry scope's ends: admit_mcp_servers (Admission:
-                                acquire -> classify -> partition -> register_bounded -> bind
-                                budget -> outcome), release_mcp_admission (end of every run),
-                                teardown_mcp_admission / drop_resident_scopes (removal)
+Models:
+
+- ``vocabulary``: names every admission word: the denial codes, the mission-chat lane, the ``mcp-`` toolset
+  prefix, warm/cold transport, the parked-wake bound, the read-only tool tables, the operating skills and the two
+  defaults.
+- ``outcomes``: holds the typed admission results (denial, admission, admission and teardown outcomes, the per-run
+  call budget) and renders the one line that tells the agent what it did not get.
+
+Policy:
+
+- ``resolve``: decides, with no spawns, which declared MCP servers a persona's run may admit and strips every
+  ``mcp-*`` toolset the run was not admitted, plus its operating skills and requirement failures.
+
+Stores:
+
+- ``transport``: reads this process's warm MCP sessions through the upstream doors, classifies a server warm or
+  cold, wakes a parked one and registers a warm server's tools again off its live session.
+- ``resident``: keeps an admitted server's registered tools between runs and the slot each run binds its call
+  budget into.
+
+Lanes:
+
+- ``registration``: admits a run's servers under the single-flight lock with a time and call budget, releases the
+  budget at the end of every run, and tears the registry scope down when asked.
+
+Entry points (what calls in, and what each opens)::
 
     entry point                                           opens
     admit_mcp_servers / release_mcp_admission (runner)    registration -> resident, transport -> outcomes

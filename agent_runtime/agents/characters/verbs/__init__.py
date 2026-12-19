@@ -9,13 +9,20 @@ Entry points: the harness CLI parser and the ``runtime.characters.*`` methods (t
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
-* policy — ``payloads`` (the payload, refusal and ``next``-hint shapes every verb
-  emits).
-* lanes — ``steps`` (the four pipeline steps and their one-call verbs),
-  ``commands`` (start, list, status, thumb, sprite, base, reopen, add-state,
-  home backfill/migrate, payload-contract), ``auto`` (the one-shot autopilot that
-  drives the steps), ``operation`` (one verb run in process for the RPC methods),
-  ``payload_contract`` (the key set every read payload carries).
+Policy:
+
+- ``payloads``: the shapes every ``characters`` verb emits: errors, refusals, ``next`` hints and printed rows.
+
+Lanes:
+
+- ``steps``: the four pipeline steps (turnaround, approve directions, rows, compose) and their one-call verbs,
+  including the direction and row re-rolls.
+- ``commands``: the verbs outside the pipeline steps: start, list, status, thumb, cells, base, reopen, recolour,
+  add-state, sprite, home backfill and payload-contract.
+- ``auto``: the one-shot autopilot that runs the pipeline steps in order and says what it skipped and what is next.
+- ``operation``: runs one ``characters`` verb in process as a typed call for the ``runtime.characters.*`` methods.
+- ``payload_contract``: walks every read verb against a throwaway library and reports the key set each payload
+  carries.
 
 Stores written: the charsheet draft library (through ``agent_runtime.agents.characters.charsheet.draft``).
 """

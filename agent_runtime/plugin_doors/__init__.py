@@ -10,6 +10,15 @@ fork runtime ONLY through its door here, and the doors are the only fork names o
 
 Layer: ``wiring`` — a door re-exports from any lower layer, and only the plugins import it. Each door binds
 :func:`agent_runtime.vocabulary.lazy_door.lazy_door`.
+
+Its modules:
+
+- ``harness``: The eternia-harness plugin's door: every runtime name the harness plugin uses, loaded lazily.
+- ``harness_dashboard``: The harness dashboard's door: the three runtime names its routes use, at the dashboard's
+  lower layer.
+- ``lens``: The eternia-lens plugin's door: the Lens pull-door tools.
+- ``fork_tools``: Imports the fork's own self-registering tool modules for the harness plugin, since upstream no
+  longer scans ``tools/``.
 """
 
 from __future__ import annotations

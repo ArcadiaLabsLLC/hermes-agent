@@ -35,24 +35,20 @@ reads.
 
 THE PACKAGE MAP (rule 16)
 -------------------------
-==========  ======  ===========================================================
-module      layer   owns
-==========  ======  ===========================================================
-outcome     policy  what a turn's payload becomes on its row: the one mapping
-                    (``payload_completion``), the lane-specific error rewrite,
-                    the peer frame payload reader
-native      lanes   ONE native turn: the door's arguments, its thread, its
-                    interrupt, the supervise-and-abandon loop
-remote      lanes   the cross-install leg (Gateway Stage 7): the peer params,
-                    the frame reader, ``_run_remote_dispatch``
-local       lanes   the supervisor pool (the supervised-id set, the executor,
-                    ``dispatch_detached_turn``), the local leg
-                    (``_run_dispatch`` -> ``_run_dispatch_guarded`` ->
-                    ``native.run_turn``) and ``summarize_for_caller``
-cancel_    lanes   the supervising process's cancel watch: a durable
-watch               ``cancel_requested`` another process left becomes this
-                    process's ``request_cancel`` (D1.07, owner ruling a)
-==========  ======  ===========================================================
+Policy:
+
+- ``outcome``: what a turn's payload becomes on its dispatch row: the one completion mapping, the lane's error
+  rewrite, the peer frame payload reader.
+
+Lanes:
+
+- ``native``: runs one dispatched turn natively on a serve thread: its arguments, its interrupt, the
+  supervise-and-abandon loop.
+- ``remote``: the cross-install leg: sends the dispatch to a paired install and reads its answer frames.
+- ``local``: the supervisor pool and the local leg: starts a detached dispatch, guards it to a terminal completion,
+  and summarizes dispatches for the caller.
+- ``cancel_watch``: turns a durable cancel request another process left on a dispatch into this supervising
+  process's cancel.
 
 Entry points: ``agent_chat_send`` (``tools/agent_chat_tool``) ->
 ``local.dispatch_detached_turn`` -> ``local._run_dispatch_guarded`` ->

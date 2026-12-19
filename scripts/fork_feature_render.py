@@ -99,7 +99,8 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
                         for s in back.get(path, ()) if _feature_of(m, s) != feature.id})
         from_up = Counter(_area(s) for s in back.get(path, ()) if s in m.tree.upstream)
         lines = m.tree.lines.get(path)
-        rows.append(f"| `{path}` | {o.id.removeprefix(feature.id + '.') if o.id != feature.id else ''} | "
+        rows.append(f"| `{path}` | {_cell(m.jobs.get(path, ''))} | "
+                    f"{o.id.removeprefix(feature.id + '.') if o.id != feature.id else ''} | "
                     f"{'bin' if lines is None else lines} | {m.kind(path)} | "
                     f"{_cell(v.action) if v else ''} | {_cell(v.why) if v else ''} | {', '.join(users)} | "
                     f"{', '.join(f'{a} ({n})' for a, n in sorted(from_up.items()))} |")
@@ -133,8 +134,9 @@ def render_table(m: Map, feature: Feature, back: dict[str, set[str]]) -> str:
         head += [f"- `hermes {c}`" + (f": {', '.join(m.callers.of_command(c)) or 'no Eternia caller'}"
                                       if m.callers else "") for c in owned]
     head += render_feature_deps(m, feature)
-    head += ["", "## Files", "", "| file | part | lines | kind | verdict | why | used by | reached from upstream by |",
-             "|---|---|---:|---|---|---|---|---|"]
+    head += ["", "## Files", "", "Each file's job is its line in its package's docstring (`scripts/fork_feature_jobs.py`).", "",
+             "| file | job | part | lines | kind | verdict | why | used by | reached from upstream by |",
+             "|---|---|---|---:|---|---|---|---|---|"]
     return "\n".join(head + rows) + "\n"
 
 

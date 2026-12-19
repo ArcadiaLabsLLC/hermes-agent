@@ -11,6 +11,13 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``course/``: an agent authoring a git course: the course's checkout, commits on an authoring branch and its pull
   request, and the persona tools over them (registered by ``tools/course_tool.py``).
 
+Its modules:
+
+- ``locations``: where work keeps its machine-local files: each workspace's work tree (default brain, worktrees,
+  runs), armed schedules, and the git course checkouts with their authoring worktrees.
+- ``tools/course_tool.py``: registers the course persona tools (checkout, commit, pull request) as a builtin
+  toolset, the handlers calling ``course/course_tool``.
+
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
 """

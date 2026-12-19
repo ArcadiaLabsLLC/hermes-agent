@@ -31,6 +31,8 @@ Resolution and freshness
 - ``freshness``: whether a skill's live copy is older than the source that ships it.
 - ``activity``: evidence of skill loads, never a claim about the model's reasoning.
 - ``queued``: skills queued for an agent's next turn.
+- ``selection``: Binds the skill packages a persona's prompt names, and writes the prompt's line for discovering the
+  rest.
 
 Realms and workspaces
 - ``workspace``: a workspace's own skills.

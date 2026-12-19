@@ -13,6 +13,9 @@ The Mission Board
 - ``summary``: the boards as Eternia reads them: board rows with their card rows, and the boards that would not read.
 - ``rows``: the board's CLI row projections, re-keys of ``summary``'s builders.
 - ``store``: ``BoardStore``, the single write chokepoint for the Mission Board domain.
+- ``locations``: where the board store keeps its files: each board's definition, cards, archive, conflicts,
+  idempotency receipts and the realm's held archive ledger.
+- ``tools/board_tool.py``: the agent chat tools that add, list and move Mission Board cards on the resolved board.
 
 Flow charts
 - ``flow_graph``: operator flow-graph documents, the authored agent map, ingested whole.
@@ -35,34 +38,8 @@ Entry points and the modules to open, at most three:
 * ``adopt_remote_*`` / ``resolve_conflict`` (``board_sync``, the CLI) →
   ``adopt`` → ``files`` (the one-line delegation on ``BoardStore`` is not a hop).
 
-Modules, lowest layer first (no module imports one above it — W0-G6):
-
-==============  ======  =========================================================
-module          layer   owns
-==============  ======  =========================================================
-defaults        models  the deterministic default-board factory, the semantic content hash used by realm-sync
-                        change detection, and the small vocabulary constants
-order           models  fractional order-key math for card order: the pure allocate / rebalance seam
-models          models  ``BoardScan`` / ``CardScan``, the verb tokens,
-                        ``ARCHIVED_LEDGER_CAP``, the text / title / actor / label
-                        / checklist bounds, card sort, the idempotency-key grammar
-files           stores  the board on disk: the two writers, where a card is, the
-                        per-directory scans, the conflict guard, the locked
-                        archive step
-card_mechanics  stores  ``CardOrdering`` (the ONE ordering read; append /
-                        allocate / rebalance) and ``IdempotencyReceipts``
-                        (replay with typed refusals; record per board, per verb)
-adopt           stores  the realm-pull arms: ``adopt_remote_board``,
-                        ``adopt_remote_card``, ``resolve_conflict``
-summary         stores  the board and card wire rows and the board list
-                        (``boards_summary``, ``read_board_list``, ``read_board``): the frame's
-                        ``boards`` and ``runtime.board.list`` answer from it
-rows            stores  the CLI / method-twin row projections (``card_row``,
-                        ``board_row``) — re-keys of ``summary``'s builders
-store           stores  ``BoardStore`` — the verbs; nothing imports it but the map
-flow_graph      stores  the authored agent map (the flow chart), ingested whole and kept per owner agent
-flow_graph_reads stores the saved flow charts read back: one chart, the charts holding an agent, which chart set each edge
-==============  ======  =========================================================
+Layers, lowest first (no module imports one above it — W0-G6): ``defaults``, ``order``, ``models`` and
+``locations`` are models; the rest are stores, and nothing imports ``store`` but the map.
 
 Stores written: ``<boards_root>/<board_id>/`` (``board.json``, ``cards/``,
 ``archive/``, ``conflicts/``, the idempotency receipts) — this feature only.

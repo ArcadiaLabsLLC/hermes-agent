@@ -70,37 +70,41 @@ One request's validation, one sequence, the phases the sequence writes, and
 the vocabulary both lanes answer in. Modules, lowest layer first (no module
 imports one above it — W0-G6):
 
-========  ======  ============================================================
-module    layer   owns
-========  ======  ============================================================
-outcome   models  ERR_* / PHASE_* / persona reasons, the reservation-fault
-                  stamps, the exceptions, ``AgentCreateOutcome`` and ``refused``
-roster    stores  the persona roster (read through ``config``, a stores
-                  package), its accepted spellings, the not-found refusal
-                  and the roster check (``require_known_persona``)
-display   stores  ``honest_default_display_name`` and the seat numbering
-_name             (``numbered_instance_name``) across placed instances
-placement stores  ``mint_placement_id`` and the sent-id fence
-_id
-request   stores  ``AgentCreateRequest`` and ``normalize_agent_create``, the
-                  validation walk as named steps over the three above
-phases    stores  placement payload / slot / policy, ``run_skills_phase``
-                  (``SkillsPhase``'s three gates and one write), ``_reply``,
-                  ``compensate_failed_placement``
-placement stores  ``PLACEMENT_FAULTS`` + ``refuse_placement`` (module
-_faults           ``placement_faults``; a table module)
-attempt   models  ``CreateAttempt`` (one call's working state) and the mint's
-                  typed results ``SeatedMint`` / ``MintedAgent``
-gates     lanes   the refusals before any write: backstop, parse and name
-                  rule, unknown workspace, reservation fault
-mint      lanes   ``mint_new_agent``, the seated instance or unseated template,
-                  ``MINT_FAULTS`` + ``refuse_mint`` (one table, one mapper)
-finish    lanes   placement, the seated reply, the skills step, ``done`` and
-                  the roster announce; the unseated answer
-resume    lanes   ``RESUME_ACTIONS``: what a receipt already on disk means
-perform   lanes   ``perform_agent_create`` / ``perform_agent_place`` ->
-                  ``AgentCreate`` / ``AgentPlace``, the named steps in order
-========  ======  ============================================================
+Models:
+
+- ``outcome``: the create's vocabulary and errors: the refusal codes, phase names, persona reasons, reservation-fault
+  stamps, the exceptions and the outcome a create answers with.
+- ``attempt``: one create call's working state and the typed results the mint steps hand on.
+
+Stores:
+
+- ``roster``: the persona roster a create may draw from, its accepted spellings and the not-found refusal every
+  create door checks before writing.
+- ``display_name``: names a new seat when the client sends none: the persona's own display name, numbered across its
+  placed instances.
+- ``placement_id``: mints a seat's placement id when the client sends none and fences a client-sent one as deliberate.
+- ``request``: ``AgentCreateRequest`` and the one validation walk that checks syntax, roster, position and skills in
+  that order.
+- ``phases``: the placement payload and slot policy, the skills phase (install, verify, resolve, assign), the reply
+  read back from the actor, and the compensation that retires a row whose placement failed.
+- ``placement_faults``: the table that maps a store exception on placement to the create's compensated refusal.
+- ``recovery``: holds one scoped intent and owner per placement so a create interrupted by process death is
+  recovered or refused, not seated twice.
+- ``seat``: the one seating write that stands a workspace's agent instance on that workspace's office level, and
+  seats instances left unseated.
+
+Lanes:
+
+- ``gates``: the refusals answered before any write: caller backstop, request parse and name rule, unknown workspace
+  and a reservation that could not open.
+- ``mint``: the first durable write: mints the new agent, the seated instance with its chat root or the unseated
+  template, with the mint's refusals.
+- ``finish``: after the mint: places the seat, shapes the seated reply, runs the skills step, writes ``done`` and
+  announces the roster; or answers for an unseated template.
+- ``resume``: decides what a reservation receipt already on disk means: replay, resume skills or placement, or refuse
+  a rolled-back create.
+- ``perform``: ``perform_agent_create`` and ``perform_agent_place``, the one create sequence run as named steps.
+- ``staff``: staffs a workspace with N instances of an agent, reusing idle seated instances before placing new ones.
 
 Entry points and the modules an agent opens: ``perform_agent_create`` (both
 lanes) — perform, gates, mint, finish, resume, request, phases (a table module, ``placement_faults``, is
