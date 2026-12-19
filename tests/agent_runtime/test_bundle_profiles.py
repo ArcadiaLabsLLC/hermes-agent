@@ -67,9 +67,13 @@ def _raw(**overrides):
 
 
 def test_unknown_toolset_is_refused():
-    parse_manifest(_raw())  # positive control: a known toolset loads
+    from agent_runtime.chat_tools import refuse_unknown_profile_toolsets
+
+    refuse_unknown_profile_toolsets(parse_manifest(_raw()))  # positive control: a known toolset passes
     with pytest.raises(ProfileManifestError, match="unknown toolsets"):
-        parse_manifest(_raw(toolsets={"disabled": ["no_such_toolset"]}))
+        refuse_unknown_profile_toolsets(parse_manifest(_raw(toolsets={"disabled": ["no_such_toolset"]})))
+    for profile in ("bundled-desktop", "bundled-phone"):  # every shipped profile disables real toolsets
+        refuse_unknown_profile_toolsets(load_profile(profile))
 
 
 def test_invented_config_key_is_refused():

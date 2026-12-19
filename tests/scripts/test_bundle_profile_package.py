@@ -878,6 +878,7 @@ def test_a_stalled_planning_child_is_stopped_and_the_build_says_retryable(monkey
     monkeypatch.setattr(pkg, "distribution_plans", stalled)
     monkeypatch.setattr(pkg, "module_index", lambda **_kw: {})
     monkeypatch.setattr("agent_runtime.install_roots.bundle_profiles.manifest.load_profile", lambda _name: manifest)
+    manifest.disabled_toolsets = ()
     assert pkg.main(["--target", "win32-x64", "--out", str(tmp_path / "core"), "--reuse-stage",
                      "--no-serve-probe"]) == planner.EXIT_RETRYABLE
     out = capsys.readouterr().out

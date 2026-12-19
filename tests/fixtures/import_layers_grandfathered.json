@@ -2,7 +2,6 @@
  "domain_upward": {
   "chat-turn|serve": 1,
   "chats|serve": 3,
-  "install-roots|chat-tools": 2,
   "serve|snapshot": 1
  },
  "door_only": {},

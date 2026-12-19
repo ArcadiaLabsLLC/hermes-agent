@@ -177,7 +177,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_lifecycle_placeholder": "agent_runtime.install_roots.module_presence",
     "is_runtime_path": "agent_runtime.install_roots.build_identity",
     "is_windows_reserved_component": "agent_runtime.install_roots.roots",
-    "known_toolset_names": "agent_runtime.install_roots.bundle_profiles.manifest",
     "load_machine_roots": "agent_runtime.install_roots.machine_roots",
     "load_profile": "agent_runtime.install_roots.bundle_profiles.manifest",
     "machine_identity": "agent_runtime.install_roots.machine_identity",

@@ -309,17 +309,6 @@ def parse_manifest(data: Any, *, validate: bool = True) -> ProfileManifest:
     return manifest
 
 
-def known_toolset_names() -> set[str]:
-    """Static toolsets plus every toolset a builtin registers into (no registrar import)."""
-    from agent_runtime.chat_tools import ensure_harness_core
-    from tools.toolsets import TOOLSETS
-    from agent_runtime.chat_tools import builtin_toolset_names
-
-    ensure_harness_core()
-
-    return set(TOOLSETS) | set(builtin_toolset_names())
-
-
 def _default_has(dotted: str) -> bool:
     from hermes_cli.config_defaults import DEFAULT_CONFIG
 
@@ -332,10 +321,9 @@ def _default_has(dotted: str) -> bool:
 
 
 def validate_manifest(manifest: ProfileManifest) -> None:
-    """Fail loud on a toolset or config key Hermes does not have — no invented switches."""
-    unknown = sorted(set(manifest.disabled_toolsets) - known_toolset_names())
-    if unknown:
-        raise ProfileManifestError(f"unknown toolsets in toolsets.disabled: {unknown}")
+    """Fail loud on a config key Hermes does not have — no invented switches. Whether each
+    ``toolsets.disabled`` name is a real toolset is the chat-tools feature's question
+    (``agent_runtime.chat_tools.refuse_unknown_profile_toolsets``), asked by the packager."""
     bad_keys = sorted(
         key for key in manifest.config
         if "." not in key or not (_default_has(key) or key in KEYS_READ_OUTSIDE_DEFAULTS)

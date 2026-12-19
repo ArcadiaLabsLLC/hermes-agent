@@ -527,9 +527,11 @@ def judged_distributions(shipped: set[str], kept, target: str | None) -> set[str
 
 def gate(profile: str) -> dict:
     """Judge ``profile``: the kept modules once, the shipped distributions per target."""
+    from agent_runtime.chat_tools import refuse_unknown_profile_toolsets
     from agent_runtime.install_roots import load_profile
 
     manifest = load_profile(profile)
+    refuse_unknown_profile_toolsets(manifest)
     unknown = sorted(set(manifest.packaging_targets) - set(TARGETS))
     if unknown:
         raise ValueError(f"packaging.targets names no known target: {unknown}")
