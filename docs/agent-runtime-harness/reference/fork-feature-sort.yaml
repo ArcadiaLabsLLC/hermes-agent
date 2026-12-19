@@ -300,12 +300,12 @@ sorts:
     why: One published door per fork plugin, the only fork names on the plugin surface; live callers, no copy.
     by: full sort; split out of mcp by w1127m-hmdoors-mcp (coordinator 2026-12-11)
   - paths:
-      - agent_runtime/console/doctor/__init__.py
-      - agent_runtime/console/doctor/census.py
-      - agent_runtime/console/doctor/doctor_extensions.py
-      - agent_runtime/console/doctor/model.py
-      - agent_runtime/console/doctor/probes.py
-      - agent_runtime/console/doctor/run.py
+      - agent_runtime/doctor/__init__.py
+      - agent_runtime/doctor/census.py
+      - agent_runtime/doctor/doctor_extensions.py
+      - agent_runtime/doctor/model.py
+      - agent_runtime/doctor/probes.py
+      - agent_runtime/doctor/run.py
       - agent_runtime/console/drafts/__init__.py
       - agent_runtime/console/drafts/generation.py
       - agent_runtime/console/drafts/next_message.py

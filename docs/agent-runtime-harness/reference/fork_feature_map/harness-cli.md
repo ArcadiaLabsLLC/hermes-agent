@@ -27,9 +27,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: not started; wave 14 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, install-and-update, install-roots, launcher-supervision, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
+- Waits on: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, doctor, install-and-update, install-roots, launcher-supervision, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: nothing.
-- Uses (links): install-roots (120), vocabulary (87), devices (77), serve (77), chat-turn (69), agents (66), plugin-doors (64), chat-tools (41), chats (41), store (41), realms (36), workspaces (30), running-work (21), upstream-doors (21), observability (17), providers (17), skills (15), work (15), board (12), install-and-update (9), phone (7), launcher-supervision (6), office (6), prompt-observability (6), console (5), peer-calls (5), lens (4), messaging (3), discussions (1), mcp (1), speech (1).
+- Uses (links): install-roots (120), vocabulary (87), devices (77), serve (77), chat-turn (69), agents (66), plugin-doors (64), chat-tools (41), chats (41), store (41), realms (36), workspaces (30), running-work (21), upstream-doors (21), observability (17), providers (17), skills (15), work (15), board (12), install-and-update (9), phone (7), launcher-supervision (6), office (6), prompt-observability (6), peer-calls (5), lens (4), doctor (3), messaging (3), console (2), discussions (1), mcp (1), speech (1).
 - Used by (links): serve (5, up).
 
 ### Upward edges it owns
