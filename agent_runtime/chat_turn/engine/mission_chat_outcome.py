@@ -52,6 +52,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 from agent_runtime.chat_turn.engine.provider_refusal_verdict import ProviderRefusal
 
@@ -66,8 +67,11 @@ __all__ = [
     "PROVIDER_REFUSED_OUTCOME",
     "PROVIDER_UNAVAILABLE_OUTCOME",
     "ChatErrorKind",
+    "RetryAdvice",
     "ExecutionState",
     "TurnOutcome",
+    "retry_advice",
+    "retry_fields",
 ]
 
 
@@ -382,6 +386,100 @@ REQUEST_UNSENT_OUTCOME = TurnOutcome(ExecutionState.FAILED, ChatErrorKind.CHAT_T
 
 
 # ---------------------------------------------------------------------------
+# retry: what sending again can do after a failed turn
+# ---------------------------------------------------------------------------
+#
+# Every exit a chat-turn failure leaves Hermes by stamps ``retry_fields`` on it: the turn's terminal payload
+# (``chat_events._mission_chat_emit``), the acceptance refusal (``chat_turn.ChatTurnRefusal``) and the
+# ``turn_settled`` frame (``chat_turn_settles.SettleRecord.frame``), so a client switches on ``retry`` and keeps
+# no class per kind (RT-PKG-A-FAILED-CHAT-TURN-SAYS-WHETHER-SENDING-IT-AGAIN-CAN-WORK). The four answers:
+#
+# * ``again``     — nothing ran and nothing has to change: send the same message (same id) again;
+# * ``collect``   — the message landed: present the same id again later to collect its reply;
+# * ``new_send``  — this id never runs again: sending again means a new message id;
+# * ``fix_first`` — sending again fails the same way until something is changed.
+#
+# ``retryable`` is ``retry == "again"``. A word outside this vocabulary (a delegated kind, an untyped refusal)
+# answers ``fix_first``: nothing proves a resend can work.
+class RetryAdvice(StrEnum):
+    """What sending again can do. See the module docstring."""
+
+    AGAIN = "again"
+    COLLECT = "collect"
+    NEW_SEND = "new_send"
+    FIX_FIRST = "fix_first"
+
+
+#: Every chat error kind, decided. A kind added to :class:`ChatErrorKind` and left out raises at import.
+_KIND_ADVICE: dict[ChatErrorKind, RetryAdvice] = {
+    # -- the request itself has to change --------------------------------------
+    ChatErrorKind.INVALID_REQUEST: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.UNSUPPORTED_PERSONA: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.PERSONA_INSTANCE_NOT_FOUND: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.PERSONA_INSTANCE_MISMATCH: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.RETIRED_PERSONA_INSTANCE: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.INVALID_CHAT_MODEL_OVERRIDE: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.CHAT_TURN_RETRY_TARGET_INVALID: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.IMAGE_INVALID: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.VISION_UNSUPPORTED: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.FILE_INVALID: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.ATTACHMENT_MISSING: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.QA_TURN_OVERRIDES_REFUSED: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.QA_TURN_OVERRIDES_INVALID: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.UNKNOWN_CHAT_SESSION: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.FOREIGN_CHAT_SESSION: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.CHAT_TURN_RESOLUTION_MISMATCH: RetryAdvice.FIX_FIRST,
+    # The provider authored "this did not run", or none is set up: the same send meets the same wall.
+    ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE: RetryAdvice.FIX_FIRST,
+    ChatErrorKind.CHAT_TURN_NOT_SUBMITTED: RetryAdvice.FIX_FIRST,
+    # -- nothing ran and nothing has to change ---------------------------------
+    ChatErrorKind.CHAT_BUSY: RetryAdvice.AGAIN,
+    ChatErrorKind.CHAT_SESSION_DB_UNAVAILABLE: RetryAdvice.AGAIN,
+    ChatErrorKind.CHAT_SESSION_PERSIST_FAILED: RetryAdvice.AGAIN,
+    ChatErrorKind.CHAT_MODEL_OVERRIDE_PERSIST_FAILED: RetryAdvice.AGAIN,
+    # -- the message landed: the same id collects it ---------------------------
+    ChatErrorKind.CHAT_TURN_DUPLICATE_IN_FLIGHT: RetryAdvice.COLLECT,
+    # The reply is durable and its projection is repaired on the same id's next presentation.
+    ChatErrorKind.CHAT_PROJECTION_INCOMPLETE: RetryAdvice.COLLECT,
+    # -- this id never runs again ----------------------------------------------
+    ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN: RetryAdvice.NEW_SEND,
+    ChatErrorKind.CHAT_TURN_BUDGET_EXHAUSTED: RetryAdvice.NEW_SEND,
+}
+
+#: Acceptance refusals (``runtime.chat.message`` before a worker starts) whose reason is not a chat error
+#: kind and that a plain resend of the same id clears. Every other acceptance reason answers ``fix_first``.
+_ACCEPT_AGAIN = frozenset(
+    {
+        "chat_turn_lock_unavailable",
+        "chat_admission_busy",
+        "history_in_progress",
+        "accept_owner_unavailable",
+        "chat_turn_history_unavailable",
+        # The serve is draining: reconnect and resend the same turn_request_id.
+        "draining",
+    }
+)
+
+
+def retry_advice(reason: Any) -> RetryAdvice:
+    """The retry answer for one failure word (an ``error_kind`` or an acceptance ``reason``)."""
+
+    word = str(reason or "")
+    try:
+        return _KIND_ADVICE[ChatErrorKind(word)]
+    except ValueError:
+        return RetryAdvice.AGAIN if word in _ACCEPT_AGAIN else RetryAdvice.FIX_FIRST
+
+
+def retry_fields(reason: Any) -> dict[str, Any]:
+    """The two fields every chat-turn failure exit carries: ``retry`` and ``retryable``."""
+
+    advice = retry_advice(reason)
+    return {"retry": str(advice), "retryable": advice is RetryAdvice.AGAIN}
+
+
+# ---------------------------------------------------------------------------
 # import-time contract guards
 # ---------------------------------------------------------------------------
 #
@@ -468,4 +566,14 @@ def _guard_turn_outcome_vocabulary() -> None:  # pragma: no cover - import contr
             )
 
 
+def _guard_every_kind_decided() -> None:  # pragma: no cover - import contract
+    undecided = sorted(set(ChatErrorKind) - set(_KIND_ADVICE))
+    if undecided:
+        raise RuntimeError(f"chat error kind(s) with no retry answer: {undecided}")
+    overlap = sorted(_ACCEPT_AGAIN & {str(kind) for kind in ChatErrorKind})
+    if overlap:
+        raise RuntimeError(f"acceptance reason(s) shadow a chat error kind: {overlap}")
+
+
 _guard_turn_outcome_vocabulary()
+_guard_every_kind_decided()

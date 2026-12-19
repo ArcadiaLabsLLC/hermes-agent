@@ -71,6 +71,7 @@ from typing import Any, Callable, Mapping
 
 import agent_runtime.chat_turn.engine.turn_secrets as turn_secrets
 
+from agent_runtime.chat_turn.engine.mission_chat_outcome import retry_fields
 from agent_runtime.chat_turn.engine.chat_turn_reservations import STATE_ACCEPTED, STATE_ALLOCATING, ChatTurnReservationError, forget_chat_turn as _forget, reserve_chat_turn
 
 from agent_runtime.chat_turn.engine.chat_observation_policy import chat_observation_guidance
@@ -254,9 +255,15 @@ REFUSED_UNAVAILABLE = "unavailable"
 
 @dataclass(frozen=True)
 class ChatTurnRefusal:
+    """An acceptance refusal; its ``data`` always carries the retry answer for its ``reason``."""
+
     kind: str
     message: str
     data: dict[str, Any]
+
+    def __post_init__(self) -> None:
+        # MUTATION: drop this stamp and test_turn_retry's acceptance refusal reads no retry answer.
+        object.__setattr__(self, "data", {**self.data, **retry_fields(self.data.get("reason"))})
 
 
 @dataclass(frozen=True)

@@ -28,6 +28,7 @@ from typing import Any, Iterable
 from hermes_time import now
 from utils import atomic_json_write
 
+from agent_runtime.chat_turn.engine.mission_chat_outcome import retry_fields
 from agent_runtime.chat_turn.locations import chat_turn_settles_dir, chat_turn_settle_path
 from agent_runtime.store import chat_turn_settle_lock
 from agent_runtime.vocabulary import read_versioned_receipt
@@ -182,6 +183,8 @@ class SettleRecord:
             "request_id": self.request_id,
             "exit_code": self.exit_code,
             "refusal_class": self.refusal_class,
+            # MUTATION: drop this and test_turn_retry's settle frame reads no retry answer.
+            **(retry_fields(self.refusal_class) if self.refusal_class else {}),
             "fix_hint": self.fix_hint,
             "summary": self.summary,
             "settled_at": self.settled_at,
