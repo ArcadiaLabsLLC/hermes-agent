@@ -39,7 +39,6 @@ __all__ = [
     "add_health",
     "add_init",
     "add_install_harness_skills",
-    "add_migrate",
     "add_observe",
     "add_providers",
     "add_roots",
@@ -390,14 +389,6 @@ def add_config(subs) -> None:
     config_show = config_subs.add_parser("show", help="Show effective Harness runtime config")
     config_show.add_argument("--json", action="store_true")
     config_show.set_defaults(func=runtime_commands._cmd_config)
-
-
-def add_migrate(subs) -> None:
-    """``hermes harness migrate``."""
-    migrate = subs.add_parser("migrate", help="Inspect Harness runtime migrations")
-    migrate.add_argument("--check", action="store_true", help="Report pending migrations without modifying data")
-    migrate.add_argument("--json", action="store_true")
-    migrate.set_defaults(func=runtime_commands._cmd_migrate)
 
 
 def add_observe(subs) -> None:

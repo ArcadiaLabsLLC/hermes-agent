@@ -21,6 +21,8 @@
 #   door             the folder's facade, `<home>__init__.py`: its docstring names each
 #                    module's job and `__all__` is the surface (upstream AGENTS.md, "Packages
 #                    and Python shape"); upstream code reaches the feature only through it
+#   doors            files that are doors beside `door` (optional): a feature whose surface is published
+#                    one module per client; --check refuses a file that is not the feature's
 #   truth            who owns the data it serves: hermes (the fork's stores under the runtime
 #                    root), upstream (Hermes upstream's stores: SessionDB, config.yaml, auth),
 #                    backend (Eternia's backend), machine (this host), none (keeps no data)
@@ -1329,6 +1331,12 @@ features:
     layer: L5
     home: agent_runtime/plugin_doors/
     door: agent_runtime/plugin_doors/__init__.py
+    # One door per fork plugin, each published in hermes_cli/data/plugin_api_fork.json (coordinator 2026-12-19).
+    doors:
+      - agent_runtime/plugin_doors/fork_tools.py
+      - agent_runtime/plugin_doors/harness.py
+      - agent_runtime/plugin_doors/harness_dashboard.py
+      - agent_runtime/plugin_doors/lens.py
     truth: none
     fixed_homes:
       # The Lens plugin's folder: upstream's plugin loader finds a bundled plugin only under
@@ -1367,7 +1375,6 @@ features:
       - harness health
       - harness verify
       - harness config *
-      - harness migrate
       - harness contracts *
       - harness query
       - harness init

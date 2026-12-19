@@ -9,7 +9,7 @@ Modules (all wiring; each holds one ``add_<family>(subs)`` per family and binds
 its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler):
 
 * ``machine`` — init, roots, gateway, status/providers/usage/doctor/health/verify,
-  config, migrate, observe, contracts, worktree, install-harness-skills,
+  config, observe, contracts, worktree, install-harness-skills,
   serve (with its two lazy ``_cmd_serve*`` trampolines), work, builds;
 * ``scope`` — workspace, realm;
 * ``auth`` — non-interactive provider setup over native credential handlers;
@@ -41,7 +41,6 @@ from .machine import (
     add_health,
     add_init,
     add_install_harness_skills,
-    add_migrate,
     add_observe,
     add_providers,
     add_roots,
@@ -96,7 +95,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_health,
     add_verify,
     add_config,
-    add_migrate,
     add_observe,
     add_contracts,
     add_worktree,
