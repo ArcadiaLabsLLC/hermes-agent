@@ -8,13 +8,13 @@ Each fork feature is one folder (its home) whose `__init__.py` is its door: the 
 
 | | files | lines |
 |---|---:|---:|
-| Mapped fork files | 1670 | 347,370 |
-| ... owned by a feature | 1633 | 340,879 |
+| Mapped fork files | 1670 | 347,349 |
+| ... owned by a feature | 1633 | 340,858 |
 | ... unowned | 37 | 6,491 |
 | dead | 0 | 0 |
 | copy | 0 | 0 |
-| needs rewrite | 17 | 8,420 |
-| good | 1605 | 330,333 |
+| needs rewrite | 14 | 6,760 |
+| good | 1608 | 331,972 |
 | not sorted yet | 11 | 2,126 |
 
 Not reached by the import graph from the entry points and not yet sorted: 0 files (0 lines). Registered calls: 473, 473 claimed by a feature. Fork commands: 177, each owned by a feature (`--check` reds an unowned call or command).
@@ -43,11 +43,11 @@ Counts are files / lines.
 | <a id="lens"></a>[Eternia Lens](fork_feature_map/lens.md) `lens` | L2 | Watches what you point it at, folds it into episodes and proposals, and tells Eternia when the Lens moved. | `agent_runtime/lens/`, door `agent_runtime/lens/__init__.py` (exists) | hermes | 60 / 11,447 | 0 / 0 | 0 / 0 | 0 / 0 | 60 / 11,447 | 0 / 0 | no | 36 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="discussions"></a>[Discussions](fork_feature_map/discussions.md) `discussions` | L2 | Several agents talk through a topic, with Hermes publishing participant state, progress and available recovery actions. | `agent_runtime/discussions/`, door `agent_runtime/discussions/__init__.py` (exists) | hermes | 31 / 4,732 | 0 / 0 | 0 / 0 | 7 / 1,795 | 24 / 2,937 | 0 / 0 | no | 31 | `RT-PKG-A-DISCUSSION-MEMBERS-MODEL-ANSWER-SAYS-HOW-FULL-ITS-CONTEXT-IS`, `RT-PKG-DISCUSSIONS-SHOW-LIVE-PARTICIPANT-STATE-AND-ONLY-AVAILABLE-RECOVERY-ACTIONS` |
 | <a id="messaging"></a>[Messaging platforms](fork_feature_map/messaging.md) `messaging` | L2 | Lets your agents talk on chat platforms such as Telegram through the fork's gateway. | `agent_runtime/messaging/`, door `agent_runtime/messaging/__init__.py` (exists) | upstream | 18 / 2,928 | 0 / 0 | 0 / 0 | 0 / 0 | 18 / 2,928 | 0 / 0 | no | 14 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
-| <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L2 | Lets your other devices pair with this install, see and call it, run agents on each other and fetch each other's media. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 50 / 11,018 | 0 / 0 | 0 / 0 | 1 / 389 | 49 / 10,629 | 0 / 0 | no | 17 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
+| <a id="devices"></a>[Your devices together](fork_feature_map/devices.md) `devices` | L2 | Lets your other devices pair with this install, see and call it, run agents on each other and fetch each other's media. | `agent_runtime/devices/`, door `agent_runtime/devices/__init__.py` (exists) | hermes | 50 / 11,018 | 0 / 0 | 0 / 0 | 0 / 0 | 50 / 11,018 | 0 / 0 | no | 17 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
 | <a id="phone"></a>[Hermes on a phone](fork_feature_map/phone.md) `phone` | L2 | Lets Hermes run inside the phone app: stand-ins for desktop-only modules, the phone's file tools, TLS trust and native libraries. | `agent_runtime/phone/`, door `agent_runtime/phone/__init__.py` (exists) | machine | 8 / 1,753 | 0 / 0 | 0 / 0 | 0 / 0 | 8 / 1,753 | 0 / 0 | no | 0 |  |
 | <a id="speech"></a>[Speech](fork_feature_map/speech.md) `speech` | L2 | Turns speech into text and text into speech on this device, and prepares a chat turn's spoken reply. | `agent_runtime/speech/`, door `agent_runtime/speech/__init__.py` (exists) | machine | 13 / 2,285 | 0 / 0 | 0 / 0 | 0 / 0 | 13 / 2,285 | 0 / 0 | no | 10 |  |
 | <a id="mcp"></a>[MCP servers](fork_feature_map/mcp.md) `mcp` | L2 | Which MCP servers an agent's run may use, their templates and environment. | `agent_runtime/mcp/`, door `agent_runtime/mcp/__init__.py` (exists) | upstream | 12 / 3,745 | 0 / 0 | 0 / 0 | 0 / 0 | 11 / 3,683 | 1 / 62 | no | 0 |  |
-| <a id="prompt-observability"></a>[What the model was sent](fork_feature_map/prompt-observability.md) `prompt-observability` | L3 | What each turn sent the model, what it cost and where a reader finds it. | `agent_runtime/prompt_observability/`, door `agent_runtime/prompt_observability/__init__.py` (exists) | hermes | 18 / 5,520 | 0 / 0 | 0 / 0 | 2 / 1,271 | 15 / 4,181 | 1 / 68 | no | 5 | `RT-PKG-ETERNIA-LISTS-AN-AGENTS-LOGS-WITH-ONE-CALL` |
+| <a id="prompt-observability"></a>[What the model was sent](fork_feature_map/prompt-observability.md) `prompt-observability` | L3 | What each turn sent the model, what it cost and where a reader finds it. | `agent_runtime/prompt_observability/`, door `agent_runtime/prompt_observability/__init__.py` (exists) | hermes | 18 / 5,499 | 0 / 0 | 0 / 0 | 0 / 0 | 17 / 5,431 | 1 / 68 | no | 5 | `RT-PKG-ETERNIA-LISTS-AN-AGENTS-LOGS-WITH-ONE-CALL` |
 | <a id="observability"></a>[Timing and receipts](fork_feature_map/observability.md) `observability` | L1 | Measures where time and work go: per-turn timing receipts, transport traces, build censuses, latency checks against budgets, and incidents. | `agent_runtime/observability/`, door `agent_runtime/observability/__init__.py` (exists) | hermes | 19 / 3,756 | 0 / 0 | 0 / 0 | 0 / 0 | 18 / 3,694 | 1 / 62 | no | 0 |  |
 | <a id="snapshot"></a>[The snapshot frame](fork_feature_map/snapshot.md) `snapshot` | L3 | What is left of the snapshot frame once its builder, stream and patch rows are gone: the parity watermark a read is taken at. | `agent_runtime/parity.py`, door `agent_runtime/parity.py` (exists) | hermes | 1 / 165 | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 165 | 0 / 0 | no | 0 | `RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL` |
 | <a id="console"></a>[Console helpers](fork_feature_map/console.md) `console` | L2 | The Mission Control runtime strip, draft suggestions and one-shot text summaries. | `agent_runtime/console/`, door `agent_runtime/console/__init__.py` (exists) | none | 15 / 2,537 | 0 / 0 | 0 / 0 | 0 / 0 | 15 / 2,537 | 0 / 0 | no | 6 | `TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES` |
@@ -537,7 +537,7 @@ Features in dependency order, lowest first (Eternia's runbook, "Lower layers fir
 | 8 | [plugin-doors](fork_feature_map/plugin-doors.md) | L5 | done | agents, install-roots, lens, vocabulary | harness-cli | 7 / 236 | 0 | 1 | 4 | 0 (0) |  |
 | 8 | [realms](fork_feature_map/realms.md) | L2 | done | agents, board, install-roots, lens, office, store, vocabulary, workspaces | harness-cli, prompt-observability, serve | 82 / 23,737 | 5 | 10 | 14 | 0 (0) | 1 |
 | 9 | [chat-turn](fork_feature_map/chat-turn.md) | L2 | done | agents, chat-tools, chats, install-roots, observability, providers, skills, store, upstream-doors, vocabulary | discussions, harness-cli, messaging, prompt-observability, running-work, serve, work | 166 / 38,790 | 3 | 15 | 19 | 1 (1) | 1 |
-| 10 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | agents, chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary, workspaces | harness-cli, serve | 18 / 5,520 | 0 | 2 | 11 | 0 (0) | 1 |
+| 10 | [prompt-observability](fork_feature_map/prompt-observability.md) | L3 | done | agents, chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary, workspaces | harness-cli, serve | 18 / 5,499 | 0 | 2 | 11 | 0 (0) | 1 |
 | 10 | [running-work](fork_feature_map/running-work.md) | L2 | done | agents, chat-turn, devices, install-roots, store, upstream-doors, vocabulary | discussions, doctor, harness-cli, peer-calls, serve | 73 / 18,485 | 2 | 12 | 12 | 0 (0) | 1 |
 | 10 | [work](fork_feature_map/work.md) | L2 | done | chat-turn, chats, install-roots, store, vocabulary, workspaces | harness-cli, messaging, serve | 78 / 15,613 | 2 | 7 | 13 | 0 (0) | 1 |
 | 11 | [discussions](fork_feature_map/discussions.md) | L2 | done | agents, chat-tools, chat-turn, chats, install-roots, running-work, store, upstream-doors, vocabulary, workspaces | harness-cli, serve | 31 / 4,732 | 0 | 3 | 10 | 0 (0) | 1 |
