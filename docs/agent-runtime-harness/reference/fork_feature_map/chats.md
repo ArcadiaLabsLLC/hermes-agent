@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 129 / 28,050; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 403; good 129 / 28,049; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -122,7 +122,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chats/console/__init__.py` | console | 14 | good | move whole | The console part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/chats/console/operator_channels/__init__.py` | console | 154 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/console/operator_channels/conversation.py` | console | 417 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/console/operator_channels/history_messages.py` | console | 450 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
+| `agent_runtime/chats/console/operator_channels/history_messages.py` | console | 449 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/console/operator_channels/instances.py` | console | 402 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/console/operator_channels/listing.py` | console | 163 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/console/operator_channels/summary.py` | console | 381 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

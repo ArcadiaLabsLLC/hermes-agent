@@ -1,7 +1,7 @@
 """``with_install_switches``: the seam that holds a bundled install's shipped switches on every read.
 
-The plain switch reader, ``config_switch``, lives below every reader in ``agent_runtime.install_roots``;
-this module keeps the install-only scopes that need ``chat_tools``."""
+The plain switch reader, ``config_switch``, lives beside this module in ``agent_runtime.install_roots``;
+this module keeps the install-only scopes read from the installed bundle profile."""
 
 from __future__ import annotations
 
@@ -9,6 +9,12 @@ import copy
 import logging
 import threading
 from typing import Any, Mapping
+
+from .bundle_profiles.manifest import load_profile
+from .config_read_scope import apply_readonly_scopes
+from .installed_profile import install_is_bundled, installed_profile_name
+
+__layer__ = "policy"  # reads the shipped bundle profile manifest (policy)
 
 logger = logging.getLogger(__name__)
 
@@ -44,12 +50,9 @@ def _installed_profile_config() -> Mapping[str, Any] | None:
 
     A bundled install is a phone (CPython's mobile platforms run only the embedded phone profile) or a
     desktop whose build stamp says ``bundled`` (``agent_runtime.install_roots.installed_profile.install_is_bundled``)."""
-    from agent_runtime.install_roots import installed_profile
-    from agent_runtime.chat_tools import bundled_profile
-
-    if not installed_profile.install_is_bundled():
+    if not install_is_bundled():
         return None
-    return bundled_profile().config
+    return load_profile(installed_profile_name(), validate=False).config
 
 
 def install_switches() -> tuple[tuple[tuple[str, ...], Any], ...]:
@@ -116,8 +119,6 @@ def _overlay(config: dict, switches: tuple) -> dict:
 
 def project_readonly_config(config: dict) -> dict:
     """Apply shipped switches last so neither a projection nor a section fold can override them."""
-    from agent_runtime.install_roots import apply_readonly_scopes
-
     return with_install_switches(apply_readonly_scopes(config))
 
 

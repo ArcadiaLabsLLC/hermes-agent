@@ -19,16 +19,12 @@ Modules:
   plugin, and their ``parent``-aware command key.
 - ``plugins_manifest_cli_commands``: the parser of a plugin manifest's ``cli_commands`` entries.
 - ``plugins_declared_cli_cache``: the fingerprint cache for the declared-command scan.
-- ``config_switches``: the install-only switches of a bundled install, applied after the context-local projection on every read (``project_readonly_config``).
 - ``read_only_invocation``: whether this process is a read-only CLI invocation that must leave its
   ``HERMES_HOME`` untouched (stdlib-only at import: ``hermes_constants`` reads it).
 - ``gettext_find_memo``: ``gettext.find`` answers remembered for one CLI process.
-- ``runtime_environment`` / ``venv_integrity``: typed runtime-dependency health and the
-  venv-corruption shapes.
-- ``extra_install``: one extra installed into the running environment.
-- ``default_extras``, ``dependency_borrow``, ``borrowed_home``, ``python_flavor``, ``uv_retry``,
+- ``default_extras``, ``dependency_borrow``, ``borrowed_home``, ``python_flavor``,
   ``worker_exit``, ``utf8_console``: ``pm``'s fork additions (default extra set, a borrowed
-  dependency environment and home, the interpreter flavor, the sharing-violation retry, a slow
+  dependency environment and home, the interpreter flavor, a slow
   worker exit, UTF-8 activation output).
 - ``downstream_cli`` / ``postinstall_flags`` / ``install_method`` / ``path_setup`` /
   ``windows_env``: ``hermes postinstall`` (its handler, flags, install provenance, the PATH shim
@@ -47,8 +43,8 @@ Modules:
 - ``qa_provider_pool``: the head home every QA namespace in one QA folder signs its providers in at.
 
 The surface is served lazily (PEP 562) because ``hermes_bootstrap`` imports this package before
-the dependency environment is verified: an eager import would pull every module above (and the
-packages ``runtime_environment`` and ``venv_integrity`` read) into the first lines of every boot.
+the dependency environment is verified: an eager import would pull every module above into the
+first lines of every boot.
 A name is looked up on its module at each access, so a test patches the module that owns it.
 """
 
@@ -62,9 +58,6 @@ import sys
 _EXPORTS: dict[str, str] = {
     "DEFAULT_EXTRAS": "default_extras",
     "GatewayWrapperNotPinned": "gateway_windows_launcher",
-    "PM_EXTRA_FOR_DISTRIBUTION": "runtime_environment",
-    "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "runtime_environment",
-    "PROVIDER_PACKAGE_REQUIREMENTS": "runtime_environment",
     "add_postinstall_arguments": "postinstall_flags",
     "apply_cli_namespace": "namespace_bootstrap",
     "assert_named_profile_wrapper_is_pinned": "gateway_windows_launcher",
@@ -75,7 +68,6 @@ _EXPORTS: dict[str, str] = {
     "borrowed_checkout": "dependency_borrow",
     "borrowed_dependency_root": "dependency_borrow",
     "borrowed_home_environment": "borrowed_home",
-    "canonical_distribution": "venv_integrity",
     "checkout_launcher": "kept_launcher_refresh",
     "child_python_argv": "child_interpreter",
     "cli_command_key": "plugins_declared_cli",
@@ -86,7 +78,6 @@ _EXPORTS: dict[str, str] = {
     "discover_declared_cli_commands": "plugins_declared_cli",
     "ensure_base_profile_runtime_config": "base_profile_config",
     "env_updates": "namespace_bootstrap",
-    "extend_environment": "extra_install",
     "flavor_python_downloads": "python_flavor",
     "guard_fork_history": "update_history",
     "has_fork_ancestry": "update_history",
@@ -106,29 +97,22 @@ _EXPORTS: dict[str, str] = {
     "mark_main_import_started": "boot_clock",
     "memoize_merged_release": "version_info_cache",
     "memoize_run_git": "version_info_cache",
-    "missing_runtime_packages_for": "runtime_environment",
     "parse_cli_commands": "plugins_manifest_cli_commands",
     "preserve_update_tips": "update_history",
     "print_inventory_history": "update_inventory_history",
-    "project_readonly_config": "config_switches",
     "read_declared_cli_cache": "plugins_declared_cli_cache",
     "record_bytecode_sweep_ms": "boot_clock",
     "record_harness_parser_ms": "boot_clock",
     "record_release": "version_info_cache",
     "refuse_sync_while_borrowing": "dependency_borrow",
     "relaunch_if_needed": "launch_relaunch",
-    "required_packages_for": "runtime_environment",
     "resolve_cli": "namespace_bootstrap",
-    "retry_sync_on_sharing_violation": "uv_retry",
     "roster_names": "update_fleet_roster",
-    "runtime_environment_status": "runtime_environment",
-    "runtime_environment_status_scope": "runtime_environment",
     "settle_owed_restart": "update_restart_truth",
     "single_winner_sweep": "bytecode_sweep",
     "utf8_stdout": "utf8_console",
     "wait_for_slow_exit": "worker_exit",
     "widen_target_selection": "default_extras",
-    "with_install_switches": "config_switches",
     "write_declared_cli_cache": "plugins_declared_cli_cache",
     "write_task_script_or_warn": "gateway_windows_launcher",
     "write_tty_windows": "windows_console",
@@ -136,9 +120,6 @@ _EXPORTS: dict[str, str] = {
 
 # public name -> the owning module's own name for it, where the door names it differently.
 _RENAMED: dict[str, str] = {
-    "PM_EXTRA_FOR_DISTRIBUTION": "_PM_EXTRA_FOR_DISTRIBUTION",
-    "PROVIDER_MODE_PACKAGE_REQUIREMENTS": "_PROVIDER_MODE_PACKAGE_REQUIREMENTS",
-    "PROVIDER_PACKAGE_REQUIREMENTS": "_PROVIDER_PACKAGE_REQUIREMENTS",
     "assert_named_profile_wrapper_is_pinned": "_assert_named_profile_wrapper_is_pinned",
     "declared_cli_manifest_fingerprint": "manifest_fingerprint",
     "install_registry_write_fence": "install",

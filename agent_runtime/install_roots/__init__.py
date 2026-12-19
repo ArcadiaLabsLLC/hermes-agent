@@ -48,6 +48,8 @@ Which build and edition this is
 - ``execution_id``: identifies the executing code apart from the profile and store identity.
 - ``installed_profile``: what the installed bundle profile switches off.
 - ``distribution_switch``: ``config_switch``, the one reader of the switches a distribution turns off.
+- ``install_switches``: the install-only switches of a bundled install, applied after the context-local projection
+  on every read (``project_readonly_config``, ``with_install_switches``).
 - ``module_presence``: whether a module ships in this installation, and whether git runs here.
 - ``claude_code_release``: the current Claude Code release, for a device with no ``claude`` command.
 - ``bundle_profiles/``: one manifest per Hermes distribution (desktop, phone), its forced tree, route gate,
@@ -167,7 +169,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "home_env_freshness": "agent_runtime.install_roots.home_env_freshness",
     "install_phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "install_route_gate": "agent_runtime.install_roots.bundle_profiles.route_gate",
+    "install_only_keys": "agent_runtime.install_roots.install_switches",
     "install_stamp": "agent_runtime.install_roots.namespace",
+    "install_switches": "agent_runtime.install_roots.install_switches",
     "installed_profile": "agent_runtime.install_roots.installed_profile",
     "instances": "agent_runtime.install_roots.namespace_seed.instances",
     "is_lifecycle_placeholder": "agent_runtime.install_roots.module_presence",
@@ -198,6 +202,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_files",
     "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.serve_files",
     "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.serve_files",
+    "project_readonly_config": "agent_runtime.install_roots.install_switches",
+    "reset_install_switches": "agent_runtime.install_roots.install_switches",
+    "with_install_switches": "agent_runtime.install_roots.install_switches",
     "read_owner_record": "agent_runtime.install_roots.serve_discovery",
     "read_socket_owner": "agent_runtime.install_roots.serve_discovery",
     "socket_owner_path": "agent_runtime.install_roots.serve_discovery",

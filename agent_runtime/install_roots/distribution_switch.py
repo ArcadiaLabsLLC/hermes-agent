@@ -3,7 +3,7 @@
 It sits in install-roots (L1), beside ``installed_profile``, so every feature that asks a switch
 (providers, mcp, the serve, install roots itself) and upstream's fork lines read it from below; the
 bundled install's held switches still apply, because ``load_config_readonly`` lays them over the
-config (``hermes_cli.fork_install.config_switches.with_install_switches``)."""
+config (``agent_runtime.install_roots.install_switches.with_install_switches``)."""
 
 from __future__ import annotations
 

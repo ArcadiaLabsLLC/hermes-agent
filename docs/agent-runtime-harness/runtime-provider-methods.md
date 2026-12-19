@@ -113,7 +113,7 @@ provider cannot run without, or `{auth_mode}` for one it needs only in that mode
 (owner ruling 2026-10-16: `azure-foundry` reports `azure-identity` with
 `needed_when: {auth_mode: entra_id}`, offering the `provider-azure-identity` pack; an
 api-key Foundry turn is never refused for it). The mode table is
-`_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `hermes_cli/fork_install/runtime_environment.py`.
+`_PROVIDER_MODE_PACKAGE_REQUIREMENTS` in `agent_runtime/providers/runtime_environment.py`.
 
 ### Provider Connections (RPC revision 10)
 

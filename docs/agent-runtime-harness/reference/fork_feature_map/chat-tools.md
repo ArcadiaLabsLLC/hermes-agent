@@ -12,7 +12,7 @@ Decides which tools and toolsets an agent's turn sees and may call, which comman
 - **file-tools** (Fork file-tool helpers): File identity, version clocks and long-call bookkeeping for the file and MCP tools.
 - **app-functions** (Eternia's app functions as tools): Eternia's app functions offered to agents as tools, their answers and the caller's placement.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 860; good 61 / 12,989; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 860; good 61 / 12,990; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.persona.permission.preview`: hermes-connection.per-call-reads
@@ -28,9 +28,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, mcp, store, upstream-doors, vocabulary.
-- Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, install-and-update, serve.
+- Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, serve.
 - Uses (links): vocabulary (66), mcp (25), agents (24), install-roots (13), chat-turn (10), store (9), skills (7), upstream-doors (5), chats (4), devices (3), running-work (2), console (1).
-- Used by (links): harness-cli (41), agents (32), serve (28), chats (25), chat-turn (24), console (9), lens (7), discussions (6), running-work (3), install-roots (2, up), work (2), devices (1), install-and-update (1), mcp (1), messaging (1), observability (1, up).
+- Used by (links): harness-cli (41), agents (32), serve (28), chats (25), chat-turn (24), console (9), lens (7), discussions (6), running-work (3), install-roots (2, up), work (2), devices (1), mcp (1), messaging (1), observability (1, up).
 
 ### Upward edges it owns
 
@@ -40,7 +40,7 @@ None.
 
 | file | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_tools/__init__.py` | scope | 280 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, devices, discussions, harness-cli, install-roots, lens, mcp, messaging, observability, plugin-doors, running-work, serve, upstream, work | agent/ (4), approval/ (3), gateway/ (1), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
+| `agent_runtime/chat_tools/__init__.py` | scope | 281 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, devices, discussions, harness-cli, install-roots, lens, mcp, messaging, observability, plugin-doors, running-work, serve, upstream, work | agent/ (4), approval/ (3), gateway/ (1), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
 | `agent_runtime/chat_tools/app_functions/__init__.py` | app-functions | 11 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_function_answers.py` | app-functions | 155 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_functions.py` | app-functions | 549 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
@@ -49,7 +49,7 @@ None.
 | `agent_runtime/chat_tools/approval_surface_policy.py` | permissions | 96 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/bash_resolution_memo.py` | terminal | 56 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/bridge_rebinds.py` | scope | 207 | good | move whole | Rebuilt from tool_search_downstream.py (its BM25 copy already gone through _upstream_doors): one module per job, the never-defer set with its once-per-process warning store (UNMATCHED_WARNED, declared with its reset; its allowlist row gone), the turn's defer set, the tool_describe schema and describe index, and the bridge rebinds. |  |  |
-| `agent_runtime/chat_tools/bundled_toolsets.py` | scope | 233 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). | install-and-update |  |
+| `agent_runtime/chat_tools/bundled_toolsets.py` | scope | 233 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/call_authorization.py` | permissions | 860 | needs rewrite | rewrite | The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE). |  |  |
 | `agent_runtime/chat_tools/chat_lane_bundle.py` | scope | 663 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |
 | `agent_runtime/chat_tools/chat_lane_defer.py` | scope | 41 | good | move whole | Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay). |  |  |

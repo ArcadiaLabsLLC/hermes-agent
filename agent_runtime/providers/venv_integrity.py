@@ -51,6 +51,8 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Callable, Iterable, Iterator, Optional
 
+__layer__ = "models"
+
 # Distribution name -> the module name you actually import. Identical for most
 # packages; the exceptions are the ones that would otherwise make us probe a
 # module that does not exist (and report a permanently-missing dependency) or

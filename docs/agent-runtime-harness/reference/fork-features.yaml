@@ -143,6 +143,7 @@ features:
           - agent_runtime/vocabulary/clock.py
           - agent_runtime/vocabulary/file_locks.py
           - agent_runtime/vocabulary/git_cmd.py
+          - agent_runtime/vocabulary/uv_retry.py
           - agent_runtime/vocabulary/host_tools.py
           - agent_runtime/vocabulary/process_state.py
           - agent_runtime/vocabulary/lazy_door.py
@@ -229,6 +230,7 @@ features:
           - agent_runtime/install_roots/execution_id.py
           - agent_runtime/install_roots/installed_profile.py
           - agent_runtime/install_roots/distribution_switch.py
+          - agent_runtime/install_roots/install_switches.py
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py
@@ -619,6 +621,9 @@ features:
           - agent_runtime/providers/credential_source.py
           - agent_runtime/providers/credentials.py
           - agent_runtime/providers/dependencies.py
+          - agent_runtime/providers/venv_integrity.py
+          - agent_runtime/providers/runtime_environment.py
+          - agent_runtime/providers/extra_install.py
           - agent_runtime/providers/dependency_error.py
           - agent_runtime/providers/failure.py
           - agent_runtime/providers/health.py

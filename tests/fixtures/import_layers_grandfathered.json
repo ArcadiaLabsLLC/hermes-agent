@@ -7,7 +7,6 @@
   "install-roots|chats": 2,
   "install-roots|office": 1,
   "observability|chat-tools": 1,
-  "providers|install-and-update": 10,
   "serve|snapshot": 1
  },
  "door_only": {},
