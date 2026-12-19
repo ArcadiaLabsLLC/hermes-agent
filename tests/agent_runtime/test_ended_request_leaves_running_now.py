@@ -196,18 +196,18 @@ def test_4_the_answer_window_outwaits_several_watch_polls():
 def test_a_stop_in_a_process_that_never_dispatched_still_clears_an_ended_request(store_home, monkeypatch):
     """Seen live 2026-11-20 (lane w1118a-hstop): a serve restarted after a request's supervisor
     ended had never loaded the dispatch lane and answered ``not_owned_here``, leaving the row and
-    what it started running. Mutation: drop the import in ``surface._cancel_dispatch`` -> red."""
-    from agent_runtime.running_work import surface
+    what it started running. Mutation: drop the import in ``cancel._cancel_dispatch`` -> red."""
+    from agent_runtime.running_work.running import cancel
 
     dead = subprocess.Popen([sys.executable, "-c", "pass"])
     dead.wait(timeout=30)
     dispatch_id = _running(dead.pid, 12345)
-    real_module = surface._module
+    real_module = cancel._module
     monkeypatch.setattr(
-        surface, "_module", lambda name: None if name == "agent_runtime.running_work.dispatch.agent_chat_dispatch" else real_module(name)
+        cancel, "_module", lambda name: None if name == "agent_runtime.running_work.dispatch.agent_chat_dispatch" else real_module(name)
     )
 
-    result = surface.cancel_work(f"dispatch:{dispatch_id}")
+    result = cancel.cancel_work(f"dispatch:{dispatch_id}")
 
     assert (result["status"], result.get("outcome")) == ("ok", "settled"), result
     assert get_dispatch(dispatch_id)["state"] == dispatch_store.STATE_UNKNOWN

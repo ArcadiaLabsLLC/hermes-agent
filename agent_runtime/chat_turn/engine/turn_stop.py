@@ -8,7 +8,7 @@ turn handler, and the handler registers ONE stop handle for the turn when it sta
 through that handle, whoever started it, and two doors call this one function:
 
 * the conversation's Stop (``runtime.operator.conversation.stop`` → ``operator_execution``);
-* the Activity cancel of a chat-turn row (``runtime.work.cancel`` → ``running_work.surface``).
+* the Activity cancel of a chat-turn row (``runtime.work.cancel`` → ``running_work.cancel``).
 
 Every step below applies to every turn; none asks who started it:
 

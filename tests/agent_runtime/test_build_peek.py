@@ -13,7 +13,8 @@ import types
 import pytest
 
 from agent_runtime.running_work import new_record
-from agent_runtime.running_work import lanes_build, lanes_process, ownership, surface
+from agent_runtime.running_work import lanes_build, lanes_process, ownership
+from agent_runtime.running_work.running import peek
 from agent_runtime.running_work import PEEK_TAIL_LIMIT
 from tests.agent_runtime._build_rows_fixture import write_record
 
@@ -28,23 +29,23 @@ def head(tmp_path, monkeypatch):
 
 
 def _serve_row(monkeypatch, row):
-    monkeypatch.setattr(surface, "find_work_row", lambda work_id: row if work_id == row["work_id"] else None)
+    monkeypatch.setattr(peek, "find_work_row", lambda work_id: row if work_id == row["work_id"] else None)
 
 
 def _announced(head, tmp_path, monkeypatch, **fields):
     record = new_record(job_id="qb", started_at=1.0, project_root=str(tmp_path / "proj"), **fields)
     write_record(head / "builds", record)
     _serve_row(monkeypatch, {"work_id": "build:announced:qb", "kind": "build", "announcement": {"record": "qb.json"}})
-    return surface.peek_work("build:announced:qb")
+    return peek.peek_work("build:announced:qb")
 
 
 def test_an_agent_build_peeks_its_terminal_buffer(monkeypatch):
     session = types.SimpleNamespace(_lock=threading.Lock(), output_buffer="Resolving dependencies...\n\x1b[32mLinking\x1b[0m")
     registry = types.SimpleNamespace(process_registry=types.SimpleNamespace(get={"sess-b": session}.get))
-    monkeypatch.setattr(surface, "_module", lambda name: registry if name == "terminal_backends.process_registry" else None)
+    monkeypatch.setattr(peek, "_module", lambda name: registry if name == "terminal_backends.process_registry" else None)
     _serve_row(monkeypatch, {"work_id": "build:agent:sess-b", "kind": "build"})
 
-    payload = surface.peek_work("build:agent:sess-b")
+    payload = peek.peek_work("build:agent:sess-b")
 
     assert (payload["tail_available"], payload["tail_source"]) == (True, "terminal_buffer")
     assert payload["tail"] == "Resolving dependencies... Linking"
@@ -90,6 +91,6 @@ def test_without_a_log_path_the_record_tail_answers(head, tmp_path, monkeypatch)
 def test_a_detected_build_has_no_output_stream(monkeypatch):
     _serve_row(monkeypatch, {"work_id": "build:detected:7001-11", "kind": "build"})
 
-    payload = surface.peek_work("build:detected:7001-11")
+    payload = peek.peek_work("build:detected:7001-11")
 
     assert (payload["tail_available"], payload["tail_reason"]) == (False, "no_output_stream")

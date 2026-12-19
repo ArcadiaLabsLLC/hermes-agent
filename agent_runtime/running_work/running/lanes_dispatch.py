@@ -181,7 +181,7 @@ class DispatchLane(LanePass):
                 # survives to this store, so say so rather than emit zeros.
                 progress=_progress(available=False),
                 tail_preview=_preview(record.get("ask"), self.accountant),
-                # Stop is ``surface._cancel_dispatch`` → ``request_cancel``: the
+                # Stop is ``cancel._cancel_dispatch`` → ``request_cancel``: the
                 # supervisor tree-kills the child and settles the row and the
                 # sender's delivery; a row another process supervises gets the
                 # durable mark its cancel watch acts on; and a row whose process

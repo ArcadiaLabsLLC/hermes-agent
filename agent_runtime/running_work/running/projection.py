@@ -203,15 +203,19 @@ Modules, lowest layer first; no module imports one above it (W0-G6)::
       lanes_messaging.py lanes  MessagingTurnLane: a platform message, read from the send-queue
                                 entries whose origin carries a messaging block (p10-messaging M4)
       surface.py        lanes   _COLLECTORS (the table over the lanes), build_running_work,
-                                find_work_row, split_work_id, peek_work, cancel_work
+                                running_work_listing, find_work_row, split_work_id
+      peek.py           lanes   peek_work: the bounded read-only look at one row, by kind
+      cancel.py         lanes   cancel_work: the interrupt seam each kind's cancel goes to
+      stop_restart.py   lanes   target_work_row (the replay guard), stop_running, restart_running
+      promote.py        lanes   promote_to_background
       settled_dispatches.py lanes  the settled agent requests since a revision, lean
                                 (``runtime.work.dispatches.settled``)
 
     entry point                                  opens
     build_running_work (snapshot, work list)     surface -> lanes_process -> lanes_delegation
     any one collector, followed on its own       its lane module -> rows -> ownership
-    cancel_work (harness work cancel)            surface -> lanes_process -> ownership
-    peek_work                                    surface -> rows
+    cancel_work (harness work cancel)            cancel -> surface -> lanes_process -> ownership
+    peek_work                                    peek -> surface -> rows
     running_work_store_paths (core cache,        ownership
       stream, serve boot)
 
@@ -263,12 +267,12 @@ from agent_runtime.running_work.running.rows import (
 )
 from agent_runtime.running_work.running.settled_dispatches import parse_revision as parse_settled_revision
 from agent_runtime.running_work.running.settled_dispatches import read_settled_dispatches
+from agent_runtime.running_work.running.cancel import cancel_work
+from agent_runtime.running_work.running.peek import peek_work
 from agent_runtime.running_work.running.surface import (
     _COLLECTORS,
     build_running_work,
-    cancel_work,
     find_work_row,
-    peek_work,
     split_work_id,
 )
 from agent_runtime.running_work.running.vocabulary import (

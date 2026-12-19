@@ -164,7 +164,7 @@ _PROCESS_RESULTS_DIR = ("logs", "process-results")
 #: with one reader: the live process registry's ``status`` for a child that has
 #: exited (``lanes_process``), the ``async_delegations.state`` a settling
 #: delegation carries (``lanes_delegation``), and the kill seam's answer when it held
-#: no such session (``surface.cancel_work``).
+#: no such session (``cancel.cancel_work``).
 REGISTRY_EXITED = "exited"
 DELEGATION_STATE_FINALIZING = "finalizing"
 KILL_NOT_FOUND = "not_found"

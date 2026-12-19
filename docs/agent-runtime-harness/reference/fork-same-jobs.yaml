@@ -889,3 +889,34 @@ groups:
       - "agent_runtime/serve/rpc/serve_rpc/read_frames.py: the near-copy bodies of list_read, scoped_list_read and detail_read"
     rec: The three frames call one inner run_read; the duplicate-body gate tolerates them today. Found by lane w1219au-hmsplit splitting serve_rpc/reads.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: iso-stamp-to-epoch
+    side: fork
+    sort: twice
+    job: Turn an ISO stamp into epoch seconds, reading a naive stamp as UTC.
+    keeps: agent_runtime/vocabulary/clock.py (parse_iso_utc)
+    goes:
+      - "agent_runtime/running_work/running/stop_restart.py: _stamp_epoch"
+      - "agent_runtime/workspaces/slots/workspace_slots.py: stamp_epoch"
+    rec: Both call parse_iso_utc(x).timestamp(). Found by lane w1219au-hmsplit splitting running_work/running/surface.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: terminal-session-lookup
+    side: fork
+    sort: twice
+    job: Look up this process's terminal session, safe when the registry fails.
+    keeps: agent_runtime/running_work/running/lanes_build.py (_registry_session, to move to the ownership module)
+    goes:
+      - "agent_runtime/running_work/running/peek.py: _peek_terminal's inline lookup"
+      - "agent_runtime/running_work/running/cancel.py: _cancel_terminal's inline lookup"
+      - "agent_runtime/running_work/running/builds/sweep.py: _end_agent and its outcome read, inline and unguarded"
+    rec: One shared guarded helper. Found by lane w1219au-hmsplit splitting running_work/running/surface.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
+  - id: live-tool-call-lookup
+    side: fork
+    sort: twice
+    job: Find the live tool call a turn id and call id name.
+    keeps: a chat-turn door helper (to be written)
+    goes:
+      - "agent_runtime/running_work/running/peek.py: _live_tool_call"
+      - "agent_runtime/chat_turn/engine/tool_heartbeat.py: its own call map"
+    rec: Chat-turn answers it once behind its door. Found by lane w1219au-hmsplit splitting running_work/running/surface.py.
+    waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)

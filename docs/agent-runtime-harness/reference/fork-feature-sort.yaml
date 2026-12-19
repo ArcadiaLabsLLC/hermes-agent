@@ -1831,6 +1831,7 @@ sorts:
       - agent_runtime/running_work/running/builds/sweep.py
       - agent_runtime/running_work/running/builds/unknowns.py
       - agent_runtime/running_work/running/builds/vocabulary.py
+      - agent_runtime/running_work/running/cancel.py
       - agent_runtime/running_work/running/chat_turn_facts.py
       - agent_runtime/running_work/running/ended.py
       - agent_runtime/running_work/running/lanes_build.py
@@ -1842,12 +1843,15 @@ sorts:
       - agent_runtime/running_work/running/lanes_process.py
       - agent_runtime/running_work/running/lanes_schedule.py
       - agent_runtime/running_work/running/ownership.py
+      - agent_runtime/running_work/running/peek.py
       - agent_runtime/running_work/running/process_presence.py
       - agent_runtime/running_work/running/projection.py
+      - agent_runtime/running_work/running/promote.py
       - agent_runtime/running_work/running/row_context.py
       - agent_runtime/running_work/running/rows.py
       - agent_runtime/running_work/running/scoped.py
       - agent_runtime/running_work/running/settled_dispatches.py
+      - agent_runtime/running_work/running/stop_restart.py
       - agent_runtime/running_work/running/surface.py
       - agent_runtime/running_work/running/vocabulary.py
       - agent_runtime/work/__init__.py

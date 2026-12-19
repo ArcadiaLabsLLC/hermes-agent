@@ -1,0 +1,307 @@
+"""Route a cancel of one piece of running work to its owning subsystem's interrupt seam (``cancel_work``)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from agent_runtime.running_work.running.ended import is_ended
+from agent_runtime.running_work.running.rows import _module, bounded_operator_text
+from agent_runtime.running_work.running.surface import find_work_row, split_work_id
+from agent_runtime.running_work.running.vocabulary import KIND_BUILD, KIND_CHAT_TURN, KIND_DELEGATION, KIND_DISPATCH, KIND_TERMINAL, KIND_TOOL_CALL, KILL_NOT_FOUND, REASON_NOT_IN_PROCESS
+
+__layer__ = "lanes"
+
+__all__ = ["cancel_work"]
+
+
+def _delegation_owned_here(mod: Any, delegation_id: str) -> bool:
+    """True when THIS process holds the live record for ``delegation_id``.
+
+    Ownership is per-record, not per-module: a process can hold some
+    delegations and know nothing about others, and only the holder has the
+    ``interrupt_fn`` that can actually stop the child.
+    """
+
+    try:
+        return any(
+            str((record or {}).get("delegation_id") or "") == delegation_id
+            for record in mod.list_async_delegations()
+        )
+    except Exception:
+        return False
+
+
+def cancel_work(work_id: str, *, reason: str = "operator_cancel") -> dict[str, Any]:
+    """Route a cancel to the owning subsystem's interrupt seam.
+
+    Never a bare PID kill. Terminal work goes through
+    ``process_registry.kill_process``, whose tree-kill is identity-guarded by
+    the same ``host_start_time`` baseline this projection verifies; a delegation
+    is interrupted alone, by id (``interrupt_delegation``), which lets the child unwind and
+    deliver partial results through the normal finalize path. Kinds with no
+    interrupt seam return a typed ``cancel_unsupported`` rather than pretending.
+    """
+
+    kind, stable = split_work_id(work_id)
+    if not kind:
+        return {"status": "error", "code": "invalid_request", "work_id": str(work_id or "")}
+
+    row = find_work_row(work_id)
+    if row is None:
+        return {"status": "error", "code": "not_found", "work_id": work_id}
+    if is_ended(row):
+        # Listed for a while after it ended (RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE):
+        # nothing is left to stop, and no seam is asked to stop it.
+        return {"status": "error", "code": "already_ended", "work_id": work_id, "kind": kind,
+                "outcome": row.get("outcome")}
+
+    canceller = _CANCELLERS.get(kind)
+    if canceller is not None:
+        return canceller(work_id, kind, stable, row, reason=reason)
+
+    return {
+        "status": "error",
+        "code": "cancel_unsupported",
+        "work_id": work_id,
+        "kind": kind,
+        "detail": f"{kind} work has no interrupt seam in v1",
+    }
+
+
+def _cancel_terminal(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    """Terminal work: ``process_registry.kill_process``, identity-guarded, in the owning process only."""
+    registry = _module("terminal_backends.process_registry")
+    session = None
+    if registry is not None:
+        try:
+            session = registry.process_registry.get(stable)
+        except Exception:
+            session = None
+    if session is None:
+        # The row exists — it came from the durable checkpoint — but the
+        # handle lives in another process, so there is nothing here to kill.
+        # The same positive-ownership rule the read lanes apply: falling
+        # through to `kill_process` would return `not_found` and report
+        # "no such work" about work that is demonstrably running.
+        return {
+            "status": "error",
+            "code": "cancel_unavailable",
+            "work_id": work_id,
+            "detail": REASON_NOT_IN_PROCESS,
+            "owning_lane": "serve",
+        }
+    try:
+        # consume_output=False: a cancel is not the agent reading its
+        # output, so it must not suppress the completion notification.
+        result = registry.process_registry.kill_process(
+            stable, source="harness.work_cancel", consume_output=False
+        )
+    except Exception as exc:
+        return {
+            "status": "error",
+            "code": "cancel_failed",
+            "work_id": work_id,
+            "detail": type(exc).__name__,
+        }
+    killed = str(result.get("status")) != KILL_NOT_FOUND
+    return {
+        "status": "cancelled" if killed else "error",
+        "code": "" if killed else "not_found",
+        "work_id": work_id,
+        "kind": kind,
+        "result": bounded_operator_text(result.get("status"), limit=80),
+    }
+
+
+def _cancel_delegation(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    """ONE delegation, by its id, from the process that dispatched it — its siblings keep running."""
+    mod = _module("agent.subagents.background")
+    if mod is None or not _delegation_owned_here(mod, stable):
+        # The interrupt callable lives in the record map of the process that
+        # dispatched the child. From anywhere else the interrupt
+        # matches nothing and returns 0, which the caller would otherwise
+        # read as "the cancel failed" rather than "ask the owning lane".
+        return {
+            "status": "error",
+            "code": "cancel_unavailable",
+            "work_id": work_id,
+            "detail": REASON_NOT_IN_PROCESS,
+            "owning_lane": "serve",
+        }
+    try:
+        # By the row's own id: ``interrupt_for_session`` would stop every sub-agent the owning
+        # session runs, and the operator pressed Stop on ONE (RT-STOP-ONE-DELEGATION-STOPS-SIBLINGS).
+        interrupted = mod.interrupt_delegation(stable, reason=reason)
+    except Exception as exc:
+        return {
+            "status": "error",
+            "code": "cancel_failed",
+            "work_id": work_id,
+            "detail": type(exc).__name__,
+        }
+    if not interrupted:
+        return {
+            "status": "error",
+            "code": "cancel_failed",
+            "work_id": work_id,
+            "detail": "that delegation is no longer running",
+        }
+    return {
+        "status": "cancelled",
+        "code": "",
+        "work_id": work_id,
+        "kind": kind,
+        "interrupted": int(interrupted),
+    }
+
+
+def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    """A reply's row: the conversation's own Stop, ONE function (``agent_runtime.chat_turn.engine.turn_stop.stop_turn``).
+
+    ``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``: whoever started the reply, the Activity cancel
+    and the chat's Stop reach it the same way and answer the same block (``outcome``, ``owner_observed``,
+    ``ends``, ``stopped``); a pass of an until-done Work run ends the WHOLE run, as the chat's Stop does
+    (``RT-WORK-CLAIM-RUNS-UNTIL-DONE``). ``status`` is ``cancelled`` when a reply was reached (running here,
+    or told to stop as it starts) and ``cancel_requested`` when only the run was marked. A reply this process
+    neither runs nor holds in its queue is ``cancel_unavailable`` (``REASON_NOT_IN_PROCESS``), as for every
+    other kind of work owned by another process.
+    """
+
+    from agent_runtime.chat_turn import stop_turn
+
+    session = str((row.get("owner") or {}).get("session_id") or "")
+    stop = stop_turn(session, stable, reason=reason)
+    if stop is None:
+        return {"status": "error", "code": "cancel_unavailable", "work_id": work_id, "kind": kind,
+                "detail": REASON_NOT_IN_PROCESS, "owning_lane": "serve"}
+    return {"status": "cancelled" if stop.owner_observed else "cancel_requested", "code": "", "work_id": work_id,
+            "kind": kind, **stop.block()}
+
+
+def _cancel_tool_call_arm(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    if row.get("background"):
+        return _cancel_background_tool_call(work_id, stable)
+    return _cancel_tool_call(work_id, row, reason=reason)
+
+
+def _cancel_background_tool_call(work_id: str, handle: str) -> dict[str, Any]:
+    """A promoted long tool call: its worker's interrupt bit, in the process running it."""
+
+    lane = _module("agent_runtime.chat_tools.long_tool_calls")
+    if lane is None:
+        return {"status": "error", "code": "not_owned_here", "work_id": work_id, "kind": KIND_TOOL_CALL,
+                "detail": "this process does not run that call"}
+    answer = lane.cancel(handle)
+    return {**answer, "work_id": work_id, "kind": KIND_TOOL_CALL}
+
+
+def _cancel_tool_call(work_id: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    """RW2: stop ONE foreground command; its turn carries on (RT-STOP-TOOL-CALL-ENDS-WHOLE-TURN).
+
+    Never a pid kill, and never ``agent.interrupt()`` (the soft stop ``/stop`` sends, which ends
+    the whole turn): only the thread executing this call gets the interrupt bit
+    (``live_turns.interrupt_tool_call``), so the command is killed (rc 130,
+    ``[Command interrupted]``), the model reads that as the call's result and the reply goes on.
+    ``stopped`` / ``turn_continues`` say so to the client; stopping the reply is the turn's own Stop.
+    """
+
+    from agent_runtime.chat_turn import interrupt_tool_call
+
+    parent = str(row.get("parent_work_id") or "")
+    if not interrupt_tool_call(parent.partition(":")[2], row.get("tool_call_id"), reason=reason):
+        return {
+            "status": "error",
+            "code": "cancel_unavailable",
+            "work_id": work_id,
+            "detail": REASON_NOT_IN_PROCESS,
+            "owning_lane": "serve",
+        }
+    return {
+        "status": "cancelled",
+        "code": "",
+        "work_id": work_id,
+        "kind": KIND_TOOL_CALL,
+        "stopped": KIND_TOOL_CALL,
+        "turn_continues": True,
+        "parent_work_id": parent,
+    }
+
+
+def _cancel_build(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    """A build: the source's own seam (``builds.control.stop_build``), every refusal typed."""
+    from agent_runtime.running_work.running.builds.control import stop_build
+
+    return stop_build(row, reason=reason)
+
+
+def _cancel_dispatch(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:
+    """A dispatch: ``agent_chat_dispatch.request_cancel`` in the process that supervises it.
+
+    The lane owns the child's handle and the identity-guarded kill; this only
+    routes. A dispatch another serve on this machine supervises answers
+    ``cancel_requested`` — the durable mark that serve's cancel watch acts on
+    (D1.07), reported as a request and never as a kill. ``not_owned_here``
+    remains for a process where the lane cannot be loaded at all.
+
+    A Stop is an operator's act, not a projection read, so the lane is loaded when this
+    process never dispatched anything: a serve restarted since a request's supervisor
+    ended answered ``not_owned_here`` and left the request and what it started running
+    (seen live 2026-11-20, lane w1118a-hstop) — the row's own settle and group end need
+    only the store, which any process reads.
+    """
+
+    lane = _module("agent_runtime.running_work.dispatch.agent_chat_dispatch")
+    if lane is None:
+        try:
+            import agent_runtime.running_work.dispatch.agent_chat_dispatch as lane
+        except Exception:
+            lane = None
+    if lane is None:
+        # The supervisor lives in that module; a process that never imported it
+        # supervises nothing, so the row is simply not ours to stop.
+        return {"status": "error", "code": "not_owned_here", "work_id": work_id, "kind": kind,
+                "detail": "this process does not supervise that dispatch"}
+    answer = lane.request_cancel(stable, reason=reason)
+    outcome = str(answer.get("outcome") or "")
+    detail = _DISPATCH_CANCEL_ANSWERED.get(outcome)
+    if detail is None:
+        return {"status": "error", "code": outcome or "cancel_failed", "work_id": work_id, "kind": kind,
+                "detail": _DISPATCH_CANCEL_REFUSAL_DETAIL.get(outcome, str(answer.get("detail") or ""))}
+    result = {"status": "ok", "outcome": outcome, "work_id": work_id, "kind": kind, "reason": reason}
+    if "state" in answer:
+        result["state"] = answer.get("state")
+    if detail:
+        result["detail"] = detail.format(poll_seconds=answer.get("poll_seconds"))
+    return result
+
+
+#: The outcomes of ``request_cancel`` that ANSWER the cancel (``status: ok``), and the
+#: sentence each carries ("" for none). Any other outcome is a typed refusal. A table,
+#: not an ``if outcome ==`` ladder (W0-G5): the remote leg (D1.07) added three.
+_DISPATCH_CANCEL_ANSWERED = {
+    "stopping": "",
+    "cancelled": "",
+    "cancel_requested": "another process supervises it; that process stops it within {poll_seconds}s",
+    "already_finished": "already finished; its result is kept",
+    # Its process had already ended and nothing here supervised it: settled now.
+    "settled": "its process had already ended; it is cleared, and its sender is told the outcome is unknown",
+    # A paired install had not started it; the row's mark stops this install sending it.
+    "not_running": "the paired install had not started it; it will not be sent",
+}
+
+#: The sentence each typed dispatch-cancel refusal carries; ``peer_refused`` carries the far side's reason.
+_DISPATCH_CANCEL_REFUSAL_DETAIL = {
+    "not_owned_here": "this process does not supervise that dispatch",
+    "peer_unreachable": "the paired install running it could not be reached; this install will not re-send it",
+}
+
+
+#: ``cancel_work``'s interrupt seams by work kind; a kind absent here is ``cancel_unsupported``.
+_CANCELLERS = {
+    KIND_CHAT_TURN: _cancel_chat_turn,
+    KIND_TERMINAL: _cancel_terminal,
+    KIND_DELEGATION: _cancel_delegation,
+    KIND_TOOL_CALL: _cancel_tool_call_arm,
+    KIND_BUILD: _cancel_build,
+    KIND_DISPATCH: _cancel_dispatch,
+}

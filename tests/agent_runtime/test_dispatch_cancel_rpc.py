@@ -6,6 +6,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.running_work import surface
+from agent_runtime.running_work.running import cancel
 
 
 @pytest.mark.parametrize("outcome", [
@@ -22,7 +23,7 @@ def test_dispatch_cancellation_reaches_rpc_with_its_native_outcome(monkeypatch, 
         calls.append((job_id, reason))
         return {"outcome": outcome, "state": "fixture-state", "poll_seconds": 1}
 
-    monkeypatch.setattr(surface, "_module", lambda name: SimpleNamespace(request_cancel=request_cancel))
+    monkeypatch.setattr(cancel, "_module", lambda name: SimpleNamespace(request_cancel=request_cancel))
     response = serve_rpc.handle_request({
         "jsonrpc": "2.0", "id": "cancel", "method": "runtime.work.cancel",
         "params": {"work_id": "dispatch:job", "reason": "operator_cancel",

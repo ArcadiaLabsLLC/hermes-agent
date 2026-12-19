@@ -18,9 +18,9 @@ def test_both_doors_serve_public_names_only_and_every_name_resolves():
 
 
 def test_a_stop_aimed_at_nothing_running_is_refused_not_found(monkeypatch):
-    from agent_runtime.running_work.running import surface
+    from agent_runtime.running_work.running import stop_restart
 
-    monkeypatch.setattr(surface, "find_work_row", lambda work_id: None)
+    monkeypatch.setattr(stop_restart, "find_work_row", lambda work_id: None)
     # MUTATION: drop target_work_row's `if row is None` -> stop_running raises instead of refusing.
     assert running_work.stop_running("terminal:gone", issued_at="") == {
         "status": "refused", "code": running_work.TARGET_NOT_FOUND, "work_id": "terminal:gone", "started_at": None,

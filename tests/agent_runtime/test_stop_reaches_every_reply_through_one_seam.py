@@ -18,7 +18,7 @@ Killing mutations (reds recorded in the commit body):
   (nothing takes the stop when the reply starts, and it calls the model);
 * ``live_turns.turn_stop_handle`` binds the scope it was started under instead of its own → the relay rows
   red (the lead's work is stopped with its helper's reply) and the operator-send rows red;
-* ``running_work.surface._cancel_chat_turn`` answers ``cancel_unsupported`` for any reply that is not a Work
+* ``running_work.cancel._cancel_chat_turn`` answers ``cancel_unsupported`` for any reply that is not a Work
   pass (the door as it was) → every Activity row but the Work pass red.
 """
 

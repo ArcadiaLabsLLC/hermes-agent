@@ -21,6 +21,7 @@ from types import SimpleNamespace
 import pytest
 
 import agent_runtime.running_work as running_work_door
+from agent_runtime.running_work.running import cancel, peek
 from agent_runtime.running_work import projection as running_work
 from agent_runtime.vocabulary import ProcessIdentity, ProjectionAccountant, same_process
 from agent_runtime.running_work import (
@@ -63,6 +64,8 @@ def _patch_bound(monkeypatch, name, value):
             running_work_door.lanes_dispatch,
             running_work_door.lanes_build,
             running_work_door.surface,
+            peek,
+            cancel,
         )
         if name in vars(module)
     ]
@@ -2096,7 +2099,7 @@ def test_an_in_flight_dispatch_surfaces_as_a_row(dispatch_home):
     assert row["owner"]["persona_id"] == "dev"
     # The SENDER's root: the thread the answer is owed to.
     assert row["owner"]["session_id"] == "persona_chat_personainst_neko_aaaaaaaaaaaa"
-    # Stop routes through ``request_cancel`` (surface._cancel_dispatch), which
+    # Stop routes through ``request_cancel`` (cancel._cancel_dispatch), which
     # answers for every running row, so the HUD offers it (killing mutation:
     # ``cancellable=False`` in DispatchLane.running_row).
     assert row["cancellable"] is True
