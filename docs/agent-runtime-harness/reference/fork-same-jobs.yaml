@@ -774,3 +774,24 @@ groups:
     goes:
       - "agent_runtime/workspaces/slots/workspace_slot_repo_recipe.py: PLATFORMS and this_platform (they also know android and ios)"
     rec: Not a clean fold - root_platforms answers linux on a phone; widening it to android and ios changes platform_supported() for phone config entries, a decision for the small-twins row. hermes_cli/plugins_cmd_catalog.py (upstream) and tests/_fixtures/platform_gating.py map other shapes, not twins.
+  - id: runtime-dependency-check
+    side: fork
+    sort: twice
+    job: Say which provider packages a persona's turn needs and lacks.
+    keeps: agent_runtime/providers/health.py (missing_packages_for_persona, the preflight's own list)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap) - agents/profiles/provider_readiness reads it through the providers door; the SDK-free filter now runs first there too, so a phone persona is not flagged for an SDK it does not use (coordinator, from hmsplit).
+  - id: declared-mcp-server-names
+    side: fork
+    sort: twice
+    job: List the MCP servers a persona's profile declares.
+    keeps: agent_runtime/mcp/admission/resolve.py (persona_mcp_servers)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap) - agents/profiles/mcp_declarations takes its keys through the mcp door instead of parsing the config again.
+  - id: harness-skill-hash
+    side: fork
+    sort: twice
+    job: Hash a shipped Harness skill package to compare with the installed one.
+    keeps: agent_runtime/skills/install.py (shipped_harness_skill_hash beside installed_harness_skill_hash)
+    goes: []
+    rec: Done (lane w1219aw-hmjobmap) - agents/profiles/skill_readiness._expected_hash is gone.
