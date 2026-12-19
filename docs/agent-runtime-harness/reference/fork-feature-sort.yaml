@@ -1597,6 +1597,10 @@ sorts:
       - agent_runtime/providers/local_llama/provider.py
       - agent_runtime/providers/local_llama/setup.py
       - agent_runtime/providers/visibility.py
+      - agent_runtime/providers/credential_health.py
+      - agent_runtime/providers/provider_access.py
+      - agent_runtime/providers/provider_lanes.py
+      - agent_runtime/providers/visibility_probes.py
       - agent_runtime/providers/managed_local_floor.py
       - agent_runtime/providers/model_admission.py
       - agent_runtime/providers/api_mode.py

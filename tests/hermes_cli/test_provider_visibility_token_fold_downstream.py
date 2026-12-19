@@ -15,6 +15,7 @@ import hermes_constants
 from agent import credential_pool
 from agent_runtime.providers import account as provider_account
 from agent_runtime.providers import visibility as provider_visibility
+from agent_runtime.providers.visibility_probes import provider_visibility_api_keys
 
 SECRET = "SENTINEL-ENV-TOKEN-0000000000"
 
@@ -90,7 +91,7 @@ def test_a_401_sibling_counts_and_a_different_token_does_not(tmp_path, monkeypat
 
 def test_only_env_tokens_fold(tmp_path, monkeypatch):
     """A stored login refreshes per profile; only a copied env line is one credential.
-    Killing mutation: drop the ``env:`` guard in ``_folded_health`` -> red."""
+    Killing mutation: drop the ``env:`` guard in ``folded_health`` -> red."""
     _namespace(tmp_path, monkeypatch, neko_status=credential_pool.STATUS_DEAD, neko_code=401)
     monkeypatch.setattr(credential_pool, "load_pool", lambda provider: _Pool(
         _pool_entry(), _pool_entry(source="manual")) if provider == "anthropic" else _Pool())
@@ -106,12 +107,12 @@ def test_the_anthropic_key_row_reports_expired(tmp_path, monkeypatch):
 
     _namespace(tmp_path, monkeypatch, neko_status=credential_pool.STATUS_DEAD, neko_code=401)
     monkeypatch.setattr(auth, "get_anthropic_key", lambda: SECRET)
-    rows = provider_visibility._provider_visibility_api_keys()
+    rows = provider_visibility_api_keys()
     assert SECRET not in json.dumps(rows)
     assert next(r for r in rows if r["name"] == "Anthropic") == {"name": "Anthropic", "configured": True,
                                                                  "expired": True}
     monkeypatch.setattr(auth, "get_anthropic_key", lambda: "ANOTHER-TOKEN-1111111111")
-    assert next(r for r in provider_visibility._provider_visibility_api_keys()
+    assert next(r for r in provider_visibility_api_keys()
                 if r["name"] == "Anthropic")["expired"] is False
 
 

@@ -8,7 +8,8 @@ distinction can never silently regress into a bare "not connected".
 import time
 
 from agent.credential_pool import STATUS_DEAD, STATUS_EXHAUSTED, PooledCredential
-from agent_runtime.providers.visibility import _credential_health, build_provider_visibility
+from agent_runtime.providers.credential_health import _credential_health
+from agent_runtime.providers.visibility import build_provider_visibility
 
 
 def _credential(**overrides) -> PooledCredential:

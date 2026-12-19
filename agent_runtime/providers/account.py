@@ -66,7 +66,8 @@ def _editable_pool(provider: str, credential: str | None, *, removing: bool = Fa
     from .credential_source import visible_entries
     from .credentials import credential_write_refusal, owned_pools, owns_credential_home
     from .login_catalog import provider_disabled
-    from .visibility import HIDDEN_LANES, pool_provider_ids
+    from .provider_access import HIDDEN_LANES
+    from .visibility import pool_provider_ids
 
     if not owns_credential_home():
         raise ProviderRefused("credential_scope_mismatch")

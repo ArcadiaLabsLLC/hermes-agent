@@ -36,7 +36,7 @@ class _Pool:
 def _codex_health(monkeypatch, pool):
     monkeypatch.setattr(credential_pool, "load_pool", lambda provider: pool if provider == "openai-codex" else _Empty())
     monkeypatch.setattr(credential_pool, "list_custom_pool_providers", list)
-    monkeypatch.setattr(provider_visibility, "_credential_token_preview", lambda entry: None)
+    monkeypatch.setattr(provider_visibility, "credential_token_preview", lambda entry: None)
     payload = provider_visibility.build_provider_visibility()
     rows = [row for row in payload["providers"] if row["id"] == "openai-codex"]
     return rows[0]["credentials"][0]["health"]

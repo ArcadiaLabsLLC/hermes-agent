@@ -65,9 +65,9 @@ def _turn_token() -> str | None:
 
 
 def _qwen_login_reads_signed_in() -> bool:
-    from agent_runtime.providers.visibility import _provider_visibility_auth_logins
+    from agent_runtime.providers.visibility_probes import provider_visibility_auth_logins
 
-    return next(row["logged_in"] for row in _provider_visibility_auth_logins() if row["id"] == "qwen-oauth")
+    return next(row["logged_in"] for row in provider_visibility_auth_logins() if row["id"] == "qwen-oauth")
 
 
 def test_qwen_cli_login_borrow_fence(home):

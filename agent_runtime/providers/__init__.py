@@ -31,6 +31,14 @@ Accounts and sign-in:
   guarded path.
 - ``qa_credential_marks``: lets a QA copy mark its own provider credential spent or refused, and clear the mark.
 - ``visibility``: ``hermes harness providers``: which providers, keys and logins this operator can see and use.
+- ``credential_health``: one pooled credential's typed health and preview, and the tokens any profile under the
+  namespace refused.
+- ``provider_access``: the readiness and access words: a provider's readiness, a login lane's, and the runtime's
+  access word from its lanes.
+- ``provider_lanes``: builds one Connections row per provider lane, with its status, kind, add-on and spend choice,
+  and finds the active lane.
+- ``visibility_probes``: the provider list's per-probe reads: the status box's model and provider, its API-key rows
+  and the OAuth logins.
 
 Credentials and pools:
 

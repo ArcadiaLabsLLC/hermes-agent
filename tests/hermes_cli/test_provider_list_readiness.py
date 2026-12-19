@@ -75,7 +75,7 @@ def test_the_credential_turns_spend_decides_and_a_verified_empty_catalog_has_no_
 def _list(monkeypatch, pools: dict, *, logins=(), active: str = "auto") -> dict:
     monkeypatch.setattr(credential_pool, "load_pool", lambda provider: _Pool(*pools.get(provider, ())))
     monkeypatch.setattr(credential_pool, "list_custom_pool_providers", list)
-    monkeypatch.setattr(provider_visibility, "_provider_visibility_auth_logins", lambda: [
+    monkeypatch.setattr(provider_visibility, "provider_visibility_auth_logins", lambda: [
         {"id": pid, "name": pid, "logged_in": logged_in} for pid, logged_in in logins])
     monkeypatch.setattr("hermes_cli.runtime_provider.resolve_requested_provider", lambda requested=None: active)
     monkeypatch.delenv("OPENAI_BASE_URL", raising=False)

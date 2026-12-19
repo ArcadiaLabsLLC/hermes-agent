@@ -86,7 +86,7 @@ from `flows`/`key_var`. `token_preview` is at most the last four characters.
 An `env:*` credential whose token any profile under the namespace root recorded dead or
 `auth_failed` (401/403; a 429 does not count) reads `health: {state: "dead", reason:
 "login_expired", …}` in every profile: one `.env` token copied into several profiles is
-one credential (`refused_tokens` in `agent_runtime/providers/visibility.py`,
+one credential (`refused_tokens` in `agent_runtime/providers/credential_health.py`,
 matched by a sha256 digest held in memory only). The `api_keys` Anthropic row carries
 `expired` from the same fold.
 Each `providers[]` row carries `credential_source`: for a provider
@@ -118,7 +118,7 @@ api-key Foundry turn is never refused for it). The mode table is
 ### Provider Connections (RPC revision 10)
 
 Use `lanes[]` for the visible roster, including login-only and unconfigured providers.
-`agent_runtime/providers/visibility.py::_provider_lanes` joins the same read by provider id.
+`agent_runtime/providers/provider_lanes.py::provider_lanes` joins the same read by provider id.
 Keep the existing `block_errors` check for incomplete reads. Each lane carries
 
 - `status` from readiness and the selected credential's health. Values are `connected`,

@@ -9,6 +9,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.providers import visibility as provider_visibility
+from agent_runtime.providers.credential_health import credential_token_preview
 
 
 def test_v2_schema_and_credential_payload_intact(monkeypatch):
@@ -60,8 +61,8 @@ def test_v2_blocks_are_failure_isolated(monkeypatch):
     def _boom() -> dict:
         raise RuntimeError("status probe broken")
 
-    monkeypatch.setattr(provider_visibility, "_provider_visibility_environment", _boom)
-    monkeypatch.setattr(provider_visibility, "_provider_visibility_api_keys", _boom)
+    monkeypatch.setattr(provider_visibility, "provider_visibility_environment", _boom)
+    monkeypatch.setattr(provider_visibility, "provider_visibility_api_keys", _boom)
     payload = provider_visibility.build_provider_visibility()
     assert payload["schema"] == "hermes.provider_visibility/v2"
     assert "environment" not in payload
@@ -310,14 +311,14 @@ def test_token_preview_refuses_short_and_non_string_values():
         called["n"] += 1
         return "minted-token"
 
-    assert provider_visibility._credential_token_preview(SimpleNamespace(access_token="abc")) is None
+    assert credential_token_preview(SimpleNamespace(access_token="abc")) is None
     assert (
-        provider_visibility._credential_token_preview(SimpleNamespace(access_token="abcdefgh"))
+        credential_token_preview(SimpleNamespace(access_token="abcdefgh"))
         == "…efgh"
     )
-    assert provider_visibility._credential_token_preview(SimpleNamespace(access_token=_bearer)) is None
+    assert credential_token_preview(SimpleNamespace(access_token=_bearer)) is None
     assert called["n"] == 0
-    assert provider_visibility._credential_token_preview(SimpleNamespace()) is None
+    assert credential_token_preview(SimpleNamespace()) is None
 
 
 # --- EG-6.1: an absent block stops meaning two things ------------------------
@@ -357,7 +358,7 @@ def test_a_thrown_catalog_builder_is_named_and_the_block_absent(
 
     The injected message is deliberately token- and URL-shaped: the recorded
     value is the class NAME only, never `str(exc)`, the same disclosure rule
-    `_credential_token_preview` and `_usage_failure_reason` follow.
+    `credential_token_preview` and `_usage_failure_reason` follow.
     """
 
     def _boom() -> list:
@@ -413,7 +414,7 @@ def test_block_errors_is_keyed_per_block_not_one_flag(monkeypatch):
     def _boom_catalog() -> list:
         raise _CatalogProbeTimedOut("catalog probe broken")
 
-    monkeypatch.setattr(provider_visibility, "_provider_visibility_environment", _boom_environment)
+    monkeypatch.setattr(provider_visibility, "provider_visibility_environment", _boom_environment)
     monkeypatch.setattr(provider_visibility, "_provider_visibility_catalog", _boom_catalog)
     payload = provider_visibility.build_provider_visibility()
 

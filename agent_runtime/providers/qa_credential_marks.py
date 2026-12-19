@@ -1,7 +1,7 @@
 """QA equipment: a QA copy marks its own provider credential spent or refused, and clears the mark.
 
 Row RT-FU-A-QA-COPY-CAN-MARK-ITS-OWN-PROVIDER-CREDENTIAL-SPENT-OR-REFUSED. A provider's ``readiness``
-(``visibility.provider_readiness``) is read from the health of the credential turns spend; without this,
+(``provider_access.provider_readiness``) is read from the health of the credential turns spend; without this,
 ``quota_exhausted`` and ``auth_failed`` are reached only by a real 429 or 401, which a QA fixture key never
 draws. ``hermes harness auth mark <provider> spent|refused|clear`` writes that health through the pool's
 own marking (``CredentialPool.mark_exhausted_and_rotate`` with a 429 or a 401; ``reset_status`` to clear),
