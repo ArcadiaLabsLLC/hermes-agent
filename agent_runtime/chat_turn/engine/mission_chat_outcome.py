@@ -72,6 +72,7 @@ __all__ = [
     "TurnOutcome",
     "retry_advice",
     "retry_fields",
+    "stamp_retry_answer",
 ]
 
 
@@ -564,6 +565,13 @@ def _guard_turn_outcome_vocabulary() -> None:  # pragma: no cover - import contr
                 f"_FAILURE_TABLE[{key}] classifies a FAILURE as the success "
                 f"state {outcome.execution_state!r}"
             )
+
+
+def stamp_retry_answer(payload: dict[str, Any]) -> None:
+    """Stamp a failed turn payload's retry answer in place, from its ``error_kind``; a reply is left as it is."""
+
+    if payload.get("ok") is False:
+        payload.update(retry_fields(payload.get("error_kind")))
 
 
 def _guard_every_kind_decided() -> None:  # pragma: no cover - import contract

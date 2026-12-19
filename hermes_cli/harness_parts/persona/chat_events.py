@@ -25,7 +25,7 @@ from agent_runtime.vocabulary import Event
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.providers import PROVIDER_RETRY_WAIT_FRAME, safe_provider_retry_wait
 from agent_runtime.vocabulary import safe_block, safe_int, safe_text
-from agent_runtime.chat_turn import carried_tool_outcome, retry_fields
+from agent_runtime.chat_turn import carried_tool_outcome, stamp_retry_answer
 from hermes_cli.harness_parts.persona.tool_heartbeat import ToolHeartbeat
 from hermes_time import now
 
@@ -236,11 +236,9 @@ def _mission_chat_emit(args, data, plain=None, *, stream=None) -> None:
     site that had already resolved it into a local.
     """
 
-    if data.get("ok") is False:
-        # Every failed turn says what sending again can do (RT-PKG-A-FAILED-CHAT-TURN-SAYS-WHETHER-SENDING-IT-AGAIN-CAN-WORK).
-        # MUTATION: drop this and test_turn_retry's failed payload reads no retry answer.
-        # In place: a sink still takes the very dict (the seam hands it over by reference).
-        data.update(retry_fields(data.get("error_kind")))
+    # A failed turn says what sending again can do, stamped in place (a sink takes the very dict).
+    # MUTATION: drop this and test_turn_retry's failed payload reads no retry answer.
+    stamp_retry_answer(data)
     sink = getattr(args, "payload_sink", None)
     if callable(sink):
         sink(data)
