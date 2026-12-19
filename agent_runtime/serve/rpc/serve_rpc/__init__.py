@@ -191,6 +191,7 @@ from agent_runtime.serve.rpc.serve_rpc import (
     skill_grants,
     events_after,
     reads,
+    workspace_reads,
 )
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     DEFERRED,
