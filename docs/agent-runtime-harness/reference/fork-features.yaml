@@ -545,6 +545,7 @@ features:
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
+          - agent_runtime/providers/usage_lanes/
       - id: providers.connections
         name: Provider connections
         does: Keeps provider connections warm and reused, and the fork's HTTP clients for them.
