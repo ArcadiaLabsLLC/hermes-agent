@@ -208,3 +208,24 @@ def test_a_torn_tail_ends_the_page_and_is_read_whole_on_the_next():
 
     _raw_append(line[10:] + b"\n")
     assert [event["payload"]["ordinal"] for event in _call(cursor=page["next_cursor"])["events"]] == [2]
+
+
+def test_a_torn_line_sealed_into_a_slice_does_not_stop_the_pages_past_it(monkeypatch):
+    """A sealed slice's torn last line is never finished: the corrupt line opening the next slice
+    is skipped and the pages go on, not stuck before the torn line for good."""
+
+    start = _call()["next_cursor"]
+    _episode(1)
+    _raw_append(b'{"ts": "torn, never fin')
+    monkeypatch.setenv(_CAP_ENV, "1")  # the next append seals the slice with its torn line
+    _episode(2)
+    monkeypatch.delenv(_CAP_ENV)
+    live = event_rotation.live_path()
+    live.write_bytes(b'{"ts": not json at all}\n' + live.read_bytes())
+    assert len(event_rotation.slices()) == 2
+
+    page = _call(cursor=start)
+
+    assert [event["payload"]["ordinal"] for event in page["events"]] == [1, 2]
+    assert page["at_tail"] is True
+    assert len(page["skipped"]) == 1

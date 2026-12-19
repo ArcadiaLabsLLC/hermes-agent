@@ -3,10 +3,10 @@
 RT-PHONE-AGENT-READINESS-ASKS-FOR-PROVIDER-LIBRARIES-THE-PHONE-DOES-NOT-USE: read 2026-11-19 from a
 bundled-phone android_x86_64 bundle under ``python -I -S`` with the phone profile's config — the turn
 preflight passed an openai-mode persona while its readiness read "Missing runtime packages: openai".
-Both now ask ``agent_runtime.providers.sdk_free.client.packages_this_build_needs``, the one answer.
+Readiness now reads the preflight's own answer (``providers.health.missing_packages_for_persona``).
 
-Killing mutation (applied, red recorded, reverted — see the commit message): skip
-``packages_this_build_needs`` in ``provider_readiness.runtime_dependency_issue`` → the first case reddens.
+Killing mutation: skip ``packages_this_build_needs`` in ``providers.health._packages_this_build_needs_for``
+→ the first case reddens.
 """
 
 from __future__ import annotations

@@ -4,9 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.store import cached_yaml_file
-from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-
 __layer__ = "stores"
 
 __all__ = [
@@ -57,20 +54,15 @@ def declared_mcp_server_names(persona) -> list[str]:
     differently depending on ``HERMES_HOME`` — the exact class of lie this
     module exists to retire.
 
-    Cheap by construction: the profile binding is path arithmetic and the config
-    read is the same mtime-cached parse ``profile_readiness_for_persona`` already
-    performs. Never raises — a declaration probe must not be able to break a
+    The profile's servers are MCP admission's own read (``mcp.persona_mcp_servers``):
+    the binding is path arithmetic and the config read an mtime-cached parse. Never raises — a declaration probe must not be able to break a
     visibility resolve.
     """
 
+    from agent_runtime.mcp import persona_mcp_servers
+
     names = set(effective_required_mcp_servers(persona))
-    try:
-        binding = resolve_persona_profile(persona)
-        if binding.profile_home is not None:
-            raw = cached_yaml_file(binding.profile_home / "config.yaml", default={}) or {}
-            names.update(configured_mcp_server_names(raw))
-    except Exception:  # pragma: no cover - defensive; declaration probe is best-effort
-        pass
+    names.update(persona_mcp_servers(persona))
     return sorted(names)
 
 

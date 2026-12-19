@@ -669,3 +669,26 @@ def test_safe_provider_refusal_keeps_a_numeric_reset_at_bounds_text_and_drops_a_
     assert as_text["reset_at"].startswith("2030-01-01T00:00:00Z")
     assert len(as_text["reset_at"]) <= 80
     assert "reset_at" not in as_bool
+
+
+def test_a_saved_tool_exit_code_keeps_signed_codes_and_drops_bools_and_out_of_range():
+    """A reopened turn shows the exit code the tool returned: ``True``/``False`` are not exit codes 1/0."""
+
+    from agent_runtime.chat_turn import mission_chat_turn_elements
+
+    codes = [True, False, 0, 1, -256, 256, 257, -257]
+    outcome = persist_mission_chat_turn(
+        session_id="s_exit",
+        client_message_id="m_exit",
+        turn_id="t_exit",
+        elements=[
+            {"kind": "tool", "id": f"t_exit_tool_{seq}", "turn_id": "t_exit", "seq": seq, "state": "settled",
+             "name": "terminal", "exit_code": code}
+            for seq, code in enumerate(codes, start=1)
+        ],
+        state="completed",
+    )
+    assert outcome is MissionChatTurnPersistOutcome.PERSISTED
+
+    saved = mission_chat_turn_elements(session_id="s_exit", client_message_id="m_exit")
+    assert [element["exit_code"] for element in saved] == [None, None, 0, 1, -256, 256, None, None]

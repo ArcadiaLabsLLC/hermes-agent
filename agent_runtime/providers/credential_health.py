@@ -59,7 +59,7 @@ def _credential_health(entry) -> dict:
 
 
 #: How many trailing characters of a credential a preview may show. Matches the
-#: dashboard's existing rule (`web_server.py::_truncate_token`), deliberately
+#: dashboard's existing rule (`web_server_oauth.py::_truncate_token`), deliberately
 #: SHORTER than its 6 because this payload is consumed by a GUI that only needs
 #: to tell two keys apart, not to identify one out of context.
 _TOKEN_PREVIEW_CHARS = 4

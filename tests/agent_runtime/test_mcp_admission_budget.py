@@ -542,7 +542,6 @@ def test_an_operator_can_raise_or_lower_the_bound():
 
 def test_the_resolved_admission_carries_the_configured_bound(monkeypatch, tmp_path):
     from agent_runtime.agents import profile_context
-    from agent_runtime.agents.profiles import mcp_declarations
     from agent_runtime.install_roots import PersonaProfileBinding
 
     home = tmp_path / "profile"
@@ -557,7 +556,6 @@ def test_the_resolved_admission_carries_the_configured_bound(monkeypatch, tmp_pa
         readiness="ready",
         summary="profile exists",
     )
-    monkeypatch.setattr(mcp_declarations, "resolve_persona_profile", binding)
     monkeypatch.setattr(profile_context, "resolve_persona_profile", binding)
 
     admission = resolve_mcp_admission(

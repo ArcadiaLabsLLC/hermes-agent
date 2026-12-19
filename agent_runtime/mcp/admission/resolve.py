@@ -143,7 +143,7 @@ class Resolution:
     def configured(self) -> dict[str, Any]:
         """The requested servers the profile gives a spawnable block; the rest denied."""
 
-        configured = _configured_servers_for(self.persona)
+        configured = persona_mcp_servers(self.persona)
         resolvable: dict[str, Any] = {}
         for name in self.requested:
             raw = configured.get(name)
@@ -260,8 +260,10 @@ def _requested_servers(persona) -> list[str]:
     return sorted(names)
 
 
-def _configured_servers_for(persona) -> dict[str, Any]:
-    """The persona profile's own ``mcp_servers`` map (never the ambient one)."""
+def persona_mcp_servers(persona) -> dict[str, Any]:
+    """The persona profile's own ``mcp_servers`` map (never the ambient one); empty for an unbound persona
+    or an unreadable config. The one read of a persona's configured servers: admission spawns from it and
+    ``agents``' declared-server names read its keys."""
 
     from agent_runtime.store import cached_yaml_file
     from agent_runtime.agents import resolve_persona_profile
