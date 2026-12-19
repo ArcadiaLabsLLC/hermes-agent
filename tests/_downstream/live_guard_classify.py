@@ -422,12 +422,150 @@ def _is_offline_dashboard_action(rest: list) -> bool:
     return bool(words) and words[0].lower() in _DASHBOARD_OFFLINE_ACTIONS
 
 
+def _names_no_second_start(rest: list) -> bool:
+    """True when *rest* holds no second hermes entry point and no backend word: a shell string
+    ``hermes dashboard --status; hermes serve`` must still read as a ``serve``."""
+    for token in rest:
+        normalized = str(token).replace("\\", "/").lower()
+        if (normalized.rsplit("/", 1)[-1] in _HERMES_ENTRYPOINT_BASENAMES or normalized == "hermes_cli.main"
+                or normalized.endswith("hermes_cli/main.py") or normalized in _BACKEND_SUBCOMMANDS):
+            return False
+    return True
+
+
+def _is_status_only_dashboard(rest: list) -> bool:
+    """True when *rest* (the tokens after ``dashboard``) carries ``--status`` and nothing else to start.
+
+    ``cmd_dashboard`` (``hermes_cli/main.py``) runs ``_dashboard_lifecycle_flags`` first: ``--status``
+    lists the running backends and ``sys.exit(0)`` before any route, bind or ``start_server``
+    (``--stop`` comes after it, so it never runs beside ``--status``). Only the exact flag counts: an
+    abbreviation (``--st``) stays a start."""
+    return "--status" in [str(token) for token in rest] and _names_no_second_start(rest)
+
+
+#: ``hermes gateway migrate`` flags that only print (``hermes_cli.gateway_migrate.cmd_migrate``): ``--dry-run``
+#: prints the consolidation plan and returns; ``--backends`` without ``--apply``/``--restore``/``--status``
+#: is ``cmd_backends_report`` (a preview through ``cmd_apply(dry_run=True)``); ``--json`` only reformats it.
+_GATEWAY_MIGRATE_PRINT_FLAGS = ("--dry-run", "--backends", "--json")
+
+
+def _is_read_only_gateway_action(rest: list) -> bool:
+    """True when *rest* (the tokens after ``gateway``) is exactly ``status`` (``_cmd_status`` reads the
+    runtime snapshot and the service manager's status, starting nothing), or ``migrate`` with only
+    :data:`_GATEWAY_MIGRATE_PRINT_FLAGS`, ``--dry-run`` or ``--backends`` among them. Any other word or
+    flag (an abbreviation, ``--yes``, ``--apply``, a second command) keeps the refusal."""
+    words = [str(token).lower() for token in rest if not str(token).startswith("-")]
+    flags = [str(token) for token in rest if str(token).startswith("-")]
+    if words == ["status"]:
+        return True
+    return (words == ["migrate"] and bool(flags) and all(flag in _GATEWAY_MIGRATE_PRINT_FLAGS for flag in flags)
+            and ("--dry-run" in flags or "--backends" in flags))
+
+
+#: Functions a ``python -c`` CLI driver may define: one ``raise`` of one of these, constant arguments.
+_DRIVER_RAISES = frozenset({"SystemExit", "AssertionError", "RuntimeError"})
+_BACKEND_MODULE_WORDS = ("gateway", "serve", "dashboard")
+
+
+def _hermes_module(name) -> bool:
+    return bool(name) and (name == "hermes_cli" or name.startswith("hermes_cli.")) and not any(
+        word in name.lower() for word in _BACKEND_MODULE_WORDS)
+
+
+def _constant_argv(node) -> list | None:
+    """The strings of a ``[...]`` literal whose items are string constants or ``*[string constants]``."""
+    if not isinstance(node, ast.List):
+        return None
+    argv = []
+    for item in node.elts:
+        if isinstance(item, ast.Starred):
+            inner = _constant_argv(item.value)
+            if inner is None:
+                return None
+            argv.extend(inner)
+        elif isinstance(item, ast.Constant) and isinstance(item.value, str):
+            argv.append(item.value)
+        else:
+            return None
+    return argv
+
+
+def _is_raising_stub(node) -> bool:
+    if not isinstance(node, ast.FunctionDef) or node.decorator_list or len(node.body) != 1:
+        return False
+    raised = node.body[0]
+    exc = raised.exc if isinstance(raised, ast.Raise) else None
+    return (isinstance(exc, ast.Call) and isinstance(exc.func, ast.Name) and exc.func.id in _DRIVER_RAISES
+            and not exc.keywords and all(isinstance(arg, ast.Constant) for arg in exc.args))
+
+
+def _hermes_main_driver_argv(code: str) -> list | None:
+    """The argv a ``python -c`` CLI driver hands ``hermes_cli.main.main``, or ``None``.
+
+    A driver is exactly: imports of ``sys`` and backend-word-free ``hermes_cli`` modules, ``from
+    hermes_cli.main import main``, one ``sys.argv = [string literals]``, stubs that only raise
+    (:func:`_is_raising_stub`) patched onto an imported module, and a last ``main()``. Such code runs
+    the CLI once with that argv, the same run as ``python -m hermes_cli.main ARGV``, so the argv is
+    classified instead of the code's words (a stub's message ``'... not by the gateway'`` read as
+    ``hermes ... gateway``). Any other statement returns ``None`` and keeps the word scan."""
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError):
+        return None
+    modules, stubs, main_name, argv = set(), set(), None, None
+    body = tree.body
+    for position, node in enumerate(body):
+        last = position == len(body) - 1
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name != "sys" and not _hermes_module(alias.name):
+                    return None
+                modules.add(alias.asname or alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom):
+            names = [(alias.name, alias.asname) for alias in node.names]
+            if node.module == "hermes_cli.main" and names == [("main", None)] and not node.level:
+                main_name = "main"
+            else:
+                return None
+        elif _is_raising_stub(node):
+            stubs.add(node.name)
+        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Attribute):
+            target = node.targets[0]
+            owner = target.value.id if isinstance(target.value, ast.Name) else None
+            if owner == "sys" and target.attr == "argv" and argv is None and "sys" in modules:
+                argv = _constant_argv(node.value)
+                if argv is None:
+                    return None
+            elif not (owner in modules and owner != "sys" and isinstance(node.value, ast.Name)
+                      and node.value.id in stubs):
+                return None
+        elif (last and isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+              and isinstance(node.value.func, ast.Name) and node.value.func.id == main_name
+              and main_name is not None and not node.value.args and not node.value.keywords):
+            return argv if argv else None
+        else:
+            return None
+    return None
+
+
+def _python_c_driver_argv(cmd) -> list | None:
+    """The CLI argv of ``python [opts] -c CODE`` when CODE is a :func:`_hermes_main_driver_argv` driver."""
+    if not isinstance(cmd, (list, tuple)) or len(cmd) < 3 or str(cmd[-2]) != "-c":
+        return None
+    if not _PYTHON_BASENAME_RE.match(str(cmd[0]).replace("\\", "/").rsplit("/", 1)[-1].lower()):
+        return None
+    return _hermes_main_driver_argv(str(cmd[-1]))
+
+
 def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
     """Which backend subcommand this argv would START, or ``None``."""
     executed = _as_executed(cmd, kwargs)
     # MUTATION: drop this early return and test_a_parse_only_shell_is_not_a_backend_start reddens.
     if _is_parse_only_shell(executed):
         return None
+    # MUTATION: drop this branch and test_a_python_c_cli_driver_is_read_by_its_argv reddens.
+    if (driver_argv := _python_c_driver_argv(executed)) is not None:
+        return backend_spawn_subcommand(["hermes", *driver_argv[1:]], cmd_to_string)
     tokens = _cmd_tokens(executed, cmd_to_string, (kwargs or {}).get("cwd"))
     entry = None
     for index, token in enumerate(tokens):
@@ -454,8 +592,14 @@ def backend_spawn_subcommand(cmd, cmd_to_string, kwargs=None):
             # MUTATION: drop this check and test_gateway_attach_without_start_is_not_a_backend_start reddens.
             if text.lower() == "gateway" and _is_discovery_only_attach(rest[index + 1:]):
                 return None
+            # MUTATION: drop this check and test_gateway_status_and_printing_migrate_are_not_a_backend_start reddens.
+            if text.lower() == "gateway" and _is_read_only_gateway_action(rest[index + 1:]):
+                return None
             # MUTATION: drop this check and test_dashboard_password_is_not_a_backend_start reddens.
             if text.lower() == "dashboard" and _is_offline_dashboard_action(rest[index + 1:]):
+                return None
+            # MUTATION: drop this check and test_dashboard_status_is_not_a_backend_start reddens.
+            if text.lower() == "dashboard" and _is_status_only_dashboard(rest[index + 1:]):
                 return None
             return text.lower()
     return None

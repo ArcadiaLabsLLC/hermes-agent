@@ -254,6 +254,51 @@ def test_dashboard_password_is_not_a_backend_start():
     assert backend_spawn_subcommand([*dashboard, "--no-open", "--port", "9119"], str) == "dashboard"
 
 
+# ``hermes dashboard --status`` lists the running backends and exits before any bind; an
+# abbreviation or a second command in a shell string is still a start.
+def test_dashboard_status_is_not_a_backend_start():
+    dashboard = [sys.executable, "-m", "hermes_cli.main", "dashboard"]
+    assert backend_spawn_subcommand([*dashboard, "--status", "--port", "9119"], str) is None
+    assert backend_spawn_subcommand(["/tmp/bin/hermes", "dashboard", "--status", "--host", "::1"], str) is None
+    assert backend_spawn_subcommand([*dashboard, "--st", "--port", "9119"], str) == "dashboard"
+    assert backend_spawn_subcommand(["sh", "-c", "hermes dashboard --status; hermes serve"], str) is not None
+    assert backend_spawn_subcommand(["sh", "-c", "hermes dashboard --status && hermes dashboard"], str) is not None
+
+
+# ``hermes gateway status`` reads; ``gateway migrate --dry-run`` / ``--backends`` only print a plan.
+def test_gateway_status_and_printing_migrate_are_not_a_backend_start():
+    entry = [sys.executable, "-m", "hermes_cli.main", "gateway"]
+    assert backend_spawn_subcommand([*entry, "status", "--deep"], str) is None
+    assert backend_spawn_subcommand(["sh", "-c", "HERMES_HOME=/x hermes -p work gateway status"], str) is None
+    assert backend_spawn_subcommand([*entry, "migrate", "--dry-run"], str) is None
+    assert backend_spawn_subcommand([*entry, "migrate", "--backends", "--json"], str) is None
+    assert backend_spawn_subcommand([*entry, "migrate"], str) == "gateway"
+    assert backend_spawn_subcommand([*entry, "migrate", "--yes"], str) == "gateway"
+    assert backend_spawn_subcommand([*entry, "migrate", "--backends", "--apply"], str) == "gateway"
+    assert backend_spawn_subcommand([*entry, "migrate", "--backends", "--app"], str) == "gateway"
+    assert backend_spawn_subcommand(["sh", "-c", "hermes gateway status; hermes gateway run"], str) is not None
+
+
+# A ``python -c`` driver that sets ``sys.argv`` and calls ``hermes_cli.main.main()`` is that CLI run:
+# its argv is classified, not a stub message's words. Any other statement keeps the word scan.
+_DRIVER = ("import sys\n"
+           "sys.argv = ['hermes', '-p', 'work', {argv}]\n"
+           "import hermes_cli.profile_provision as provision\n"
+           "def local(request): raise SystemExit('created in the CLI process, not by the gateway')\n"
+           "provision.provision_profile = local\n"
+           "from hermes_cli.main import main\n"
+           "{tail}main()\n")
+
+
+def test_a_python_c_cli_driver_is_read_by_its_argv():
+    def classify(argv, tail=""):
+        return backend_spawn_subcommand([sys.executable, "-c", _DRIVER.format(argv=argv, tail=tail)], str)
+    assert classify("'profile', 'create', *['fresh'], '--no-alias'") is None
+    assert classify("'serve', '--port', '0'") == "serve"
+    assert classify("'gateway', 'run'") == "gateway"
+    assert classify("'profile', 'create'", tail="import os\n") == "gateway"
+
+
 # FH-MAIN-RED-COMMAND-DISCOVERY-SERVE-GUARD: upstream's discovery test boots a dedicated
 # ``python -m hermes_cli.main serve --isolated`` with HERMES_HOME and HOME both re-homed to its
 # tmp dir; the guard lets exactly that through. The interpreter here does not exist, so a case

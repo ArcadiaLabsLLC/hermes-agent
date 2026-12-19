@@ -103,6 +103,11 @@ _FORK_LIVE_GUARD_ENSURE = (
     "ensure STARTS a gateway when none answers, and this child keeps the developer's HOME, "
     "so only the live update claim the test plants keeps it from starting one"
 )
+_FORK_LIVE_GUARD_REAL_BACKEND = (
+    "the fork's live-system guard (tests/conftest.py) refuses a real `serve` / `dashboard` backend "
+    "start that is not an --isolated serve; row "
+    "RT-PKG-THE-UPSTREAM-BACKEND-SPAWN-TESTS-RUN-UNDER-A-ROOT-THE-LIVE-GUARD-ACCEPTS"
+)
 _FORK_MANAGED_PYTHON = (
     "the fork's hermes_cli.gateway.resolve_managed_python replaces get_python_path "
     "in _build_gateway_argv, so upstream's patch no longer steers it; the fork twin "

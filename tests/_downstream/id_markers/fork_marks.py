@@ -25,6 +25,7 @@ from tests._downstream.id_markers.reasons import (
     _CRON_DRAIN_PINNED,
     _FORK_FILES_TRAVEL,
     _FORK_LIVE_GUARD_ENSURE,
+    _FORK_LIVE_GUARD_REAL_BACKEND,
     _FORK_LIVE_SYSTEM_GUARD,
     _FORK_MANAGED_PYTHON,
     _fork_replaces,
@@ -790,6 +791,82 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         "tests/scripts/test_pm_runtime_bundle.py", "tests/scripts/test_tool_store_pins.py",
         "tests/pm/test_cold_runtime_e2e.py::test_cold_cli_builds_own_runtime_discovers_plugins_and_repairs_app",
     )},
+    # v0.23.6's explicit-pick test (410176be97) expects a plugin key named like a built-in toolset
+    # (``delegation``) to ride a pick that covers it; the fork keeps a built-in toolset built-in
+    # (tools/toolsets.py fork seam, RT-LOCAL-RECOVERY-FROZEN-SAFE-TOOLS, c3b0c033f2), so the key never
+    # switches on. Same tools either way: ``coding`` already holds delegate_task.
+    "tests/gateway/test_session_policy_explicit_pick.py::test_a_pick_covering_a_builtin_named_plugin_key_keeps_it": (
+        _fork_replaces(
+            "built-in toolset stays built-in seam in tools/toolsets.py (RT-LOCAL-RECOVERY-FROZEN-SAFE-TOOLS)",
+            "tests/hermes_cli/test_plugin_toolset_defaults_downstream.py",
+        ),
+    ),
+    # Upstream's dashboard-beside-gateway and migrate tests start REAL `serve` / `dashboard`
+    # backends (not --isolated); the fork's live-system guard refuses them however the child is
+    # re-homed. Their read-only spawns (dashboard --status, gateway status, printing migrate, a
+    # python -c CLI driver) pass the guard's precise carve-outs. Row
+    # RT-PKG-THE-UPSTREAM-BACKEND-SPAWN-TESTS-RUN-UNDER-A-ROOT-THE-LIVE-GUARD-ACCEPTS.
+    **{node: (pytest.mark.xfail(strict=True, reason=_FORK_LIVE_GUARD_REAL_BACKEND),) for node in (
+        "tests/hermes_cli/test_dashboard_auth_prompt.py::test_the_prompt_stores_a_hash_and_a_signing_secret_and_the_backend_signs_in_with_it",
+        "tests/hermes_cli/test_dashboard_auth_prompt.py::test_with_the_secret_in_the_environment_and_basic_disabled_the_prompt_still_writes_a_secret",
+        "tests/hermes_cli/test_dashboard_beside_gateway_after_migration.py::test_the_old_command_on_another_address_of_the_gateways_port_stops_after_a_migration",
+        "tests/hermes_cli/test_dashboard_password_command.py::test_the_new_password_signs_in_on_an_old_backend_on_a_wildcard_address",
+        "tests/hermes_cli/test_dashboard_password_command.py::test_a_restart_keeps_sign_ins_and_one_after_a_change_ends_them",
+        "tests/hermes_cli/test_dashboard_password_command.py::test_a_password_the_calling_environment_also_sets_is_named_and_still_wins_where_it_is_set",
+        "tests/hermes_cli/test_dashboard_port_free_parity.py::test_a_port_held_by_another_process_keeps_the_old_answer_and_the_homes_files",
+        "tests/hermes_cli/test_dashboard_port_free_parity.py::test_a_port_held_by_another_process_beside_this_homes_gateway_keeps_the_old_answer",
+        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_old_command_on_the_gateways_port_names_the_gateway_and_stops_retrying[command0-hermes dashboard]",
+        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_old_command_on_the_gateways_port_names_the_gateway_and_stops_retrying[command1-hermes serve]",
+        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_sentinel_is_the_first_line_on_stdout",
+        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_another_address_on_the_gateways_port_held_by_something_else_keeps_the_old_answer[::1]",
+        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_another_address_on_the_gateways_port_held_by_something_else_keeps_the_old_answer[::]",
+        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_a_wildcard_request_on_a_loopback_gateway_promises_no_other_device",
+        "tests/hermes_cli/test_dashboard_port_held_by_gateway.py::test_the_hint_names_the_live_listener_not_a_config_edit_it_has_not_applied",
+        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_status_naming_a_listed_backends_port_never_asks_this_homes_gateway",
+        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_a_backend_on_another_address_of_the_port_does_not_hide_the_gateway_the_probe_reached",
+        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_a_process_with_no_listener_is_still_listed_but_does_not_hide_the_gateway",
+        "tests/hermes_cli/test_dashboard_status_beside_gateway.py::test_a_backend_listening_on_another_address_of_the_same_port_does_not_hide_the_gateway",
+        "tests/hermes_cli/test_gateway_migrate_backends_dry_run_readonly.py::test_the_dry_run_changes_no_file_unit_config_or_process[serve-by-hand]",
+        "tests/hermes_cli/test_gateway_migrate_backends_dry_run_readonly.py::test_the_dry_run_changes_no_file_unit_config_or_process[plus-a-user-unit-file]",
+        "tests/hermes_cli/test_gateway_migrate_backends_dry_run_readonly.py::test_status_and_restore_without_a_migration_change_nothing[serve-by-hand]",
+        "tests/hermes_cli/test_update_old_backend_notice.py::test_an_old_backend_of_this_home_gets_one_paragraph_with_the_plan_command_and_nothing_changes",
+        "tests/hermes_cli/test_update_old_backend_notice.py::test_reading_the_mode_of_the_active_home_writes_nothing",
+    )},
+    # The profile-create tests hang past the guard (an unreachable-URL create; a multiplex daemon
+    # waiting on its gateway); same row. Not run: a hang is no xfail.
+    **{node: (pytest.mark.xfail(run=False, reason=_FORK_LIVE_GUARD_REAL_BACKEND),) for node in (
+        "tests/gateway/test_profile_create_through_gateway.py::test_cli_creates_through_a_live_gateway_local_and_by_url",
+        "tests/gateway/test_profile_create_through_gateway.py::test_a_terminal_on_a_served_profile_creates_from_that_profile",
+    )},
+    # Upstream's runner tests drive scripts/run_tests.sh's activation path; on a workstation (no CI)
+    # the fork's runner never activates and takes the shared test venv instead (owner 2026-10-15,
+    # scripts/_fork_test_env.sh fork_shared_test_venv_fallback), which a faked account lacks.
+    **{node: (_fork_replaces("shared-test-venv runner rule (scripts/_fork_test_env.sh)",
+                             "tests/scripts/test_fork_test_env.py"),) for node in (
+        "tests/scripts/test_tool_store_pins.py::test_faked_home_run_naming_the_account_store_never_provisions_other_pins_into_it[HERMES_RUNTIME_DIR]",
+        "tests/scripts/test_tool_store_pins.py::test_faked_home_run_naming_the_account_store_never_provisions_other_pins_into_it[HERMES_HOME]",
+        "tests/scripts/test_tool_store_pins.py::test_faked_home_whose_own_store_aliases_the_account_store_is_refused[.hermes]",
+        "tests/scripts/test_tool_store_pins.py::test_faked_home_whose_own_store_aliases_the_account_store_is_refused[.hermes/tools]",
+        "tests/scripts/test_tool_store_pins.py::test_suffixed_account_store_is_protected_like_the_default_one[HERMES_RUNTIME_DIR]",
+        "tests/scripts/test_tool_store_pins.py::test_suffixed_account_store_is_protected_like_the_default_one[HERMES_HOME]",
+        "tests/scripts/test_tool_store_pins.py::test_store_that_cannot_be_checked_without_a_bootstrap_python_is_refused",
+        "tests/scripts/test_tool_store_pins.py::test_explicit_runtime_dir_is_checked_without_a_bootstrap_python",
+        "tests/scripts/test_tool_store_pins.py::test_runtime_dir_naming_the_account_store_through_a_missing_component_is_recognised[True]",
+        "tests/scripts/test_tool_store_pins.py::test_runtime_dir_naming_the_account_store_through_a_missing_component_is_recognised[False]",
+        "tests/scripts/test_tool_store_pins.py::test_suffix_leading_the_faked_homes_store_back_to_the_account_store_is_refused",
+        "tests/scripts/test_tool_store_pins.py::test_store_pm_cannot_resolve_is_refused_with_pms_reason",
+        "tests/scripts/test_tool_store_pins.py::test_runtime_dir_through_a_link_into_the_account_store_is_recognised[missing/..]",
+        "tests/scripts/test_tool_store_pins.py::test_runtime_dir_through_a_link_into_the_account_store_is_recognised[sub/..]",
+        "tests/scripts/test_tool_store_pins.py::test_link_target_ending_in_a_newline_is_followed_as_named[host]",
+        "tests/scripts/test_tool_store_pins.py::test_link_target_ending_in_a_newline_is_followed_as_named[bsd]",
+        "tests/scripts/test_tool_store_pins.py::test_resolved_store_preserves_its_final_newline[account]",
+        "tests/scripts/test_tool_store_pins.py::test_resolved_store_preserves_its_final_newline[fallback]",
+        "tests/scripts/test_tool_store_pins.py::test_bootstrap_uv_is_not_staged_into_the_account_store_the_faked_home_links_to",
+        "tests/scripts/test_tool_store_pins.py::test_relative_store_is_read_from_the_checkout_like_setup_reads_it[HERMES_RUNTIME_DIR]",
+        "tests/scripts/test_tool_store_pins.py::test_relative_store_is_read_from_the_checkout_like_setup_reads_it[HERMES_HOME]",
+        "tests/scripts/test_tool_store_pins.py::test_runtime_dir_through_a_link_loop_is_refused",
+        "tests/scripts/test_tool_store_pins.py::test_runtime_dir_through_a_link_readlink_cannot_read_is_refused",
+    )},
     # Upstream web-server tests whose restart / desktop-startup path runs the REAL
     # gateway orphan reap and its 30 s exit wait (fixture: conftest_plugin).
     **{
@@ -857,6 +934,8 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # every host for a fork reason, each seen red alone on main.
     # The eternia-lens plugin's ``lens`` toolset is a default-on plugin toolset (owner 2026-10-29:
     # id-mark whatever plugin toolset stays on by default), so a profile-default session carries it.
+    # An explicit pick drops unnamed plugin toolsets since upstream #147832 (410176be97, merged with
+    # v0.23.6), so only the no-pick cases are left here (w1219at-hmreds 2026-12-19).
     **{
         node: (
             _fork_replaces(
@@ -867,19 +946,14 @@ ROWS: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         for node in (
             "tests/gateway/test_session_policy_coding_posture.py::"
             "test_profile_default_outside_a_workspace_or_without_focus",
-            "tests/gateway/test_session_policy_coding_posture.py::test_an_explicit_pick_wins_over_the_posture",
             "tests/gateway/test_session_policy_coding_posture.py::"
             "test_a_project_file_written_mid_session_does_not_switch_toolsets",
             "tests/gateway/test_session_policy_coding_posture.py::"
-            "test_tool_sources_and_picks_keep_their_toolsets_in_a_workspace",
+            "test_tool_sources_and_picks_keep_their_toolsets_in_a_workspace[params0]",
             "tests/gateway/test_session_policy_coding_posture.py::"
             "test_only_session_create_opts_into_the_workspace_posture",
             "tests/gateway/test_session_policy_coding_posture.py::"
             "test_a_following_session_takes_a_profile_coding_context_change",
-            "tests/gateway/test_follow_profile_followups.py::"
-            "test_follow_session_runs_the_profiles_current_toolsets_and_a_frozen_one_does_not",
-            "tests/gateway/test_desktop_process_verbs.py::"
-            "test_desktop_process_kill_stop_and_mcp_reload_reach_only_this_session",
         )
     },
     # The lens tools defer, so the probe's no-tools request carries the bridge (as on the
