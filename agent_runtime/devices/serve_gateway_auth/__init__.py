@@ -142,6 +142,17 @@ socket lane's handshake path, where an exception is a peer that learns nothing
 and a runtime that logged a traceback. The WRITE paths (mint, redeem, revoke)
 do report failure as a typed refusal too, because their caller is a CLI verb
 that owes the operator an exit code rather than a stack trace.
+
+Its modules
+-----------
+
+- ``records``: The device credential store's constants and typed results: pairing codes, credentials, device rows,
+  outcomes and refusals.
+- ``proof``: Derives the stored verifier and the HMAC proofs a device presents on each lane.
+- ``store``: Reads and writes the two credential files (``devices.json``, ``pairing.json``) under the store lock.
+- ``pairing``: The device pairing ceremony: mints a pairing code and redeems it for a device credential.
+- ``devices``: The paired-device rows: lists, looks up, verifies a hello's proof, notes seen, revokes and prunes
+  devices.
 """
 
 from __future__ import annotations

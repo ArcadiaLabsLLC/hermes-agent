@@ -11,23 +11,42 @@ agent's section, built on demand).
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
-* models — ``locations`` (where its files live under the store root).
-* policy — ``spans`` (the row's thread-local sub-span timings), ``hoist`` (the S3
-  read model: hoisted skill refs, evicted debug stubs), ``context_budget`` (the
-  context-window budget and its bases), ``context_files`` (the profile's context
-  files and their prompt contribution), ``safe_views`` (bounded, redacted views
-  of the model input and usage).
-* stores — ``workspace_agents`` (the workspace ``AGENTS.md`` read),
-  ``context_store`` (the persisted per-lane rows, their index and retention —
-  one writer), ``catalog_store`` (the content-addressed skills catalogs and the
-  two verbs over both stores: a row persisted with its catalogs, a hoisted ref
-  resolved),
-  ``skills_resolver`` (which skills a persona reaches; the installed-catalog
-  memo and ``warm_skill_catalog``, a first-turn warm step the harness hands chat-turn), ``skills_context`` (the available and used skill rows), ``installed_skills``
-  (the installed catalog on its own: the lean list and one skill's row, no agent asked).
-* lanes — ``mission_chat``, ``turn_results``, ``turn_resolvers`` (chat-turn's resolvers filled with this
-  package's readers and writers, bound into chat-turn from above), ``agent_section`` (one agent's section, built on demand), ``revision`` (one agent's prompt
-  revision token, ``runtime.prompt_observability.revision``).
+Models:
+
+- ``locations``: Names where prompt observability keeps its files under the store root: live rows, skills catalogs,
+  the archive and the latest-pointer index.
+
+Policy:
+
+- ``spans``: Times the observability build's own sub-steps, per thread, for the row's timings.
+- ``hoist``: Shapes stored rows for reading: hoists skill lists to content-addressed refs and evicts large debug
+  payloads to stubs.
+- ``context_budget``: Works out the context-window budget a row reports, and backfills an old row's derived fields.
+- ``context_files``: Reads the profile's context files (``SOUL.md`` to ``config.yaml``) and records what each
+  contributes to the prompt.
+- ``safe_views``: Builds bounded, redacted views of what the model was sent and what it cost.
+
+Stores:
+
+- ``workspace_agents``: Reads the workspace ``AGENTS.md`` for a turn, bounded, with the reason when no read happened.
+- ``context_store``: Stores the per-lane observability rows: the one writer of the rows, their index and retention,
+  and their reads.
+- ``catalog_store``: Stores content-addressed skills catalogs, persists a row with its catalogs and resolves a
+  hoisted catalog ref.
+- ``skills_resolver``: Works out which skills a persona can reach, walking the skill folders behind a timed memo, and
+  warms that catalog for a first turn.
+- ``skills_context``: Builds the available and used skill rows a turn reports, with publishability and receipts.
+- ``installed_skills``: Reads the skills installed on this runtime with no agent asked: the lean list Eternia's
+  picker shows and one skill's row.
+
+Lanes:
+
+- ``mission_chat``: Builds a mission-chat turn's observability row, one section at a time.
+- ``turn_results``: Adds a finished turn's results to its row and builds the slim copy the final chat frame carries.
+- ``turn_resolvers``: Fills chat-turn's resolver seams with this package's readers and writers, bound into chat-turn
+  from above.
+- ``agent_section``: Builds one agent's prompt-observability section on demand when an inspection panel opens.
+- ``revision``: Answers one agent's prompt revision token, which moves when what its chat sends the model changes.
 
 Stores written: ``prompt_observability_dir`` / ``_index_path`` /
 ``_archive_dir`` (``context_store``), ``prompt_observability_catalogs_dir``

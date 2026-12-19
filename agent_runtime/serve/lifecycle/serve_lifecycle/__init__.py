@@ -1,4 +1,11 @@
-"""Local serve lifetime. Recovery coordinates discovery and operator restart."""
+"""Local serve lifetime. Recovery coordinates discovery and operator restart.
+
+- ``recovery``: reconciles one runtime root and, on request, drains and restarts or stops its authenticated serve,
+  confirming the old one exited.
+- ``registration``: the registry folder's lock, and removes a serve's row only if it is still the dead process
+  that was observed.
+"""
+
 
 from agent_runtime.vocabulary import lazy_door
 

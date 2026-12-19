@@ -7,6 +7,20 @@ equivalent for and the owner ruled KEEP (2026-09-24): guarded idempotent receipt
 whole-turn lease, the log cursor, the visibility block, per-model load knobs and generation
 parameters, and the two gap fallbacks (a user-supplied ``llama-server``, extra model roots).
 No import-time process or filesystem I/O.
+
+- ``binding``: binds the one local-llama manager per store root, built only by the serve that owns that root's
+  socket.
+- ``config``: validates and stores the adapter's settings document (load knobs, generation parameters, model roots)
+  with a journal.
+- ``engine``: the adapter's only door into upstream's ``llama-server`` supervisor: writes presets, validates and
+  scans models.
+- ``manager``: the guarded ``runtime.local_llama.*`` operations: idempotent receipts, epoch and revision guards, the
+  whole-turn lease and the log cursor.
+- ``provider``: the local llama as a provider for personas: its profile, its model-catalog visibility and the
+  route one turn runs on.
+- ``rpc``: registers the ``runtime.local_llama.*`` JSON-RPC methods on the serve.
+- ``setup``: the local-llama setup verbs: probe the host, list installed runtimes and install through upstream's
+  installer.
 """
 
 __layer__ = "policy"

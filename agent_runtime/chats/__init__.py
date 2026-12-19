@@ -1,7 +1,8 @@
 """Keeps every agent's chats: which session a chat is, its history and search, undo, redo and checkpoints, moving a chat, and the chats shared into a workspace.
 
 The door of the fork feature ``chats``: upstream code, the serve's RPC methods and every other fork feature import
-only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
+only the names in ``__all__``; the modules here import one another, never this door. Its part folders and
+modules:
 
 - ``sessions/``: which session a chat is: the chat history roster and transcript (``persona_chat_history/``), the chat
   continuity primitives (``persona_chat_continuity/``), the native conversations (``conversations/``) and the flat
@@ -13,6 +14,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``workspace_shared/``: shares a chat into its workspace and recalls across the workspace's shared chats.
 - ``live_log/``: a live, greppable mirror of each chat (``chat_live_log/``), and the verbs Eternia runs on a chat open
   (``chat_verbs/``).
+- ``locations``: names where the chats feature keeps its files under the store root: chat mint receipts, each
+  workspace's shared chat store, its export cursors and fold offsets, and the chat lease folder.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.

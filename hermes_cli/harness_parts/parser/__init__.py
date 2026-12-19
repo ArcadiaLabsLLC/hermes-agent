@@ -8,15 +8,21 @@ the tests).
 Modules (all wiring; each holds one ``add_<family>(subs)`` per family and binds
 its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler):
 
-* ``machine`` — init, roots, gateway, status/providers/usage/doctor/health/verify,
-  config, observe, contracts, worktree, install-harness-skills,
-  serve (with its two lazy ``_cmd_serve*`` trampolines), work, builds;
-* ``scope`` — workspace, realm;
-* ``auth`` — non-interactive provider setup over native credential handlers;
-* ``surfaces`` — flow, skills, prompt-context, board, office, level, map;
-* ``persona`` — persona, mission-chat, persona-instance, query, agent;
-* ``characters`` — pets, characters;
-* ``common_args`` — the stage42 globals and the coordinator permission flags.
+- ``machine``: adds the machine-level verbs: init, roots, gateway, status, providers, usage, doctor,
+  health, verify, config, observe, contracts, worktree, install-harness-skills, serve (with its lazy
+  trampolines), work and builds.
+- ``scope``: adds the workspace and realm verbs, with realm sync and the realm skill and agent selections.
+- ``auth``: adds ``harness auth``: connect a provider by key or sign-in without a terminal prompt.
+- ``surfaces``: adds the Mission Control surface verbs: flow, skills, prompt-context, board, office, level
+  and map.
+- ``persona``: adds the persona, mission-chat, persona-instance, query and agent verbs.
+- ``characters``: adds the pets and characters artifact verbs.
+- ``common_args``: the argument groups several families share: the stage42 output globals and the
+  coordinator permission flags.
+- ``execution_identity``: adds and answers ``harness execution-identity``: identifies this Hermes install
+  without starting a service.
+- ``update``: adds ``harness update check`` and ``apply`` for the source checkout's origin update.
+- ``lazy``: binds a verb's handler by module and name, importing it only when that verb is parsed.
 
 Routing is data (program rule 12): the ORDER of ``PARSER_FAMILIES`` is the order
 ``hermes harness --help`` lists the families and the order

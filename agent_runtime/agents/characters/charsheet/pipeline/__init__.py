@@ -36,18 +36,35 @@ points are what the outside calls; everything else is reached only from inside.
 Layers point down (models <- policy <- stores <- lanes <- wiring); this map is
 ``lanes`` because it imports the lanes it re-exports.
 
-    agent_runtime/agents/characters/charsheet/_upstream_doors.py  models  every public upstream agent.pet name the package reads
-    agent_runtime/agents/characters/charsheet/pipeline/
-      __init__.py          lanes    this map; re-exports __all__ and the test-read privates
-      findings.py          models   the finding vocabulary: MirrorBasis, Severity, Attribution, the accept tokens
-      geometry.py          models   chroma field, pixel budgets, prefixes, PNG I/O, turnaround_order
-      provider.py          stores   the provider seam: deadline, _generate_image, _draftsman
-      grounding.py         policy   cutout -> magenta, cell framing, face offset, upscale/pad
-      registration.py      policy   seam/registration arithmetic and the measured thresholds
-      generate.py          lanes    base from the concept, turnaround, direction re-roll, row strips (reject-and-retry)
-      compose.py           lanes    palette + frame packing (the no-flip chokepoint) AND validate_sheet (SheetValidation phases)
-      handedness.py        lanes    detect_mirrored_art = HandednessDetector: states -> rotation -> convict -> attribute -> summarise
-      handedness_report.py lanes    the operator-facing rendering of a finding: REPORT_SECTIONS, walked in order
+Every public upstream ``agent.pet`` name the package reads comes through ``charsheet/_upstream_doors.py``.
+
+Models:
+
+- ``findings``: the closed vocabulary of a handedness finding: its basis, severity, attribution and the accept token
+  an operator types for it.
+- ``geometry``: the chroma-key field, the pixel budgets a sheet must fit, the view and row file prefixes, PNG
+  writing and the turnaround's direction order.
+
+Stores:
+
+- ``provider``: the one provider seam: every image generation call, its per-call deadline and which draftsman
+  (real or fake) answers it.
+
+Policy:
+
+- ``grounding``: prepares grounding references: puts a cutout onto magenta, frames a cell, finds the face offset,
+  upscales and pads.
+- ``registration``: the seam and frame-registration arithmetic the handedness detector compares cells with, and
+  its measured thresholds.
+
+Lanes:
+
+- ``generate``: generates the base from the concept, the turnaround, a re-rolled direction view and the row strips,
+  rejecting and retrying strips whose poses touch.
+- ``compose``: builds the sheet palette, registers and packs each row's frames into the sheet without mirroring,
+  and validates the finished sheet.
+- ``handedness``: detects a row drawn as the mirror of the direction it claims and attributes the finding to rows.
+- ``handedness_report``: renders a handedness finding as the operator-facing refusal text and summary.
 
     entry point                                            opens
     generate_base_from_concept / generate_turnaround / _direction_view / _row_strip

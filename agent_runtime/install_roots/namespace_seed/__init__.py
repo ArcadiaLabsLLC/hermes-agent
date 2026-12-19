@@ -1,6 +1,12 @@
 """``hermes namespace seed`` — Developer Edition machinery, kept out of the bundled closure.
 
-Package map: ``seed`` — the allowlists, the plan (:func:`plan_seed`) and the one-time copy (:func:`seed`).
+- ``seed``: ``hermes namespace seed``: checks the allowlists, plans what a new namespace copies from a source and
+  does the one-time copy.
+- ``instances``: carries a source's hired and canonical persona instances into the new namespace, paths rebased
+  and live bindings cleared.
+- ``shipped``: writes this build's own reference for a shipped agent instead of copying its definition into the
+  new namespace.
+- ``superseded``: the ``SEEDED_INTO.json`` marker a seed source keeps so a reader learns where its data went.
 """
 
 from __future__ import annotations

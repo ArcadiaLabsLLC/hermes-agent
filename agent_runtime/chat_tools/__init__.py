@@ -9,7 +9,7 @@ Which tools ride a turn
 - ``chat_lane_toolsets``: the toolset cost policy, which toolsets a conversational lane may ship.
 - ``chat_lane_tool_form``: the one owner of a persona chat actor's ``tools``.
 - ``chat_lane_defer``: tools a persona never calls ride the bridge listing instead of the turn.
-- ``chat_lane_skill_index``: the persona-scoped skills index.
+- ``chat_lane_skill_index``: compacts the skills index lent to a worker down to its top-level categories.
 - ``tool_visibility``: a persona's tool visibility resolve (options, callable and blocked tools, requirement
   failures), its turn tool context and its permission state.
 - ``tool_names``: the tools of a set of toolsets, the tools that cross the mutation boundary, the token estimate.
@@ -20,7 +20,10 @@ Which tools ride a turn
 - ``harness_toolset``: ``harness_core``, the one toolset an Eternia persona profile declares.
 - ``bundled_toolsets``: the bundled edition's toolset refusal and the per-agent opt-in record.
 - ``toolset_names``: a declaration's toolset names, composites expanded.
-- ``toolset_manifest`` (with ``toolset_manifest.json``): toolset names from the committed artifact, no import.
+- ``toolset_manifest``: answers which toolset a builtin tool is in, and which tools a toolset holds, from the
+  committed manifest without importing tool code.
+- ``toolset_manifest.json``: the generated manifest of every builtin tool name and its toolset
+  (``scripts/dump_toolset_manifest.py``).
 - ``toolset_scan``: reads ``tools/``' literal registration tables without importing tool code.
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
@@ -45,7 +48,8 @@ The agent's terminal
 - ``terminal_wait_ceiling``: the longest ``process wait`` a lane may block for (the mission-chat floor).
 - ``terminal_pinned_hermes``: puts the serving install's ``hermes`` first on an agent terminal's PATH.
 - ``bash_resolution_memo``: remembers the resolved bash so a command does not probe for it again.
-- ``flutter_build_guard``: refuses a Flutter build an agent's terminal must not start.
+- ``flutter_build_guard``: refuses an agent's ``flutter build`` that would collide with the operator's running
+  Eternia build.
 - ``foreground_watch``: the read-only registry of the terminal tool's running foreground commands.
 
 Tool permissions and approvals
@@ -65,7 +69,8 @@ Eternia's app functions as tools
 
 The file and MCP tools' helpers
 - ``path_identity``: whether two path spellings (Windows, MSYS, WSL, POSIX) name the same file.
-- ``file_version_clocks``: compares a file's version clocks each against itself.
+- ``file_version_clocks``: decides whether a file read is still current by comparing each stat clock with
+  itself, so Windows ``ctime`` quirks do not break the check.
 - ``long_tool_calls``: moves a serve turn's tool call to the background past its threshold, and its rows.
 - ``fork_completion_events``: the fork's background-completion events, formatted and settled in one table.
 - ``mcp_job_wake``: an MCP server's finished job wakes the turn that started it, and its running rows.

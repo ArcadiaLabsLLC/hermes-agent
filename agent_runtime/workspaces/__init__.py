@@ -11,6 +11,9 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``project_files/``: hermes' direct reader of a project folder: the rule spec's values and refusals, the path grammar,
   the walk's skip rules, the glob and line dialects, the reader and writer, git status and diff, an agent's roots as
   one tree, and the native (ripgrep's matcher over ``crates/project_files_match``) and fallback regex engines.
+- ``access``: The one account access rule: who may read or change a workspace or a realm, asked by every surface.
+- ``locations``: Names where the workspaces feature keeps its files under the store root: each workspace's slot
+  document and the worktrees cut from a slot.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.

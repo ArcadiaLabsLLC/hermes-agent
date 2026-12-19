@@ -17,6 +17,11 @@ only the names in ``__all__``; the modules here import one another, never this d
   registry boundary, host observation, operator resolution, the bounded transcript projection, the shared history
   read service and the profile's delegation defaults.
 
+Its top-level module:
+
+- ``locations``: where the feature keeps its files under the store root: agent records, instance records and their
+  archive, the alias registry, moved chats and the agent-create receipts.
+
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
 """

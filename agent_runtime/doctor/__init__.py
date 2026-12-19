@@ -16,19 +16,16 @@ Entry points (what calls in):
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-======  ======  ===============================================================
-module  layer   owns
-======  ======  ===============================================================
-model   models  the ``HEALTH_*`` vocabulary, ``DEFAULT_WORKTREE_MIN_AGE_SECONDS``,
-                the probe context, ``DoctorSection``, ``_error_text``
-probes  lanes   the five one-question probes (worktrees, event log, persona
-                binding, root-config misplacement, model authority)
-census  lanes   the roster/office join: the orphan and duplicate classifiers,
-                the per-workspace sweeps, ``_placement_census_report``
-run     lanes   ``run_harness_doctor``, the payload publish helpers, and
-                ``DOCTOR_SECTIONS`` — THE table (it names every probe, so it
-                lives with the one module that imports them all)
-======  ======  ===============================================================
+- ``model``: the doctor's section model: the health vocabulary, the default worktree minimum age, the probe context
+  and ``DoctorSection``.
+- ``probes``: the five one-question health probes: orphan worktrees, event log, persona binding, root-config keys
+  set in a profile, and model authority.
+- ``census``: the roster/office placement census: finds orphan actors, unplaced rows and duplicate placements in
+  each workspace and reports them.
+- ``run``: runs every section in ``DOCTOR_SECTIONS`` (the one table naming every probe) and publishes the doctor
+  payload.
+- ``doctor_extensions``: the downstream ``hermes doctor`` check that the Windows gateway autostart launcher runs on
+  the Hermes-managed interpreter.
 
 Payload schema history
 ----------------------

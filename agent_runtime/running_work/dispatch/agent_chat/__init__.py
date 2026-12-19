@@ -1,5 +1,5 @@
 """The agent-chat tool's handlers — imported by ``tools/agent_chat_tool.py``, which
-holds the seven ``registry.register`` calls and nothing else (upstream discovery
+holds the eight ``registry.register`` calls and nothing else (upstream discovery
 imports a ``tools/`` module only if its AST registers something, and a
 subdirectory only if it has an ``__init__.py``; nothing here registers, so
 discovery never imports these modules on their own).
@@ -10,17 +10,27 @@ Layers point down (models <- policy <- stores <- lanes <- wiring); this map is
 package sits under ``agent_runtime/``), while the registrar under ``tools/`` is
 not walked.
 
-    tools/agent_chat_tool.py   wiring   the ENTRY: the contract docstring + the six registrations
-    agent_runtime/running_work/dispatch/agent_chat/
-      __init__.py    lanes    this map; nothing registers here
-      schemas.py     models   the six AGENT_CHAT_*_SCHEMA tables and the two limits (a TABLE module)
-      lane.py        lanes    the helpers every handler shares: the refusal reply, the scope switch,
-                              the persona token, chat-lane membership, the limit clamp
-      send.py        lanes    agent_chat_send = Send phases + _REQUEST_REFUSALS; every request is dispatched
-      detached.py    lanes    the dispatch every request takes, and agent_chat_dispatches
-      threads.py     lanes    agent_chat_threads, agent_chat_open, agent_chat_log_path, the lane target resolver
-      remote.py      lanes    the far-install reads and agent_chat_installs
-      query.py       lanes    harness_query: the in-turn door onto agent_runtime.harness_query (HQ1)
+The registrar ``tools/agent_chat_tool.py`` (wiring) is the entry: the contract docstring and the eight
+registrations. The modules here, by layer:
+
+Models:
+
+- ``schemas``: the ``agent_chat_*`` tool schemas and the relay's message limit (a table module).
+
+Lanes:
+
+- ``lane``: the helpers every handler shares: the refusal reply, the scope switch, the persona token, chat-lane
+  membership, the limit clamp.
+- ``addressing``: checks a send's local target names a real, reachable teammate before the send is accepted, and
+  refuses with the roster otherwise.
+- ``send``: ``agent_chat_send``: validates, targets and envelopes a request, then dispatches it at once.
+- ``detached``: the dispatch every request takes, its delivery preconditions, and ``agent_chat_dispatches`` (list
+  or cancel your own dispatches).
+- ``threads``: ``agent_chat_threads``, ``agent_chat_open`` and ``agent_chat_log_path``: the local roster and
+  thread reads, and the chat-lane target resolver.
+- ``remote``: the far-install reads: a paired machine's thread and cached agents, and ``agent_chat_installs``.
+- ``query``: ``harness_query``, the in-turn read-only lookup of the roster, one instance, its sessions and live QA.
+- ``instances``: ``agent_add_instance``, a lead agent staffs a workspace with instances of an agent in one call.
 
     entry point                                   opens
     agent_chat_send                               send -> route -> detached -> lane
@@ -28,6 +38,7 @@ not walked.
     agent_chat_threads                            threads -> remote (machine=, cached) -> lane
     agent_chat_open                               threads -> route -> remote (paired address) -> lane
     agent_chat_installs                           remote -> lane
+    agent_add_instance                            instances
     agent_chat_log_path                           threads -> lane
     harness_query                                 query -> agent_runtime.harness_query
     peer_directory's target / membership reads    threads, lane

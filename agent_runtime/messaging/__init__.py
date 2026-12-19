@@ -1,7 +1,7 @@
 """Lets your agents talk on chat platforms such as Telegram, and keeps the fork's side of upstream's messaging gateway.
 
 The door of the fork feature ``messaging``: upstream code, the serve's RPC methods and every other fork feature import
-only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
+only the names in ``__all__``; the modules here import one another, never this door. Its part folders and module:
 
 - ``platforms/``: the p10 Telegram bridge: binds a platform chat to an agent, admits its senders, carries its messages
   and approval cards, and answers the ``runtime.messaging.*`` calls. The persona system, stores, bridge and approval
@@ -9,26 +9,13 @@ only the names in ``__all__``; the modules here import one another, never this d
   ``upstream_adapter_transport`` (RT-MESSAGING-RETIRE-FORK-TELEGRAM retired the fork's own httpx Telegram transport
   after the opt-in trial). Off by default: the harness setting ``messaging_enabled`` is false, and both bundle
   manifests switch this part off (``packaging.switched_off_modules``). Plan
-  ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md``. Its modules:
-
-  - ``models`` (models): ``Platform``, ``Reason``, ``MessagingRefused``: the closed vocabularies;
-  - ``bindings`` (stores): ``Binding`` / ``BindingStore``: a platform chat POINTS AT a persona instance, never a session;
-  - ``operators`` (stores): ``Operator`` / ``OperatorStore``: who may talk; fail closed;
-  - ``credentials`` (stores): ``bot_token`` / ``set_token`` / ``clear_token``: the bot token behind the host-store seam;
-  - ``verbs`` (lanes): the messaging verbs table the serve's ``runtime.messaging.*`` methods and the bridge run;
-  - ``status_feed`` (lanes): the lane baseline plus connection-scoped notifications of settled changes;
-  - ``transport`` (models): ``Transport``: the protocol the bridge and approval cards talk to, and its values;
-  - ``upstream_adapter_transport`` (lanes): ``TelegramUpstreamAdapterTransport``: upstream's adapter behind
-    ``Transport``, the fork's sender gate at its intake;
-  - ``bridge`` (lanes): ``MessagingBridge``: inbound, then a queued turn of the bound instance, then the settle's reply;
-  - ``approvals`` (lanes): ``ApprovalCards``: an approval on a bound root as a platform card, answered via
-    ``respond_operator_approval``;
-  - ``serve_lane`` (lanes): ``start_messaging_bridge``: the bridge as a serve lane: setting + token + drain,
-    reconciled per tick.
-
+  ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md``.
 - ``upstream_gateway/``: the fork's side of upstream's messaging gateway: what an external gateway's channel credential
-  may reach and when (``gateway_channel``), which home a gateway booted under (``gateway_home_receipt``), and the ``hermes gateway`` command's fork half: the launcher's
-  interpreter, the uid guard, the boot receipt and a child's profile argument (``gateway_boot``).
+  may reach and when (``gateway_channel``), which home a gateway booted under (``gateway_home_receipt``), and the
+  ``hermes gateway`` command's fork half: the persisted interpreter, the uid guard, the boot receipt and a child's
+  profile argument (``gateway_boot``).
+- ``locations``: where messaging keeps its machine-local JSON state: chat bindings, allowed operators and recently
+  refused senders.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.

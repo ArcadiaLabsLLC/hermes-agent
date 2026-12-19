@@ -9,22 +9,49 @@ and patch a name in the module that LOOKS IT UP.
 Entry points (lanes): ``summary`` (``persona_chat_history_summary``),
 ``messages`` (``persona_chat_session_messages``).
 
-Modules, by layer (lowest first; a module imports only its own layer or lower):
+Modules, by layer (lowest first; a module imports only its own layer or lower).
 
-* models — ``vocabulary`` (message kinds, terminal and silent markers, read
-  statuses, limits).
-* policy — ``text`` (one message's text), ``trace_rows`` (one trace event's
-  row).
-* stores — ``markers`` (terminal and silent turn markers, transcript order;
-  read from the turn journal), ``curation`` (the transcript policy, its
-  revision and cursor; reads the turn journal), ``curation_memo`` (an
-  unchanged chat's curated answer), ``role_curators`` (one curator per
-  transcript role), ``curation_state`` (what one chat's curation accumulates),
-  ``history_rows`` (SessionDB session rows), ``trace_journal`` (settled turns
-  the trace tail missed, paged from the turn journal), ``trace`` (the event-log
-  trace tail).
-* lanes — ``summary``, ``messages``, ``search`` (one conversation's curated history,
-  searched; hits open through ``messages``).
+Models:
+
+- ``vocabulary``: the chat projection's words: message kinds and roles, terminal and silent turn markers, read
+  statuses, limits and the canonical persona, turn and message ids.
+
+Policy:
+
+- ``text``: curates one message's text for display: strips scaffolding, summarizes decisions, masks secrets and
+  makes the preview.
+- ``trace_rows``: turns one trace event into a redaction-safe operator row.
+- ``operator_envelopes``: strips the composed runtime and skill envelopes from operator text for display, keeping
+  its media markers.
+
+Stores:
+
+- ``markers``: adds the synthetic rows for a turn that ended without a reply (terminal and silent markers) and
+  orders them in the transcript.
+- ``curation``: curates a session's stored rows into the operator transcript, with its revision and cursor.
+- ``curation_memo``: keeps one chat's curated transcript under a digest of everything curation reads, so an
+  unchanged chat is not curated again.
+- ``role_curators``: the per-role steps of curating one stored row, one curator per transcript role.
+- ``curation_state``: what curating one chat accumulates across its rows, and the steps every row shares.
+- ``history_rows``: reads the roster's SessionDB rows: the chat session list, one session's row and the fields it
+  shows.
+- ``history_evidence``: picks a chat's turn-journal records that match its visible messages, following branch
+  provenance and leaving archived ones out.
+- ``deliveries``: reads a chat's dispatch deliveries off its stored rows' delivery markers.
+- ``trace_journal``: pages a chat's trace by turn, filling settled turns the event tail no longer covers from the
+  turn journal.
+- ``trace``: answers the bounded tail of a persona's tool trace events from the event log.
+
+Lanes:
+
+- ``summary``: lists a persona's chat sessions newest first, with their bound instance and which are live.
+- ``messages``: answers one chat's curated transcript with an honest read status, after checking the caller owns
+  it.
+- ``search``: finds a chat's messages matching a query without loading its whole history.
+- ``content``: reads a window of one displayed message's text or a native tool record's content.
+- ``chat_list``: lists the recent chats as Eternia reads them, live ones pinned, titles only.
+- ``suggestion_context``: clips a chat's recent curated messages into the bounded context a next-message draft
+  reads.
 
 Stores written: none (reads SessionDB, the turn journal and the event log).
 Never imported from here: ``hermes_cli.harness_parts.entry``, and no module here imports a

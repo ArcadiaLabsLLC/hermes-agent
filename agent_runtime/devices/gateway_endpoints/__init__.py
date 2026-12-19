@@ -9,19 +9,19 @@ imports ``hermes_cli`` except the one public upstream read inside
 The package map (program rule 16), lowest layer first — no module imports one
 above it (W0-G6):
 
-==========  ======  ==========================================================
-module      layer   owns
-==========  ======  ==========================================================
-addresses   policy  the offer filter, RFC1918 / same-/24 / same-/64 tests, the
-                    dial-order rank, R-D20's two words and their errno sets
-routes      stores  the routing table's owner of ``0.0.0.0/0`` (R-D8): one
-                    bounded spawn per platform question, three parsers
-route_      stores  that spawn (``run_route_command``), a sibling imported
-command             lazily so a profile can leave it out (the phone)
-candidates  stores  ``gateway_listen_config``, the listener endpoint, this
-                    machine's addresses in dial order, the candidate list, the
-                    one dial host, and ``classify_dial_error``
-==========  ======  ==========================================================
+Policy:
+
+- ``addresses``: Address arithmetic with no I/O: filters offered addresses, tests private and same-subnet ranges,
+  ranks dial order and names a failed dial's cause.
+
+Stores:
+
+- ``routes``: Finds the address that owns the default route on Windows, macOS or Linux, by parsing one bounded
+  routing-table command.
+- ``route_command``: Runs the routing-table command for ``routes``, kept separate so a profile such as the phone can
+  leave the spawn out.
+- ``candidates``: Answers where another install should dial this one: the listener endpoint, this machine's
+  addresses in dial order, the candidate list and the dial host, and whether a failed dial was local.
 
 Entry points and the modules an agent opens: ``candidate_endpoints`` /
 ``dial_host`` / ``listener_endpoint`` (callers: ``gateway_peers.dial``,

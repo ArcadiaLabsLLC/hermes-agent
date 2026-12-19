@@ -10,6 +10,8 @@ only the names in ``__all__``; the modules here import one another, never this d
   admission, send queue, target, commit and history writes, moved from the harness CLI), the chat frame writer
   (``chat_frame_emitter``, the protocol-v2 frames a turn streams, with its tool heartbeat), the turn's event-log
   publishes and payload exit (``persona_chat_events``) and the chat text redactor.
+- ``locations``: Names where a chat turn keeps its files under the store root: accept receipts, settle-push records,
+  the busy-root send queue, goal bindings and parks, each chat's scratch folder, steer inboxes and patch diffs.
 - ``warmup/``: warming a chat before its first message (resident agent, system prompt, provider connection, plugin
   selection, idle-turn keeping and readiness demand).
 - ``record/``: what a turn left behind (cost, outcome, visibility, usage, tool history and patch artifacts).

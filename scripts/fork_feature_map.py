@@ -60,6 +60,7 @@ from scripts import god_file_domain_layers as domain
 from scripts.fork_feature_commands import claim_commands, registered_commands
 from scripts.fork_feature_callers import CALLERS, ETERNIA_EXPORT, Callers, load_callers, stale_callers
 from scripts.fork_feature_homes import door_list_problems, extraction_state, fixed_home_problems, load_fixed_homes, specificity
+from scripts.fork_feature_jobs import read_jobs
 from scripts.fork_feature_deps import Deps, cut_cycles, strong_components, waves_of
 from scripts.god_file_domain_layers import Home, run_imports
 from scripts.god_file_scope import module_name, resolve_from
@@ -520,6 +521,7 @@ class Map:
     registered: list[str] = field(default_factory=list)  # decorator scan and the serve-RPC manifest
     deps: Deps | None = None
     commands: dict[str, Owner] = field(default_factory=dict)  # fork CLI command -> its owner
+    jobs: dict[str, str] = field(default_factory=dict)  # fork module (or part folder/) -> its job line
 
     def kind(self, path: str) -> str:
         return self.verdict[path].kind if path in self.verdict else NOT_SORTED
@@ -623,6 +625,8 @@ def draw(root: Path = ROOT) -> Map:
     problems += sort_problems + applied
     problems += fixed_home_problems(features, owner, verdict)
     problems += door_list_problems(features, owner)
+    jobs, job_problems = read_jobs(features, owner, lambda p: tree.text.get(p) or _read(root, p), set(tree.files))
+    problems += job_problems
     for path, v in verdict.items():
         if v.kind == "dead" and v.dead == "unreached" and path in graph.reached:
             problems.append(f"{path}: sorted dead but the import graph reaches it")
@@ -646,7 +650,11 @@ def draw(root: Path = ROOT) -> Map:
                  if f.extraction and f.extraction not in live | closed]
     deps = build_deps(features, owner, graph.parsed, root, live, frozenset(closed))
     return Map(features, files, owner, verdict, graph, tree, calls, problems, areas, area_of, same_jobs, callers,
-               sorted(registered), deps, commands)
+               sorted(registered), deps, commands, jobs)
+
+
+def _read(root: Path, path: str) -> str | None:
+    return (root / path).read_text(encoding="utf-8", errors="replace") if (root / path).is_file() else None
 
 
 def main(argv: list[str] | None = None) -> int:

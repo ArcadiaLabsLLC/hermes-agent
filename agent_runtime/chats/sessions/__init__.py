@@ -3,13 +3,79 @@
 - ``persona_chat_history/``: the roster of a persona's chats, one chat's transcript, the trace tail.
 - ``persona_chat_continuity/``: native persona-chat continuity primitives.
 - ``conversations/``: independent native conversations on the authenticated Hermes service.
-- ``chat_session_scope.py``, ``chat_scope_model.py``, ``chat_head_records.py``, ``chat_session_db.py``, ``chat_session_policy.py``, ``chat_session_writer.py``, ``chat_heads.py``, ``instance_sessions.py``, ``session_lineage_stamp.py``: which chat ``SessionDB`` is the operator-visible one (the ladder, its types, the recorded heads, opening the store, the read policy), who may write it, each conversation's and profile's chat head, which sessions belong to one instance, and the cheap history-changed stamp.
-- ``chat_list_moves.py``: a listed chat's move (created, archived, renamed, titled) written once on the event log.
-- ``chat_model_override.py``: validate and shape the requested chat model override.
-- ``chat_standing_rule.py``: a chat's standing rule: its compare-and-set writer, its read, and its bind onto each turn's agent.
-- ``persona_chat_session.py``, ``persona_chat_identity.py``, ``persona_chat_durability.py``, ``persona_chat_mints.py``, ``persona_chat_move.py``, ``persona_open_chat.py``, ``home_next_chat.py``, ``auxiliary_chat.py``: a persona chat's session row, identity, durable root, mints, rebind to another instance, the open on the method lane, Home's ready next chat and trusted auxiliary conversations.
-- ``conversation_owner.py``, ``conversation_access.py``, ``instance_history.py``: opaque client ownership, scoped console access and account-scoped history pages.
-- ``native_persistence.py``, ``compression_metadata.py``, ``session_extensions.py``, ``transcript_order.py``, ``session_model_catalog.py``: the persona-chat wire projection at the database flush, ownership across compression rotations, native lineage deletion, the one transcript order and the provider-owned model choices.
+Which store is the chat store:
+
+- ``chat_session_scope.py``: decides which chat ``SessionDB`` is the operator-visible one for a process, an
+  instance or a request (the head ladder), and publishes the chosen head.
+- ``chat_scope_model.py``: the chat scope's types: where a chat head came from, an instance's recorded head, a
+  mismatch and the resolved scope.
+- ``chat_head_records.py``: reads the two recorded chat heads below the explicit ones: the shared-root pointer
+  file and the config declaration.
+- ``chat_heads.py``: resolves each conversation's and each profile's chat head, binds a head on first use and
+  lists the heads to read.
+- ``chat_session_db.py``: opens the chat store for a declared read or write, prepares its writer and says
+  whether one exists.
+- ``chat_session_policy.py``: answers two read-policy questions on a chat store: may a guard refuse on its
+  silence, and may a read use the ambient guess.
+- ``chat_session_writer.py``: gives each request its own lease on the canonical chat writer, with no
+  process-wide owner.
+- ``instance_sessions.py``: finds which sessions in one chat store belong to one persona instance.
+- ``session_lineage_stamp.py``: answers a cheap stamp of whether a chat's native history changed, without
+  reading the history.
+
+One chat's session and settings:
+
+- ``persona_chat_session.py``: reads a persona chat's session row: its owner, model override, the effective
+  model and reasoning for the next turn, and its native history tip.
+- ``persona_chat_identity.py``: hashes a resident persona chat's identity fields (permissions, runtime) into
+  revisions that tell when its actor must be rebuilt.
+- ``persona_chat_durability.py``: makes sure a chat root's SessionDB row and ownership exist before its pointer
+  is bound, and heals a minted stub prompt.
+- ``persona_chat_mints.py``: keeps the chat-root mint receipt: reserves a mint under its cross-process lock,
+  validates its key and marks it bound.
+- ``chat_model_override.py``: validates a requested chat model and builds its session override.
+- ``chat_standing_rule.py``: stores a chat's standing rule (owner-written guidance), reads it and binds it onto
+  each turn's model requests.
+- ``session_model_catalog.py``: lists the provider-owned model choices, and their usage, for native
+  conversation clients.
+
+Opening, moving and listing chats:
+
+- ``persona_open_chat.py``: the ``runtime.persona.instance.open_chat`` method: reads its params and runs the
+  open-chat sequence (``chat_verbs.open_chat``).
+- ``persona_chat_move.py``: moves a saved chat to another instance of its agent, the one rebind owner.
+- ``home_next_chat.py``: keeps Home's one ready next chat warm so a first message starts at once, and promotes
+  it on send.
+- ``auxiliary_chat.py``: runs trusted auxiliary conversations through the native admission without touching
+  the default chat pointer.
+- ``chat_list_moves.py``: announces a listed chat's move (created, archived, renamed, deleted) once on the event
+  log, from whichever process made it.
+- ``chat_activity.py``: tells in-process listeners when a chat's turn starts or ends or a question is asked or
+  answered, and which chats are running.
+- ``mission_list.py``: builds the live mission list for the mission deck, the attention list, exact navigation
+  and list change notices.
+- ``mission_goals.py``: reads the root goals from the same chat heads as saved chats and checks a requested
+  goal is visible.
+
+Who may read a chat:
+
+- ``conversation_owner.py``: records and checks a chat's opaque client owner in native session metadata, and
+  the current chat principal.
+- ``conversation_access.py``: checks a console caller may read a peer chat through the native transcript
+  reader.
+- ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.
+- ``instance_history.py``: answers account-scoped pages of an instance's past conversations from native
+  history.
+
+Native persistence:
+
+- ``native_persistence.py``: projects each persona-chat message onto the model's wire shape at the upstream
+  database flush.
+- ``compression_metadata.py``: keeps a chat's persona ownership on the new session when native compression
+  rotates it.
+- ``session_extensions.py``: deletes a chat's whole native compression lineage and purges retired scratch
+  sessions.
+- ``transcript_order.py``: orders a transcript's rows, the one ordering rule every reader uses.
 
 Outside code imports ``agent_runtime.chats``, never this folder.
 """

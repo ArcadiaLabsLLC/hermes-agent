@@ -17,23 +17,17 @@ Entry points (what calls in):
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-===============  ======  ======================================================
-module           layer   owns
-===============  ======  ======================================================
-schema           models  ``AgentRuntimeConfig``, the bounds constants,
-                         ``ROOT_ONLY_CONFIG_KEYS``,
-                         ``TOOL_PERMISSION_DEFAULT_MODE_UNKNOWN``
-sections         policy  the ten section parsers and the coercers they share
-loader           policy  the two loads, the model-authority resolution, the two
-                         provenance reports over the same files
-knobs            policy  the per-turn ROOT-config readers and the two
-                         ``resolve_*`` precedence chokepoints
-persona_records  policy  persona records from config, the ``${roots.…}``
-                         expansion, the merge with a roster passed IN
-report           stores  ``effective_config_summary`` (the redaction-safe
-                         effective config) and ``validate_runtime_config``;
-                         not re-exported here (the store door serves both)
-===============  ======  ======================================================
+- ``schema``: the runtime config's vocabulary: ``AgentRuntimeConfig``, the bounds constants and the root-only key
+  table.
+- ``sections``: parses each ``agent_runtime.*`` section of config.yaml, with the value coercers they share.
+- ``loader``: loads the runtime config (profile-aware or root), resolves which config owns the default model, and
+  reports where each value came from.
+- ``knobs``: reads the per-turn root-config knobs (chat-lane tools, workdir, ``mission_chat_*`` limits, redaction)
+  and resolves their precedence.
+- ``persona_records``: reads persona records declared in config, expands ``${roots.…}`` and merges them with a
+  roster the caller passes in.
+- ``report``: the redaction-safe effective-config summary and the config validation report; served by the store
+  door, not re-exported here.
 
 A ``policy`` module takes its config from the submodule (``config.loader``,
 ``config.knobs``, ``config.persona_records``), never from the package, and a

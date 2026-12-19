@@ -53,24 +53,13 @@ Where the projection is PUBLISHED and how it is merged on pull live in
 The package map (rule 16), lowest layer first — no module imports one above it
 (W0-G6):
 
-==========  ======  ===========================================================
-module      layer   owns
-==========  ======  ===========================================================
-contract    models  the three key sets (+ NEVER_TRAVELS), ``cleared_travel_value``,
-                    the projection document constants, the refusal codes,
-                    ``PersonaInstancePullSummary`` (the typed pull accounting)
-projection  policy  publish: ``PersonaInstanceProjection``, the def hash,
-                    ``_wire_value``, ``project_persona_instance(s)``; pull
-                    admission: ``instance_relative_path``,
-                    ``valid_persona_instance_id``, ``refuse_persona_instance``,
-                    ``read_projection_document``
-sidecars    stores  the never-synced files — the baseline, the dropped-steering
-                    ledger, the conflict parking,
-                    ``update_persona_instance_baseline_after_publish`` — and
-                    ``read_remote_persona_instances``
-pull        stores  ``apply_persona_instance_pull``, the mint door, with its
-                    per-row helpers
-==========  ======  ===========================================================
+- ``contract``: (models) the three key sets that say which persona-instance fields travel, are re-derived or stay
+  local, plus the document constants, refusal codes and typed pull accounting.
+- ``projection``: (policy) builds the portable persona-instance projection and its definition hash for publish, and
+  admits or refuses each projected instance on pull.
+- ``sidecars``: (stores) the never-synced files beside the projection: the baseline, the dropped-steering ledger and
+  the conflict parking, plus reading the team's projected instances.
+- ``pull``: (stores) applies a pulled projection: mints or updates a local persona instance for each pulled desk.
 
 Entry points: the pull (``realm_sync/pull.py``) → ``pull`` → ``sidecars`` and
 ``projection``; the publish (``realm_sync/persona_artifacts.py``) →

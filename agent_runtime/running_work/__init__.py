@@ -11,6 +11,11 @@ only the names in ``__all__``; the modules here import one another, never this d
   session policies a dispatch follows, with the one peer-dialler slot every call to another install dials through
   (the process entry installs the transport's dialler there).
 
+Its module outside the home:
+
+- ``tools/agent_chat_tool.py``: registers the agent chat tools an agent uses to send another agent a task and
+  read its threads, the handlers living in ``dispatch/agent_chat/``.
+
 The surface is served lazily (PEP 562, ``lazy_door``): the modules here import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
 """

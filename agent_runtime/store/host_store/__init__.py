@@ -9,11 +9,11 @@ through a fourth callback (``protect_history_dir``), which the embedded serve ca
 before it starts. Unbound — every desktop Hermes — nothing here runs and every store
 is byte-for-byte upstream's.
 
-* :mod:`.binding` — the callback contract and the one process-wide binding.
-* :mod:`.secret_files` — path-keyed secret files (the upstream seams call it).
-* :mod:`.desktop` — the bundled desktop's OS secure store (its process-start bind is
-  ``hermes_cli.fork_install.desktop_secure_store``, install-and-update's).
-* :mod:`.fake` — an in-memory host store for CI.
+- ``binding``: the host secure-store callback contract and the one process-wide binding to the host's store.
+- ``secret_files``: reads, writes and deletes path-keyed secret files in the host secure store, for upstream's
+  credential seams.
+- ``desktop``: the bundled desktop's OS secure store (Windows DPAPI or the system keyring) behind the callback
+  contract; its process-start bind is ``hermes_cli.fork_install.desktop_secure_store``, install-and-update's.
 """
 
 from __future__ import annotations

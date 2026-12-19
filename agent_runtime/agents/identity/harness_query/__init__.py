@@ -8,7 +8,8 @@ receipt named.
 
 Modules (lowest first):
 
-* ``core`` (lanes) — the four questions, answered from the first-class readers.
+- ``core``: answers the four read-only questions (roster, one instance, its sessions, live QA) from the first-class
+  readers, as small typed answers.
 
 Doors onto it: the in-turn tool ``harness_query`` (``tools/harness_query_tool.py``,
 in-process, so it is the serve answering whenever the turn runs in the serve)

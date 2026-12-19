@@ -122,24 +122,24 @@ Entry points, and the modules an agent opens to follow each:
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-==========  ======  =======================================================
-module      layer   owns
-==========  ======  =======================================================
-classes     models  VOCABULARY/TABLE: the governed lane, the four command
-                    classes, the legacy reason + summary tables, the pattern
-                    mirror, ``classify_command``
-records     models  the scope + its ContextVar ferry, the outcome / failure /
-                    grant tokens, the grant issue / grants / decision records,
-                    the role aliases + config-key spelling, the two receipt
-                    log names
-grants      policy  the ROOT-config grants table: ``envelope_config``,
-                    ``resolve_terminal_envelope_grants``
-decision    policy  ``envelope_decision``, the fix hint, ``refusal_text``,
-                    ``explain_terminal_envelope``,
-                    ``hard_floor_command_classes``
-receipts    stores  the audit-root ladder, the two JSONL receipts,
-                    ``envelope_provenance``, ``blocked_result``
-==========  ======  =======================================================
+Models:
+
+- ``classes``: sorts a terminal command into one of the gated command classes (push, destructive git, delete,
+  credentials, egress) and names the legacy block reasons.
+- ``records``: the envelope's typed records: the bound lane scope, the grants, grant issues and decisions, and
+  the role and config-key spellings.
+
+Policy:
+
+- ``grants``: reads the root-config grants table (``grants.<role>.<lane>``), deny by default, and reports bad
+  stanzas.
+- ``decision``: answers whether one command may run on this lane, explains a refusal and the key that would
+  grant it.
+
+Stores:
+
+- ``receipts``: writes each governed decision and each legacy block to its JSONL receipt, and shapes the blocked
+  tool result.
 
 Stores written: ``<audit root>/terminal_envelope_decisions.jsonl`` and
 ``blocked_tool_attempts.jsonl`` (``receipts`` only).

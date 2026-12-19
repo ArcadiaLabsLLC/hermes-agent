@@ -14,30 +14,53 @@ caller — or a test patching a class attribute — sees the class it always saw
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-==============  ======  ========================================================
-module          layer   owns
-==============  ======  ========================================================
-vocabulary      models  chat modes and the typed reasons the lane spends
-errors          models  the store's three refusals
-profile         policy  model / effort / skill-override validation
-identity        policy  id derivations, chat-session ids and owners (no store)
-summary         policy  wire summaries and tool-visibility detail
-visibility      stores  complete sharing roster and private archive identities
-scan            stores  whole-roster scans, unreadable-row ledger, presence probe
-retire_archive  stores  the ``*_retire`` batch layout and the row move into a batch
-retired_ids     stores  the retired-id set, the tombstone predicate and its row
-retire_receipt  stores  the retire receipt: its path, write and read
-retire_office   stores  the office half of a retire (archive placed actors)
-retire          stores  the retire verb
-steering        stores  the parent-set lane and its acyclic commit
-replicate       stores  the realm-sync replication door
-repair          stores  steering and chat-binding repairs
-chat_moves      stores  the ledger of saved chats moved to another instance
-chat_binding    stores  open / refuse / clear / roll back a chat binding
-profile_writes  stores  ``update_profile`` / ``set_backing_profile``
-store           stores  ``PersonaInstanceStore``: rows, mint, events, bindings
-lookups         stores  identity answers that read the roster
-==============  ======  ========================================================
+Models:
+
+- ``vocabulary``: the chat modes an instance holds only while a chat is open, and the typed reasons the lane spends.
+- ``errors``: the store's refusals: a stale model-override write, a refused retire, an agent not placed and a write
+  against a retired instance.
+
+Policy:
+
+- ``profile``: validates an instance's model, reasoning-effort and skill overrides before ``update_profile`` writes them.
+- ``identity``: derives persona and instance ids, the canonical chat-session ids and which instance owns a chat
+  session, without reading the store.
+- ``summary``: builds the wire summaries of instances and assignments the snapshot and status lanes ship, and the
+  tool-visibility detail.
+
+Stores:
+
+- ``visibility``: scans the complete instance roster, archived identities included, for one sharing decision.
+- ``scan``: whole-roster scans that report what they could not read, the unreadable-row ledger and the
+  session-presence probe.
+- ``retire_archive``: the ``*_retire`` batch layout and the move that puts a live instance row into a batch.
+- ``retired_ids``: which instance ids are retired, the tombstone check, and the row a retired instance had.
+- ``retire_receipt``: writes a retire's outcome beside its tombstone and reads it back for a replay.
+- ``retire_office``: the office half of a retire: archives every office actor placed for the retiring instance.
+- ``retire``: the retire verb: refuses a working agent, archives its row, takes its actors off the canvas and keeps
+  the receipt.
+- ``steering``: sets, adds, removes and clears an instance's parent agents, committing only a graph that stays
+  acyclic.
+- ``replicate``: the realm-sync door onto the roster: mints or refreshes a replica from a peer's row, retires or
+  parks it, applies peer steering.
+- ``repair``: repairs the roster: steering edges naming missing instances, chat bindings whose session is gone, and
+  task-bound rows.
+- ``chat_moves``: the ledger of saved chats moved to another instance: records, reads and restores a chat move.
+- ``chat_binding``: opens, refuses, clears and rolls back an instance's operator chat binding, and mints an
+  operator chat instance.
+- ``profile_writes``: writes an instance's model, skills and effort overrides and its chat defaults, and rebinds its
+  backing profile.
+- ``store``: ``PersonaInstanceStore``, the roster store: one JSON row per instance, minting, events and bindings,
+  with each verb family bound on.
+- ``lookups``: identity answers that read the roster: a chat's owner persona, an instance's display name and default
+  chat, and persona comparison.
+- ``identity_lookup``: resolves agent instance ids to their canonical ids through the alias map, as the frame's
+  ``identity_map`` says.
+- ``independent``: provisions the private persona and profile of an explicitly authored agent, and archives that
+  identity when its placement fails.
+- ``roster``: the agent roster as Eternia reads it: every offered instance as its wire row, and an instance's
+  steering.
+- ``detail``: answers ``runtime.persona.instance.detail``: one agent's detail, read when it is opened.
 
 The assignment state sets and ``ACTIVE_LANE_STATES`` live in
 ``agent_runtime.vocabulary.states``, beside the worker states they overlap.

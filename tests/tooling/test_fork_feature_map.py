@@ -228,3 +228,28 @@ def test_a_door_naming_another_features_file_is_a_problem():
     assert fhomes.door_list_problems([doors], owner) == [
         "plugin-doors: doors lists 'agent_runtime/chat.py', which is not a file of the feature",
         "plugin-doors: doors lists 'gone.py', which is not a file of the feature"]
+
+
+def test_a_module_with_no_job_line_is_a_problem():
+    """Row RT-PKG-EVERY-FORK-MODULE-HAS-ITS-JOB-WRITTEN-ON-THE-FEATURE-MAP: the door and a part folder's docstring
+    name each module's job; a module or part folder named nowhere and a line naming no file are refused."""
+    from scripts import fork_feature_jobs as fjobs
+
+    feature = fmap.Feature("f", "F", "", "L2", "pkg/", "pkg/__init__.py", "none", [])
+    docs = {
+        "pkg/__init__.py": '"""Door.\n\n- ``seal``: seals a manifest,\n  then digests it.\n- ``gone``: was moved.\n'
+                           '- ``tools/f_tool.py``: the tool.\n"""\n',
+        "pkg/part/__init__.py": '"""Part.\n\n- ``reader.py``: reads one feed.\n"""\n',
+    }
+    files = ["pkg/seal.py", "pkg/loose.py", "pkg/part/reader.py", "tools/f_tool.py"]
+    owner = {p: _owner("f", "pkg/") for p in files}
+
+    jobs, problems = fjobs.read_jobs([feature], owner, docs.get, {*files, *docs})
+
+    assert jobs["pkg/seal.py"] == "seals a manifest, then digests it."
+    assert jobs["tools/f_tool.py"] == "the tool."
+    assert sorted(problems) == [
+        "pkg/__init__.py: job line ``gone`` names no file of its folder",
+        "pkg/loose.py: no job line (write it in pkg/__init__.py)",
+        "pkg/part/: a part folder its parent's docstring gives no job line",
+    ]

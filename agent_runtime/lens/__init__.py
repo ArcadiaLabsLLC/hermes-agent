@@ -5,27 +5,111 @@ a Python port of Companion's Monitoring contracts): upstream code, the serve's R
 every other fork feature import only the names in ``__all__``; the modules here import one another, never this door.
 Its modules:
 
-- ``wire_value`` / ``seal`` / ``revision`` / ``changes``: strict bounded canonical JSON and its typed refusal; a sealed
-  manifest's bytes, digest and revision; the one store revision; the listener list the store calls down into.
-- ``feed`` / ``manifest`` / ``rules`` / ``rules_check`` / ``guidance`` / ``settings``: feed kinds and observations; the
-  closed monitor manifest and automation policy; the closed rule schema, its pure evaluator and the check before an
-  investigate turn; a monitor's plain-language rules and the workspace default; the root config's Lens knobs.
-- ``episode`` / ``evidence`` / ``schedules`` / ``missed_deadlines``: Episodes and their pure transition; the bounded
-  evidence window; scheduled runs; deadlines missed while the watcher was off.
-- ``sources/``: feed kind -> its reader (command, http_json, prometheus, sql_readonly) over one bounded HTTP transport.
-- ``poller`` / ``host_budget`` / ``retention`` / ``shapes``: the poll door under the serve; one read budget per host;
-  fixed retention; source answer skeletons.
-- ``ingress`` / ``ingress_routes`` / ``ingress_mappings``: the push door's HTTP listener, who may POST into which
-  monitor, and how a body maps onto readings.
-- ``store`` and ``store_*``: the one SQLite store (monitors, Episodes, receipts, action receipts, decisions, digests,
-  owners, proposals, scope and orphans, feed shapes) and the exit door's admission reads.
-- ``credentials``: source credentials as opaque references resolved from a fork-owned 0600 file.
-- ``trigger`` / ``provenance`` / ``tool`` / ``artifacts``: the exit door's one forged chat turn per owed Episode, who
-  sent it, the persona's opening block and pull-door tools, and what the turn left behind.
-- ``act`` / ``act_tools`` / ``undo`` / ``guardian`` / ``budget``: an act turn's judged tool calls, the listed actions
-  its persona cannot reach, undoing one, the fork's safety check, and token budgets.
-- ``recipe_shelf``: what a workspace shares of its monitors, apart from what this PC runs.
-- ``snapshot_fold``: what Mission Control paints (open Episodes, latest values, the watcher, the newest receipt).
+Contracts:
+
+- ``wire_value``: strict, bounded, canonical JSON every Lens contract is read through, and the typed refusal every
+  Lens error carries.
+- ``seal``: a sealed monitor manifest's immutable canonical bytes, SHA-256 digest and revision, refusing bytes whose
+  digest does not match.
+- ``revision``: the one Lens store revision every answer and event carries, so a panel re-reads only when it moved.
+- ``changes``: the listener list the store calls after a monitor, Episode, receipt, reading or action changed.
+- ``feed``: what a feed asks its source (kind, cadence, source block) and how a raw answer becomes a typed reading
+  or a refused one.
+- ``manifest``: the closed monitor manifest (feeds, rules, automation level, target persona) and its check.
+- ``rules``: the closed trigger rule schema and the deterministic evaluator that says whether observations breach.
+- ``rules_check``: before an investigate turn, asks the safety guardian whether the monitor's plain-language rules
+  let it run.
+- ``guidance``: a monitor's plain-language rules and the workspace default a monitor without its own follows.
+- ``settings``: reads the Lens knobs (daily turn budget, host read limits) from the root ``config.yaml``.
+- ``locations``: where the recipe shelf keeps its files: one folder per workspace, one document per shared recipe.
+
+Episodes:
+
+- ``episode``: an Episode per rule breach and the pure transition that opens, recovers, re-arms and settles it.
+- ``evidence``: builds the bounded evidence window of typed observations an Episode's turn carries, refusing an
+  oversize one whole.
+- ``schedules``: opens one ``schedule:run`` Episode per due slot of a monitor's sealed schedule.
+- ``missed_deadlines``: opens a ``missed`` Episode for a deadline that passed while the watcher was off.
+
+Reading (the poll and push doors):
+
+- ``sources/``: feed kind -> its reader (command, http_json, prometheus, sql_readonly) over one bounded HTTP
+  transport.
+- ``poller``: the poll door under the serve: reads every due feed of every enabled monitor, records values or gaps,
+  and opens Episodes.
+- ``host_budget``: one shared read budget per host, so several monitors reading one address cannot flood it.
+- ``retention``: folds raw observations into minute rollups after 24 hours, drops rollups after 7 days, and ages out
+  receipts.
+- ``shapes``: takes the value-free skeleton of a source's answer so a changed answer shape reads as a shape fault,
+  not silence.
+- ``ingress``: the push door: the in-serve HTTP listener that accepts signed alert and JSON POSTs and its LAN bind.
+- ``ingress_routes``: push-door routes: who may POST into which sealed monitor, with which body kind and feed
+  mapping.
+- ``ingress_mappings``: turns one POSTed Alertmanager, Grafana or generic JSON body into readings on a route's push
+  feeds.
+- ``credentials``: source credentials as opaque references resolved from a fork-owned 0600 file, each bound to the
+  address it was saved for.
+
+The store:
+
+- ``store``: the one SQLite store per home: opens it, mixes in the row modules, and runs monitor, Episode and receipt
+  lifecycle.
+- ``store_schema``: the one open of the store file: creates every table, holds the lock and commits, moving the
+  revision.
+- ``store_values``: the store's shared limits, monitor states, refusal reasons, receipt outcomes, paths and clock.
+- ``store_monitors``: the monitors table: writes drafts, seals revisions, switches state, and keeps proposal limits
+  and recipe marks.
+- ``store_observations``: the observations and rollups tables: writes readings and gaps and reads back one merged
+  time series.
+- ``store_episodes``: the episodes table: reads Episodes by id and writes them by compare-and-set with their events.
+- ``store_episode_rows``: one Episode row's canonical body, the door's turn-id write, the stale-admission re-check and
+  the row write.
+- ``store_receipts``: the receipts tables: writes one receipt per admitted Episode with its Episode, folding expired
+  ones when full.
+- ``store_receipt_rows``: the receipt row shape and what one receipt transaction attempt writes, including settling
+  when still full.
+- ``store_actions``: action receipts: one row per mutating tool call an act turn tried, its verdict, result and undo
+  handle.
+- ``store_admission``: the exit door's admission reads: a rule's previous receipt for cooldown and today's turns
+  for the daily budget.
+- ``store_decisions``: writes the operator's dismiss, investigate or snooze decision on an Episode, and lists open
+  Episodes.
+- ``store_digests``: digest windows that let a monitor's Episodes owed inside one window share a single turn.
+- ``store_owner``: Lens principals and the single rule deciding who may read or change a monitor, its children and
+  pushes.
+- ``store_proposals``: stores why a proposing agent grouped feeds into a money ``best_of`` rule, and checks that
+  justification.
+- ``store_routes``: the ingress_routes table: one row per push-door route with its secret's reference, capped in
+  number.
+- ``store_scope``: the workspace each monitor belongs to, workspace-filtered reads, and Episodes orphaned by a gone
+  monitor.
+- ``store_shapes``: the feed_shapes table: each feed's last known-good answer skeleton and the newest different one.
+
+Acting on an Episode (the exit door):
+
+- ``trigger``: the exit door: admits each owed Episode under budgets and cooldowns, then forges one chat turn or
+  sends a notification.
+- ``provenance``: the ``requested_by`` value that marks a forged Episode turn as sent by Lens, never the operator.
+- ``tool``: the opening block an Episode's turn carries and the persona's pull-door tools (read, propose, propose a
+  repair).
+- ``artifacts``: what an Episode's turn left behind: its folder, the receipt's file and image lists, and the read
+  door.
+- ``act``: judges each mutating tool call of an act turn against the monitor's rules: run, refuse or ask the owner.
+- ``act_tools``: lists an act monitor's actions its persona's chat cannot reach, so the gap is shown instead of
+  silent.
+- ``undo``: captures a file's before image ahead of an act write and restores it when the owner undoes that action.
+- ``guardian``: Lens's own safety-check call to the smart-approval guardian, with Lens's prompt.
+- ``budget``: the owner-editable token and turn limits per monitor, workspace and all of Lens, and what each Episode
+  and day spent.
+
+Serving Eternia:
+
+- ``calls``: what the ``runtime.lens.*`` calls do: monitor lists and details, sign-ins, approvals, Episode and
+  receipt pages, recipes.
+- ``recipe_shelf``: the workspace's shared monitor recipes, kept apart from what this PC runs: share, add, withdraw,
+  sync status.
+- ``snapshot_fold``: what Mission Control paints: open Episodes, latest values, the watcher's state and the newest
+  receipt.
 
 Importing it starts nothing: the serve starts the poller, forge and push door. The surface is served lazily (PEP 562,
 ``lazy_door``): the modules import upstream code and other features' doors, so eager submodule imports would close an

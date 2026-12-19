@@ -60,21 +60,27 @@ Entry points, and the modules an agent opens to follow each:
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-==========  ======  =======================================================
-module      layer   owns
-==========  ======  =======================================================
-fields      models  VOCABULARY/TABLE: ``HudField`` / ``HUD_FIELDS`` — the ONE
-                    declaration of which lane a key rides;
-                    ``stable_hud_fields``; the revision hash; the two caps
-hud         policy  ``resolve_situational_hud`` and its block builders;
-                    ``render_situational_hud_block`` (the hashed body)
-capability  policy  ``resolve_capability_block`` + ``render_capability_block``
-capability_account
-            stores  ``capability_block_for_persona`` (the permission posture,
-                    the chat-lane drops, the envelope view)
-ambient     lanes   the I/O wrappers: ``situational_hud_for_instance``,
-                    the board digest, the paired-install rows
-==========  ======  =======================================================
+Models:
+
+- ``fields``: declares which delivery lane (hashed body or volatile tail) each HUD key rides, and hashes the
+  stable fields into the HUD revision.
+
+Policy:
+
+- ``hud``: resolves the situational HUD (scope, mission, lane, steering, roster) from loaded facts and renders
+  it as the hashed prompt block.
+- ``capability``: resolves and renders this lane's capability account: tools the chat-lane cost policy dropped
+  and commands the terminal envelope will refuse.
+
+Stores:
+
+- ``capability_account``: builds one persona's capability account from its permission posture, chat-lane drops
+  and envelope view.
+
+Lanes:
+
+- ``ambient``: reads the persona, workspace, realm, board and paired-install stores and feeds the pure HUD
+  resolvers for one instance.
 
 Stores written: none (``ambient`` READS the persona, workspace, realm, board
 and peer stores). The ``chat_lane_bundle`` <-> ``runtime_hud`` cycle stays lazy

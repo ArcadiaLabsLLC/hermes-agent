@@ -1,13 +1,16 @@
 """Keeps a realm's shared copy in step across your machines: membership, pulling and merging each kind of thing, reverting, re-keying a realm that went local, and publishing.
 
 The door of the fork feature ``realms``: upstream code, the serve's RPC methods and every other fork feature import
-only the names in ``__all__``; the modules here import one another, never this door. Its part folders:
+only the names in ``__all__``; the modules here import one another, never this door. Its part folders and module:
 
 - ``membership/``: which realms you belong to, the default realm, leaving one, archiving one.
 - ``publishing/``: puts a realm's ready-made folder on the web (``realm_publishing/``).
 - ``rekey/``: gives a realm that turned local its own new keys, agents and commit.
 - ``revert/``: puts unpublished changes back to the realm's version, per item or to a commit.
-- ``sync/``: the three-way pull and merge of each synced family, with loud conflicts (``realm_sync/``, ``persona_instance_sync/`` and one module per synced family).
+- ``sync/``: the three-way pull and merge of each synced family, with loud conflicts (``realm_sync/``,
+  ``persona_instance_sync/`` and one module per synced family).
+- ``locations``: where realm sync keeps its files under the store root: each family's baselines and conflict
+  sidecars, the sync and publishing clones, and the level and map stores.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.

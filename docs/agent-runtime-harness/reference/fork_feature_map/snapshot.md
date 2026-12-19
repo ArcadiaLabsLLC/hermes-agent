@@ -23,6 +23,8 @@ None.
 
 ## Files
 
-| file | part | lines | kind | verdict | why | used by | reached from upstream by |
-|---|---|---:|---|---|---|---|---|
-| `agent_runtime/parity.py` |  | 165 | good | move whole | Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry. | serve |  |
+Each file's job is its line in its package's docstring (`scripts/fork_feature_jobs.py`).
+
+| file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
+|---|---|---|---:|---|---|---|---|---|
+| `agent_runtime/parity.py` | What is left of the snapshot frame once its builder, stream and patch rows are gone: the parity watermark a read is taken at. |  | 165 | good | move whole | Used read-side modules with one job each: parity helpers (events_position and watermark are read by live serve reads) and the append-time Mission Control event contract registry. | serve |  |

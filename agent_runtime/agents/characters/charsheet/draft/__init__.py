@@ -55,24 +55,33 @@ it keeps its constructor, create/load/list, the properties, the lock and the
 guards, and delegates each stage verb — same name, same signature — to one of
 five objects it composes.
 
-    agent_runtime/agents/characters/charsheet/_support.py  models  utc_now, the two atomic writers, slugify, safe_segment,
-                                         and the ONE call-time reach into agent_runtime (Q9)
-    agent_runtime/agents/characters/charsheet/draft/
-      __init__.py    lanes    this map; re-exports CharacterDraft, the constants and the test-pinned names
-      layout.py      models   SCHEMA, Stage + STAGE_ORDER + VERB_STAGES, the file names, thumb defaults;
-                              characters_dir, drafts_dir; the spec round-trip;
-                              the revision keys; path_or_none, read_palette
-      installed.py   stores   sprite_payload, sheet_revision, read_installed_manifest, _handedness_accepted — the installed readers
-      draft.py       lanes    CharacterDraft: identity, create/load/list, properties, lock, guards, delegators
-      directions.py  lanes    DirectionStage: base image (given or drawn from the concept), turnaround, re-roll/approve directions
-      rows.py        lanes    RowStage: run_rows, reroll_row, add_state
-      thumbs.py      lanes    Thumbs: row_thumb, direction_thumb, _finish_thumb
-      cells.py       lanes    RowCells: row_cells (an approved row's registered frameW x frameH strip)
-      compose.py     lanes    Composer: compose (collect -> validate -> guard_slug -> write_sheet -> manifest), reopen
-      recolour.py    lanes    PaletteOps: the palette op log (draft.json `palette_ops`), recolour, replay
-      status.py      lanes    StatusReport: status_payload, _item_status
-      payloads.py    lanes    the read rows the argv verbs and runtime.characters.* share: draft_summary,
-                              installed_rows, draftsman, thumb_result
+The models helpers (time stamp, atomic writers, slugs) live one level up in ``charsheet/_support.py``.
+
+Models:
+
+- ``layout``: a draft's constants and paths: the schema, the stage order and which verbs each stage allows, the
+  file names, the library and drafts directories, the spec round-trip and the revision keys.
+
+Stores:
+
+- ``installed``: reads an installed character: its manifest, its sheet revision, the sprite payload and the
+  accepted-handedness record.
+
+Lanes:
+
+- ``draft``: ``CharacterDraft``, one draft's identity, create, load and list, its lock and stage guards, delegating
+  each stage verb to the objects below.
+- ``directions``: the identity gate: makes the base image, the turnaround, and re-rolls and approves each direction
+  reference.
+- ``rows``: generates and re-rolls the animation row strips and adds a new state to a draft.
+- ``thumbs``: crops the QA thumbnails of a row or a direction that an operator and a console card look at.
+- ``cells``: returns an approved row's registered frames as one strip of equal cells (``characters cells``).
+- ``compose``: composes, validates and installs the sheet into the shared library, and reopens a composed draft.
+- ``recolour``: records swatch recolours as the draft's palette op log, applies them to the installed sheet and
+  replays them at compose.
+- ``status``: builds the status payload: the stage, its order and every QA item's attempt history.
+- ``payloads``: the read rows the ``characters`` verbs and the ``runtime.characters.*`` methods share: draft
+  summary, installed rows, the character library, the draftsman and thumb results.
 
     entry point                                     opens
     CharacterDraft.create / load / list_drafts      draft -> layout -> _support

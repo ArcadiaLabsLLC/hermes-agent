@@ -154,20 +154,25 @@ The package map (program rule 16; layout sheet ``gateway_peers.md`` §1)
 Two stores, one ceremony, one dial. Modules, lowest layer first (no module
 imports one above it — W0-G6):
 
-===========  ======  ==========================================================
-module       layer   owns
-===========  ======  ==========================================================
-models       models  the vocabulary, the six frozen rows, the field partition,
-                     the two paths, ``clean_endpoints``
-events       stores  the event log append, the listeners and the revision memo
-                     (``PEER_EVENTS``); ``peer_store_revision``
-records      stores  reading ``peers.json``: ``list_peers`` / ``lookup_peer``
-cache        stores  ``peers_cache.json``: every cache writer beside
-                     ``_touch_cache`` (its one write door); ``usable_peers``
-trust_store  stores  ``peers.json``: the HMAC, ``record_peer`` / ``revoke_peer`` /
-                     ``note_peer_seen`` beside ``_write_peers`` (its one write door)
-ceremony     lanes   ``mint_peer_code`` / ``redeem_peer_code`` over ``pairing.json``
-===========  ======  ==========================================================
+Models:
+
+- ``models``: The peer stores' vocabulary and row shapes: the words, the frozen rows, the trust and cache field
+  split, the two file paths and endpoint checks.
+
+Stores:
+
+- ``events``: Tells the event log and this process's listeners that a peer store changed, and tracks the stores'
+  revision.
+- ``records``: Reads the trust file: every paired install's record, or one by install id, never a secret.
+- ``cache``: Stores what the network told us about paired installs (names, endpoints, last seen) and answers which
+  peers are usable.
+- ``trust_store``: Stores what this install decided about each peer: records, revokes and marks peers seen, and
+  checks a peer's proof.
+
+Lanes:
+
+- ``ceremony``: The two-operator install pairing: mints a peer code on one install and redeems it when the other
+  joins.
 
 Entry points and the modules an agent opens to follow each (the outbound
 handshake, ``dial_peer``, is ``agent_runtime.peer_calls``'): ``mint_peer_code`` / ``redeem_peer_code`` — ceremony,

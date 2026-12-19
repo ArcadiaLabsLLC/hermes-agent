@@ -1,10 +1,12 @@
 """The work-queue row grammar — the Python twin of the launcher's ``WorkQueueRowParser``; this package is its one door.
 
-rows: the row's words, patterns and types — constants, regexes, ``Status``, ``Outcome``, ``Row`` and the small readers over them;
-waits: the ``waits:`` segment grammar — the events a row may wait for and the ``WaitTarget`` it parses to;
-defects: what is wrong with one row line — the vault lint's checks, in the twin (``row_defects``);
-notes: a note's rows parsed, and the queue and archive notes (``parse_note``, ``is_queue``, ``archive_note_for``);
-edits: ``apply``, the pure one-line edit every write-back is.
+- ``rows``: the row's words, patterns and types — constants, regexes, ``Status``, ``Outcome``, ``Row`` and the
+  small readers over them.
+- ``waits``: the ``waits:`` segment grammar — the events a row may wait for and the ``WaitTarget`` it parses to.
+- ``defects``: what is wrong with one row line — the vault lint's checks, in the twin (``row_defects``).
+- ``notes``: a note's rows parsed, and the queue and archive notes (``parse_note``, ``is_queue``,
+  ``archive_note_for``).
+- ``edits``: ``apply``, the pure one-line edit every write-back is.
 """
 
 from __future__ import annotations

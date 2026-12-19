@@ -11,6 +11,17 @@ and never a secret sent to an address its owner did not save it for.
 ``plausible`` range, outlier guard and total cost (W2, W5): the poller records it
 and the preview returns it, so a preview never shows a value the poller would
 store as a gap.
+
+Its modules:
+
+- ``command``: runs one allow-listed argv from a sealed manifest, without a shell and time-capped, and reads its
+  number.
+- ``http_json``: GETs a JSON document and takes the one finite number its bounded selector lands on.
+- ``prometheus``: runs one instant Prometheus query, directly or through ``kubectl proxy``, and takes its single
+  sample.
+- ``sql_readonly``: runs one read-only SELECT against a local SQLite file, opened read-only, and takes its number.
+- ``transport``: the one HTTP read the sources share: resolves and classifies the address, never follows redirects,
+  caps the body.
 """
 
 from __future__ import annotations

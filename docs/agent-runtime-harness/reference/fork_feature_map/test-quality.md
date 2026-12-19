@@ -23,7 +23,9 @@ None.
 
 ## Files
 
-| file | part | lines | kind | verdict | why | used by | reached from upstream by |
-|---|---|---:|---|---|---|---|---|
-| `tool/test_quality/README.md` |  | 133 | good | move whole | Mutation-gate notes and an empty exemption list read by the mutation check. |  |  |
-| `tool/test_quality/mutation_exemptions.yaml` |  | 3 | good | move whole | Mutation-gate notes and an empty exemption list read by the mutation check. |  |  |
+Each file's job is its line in its package's docstring (`scripts/fork_feature_jobs.py`).
+
+| file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
+|---|---|---|---:|---|---|---|---|---|
+| `tool/test_quality/README.md` |  |  | 133 | good | move whole | Mutation-gate notes and an empty exemption list read by the mutation check. |  |  |
+| `tool/test_quality/mutation_exemptions.yaml` |  |  | 3 | good | move whole | Mutation-gate notes and an empty exemption list read by the mutation check. |  |  |
