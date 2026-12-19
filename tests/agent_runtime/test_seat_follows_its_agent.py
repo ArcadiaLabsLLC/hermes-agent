@@ -72,8 +72,7 @@ def owner_shaped_root():
     store.save(AgentPersona("base", "Base Agent", "profile", None, None, "codex_responses", hermes_profile="base",
                             skills=["harness-runtime-model", "harness-charsheet-authoring"]))
     store.save(AgentPersona(NEKO, "Neko Mission Lead", "alice_supervisor", "gpt-5.6-luna", "openai-codex",
-                            "codex_responses", hermes_profile="neko", skills=["systematic-debugging"],
-                            soul_overlay_path="SOUL.md"))
+                            "codex_responses", hermes_profile="neko", skills=["systematic-debugging"]))
     instances = PersonaInstanceStore()
     personal = mint_hidden_copy(store=instances, persona=store.get(NEKO))
     seats = {ws: instances.add_instance(persona_id=NEKO, placement_id=f"neko_{ws}_agent_1", workspace_id=ws)

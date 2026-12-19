@@ -2,7 +2,7 @@
 
 The runtime-owned identity block, the operative rules, the workspace
 ``AGENTS.md`` preamble, and the profile-owned SOUL overlay. The overlay is READ
-from the persona's profile home (or the shipped ``prompts/`` default), which is
+from the persona's profile home (``SOUL.md``), which is
 why this module is a store: ``persona_runtime`` composes the turn from these,
 and ``prompt_observability.context_files`` measures the same text it composes.
 """
@@ -43,9 +43,7 @@ def mission_chat_operative_rules() -> str:
     ONE ROUTING RULE lives here too — charsheet authoring is a delegation — and
     it is here because there is nowhere else in the REPO to put it. A persona's
     own prompt material is its profile-owned ``SOUL.md`` in the operator's
-    Hermes home, outside this tree and hand-edited; ``system_prompt_path``
-    resolves to nothing on the live supervisor row (it still points at
-    ``agent_runtime/prompts/alice_supervisor.md``, deleted in 5a1267ef60). So a
+    Hermes home, outside this tree and hand-edited. So a
     posture the runtime must carry has exactly one served, version-controlled
     home: this string.
 
@@ -259,48 +257,13 @@ MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE = (
 )
 
 
-def _safe_read_soul_overlay(
-    path_value: str | None, *, hermes_profile: str | None = None
-) -> str | None:
-    if not path_value:
-        return None
-    raw = Path(path_value)
-    if raw.is_absolute() or not _is_safe_soul_overlay_path(raw):
-        return None
-    if hermes_profile:
-        # A profile-backed persona owns its soul in ITS OWN profile home —
-        # `profiles/<hermes_profile>/SOUL.md` is the single source (realm sync
-        # already models soul_overlay as profile-home-relative). Repo prompts
-        # stay as the shipped-default fallback. Deliberately NO operator-home
-        # fallthrough here: on a miss, a bare `SOUL.md` must never resolve to
-        # the OPERATOR profile's SOUL (the persona-identity-leak class).
-        home = _persona_profile_home(hermes_profile)
-        candidates = [
-            *( [home / raw] if home is not None else [] ),
-            Path(__file__).with_name("prompts") / raw.name,
-        ]
-    else:
-        candidates = [
-            Path(__file__).with_name("prompts") / raw.name,
-            get_hermes_home() / raw,
-        ]
-    for candidate in candidates:
-        try:
-            if candidate.exists() and candidate.is_file():
-                return candidate.read_text(encoding="utf-8").strip()
-        except OSError:
-            continue
-    return None
-
-
 def mission_chat_soul_overlay(persona: AgentPersona) -> str | None:
-    """Resolve the profile-owned SOUL text used by Mission Control chat.
+    """The agent's prompt for Mission Control chat: its Hermes profile's ``SOUL.md``.
 
-    A profile-backed persona owns ``SOUL.md`` by convention.  An explicit safe
-    relative ``soul_overlay_path`` still wins, while an unbound legacy persona
-    keeps the old opt-in behavior.  Resolution remains profile-isolated through
-    :func:`_safe_read_soul_overlay`, so a missing persona profile can never fall
-    through to the operator's SOUL.
+    An agent's prompt is held once, by its profile (``<profile home>/SOUL.md``); a
+    shipped agent's SOUL is the build's. A persona with no bound profile, or whose
+    profile home cannot be found, has none: a miss never falls through to the
+    operator's SOUL (the persona-identity-leak class).
     """
 
     from agent_runtime.agents import shipped_soul_for_turn
@@ -311,9 +274,13 @@ def mission_chat_soul_overlay(persona: AgentPersona) -> str | None:
     if shipped is not None:
         return shipped
     hermes_profile = getattr(persona, "hermes_profile", None)
-    configured_path = getattr(persona, "soul_overlay_path", None)
-    path_value = configured_path or ("SOUL.md" if hermes_profile else None)
-    return _safe_read_soul_overlay(path_value, hermes_profile=hermes_profile)
+    home = _persona_profile_home(hermes_profile) if hermes_profile else None
+    if home is None:
+        return None
+    try:
+        return (home / "SOUL.md").read_text(encoding="utf-8").strip()
+    except (OSError, UnicodeDecodeError):
+        return None
 
 
 def _persona_profile_home(name: str) -> Path | None:
@@ -338,10 +305,3 @@ def _persona_profile_home(name: str) -> Path | None:
     except OSError:
         pass
     return None
-
-
-def _is_safe_soul_overlay_path(path: Path) -> bool:
-    if path.suffix.lower() != ".md":
-        return False
-    unsafe_parts = {".env", "env", "auth", "credentials", "credential", "secrets", "secret", "tokens", "token", "config"}
-    return not any(part.lower() in unsafe_parts or part.startswith(".") for part in path.parts)

@@ -51,8 +51,7 @@ def _persona(skills: list[str]):
     from agent_runtime.vocabulary import AgentPersona
 
     return AgentStore().save(AgentPersona(
-        id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None,
-        system_prompt_path="", hermes_profile="qa", skills=skills,
+        id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None, hermes_profile="qa", skills=skills,
     ))
 
 

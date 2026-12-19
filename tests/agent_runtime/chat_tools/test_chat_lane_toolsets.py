@@ -194,7 +194,6 @@ def _persona_with_dev_toolkit():
         model=None,
         provider=None,
         api_mode="codex_responses",
-        system_prompt_path="personas/neko_supervisor/system.md",
     )
 
 

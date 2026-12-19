@@ -152,7 +152,7 @@ def test_a_harness_core_profile_reaches_the_course_tools(bundled_persona_profile
     (home / "config.yaml").write_text(textwrap.dedent("toolsets:\n  - harness_core\n"), encoding="utf-8")
     clear_parse_cache()
     persona = AgentPersona(id="course-probe", display_name="Course probe", role="dev", model=None, provider=None,
-                           api_mode="codex_responses", system_prompt_path="", hermes_profile="course-probe")
+                           api_mode="codex_responses", hermes_profile="course-probe")
     definitions = tools.schemas.get_tool_definitions(enabled_toolsets=effective_toolsets(persona),
                                                    quiet_mode=True, skip_tool_search_assembly=True)
     names = {definition["function"]["name"] for definition in definitions}

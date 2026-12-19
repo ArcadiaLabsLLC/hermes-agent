@@ -78,8 +78,7 @@ def publisher(tmp_path):
     _profile("neko-beta", "You are Neko Beta, the owner's own tuned SOUL.")
     AgentStore().save(AgentPersona(
         COPY, "Neko Mission Lead Beta", "alice_supervisor", None, None, None,
-        hermes_profile="neko-beta", skills=["harness-runtime-model", "systematic-debugging"],
-        soul_overlay_path="SOUL.md", include_profile_memory=True,
+        hermes_profile="neko-beta", skills=["harness-runtime-model", "systematic-debugging"], include_profile_memory=True,
         based_on={"id": NEKO, "name": "Neko Mission Lead"},
     ))
     return _realm(tmp_path, [NEKO, "base", COPY])
@@ -230,8 +229,7 @@ def test_a_shipped_agents_older_files_in_the_team_copy_are_not_changes_to_push(t
 
     _install_with_shipped_agents()
     _profile("rook", "Rook's SOUL.")
-    AgentStore().save(AgentPersona("rook", "Rook", "alice_supervisor", None, None, None, hermes_profile="rook",
-                                   soul_overlay_path="SOUL.md", include_profile_memory=True))
+    AgentStore().save(AgentPersona("rook", "Rook", "alice_supervisor", None, None, None, hermes_profile="rook", include_profile_memory=True))
     realm_id = _realm(tmp_path, [NEKO, "rook"])
     publish_realm_sync(realm_id)
     team = tmp_path / "sync_repo" / "realms" / install_roots_paths.safe_path_token(realm_id)

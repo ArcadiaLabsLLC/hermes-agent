@@ -54,7 +54,7 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: {"neko": neko}[name])
     AgentStore().save(AgentPersona(
         id="neko", display_name="Neko", role="lead", model="gpt-test", provider="openai-codex",
-        api_mode="codex_responses", system_prompt_path="", hermes_profile="neko",
+        api_mode="codex_responses", hermes_profile="neko",
     ))
 
     class _Provider:

@@ -116,7 +116,6 @@ def _seed_persona() -> None:
     AgentStore().save(AgentPersona(
         id="dev", display_name="Dev Persona", role="dev", model=MODEL, provider="openai-codex",
         api_mode="codex_responses", 
-        system_prompt_path="agent_runtime/prompts/dev.md",
     ))
 
 

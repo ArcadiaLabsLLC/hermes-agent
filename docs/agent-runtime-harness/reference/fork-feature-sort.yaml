@@ -1338,7 +1338,6 @@ sorts:
       - agent_runtime/chat_turn/engine/profile_runner/status.py
       - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
       - agent_runtime/chat_turn/engine/prompt_guidance.py
-      - agent_runtime/chat_turn/engine/prompt_sources.py
       - agent_runtime/chat_turn/engine/qa_turn_overrides.py
       - agent_runtime/chat_turn/warmup/readiness_demand.py
       - agent_runtime/observability/receipt_sink.py

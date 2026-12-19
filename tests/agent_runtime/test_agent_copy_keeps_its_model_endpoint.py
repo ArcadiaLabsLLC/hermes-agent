@@ -40,8 +40,7 @@ def source():
 
     get_profile_dir("src").mkdir(parents=True, exist_ok=True)
     AgentStore().save(AgentPersona(
-        id="src", display_name="Source Agent", role="agent", model=None, provider=None, api_mode=None,
-        system_prompt_path="", hermes_profile="src",
+        id="src", display_name="Source Agent", role="agent", model=None, provider=None, api_mode=None, hermes_profile="src",
     ))
 
 
@@ -169,7 +168,6 @@ def profileless_source():
 
     AgentStore().save(AgentPersona(
         id="headless", display_name="Head Agent", role="agent", model=None, provider=None, api_mode=None,
-        system_prompt_path="",
     ))
 
 

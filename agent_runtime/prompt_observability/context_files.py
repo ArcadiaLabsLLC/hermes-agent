@@ -130,7 +130,7 @@ def _set_row_prompt_contribution(row: dict[str, Any], chars: int | None) -> None
 def _soul_overlay_prompt_chars(persona: Any) -> int | None:
     """Chars of the persona's own soul overlay as PASTED into the surface
     message, or ``None`` when no overlay resolves. Uses the SAME function the
-    assembly pastes with (``mission_chat_prompts._safe_read_soul_overlay``), so the
+    assembly pastes with (``mission_chat_soul_overlay``), so the
     SOUL.md row's in-prompt number is exact, not a re-derivation."""
 
     try:

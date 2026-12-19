@@ -27,7 +27,6 @@ def _persona(autonomy: str = "autonomous") -> AgentPersona:
         model=None,
         provider=None,
         api_mode="codex_responses",
-        system_prompt_path="personas/neko_supervisor/system.md",
         autonomy=autonomy,
     )
 

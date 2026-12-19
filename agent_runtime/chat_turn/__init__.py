@@ -424,7 +424,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_mission_chat_persona_id": "agent_runtime.chat_turn.engine.mission_chat_persona",
     "resolve_mission_chat_turn": "agent_runtime.chat_turn.engine.mission_chat_turns.journal",
     "resolve_mission_chat_workdir": "agent_runtime.chat_turn.engine.mission_chat_workdir",
-    "resolve_persona_system_prompt_path": "agent_runtime.chat_turn.engine.prompt_sources",
     "resolve_settle_id": "agent_runtime.chat_turn.engine.chat_turn_settles",
     "resolve_settle_ref": "agent_runtime.chat_turn.engine.chat_turn_settles",
     "resolve_turn_wall_budget": "agent_runtime.chat_turn.engine.turn_budget",

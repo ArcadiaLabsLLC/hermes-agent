@@ -66,7 +66,6 @@ def _seed_persona(persona_id: str = "dev"):
         model=None,
         provider=None,
         api_mode="codex_responses",
-        system_prompt_path="",
         hermes_profile="gpt-launcher",
     )
     AgentStore().save(persona)

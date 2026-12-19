@@ -28,7 +28,6 @@ def binding_files(persona: AgentPersona) -> dict[str, Any]:
     """
 
     from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-    from agent_runtime.chat_turn import resolve_persona_system_prompt_path
 
     binding = resolve_persona_profile(persona)
     home = binding.profile_home
@@ -36,8 +35,7 @@ def binding_files(persona: AgentPersona) -> dict[str, Any]:
         "hermes_profile": binding.hermes_profile,
         "profile_home": _path_text(home),
         "readiness": binding.readiness,
-        "system_prompt": _file_entry(resolve_persona_system_prompt_path(persona)),
-        "soul_overlay": _file_entry(_profile_relative(home, persona.soul_overlay_path)),
+        "soul": _file_entry(home / "SOUL.md") if home is not None else None,
         "profile_memory": (
             _file_entry(home / "memories" / "MEMORY.md")
             if persona.include_profile_memory and home is not None
@@ -201,18 +199,6 @@ def _file_entry(path: Path | None) -> dict[str, Any] | None:
     except OSError:
         exists = False
     return {"path": str(path), "exists": exists}
-
-
-def _profile_relative(profile_home: Path | None, raw: str | None) -> Path | None:
-    """Profile-relative overlay path, mirroring ``realm_sync._profile_relative_file``:
-    absolute or escaping paths are not profile-owned and resolve to nothing."""
-
-    if not raw or profile_home is None:
-        return None
-    path = Path(str(raw))
-    if path.is_absolute() or ".." in path.parts:
-        return None
-    return profile_home / path
 
 
 def _active_home() -> Path | None:

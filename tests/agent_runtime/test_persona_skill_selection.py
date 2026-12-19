@@ -52,7 +52,7 @@ def test_persona_selection_search_and_assignment_refresh_reach_the_model():
             from agent_runtime.vocabulary import AgentPersona
 
             persona = AgentPersona(id="dev", role="dev", display_name="Me", provider="custom",
-                                   model="fake-model", api_mode="chat_completions", system_prompt_path="",
+                                   model="fake-model", api_mode="chat_completions",
                                    skills=["local/skill-00", "local/skill-01", "local/skill-02"])
             runtime = GPTPersonaRuntime()
             history = []

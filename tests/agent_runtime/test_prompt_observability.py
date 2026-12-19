@@ -731,7 +731,6 @@ def test_persona_section_reconciles_identity_rules_and_soul_no_overlap():
         model="",
         provider="",
         api_mode="",
-        system_prompt_path=None,
     )
     identity = prompts.mission_chat_identity_prompt(persona)
     rules = prompts.mission_chat_operative_rules()

@@ -108,7 +108,6 @@ _MACHINE_CONFIG = {
             "neko_supervisor": {
                 "hermes_profile": "base",
                 "display_name": "Neko Mission Lead",
-                "soul_overlay_path": "SOUL.md",
             },
             "unwanted": {"display_name": "Not published by this realm"},
         },
@@ -224,11 +223,9 @@ def _live_shape_record(**overrides) -> AgentPersona:
         model="claude-opus-4",
         provider="anthropic",
         api_mode="chat_completions",
-        system_prompt_path="agent_runtime/prompts/alice_supervisor.md",
         autonomy="propose_only",
         hermes_profile="base",
         skills=["harness-mission-lead", "harness-continuity"],
-        soul_overlay_path="SOUL.md",
         required_mcp_servers=["launcher_qa"],
         include_profile_memory=True,
         include_core_context_files=True,
@@ -277,8 +274,6 @@ def test_one_key_override_does_not_amputate_the_resolved_record():
     assert body["provider"] == "anthropic"
     assert body["skills"] == ["harness-mission-lead", "harness-continuity"]
     assert "toolsets" not in body  # the persona-level list was deleted 2026-10-08
-    assert body["system_prompt_path"] == "agent_runtime/prompts/alice_supervisor.md"
-    assert body["soul_overlay_path"] == "SOUL.md"
     assert body["iteration_budget"] == 40
     # The config-only key the record cannot carry still travels, and says so.
     assert body["chat_lane_restore_toolsets"] == ["browser", "vision"]
@@ -408,13 +403,13 @@ def test_portable_values_are_not_flagged(value):
 
 def test_find_nonportable_values_names_every_offender_with_its_key():
     body = {
-        "dev": {"system_prompt_path": "X:\\prompts\\dev.md", "display_name": "Dev"},
+        "dev": {"repo_scope": "X:\\prompts\\dev", "display_name": "Dev"},
         "qa": {"skills": ["ok", "/srv/skills/qa"]},
     }
     offenders = find_nonportable_values(body, prefix="personas")
 
     assert [row["key"] for row in offenders] == [
-        "personas.dev.system_prompt_path",
+        "personas.dev.repo_scope",
         "personas.qa.skills[1]",
     ]
     assert {row["reason"] for row in offenders} == {"drive_letter_path", "posix_absolute_path"}
@@ -426,8 +421,8 @@ def test_publish_refuses_a_nonportable_projection_naming_all_offenders(tmp_path)
             "kind": PROJECTION_KIND,
             "schema_version": 1,
             "personas": {
-                "dev": {"system_prompt_path": "X:\\prompts\\dev.md"},
-                "qa": {"soul_overlay_path": "/home/tony/SOUL.md"},
+                "dev": {"repo_scope": "X:\\prompts\\dev"},
+                "qa": {"repo_scope": "/home/tony/repo"},
             },
         },
         sort_keys=True,
@@ -445,7 +440,7 @@ def test_publish_refuses_a_nonportable_projection_naming_all_offenders(tmp_path)
 
     assert exc.value.code == "sync_nonportable_path"
     keys = {row["key"] for row in exc.value.safe_details["offenders"]}
-    assert keys == {"personas.dev.system_prompt_path", "personas.qa.soul_overlay_path"}
+    assert keys == {"personas.dev.repo_scope", "personas.qa.repo_scope"}
     assert exc.value.safe_details["hint"]
 
 

@@ -40,8 +40,6 @@ __all__ = [
     "_persona_instance_row",
     "_persona_projection_row",
     "_profile_files_row",
-    "_profile_relative_destination",
-    "_profile_relative_file",
     "_published_profile_file_hashes",
     "_raw_active_config",
 ]
@@ -94,8 +92,8 @@ def _profile_files_row(
 
     ``published`` names every destination that travels (keyed exactly as the pull
     side reconciles it, so a publish row and a pull hold are the same string);
-    ``withheld`` names every file that deliberately did not — today only
-    repository-bundled prompts, which already ship with every member's hermes.
+    ``withheld`` names every file that deliberately did not (a destination members
+    would refuse).
     """
 
     from agent_runtime.realms.sync.realm_sync.families import PROFILE_FILES_ROOT
@@ -112,7 +110,7 @@ def _profile_files_row(
 
 
 def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], list[dict[str, str]]]:
-    """Per-profile FILES a persona carries: prompts, soul overlay, memory, core
+    """Per-profile FILES a persona carries: its profile's ``SOUL.md``, memory, core
     context. Returns ``(artifacts, withheld rows)``.
 
     The bound profile home's RAW ``config.yaml`` is deliberately NOT here any
@@ -128,25 +126,17 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
     The published PATH changed on 2026-07-25 (see
     ``profile_artifact_sync``): these files now publish at
     ``store/profile_files/<profile>/<profile-relative destination>``, so the
-    published tail IS the destination. That (a) makes a prompt round-trip to the
-    exact path the persona definition names — the basename-keyed destination did
-    not, and left an orphan — and (b) is a path an older hermes does not map, so
-    an old member degrades to "no profile files" instead of having their
-    accumulated ``MEMORY.md`` overwritten wholesale.
-
-    A prompt that resolves OUTSIDE the bound profile home (a repository-bundled
-    role prompt) is deliberately withheld and accounted: it already ships with
-    every member's hermes, and publishing it would write a file into the member's
-    profile home that no persona definition addresses.
+    published tail IS the destination, and the member's ``SOUL.md`` lands where
+    its turn reads it.
     """
 
     from agent_runtime.realms.sync.realm_sync.families import (
         CORE_CONTEXT_FILENAMES,
+        KIND_PERSONA_PROMPT,
         MEMORY_DESTINATION,
         classify_destination,
         published_relative_path,
     )
-    from agent_runtime.chat_turn import resolve_persona_system_prompt_path
 
     binding = resolve_persona_profile(persona)
     profile_home = binding.profile_home or get_hermes_home()
@@ -180,26 +170,12 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
             )
         )
 
-    for label, raw in (("system_prompt", persona.system_prompt_path), ("soul_overlay", persona.soul_overlay_path)):
-        path = (
-            resolve_persona_system_prompt_path(persona)
-            if label == "system_prompt"
-            else _profile_relative_file(profile_home, raw)
-        )
-        if path is None or not path.exists():
-            continue
-        dest_rel = _profile_relative_destination(profile_home, path)
-        if dest_rel is None:
-            withheld.append(
-                {
-                    "persona_id": persona.id,
-                    "kind": label,
-                    "reason": "not_profile_owned",
-                    "message": "prompt resolves outside the bound profile home (repository-bundled); it ships with hermes and is not republished",
-                }
-            )
-            continue
-        _add(label, path, dest_rel)
+    # The agent's prompt is its profile's SOUL.md (the one a turn reads); a persona
+    # with no bound profile home has none to publish (never the operator's SOUL).
+    if binding.profile_home is not None:
+        soul = binding.profile_home / "SOUL.md"
+        if soul.is_file():
+            _add(KIND_PERSONA_PROMPT, soul, "SOUL.md")
     if persona.include_profile_memory:
         memory = profile_home / "memories" / "MEMORY.md"
         if memory.exists():
@@ -210,28 +186,6 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
             if context.exists():
                 _add("core_context", context, name)
     return artifacts, withheld
-
-
-def _profile_relative_destination(profile_home: Path, path: Path) -> str | None:
-    """``path`` expressed relative to ``profile_home``, or ``None`` when it lives
-    outside it. The returned POSIX string is BOTH the published tail and the
-    member's destination, which is what makes the round trip exact."""
-
-    try:
-        rel = path.resolve().relative_to(profile_home.resolve())
-    except (OSError, ValueError):
-        return None
-    text = rel.as_posix()
-    return text or None
-
-
-def _profile_relative_file(profile_home: Path, raw: str | None) -> Path | None:
-    if not raw:
-        return None
-    path = Path(str(raw))
-    if path.is_absolute() or ".." in path.parts:
-        return None
-    return profile_home / path
 
 
 def _raw_active_config() -> dict[str, Any]:

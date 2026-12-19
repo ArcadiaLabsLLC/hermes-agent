@@ -150,14 +150,12 @@ class AgentPersona:
     # ``toolsets:`` is the one declaration (``persona_profiles.declared_lane_toolsets``).
     # Store rows that still carry the key load without it (``serde`` drops
     # unknown keys); the key stays on disk, read by nothing.
-    # Empty string and absent are the same thing — no dedicated prompt file
-    # (resolve_persona_system_prompt_path returns None for both). Rows written
-    # before 2026-08-29 may omit the key entirely.
-    system_prompt_path: str = ""
+    # ``system_prompt_path`` and ``soul_overlay_path`` were deleted 2026-12-19: an
+    # agent's prompt is held once, by its Hermes profile (``<profile home>/SOUL.md``).
+    # Rows that still carry the keys load without them (``serde`` drops unknown keys).
     autonomy: AutonomyLevel = AutonomyLevel.PROPOSE_ONLY
     hermes_profile: str | None = None
     skills: list[str] = field(default_factory=list)
-    soul_overlay_path: str | None = None
     required_mcp_servers: list[str] = field(default_factory=list)
     include_profile_memory: bool = False
     include_core_context_files: bool = False

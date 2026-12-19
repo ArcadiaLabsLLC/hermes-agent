@@ -48,7 +48,7 @@ def owner_shaped_root():
     ))
     store.save(AgentPersona(
         NEKO, "Neko Mission Lead", "alice_supervisor", "gpt-5.6-luna", "openai-codex", "codex_responses",
-        hermes_profile="neko", skills=list(OWNER_SKILLS), soul_overlay_path="SOUL.md", include_profile_memory=True,
+        hermes_profile="neko", skills=list(OWNER_SKILLS), include_profile_memory=True,
     ))
     instances = PersonaInstanceStore()
     personal = mint_hidden_copy(store=instances, persona=store.get(NEKO))

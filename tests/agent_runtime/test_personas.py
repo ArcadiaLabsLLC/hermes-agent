@@ -16,7 +16,6 @@ def persona(role):
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path=f"personas/{role.value}/system.md",
     )
 
 

@@ -168,11 +168,9 @@ _MAX_DESTINATION_DEPTH = 8
 #: prefix — is what keeps the prompt lane from reaching anything dangerous in a
 #: profile home: ``config.yaml``, ``.env``, ``*.db``, ``plugins/**/*.py``,
 #: ``skins/*.yaml`` all fail it. Restricting prompts to ``personas/**`` instead
-#: was WRONG and shipped a silent one-way loss: ``soul_overlay_path`` and
-#: ``system_prompt_path`` are profile-relative to ANYWHERE in the home
-#: (``soul.md`` at the root is a real, supported shape — see
-#: ``realm_sync._profile_relative_file``), so publish emitted ``soul.md`` and
-#: pull refused it as ``destination_not_allowed``. Caught 2026-07-25 by the
+#: was WRONG and shipped a silent one-way loss: the agent's prompt is the
+#: profile-root ``SOUL.md``, so a ``personas/**``-only pull refused it as
+#: ``destination_not_allowed``. Caught 2026-07-25 by the
 #: rebind-delta suite; ``test_publish_and_pull_agree_on_every_destination`` is
 #: the standing guard that the two sides can never disagree again.
 _PROMPT_SUFFIXES: frozenset[str] = frozenset({".md", ".txt"})

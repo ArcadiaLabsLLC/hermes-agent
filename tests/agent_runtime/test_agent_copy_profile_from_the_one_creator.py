@@ -49,8 +49,7 @@ def source():
     }), encoding="utf-8")
     (home / ".env").write_text(f"TELEGRAM_BOT_TOKEN={BOT_TOKEN}\n", encoding="utf-8")
     AgentStore().save(AgentPersona(
-        id="src", display_name="Source Agent", role="agent", model=None, provider=None, api_mode=None,
-        system_prompt_path="", hermes_profile="src",
+        id="src", display_name="Source Agent", role="agent", model=None, provider=None, api_mode=None, hermes_profile="src",
     ))
 
 

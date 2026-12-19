@@ -377,7 +377,7 @@ class _Personas(_Maps):
             persona.display_name = text
         else:
             persona = AgentPersona(id=f"pc-{name}", display_name=text, role="qa", model=None, provider=None,
-                                   api_mode=None, system_prompt_path="")
+                                   api_mode=None)
             workspace.agent_ids = [*workspace.agent_ids, persona.id]  # a reference publishes the definition
             WorkspaceStore().save(workspace)
         AgentStore().save(persona)
@@ -401,7 +401,7 @@ class _Personas(_Maps):
 class _ProfileFiles(_Maps):
     """One profile home, one file per case: the entity is ``<profile>:<destination>``."""
     key = "profile_artifact_sync"
-    DESTINATIONS = {"team": "memories/MEMORY.md", "mine": "soul.md", "both": "AGENTS.md"}
+    DESTINATIONS = {"team": "memories/MEMORY.md", "mine": "CLAUDE.md", "both": "AGENTS.md"}
 
     def _path(self, name):
         from hermes_constants import get_hermes_home
@@ -410,7 +410,7 @@ class _ProfileFiles(_Maps):
     def write(self, name, text):
         from agent_runtime.agents import AgentStore
         persona = AgentStore().get("qa")  # the seated agents' persona carries the three files
-        persona.include_profile_memory, persona.include_core_context_files, persona.soul_overlay_path = True, True, "soul.md"
+        persona.include_profile_memory, persona.include_core_context_files = True, True
         AgentStore().save(persona)
         path = self._path(name)
         path.parent.mkdir(parents=True, exist_ok=True)

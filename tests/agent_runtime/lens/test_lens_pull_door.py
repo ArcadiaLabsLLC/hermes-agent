@@ -105,7 +105,7 @@ def test_a_profile_that_does_not_declare_lens_never_reaches_lens_read(bundled_pe
         (home / "config.yaml").write_text(textwrap.dedent(declared), encoding="utf-8")
         clear_parse_cache()
         persona = AgentPersona(id="lens-probe", display_name="Lens probe", role="dev", model=None, provider=None,
-                               api_mode="codex_responses", system_prompt_path="", hermes_profile="lens-probe")
+                               api_mode="codex_responses", hermes_profile="lens-probe")
         definitions = tools.schemas.get_tool_definitions(enabled_toolsets=effective_toolsets(persona),
                                                        quiet_mode=True, skip_tool_search_assembly=True)
         return {definition["function"]["name"] for definition in definitions}

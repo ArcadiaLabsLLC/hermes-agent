@@ -460,7 +460,6 @@ def _live_records():
         model=None,
         provider=None,
         api_mode="codex_responses",
-        system_prompt_path="personas/dev/system.md",
         hermes_profile="dev",
     )
     instance = PersonaInstance(
@@ -1169,7 +1168,6 @@ def _readiness_walk_gate(monkeypatch, walked_home):
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path="personas/qa/system.md",
         hermes_profile="qa",
         skills=[],
     )

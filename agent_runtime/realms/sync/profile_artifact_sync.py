@@ -9,8 +9,7 @@ accounting:
 ===================  =========================================================
 ``profile_memory``   ``<profile_home>/memories/MEMORY.md``
 ``core_context``     ``<profile_home>/{AGENTS.md,CLAUDE.md,GEMINI.md}``
-``system_prompt``    ``<profile_home>/personas/<basename>``
-``soul_overlay``     ``<profile_home>/personas/<basename>``
+``persona_prompt``   ``<profile_home>/SOUL.md`` (once ``personas/<basename>``)
 ===================  =========================================================
 
 **A member's accumulated ``MEMORY.md`` was destroyed by a realm pull.** That is
@@ -26,10 +25,8 @@ Two adjacent defects are fixed in the same pass:
     ``docs/archive/mission_control/2026-08-22-pre-consolidation/OFFICE_LAYOUT_REALM_SYNC_PLAN_2026-07-17.md`` in the
     launcher repo, named this; W-H4 fixed profile scoping but not the filename
     keying). Worse, the basename-keyed destination did not even round-trip: a
-    publisher whose ``soul_overlay_path`` is ``personas/neko/SOUL.md`` published
-    a file the member wrote to ``personas/SOUL.md`` — a path the member's own
-    persona definition does not point at, so the pulled file was **orphaned and
-    dead on arrival**.
+    prompt published from ``personas/neko/SOUL.md`` was written to
+    ``personas/SOUL.md``, so the pulled file was **orphaned and dead on arrival**.
 
 (b) **Pull-side secret scanning had a hole.** ``_assert_no_secret_artifacts``
     only covers the artifacts the generic loop maps; every specialized applier

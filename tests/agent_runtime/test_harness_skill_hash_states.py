@@ -174,7 +174,6 @@ def _wire_persona(persona_id: str):
         model=None,
         provider=None,
         api_mode="codex_responses",
-        system_prompt_path="personas/qa/system.md",
         hermes_profile="base",
         skills=[f"local/{SKILL}"],
         required_mcp_servers=[],

@@ -71,7 +71,7 @@ def second_persona(placed_agent):
     from tests.agent_runtime.test_serve_rpc_open_chat import WORKSPACE
 
     AgentStore().save(AgentPersona(id="dev", display_name="Dev Agent", role="dev", model=None, provider=None,
-                                   api_mode=None, system_prompt_path=""))
+                                   api_mode=None))
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "seed-dev", "method": "runtime.agent.create", "params": {
         "persona_id": "dev", "placement_id": "dev_home_agent_2", "workspace_id": WORKSPACE, "position": [3.0, 4.0],
         "idempotency_key": "home-dev-seed", "display_name": "Home Dev seed"}})

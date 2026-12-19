@@ -56,7 +56,6 @@ def _readiness_persona(key: tuple[Any, ...]) -> AgentPersona:
         provider=provider or None,
         model=model or None,
         api_mode=api_mode,
-        system_prompt_path="",
         hermes_profile=hermes_profile or None,
         skills=list(skills),
         required_mcp_servers=list(required_mcp_servers),

@@ -121,7 +121,6 @@ def persona_factory():
             model=None,
             provider=None,
             api_mode=None,
-            system_prompt_path="",
         )
         AgentStore().save(persona)
         return persona

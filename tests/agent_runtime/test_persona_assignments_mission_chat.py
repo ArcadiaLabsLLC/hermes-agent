@@ -1502,7 +1502,6 @@ def test_profile_prompt_observability_uses_profile_skills_and_chat_title(
             model="gpt-test",
             provider="openai-codex",
             api_mode="codex_responses",
-            system_prompt_path="",
             hermes_profile="alice",
             skills=[],
         ),
@@ -1557,7 +1556,6 @@ def test_prompt_observability_reports_used_skill_from_skill_view_trace(
             model="gpt-test",
             provider="openai-codex",
             api_mode="codex_responses",
-            system_prompt_path="",
             hermes_profile="alice",
             skills=[],
         ),
@@ -1639,7 +1637,6 @@ def test_prompt_observability_refreshes_stale_derived_fields(
             model="gpt-test",
             provider="openai-codex",
             api_mode="codex_responses",
-            system_prompt_path="",
             hermes_profile="alice",
             skills=[],
         ),
@@ -1664,7 +1661,7 @@ def _alice_persona() -> AgentPersona:
     """The stored ``profile_alice`` persona a profile-backed instance is shown as (its profile is its persona's)."""
 
     return AgentPersona(id="profile_alice", display_name="Alice Agent", role="profile", model=None, provider=None,
-                        api_mode=None, system_prompt_path="", hermes_profile="alice", skills=[])
+                        api_mode=None, hermes_profile="alice", skills=[])
 
 
 def test_snapshot_prompt_observability_builds_profile_instance_context(
@@ -1747,7 +1744,6 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
             model="gpt-test",
             provider="openai-codex",
             api_mode="codex_responses",
-            system_prompt_path="",
             hermes_profile="alice",
             skills=["harness-runtime-model"],
         ),

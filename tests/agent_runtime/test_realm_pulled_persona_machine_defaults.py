@@ -59,7 +59,7 @@ def _shared_agent_without_settings(team: _Team, *, bob_default_model: str | None
     shared = team.found("alice", "Team Realm", "srv_team")
     workspace = WorkspaceStore().create(name="Roadmap", realm_id=shared.id)
     AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa", model=None, provider=None,
-                                   api_mode=None, system_prompt_path=""))
+                                   api_mode=None))
     OfficeStore().ensure_surface(workspace.id, created_by="seed")
     made = perform_agent_create({"persona_id": "qa", "workspace_id": workspace.id, "realm_id": shared.id,
                                  "position": [1.0, 1.0], "idempotency_key": "seat",

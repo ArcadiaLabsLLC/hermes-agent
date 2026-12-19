@@ -55,7 +55,6 @@ def _persona(index: int) -> AgentPersona:
     return AgentPersona(
         id=f"persona-{index:02d}", display_name=f"Persona {index}", role="worker",
         model="gpt-5.6-luna", provider=PROVIDER, api_mode=None,
-        system_prompt_path="personas/p/system.md",
     )
 
 

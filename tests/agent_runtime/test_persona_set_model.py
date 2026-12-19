@@ -46,7 +46,6 @@ def _persona(persona_id: str = "dev", *, model: str | None = "gpt-test", provide
         model=model,
         provider=provider,
         api_mode="codex_responses",
-        system_prompt_path="agent_runtime/prompts/dev.md",
         hermes_profile=f"profile-{persona_id}",
     )
 

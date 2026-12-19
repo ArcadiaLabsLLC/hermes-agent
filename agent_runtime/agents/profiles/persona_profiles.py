@@ -371,7 +371,6 @@ def promote_profile_to_persona(
             api_mode=cfg.default_api_mode,
             # No ``toolsets=``: the minted persona's capability is its bound
             # profile's own ``toolsets:`` (``declared_lane_toolsets``).
-            system_prompt_path="",
             autonomy=AutonomyLevel.PROPOSE_ONLY.value,
             hermes_profile=profile_name,
             include_profile_memory=True,

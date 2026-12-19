@@ -91,8 +91,7 @@ def test_set_skills_refuses_a_bare_name():
     assert ensure_install_identity(roots.store_root()).install_id
 
     AgentStore().save(AgentPersona(
-        id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None,
-        system_prompt_path="", skills=["local/review"],
+        id="qa", display_name="QA", role="qa", model=None, provider=None, api_mode=None, skills=["local/review"],
     ))
 
     refused = apply_agent_edit("runtime.persona.set_skills", {"persona_id": "qa", "skills": ["review"]})

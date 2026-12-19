@@ -52,7 +52,7 @@ def _save_dev(model):
 
     AgentStore().save(AgentPersona(
         id="dev", display_name="dev worker", role="dev", model=model, provider="anthropic",
-        api_mode="anthropic_messages", system_prompt_path="agent_runtime/prompts/dev.md",
+        api_mode="anthropic_messages",
     ))
 
 

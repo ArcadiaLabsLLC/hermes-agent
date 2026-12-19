@@ -59,7 +59,7 @@ def _save_persona(persona_id: str, name: str) -> None:
 
     AgentStore().save(
         AgentPersona(id=persona_id, display_name=name, role=persona_id, model=None,
-                     provider=None, api_mode=None, system_prompt_path="")
+                     provider=None, api_mode=None)
     )
 
 

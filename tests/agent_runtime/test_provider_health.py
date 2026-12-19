@@ -25,7 +25,6 @@ def _persona() -> AgentPersona:
         provider="openai-codex",
         model="gpt-5.5",
         api_mode="codex_responses",
-        system_prompt_path="personas/dev/system.md",
     )
 
 

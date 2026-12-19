@@ -178,7 +178,6 @@ def test_profile_chat_keeps_persona_safety_blocks():
         model=None,
         provider=None,
         api_mode="codex_responses",
-        system_prompt_path="",
     )
 
     visibility = resolve_tool_visibility(

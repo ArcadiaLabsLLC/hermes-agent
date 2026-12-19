@@ -38,7 +38,6 @@ def sample_persona(
         model=None,
         provider=None,
         api_mode="codex_responses",
-        system_prompt_path="",
         autonomy=AutonomyLevel.PROPOSE_ONLY.value,
         hermes_profile=hermes_profile,
         skills=list(skills or []),

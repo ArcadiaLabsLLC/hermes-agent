@@ -3,7 +3,7 @@
 ``c905569c1`` retired the wholesale-overwrite defect for ONE artifact kind
 (``persona_config``). Four more still mapped to real destinations and were still
 overwritten blind by the generic write-loop — ``profile_memory``,
-``core_context``, ``system_prompt``, ``soul_overlay``. **A member's accumulated
+``core_context`` and the persona prompts. **A member's accumulated
 ``MEMORY.md`` was destroyed by a realm pull.**
 
 The load-bearing test in this file is
@@ -137,7 +137,7 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
     from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_artifacts
 
     home = homes / "alice"
-    for rel in ("soul.md", "memories/MEMORY.md", "AGENTS.md"):
+    for rel in ("SOUL.md", "memories/MEMORY.md", "AGENTS.md"):
         path = home.joinpath(*rel.split("/"))
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("x\n", encoding="utf-8")
@@ -155,7 +155,6 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
             model="",
             provider="",
             api_mode="",
-            system_prompt_path="",
             include_profile_memory=True,
             include_core_context_files=True,
         )
@@ -163,24 +162,16 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
         return AgentPersona(**base)
 
     prefix = f"{PROFILE_FILES_ROOT}/alice/"
-    artifacts, withheld = _persona_artifacts(_make(soul_overlay_path="soul.md"))
+    artifacts, withheld = _persona_artifacts(_make())
     published = sorted(item.relative_path for item in artifacts)
     assert published == [
         f"{prefix}AGENTS.md",
+        f"{prefix}SOUL.md",
         f"{prefix}memories/MEMORY.md",
-        f"{prefix}soul.md",
     ]
     assert withheld == []
     for rel in published:
         assert classify_destination(rel[len(prefix):]) is not None, rel
-
-    # An inadmissible destination is withheld with a typed row, never emitted.
-    (home / "notes.yaml").write_text("x\n", encoding="utf-8")
-    artifacts, withheld = _persona_artifacts(_make(soul_overlay_path="notes.yaml"))
-    assert all(not item.relative_path.endswith("notes.yaml") for item in artifacts)
-    assert [(row["kind"], row["reason"]) for row in withheld] == [
-        ("soul_overlay", "destination_not_publishable")
-    ]
 
 
 # ── decision table, per artifact kind ──────────────────────────────────────
@@ -390,14 +381,9 @@ def test_materialized_profile_homes_are_reported(homes, tmp_path):
 
 
 def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path, monkeypatch):
-    """The orphan fix, end to end.
-
-    A publisher whose ``soul_overlay_path`` is ``personas/neko/SOUL.md`` used to
-    publish ``…/soul_overlay/SOUL.md``, which a member wrote to
-    ``personas/SOUL.md`` — a path their own persona definition does NOT name, so
-    the pulled file was dead on arrival. The published tail is now the
-    profile-relative destination, so publish and pull agree by construction.
-    """
+    """The orphan fix, end to end: the published tail is the profile-relative
+    destination, so the publisher's ``SOUL.md`` lands at the member's ``SOUL.md``,
+    the file its turn reads."""
 
     from types import SimpleNamespace
 
@@ -405,9 +391,9 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
     from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_artifacts
 
     publisher_home = homes / "alice"
-    overlay = publisher_home / "personas" / "neko" / "SOUL.md"
-    overlay.parent.mkdir(parents=True, exist_ok=True)
-    overlay.write_text("soul\n", encoding="utf-8")
+    soul = publisher_home / "SOUL.md"
+    soul.parent.mkdir(parents=True, exist_ok=True)
+    soul.write_text("soul\n", encoding="utf-8")
     monkeypatch.setattr(
         realm_sync.persona_artifacts,
         "resolve_persona_profile",
@@ -420,28 +406,23 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
         model="",
         provider="",
         api_mode="",
-        system_prompt_path="",
-        soul_overlay_path="personas/neko/SOUL.md",
     )
 
     artifacts, withheld = _persona_artifacts(persona)
 
     assert [item.relative_path for item in artifacts] == [
-        f"{PROFILE_FILES_ROOT}/alice/personas/neko/SOUL.md"
+        f"{PROFILE_FILES_ROOT}/alice/SOUL.md"
     ]
     assert artifacts[0].persona_id == "neko"
     assert withheld == []
 
-    # And the pull side lands it back at exactly ``personas/neko/SOUL.md`` —
-    # never the flat ``personas/SOUL.md`` the basename-keyed mapper produced.
+    # And the pull side lands it back at exactly ``SOUL.md``.
     subtree = tmp_path / "subtree"
-    _publish(subtree, "alice", "personas/neko/SOUL.md", "soul from the realm\n")
-    overlay.unlink()  # a member who does not have it yet
-    member = homes / "alice"
+    _publish(subtree, "alice", "SOUL.md", "soul from the realm\n")
+    soul.unlink()  # a member who does not have it yet
     summary = apply_profile_artifact_pull(REALM, subtree)
-    assert summary.adopted == [entity_key("alice", "personas/neko/SOUL.md")]
-    assert (homes / "alice" / "personas" / "neko" / "SOUL.md").read_bytes() == b"soul from the realm\n"
-    assert not (member / "personas" / "SOUL.md").exists()
+    assert summary.adopted == [entity_key("alice", "SOUL.md")]
+    assert (homes / "alice" / "SOUL.md").read_bytes() == b"soul from the realm\n"
 
 
 # ── (b) admission scanning ─────────────────────────────────────────────────

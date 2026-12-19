@@ -17,7 +17,6 @@ def test_profile_readiness_reports_missing_profile_without_secret_paths():
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path="personas/qa/system.md",
         hermes_profile="definitely-missing-stage9-profile",
         skills=["definitely-missing-stage9-skill"],
     )
@@ -80,7 +79,6 @@ def test_profile_readiness_reports_provider_auth_attention(monkeypatch):
         model="gpt-5.1-codex-max",
         provider="openai-codex",
         api_mode="codex_responses",
-        system_prompt_path="personas/dev/system.md",
     )
 
     readiness = profile_readiness_for_persona(persona)
@@ -110,7 +108,6 @@ def test_profile_readiness_reports_runtime_dependency_missing_before_auth(monkey
         model="gpt-5.1-codex-max",
         provider="openai-codex",
         api_mode="codex_responses",
-        system_prompt_path="personas/dev/system.md",
     )
 
     readiness = profile_readiness_for_persona(persona)
@@ -132,7 +129,6 @@ def test_profile_readiness_requires_explicit_mcp_declaration_for_visual_scope(mo
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path="personas/qa/system.md",
     )
     declared = AgentPersona(
         id="visual_reviewer",
@@ -141,7 +137,6 @@ def test_profile_readiness_requires_explicit_mcp_declaration_for_visual_scope(mo
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path="personas/reviewer/system.md",
         required_mcp_servers=["launcher_qa"],
     )
     plain_task = Task(id="task_plain", title="Plain", description="Plain", state=TaskState.CREATED, created_at=now(), updated_at=now(), requested_by="test")
@@ -211,7 +206,6 @@ def test_provider_issue_memo_is_scoped_per_profile_home(monkeypatch):
         model="gpt-5",
         provider="openai",
         api_mode=None,
-        system_prompt_path="personas/dev/system.md",
         hermes_profile=None,
         skills=[],
     )
@@ -261,7 +255,6 @@ def test_provider_issue_memo_is_scoped_per_contextvar_override(monkeypatch):
         model="gpt-5",
         provider="openai",
         api_mode=None,
-        system_prompt_path="personas/dev/system.md",
         hermes_profile=None,
         skills=[],
     )

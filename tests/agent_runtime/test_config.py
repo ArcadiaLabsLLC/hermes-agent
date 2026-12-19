@@ -30,7 +30,6 @@ def test_config_does_not_derive_a_system_prompt_from_an_arbitrary_role(tmp_path)
     )
 
     assert persona.role == "research_cartographer"
-    assert persona.system_prompt_path == ""
 
 
 def test_config_merges_profile_skills_and_readiness_fields(tmp_path):
@@ -43,7 +42,6 @@ def test_config_merges_profile_skills_and_readiness_fields(tmp_path):
         "      autonomy: autonomous\n"
         "      hermes_profile: launcher-qa\n"
         "      skills: [agent-runtime-harness, launcher-stagec-mcp-screenshot]\n"
-        "      soul_overlay_path: prompts/qa_harness.md\n"
         "      required_mcp_servers: [launcher_qa]\n",
         encoding="utf-8",
     )
@@ -56,7 +54,6 @@ def test_config_merges_profile_skills_and_readiness_fields(tmp_path):
     assert qa.hermes_profile == "launcher-qa"
     assert "agent-runtime-harness" in qa.skills
     assert "launcher-stagec-mcp-screenshot" in qa.skills
-    assert qa.soul_overlay_path == "prompts/qa_harness.md"
     assert qa.required_mcp_servers == ["launcher_qa"]
 
 

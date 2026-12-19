@@ -24,7 +24,6 @@ def _persona(**overrides) -> AgentPersona:
         "model": None,
         "provider": None,
         "api_mode": "codex_responses",
-        "system_prompt_path": "personas/dev/system.md",
         "skills": ["local/aaa-feature-delivery", "local/test-driven-development"],
     }
     data.update(overrides)
@@ -709,7 +708,7 @@ def test_harness_skill_install_allows_readiness_from_temp_home(tmp_path, monkeyp
     results = install_harness_skills()
     assert all(result.ok for result in results)
 
-    qa = _persona(id="qa", role="qa", system_prompt_path="personas/qa/system.md", skills=["local/harness-qa-verdict"])
+    qa = _persona(id="qa", role="qa", skills=["local/harness-qa-verdict"])
     readiness = profile_readiness_for_persona(qa)
 
     assert readiness["missing_skills"] == []

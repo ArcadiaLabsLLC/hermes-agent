@@ -145,8 +145,6 @@ PERSONA_DEF_ALLOWED_KEYS: frozenset[str] = frozenset(
         "role",
         "skills",
         "skills_remove",
-        "soul_overlay_path",
-        "system_prompt_path",
     }
 )
 

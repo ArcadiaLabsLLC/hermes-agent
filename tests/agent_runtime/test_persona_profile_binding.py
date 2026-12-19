@@ -38,7 +38,7 @@ def profiles(tmp_path, monkeypatch):
         (profile / "memories").mkdir(parents=True, exist_ok=True)
         (profile / "config.yaml").write_text("model: {}\n", encoding="utf-8")
         (profile / "memories" / "MEMORY.md").write_text(f"# {name} memory\n", encoding="utf-8")
-        (profile / "soul.md").write_text(f"{name} soul\n", encoding="utf-8")
+        (profile / "SOUL.md").write_text(f"{name} soul\n", encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
     return home
 
@@ -51,9 +51,7 @@ def _persona(**overrides) -> AgentPersona:
         "model": None,
         "provider": None,
         "api_mode": "codex_responses",
-        "system_prompt_path": "",
         "hermes_profile": "alpha",
-        "soul_overlay_path": "soul.md",
         "include_profile_memory": True,
     }
     fields.update(overrides)
@@ -358,8 +356,8 @@ def test_binding_files_resolve_against_the_new_profile_home(profiles):
     files = result["binding_files"]
 
     assert files["hermes_profile"] == "beta"
-    assert files["soul_overlay"]["path"].replace("\\", "/").endswith("profiles/beta/soul.md")
-    assert files["soul_overlay"]["exists"] is True
+    assert files["soul"]["path"].replace("\\", "/").endswith("profiles/beta/SOUL.md")
+    assert files["soul"]["exists"] is True
     assert files["profile_memory"]["path"].replace("\\", "/").endswith("profiles/beta/memories/MEMORY.md")
     assert files["profile_memory"]["exists"] is True
     assert result["previous_binding_files"]["hermes_profile"] == "alpha"
@@ -369,7 +367,7 @@ def test_binding_files_resolve_against_the_new_profile_home(profiles):
     assert binding_files(persona)["hermes_profile"] == "alpha"
 
 
-#: ``_persona()`` carries a profile-ROOT ``soul.md`` overlay and opts into
+#: ``_persona()``'s profile holds a ``SOUL.md`` and it opts into
 #: profile memory, so its published profile-file set is exactly these two
 #: destinations. Pinned as literal strings on purpose: this delta IS the
 #: ``agent set-profile`` confirmation output, and the way it broke on 2026-07-25
@@ -377,12 +375,12 @@ def test_binding_files_resolve_against_the_new_profile_home(profiles):
 #: appeared" assertion would not have caught that — `next(...)` raising
 #: StopIteration was the only signal.
 _ALPHA_PATHS = [
+    "store/profile_files/alpha/SOUL.md",
     "store/profile_files/alpha/memories/MEMORY.md",
-    "store/profile_files/alpha/soul.md",
 ]
 _BETA_PATHS = [
+    "store/profile_files/beta/SOUL.md",
     "store/profile_files/beta/memories/MEMORY.md",
-    "store/profile_files/beta/soul.md",
 ]
 
 
@@ -418,8 +416,8 @@ def test_projected_delta_drops_an_artifact_the_new_profile_cannot_back(profiles)
     row = next(item for item in preview["realm_artifact_delta"]["realms"] if item["realm_id"] == realm.id)
 
     assert row["disappears"] == _ALPHA_PATHS
-    # Beta cannot back the memory file, so ONLY the soul overlay reappears.
-    assert row["appears"] == ["store/profile_files/beta/soul.md"]
+    # Beta cannot back the memory file, so ONLY the SOUL reappears.
+    assert row["appears"] == ["store/profile_files/beta/SOUL.md"]
     assert "store/profile_files/beta/memories/MEMORY.md" not in row["appears"]
 
 

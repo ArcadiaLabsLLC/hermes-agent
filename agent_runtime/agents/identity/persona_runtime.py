@@ -448,12 +448,8 @@ def mission_chat_surface_message(
     workspace_agents = (workspace_agents_content or "").strip()
     rules = mission_chat_operative_rules()
     # The persona's OWN SOUL is the profile-owned identity layer between the
-    # Mission Control identity hat and the channel rules. Profile personas used
-    # to require a duplicated `soul_overlay_path: SOUL.md` binding on the
-    # Mission Control persona row; profile-derived/free personas do not carry
-    # that field, so a perfectly valid profile SOUL could be observed yet not
-    # injected. `mission_chat_soul_overlay` makes the profile's canonical
-    # SOUL.md the default while preserving explicit safe relative overrides.
+    # Mission Control identity hat and the channel rules: the bound profile's
+    # `SOUL.md` (or a shipped agent's build SOUL), via `mission_chat_soul_overlay`.
     # `{user}` becomes the signed-in account's name here, at turn time; the stored SOUL keeps the
     # placeholder (RT-BUNDLED-NEKO-USER-INJECTOR). A rename reaches a NEW chat; a running one keeps its prompt.
     soul = fill_user(mission_chat_soul_overlay(persona))

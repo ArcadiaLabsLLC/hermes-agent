@@ -104,7 +104,7 @@ def _seat_two_agents(workspace_id: str, realm_id: str) -> None:
     """Two team agents at desks through the create door (row, chat root, desk), the second steered by the
     first; the first owns a flow graph that draws the second, and a schedule names it."""
     AgentStore().save(AgentPersona(id="qa", display_name="QA Agent", role="qa", model=None, provider=None,
-                                   api_mode=None, system_prompt_path=""))
+                                   api_mode=None))
     OfficeStore().ensure_surface(workspace_id, created_by="seed")
     for index, agent in enumerate((LEAD, HELPER)):
         made = perform_agent_place({"persona_id": "qa", "workspace_id": workspace_id, "realm_id": realm_id,

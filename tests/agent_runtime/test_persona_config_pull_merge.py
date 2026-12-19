@@ -99,7 +99,6 @@ def _resolved(**body) -> dict:
         "autonomy": "propose_only",  # the resolved default (`review` is its alias)
         "include_core_context_files": False,
         "include_profile_memory": False,
-        "system_prompt_path": "",
         **body,
     }
 
@@ -266,7 +265,7 @@ def test_refuses_a_machine_shaped_incoming_definition_without_blocking_others(tm
         tmp_path,
         {
             "dev": DEV_V1,
-            "bad": {"display_name": "Bad", "system_prompt_path": "X:\\prompts\\bad.md"},
+            "bad": {"display_name": "Bad", "skills": ["X:\\skills\\bad"]},
         },
     )
 

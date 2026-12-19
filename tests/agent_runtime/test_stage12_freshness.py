@@ -80,7 +80,6 @@ def test_agent_store_save_emits_persona_updated():
             model="m",
             provider="p",
             api_mode="codex_responses",
-            system_prompt_path="dev.md",
         )
     )
     event = EventLog().tail(1)[0]

@@ -14,7 +14,7 @@ from agent_runtime.vocabulary import AgentPersona
 
 def _persona() -> AgentPersona:
     return AgentPersona(id="dev", display_name="Launcher Dev", role="dev", model=None, provider=None,
-                        api_mode="codex_responses", system_prompt_path="personas/dev/system.md")
+                        api_mode="codex_responses")
 
 
 def test_one_mutating_read_per_resolve_and_the_flags_still_follow_it(monkeypatch):

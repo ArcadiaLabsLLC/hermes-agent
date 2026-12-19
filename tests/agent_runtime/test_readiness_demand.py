@@ -43,7 +43,6 @@ def _persona(persona_id: str, profile: str | None = None):
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path="",
         hermes_profile=profile,
     )
 

@@ -15,12 +15,12 @@ from hermes_constants import get_hermes_home
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.agents.locations import agent_path
 from agent_runtime.agents.create.agent_profile_create import OWNER_FILE, create_agent_profile
+from agent_runtime.agents.create.bundled_agents import shipped_soul_for_turn
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.chats import PersonaChatPersistenceError
-from agent_runtime.chat_turn import resolve_persona_system_prompt_path
 from agent_runtime.vocabulary import is_secret_field_name
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents.identity.agent_store import AgentStore
@@ -34,8 +34,6 @@ if TYPE_CHECKING:
 __layer__ = "stores"
 
 _OWNER_FILE = OWNER_FILE
-_PROFILE_PROMPT = "personas/system-prompt.md"
-_PROFILE_SOUL = "personas/soul-overlay.md"
 
 
 def _text_from(path: Path | None, roots: tuple[Path, ...]) -> str | None:
@@ -152,27 +150,13 @@ def _profile_source(source_id: str) -> tuple[AgentPersona | None, Path]:
     return source, get_profile_dir(profile) if profile else get_hermes_home()
 
 
-def _stage_profile(home: Path, source_home: Path, source: AgentPersona | None, owner: str) -> tuple[str, str | None]:
-    prompt = _text_from(
-        resolve_persona_system_prompt_path(source) if source else None,
-        (source_home, Path(__file__).resolve().parents[2]),
-    )
-    overlay = _text_from(
-        source_home / source.soul_overlay_path if source and source.soul_overlay_path else None,
-        (source_home,),
-    )
-    soul = _text_from(source_home / "SOUL.md", (source_home,))
-
-    def populate(made: Path) -> None:
-        (made / "personas").mkdir(parents=True, exist_ok=True)
-        if prompt is not None:
-            (made / _PROFILE_PROMPT).write_text(prompt, encoding="utf-8")
-        if overlay is not None:
-            (made / _PROFILE_SOUL).write_text(overlay, encoding="utf-8")
-
+def _stage_profile(home: Path, source_home: Path, source: AgentPersona | None, owner: str) -> None:
+    # The copy's prompt is its own profile's SOUL.md: the one its source's turn reads
+    # (a shipped agent's is the build's, else the source profile's SOUL.md).
+    shipped = shipped_soul_for_turn(source) if source else None
+    soul = shipped if shipped is not None else _text_from(source_home / "SOUL.md", (source_home,))
     # The one profile creator (``agent_profile_create``), never a hand staging.
-    create_agent_profile(home.name, owner=owner, config=_carried_model_config(source_home), soul=soul, populate=populate)
-    return _PROFILE_PROMPT if prompt is not None else "", _PROFILE_SOUL if overlay is not None else None
+    create_agent_profile(home.name, owner=owner, config=_carried_model_config(source_home), soul=soul)
 
 
 def _provision(
@@ -203,10 +187,8 @@ def _provision(
         marker = home / _OWNER_FILE
         if home.is_symlink() or marker.is_symlink() or not marker.is_file() or marker.read_text(encoding="utf-8") != owner:
             raise ValueError("The destination agent profile already has a different owner.")
-        prompt = _PROFILE_PROMPT if (home / _PROFILE_PROMPT).is_file() else ""
-        overlay = _PROFILE_SOUL if (home / _PROFILE_SOUL).is_file() else None
     else:
-        prompt, overlay = _stage_profile(home, source_home, source, owner)
+        _stage_profile(home, source_home, source, owner)
     if existing is not None:
         return
     store.save(replace(
@@ -214,8 +196,6 @@ def _provision(
         id=persona_id,
         display_name=display_name,
         hermes_profile=profile,
-        system_prompt_path=prompt,
-        soul_overlay_path=overlay,
         skills=list(base.skills),
         required_mcp_servers=[],
         repo_scope=None,

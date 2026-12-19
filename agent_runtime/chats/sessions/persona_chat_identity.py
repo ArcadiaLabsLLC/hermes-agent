@@ -43,8 +43,6 @@ PERSONA_IDENTITY_FIELDS: tuple[str, ...] = (
     "role",
     "schema_version",
     "skills",
-    "soul_overlay_path",
-    "system_prompt_path",
 )
 
 INSTANCE_IDENTITY_FIELDS: tuple[str, ...] = (

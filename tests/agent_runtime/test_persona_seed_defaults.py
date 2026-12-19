@@ -49,7 +49,6 @@ def _persona(profile: str):
         model="m",
         provider="openrouter",
         api_mode="chat_completions",
-        system_prompt_path="",
         hermes_profile=profile,
     )
 

@@ -55,8 +55,6 @@ def _discovered_definition(profile: str) -> dict[str, Any]:
         "autonomy": "propose_only",
         "hermes_profile": profile,
         "skills": [],
-        "system_prompt_path": "",
-        "soul_overlay_path": None,
         "required_mcp_servers": [],
         "include_profile_memory": True,
         "include_core_context_files": False,

@@ -79,8 +79,6 @@ def test_an_entry_with_a_name_and_role_and_no_record_still_lists(namespace):
     ("role", "custom_helper"),
     ("display_name", "Unused Helper"),
     ("hermes_profile", "base"),
-    ("system_prompt_path", "prompts/helper.md"),
-    ("soul_overlay_path", "souls/helper.md"),
     ("based_on", {"persona_id": "base"}),
 ])
 def test_each_identity_key_declares_an_agent_alone(key, value):

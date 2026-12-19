@@ -206,7 +206,6 @@ def placed_agent(isolate_agent_runtime_root, head_home):
             model="scripted-model",
             provider="scripted",
             api_mode=None,
-            system_prompt_path="",
         )
     )
     seed_workspace_record(WORKSPACE)

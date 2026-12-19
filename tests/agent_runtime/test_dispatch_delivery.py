@@ -300,7 +300,6 @@ def named_target(store_home):
             model=None,
             provider=None,
             api_mode=None,
-            system_prompt_path="",
         )
     )
 

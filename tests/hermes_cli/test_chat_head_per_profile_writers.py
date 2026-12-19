@@ -44,7 +44,7 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
     AgentStore().save(AgentPersona(
         id="qa", display_name="QA Agent", role="qa", model="gpt-test",
-        provider="openai-codex", api_mode="codex_responses", system_prompt_path="",
+        provider="openai-codex", api_mode="codex_responses",
     ))
 
     class _Provider:

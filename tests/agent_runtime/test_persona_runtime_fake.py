@@ -652,12 +652,9 @@ def test_mission_chat_operative_rules_preserve_media_lines_verbatim():
 
 
 def test_persona_soul_overlay_layers_between_identity_and_rules(tmp_path, monkeypatch):
-    # A profile-backed persona reads its canonical SOUL.md by default (an
-    # explicit `soul_overlay_path` remains an override) from
-    # soul from ITS OWN profile home (single source — realm sync already models
-    # soul_overlay as profile-home-relative) and layers it into BOTH chat lanes
-    # — after the identity hat, before the operative rules on the mission-chat
-    # surface. Personas without one keep the exact legacy composition.
+    # A profile-backed persona reads its SOUL.md from ITS OWN profile home and
+    # layers it — after the identity hat, before the operative rules on the
+    # mission-chat surface.
     from dataclasses import replace
 
     from agent_runtime.chat_turn import mission_chat_prompts as prompts
@@ -675,7 +672,7 @@ def test_persona_soul_overlay_layers_between_identity_and_rules(tmp_path, monkey
     )
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
-    souled = replace(neko, soul_overlay_path=None, hermes_profile="neko")
+    souled = replace(neko, hermes_profile="neko")
 
     composed = pr.mission_chat_surface_message(souled, "")
     identity = prompts.mission_chat_identity_prompt(souled)
@@ -691,13 +688,29 @@ def test_persona_soul_overlay_layers_between_identity_and_rules(tmp_path, monkey
     # the surface invariants.
     assert rules in composed
 
-    # A bogus explicit path degrades to no soul, never an error or an implicit
-    # fallback that hides the bad override.
-    bogus = replace(neko, soul_overlay_path="does_not_exist.md", hermes_profile="neko")
+    # A profile with no SOUL.md degrades to no soul, never an error.
+    (profile_home / "SOUL.md").unlink()
     assert (
-        pr.mission_chat_surface_message(bogus, "")
-        == prompts.mission_chat_identity_prompt(bogus) + "\n\n" + rules
+        pr.mission_chat_surface_message(souled, "")
+        == prompts.mission_chat_identity_prompt(souled) + "\n\n" + rules
     )
+
+
+def test_a_turn_reads_the_agents_prompt_from_its_profile_soul(tmp_path, monkeypatch):
+    # The prompt is held once, by the profile: a stray persona-prompt file in the
+    # profile home is never read.
+    from dataclasses import replace
+
+    from agent_runtime.chat_turn import mission_chat_prompts as prompts
+
+    home = tmp_path / "profiles" / "neko"
+    (home / "personas").mkdir(parents=True)
+    (home / "SOUL.md").write_text("profile soul", encoding="utf-8")
+    (home / "personas" / "soul-overlay.md").write_text("overlay", encoding="utf-8")
+    monkeypatch.setattr(prompts, "_persona_profile_home", lambda name: home if name == "neko" else None)
+
+    neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
+    assert prompts.mission_chat_soul_overlay(replace(neko, hermes_profile="neko")) == "profile soul"
 
 
 def test_profile_backed_soul_never_falls_through_to_operator_home(tmp_path, monkeypatch):
@@ -716,13 +729,13 @@ def test_profile_backed_soul_never_falls_through_to_operator_home(tmp_path, monk
     monkeypatch.setattr(prompts, "_persona_profile_home", lambda name: None)
 
     neko = next(persona for persona in sample_personas() if persona.id == "neko_supervisor")
-    souled = replace(neko, soul_overlay_path="SOUL.md", hermes_profile="neko")
+    souled = replace(neko, hermes_profile="neko")
     composed = pr.mission_chat_surface_message(souled, "")
     assert "OPERATOR SOUL" not in composed
 
-    # A persona WITHOUT a bound profile keeps the legacy operator-home lane.
-    legacy = replace(neko, soul_overlay_path="SOUL.md", hermes_profile=None)
-    assert "OPERATOR SOUL" in pr.mission_chat_surface_message(legacy, "")
+    # A persona WITHOUT a bound profile has no soul either.
+    unbound = replace(neko, hermes_profile=None)
+    assert "OPERATOR SOUL" not in pr.mission_chat_surface_message(unbound, "")
 
 
 def test_mission_chat_identity_prompt_names_persona_and_forbids_self_relay():
@@ -960,7 +973,6 @@ def test_mission_chat_reply_honors_include_profile_memory(tmp_path, monkeypatch)
             model="gpt-5.5",
             provider="openai-codex",
             api_mode="codex_responses",
-            system_prompt_path="",
             hermes_profile=None,
             include_profile_memory=include_memory,
         )
@@ -1007,7 +1019,6 @@ def test_profile_role_sentinel_resolves_to_supervisor_capabilities():
         model="gpt-5.5",
         provider="openai-codex",
         api_mode="codex_responses",
-        system_prompt_path="",
         hermes_profile="alice",
     )
 
@@ -1036,7 +1047,6 @@ def test_mission_chat_reply_runs_for_profile_persona(tmp_path, monkeypatch):
         model="gpt-5.5",
         provider="openai-codex",
         api_mode="codex_responses",
-        system_prompt_path="",
         # None -> binding "inherits active profile" so the test does not depend on a
         # profile on disk; the role="profile" sentinel still drives toolset resolution.
         hermes_profile=None,
@@ -1101,7 +1111,6 @@ def test_mission_chat_reply_has_no_api_call_cap_and_keeps_iteration_failsafe(
         model="gpt-5.5",
         provider="openai-codex",
         api_mode="codex_responses",
-        system_prompt_path="",
         hermes_profile=None,
     )
     captured = {}
@@ -1151,7 +1160,6 @@ def test_mission_chat_reply_honors_core_context_file_opt_in(tmp_path, monkeypatc
             model="gpt-5.5",
             provider="openai-codex",
             api_mode="codex_responses",
-            system_prompt_path="",
             hermes_profile=None,
             include_core_context_files=include_core,
         )

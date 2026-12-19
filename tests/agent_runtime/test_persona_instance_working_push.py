@@ -32,7 +32,7 @@ def two_agents(isolate_agent_runtime_root):
     from agent_runtime.agents import AgentStore
 
     AgentStore().save(AgentPersona(id="dev", display_name="Dev Agent", role="dev", model=None, provider=None,
-                                   api_mode=None, system_prompt_path=""))
+                                   api_mode=None))
     _seed_workspace()
     _seed_workspace(OTHER_WORKSPACE)
     ids = [_result("runtime.agent.create", {"persona_id": "dev", "workspace_id": WORKSPACE,

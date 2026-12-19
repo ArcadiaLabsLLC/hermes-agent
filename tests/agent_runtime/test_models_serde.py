@@ -22,7 +22,6 @@ def test_all_stage_one_models_round_trip():
             model=None,
             provider=None,
             api_mode=None,
-            system_prompt_path="personas/pm/system.md",
         ),
         AgentRun(
             id="run_1",
@@ -62,6 +61,7 @@ def test_agent_persona_legacy_json_defaults_new_stage9_fields():
         "api_mode": "codex_responses",
         "toolsets": ["file"],
         "system_prompt_path": "personas/qa/system.md",
+        "soul_overlay_path": "SOUL.md",
         "autonomy": "autonomous",
         "schema_version": 1,
     }
@@ -73,7 +73,9 @@ def test_agent_persona_legacy_json_defaults_new_stage9_fields():
     # without it (serde keeps declared fields only).
     assert not hasattr(persona, "toolsets")
     assert persona.skills == []
-    assert persona.soul_overlay_path is None
+    # A row still carrying the deleted prompt-path keys loads without them.
+    assert not hasattr(persona, "system_prompt_path")
+    assert not hasattr(persona, "soul_overlay_path")
     assert persona.required_mcp_servers == []
     assert persona.include_core_context_files is False
 

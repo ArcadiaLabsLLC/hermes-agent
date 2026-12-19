@@ -152,7 +152,7 @@ def test_operator_turn_recalls_only_the_instances_enabled_workspace(world, tmp_p
             from agent_runtime.agents.identity.persona_runtime import GPTPersonaRuntime
 
             persona = AgentPersona(id="dev", role="dev", display_name="Me", provider="custom",
-                                   model="fake-model", api_mode="chat_completions", system_prompt_path="")
+                                   model="fake-model", api_mode="chat_completions")
             turn = GPTPersonaRuntime().mission_chat_reply(
                 persona, "Search the older chats.", session_id="cur", turn_id="t-recall",
                 persona_instance_id="personainst_me",

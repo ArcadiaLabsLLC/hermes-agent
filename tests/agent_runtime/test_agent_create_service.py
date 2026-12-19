@@ -87,7 +87,6 @@ def qa_persona():
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path="",
     )
     AgentStore().save(persona)
     return persona
@@ -205,7 +204,6 @@ def test_a_caller_supplied_persona_cannot_override_the_authoritative_roster(qa_p
         model=None,
         provider=None,
         api_mode=None,
-        system_prompt_path="",
     )
 
     outcome = perform_agent_create(
@@ -1924,15 +1922,12 @@ def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
 
     _seed_workspace()
     source = get_profile_dir("source-agent")
-    (source / "personas").mkdir(parents=True)
-    (source / "memories").mkdir()
+    (source / "memories").mkdir(parents=True)
     (source / "config.yaml").write_text("model:\n  default: example-model\n  provider: openai\n", encoding="utf-8")
     (source / ".env").write_text("OPENAI_API_KEY=test-key-kept-at-source\n", encoding="utf-8")
     (source / "SOUL.md").write_text("An original soul.", encoding="utf-8")
-    (source / "personas" / "role.md").write_text("A working prompt.", encoding="utf-8")
     (source / "memories" / "MEMORY.md").write_text("Private history.", encoding="utf-8")
     qa_persona.hermes_profile = "source-agent"
-    qa_persona.system_prompt_path = "personas/role.md"
     qa_persona.skills = ["local/example-skill"]
     qa_persona.repo_scope = "/machine/only"
     AgentStore().save(qa_persona)
@@ -1955,7 +1950,6 @@ def test_a_new_agent_copies_portable_settings_into_its_own_profile(qa_persona):
     assert [row.id for row in observed if row.persona_id == persona.id] == [instance.id]
     home = get_profile_dir(first["profile_id"])
     assert (home / "SOUL.md").read_text() == "An original soul."
-    assert (home / persona.system_prompt_path).read_text() == "A working prompt."
     assert "example-model" in (home / "config.yaml").read_text()
     assert "test-key-kept-at-source" not in (home / ".env").read_text()
     assert not (home / "memories" / "MEMORY.md").exists()

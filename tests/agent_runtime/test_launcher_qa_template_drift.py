@@ -322,7 +322,6 @@ def _readiness_for_config(tmp_path, monkeypatch, config_yaml: str, *, required: 
             model=None,
             provider=None,
             api_mode=None,
-            system_prompt_path="personas/qa/system.md",
             hermes_profile="qa",
             skills=[],
             required_mcp_servers=list(required),

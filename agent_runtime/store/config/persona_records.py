@@ -42,8 +42,8 @@ def _expand_machine_root_tokens(value, *, field: str):
 
 
 #: The keys that make an ``agent_runtime.personas.<id>`` entry DECLARE an agent: who it is
-#: (``role``, ``display_name``), what it runs as (``hermes_profile``, ``system_prompt_path``,
-#: ``soul_overlay_path``) or what it was made from (``based_on``). Every body a realm pull
+#: (``role``, ``display_name``), what it runs as (``hermes_profile``) or what it was made
+#: from (``based_on``). Every body a realm pull
 #: writes for a config-declared agent carries ``role`` and ``display_name`` (its projection
 #: is built from a record, which always has both). An entry with none of these is a SETTING
 #: for that id (``chat_lane_restore_toolsets``, skills, model, budgets, autonomy, repo
@@ -53,7 +53,7 @@ def _expand_machine_root_tokens(value, *, field: str):
 #: "Profile Base" and minted its channel). The knobs themselves are read from config by id
 #: (``config.chat_lane_restore_toolsets``), never through this roster.
 PERSONA_IDENTITY_KEYS: frozenset[str] = frozenset(
-    {"role", "display_name", "hermes_profile", "system_prompt_path", "soul_overlay_path", "based_on"}
+    {"role", "display_name", "hermes_profile", "based_on"}
 )
 
 
@@ -115,7 +115,6 @@ def _records_from_config(cfg: AgentRuntimeConfig):
         p.based_on = dict(based_on) if isinstance(based_on, dict) else p.based_on
         p.autonomy = _autonomy(persona_id, overrides.get("autonomy", p.autonomy), p.autonomy)
         p.hermes_profile = overrides.get("hermes_profile", p.hermes_profile)
-        p.soul_overlay_path = overrides.get("soul_overlay_path", p.soul_overlay_path)
         p.include_profile_memory = bool(overrides.get("include_profile_memory", p.include_profile_memory))
         p.include_core_context_files = bool(overrides.get("include_core_context_files", p.include_core_context_files))
         p.repo_scope = _expand_machine_root_tokens(
@@ -241,6 +240,5 @@ def _persona_from_overrides(persona_id: str, role: str, overrides: dict[str, Any
         model=overrides.get("model") or cfg.default_model,
         provider=overrides.get("provider") or cfg.default_provider,
         api_mode=overrides.get("api_mode") or cfg.default_api_mode,
-        system_prompt_path=str(overrides.get("system_prompt_path") or ""),
         include_core_context_files=bool(overrides.get("include_core_context_files", False)),
     )
