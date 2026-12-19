@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 207; good 164 / 38,944; not sorted yet 2 / 78.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 165 / 39,134; not sorted yet 2 / 78.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -43,7 +43,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 
 - Waits on: agents, chat-tools, chats, install-roots, observability, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: discussions, harness-cli, messaging, prompt-observability, running-work, serve, work.
-- Uses (links): chats (163), vocabulary (146), agents (66), install-roots (36), providers (35), store (25), chat-tools (24), running-work (23), upstream-doors (21), skills (17), observability (16), workspaces (9), devices (7), work (7), console (6), mcp (6), lens (1), serve (1, up), speech (1).
+- Uses (links): chats (163), vocabulary (146), agents (66), install-roots (36), providers (35), store (25), chat-tools (24), running-work (23), upstream-doors (23), skills (17), observability (16), workspaces (9), devices (7), work (7), console (6), mcp (6), lens (1), serve (1, up), speech (1).
 - Used by (links): chats (126), harness-cli (69), running-work (64), serve (43), agents (36), work (25), chat-tools (10), lens (8), realms (8), prompt-observability (7), devices (6), providers (5), discussions (4), messaging (2), workspaces (2).
 
 ### Upward edges it owns
@@ -181,7 +181,7 @@ Imports this feature makes into a higher layer (W0-G6 counts each; the rebuild s
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_reply_stamps.py` | engine | 106 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_request.py` | engine | 415 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_send_queue.py` | engine | 147 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
-| `agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py` | engine | 207 | needs rewrite | rewrite | Keeps a module-level set of already-auto-titled sessions (_AUTO_TITLE_ATTEMPTED, allowlisted with reason owed) as process-global per-session state. |  |  |
+| `agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py` | engine | 190 | good | move whole | Auto-title goes through upstream's stateless maybe_auto_title, deciding from the chat's record; the process-wide set of tried chats is gone (owner ruling 2026-12-19, w1219ak-hmdomain2). |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/__init__.py` | engine | 235 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/admit.py` | engine | 695 | good | move whole | Used, no copy; each file is one command door, one parser family or one serve part behind the harness parser and serve loop, with the plugin and dashboard files loaded by the plugin manifest. |  |  |
 | `agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/context.py` | engine | 302 | good | move whole | Split by phase from the 923-line run.py (2026-12-19, w1219ak-hmdomain2): context.py builds and observes the turn context, stream.py opens the stream and writes the turn ahead, run.py runs the provider call and folds its timing. |  |  |

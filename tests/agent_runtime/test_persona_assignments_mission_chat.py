@@ -1361,11 +1361,8 @@ def test_persona_chat_auto_title_waits_for_session_title_write(monkeypatch, isol
     session_id = "persona_chat_personainst_dev_agent_1"
     db.sessions.create(NewSession(session_id=session_id, source="agent_runtime_persona_chat"))
     called = []
-    # One title attempt per session per process: start from a process that has
-    # not tried this chat yet, whatever ran before this test.
-    monkeypatch.setattr(chat_target, "_AUTO_TITLE_ATTEMPTED", set())
 
-    def fake_auto_title_session(*, session_db, session_id, user_message, **kwargs):
+    def fake_auto_title_session(session_db, session_id, user_message, **kwargs):
         called.append((session_id, user_message))
         session_db.sessions.set_title(session_id, "Shipping Strategy Discussion")
 
@@ -1380,6 +1377,31 @@ def test_persona_chat_auto_title_waits_for_session_title_write(monkeypatch, isol
 
     assert called == [(session_id, "what's your take on shipping fast?")]
     assert session_store(db).sessions.get_title(session_id) == "Shipping Strategy Discussion"
+
+
+def test_an_untitled_persona_chat_is_titled_again_on_later_turns_up_to_three(monkeypatch, isolate_agent_runtime_root):
+    """Owner ruling 2026-12-19 ("ok so go with your rec"): upstream's stateless rule decides from the
+    chat's record, so a chat whose model title keeps failing is tried on turns 1-3 and then stops;
+    nothing in this process remembers an attempt."""
+
+    db = _TranscriptDB()
+    session_id = "persona_chat_personainst_dev_agent_1"
+    db.sessions.create(NewSession(session_id=session_id, source="agent_runtime_persona_chat"))
+    attempts = []
+
+    def failing_title_model(session_db, session_id, user_message, **kwargs):
+        attempts.append(user_message)  # the model answered nothing usable: no title written
+
+    monkeypatch.setattr("agent.title_generator.auto_title_session", failing_title_model)
+    for turn in range(1, 6):
+        message = f"turn {turn}: how should we plan the release of version {turn}?"
+        db.messages.append(session_id, NewMessage(role="user", content=message))
+        db.messages.append(session_id, NewMessage(role="assistant", content="Here is a plan."))
+        chat_target._maybe_auto_title_persona_chat(
+            session_db=db, session_id=session_id, user_message=message, assistant_response="Here is a plan.",
+        )
+
+    assert [text.split(":")[0] for text in attempts] == ["turn 1", "turn 2", "turn 3"]
 
 
 def test_persona_chat_context_uses_native_structured_prior_turns(isolate_agent_runtime_root):

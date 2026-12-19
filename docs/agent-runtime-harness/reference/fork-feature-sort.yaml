@@ -2240,9 +2240,9 @@ sorts:
     by: modules lane (w1218yj-hmmods, RT-PKG-THE-SERVES-BUSY-AND-IDLE-DECISIONS-LIVE-BEHIND-THE-SERVE-DOOR)
   - paths:
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_target.py
-    kind: needs rewrite
-    why: 'Keeps a module-level set of already-auto-titled sessions (_AUTO_TITLE_ATTEMPTED, allowlisted with reason owed) as process-global per-session state.'
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: 'Auto-title goes through upstream''s stateless maybe_auto_title, deciding from the chat''s record; the process-wide set of tried chats is gone (owner ruling 2026-12-19, w1219ak-hmdomain2).'
+    by: modules lane (w1219ak-hmdomain2)
   - paths:
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/run.py
       - agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/context.py
