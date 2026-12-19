@@ -723,17 +723,26 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
 # --------------------------------------------------------------------------- #
 
 
-def _peer_execute(caller, **params) -> tuple[dict, list[list[str]]]:
-    """``peer.agent_chat.execute`` through the serve dispatcher, as the edge's caller; the argv it spawned."""
+def _peer_execute(caller, *, principals: list | None = None, **params) -> tuple[dict, list[list[str]]]:
+    """``peer.agent_chat.execute`` through the serve dispatcher, as the edge's caller; the argv it spawned.
+    ``principals`` collects the chat principal each spawn carried, which the serve's lane binds around
+    the turn (``lanes._run_with_turn_secrets``)."""
 
+    from agent_runtime.chats import current_chat_principal
     from agent_runtime.serve import serve_rpc
 
     spawned: list[list[str]] = []
+
+    def spawn(_rid, argv, _tid):
+        spawned.append(list(argv))
+        if principals is not None:
+            principals.append(current_chat_principal())
+
     reply = serve_rpc.handle_request(
         {"jsonrpc": "2.0", "id": "px", "method": "peer.agent_chat.execute",
          "params": {"turn_request_id": f"peer-turn-{len(params)}-{params.get('clarify_token', '')}",
                     "target": _DEV_INSTANCE, "message": "launcher", **params}},
-        serve_rpc.RpcContext(caller=caller, spawn_chat_turn=lambda _rid, argv, _tid: spawned.append(list(argv))),
+        serve_rpc.RpcContext(caller=caller, spawn_chat_turn=spawn),
     )
     return reply, spawned
 
@@ -756,16 +765,28 @@ def test_a_far_question_answered_by_token_lands_in_its_own_thread(
     """Install A's turn asked; A's answer comes back over the edge with only the token and runs, in
     the real handler, in the thread the question was asked in."""
 
+    from agent_runtime.chats import chat_principal_scope, ensure_persona_chat_session
     from hermes_cli.harness_parts.serve.argv_lane import _build_harness_parser
 
+    # The peer's chat is read through the scoped reader (``conversation_access.require_peer_chat``), which
+    # refuses to guess the ambient store: the head home names it, as a serve's boot does.
+    monkeypatch.setenv("HERMES_HEAD_HOME", str(dispatch_home))
     _install_dispatch_handler_doubles(monkeypatch, clarify_request={"question": "launcher or backend?"})
-    asked = _asked(capsys, "cm-peer-ask-1", "peer:install-a")
+    # A's turn ran in a chat A created, so the chat is bound to A (a05fd9068d): a peer's token
+    # answers only in a chat that peer owns.
+    root = f"persona_chat_{_DEV_INSTANCE}_0123456789ab"
+    ensure_persona_chat_session(session_db=open_test_store(), session_id=root, persona_id="dev",
+                                peer_install_id="install-a", required=True)
+    principals: list = []
+    asked = _send(capsys, _dispatch_args("fix the failing test", "cm-peer-ask-1", session_id=root,
+                                         requested_by="peer:install-a"))
     token = asked["clarify_request"]["clarify_token"]
 
-    reply, spawned = _peer_execute(_peer("install-a"), clarify_token=token)
+    reply, spawned = _peer_execute(_peer("install-a"), clarify_token=token, principals=principals)
 
     assert reply["result"]["accepted"] is True, reply
-    answer = _send(capsys, _build_harness_parser().parse_args(spawned[0]))
+    with chat_principal_scope(principals[0]):
+        answer = _send(capsys, _build_harness_parser().parse_args(spawned[0]))
     assert answer["session_id"] == asked["session_id"]
     assert answer["clarify_binding"]["bound_via"] == "clarify_token"
     assert answer["clarify_binding"]["bound_session_id"] == asked["session_id"]

@@ -34,6 +34,18 @@ def test_the_sentences_arrive_on_the_accepted_turn_before_it_finishes(paired, mo
     caller = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="phone", device_tier=TIER_CONSOLE)
     context = serve_rpc.RpcContext(spawn_chat_turn=lambda *args: jobs.append(args),
                                    **({"caller": caller} if paired else {}))
+    # The chat exists before its first send, in the head home's store: admission verifies the named
+    # root's history (``message_admission.require_new_message``) and refuses a root it cannot open.
+    import os
+    from contextlib import closing
+    from agent_runtime.chats import default_persona_session_db, ensure_persona_chat_session
+    from tests.agent_runtime.persona_instance_mint import mint_placed_instance
+
+    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ["HERMES_HOME"])
+    mint_placed_instance("dev", placement="agent_1")
+    with closing(default_persona_session_db()) as db:
+        ensure_persona_chat_session(session_db=db, session_id="persona_chat_personainst_dev_agent_1",
+                                    persona_id="dev", required=True)
     params = {"persona_id": "dev", "persona_instance_id": "personainst_dev_agent_1",
               "session_id": "persona_chat_personainst_dev_agent_1", "turn_request_id": "call1",
               "message": "Hi", "prepare_spoken_reply": True, "stream": True}

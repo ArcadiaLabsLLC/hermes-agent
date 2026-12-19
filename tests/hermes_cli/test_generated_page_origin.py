@@ -120,13 +120,17 @@ def test_scoped_status_and_attachment_after_lost_ack(tmp_path, monkeypatch):
     params = {**target, "turn_request_id": key, "client_scope": ACCOUNT, "message": "same"}
     with closing(open_test_store(db_path=home / "state.db")) as db:
         db.sessions.patch_model_config(root, {"client_scope": ACCOUNT})
+    jobs = []
+    assert call("message", params, spawn=lambda *args: jobs.append(args))["result"]["accepted"]
+    # The accepted turn's native rows land after its accept receipt (a message recorded with no
+    # receipt is refused ``chat_turn_receipt_missing``, ``message_admission.require_new_message``);
+    # the ack is lost, and the resend replays the receipt instead of starting a second turn.
+    with closing(open_test_store(db_path=home / "state.db")) as db:
         db.messages.append(root, NewMessage(role="user", content="same", platform_message_id=key))
         db.messages.append(root, NewMessage(role="assistant", content="same", platform_message_id=key + ":assistant:1"))
         [reply] = [r for r in persona_chat_session_messages(session_id=root, session_db=db,
                    client_scope=ACCOUNT)["messages"] if r.get("client_message_id") == key + ":assistant:1"]
-    jobs = []
-    for _ in range(2):
-        assert call("message", params, spawn=lambda *args: jobs.append(args))["result"]["accepted"]
+    assert call("message", params, spawn=lambda *args: jobs.append(args))["result"]["accepted"]
     assert len(jobs) == 1
     for state in ("pending", "executing", "native_committed", "projected"):
         metadata = {"root_chat_session_id": root}

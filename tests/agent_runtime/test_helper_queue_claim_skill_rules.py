@@ -29,7 +29,7 @@ def _section(text: str, heading: str) -> str:
 
 def test_a_lead_names_each_helper_a_lane_of_its_own():
     text = (_SKILLS / "harness-runtime-model" / "SKILL.md").read_text(encoding="utf-8")
-    delegation = _section(text, "## Delegation")
+    delegation = _section(text, "## Agent requests and sub-agents")
     assert "lane name of its own" in delegation
     # The instance handle, never the shared persona id nor the Work engine's `persona:` form.
     assert "instance handle" in delegation
@@ -55,11 +55,12 @@ def test_a_brief_closes_a_finished_row_and_never_deletes_it():
     and a helper closes with ``close_row.dart``. KILLING MUTATION: drop the lead's "repo's own rules
     file" bullet, or the helper's step 5 — each reddens an assert here."""
 
-    lead = _section((_SKILLS / "harness-runtime-model" / "SKILL.md").read_text(encoding="utf-8"), "## Delegation")
+    lead = _section((_SKILLS / "harness-runtime-model" / "SKILL.md").read_text(encoding="utf-8"),
+                    "## Agent requests and sub-agents")
     assert "repo's own rules file" in lead
     assert "## <slot> — CLAUDE.md" in lead
     assert "close_row.dart <ID> --done <sha> --commit" in lead
-    assert "never tell a\n  helper to delete a row" in lead
+    assert "never tell an\n  agent to delete a row" in lead
     helper = _section((_SKILLS / "harness-dev-delivery" / "SKILL.md").read_text(encoding="utf-8"),
                       "## Claiming a queue row")
     assert "close_row.dart <ID> --done <sha> --commit" in helper
@@ -84,7 +85,7 @@ def test_a_helper_cuts_its_worktree_outside_the_checkout_and_names_its_own_lane(
     step 4; drop the ``git worktree list`` check; drop step 1's wave sentence — each reddens an assert."""
 
     lead = " ".join(_section((_SKILLS / "harness-runtime-model" / "SKILL.md").read_text(encoding="utf-8"),
-                             "## Delegation").split())
+                             "## Agent requests and sub-agents").split())
     assert "OUTSIDE every primary checkout" in lead
     assert "`EterniaLauncher-worktrees/`" in lead and "`.worktrees/` beside the clone" in lead
     assert "pick a `wNNNNx-<slug>` lane yourself, without asking" in lead
@@ -122,5 +123,5 @@ def test_one_unanswered_approval_neither_stops_a_helper_nor_releases_its_claim()
     assert "keep the task and your claim" in helper
     assert "Release a claim only when the task itself cannot go on" in helper
     lead = " ".join(_section((_SKILLS / "harness-runtime-model" / "SKILL.md").read_text(encoding="utf-8"),
-                             "## Delegation").split())
+                             "## Agent requests and sub-agents").split())
     assert "One unanswered approval is never a stop condition" in lead

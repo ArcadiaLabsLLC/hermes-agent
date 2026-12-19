@@ -47,4 +47,4 @@ def test_an_unknown_verb_is_refused_as_invalid_and_starts_nothing():
 
     assert outcome.result is None
     assert outcome.refusal.kind == REFUSED_INVALID
-    assert outcome.refusal.data == {"reason": "unknown_chat_verb"}
+    assert outcome.refusal.data == {"reason": "unknown_chat_verb", "retry": "fix_first", "retryable": False}

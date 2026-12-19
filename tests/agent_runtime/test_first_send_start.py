@@ -122,7 +122,7 @@ def test_a_first_send_places_one_instance_and_its_retry_is_the_same_ack(workspac
     assert retry.result["start"] == start and retry.result["request_id"] == first.result["request_id"]
     # The same id aimed at another workspace is another send: refused, never answered with this ack.
     elsewhere = _send("t-place", start={"install_id": _install_id(), "workspace_id": "ws_other", "target": "new"})
-    assert elsewhere.refusal.data == {"reason": "turn_payload_conflict"}, elsewhere.refusal
+    assert elsewhere.refusal.data == {"reason": "turn_payload_conflict", "retry": "fix_first", "retryable": False}, elsewhere.refusal
     # Status before the client knows the chat, by its turn id alone; another account is refused.
     status = _rpc("runtime.operator.conversation.status", {"turn_request_id": "t-place", "client_scope": SCOPE})
     assert status["result"]["start"] == start and status["result"]["outcome"] == "unsettled", status
@@ -210,7 +210,7 @@ def test_a_retire_between_choice_and_mint_refuses_and_leaves_nothing(workspace, 
     monkeypatch.setattr(first_send_start, "_after_write", retire)
     refused = _send("t-retired")
 
-    assert refused.refusal.data == {"reason": "instance_retired"}, refused.refusal
+    assert refused.refusal.data == {"reason": "instance_retired", "retry": "fix_first", "retryable": False}, refused.refusal
     assert read_chat_turn_receipt("t-retired") is None
     assert _seats() == set()
 

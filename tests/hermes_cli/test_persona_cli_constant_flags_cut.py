@@ -23,8 +23,7 @@ skills-sync's honest key. So the replies are BUILT and read back.
 What is deliberately still asserted present is what a caller actually branches
 on: ``ok`` on both ``show`` arms, and the rows themselves. This cut removes
 constants, not the reply. The ``assignments`` verb itself left with
-PersonaAssignmentStore at ``72a4f8d3ba``; its absence is pinned by
-``tests/agent_runtime/test_persona_assignment_store_retired.py``.
+PersonaAssignmentStore at ``72a4f8d3ba``.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ import json
 import pytest
 
 from hermes_cli.harness_parts.parser import build_parser
-from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
+from tests.agent_runtime.persona_instance_mint import mint_hidden_copy, mint_placed_instance
 
 
 def parser() -> argparse.ArgumentParser:
@@ -102,11 +101,17 @@ def test_persona_list_carries_the_roster_and_neither_constant(persona_home, caps
 
 
 def test_persona_show_carries_ok_and_neither_constant(persona_home, capsys):
+    """An agent's bare id answers its placed instance, never the hidden copy
+    (``placed_instance_for``, RT-FU-THE-LAST-READERS-THAT-GUESS-AN-AGENTS-HIDDEN-COPY-NAME-ASK-FOR-ITS-PLACED-INSTANCE)."""
+
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
+
+    placed = mint_placed_instance("widget", workspace_id=DEFAULT_WORKSPACE_ID)
     out = _reply(["harness", "persona", "show", "widget", "--json"], capsys)
 
-    assert out["code"] == 0
+    assert out["code"] == 0, out
     assert out["data"]["ok"] is True
-    assert out["data"]["persona_instance"]["persona_instance_id"] == "personainst_widget"
+    assert out["data"]["persona_instance"]["persona_instance_id"] == placed.id
     for key in CUT_KEYS:
         assert key not in out["data"]
 

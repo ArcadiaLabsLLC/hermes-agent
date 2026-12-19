@@ -73,7 +73,8 @@ def test_a_chat_is_found_by_its_id_alone(chats, monkeypatch):
     assert own["result"]["chat"] | {"updated_at": None} == {
         "session_id": target["session_id"], "persona_instance_id": target["persona_instance_id"],
         "persona_id": "builder", "workspace_id": "ws", "title": own["result"]["chat"]["title"], "state":
-        own["result"]["chat"]["state"], "updated_at": None, "clarify_token": None, "holder_retired": False}
+        own["result"]["chat"]["state"], "updated_at": None, "runtime_state": "unknown", "clarify_token": None,
+        "holder_retired": False}
 
     untagged = _get(monkeypatch, old, ACCOUNT_B)["result"]["chat"]
     assert (untagged["session_id"], untagged["persona_instance_id"], untagged["workspace_id"]) == (

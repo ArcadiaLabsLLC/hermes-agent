@@ -517,7 +517,7 @@ def test_a_remote_graph_carrying_a_cycle_cannot_install_one(tmp_path):
 
     summary = apply_persona_instance_pull(realm_id, tmp_path)
     assert len(summary.replicated) == 2
-    assert [row["reason"] for row in summary.steering_dropped] == ["ValueError"]
+    assert [row["reason"] for row in summary.steering_dropped] == ["SteeringRefused"]
 
     store = PersonaInstanceStore()
     edges = {
