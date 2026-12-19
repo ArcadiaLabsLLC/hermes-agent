@@ -107,6 +107,7 @@ features:
           # upward edges into it turn around by moving the code down. The root config's redaction
           # mode reader went to the store's config knobs (lane w1127m-hmdoors-observability).
           - agent_runtime/vocabulary/redaction.py
+          - agent_runtime/vocabulary/operator_view.py
           # row_envelopes.py moved down from console's runtime_hud/envelopes.py (skills slice 4d): the
           # grammar of a composed operator row is read by chat history, continuity, skills and the HUD.
           - agent_runtime/vocabulary/row_envelopes.py

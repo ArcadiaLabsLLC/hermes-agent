@@ -270,7 +270,12 @@ groups:
       - "agent_runtime/agents/identity/progress_payload.py: _safe_operator_block_head, _safe_operator_output_tail, _safe_operator_path_list, _observe_text, _safe_operator_line, _collapsed (caps 1100/1700 tuned against operator_redaction's 1000/1600)"
       - "agent_runtime/chats/sessions/persona_chat_history/trace_rows.py: _safe_trace_operator_line, _safe_trace_operator_block, _safe_trace_operator_paths, _safe_trace_file_labels (drops a whole value on any secret hit and keeps absolute paths)"
       - "agent_runtime/chat_turn/engine/mission_chat_turns/records.py: _tool_fields, a second admission table for the same tool fields"
-    rec: One redaction path for the write side and the read side, keeping the stricter rule, with a test that a secret line is masked on every path (coordinator 2026-12-19, from hmsplit split 5).
+    rec: >-
+      Done (lane w1219aw-hmjobmap): agent_runtime/vocabulary/operator_view.py holds the one rule (every line
+      value-scrubbed, then a line still carrying a secret assignment masked whole) and every cap; the producer, the
+      event boundary, the saved turn (records._tool_fields) and the trace read call it, dispatch_payloads' order
+      scrub too. Stricter where they differed: the read side lists no absolute path, the producer masks an
+      assignment line whole. test_operator_view_redaction holds every path.
   - id: chat-text-redaction
     side: fork
     sort: twice
@@ -278,7 +283,13 @@ groups:
     keeps: agent_runtime/chats/sessions/persona_chat_continuity/bounds.py (redacted_chat_text; JSON-field aware, runs upstream redact_sensitive_text)
     goes:
       - "agent_runtime/chat_turn/engine/chat_text.py: redact_persona_chat_text (regex only, so a key shape it misses is streamed and spoken)"
-    rec: Reply text and native history go through one redactor; the inline TEXT_SECRET_ASSIGNMENT_RE copies in running_work/running/rows.py, running/builds/unknowns.py, board/summary.py and persona_templates/rows.py fold the same way.
+    rec: >-
+      Not folded yet: redacted_chat_text is not the stricter one (token: abc, my token=abc123 and max_token: 50
+      pass it; the regex leaks a Bearer token and a bare sk-ant key), and it also runs on what the model sees
+      (native history, tool arguments, skill preloads). One chat redactor: the secret-field JSON pass, then
+      mask_known_key_shapes, then upstream's assignment pass, then the assignment regex on non-JSON text or JSON
+      string values only, sparing clarify tickets; the four inline TEXT_SECRET_ASSIGNMENT_RE copies
+      (running/rows.py, builds/unknowns.py, board/summary.py, persona_templates/rows.py) then call it.
   - id: realm-canonical-json-hash
     side: fork
     sort: twice
