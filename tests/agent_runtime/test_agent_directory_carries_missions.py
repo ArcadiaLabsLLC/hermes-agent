@@ -6,7 +6,7 @@ agent's mission from ``runtime.agent.directory`` instead of the snapshot frame, 
 """
 from dataclasses import replace
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.vocabulary import WorkerSessionState
@@ -19,7 +19,7 @@ MISSION = ("state", "goal_id", "current_chat_goal")
 def test_a_directory_row_carries_its_instances_mission(placed_agent):
     """Mutation (run, red): drop the mission spread from ``instance_catalog._project`` -> KeyError ``state``
     reds this test."""
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     store = PersonaInstanceStore()
     instance = next(iter(store.list_all()))
     store.update(replace(instance, goal_id="goal_ship_docs", current_chat_goal="Ship the docs",

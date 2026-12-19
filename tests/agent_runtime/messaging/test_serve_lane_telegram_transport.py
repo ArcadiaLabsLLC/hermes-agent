@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import PLUGIN_ID
 from agent_runtime.messaging import credentials
 from agent_runtime.messaging import messaging_status, run_messaging_verb
@@ -84,7 +84,7 @@ class _Fake:
 class _Instances:
     def get(self, instance_id):
         return SimpleNamespace(id=instance_id, persona_id="alice", display_name="Alice",
-                               runtime_root=str(paths.store_root()))
+                               runtime_root=str(roots.store_root()))
 
 
 def _session():

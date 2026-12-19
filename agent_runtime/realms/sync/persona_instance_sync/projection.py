@@ -353,13 +353,13 @@ def valid_persona_instance_id(instance_id: str) -> bool:
     never disagree.
     """
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.realms.sync.sync_admission import path_refusal
 
     text = str(instance_id or "")
     if not looks_like_persona_instance_id(text):
         return False
-    if paths.safe_path_token(text) != text:
+    if roots.safe_path_token(text) != text:
         return False
     return path_refusal(instance_relative_path(text)) is None
 

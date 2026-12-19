@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import mission_chat_clarify_token_binding
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, canonical_chat_instance_id
@@ -182,7 +182,7 @@ def _clarify_ticket_store_populated() -> bool:
     read) happens at all."""
 
     try:
-        return (paths.store_root() / "persona_chat_clarify_tickets").exists()
+        return (roots.store_root() / "persona_chat_clarify_tickets").exists()
     except OSError:  # pragma: no cover - defensive; a store probe must not fail a turn
         return False
 

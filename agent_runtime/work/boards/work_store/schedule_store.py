@@ -31,7 +31,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import schedules_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work.boards.work_store.executor import Assignment, Brief, GoalMode
@@ -237,7 +237,7 @@ def _path(key: str) -> Path:
 
     if not KEY.match(str(key or "")):
         raise WorkRefused(Reason.SCHEDULE_INVALID, f"schedule key {key!r}")
-    return schedules_dir() / f"{paths.safe_path_token(key)}.json"
+    return schedules_dir() / f"{roots.safe_path_token(key)}.json"
 
 
 def save(record: ScheduleRecord) -> None:

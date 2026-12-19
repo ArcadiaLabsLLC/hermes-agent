@@ -52,7 +52,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_root, maps_root, map_path, map_baseline_path, map_conflict_path
 from agent_runtime.realms.sync.realm_sync.families import SyncFamily
 from agent_runtime.realms.sync.realm_sync.document_family import (
@@ -198,7 +198,7 @@ MAP_FAMILY = DocumentFamily(
     store_root=lambda: maps_root(),
     baseline_path=lambda realm_id: map_baseline_path(realm_id),
     conflict_path=lambda realm_id, token: map_conflict_path(realm_id, token),
-    conflict_dir=lambda realm_id: realm_sync_root() / paths.safe_path_token(realm_id) / "map_conflicts",
+    conflict_dir=lambda realm_id: realm_sync_root() / roots.safe_path_token(realm_id) / "map_conflicts",
     sync_kind=SyncFamily.MAP,
     unreadable_reason="map_unreadable",
     summary_type=MapPullSummary,
@@ -248,7 +248,7 @@ def map_document_row(map_id: str, raw: bytes | None, *, full: bool = False) -> d
 
     row: dict[str, Any] = {
         "map_id": map_id,
-        "map_token": paths.safe_path_token(map_id),
+        "map_token": roots.safe_path_token(map_id),
         "present": raw is not None,
         "bytes": len(raw) if raw is not None else 0,
         "sha256": stored_map_sha256(raw) if raw is not None else None,
@@ -303,7 +303,7 @@ def map_name_holder(map_id: str, raw: bytes) -> str | None:
     if not wanted:
         return None
     store = MapStore()
-    mine = paths.safe_path_token(map_id)
+    mine = roots.safe_path_token(map_id)
     for token in store.list_map_tokens():
         if token == mine:
             continue
@@ -331,7 +331,7 @@ def published_relative_path(map_id: str) -> str:
     ONE spelling, read by both the publish scan and the pull walk.
     """
 
-    return f"{MAP_PUBLISHED_PREFIX}{paths.safe_path_token(map_id)}.json"
+    return f"{MAP_PUBLISHED_PREFIX}{roots.safe_path_token(map_id)}.json"
 
 
 # --- the store door -----------------------------------------------------------

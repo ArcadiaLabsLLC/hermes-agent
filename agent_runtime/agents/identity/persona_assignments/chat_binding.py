@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents.create.agent_create_phases import timed_create_subphase
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
@@ -366,7 +366,7 @@ def _load_or_mint_chat_instance(
         role=role,
         display_name=display_name or _display_name_for_template(normalized_persona.removeprefix("profile_")),
         profile_id=profile_id or (normalized_persona[len("profile_"):] if normalized_persona.startswith("profile_") else None),
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         updated_at=ts,
         # A profile's own channel stays machine-local from birth, as before: the stamp keeps it off realm

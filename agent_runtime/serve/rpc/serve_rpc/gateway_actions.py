@@ -93,12 +93,12 @@ def _runtime_gateway_id(rid: Any, params: dict, context: RpcContext | None = Non
     """``harness gateway id``: this install's identity, read without minting one. Params: none."""
 
     from agent_runtime.devices import gateway_identity_error, gateway_install_row, read_install_identity
-    from agent_runtime.install_roots import attach_root_observability, paths
+    from agent_runtime.install_roots import attach_root_observability, roots
     from agent_runtime.vocabulary import object_envelope
 
     def report():
         owner = context.gateway_listener if context else None
-        identity = read_install_identity(owner.root if owner else paths.store_root())
+        identity = read_install_identity(owner.root if owner else roots.store_root())
         if not identity.ok:
             code, message = gateway_identity_error(identity)
             return err(rid, _ERROR_CODES.get(code, ERR_CONFLICT), message, {"code": code, "reason": code})

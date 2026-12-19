@@ -29,7 +29,7 @@ import pytest
 
 from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import mission_chat_steer
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.running_work import forge_delivery_turn
@@ -57,7 +57,7 @@ def _rows(root: str) -> list[dict]:
 
 
 def _steer(root: str, steer_id: str = "steer-1") -> dict:
-    return submit_mission_chat_steer(runtime_root=paths.store_root(), session_id=root,
+    return submit_mission_chat_steer(runtime_root=roots.store_root(), session_id=root,
                                      message="Look at the logs too.", client_message_id=steer_id,
                                      timeout_seconds=20)
 
@@ -194,7 +194,7 @@ def test_steerable_flips_with_the_watchers_life(chat, model, monkeypatch):
     turn.join(60)
     assert _rows(root) == []
     assert mission_chat_steer.turn_takes_steer(
-        runtime_root=paths.store_root(), session_id=root, client_message_id="work-BATCH-JXEHAC:L1") is False
+        runtime_root=roots.store_root(), session_id=root, client_message_id="work-BATCH-JXEHAC:L1") is False
     assert _refused_no_turn(_steer(root, "steer-after"))
 
 
@@ -231,17 +231,17 @@ def test_the_row_and_the_steer_door_never_disagree(isolate_agent_runtime_root, a
         record = dict(active)
         if "pid" in record:
             record["pid"] = os.getpid() if record["pid"] == "mine" else _dead_pid()
-        path = mission_chat_steer._active_path(paths.store_root(), root)
+        path = mission_chat_steer._active_path(roots.store_root(), root)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(record), encoding="utf-8")
 
     [row] = _rows(root)
-    ack = submit_mission_chat_steer(runtime_root=paths.store_root(), session_id=root, message="Hi.",
+    ack = submit_mission_chat_steer(runtime_root=roots.store_root(), session_id=root, message="Hi.",
                                     client_message_id="steer-1", timeout_seconds=0.1)
 
     assert row["steerable"] is (not _refused_no_turn(ack)), (row["steerable"], ack)
     # A refused steer left nothing behind for the root's NEXT watcher to pick up as its own.
-    inbox = mission_chat_steer._request_path(paths.store_root(), root, "steer-1")
+    inbox = mission_chat_steer._request_path(roots.store_root(), root, "steer-1")
     assert inbox.exists() is row["steerable"]
     assert row["steerable"] is (active is not None and active["execution_state"] == "active"
                                 and active.get("pid") != "dead")
@@ -254,7 +254,7 @@ def test_a_stale_turns_row_is_not_steerable_while_the_roots_live_turn_is(isolate
     root = "chat-sess-stale"
     _write_ahead(root, "turn-crashed")
     _write_ahead(root, "turn-live")
-    path = mission_chat_steer._active_path(paths.store_root(), root)
+    path = mission_chat_steer._active_path(roots.store_root(), root)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"execution_state": "active", "client_message_id": "turn-live",
                                 "pid": os.getpid()}), encoding="utf-8")

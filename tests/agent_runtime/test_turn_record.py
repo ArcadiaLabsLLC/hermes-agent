@@ -26,7 +26,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import chat_root_send_queue
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import roots_owing_steers, submit_mission_chat_steer
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import TurnCommit, run as commit_run
@@ -62,7 +62,7 @@ def _run_a_turn_that_dies_holding_a_steer(monkeypatch, args, *, during_turn=None
                 during_turn()
             kwargs["agent_ready_callback"](_Agent())
             ack = submit_mission_chat_steer(
-                runtime_root=paths.store_root(), session_id=ROOT, message="one more thing",
+                runtime_root=roots.store_root(), session_id=ROOT, message="one more thing",
                 client_message_id="cm-steer")
             assert ack["ok"] is True, ack
             raise RuntimeError("the process was killed here")
@@ -73,7 +73,7 @@ def _run_a_turn_that_dies_holding_a_steer(monkeypatch, args, *, during_turn=None
 
 
 def _kept_origin() -> dict:
-    (owed,) = roots_owing_steers(runtime_root=paths.store_root())
+    (owed,) = roots_owing_steers(runtime_root=roots.store_root())
     return owed["send_args"][ORIGIN]
 
 

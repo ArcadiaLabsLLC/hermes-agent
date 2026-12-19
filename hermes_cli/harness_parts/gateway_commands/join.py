@@ -115,14 +115,14 @@ class Join:
     """
 
     def __init__(self, args, parsed: dict, *, expected: str, timeout_seconds: float) -> None:
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
         self.args = args
         self.parsed = parsed
         self.expected = expected
         self.timeout_seconds = timeout_seconds
         self.correlation: str | None = None
-        self.root = paths.store_root()
+        self.root = roots.store_root()
         self.attempts: list[str] = []
         # R-D20: the addresses this run could not reach because THIS machine's
         # OS refused to put a packet on its own network. Collected rather than

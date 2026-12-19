@@ -22,7 +22,7 @@ from typing import Any
 
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_clone_dir
 
 __layer__ = "lanes"
@@ -96,7 +96,7 @@ def _rekey_history_in(repo: Path, mapping: Any) -> None:
     from agent_runtime.realms.sync.realm_sync.git_plumbing import SyncGitBackend, sync_git, sync_git_backend
     from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
 
-    old, new = (Path("realms") / paths.safe_path_token(realm) for realm in (mapping.realm_old, mapping.realm_new))
+    old, new = (Path("realms") / roots.safe_path_token(realm) for realm in (mapping.realm_old, mapping.realm_new))
     if not (repo / ".git").exists():
         return
     if sync_git_backend() is SyncGitBackend.BINARY and not git_runs():

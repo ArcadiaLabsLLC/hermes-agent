@@ -77,9 +77,9 @@ def _cmd_level_show(args) -> int:
         return emit_harness_error(
             ValueError("no workspace selected; pass --workspace"), args=args, code="invalid_request"
         )
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    token = paths.safe_path_token(workspace)
+    token = roots.safe_path_token(workspace)
     row = _level_row(workspace, token, store.read(workspace), full=bool(getattr(args, "full", False)))
     emit_envelope(attach_root_observability(_object_envelope("level", row)), args=args)
     return 0

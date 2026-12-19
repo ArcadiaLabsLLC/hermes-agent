@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import workspace_create_lock, workspace_realm_assign_lock
 from agent_runtime.vocabulary import Realm
@@ -265,7 +265,7 @@ def create_workspace(
     digest = hashlib.sha256(key.encode()).hexdigest()
     fingerprint = _fingerprint(name, realm_id, template_workspace_id, copy_scopes)
     identity = "ws_" + digest[:32]
-    receipt_path = paths.store_root() / "workspace_creates" / f"{digest}.json"
+    receipt_path = roots.store_root() / "workspace_creates" / f"{digest}.json"
     store = WorkspaceStore()
     with workspace_create_lock(digest):
         expected_receipt = {"workspace_id": identity, "fingerprint": fingerprint}

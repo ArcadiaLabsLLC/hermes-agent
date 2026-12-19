@@ -4,7 +4,7 @@ import pytest
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_path
 from agent_runtime.devices import ensure_install_identity
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
 from tests.agent_runtime.test_agent_duplicate_in_one_step import NEKO, shipped_neko
 from tests.agent_runtime.test_serve_rpc_agent_create import (
@@ -18,7 +18,7 @@ def create(qa_persona):
     _seed_workspace()
     return {"persona_id": "qa", "workspace_id": WORKSPACE, "placement_id": "qa_map_agent_3",
             "request_id": "map-gesture", "display_name": "Map reporter",
-            "install_id": ensure_install_identity(paths.store_root()).install_id}
+            "install_id": ensure_install_identity(roots.store_root()).install_id}
 
 
 def test_request_id_and_original_key_share_one_scoped_gesture(create):

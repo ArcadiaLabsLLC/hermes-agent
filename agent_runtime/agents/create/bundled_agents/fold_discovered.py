@@ -81,11 +81,11 @@ def discovered_over(shipped: ShippedAgent, stored: dict[str, AgentPersona]) -> A
 def _archive_record(persona_id: str) -> str:
     from hermes_time import now
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.store import agent_record_write_lock
 
     source = agent_path(persona_id)
-    archive = paths.store_root() / "agents_archive" / f"{now().strftime('%Y%m%dT%H%M%SZ')}_shipped_fold"
+    archive = roots.store_root() / "agents_archive" / f"{now().strftime('%Y%m%dT%H%M%SZ')}_shipped_fold"
     with agent_record_write_lock("persona", persona_id):
         archive.mkdir(parents=True, exist_ok=True)
         shutil.move(str(source), str(archive / source.name))

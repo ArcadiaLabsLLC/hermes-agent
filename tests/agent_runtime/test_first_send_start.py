@@ -54,9 +54,9 @@ class _Crash(BaseException):
 
 def _install_id() -> str:
     from agent_runtime.devices.gateway_identity import ensure_install_identity
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    return ensure_install_identity(paths.store_root()).install_id
+    return ensure_install_identity(roots.store_root()).install_id
 
 
 def _params(turn: str, *, target: str = "new", **overrides) -> dict:

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
@@ -103,7 +103,7 @@ def test_retire_and_duplicate_act_on_an_adopted_hidden_copy_with_no_guard():
     legacy_id = persona_instance_id_for("dev")
     row = PersonaInstance(
         id=legacy_id, persona_id="dev", role="dev", display_name="Dev", profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, mode="configured",
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, mode="configured",
         workspace_id=DEFAULT_WORKSPACE_ID, adopted_from_global="2026-11-21",
     )
     path = persona_instance_path(legacy_id)

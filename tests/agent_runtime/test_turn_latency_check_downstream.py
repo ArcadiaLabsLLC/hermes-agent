@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone, UTC
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.observability import load_budgets
 from hermes_cli.harness_parts.observe_commands import _cmd_observe_turn_check
 
@@ -55,7 +55,7 @@ def _run(tmp_path: Path, monkeypatch, capsys, hermes: list[str], launcher: list[
     (store / "serve_instances" / "4242.stderr.log").write_text(
         f"# harness serve --service pid=4242 boot_id=b started={BOOT.isoformat().replace('+00:00', 'Z')}\n",
         encoding="utf-8")
-    monkeypatch.setattr(paths, "store_root", lambda: store)
+    monkeypatch.setattr(roots, "store_root", lambda: store)
     log = tmp_path / "agent.log"
     log.write_text("\n".join(hermes) + "\n", encoding="utf-8")
     launcher_log = tmp_path / "eternia_launcher_diag.log"

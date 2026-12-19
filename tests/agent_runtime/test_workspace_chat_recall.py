@@ -15,7 +15,7 @@ import pytest
 from hermes_time import now
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_tools import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
@@ -33,7 +33,7 @@ REPO = Path(__file__).resolve().parents[2]
 def _instance(instance_id, workspace_id, name):
     PersonaInstanceStore()._write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=name, profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now()))
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now()))
 
 
 @pytest.fixture

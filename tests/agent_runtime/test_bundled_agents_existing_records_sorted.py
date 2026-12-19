@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots as install_roots_paths
 from agent_runtime.agents import agent_path
 from agent_runtime.agents.create.bundled_agents import catalog
 from agent_runtime.chat_turn import mission_chat_soul_overlay
@@ -72,7 +72,7 @@ def _sort(capsys, *flags: str) -> tuple[int, dict]:
 
 
 def _tree() -> list[tuple[str, bytes]]:
-    roots = (paths.store_root(), get_profile_dir("neko").parent)
+    roots = (install_roots_paths.store_root(), get_profile_dir("neko").parent)
     return sorted(
         (str(p), p.read_bytes() if p.is_file() else b"")
         for root in roots for p in root.rglob("*")

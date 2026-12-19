@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.running_work import KIND_SCHEDULED_TURN, RUNNING_WORK_SOURCES, build_running_work, split_work_id
 from agent_runtime.work import PersonaTurnExecutor
@@ -26,7 +26,7 @@ T0 = datetime(2026, 10, 18, 12, 0, tzinfo=UTC)
 
 class _Instances:
     def get(self, instance_id):
-        return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(paths.store_root()))
+        return SimpleNamespace(id=instance_id, persona_id="neko", runtime_root=str(roots.store_root()))
 
 
 def _fire() -> dict:

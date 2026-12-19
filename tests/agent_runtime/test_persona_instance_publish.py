@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import persona_instance_baseline_path
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.office import office_actor_path
@@ -76,7 +76,7 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
         role="developer",
         display_name="Neko",
         profile_id="alice",
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
     )
     base.update(overrides)
@@ -216,7 +216,7 @@ def test_runtime_root_never_reaches_the_published_bytes():
     assert len(artifact) == 1
     raw = artifact[0].read_bytes().decode("utf-8")
     assert "runtime_root" not in raw
-    assert str(paths.store_root()) not in raw
+    assert str(roots.store_root()) not in raw
     assert "default_chat_session_id" not in raw
     assert b"\r" not in artifact[0].read_bytes()
 

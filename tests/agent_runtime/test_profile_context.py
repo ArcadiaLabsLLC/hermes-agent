@@ -4,7 +4,7 @@ import pytest
 
 from hermes_constants import get_hermes_home
 
-from agent_runtime.install_roots import paths as paths_module
+from agent_runtime.install_roots import roots as paths_module
 from agent_runtime.install_roots import get_hermes_auth_home
 from agent_runtime.chat_turn import bound_runtime_root
 from agent_runtime.agents import PROFILE_CONTEXT_NO_PROFILE_BINDING, PROFILE_CONTEXT_RUNTIME_ROOT_UNRESOLVED, RUNTIME_ROOT_ENV, RUNTIME_ROOT_SOURCE_ARGUMENT, RUNTIME_ROOT_SOURCE_RESOLVER, RUNTIME_ROOT_SOURCE_UNRESOLVED, persona_profile_context

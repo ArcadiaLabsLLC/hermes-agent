@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona
 
 __layer__ = "lanes"
@@ -138,8 +138,8 @@ def projected_artifact_delta(
 
     from agent_runtime.realms import published_relative_path
 
-    old_prefix = published_relative_path(paths.safe_path_token(old_profile), "") if old_profile else None
-    new_prefix = published_relative_path(paths.safe_path_token(new_profile), "")
+    old_prefix = published_relative_path(roots.safe_path_token(old_profile), "") if old_profile else None
+    new_prefix = published_relative_path(roots.safe_path_token(new_profile), "")
     old_home = old_home or _active_home()
     new_home = new_home or _active_home()
     delta: list[dict[str, Any]] = []

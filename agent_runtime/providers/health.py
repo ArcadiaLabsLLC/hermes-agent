@@ -6,7 +6,7 @@ from typing import Any
 from hermes_constants import get_hermes_home
 from hermes_cli.fork_install import required_packages_for, runtime_environment_status
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.providers.dependency_error import ProviderDependencyError
@@ -41,7 +41,7 @@ def provider_health_for_personas(personas: list[AgentPersona]) -> dict[str, Any]
     return {
         "ok": not issues,
         "interpreter": env.executable,
-        "runtime_root": str(paths.store_root()),
+        "runtime_root": str(roots.store_root()),
         "hermes_home": str(get_hermes_home()),
         "hermes_profile": active_profile_name(),
         "required_packages": packages,

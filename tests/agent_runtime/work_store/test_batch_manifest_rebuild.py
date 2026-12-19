@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 from types import SimpleNamespace
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work import work_runs_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.work import BoardSource
@@ -120,7 +120,7 @@ def test_the_manifest_lives_in_the_default_brain_through_the_writer():
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     caps = service.work_request("capabilities", {}, STDIO_OWNER)
     assert caps["default_brain"][ws]["state"] == "missing"
     owner = next(row["owner"] for row in caps["owners"] if row["workspace_id"] == ws)

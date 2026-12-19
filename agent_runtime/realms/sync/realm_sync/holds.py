@@ -5,7 +5,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import record_conflict_path, record_conflicts_root, record_baseline_path
 from agent_runtime.realms.sync import profile_artifact_sync as profiles
 from agent_runtime.store import WorkspaceStore
@@ -59,7 +59,7 @@ def _matches(value, fields, side):
 def _parked_record(realm, subtree, path):
     raw = json.loads(path.read_bytes())
     kind, key, fields = raw["family"], raw["id"], raw["fields"]
-    if (kind not in {"realm", "workspace"} or paths.safe_path_token(key) != key or not fields
+    if (kind not in {"realm", "workspace"} or roots.safe_path_token(key) != key or not fields
             or not raw.get("generation") or path != record_conflict_path(realm.id, kind, key)):
         raise ValueError
     workspace = key if kind == "workspace" else None

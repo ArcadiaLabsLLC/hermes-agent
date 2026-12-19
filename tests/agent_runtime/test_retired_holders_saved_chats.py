@@ -104,11 +104,11 @@ def test_an_operator_channel_does_not_warn_about_a_retired_holders_chat(qa_works
 
 def _directory_row(chat: str) -> dict | None:
     from agent_runtime.serve import serve_rpc
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.vocabulary import LOCAL_CONSOLE
     from agent_runtime.devices.gateway_identity import ensure_install_identity
 
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "dir", "method": "runtime.operator.conversation.list",
                                       "params": {"install_id": install, "all_accounts": True}},
                                      serve_rpc.RpcContext(caller=LOCAL_CONSOLE))
@@ -303,10 +303,10 @@ def _alice_db(profile_heads):
 def _moved_events() -> list[dict]:
     import json
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from agent_runtime.chats import CHAT_MOVED_EVENT
 
-    log = paths.store_root() / "events.jsonl"
+    log = roots.store_root() / "events.jsonl"
     lines = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
     return [e for e in map(json.loads, lines) if e.get("type") == CHAT_MOVED_EVENT]
 

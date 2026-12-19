@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import realm_sync_root, realm_sync_clone_dir
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.realms import sync_repo_path
@@ -61,8 +61,8 @@ def test_two_realms_of_one_server_bound_to_two_repositories_each_publish_and_pul
     assert publish_realm_sync(first.id, membership=ALLOW)["state"] == "published"
     assert publish_realm_sync(second.id, membership=ALLOW)["state"] == "published"
 
-    assert _on(first_bare) == {paths.safe_path_token(first.id)}
-    assert _on(second_bare) == {paths.safe_path_token(second.id)}
+    assert _on(first_bare) == {roots.safe_path_token(first.id)}
+    assert _on(second_bare) == {roots.safe_path_token(second.id)}
     first_clone, second_clone = (sync_repo_path(RealmStore().get(item.id)) for item in (first, second))
     assert first_clone != second_clone
     assert _git(first_clone, "config", "--get", "remote.origin.url") == first_bare.as_uri()
@@ -86,11 +86,11 @@ def test_a_server_less_realm_no_longer_shares_a_tree_with_the_players_other_loca
 
     one_clone, two_clone = sync_repo_path(one), sync_repo_path(two)
     assert one_clone == realm_sync_clone_dir(one.id) and two_clone == realm_sync_clone_dir(two.id)
-    assert not (one_clone / "realms" / paths.safe_path_token(two.id)).exists()
-    assert not (two_clone / "realms" / paths.safe_path_token(one.id)).exists()
+    assert not (one_clone / "realms" / roots.safe_path_token(two.id)).exists()
+    assert not (two_clone / "realms" / roots.safe_path_token(one.id)).exists()
     # The clone never lands in the realm's baseline folder, which already holds files.
-    assert realm_sync_clone_dir(one.id) not in (realm_sync_root() / paths.safe_path_token(one.id)).parents
-    assert not (realm_sync_root() / paths.safe_path_token(one.id) / ".git").exists()
+    assert realm_sync_clone_dir(one.id) not in (realm_sync_root() / roots.safe_path_token(one.id)).parents
+    assert not (realm_sync_root() / roots.safe_path_token(one.id) / ".git").exists()
 
 
 def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repository(isolate_agent_runtime_root, tmp_path):
@@ -155,7 +155,7 @@ def test_a_server_realm_whose_repository_moved_publishes_to_the_new_one_with_its
     assert _git(clone, "config", "--get", "remote.origin.url") == new_bare.as_uri()
     assert _git(old_bare, "rev-parse", "main") == old_tip  # nothing more went to the old repository
     assert _git(new_bare, "merge-base", "--is-ancestor", unpublished, "main") == ""
-    assert _on(new_bare) == {paths.safe_path_token(realm.id)}
+    assert _on(new_bare) == {roots.safe_path_token(realm.id)}
     assert pull_realm_sync(realm.id, membership=ALLOW)["state"] == "pulled"
 
 
@@ -172,8 +172,8 @@ def test_a_moved_repository_that_collides_with_the_clone_is_refused_with_nothing
     other = _empty_bare(tmp_path, "other")
     seed = tmp_path / "other-seed"
     subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True, capture_output=True)
-    (seed / "realms" / paths.safe_path_token(realm.id)).mkdir(parents=True)
-    (seed / "realms" / paths.safe_path_token(realm.id) / "manifest.json").write_text("{}\n", encoding="utf-8")
+    (seed / "realms" / roots.safe_path_token(realm.id)).mkdir(parents=True)
+    (seed / "realms" / roots.safe_path_token(realm.id) / "manifest.json").write_text("{}\n", encoding="utf-8")
     _git(seed, "add", "-A")
     _git(seed, "-c", "user.email=t@localhost", "-c", "user.name=T", "commit", "-q", "-m", "someone else's")
     _git(seed, "push", "-q", str(other), "HEAD:main")

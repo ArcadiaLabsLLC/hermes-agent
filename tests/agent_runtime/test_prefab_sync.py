@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import prefab_conflict_path
 from agent_runtime.office import prefab_path
 from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
@@ -173,7 +173,7 @@ def test_publish_carries_the_shelf_and_a_pull_after_it_is_not_a_hold(
 
     published = publish_realm_sync(realm.id, dry_run=True)
     assert published["prefab_sync"]["refused"] == []
-    subtree = tmp_path / "repo" / "realms" / paths.safe_path_token(realm.id)
+    subtree = tmp_path / "repo" / "realms" / roots.safe_path_token(realm.id)
     publish_realm_sync(realm.id)
     assert (subtree / "store" / "prefabs" / "alice" / "p1.json").read_bytes() == raw
     assert read_prefab_baseline(realm.id) == {"prefab:alice/p1": prefab_document_hash(raw)}

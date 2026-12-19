@@ -14,7 +14,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.board import defaults as board_models
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
@@ -91,7 +91,7 @@ class _Team:
 
     def published_workspace_ids(self, realm) -> set[str]:
         """The workspace files the realm's remote holds on ``main``."""
-        prefix = f"realms/{paths.safe_path_token(realm.id)}/store/workspaces/"
+        prefix = f"realms/{roots.safe_path_token(realm.id)}/store/workspaces/"
         names = _git(self.remote(realm.server_id), "ls-tree", "-r", "--name-only", "main").splitlines()
         return {Path(name).stem for name in names if name.startswith(prefix)}
 

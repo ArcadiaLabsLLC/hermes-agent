@@ -11,7 +11,7 @@ from agent_runtime.chat_turn import (
     CHAT_MESSAGE_METHOD, chat_turn_reservation_path, chat_turn_reservations_dir,
     mission_chat_turn_record, persist_mission_chat_turn, settle_chat_turn, turn_request_digest,
 )
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
 from persistence.conversation.messages import NewMessage
 from persistence.conversation.sessions import NewSession
@@ -92,7 +92,7 @@ def test_journal_alone_blocks_a_lost_receipt(chat):
 @pytest.mark.parametrize("loss", ["single", "folder", "empty-backup", "older-backup", "torn"])
 def test_restore_never_resets_acceptance(chat, tmp_path, loss):
     _, send, workers = chat
-    store = paths.store_root()
+    store = roots.store_root()
     if loss == "older-backup":
         _accepted(send, "prior")
     backup = tmp_path / "before"

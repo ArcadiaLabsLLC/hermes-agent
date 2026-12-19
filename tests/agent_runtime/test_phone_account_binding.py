@@ -264,7 +264,7 @@ def test_embedded_host_supplies_the_grant_binding(phone, tmp_path, monkeypatch):
     reply, = [frame for frame in frames if frame.get("id") == "grant" and "jsonrpc" in frame]
     assert "result" in reply, reply
     assert offered and "client_scope" not in offered[0]["params"]
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    stored = grants.lookup_grant(paths.store_root(), reply["result"]["computer_id"])
+    stored = grants.lookup_grant(roots.store_root(), reply["result"]["computer_id"])
     assert stored.client_scope == A

@@ -22,7 +22,7 @@ import json
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 
 from agent_runtime.devices import gateway_peers
 from agent_runtime.devices.gateway_announce import (
@@ -223,7 +223,7 @@ def test_the_receipt_renders_without_a_secret_in_it():
 def hermetic_runtime_root(tmp_path, monkeypatch):
     root = tmp_path / "agent-runtime"
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root))
-    resolved = paths.store_root().resolve()
+    resolved = roots.store_root().resolve()
     assert resolved == root.resolve() or root.resolve() in resolved.parents
     return root
 
@@ -252,12 +252,12 @@ def test_revoke_announces_revoked_you_before_the_local_trust_write(
 
     from agent_runtime.devices.gateway_peers import lookup_peer
 
-    root = paths.store_root()
+    root = roots.store_root()
     _pair(root, PEER_A)
     seen: list[bool] = []
 
     def _observe(store_root, peer_install_id, method, params, **kwargs):
-        record = lookup_peer(paths.store_root(), peer_install_id)
+        record = lookup_peer(roots.store_root(), peer_install_id)
         seen.append(bool(record and record.revoked))
         return {"result": {"accepted": True}}
 
@@ -282,7 +282,7 @@ def test_a_failed_announce_never_blocks_the_revoke_and_the_ack_says_so(
     still learns at its next dial's refusal, exactly as it did before this edge
     existed."""
 
-    root = paths.store_root()
+    root = roots.store_root()
     _pair(root, PEER_A)
     monkeypatch.setattr(
         "agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _Recorder(fail_times=99)
@@ -302,7 +302,7 @@ def test_no_announce_skips_the_call_entirely(capsys, monkeypatch):
     """For the offline case, and for an operator who must not contact that
     machine at all."""
 
-    root = paths.store_root()
+    root = roots.store_root()
     _pair(root, PEER_A)
     rec = _Recorder()
     monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", rec)
@@ -323,7 +323,7 @@ def test_a_dry_run_announces_nothing(capsys, monkeypatch):
     """A preview that announced would have told the far install about a
     revocation that never happened."""
 
-    root = paths.store_root()
+    root = roots.store_root()
     _pair(root, PEER_A)
     rec = _Recorder()
     monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", rec)

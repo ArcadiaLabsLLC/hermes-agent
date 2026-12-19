@@ -30,7 +30,7 @@ from tests.agent_runtime.peer_calls._bound_computer import caller_context
 from agent_runtime.chat_tools import call_authorization as ca
 from agent_runtime import vocabulary
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.workspaces import set_instance_slots
@@ -60,7 +60,7 @@ def _agent(tmp_path, assigned: dict[str, str], unassigned: dict[str, str] | None
         bind(workspace, name, folder, issued_at=T0)
     PersonaInstanceStore()._write(PersonaInstance(
         id=INSTANCE, persona_id="dev", role="dev", display_name="files", profile_id=None,
-        runtime_root=str(paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace,
+        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace,
         updated_at=now()))
     set_instance_slots(INSTANCE, list(assigned), issued_at=T1)
     return workspace

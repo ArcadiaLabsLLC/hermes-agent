@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
@@ -66,7 +66,7 @@ def _realm_workspace(sync_repo=None) -> tuple[str, str]:
 
 
 def _subtree(realm_id: str, tmp_path):
-    path = tmp_path / "sync_repo" / "realms" / paths.safe_path_token(realm_id)
+    path = tmp_path / "sync_repo" / "realms" / roots.safe_path_token(realm_id)
     path.mkdir(parents=True, exist_ok=True)
     return path
 
@@ -106,7 +106,7 @@ def _local(ws: str, instance_id: str = INSTANCE_ID, **overrides) -> PersonaInsta
         role="developer",
         display_name="Neko",
         profile_id="alice",
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="configured",
         workspace_id=ws,

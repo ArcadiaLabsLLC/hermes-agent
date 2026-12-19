@@ -97,7 +97,7 @@ def test_the_admitted_turn_receipt_carries_the_client_message_id(caplog):
 
 def test_the_command_reads_the_live_serves_home_not_the_cli_profile(tmp_path, monkeypatch, capsys):
     from agent_runtime.serve import register_serve_instance, unregister_serve_instance
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
     from hermes_cli.harness_parts.observe_commands import _cmd_observe_turn_timing
 
     store = tmp_path / "store"
@@ -107,7 +107,7 @@ def test_the_command_reads_the_live_serves_home_not_the_cli_profile(tmp_path, mo
     _record(store, "m-live", anchored)
     (serve_home / "logs" / "agent.log").write_text(_log_line(anchored, _accept_receipt("m-live", 12)),
                                                     encoding="utf-8")
-    monkeypatch.setattr(paths, "store_root", lambda: store)
+    monkeypatch.setattr(roots, "store_root", lambda: store)
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "profiles" / "cli-sticky"))
     register_serve_instance(store, pid=os.getpid(), hermes_home=str(serve_home))
     try:

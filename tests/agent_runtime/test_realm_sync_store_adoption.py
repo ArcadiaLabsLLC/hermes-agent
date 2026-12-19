@@ -18,7 +18,7 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.sync.realm_sync import pull as pull_module
 from agent_runtime.realms import PullApplier
@@ -46,7 +46,7 @@ def _declare(workspace_id: str, branch: str, issued_at: str) -> None:
 
 def _team_branch(team: _Team, realm, workspace_id: str) -> str:
     """The slot's branch in the team's copy on the remote."""
-    rel = f"realms/{paths.safe_path_token(realm.id)}/store/workspace_slots/{paths.safe_path_token(workspace_id)}.json"
+    rel = f"realms/{roots.safe_path_token(realm.id)}/store/workspace_slots/{roots.safe_path_token(workspace_id)}.json"
     document = json.loads(_git(team.remote(realm.server_id), "show", f"main:{rel}"))
     return document["slots"]["rsdocs"]["repo"]["default_branch"]
 
@@ -127,6 +127,6 @@ def test_a_member_s_own_publish_stays_adopted_and_his_next_edit_reads_unpublishe
     status = _call("runtime.realm.sync.status", {"realm_id": shared.id})
     assert status["store_adopted"] is True
     assert [p for p in status["publish_changes"] if p.startswith("store/workspace_slots/")] == [
-        f"store/workspace_slots/{paths.safe_path_token(workspace.id)}.json"]
+        f"store/workspace_slots/{roots.safe_path_token(workspace.id)}.json"]
     publish_realm_sync(shared.id)
     assert _team_branch(team, shared, workspace.id) == "qa"

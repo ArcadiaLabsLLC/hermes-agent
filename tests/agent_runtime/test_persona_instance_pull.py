@@ -22,7 +22,7 @@ import json
 import pytest
 from agent_runtime.vocabulary import yaml_io
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentReason, CharacterAssignmentRefused
 from agent_runtime.store import EventLog
@@ -77,7 +77,7 @@ def _local(instance_id: str = INSTANCE_ID, **overrides) -> PersonaInstance:
         role="developer",
         display_name="Neko",
         profile_id="alice",
-        runtime_root=str(paths.store_root()),
+        runtime_root=str(roots.store_root()),
         state=WorkerSessionState.IDLE,
         mode="configured",
         realm_id="realm_home",
@@ -129,7 +129,7 @@ def test_absent_local_absent_baseline_present_remote_mints(tmp_path):
     assert minted.realm_id == "realm_home"
     assert minted.workspace_id == "ws_testv4_afb811"
     # §1.3: derived HERE, never carried.
-    assert minted.runtime_root == str(paths.store_root())
+    assert minted.runtime_root == str(roots.store_root())
     assert minted.state == WorkerSessionState.IDLE
     assert minted.default_chat_session_id
     assert minted.default_chat_session_id.startswith(f"persona_chat_{INSTANCE_ID}_")
@@ -209,7 +209,7 @@ def test_unchanged_local_moved_remote_adopts_only_travelling_fields(tmp_path):
     assert after.current_chat_goal == "ship the thing"
     assert after.token_budget_used == 4242
     assert after.default_chat_session_id == chat_root
-    assert after.runtime_root == str(paths.store_root())
+    assert after.runtime_root == str(roots.store_root())
 
 
 def test_local_equals_baseline_equals_remote_converges_without_writing(tmp_path):
@@ -438,7 +438,7 @@ def test_the_store_door_cannot_express_importing_a_live_binding():
     assert after.active_run_id == "run_local_only"
     assert after.chat_head_home == "alice"
     assert after.token_budget_used == 7
-    assert after.runtime_root == str(paths.store_root())
+    assert after.runtime_root == str(roots.store_root())
     assert after.default_chat_session_id == local.default_chat_session_id
 
 

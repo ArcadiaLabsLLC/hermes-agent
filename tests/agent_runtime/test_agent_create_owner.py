@@ -10,7 +10,7 @@ import os
 
 import pytest
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.agents import perform_agent_place
 from agent_runtime.chats import validate_conversation_access
 from agent_runtime.chats import ConversationOwnerError, session_client_scope
@@ -27,7 +27,7 @@ def authoritative_head(monkeypatch):
 
 def test_created_default_chat_uses_the_native_owner_for_sends_and_suggestions(qa_persona):
     _seed_workspace()
-    ensure_install_identity(paths.store_root())
+    ensure_install_identity(roots.store_root())
     owner = "a" * 64
     params = _params(client_scope=owner, placement_id="qa_owned_agent_2")
     outcome = perform_agent_place(params)
@@ -36,7 +36,7 @@ def test_created_default_chat_uses_the_native_owner_for_sends_and_suggestions(qa
     session = result["default_chat_session_id"]
     with closing(default_persona_session_db()) as db:
         assert session_client_scope(session_record_row(db, session)) == owner
-    target = dict(install_id=ensure_install_identity(paths.store_root()).install_id,
+    target = dict(install_id=ensure_install_identity(roots.store_root()).install_id,
                   workspace_id=params["workspace_id"], persona_id="qa", persona_instance_id=result["persona_instance_id"],
                   session_id=session, client_scope=owner)
     validate_conversation_access(target)

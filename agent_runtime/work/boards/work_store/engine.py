@@ -46,7 +46,7 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_dir, work_runs_dir
 from agent_runtime.vocabulary import write_json_atomic
 from agent_runtime.work.boards.work_store import receipts, until_done
@@ -222,7 +222,7 @@ def _token(value: str) -> str:
 
 
 def _record_path(workspace_id: str, request_id: str) -> Path:
-    return work_runs_dir(workspace_id) / f"{paths.safe_path_token(request_id)}.json"
+    return work_runs_dir(workspace_id) / f"{roots.safe_path_token(request_id)}.json"
 
 
 def _save(record: RunRecord) -> None:

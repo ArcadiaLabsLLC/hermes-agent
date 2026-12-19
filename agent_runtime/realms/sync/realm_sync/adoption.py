@@ -27,7 +27,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
 
 __layer__ = "stores"
@@ -61,7 +61,7 @@ def store_adopted(repo: Path, realm_id: str) -> bool:
     shared = git.merge_base("HEAD", upstream) if upstream else None
     if shared is None:
         return True
-    subtree = f"realms/{paths.safe_path_token(realm_id)}"
+    subtree = f"realms/{roots.safe_path_token(realm_id)}"
     newest = git.newest(shared, subtree)
     if newest is None:
         return True

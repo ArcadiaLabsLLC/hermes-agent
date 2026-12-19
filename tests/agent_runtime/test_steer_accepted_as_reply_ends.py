@@ -21,7 +21,7 @@ import pytest
 
 from agent_runtime.upstream_doors import PendingSteer
 from agent_runtime.chat_turn import chat_root_send_queue
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import start_active_mission_chat_turn, submit_mission_chat_steer, take_accepted_steers
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
@@ -86,10 +86,10 @@ def _steer(turn_id: str, steer_id: str, text: str) -> None:
     """One steer through the real door, accepted by a live watcher bound to ``turn_id``."""
 
     handle = start_active_mission_chat_turn(
-        runtime_root=paths.store_root(), session_id=ROOT, agent=_Agent(), client_message_id=turn_id)
+        runtime_root=roots.store_root(), session_id=ROOT, agent=_Agent(), client_message_id=turn_id)
     try:
         ack = submit_mission_chat_steer(
-            runtime_root=paths.store_root(), session_id=ROOT, message=text, client_message_id=steer_id)
+            runtime_root=roots.store_root(), session_id=ROOT, message=text, client_message_id=steer_id)
     finally:
         handle.close()
     assert ack["ok"] is True and ack["execution_state"] == "accepted"
@@ -112,7 +112,7 @@ def _a_turn_returns_after_accepting(monkeypatch, steers: list[tuple[str, str]], 
 
     monkeypatch.setattr(commit_run, "GPTPersonaRuntime", _Provider)
     assert handler._cmd_mission_chat_message(unserved_turn(_args("cm-fine"))) == 0
-    assert take_accepted_steers(runtime_root=paths.store_root(), session_id=ROOT) == []
+    assert take_accepted_steers(runtime_root=roots.store_root(), session_id=ROOT) == []
 
 
 def test_a_steer_accepted_as_the_reply_ends_becomes_the_next_turn(monkeypatch, isolate_agent_runtime_root):

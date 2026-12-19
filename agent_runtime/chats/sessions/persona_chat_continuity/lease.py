@@ -15,7 +15,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, Iterator
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats.locations import PERSONA_CHAT_LEASES_DIRNAME
 from agent_runtime.vocabulary import try_lock_fd, unlock_fd
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -114,7 +114,7 @@ def _root_stem(root: str) -> str:
 
 
 def _lease_paths(root: str) -> tuple[Path, Path]:
-    base = paths.store_root() / PERSONA_CHAT_LEASES_DIRNAME
+    base = roots.store_root() / PERSONA_CHAT_LEASES_DIRNAME
     stem = _root_stem(root)
     return base / f"{stem}.lock", base / f"{stem}.owner.json"
 

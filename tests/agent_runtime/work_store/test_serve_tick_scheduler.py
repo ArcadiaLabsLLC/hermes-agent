@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import mission_chat_door
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.work import schedules_dir
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import schedule_ops, schedule_store
@@ -40,7 +40,7 @@ class _Instances:
     def get(self, instance_id):
         if instance_id != "inst-1":
             raise KeyError(instance_id)
-        return SimpleNamespace(id="inst-1", persona_id="neko", runtime_root=str(paths.store_root()))
+        return SimpleNamespace(id="inst-1", persona_id="neko", runtime_root=str(roots.store_root()))
 
 
 @pytest.fixture(autouse=True)

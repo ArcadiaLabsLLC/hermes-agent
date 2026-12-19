@@ -22,7 +22,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_root
 
 __layer__ = "lanes"
@@ -47,10 +47,10 @@ def level_archive_path(realm_id: str, workspace_token: str) -> Path:
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     return (
         realm_sync_root()
-        / paths.safe_path_token(realm_id)
+        / roots.safe_path_token(realm_id)
         / "level_conflicts"
         / "archive"
-        / f"{paths.safe_path_token(workspace_token)}.{stamp}.json"
+        / f"{roots.safe_path_token(workspace_token)}.{stamp}.json"
     )
 
 

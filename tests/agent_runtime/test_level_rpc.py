@@ -35,7 +35,7 @@ import hashlib
 import json
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.realms import level_path
 from agent_runtime.store import workspace_path
 from agent_runtime.realms import LevelStore
@@ -80,7 +80,7 @@ def test_get_answers_an_unauthored_workspace_with_an_honest_empty():
 
     assert reply["result"] == {
         "workspace_id": WORKSPACE,
-        "workspace_token": paths.safe_path_token(WORKSPACE),
+        "workspace_token": roots.safe_path_token(WORKSPACE),
         "present": False,
         "bytes": 0,
         "sha256": None,

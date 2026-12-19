@@ -58,9 +58,9 @@ def test_the_autouse_fixture_really_isolates_the_store_root(isolate_agent_runtim
     under the resolved store root, so a leak here would write into the
     operator's live runtime."""
 
-    from agent_runtime.install_roots import paths
+    from agent_runtime.install_roots import roots
 
-    resolved = paths.store_root()
+    resolved = roots.store_root()
 
     assert resolved == isolate_agent_runtime_root
     assert os.environ["HERMES_AGENT_RUNTIME_ROOT"] == str(isolate_agent_runtime_root)

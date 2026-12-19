@@ -6,7 +6,7 @@ from contextlib import closing
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import paths
+from agent_runtime.install_roots import roots
 from agent_runtime.chats import session_client_scope
 from agent_runtime.devices.gateway_identity import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore
@@ -69,7 +69,7 @@ def test_account_mints_are_distinct_retry_stable_and_cannot_rebind_another_owner
 def test_scoped_read_send_and_stop_refuse_before_side_effects(placed_agent):
     params = open_params(placed_agent)
     session = _call(params)["result"]["session_id"]
-    target = dict(install_id=ensure_install_identity(paths.store_root()).install_id,
+    target = dict(install_id=ensure_install_identity(roots.store_root()).install_id,
                   persona_id=PERSONA, persona_instance_id=params["persona_instance_id"],
                   workspace_id=WORKSPACE, session_id=session, client_scope=OTHER,
                   turn_request_id="first-turn", message="Hello")
@@ -105,7 +105,7 @@ def test_global_instance_opens_without_fabricated_workspace_and_checks_install(p
     instance = store.get(placed_agent["persona_instance_id"])
     instance.workspace_id = None
     store.update(instance)
-    install = ensure_install_identity(paths.store_root()).install_id
+    install = ensure_install_identity(roots.store_root()).install_id
     params = {**open_params(placed_agent), "install_id": install}
     before = store.get(instance.id).default_chat_session_id
     refused = _call({**params, "install_id": "different-install"})

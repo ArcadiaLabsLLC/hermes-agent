@@ -122,8 +122,8 @@ def chat_head_pointer_path() -> Path | None:
     """Where the shared runtime root keeps the pointer; ``None`` when the store root does not resolve."""
 
     try:
-        from agent_runtime.install_roots import paths
+        from agent_runtime.install_roots import roots
 
-        return paths.store_root() / CHAT_HEAD_POINTER_FILENAME
+        return roots.store_root() / CHAT_HEAD_POINTER_FILENAME
     except Exception:
         return None
