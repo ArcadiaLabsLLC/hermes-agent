@@ -6,7 +6,7 @@ the modules here import one another, never this door. Its modules:
 Receipts a turn writes
 - ``receipt_sink``: The agent's ``status_callback`` with one calling convention, and the fork's receipts on their
   own door.
-- ``agent_init``: Fork construction timing and tool-schema cache receipts.
+- ``agent_init``: Fork construction timing, and the tool-schema memo's per-thread counters with their receipt.
 - ``conversation``: Fork turn timing and dispatch receipts, shared by upstream turn phases.
 - ``codex_stream``: Provider stream timing receipts, read off upstream's stream observer hooks.
 - ``turn_context_timing``: Exclusive turn-context laps, logged once without consuming durable timing keys.
@@ -46,7 +46,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_emit_conversation_timing": "agent_runtime.observability.conversation",
     "_emit_phase_marker": "agent_runtime.observability.conversation",
     "_emit_tool_defs_receipt": "agent_runtime.observability.agent_init",
-    "_tool_defs_cache_misses": "agent_runtime.observability.agent_init",
     "agent_log_path": "agent_runtime.observability.agent_log_files:default_log_path",
     "agent_logs": "agent_runtime.observability.turn_latency_check",
     "agent_receipt_callback": "agent_runtime.observability.receipt_sink",
@@ -54,6 +53,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "begin_turn_attempts": "agent_runtime.observability.transport_dispatch_evidence",
     "bind_turn_reasoning": "agent_runtime.observability.stream_gap_receipt",
     "build_observability": "agent_runtime.observability.health",
+    "bump_tool_defs_counter": "agent_runtime.observability.agent_init",
     "census_turn_timing": "agent_runtime.observability.turn_timing_census",
     "check": "agent_runtime.observability.turn_latency_check",
     "COMPACTION_PHASE": "agent_runtime.observability.conversation",
@@ -113,6 +113,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "stream_observers_armed": "agent_runtime.observability.codex_stream",
     "StreamGapReceipt": "agent_runtime.observability.stream_gap_receipt",
     "time_provider_dispatch": "agent_runtime.observability.conversation",
+    "tool_defs_cache_hits_this_thread": "agent_runtime.observability.agent_init",
+    "tool_defs_cache_misses_this_thread": "agent_runtime.observability.agent_init",
     "trace_turn_context": "agent_runtime.observability.turn_context_timing",
     "TRANSPORT_REQUEST_SENT_STEP": "agent_runtime.observability.conversation",
     "TransportAttempts": "agent_runtime.observability.transport_dispatch_evidence",
