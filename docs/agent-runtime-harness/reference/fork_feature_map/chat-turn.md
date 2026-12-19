@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 173 / 38,935; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 173 / 38,937; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -112,7 +112,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/mission_chat_turns/__init__.py` |  | engine | 100 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/journal.py` | The journal's writes (persist, transition, resolve, stop, mark stale), all through one locked read-modify-write chokepoint. | engine | 420 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/journal_metadata.py` | The journal metadata whitelist: what a turn record's top-level fields may say (timing, workdir, provider refusal, ran-by, steers, turn outcome). | engine | 495 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/mission_chat_turns/plan_fields.py` | The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the file labels. | engine | 108 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/mission_chat_turns/plan_fields.py` | The tool element's bounded scalars: the todo checklist, the plan count, the exit code and the file labels. | engine | 110 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/reads.py` | The journal's reads: a turn's elements, one record, a session's records and the in-flight turn scans. | engine | 291 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/records.py` | The durable record shape: the read projection, the turn counts and the segment and tool elements. | engine | 257 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/mission_chat_turns/states.py` | The turn-lifecycle vocabulary: the turn states, lifecycle buckets, decision sets, the transition table with its import-time guard, and ``next_turn_state``, the one transition authority. | engine | 389 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
