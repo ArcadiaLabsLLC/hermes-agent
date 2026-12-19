@@ -88,6 +88,7 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
     """
 
     from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.chats import resolve_process_chat_scope
     from agent_runtime.install_roots import attach_root_observability
 
     report = PersonaInstanceStore().repair_missing_chat_session_bindings(apply=False)
@@ -114,7 +115,7 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
             "held": held,
             "held_count": len(held),
         },
-        chat_scope=True,
+        chat_scope=resolve_process_chat_scope,
     )
     if getattr(args, "json", False):
         print(emit_json(data))
@@ -260,6 +261,7 @@ def _cmd_status(args) -> int:
     # constants by construction on the producer side (see harness_parts/status/read.py),
     # so the human render stopped reporting them rather than keep printing a
     # literal an operator would read as a measurement. The verb is unchanged.
+    from agent_runtime.chats import resolve_process_chat_scope
     from agent_runtime.install_roots import attach_root_observability
 
     # ``chat_scope`` here is not chat data — it is this machine's ORIENTATION.
@@ -269,7 +271,7 @@ def _cmd_status(args) -> int:
     # the Launcher's spawn environment to be visible. Now the winning rung
     # says it: ``source: "config_declared"`` means the runtime declared its own
     # head, ``ambient_home`` means nobody did and the answer is a guess.
-    data = attach_root_observability(build_status(), chat_scope=True)
+    data = attach_root_observability(build_status(), chat_scope=resolve_process_chat_scope)
     _attach_runtime_service_blocks(
         data, prune_stale=bool(getattr(args, "prune_stale", False))
     )

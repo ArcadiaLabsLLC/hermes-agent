@@ -406,7 +406,7 @@ def _head_plan(
     if namespace_named(source):
         return _LanePlan(RootAnchorOutcome.NAMESPACED)
 
-    scope = chat_scope if chat_scope is not None else _resolved_chat_scope()
+    scope = chat_scope
     if scope is None:
         return _LanePlan(RootAnchorOutcome.UNWRITABLE, "chat_scope_unavailable")
     # Only an EXPLICITLY named head may be declared. A head resolved from
@@ -434,19 +434,3 @@ def _head_plan(
     return _LanePlan(value=str(head), head=str(head))
 
 
-def _resolved_chat_scope() -> Any:
-    """The ONE chat-scope authority's PROCESS answer, or ``None``.
-
-    Imported lazily and deliberately not re-derived here: this module must not
-    become a second opinion on where the head home is (the whole point of the
-    2026-08 root-authority work), and it must not read ``HERMES_HEAD_HOME``
-    itself — the env gate allowlists exactly one module for that, and it is the
-    authority, not this one.
-    """
-
-    try:
-        from agent_runtime.chats import resolve_process_chat_scope
-
-        return resolve_process_chat_scope()
-    except Exception:  # pragma: no cover - defensive
-        return None

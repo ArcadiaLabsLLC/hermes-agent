@@ -29,6 +29,8 @@ without a written ledger reason) fails CI.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import os
 from enum import Enum
 from typing import Any
@@ -41,10 +43,10 @@ __all__ = ["CharactersHomeSource", "attach_characters_home", "attach_root_observ
 def attach_root_observability(
     payload: dict[str, Any],
     *,
-    chat_scope: bool = False,
+    chat_scope: Callable[[], Any] | None = None,
     resolution: Any = None,
 ) -> dict[str, Any]:
-    """Additively stamp ``resolution`` (and optionally ``chat_scope``).
+    """Additively stamp ``resolution`` (and, when the caller hands its resolver in, ``chat_scope``).
 
     Mutates and returns *payload*. Existing keys are never overwritten — a
     producer that already carries its own resolution block keeps it. Never
@@ -53,7 +55,9 @@ def attach_root_observability(
 
     ``resolution`` lets a handler that already resolved the runtime (e.g.
     ``doctor``) stamp from its OWN resolution object instead of deriving a
-    second one for the same envelope.
+    second one for the same envelope. ``chat_scope`` is the chats feature's PROCESS chat-scope resolver
+    (``agent_runtime.chats.resolve_process_chat_scope``), handed in by the caller so install-roots never
+    reaches up into chats; it is called here, so a resolver that raises is still accounted.
     """
 
     if not isinstance(payload, dict):
@@ -68,15 +72,13 @@ def attach_root_observability(
                 "error_kind": "resolution_unavailable",
                 "error": type(exc).__name__,
             }
-    if chat_scope and "chat_scope" not in payload:
+    if chat_scope is not None and "chat_scope" not in payload:
         try:
-            from agent_runtime.chats import resolve_process_chat_scope
-
             # The PROCESS frame of reference. A per-conversation stamp
             # would be a different fact, and lanes that own one (e.g.
             # persona-chat history) stamp it themselves — this never
             # overwrites an existing block.
-            payload["chat_scope"] = resolve_process_chat_scope().payload()
+            payload["chat_scope"] = chat_scope().payload()
         except Exception as exc:  # accounted, never raised
             payload["chat_scope"] = {
                 "error_kind": "chat_scope_unavailable",

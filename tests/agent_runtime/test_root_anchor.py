@@ -812,10 +812,14 @@ def test_cmd_serve_injects_the_real_publisher():
                     and isinstance(sub.func, ast.Name)
                     and sub.func.id == "serve_loop"
                 ):
+                    # A thunk calling the real publisher with the chat-scope authority's answer: the
+                    # head lane's scope is the caller's to resolve (install-roots imports no chats).
                     wired = any(
                         keyword.arg == "root_anchor"
-                        and isinstance(keyword.value, ast.Name)
-                        and keyword.value.id == "publish_store_root_anchor"
+                        and isinstance(keyword.value, ast.Lambda)
+                        and isinstance(keyword.value.body, ast.Call)
+                        and getattr(keyword.value.body.func, "id", None) == "publish_store_root_anchor"
+                        and any(k.arg == "chat_scope" for k in keyword.value.body.keywords)
                         for keyword in sub.keywords
                     )
     assert wired, (

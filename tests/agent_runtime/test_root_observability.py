@@ -58,7 +58,9 @@ def test_attach_never_overwrites_a_producer_block():
 def test_attach_stamps_chat_scope_on_request(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "home"))
     monkeypatch.delenv("HERMES_HEAD_HOME", raising=False)
-    payload = attach_root_observability({"ok": True}, chat_scope=True)
+    from agent_runtime.chats import resolve_process_chat_scope
+
+    payload = attach_root_observability({"ok": True}, chat_scope=resolve_process_chat_scope)
     scope = payload["chat_scope"]
     assert set(scope) == {
         "head_home",
