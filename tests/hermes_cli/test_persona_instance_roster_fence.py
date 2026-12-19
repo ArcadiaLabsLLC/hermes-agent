@@ -182,9 +182,8 @@ def test_a_profile_id_no_stored_persona_holds_is_refused_before_any_write(
     qa_persona, session_db, capsys
 ):
     """A ``profile_<token>`` id follows the same rule as a bare id: only a stored
-    persona is placed. The token matches no persona and no profile (``profile_qa``
-    would resolve to the seeded ``qa`` owner and prove nothing), so the create is
-    refused ``persona_not_found`` and no instance file is written.
+    persona is placed. The token matches no persona, so the create is refused
+    ``persona_not_found`` and no instance file is written.
     """
 
     before = _instance_ids()

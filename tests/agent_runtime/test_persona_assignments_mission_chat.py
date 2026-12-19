@@ -1453,43 +1453,19 @@ def test_profile_persona_resolution_does_not_borrow_role_skills(monkeypatch, iso
     assert not hasattr(persona, "toolsets")
 
 
-def test_profile_persona_resolution_prefers_exact_id_over_profile_owner(
+def test_a_profile_spelling_names_only_the_persona_with_that_exact_id(
     monkeypatch, isolate_agent_runtime_root
 ):
-    from agent_runtime.agents import PROFILE_CHAT_TOOLSET_MATCHED_EXACT, profile_persona_resolution
-
     exact = _persona("profile_shared")
     exact.hermes_profile = "different"
-    owner = _persona("profile_owner")
+    owner = _persona("owner")
     owner.hermes_profile = "shared"
     monkeypatch.setattr("agent_runtime.agents.create.agent_create.roster.ensure_persisted_personas", lambda _cfg: [owner, exact])
 
     from agent_runtime.agents import persona_by_id
 
     assert persona_by_id(_assignment_config(), "profile_shared") is exact
-    matched, reason, _ = profile_persona_resolution("shared", [owner, exact])
-    assert matched is exact
-    assert reason == PROFILE_CHAT_TOOLSET_MATCHED_EXACT
-
-
-def test_ambiguous_profile_owners_do_not_supply_arbitrary_defaults(
-    monkeypatch, isolate_agent_runtime_root
-):
-    from agent_runtime.agents import PROFILE_CHAT_TOOLSET_AMBIGUOUS, profile_persona_resolution
-
-    first = _persona("first")
-    first.hermes_profile = "shared"
-    second = _persona("second")
-    second.hermes_profile = "shared"
-    monkeypatch.setattr("agent_runtime.agents.create.agent_create.roster.ensure_persisted_personas", lambda _cfg: [first, second])
-
-    from agent_runtime.agents import persona_by_id
-
-    assert persona_by_id(_assignment_config(), "profile_shared") is None
-    matched, reason, candidates = profile_persona_resolution("shared", [first, second])
-    assert matched is None
-    assert reason == PROFILE_CHAT_TOOLSET_AMBIGUOUS
-    assert set(candidates) == {"first", "second"}
+    assert persona_by_id(_assignment_config(), "profile_different") is None
 
 
 def test_profile_prompt_observability_uses_profile_skills_and_chat_title(

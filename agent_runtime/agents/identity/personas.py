@@ -325,55 +325,6 @@ class ToolsetDeclaration:
         }
 
 
-#: Why a profile-backed chat persona inherited nothing. Typed so the fail-CLOSED
-#: outcome is ACCOUNTED rather than silent: an operator whose chat has no tools
-#: can be told which of these happened instead of reading an empty list.
-PROFILE_CHAT_TOOLSET_NO_MATCH = "no_persona_declares_this_profile"
-PROFILE_CHAT_TOOLSET_AMBIGUOUS = "profile_shared_by_multiple_personas"
-PROFILE_CHAT_TOOLSET_MATCHED_EXACT = "exact_persona_id"
-PROFILE_CHAT_TOOLSET_MATCHED_UNIQUE_PROFILE = "unique_profile_owner"
-
-
-def profile_persona_resolution(
-    profile_id: str,
-    personas: list[AgentPersona] | tuple[AgentPersona, ...] | None = None,
-) -> tuple[AgentPersona | None, str, tuple[str, ...]]:
-    """Resolve the one persona allowed to supply profile-backed defaults.
-
-    Exact persona ids outrank profile ownership. A unique profile owner may
-    supply defaults; an unowned or multiply-owned profile inherits nothing.
-    This is the single precedence authority for toolsets and the CLI's model,
-    provider, API mode, autonomy, core-context and readiness defaults.
-    """
-
-    profile = str(profile_id or "").strip()
-    declared = list(personas or [])
-    exact = next(
-        (
-            persona
-            for persona in declared
-            if str(getattr(persona, "id", "") or "").strip()
-            in {profile, f"profile_{profile}"}
-        ),
-        None,
-    )
-    profile_matches = [
-        persona
-        for persona in declared
-        if str(getattr(persona, "hermes_profile", "") or "").strip() == profile
-    ]
-    candidates = tuple(
-        str(getattr(persona, "id", "") or "").strip() for persona in profile_matches
-    )
-    if exact is not None:
-        return exact, PROFILE_CHAT_TOOLSET_MATCHED_EXACT, candidates
-    if len(profile_matches) == 1:
-        return profile_matches[0], PROFILE_CHAT_TOOLSET_MATCHED_UNIQUE_PROFILE, candidates
-    if len(profile_matches) > 1:
-        return None, PROFILE_CHAT_TOOLSET_AMBIGUOUS, candidates
-    return None, PROFILE_CHAT_TOOLSET_NO_MATCH, candidates
-
-
 def all_registered_toolsets() -> list[str]:
     """Every toolset NAME the registry holds. No availability verdict.
 

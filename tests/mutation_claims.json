@@ -3434,36 +3434,6 @@
       ]
     },
     {
-      "id": "cli-persona-spelling-offered-for-a-shared-profile",
-      "path": "agent_runtime/agents/create/agent_create/roster.py",
-      "symbol": "accepted_persona_spellings",
-      "operator": "offer-the-profile-spelling-without-checking-ownership",
-      "find": "    if owners == [persona_id] and profile_spelling not in spellings:",
-      "replace": "    if profile_spelling not in spellings:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_serve_rpc_agent_create.py::test_a_profile_two_personas_share_is_not_offered_as_a_spelling"
-      ]
-    },
-    {
-      "id": "cli-agent-list-row-loses-the-accepted-spellings",
-      "path": "hermes_cli/harness_parts/agent_commands.py",
-      "symbol": "_agent_definition_row",
-      "operator": "reprint-the-binding-instead-of-the-spellings",
-      "find": "        \"persona_spellings\": accepted_persona_spellings(persona, list(roster or [persona])),",
-      "replace": "        \"persona_spellings\": [persona.hermes_profile],",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_persona_profile_binding.py::test_agent_list_row_names_both_spellings_agent_create_accepts"
-      ]
-    },
-    {
       "id": "charsheet-no-sheet-still-reads-and-inlines-the-bytes",
       "path": "agent_runtime/agents/characters/charsheet/draft/installed.py",
       "symbol": "sprite_payload",

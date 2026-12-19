@@ -167,19 +167,12 @@ def _profile_templates() -> list:
 
 
 def available_persona_summary(agents) -> list[dict]:
-    """One placeable row per profile template, carrying the spellings that work.
+    """One placeable row per stored persona that owns a profile template, named by the persona's own id.
 
-    The launcher's Presets lane takes ``persona_id`` off these rows verbatim
-    into ``runtime.agent.create`` -> ``--persona``, so a row that advertises a
-    spelling the CLI's own authority withholds places something the operator did
-    not choose.
-
-    So the spellings come from :func:`agent_create.accepted_persona_spellings`,
-    the one authority for "how may an operator name this row", asked once per
-    OWNER of the profile: two or more owners answer each owner's bare id and
-    withhold ``profile_<name>``; exactly one owner answers its bare id, then
-    ``profile_<name>``. A profile no stored persona owns is no row: there is
-    nothing to place until profile discovery stores its ``profile_<name>`` persona.
+    The launcher's Presets lane takes ``persona_id`` off these rows verbatim into
+    ``runtime.agent.create``, so each row names a stored persona exactly: a persona is named by
+    its id, never by its profile. A profile no stored persona owns is no row (profile discovery
+    stores its ``profile_<name>`` persona first); a profile two personas own is two rows.
 
     A profile that is the home of a copy the person made — an independent copy
     (the persona store's record pairs ``agent_<digest>`` with ``agent-<digest>``)
@@ -190,23 +183,13 @@ def available_persona_summary(agents) -> list[dict]:
     ``RT-A-DUPLICATE-YOU-MADE-MAY-ALSO-BE-LISTED-AS-A-PROFILE-TEMPLATE``, reviews
     w1118a.52 D3 and w1118a.53 D10: the runtime decides what a template is,
     never a name rule in Eternia).
-
-    ``backs_persona_id`` follows the same rule for the same reason. It used to
-    be built by a dict comprehension keyed on profile name, which silently kept
-    whichever owner iterated LAST; a row that names one of two owners as the
-    persona it places is the same lie in a different field.
     """
 
     templates = _profile_templates()
     if not templates:
         return []
-    # Local import: ``agent_create`` reaches into the CLI's persona resolver,
-    # and snapshot builds must not pay that import when there are no templates.
-    from agent_runtime.agents.create.agent_create.roster import accepted_persona_spellings
-
-    roster = list(agents or [])
     owners_by_profile: dict[str, list] = {}
-    for agent in roster:
+    for agent in agents or []:
         profile = str(getattr(agent, "hermes_profile", "") or "").strip()
         persona_id = str(getattr(agent, "id", "") or "").strip()
         if profile and persona_id:
@@ -219,32 +202,26 @@ def available_persona_summary(agents) -> list[dict]:
     summaries: list[dict] = []
     for template in templates:
         profile_name = str(getattr(template, "name", "") or "").strip()
-        owners = owners_by_profile.get(profile_name, [])
+        if not profile_name or profile_name in copy_homes:
+            continue
+        description = _safe_text(str(getattr(template, "description", "") or ""))
         # MUTATION: list an unowned profile here and
         # test_a_profile_no_stored_persona_owns_is_not_offered_as_a_template reddens.
-        if not profile_name or profile_name in copy_homes or not owners:
-            continue
-        item = {
-            "persona_id": f"profile_{profile_name}",
-            "display_name": display_name_for_profile(profile_name),
-            "role": "profile",
-            "hermes_profile": profile_name,
-            "source": "hermes_profile",
-            "template_only": True,
-            "profile_readiness": "available",
-        }
-        description = _safe_text(str(getattr(template, "description", "") or ""))
-        if description:
-            item["description"] = description
-        spellings: list[str] = []
-        for owner in owners:
-            for spelling in accepted_persona_spellings(owner, roster):
-                if spelling and spelling not in spellings:
-                    spellings.append(spelling)
-        item["persona_spellings"] = spellings
-        if len(owners) == 1:
-            item["backs_persona_id"] = str(getattr(owners[0], "id", "") or "")
-        summaries.append(item)
+        for owner in owners_by_profile.get(profile_name, []):
+            item = {
+                # MUTATION: answer ``profile_<name>`` here and
+                # test_a_template_row_names_its_persona_by_its_own_id reddens.
+                "persona_id": str(owner.id),
+                "display_name": display_name_for_profile(profile_name),
+                "role": "profile",
+                "hermes_profile": profile_name,
+                "source": "hermes_profile",
+                "template_only": True,
+                "profile_readiness": "available",
+            }
+            if description:
+                item["description"] = description
+            summaries.append(item)
     return summaries
 
 

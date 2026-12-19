@@ -8,7 +8,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from collections.abc import Sequence
 from pathlib import Path
 
 from hermes_cli.profiles import list_profiles
@@ -55,7 +54,6 @@ def _cmd_agent_list(args) -> int:
                         persona,
                         source_profile=profile.name,
                         bindings=bindings,
-                        roster=personas,
                         skill_sources=skill_sources,
                     )
                 )
@@ -73,7 +71,6 @@ def _cmd_agent_list(args) -> int:
                     persona,
                     source_profile=active_profile_name(),
                     bindings=bindings,
-                    roster=personas,
                     skill_sources=skill_sources,
                 )
             )
@@ -98,7 +95,6 @@ def _agent_definition_row(
     *,
     source_profile: str | None,
     bindings: dict | None = None,
-    roster: Sequence[AgentPersona] | None = None,
     skill_sources: dict | None = None,
 ) -> dict:
     """One `agent list` row.
@@ -113,22 +109,11 @@ def _agent_definition_row(
     disagreement that ``ensure_persisted_personas`` silently resolves
     store-wins is surfaced rather than hidden.
 
-    ``persona_spellings`` and ``skills`` (2026-09-02) make this verb answer the
-    question ``runtime.agent.create``'s ``persona_not_found`` refusal sends an operator here to
-    ask. It already enumerated the placeable definitions — that is exactly what
-    ``ensure_persisted_personas`` returns — but it named only ONE of the two
-    spellings ``--persona`` takes, and the ``profile`` column beside it is the
-    persona's binding rather than an accepted argument, which is a column an
-    operator can read as the second spelling and be wrong. The list comes from
-    :func:`agent_create.accepted_persona_spellings`, the same function the
-    refusal's choice list spends, so the verb and the error cannot disagree.
-    ``roster`` is this enumeration's OWN batch, because the ``profile_`` spelling
-    is offered only for a uniquely-owned profile and ownership is a property of
-    the set the row was read from — under ``--all-profiles`` that is the
-    enumerated profile's config merge, not the active root's.
+    ``skills`` (2026-09-02) makes this verb answer the question
+    ``runtime.agent.create``'s ``persona_not_found`` refusal sends an operator here to ask: the
+    ``id`` column is the one name ``--persona`` takes.
     """
 
-    from agent_runtime.agents import accepted_persona_spellings
 
     binding = (bindings or {}).get(persona.id)
     row = {
@@ -136,7 +121,6 @@ def _agent_definition_row(
         "name": persona.display_name,
         "role": str(persona.role),
         "profile": persona.hermes_profile,
-        "persona_spellings": accepted_persona_spellings(persona, list(roster or [persona])),
         "skills": list(getattr(persona, "skills", []) or []),
         # S0a A6c: WHICH tier answered ``skills``, and what the config declared
         # that the store row does not carry. ``ensure_persisted_personas``

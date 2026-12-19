@@ -220,24 +220,7 @@ def test_profile_id_cannot_redirect_skills_to_a_single_backing_store_row(capsys)
 
     assert _row_on_disk()["skills"] == ["local/seeded-skill"]
     assert code == 2
-    assert data["error_code"] == "target_mismatch"
-
-
-def test_an_ambiguous_profile_is_refused_and_names_the_candidates(capsys):
-    _seed_persona("qa", skills=["local/seeded-skill"])
-    _seed_persona("qa_twin", skills=["local/seeded-skill"])
-    from agent_runtime.agents import AgentStore
-
-    twin = AgentStore().get("qa_twin")
-    twin.hermes_profile = "qa"
-    AgentStore().save(twin)
-
-    code = _dispatch(_set_skills("profile_qa", "--skill", "local/alpha"))
-    data = json.loads(capsys.readouterr().out)
-
-    assert code == 2
-    assert data["error_code"] == "ambiguous_profile_persona"
-    assert sorted(data["candidates"]) == ["qa", "qa_twin"]
+    assert data["error_code"] == "persona_not_found"
 
 
 # --- S1: the write ------------------------------------------------------------

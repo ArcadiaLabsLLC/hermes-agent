@@ -48,11 +48,6 @@ def exact_persona(key):
     roster = ensure_persisted_personas()
     matches = [p for p in roster if p.id == key]
     if not matches:
-        owners = sorted(p.id for p in roster if key.startswith("profile_") and p.hermes_profile == key[8:])
-        if len(owners) > 1:
-            raise AgentEditRefused("ambiguous_profile_persona", candidates=owners, persona_id=key)
-        if owners:
-            raise AgentEditRefused("target_mismatch", persona_id=key)
         raise AgentEditRefused("persona_not_found", 4001)
     if len(matches) != 1:
         raise AgentEditRefused("ambiguous_profile_persona")

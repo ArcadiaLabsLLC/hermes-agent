@@ -28,7 +28,7 @@ def test_stored_profile_persona_keeps_explicit_binding_and_exact_settings_target
     sibling = SimpleNamespace(id="sibling", hermes_profile="audit")
     assert _profile_id_for_persona_or_template("profile_audit", roster=lambda: [stored, sibling]) == "rebound"
     target, refusal = exact_persona_settings_target(
-        SimpleNamespace(list_all=lambda: [stored, sibling]), "profile_audit", what="Model")
+        SimpleNamespace(get={"profile_audit": stored, "sibling": sibling}.__getitem__), "profile_audit", what="Model")
     assert target is stored and refusal is None
     projected = _profile_persona_from_instance(
         SimpleNamespace(persona_id="profile_audit", profile_id="rebound"))

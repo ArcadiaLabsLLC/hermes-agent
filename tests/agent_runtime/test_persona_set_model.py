@@ -578,7 +578,7 @@ def test_model_save_cannot_undo_concurrent_identity_edit(monkeypatch, capsys):
 
 
 def test_cli_persona_set_model_profile_id_cannot_redirect_to_store_persona(monkeypatch, capsys):
-    """KILLING MUTATION settings-alias-redirection selects the single matching binding."""
+    """A profile id names no persona, so it cannot redirect a write to the persona owning that profile."""
     _patched_harness(monkeypatch)
     ensure_persisted_personas(_cfg())
     before = AgentStore().get("base").model
@@ -587,7 +587,7 @@ def test_cli_persona_set_model_profile_id_cannot_redirect_to_store_persona(monke
     code = model_and_skills_commands._cmd_persona_set_model(_persona_args("profile_base", model="claude-x"))
     assert AgentStore().get("base").model == before
     assert code == 2
-    assert json.loads(capsys.readouterr().out)["error_code"] == "target_mismatch"
+    assert json.loads(capsys.readouterr().out)["error_code"] == "persona_not_found"
 
 
 def test_cli_persona_set_model_profile_without_backing_record_rejected(monkeypatch, capsys):
@@ -598,20 +598,6 @@ def test_cli_persona_set_model_profile_without_backing_record_rejected(monkeypat
     assert code == 2
     data = json.loads(capsys.readouterr().out)
     assert data["error_code"] == "persona_not_found"
-
-
-def test_cli_persona_set_model_ambiguous_profile_rejected(monkeypatch, capsys):
-    _patched_harness(monkeypatch)
-    ensure_persisted_personas(_cfg())
-    twin = _persona("base_twin")
-    twin.hermes_profile = "base"
-    AgentStore().save(twin)
-
-    code = model_and_skills_commands._cmd_persona_set_model(_persona_args("profile_base", model="claude-x"))
-    assert code == 2
-    data = json.loads(capsys.readouterr().out)
-    assert data["error_code"] == "ambiguous_profile_persona"
-    assert sorted(data["candidates"]) == ["base", "base_twin"]
 
 
 def test_cli_persona_set_model_dormant_catalog_persona_rejected(monkeypatch, capsys):

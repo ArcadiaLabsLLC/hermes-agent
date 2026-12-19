@@ -336,29 +336,14 @@ def exact_persona_settings_target(store, persona_id: str, *, what: str):
     """Never promote configuration or substitute a similarly bound profile on write."""
     if not persona_id or safe_assignment_token(persona_id) != persona_id:
         return None, _refused("invalid_subject", "An exact persona identifier is required.")
-    if persona_id.startswith("profile_"):
-        roster = store.list_all()
-        exact = next((item for item in roster if item.id == persona_id), None)
-        if exact is not None:
-            return exact, None
-        # Other bindings explain a refusal, never select a target.
-        profile = persona_id.removeprefix("profile_")
-        others = sorted(persona.id for persona in roster if persona.hermes_profile == profile)
-        if len(others) > 1:
-            return None, _refused("ambiguous_profile_persona", "Choose an exact persona.",
-                                  persona_id=persona_id, candidates=others)
-        if others:
-            return None, _refused("target_mismatch", "Select the backing persona by its own ID.",
-                                  persona_id=persona_id)
-    else:
-        try:
-            target = store.get(persona_id)
-        except (FileNotFoundError, NotFound):
-            target = None
-        if target is not None:
-            if target.id == persona_id:
-                return target, None
-            return None, _refused("target_mismatch", "The stored persona identity differs.")
+    try:
+        target = store.get(persona_id)
+    except (FileNotFoundError, NotFound):
+        target = None
+    if target is not None:
+        if target.id == persona_id:
+            return target, None
+        return None, _refused("target_mismatch", "The stored persona identity differs.")
     return None, _refused("persona_not_persisted", f"{what} requires a stored persona.", persona_id=persona_id)
 
 

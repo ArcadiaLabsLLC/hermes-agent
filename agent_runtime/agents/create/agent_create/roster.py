@@ -1,4 +1,4 @@
-"""Who may be created: the persona roster, its accepted spellings, and the
+"""Who may be created: the persona roster, its ids, and the
 roster check every create door asks before any write (UC-H2).
 
 The roster read is STRICT (:func:`persona_roster` raises a typed fault) and the
@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from typing import Any
 
 from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona
-from agent_runtime.agents.identity.personas import profile_persona_resolution
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_roster_unavailable_message
@@ -59,24 +58,16 @@ def _roster_ids_for(persona_id: Any) -> tuple[str, str]:
 
 
 def _stored_persona(personas: Sequence[Any], persona_id: Any) -> Any | None:
-    """The stored persona *persona_id* names among *personas*, or ``None``.
-
-    Exact id, then its safe-token spelling; a ``profile_<name>`` id no row carries names the one stored
-    persona that owns profile ``name``, and nothing when no persona or two own it. Never a persona built
-    here: profile discovery stores a ``profile_<name>`` row for each profile no persona owns.
-    """
-    raw, token = _roster_ids_for(persona_id)
-    for wanted in (raw, token):
+    """The stored persona *persona_id* names among *personas* (exact id, then its safe-token
+    spelling), or ``None``. A persona is named by its own id only, never by its profile."""
+    for wanted in _roster_ids_for(persona_id):
         found = next((persona for persona in personas if getattr(persona, "id", None) == wanted), None)
         if found is not None:
             return found
-    if not raw.lower().startswith(_PROFILE_PREFIX):
-        return None
-    profile_id = safe_assignment_token(raw[len(_PROFILE_PREFIX):])
-    # MUTATION: answer an in-memory persona for an unowned ``profile_<token>`` here and, with the same
-    # mutation in identity/actions._agent_action_subject (the place's second guard),
-    # test_a_profile_id_no_stored_persona_holds_is_refused_before_any_write reddens.
-    return profile_persona_resolution(profile_id, list(personas))[0] if profile_id else None
+    # MUTATION: answer a profile's one owner for ``profile_<name>`` here and, with the same mutation in
+    # identity/actions._agent_action_subject (the create's second guard),
+    # test_a_persona_is_named_by_its_own_id_not_its_profile reddens.
+    return None
 
 
 def persona_by_id(cfg, persona_id: str):
@@ -105,41 +96,6 @@ def resolve_persona(persona_id: str) -> Any | None:
     return None
 
 
-def accepted_persona_spellings(persona: Any, roster: Sequence[Any]) -> list[str]:
-    """Every spelling ``--persona`` accepts for *persona*, bare id first.
-
-    The ONE authority for the question "how may an operator name this row",
-    shared by :func:`persona_not_found_message`'s choice list and by the
-    ``harness agent list`` row. Two spellings at most, and the second is
-    CONDITIONAL on something the id alone cannot show.
-
-    A stored ID resolves first. Otherwise ``profile_<token>`` names the profile's
-    one owner (:func:`persona_by_id`), so it is advertised only when the profile
-    has exactly one.
-    """
-
-    persona_id = str(getattr(persona, "id", "") or "").strip()
-    spellings = [persona_id] if persona_id else []
-    profile = str(getattr(persona, "hermes_profile", "") or "").strip()
-    if not profile:
-        return spellings
-    owners = [
-        str(getattr(row, "id", "") or "").strip()
-        for row in roster
-        if str(getattr(row, "hermes_profile", "") or "").strip() == profile
-    ]
-    profile_spelling = f"{_PROFILE_PREFIX}{profile}"
-    if owners == [persona_id] and profile_spelling not in spellings:
-        spellings.append(profile_spelling)
-    return spellings
-
-
-def _choice_entry(spellings: list[str]) -> str:
-    """One choice as the refusal lists it: ``id`` or ``id (or profile_x)``."""
-
-    return spellings[0] + (f" (or {spellings[1]})" if len(spellings) > 1 else "")
-
-
 def _placeable_persona_choice_text() -> str:
     """The refusal's choice list, or ``""`` when there is nothing to offer.
 
@@ -154,8 +110,7 @@ def _placeable_persona_choice_text() -> str:
         roster = list(persona_roster())
     except PersonaRosterUnavailable:
         return ""
-    spelled = (accepted_persona_spellings(persona, roster) for persona in roster)
-    listed = [_choice_entry(spellings) for spellings in spelled if spellings]
+    listed = [str(persona.id) for persona in roster if getattr(persona, "id", None)]
     if not listed:
         return ""
     shown = listed[:PERSONA_CHOICE_LIST_LIMIT]
@@ -173,10 +128,7 @@ def persona_not_found_message(persona_id: Any) -> str:
     Since 2026-09-02 it also names the CHOICES. Naming the verb was the whole
     cure while the operator was at a console with a shell; it is not one for a
     script, a cron or a remote ``call`` leg, none of which can run a second
-    command to find out what the first would have accepted. Both accepted
-    spellings ride along for the same reason ``--persona`` takes two: ``qa``
-    and ``profile_launcher-qa`` are the same agent, and nothing else in the
-    CLI says so.
+    command to find out what the first would have accepted.
     """
 
     base = (

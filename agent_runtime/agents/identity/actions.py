@@ -22,7 +22,7 @@ from agent_runtime.chat_tools import SERVICE_DEFAULT_CALLER, authorize_call
 from agent_runtime.chats import current_chat_principal, readable_chat_ids
 from agent_runtime.store import RealmStore, WorkspaceStore, load_agent_runtime_config, persona_records_from_config
 from agent_runtime.vocabulary import (
-    AgentPersona, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, PersonaInstance, TIER_CONSOLE, safe_assignment_token,
+    AgentPersona, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, PersonaInstance, TIER_CONSOLE,
 )
 
 __layer__ = "lanes"
@@ -83,22 +83,11 @@ def _profile_reason(persona: AgentPersona, instance: PersonaInstance | None) -> 
 
 
 def _agent_action_subject(persona_id: str, roster: dict[str, AgentPersona]) -> tuple[AgentPersona | None, str | None]:
-    """An exact persona wins, then a ``profile_<name>`` id's one stored owner. Nothing else is a
-    subject: profile discovery stores the row for a profile no persona owns."""
+    """The stored persona named by its own id; a persona is never named by its profile."""
+    # MUTATION: answer a ``profile_<name>`` id's one owner here and
+    # test_an_addressed_action_on_a_profile_id_no_stored_persona_holds_is_refused reddens.
     if persona_id in roster:
         return roster[persona_id], None
-    if not isinstance(persona_id, str) or not persona_id.startswith("profile_"):
-        return None, "persona_not_found"
-    name = persona_id.removeprefix("profile_")
-    if not name or safe_assignment_token(name) != name:
-        return None, "persona_not_found"
-    owners = [p for p in roster.values() if p.hermes_profile == name]
-    if len(owners) > 1:
-        return None, "ambiguous_profile_persona"
-    if owners:
-        return owners[0], None
-    # MUTATION: answer an in-memory profile persona here and
-    # test_an_addressed_action_on_a_profile_id_no_stored_persona_holds_is_refused reddens.
     return None, "persona_not_found"
 
 
@@ -305,8 +294,6 @@ def authorize_action_ids(action: str, persona_id: str, instance_id: str | None =
         persona, reason = _agent_action_subject(persona_id, roster)
         if reason:
             return reason
-        if persona.id != persona_id and (instance_id is not None or action != _Action.COPY):
-            return "target_mismatch"
         instance = None
         if instance_id is not None:
             canonical, instance = ExactInstances().resolve(instance_id)

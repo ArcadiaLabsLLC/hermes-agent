@@ -162,6 +162,6 @@ def test_gateway_of_a_multiplexed_profile_is_probed_once_for_both_lists(monkeypa
     monkeypatch.setattr(status, "multiplexer_liveness_for_profile", serving)
     rows = _gateway_rows()
     assert rows["agents"]["one"] is rows["agents"]["two"] is True
-    assert rows["available_personas"]["profile_satellite"] is True
-    assert rows["agents"]["elsewhere"] is rows["available_personas"]["profile_other"] is False
+    assert rows["available_personas"]["one"] is rows["available_personas"]["two"] is True
+    assert rows["agents"]["elsewhere"] is rows["available_personas"]["elsewhere"] is False
     assert observed.count(home) == 1

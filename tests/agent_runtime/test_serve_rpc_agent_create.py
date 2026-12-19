@@ -1666,14 +1666,8 @@ def _persona_with_profile(persona_id: str, profile: str | None):
 
 
 def test_the_unknown_persona_refusal_spells_out_what_is_placeable():
-    """ANTI-VACUITY. Every probe here is a POSITIVE substring of a message the
-    pre-change code could not emit, and the ids are seeded by this test rather
-    than assumed off the operator root.
-
-    ``profile_launcher-qa`` is the probe that matters: the second accepted
-    spelling appears in NO listing, and the ``profile`` column that looks like
-    it is one is the persona's binding, not an argument.
-    """
+    """ANTI-VACUITY: the ids are seeded here, and the choice list is the plain ids
+    (a persona is named by its own id, so no ``profile_`` spelling rides along)."""
 
     _seed_workspace()
     _persona_with_profile("qa", "launcher-qa")
@@ -1686,33 +1680,20 @@ def test_the_unknown_persona_refusal_spells_out_what_is_placeable():
     assert reply["error"]["data"]["reason"] == "persona_not_found"
     # The cure sentence is not replaced by the list; both are owed.
     assert "harness agent list" in message
-    assert "Placeable now:" in message
-    assert "qa (or profile_launcher-qa)" in message
-    # A persona with no profile binding gets exactly one spelling, and the
-    # message must not invent a second.
-    assert "scribe" in message
-    assert "profile_scribe" not in message
+    assert message.endswith("Placeable now: qa; scribe")
 
 
-def test_a_profile_two_personas_share_is_not_offered_as_a_spelling():
-    """``profile_<token>`` names a profile's one stored owner and nothing when two
-    personas share it, so printing a shared binding would offer a spelling that
-    is refused.
-
-    ANTI-VACUITY: the negative probe is paired with two positives on the same
-    string, so "the list is empty" and "the message lost its list" both fail.
-    """
+def test_a_persona_is_named_by_its_own_id_not_its_profile():
+    """``profile_launcher-qa`` names no stored persona, even though ``qa`` owns that profile."""
 
     _seed_workspace()
-    _persona_with_profile("dev_a", "shared-profile")
-    _persona_with_profile("dev_b", "shared-profile")
+    _persona_with_profile("qa", "launcher-qa")
+    before = _instances()
 
-    reply = _call(_params(persona_id="dev_c", idempotency_key="rpc-shared"))
+    reply = _call(_params(persona_id="profile_launcher-qa", idempotency_key="rpc-profile-spelling"))
 
-    message = reply["error"]["message"]
     assert reply["error"]["data"]["reason"] == "persona_not_found"
-    assert "dev_a" in message and "dev_b" in message
-    assert "profile_shared-profile" not in message
+    assert _instances() == before
 
 
 # ── the ``skills`` param reaches the instance (plan S4 / D5) ────────────────

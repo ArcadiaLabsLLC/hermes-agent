@@ -145,5 +145,7 @@ def test_a_profile_token_with_two_owners_never_copies_an_unrelated_default(insta
 
 @pytest.mark.parametrize("action", ["place", "copy", "open"])
 def test_an_addressed_action_on_a_profile_id_no_stored_persona_holds_is_refused(installed, action):
-    """Every addressed action asks for a stored persona; an unowned ``profile_<token>`` names none."""
-    assert authorize_action_ids(action, "profile_nobody_owns", caller=STDIO_OWNER) == "persona_not_found"
+    """Every addressed action asks for a stored persona by its own id; ``profile_<token>`` names
+    none, even when one stored persona owns that profile."""
+    AgentStore().save(replace(installed, hermes_profile="solo"))
+    assert authorize_action_ids(action, "profile_solo", caller=STDIO_OWNER) == "persona_not_found"
