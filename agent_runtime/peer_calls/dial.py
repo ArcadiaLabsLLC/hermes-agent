@@ -293,3 +293,38 @@ class Dial:
         raise ConnectionError(
             f"no endpoint on the {self.peer_install_id!r} row answered: {detail}"
         )
+
+
+def peer_join_hello(
+    host: Any,
+    port: Any,
+    *,
+    cert_fingerprint: str | None,
+    timeout_seconds: float,
+    hello: dict[str, Any],
+) -> dict[str, Any] | None:
+    """One ``peers join`` candidate: connect with the payload's pin, send the join hello, answer the reply.
+
+    The transport half of ``devices.gateway_peers_join`` (which dials through the ``dial_hello`` its caller
+    hands it, because this layer sits above the devices feature). A certificate that is not the pinned one is
+    raised as the devices feature's ``JoinPinMismatch`` (it ends the candidate walk); any other failure
+    propagates as it is (the walk records it and moves on). The connection is closed either way.
+    """
+
+    from agent_runtime.devices import JoinPinMismatch
+    from agent_runtime.serve import ServeCertificatePinMismatch, ServeSocketClient
+
+    connection = ServeSocketClient(
+        host,
+        port,
+        timeout_seconds=timeout_seconds,
+        tls=True,
+        cert_fingerprint=cert_fingerprint,
+    )
+    try:
+        connection.connect()
+        return connection.peer_join_hello(**hello)
+    except ServeCertificatePinMismatch as exc:
+        raise JoinPinMismatch(str(exc), error_class=type(exc).__name__) from exc
+    finally:
+        connection.close()

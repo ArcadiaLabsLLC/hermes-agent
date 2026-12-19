@@ -4611,6 +4611,45 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "UnknownUsageLaneError",
         "USAGE_FETCHER_PROVIDERS",
     ),
+    *rows(
+        "s-w1219ag-hmserve",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-CONSOLES-MODEL-SKILLS-CONTEXT-CALLS-AND-THE-GATEWAY-PEER-ACTIONS-RUN-BEHIND-RUNTIME-DOORS: the "
+        "serve's runtime.gateway.* methods call the devices door's verbs, so the in-process argv translation that "
+        "ran a CLI handler for them is gone",
+        "stage42_operation_result",
+        scope=("hermes_cli.harness_support",),
+    ),
+    *rows(
+        "s-w1219ag-hmserve",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-THE-CONSOLES-MODEL-SKILLS-CONTEXT-CALLS-AND-THE-GATEWAY-PEER-ACTIONS-RUN-BEHIND-RUNTIME-DOORS: the "
+        "introduce / peers join / peers revoke / devices list bodies, the StoreRefusal taxonomy, the operator "
+        "sentences and the shared preconditions moved behind the devices door (gateway_verbs/); the CLI keeps "
+        "only the rendering",
+        "Introduce",
+        "Join",
+        "PhaseStop",
+        "parse_correlation",
+        "_parse_join_payload",
+        "_store_write_refusal",
+        "_REFUSAL_FAMILIES",
+        "_REFUSAL_CODES",
+        "_STORE_WRITE_REASONS",
+        "GRANT_PAYLOAD_KEYS",
+        "GRANT_PAYLOAD_MAX_BYTES",
+        "NO_DIAL_HOST_SENTENCE",
+        scope=(
+            "hermes_cli.harness_parts.gateway_commands",
+            "hermes_cli.harness_parts.gateway_commands.devices",
+            "hermes_cli.harness_parts.gateway_commands.introduce",
+            "hermes_cli.harness_parts.gateway_commands.join",
+            "hermes_cli.harness_parts.gateway_commands.peers",
+            "hermes_cli.harness_parts.gateway_commands.refusals",
+        ),
+    ),
 )
 
 

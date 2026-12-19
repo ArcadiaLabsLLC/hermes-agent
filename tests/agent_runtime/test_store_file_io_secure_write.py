@@ -564,13 +564,10 @@ def test_record_peer_refuses_the_unwritable_family_rather_than_writing_unlocked(
     )
     assert refusal.reason == "unwritable"
 
-    from hermes_cli.harness_parts.gateway_commands import (
-        _REFUSAL_CODES,
-        _STORE_WRITE_REASONS,
-    )
+    from agent_runtime.devices import REFUSAL_CODES, STORE_WRITE_REASONS
 
-    assert refusal.reason in _STORE_WRITE_REASONS
-    assert _REFUSAL_CODES[refusal.reason] == "store_unwritable", (
+    assert refusal.reason in STORE_WRITE_REASONS
+    assert REFUSAL_CODES[refusal.reason] == "store_unwritable", (
         "a lock this machine could not take is a store this machine could not "
         "write (family 1), never the network word the sheet used to print"
     )

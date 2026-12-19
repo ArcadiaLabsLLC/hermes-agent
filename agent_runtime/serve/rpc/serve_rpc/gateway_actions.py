@@ -1,18 +1,19 @@
 """``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` / ``.devices.list`` — the gateway verbs' own calls.
 
 RT-PETS-PAIRING-GATEWAY-ID-AND-UNPAIR-HAVE-THEIR-OWN-CALLS-ON-THE-RUNNING-HERMES. Eternia handed the running serve
-a command line for each of these; each is now a typed method that runs the SAME verb handler in process
-(``hermes_cli.harness_support.stage42_operation_result``), so there is one body per action and the CLI keeps it:
+a command line for each of these; each is now a typed method. Thin wiring: each checks its params, calls ONE verb
+on the ``devices`` door, the same body the harness CLI prints, and shapes the answer:
 
-* ``runtime.gateway.id`` — ``harness gateway id`` (``gateway_identity_commands._cmd_gateway_id``);
-* ``runtime.gateway.introduce`` — ``harness gateway introduce`` (``introduce.cmd_gateway_introduce``);
-* ``runtime.gateway.peers.join`` — ``harness gateway peers join`` (``join.cmd_gateway_peers_join``);
-* ``runtime.gateway.peers.revoke`` — ``harness gateway peers revoke`` (``peers.cmd_gateway_peers_revoke``);
-* ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``devices.cmd_gateway_devices_list``).
+* ``runtime.gateway.id`` — ``harness gateway id`` (``read_install_identity`` + ``gateway_install_row``);
+* ``runtime.gateway.introduce`` — ``harness gateway introduce`` (``gateway_introduce``);
+* ``runtime.gateway.peers.join`` — ``harness gateway peers join`` (``gateway_peers_join``, dialling through
+  ``peer_calls.peer_join_hello``);
+* ``runtime.gateway.peers.revoke`` — ``harness gateway peers revoke`` (``gateway_peers_revoke``);
+* ``runtime.gateway.devices.list`` — ``harness gateway devices list`` (``gateway_devices_list``).
 
 A success answers the verb's own Stage-42 envelope, byte for byte the object ``--json`` prints. A refusal is
-the verb's own error: its ``code`` (the family) and ``reason`` (the store's word) ride ``error.data``, and its
-sentence is ``error.message``. JSON-RPC code: ``invalid_payload`` -32602, ``not_found`` 4001, else 4090.
+the verb's ``GatewayVerbRefused``: its ``code`` (the family) and ``reason`` (the store's word) ride ``error.data``,
+and its sentence is ``error.message``. JSON-RPC code: ``invalid_payload`` -32602, ``not_found`` 4001, else 4090.
 
 **Security (review w1118a.77).** All five are in ``LOCAL_CONSOLE_METHODS``: the peer directory and pairing
 are the desktop operator's own network map (the paired-device list too), and ``gateway id``'s answer carries the store root path
@@ -26,10 +27,11 @@ one, and the endpoint walk in ``id`` / ``introduce`` reads the routing table.
 
 from __future__ import annotations
 
+import json
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
-from agent_runtime.vocabulary import read_text
+from agent_runtime.vocabulary import emit_json, read_text
 from agent_runtime.serve.rpc.serve_rpc.params import ParamRefused
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_CONFLICT,
@@ -65,22 +67,22 @@ def _refuse(key: str, sentence: str) -> ParamRefused:
     return ParamRefused(f"invalid params: {sentence}", RpcRefusal.PARAM_TYPE_INVALID)
 
 
-def _verb_reply(rid: Any, envelope: dict) -> dict:
-    """The verb's envelope as a reply: itself on success, its error as the RPC error."""
+def _verb_reply(rid: Any, verb: Callable[[], dict]) -> dict:
+    """The verb's envelope as a reply (normalized as ``--json`` prints it), its refusal as the RPC error."""
 
-    if envelope.get("kind") != "error":
-        return ok(rid, envelope)
-    error = envelope.get("error") or {}
-    code = str(error.get("code") or "runtime_unavailable")
-    data = {"reason": str(error.get("reason") or code), "code": code,
-            "retryable": bool(error.get("retryable")), "safe_details": error.get("safe_details") or {}}
-    return err(rid, _ERROR_CODES.get(code, ERR_CONFLICT), str(error.get("message") or code), data)
+    from agent_runtime.devices import GatewayVerbRefused
+
+    try:
+        envelope = verb()
+    except GatewayVerbRefused as refused:
+        data = {"reason": str(refused.reason or refused.code), "code": refused.code,
+                "retryable": bool(refused.retryable), "safe_details": refused.safe_details or {}}
+        return err(rid, _ERROR_CODES.get(refused.code, ERR_CONFLICT), str(refused.message or refused.code), data)
+    return ok(rid, json.loads(emit_json(envelope)))
 
 
-def _run(rid: Any, name: str, context: RpcContext | None, handler: Callable[[], Callable], **flags) -> dict:
-    from hermes_cli.harness_support import stage42_operation_result
-
-    return defer_or_inline(rid, name, context, lambda: _verb_reply(rid, stage42_operation_result(handler(), **flags)))
+def _run(rid: Any, name: str, context: RpcContext | None, verb: Callable[[], dict]) -> dict:
+    return defer_or_inline(rid, name, context, lambda: _verb_reply(rid, verb))
 
 
 def _texts(params: Any, *keys: str, required: tuple[str, ...] = (), limit: int = _TEXT_LIMIT) -> dict:
@@ -120,12 +122,12 @@ def _runtime_gateway_introduce(rid: Any, params: dict, context: RpcContext | Non
     except ParamRefused as refused:
         return refused.frame(rid)
 
-    def handler():
-        from hermes_cli.harness_parts.gateway_commands.introduce import cmd_gateway_introduce
+    def verb():
+        from agent_runtime.devices import gateway_introduce
 
-        return cmd_gateway_introduce
+        return gateway_introduce(**flags)
 
-    return _run(rid, "runtime.gateway.introduce", context, handler, **flags)
+    return _run(rid, "runtime.gateway.introduce", context, verb)
 
 
 @method("runtime.gateway.peers.join", tier=TIER_CONSOLE)
@@ -147,12 +149,13 @@ def _runtime_gateway_peers_join(rid: Any, params: dict, context: RpcContext | No
     except ParamRefused as refused:
         return refused.frame(rid)
 
-    def handler():
-        from hermes_cli.harness_parts.gateway_commands.join import cmd_gateway_peers_join
+    def verb():
+        from agent_runtime.devices import gateway_peers_join
+        from agent_runtime.peer_calls import peer_join_hello
 
-        return cmd_gateway_peers_join
+        return gateway_peers_join(dial_hello=peer_join_hello, **flags)
 
-    return _run(rid, "runtime.gateway.peers.join", context, handler, **flags)
+    return _run(rid, "runtime.gateway.peers.join", context, verb)
 
 
 @method("runtime.gateway.peers.revoke", tier=TIER_CONSOLE)
@@ -165,12 +168,12 @@ def _runtime_gateway_peers_revoke(rid: Any, params: dict, context: RpcContext | 
     except ParamRefused as refused:
         return refused.frame(rid)
 
-    def handler():
-        from hermes_cli.harness_parts.gateway_commands.peers import cmd_gateway_peers_revoke
+    def verb():
+        from agent_runtime.devices import gateway_peers_revoke
 
-        return cmd_gateway_peers_revoke
+        return gateway_peers_revoke(**flags)
 
-    return _run(rid, "runtime.gateway.peers.revoke", context, handler, **flags)
+    return _run(rid, "runtime.gateway.peers.revoke", context, verb)
 
 
 @method("runtime.gateway.devices.list", tier=TIER_READ)
@@ -178,9 +181,9 @@ def _runtime_gateway_devices_list(rid: Any, params: dict, context: RpcContext | 
     """``harness gateway devices list``: every paired device and channel credential, revoked included, as the
     verb's list envelope (no credential field exists on a row). Params: none."""
 
-    def handler():
-        from hermes_cli.harness_parts.gateway_commands.devices import cmd_gateway_devices_list
+    def verb():
+        from agent_runtime.devices import gateway_devices_list
 
-        return cmd_gateway_devices_list
+        return gateway_devices_list()
 
-    return _run(rid, "runtime.gateway.devices.list", context, handler)
+    return _run(rid, "runtime.gateway.devices.list", context, verb)

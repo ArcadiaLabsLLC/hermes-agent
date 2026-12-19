@@ -6,7 +6,8 @@ import only the names in ``__all__``; the modules here import the ``devices`` do
 - ``serve_gateway_credentials``: the gateway hello's credential kinds, as a table.
 - ``pair_call/``: the one call two of your devices keep between their engines.
 - ``reverse_lane/``: a computer driving a phone's engine over a lane the phone dials.
-- ``dial``: one outbound handshake to a paired install (``dial_peer``), the dialler the process entry installs.
+- ``dial``: one outbound handshake to a paired install (``dial_peer``), the dialler the process entry installs, and
+  one ``peers join`` candidate's join hello (``peer_join_hello``).
 - ``roster``: who is on a paired install, asked over the peer call on this install's behalf and cached.
 
 The surface is exported lazily (PEP 562, :func:`agent_runtime.vocabulary.lazy_door.lazy_door`): the serve and its socket import
@@ -29,6 +30,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RosterRefused": "agent_runtime.peer_calls.roster",
     "fetch_peer_roster": "agent_runtime.peer_calls.roster",
     "dial_peer": "agent_runtime.peer_calls.dial",
+    "peer_join_hello": "agent_runtime.peer_calls.dial",
     "admitted_device": "agent_runtime.peer_calls.serve_gateway_credentials",
     "authenticate_hello": "agent_runtime.peer_calls.serve_gateway_credentials",
     "call_lane_authenticator": "agent_runtime.peer_calls.pair_call.calls",
