@@ -50,9 +50,11 @@ MAX_TURN_REQUEST_ID_LENGTH = 200
 class ChatTurnReservationError(RuntimeError):
     """A typed, fail-closed reservation failure. ``code`` is the branch point."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, *, data: dict | None = None):
         super().__init__(message)
         self.code = code
+        #: Typed facts that ride the refusal beside ``reason`` (e.g. a may-have-run turn's).
+        self.data = dict(data or {})
 
 
 @dataclass(frozen=True)

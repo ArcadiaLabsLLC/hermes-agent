@@ -47,7 +47,7 @@ Must never import: ``hermes_cli``; nothing in this package imports this map.
 from __future__ import annotations
 
 from agent_runtime.chat_turn.engine.mission_chat_turns import states, records, storage, journal, reads
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import ALL_TURN_STATES, INFLIGHT_TURN_STATES, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, OPERATOR_RESOLVABLE_TURN_STATES, REPLY_RECOVERABLE_TURN_STATES, RESEND_BLOCKING_TURN_STATES, SETTLING_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_ABANDONED, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_COMPLETED, TURN_STATE_EXECUTING, TURN_STATE_FAILED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, TURN_STATE_PENDING, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED, TURN_STATE_RUNNING, MissionChatTurnPersistOutcome, next_turn_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import ALL_TURN_STATES, INFLIGHT_TURN_STATES, JOURNAL_TURN_STATES, LEGACY_TURN_STATES, REPLY_RECOVERABLE_TURN_STATES, SETTLING_TURN_STATES, TERMINAL_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_COMPLETED, TURN_STATE_EXECUTING, TURN_STATE_FAILED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED, TURN_STATE_RUNNING, MissionChatTurnPersistOutcome, next_turn_state, turn_facts, turn_may_have_run
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import TURN_PROFILE_TIMING_KEY, safe_todo_state, safe_plan_progress, safe_provider_refusal, safe_turn_profile_timing
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _store_dir
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import resolve_mission_chat_turn, mark_stale_inflight_turns_interrupted, persist_mission_chat_turn, stop_mission_chat_turn, transition_mission_chat_turn
@@ -60,20 +60,16 @@ __all__ = [
     "INFLIGHT_TURN_STATES",
     "JOURNAL_TURN_STATES",
     "LEGACY_TURN_STATES",
-    "OPERATOR_RESOLVABLE_TURN_STATES",
     "REPLY_RECOVERABLE_TURN_STATES",
-    "RESEND_BLOCKING_TURN_STATES",
     "SETTLING_TURN_STATES",
     "TERMINAL_TURN_STATES",
     "TURN_PROFILE_TIMING_KEY",
-    "TURN_STATE_ABANDONED",
     "TURN_STATE_BUDGET_EXHAUSTED",
     "TURN_STATE_COMPLETED",
     "TURN_STATE_EXECUTING",
     "TURN_STATE_FAILED",
     "TURN_STATE_INTERRUPTED",
     "TURN_STATE_NATIVE_COMMITTED",
-    "TURN_STATE_OUTCOME_UNKNOWN",
     "TURN_STATE_PENDING",
     "TURN_STATE_PROJECTED",
     "TURN_STATE_PROVIDER_REFUSED",
@@ -95,4 +91,6 @@ __all__ = [
     "safe_turn_profile_timing",
     "stop_mission_chat_turn",
     "transition_mission_chat_turn",
+    "turn_facts",
+    "turn_may_have_run",
 ]

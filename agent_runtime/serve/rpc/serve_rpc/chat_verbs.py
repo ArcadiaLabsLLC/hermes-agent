@@ -214,7 +214,7 @@ def _runtime_persona_instance_create(rid: Any, params: dict, context: RpcContext
 @method("runtime.chat.turn.resolve", tier=TIER_CONSOLE)
 def _runtime_chat_turn_resolve(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
     """``harness mission-chat turn-resolve``. Params: ``session_id``,
-    ``client_message_id``, ``action`` (``abandon`` or ``dismiss``), ``persona_instance_id`` (all
+    ``client_message_id``, ``action`` (``dismiss``), ``persona_instance_id`` (all
     required); ``turn_id`` (absent: the turn the sender's ``client_message_id`` names; given: it must
     be that turn's own); ``reason``; ``client_scope`` (a scoped caller resolves only a turn in a chat
     its scope owns)."""

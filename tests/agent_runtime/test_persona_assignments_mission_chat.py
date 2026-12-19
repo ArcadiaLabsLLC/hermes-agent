@@ -628,7 +628,7 @@ def test_mission_chat_post_boundary_failure_marks_outcome_unknown(monkeypatch, c
     assert code == 2
     payload = json.loads(capsys.readouterr().out)
     assert payload["ok"] is False
-    assert payload["error_kind"] == "chat_turn_outcome_unknown"
+    assert payload["error_kind"] == "chat_turn_may_have_run"
     assert payload["root_chat_session_id"] == "persona_chat_personainst_dev_agent_1"
     assert payload["client_message_id"] == "client_failed_1"
     assert payload["turn_id"] == "client_failed_1"
@@ -636,10 +636,10 @@ def test_mission_chat_post_boundary_failure_marks_outcome_unknown(monkeypatch, c
         session_id="persona_chat_personainst_dev_agent_1",
         client_message_id="client_failed_1",
     )
-    assert record["state"] == "outcome_unknown"
+    assert (record["state"], record["provider_submitted"]) == ("interrupted", True)
 
 
-def test_mission_chat_retry_recovers_native_reply_before_outcome_unknown(
+def test_mission_chat_retry_recovers_native_reply_before_refusing_a_rerun(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
 
@@ -720,7 +720,7 @@ def test_mission_chat_retry_recovers_native_reply_before_outcome_unknown(
     assert projected[0].payload["persona_instance_id"] == instance.id
 
 
-def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
+def test_mission_chat_turn_resolve_requires_exact_owner_and_records_dismissal(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
 
@@ -741,7 +741,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
             model_config={"source": "agent_runtime_persona_chat", "persona_instance_id": owner.id},
         )
     )
-    for state in ("pending", "executing", "outcome_unknown"):
+    for state in ("pending", "executing", "interrupted"):
         transition_mission_chat_turn(
             session_id=owner.default_chat_session_id,
             client_message_id="client_ambiguous",
@@ -754,7 +754,7 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
             session_id=owner.default_chat_session_id,
             client_message_id="client_ambiguous",
             turn_id="client_ambiguous",
-            action="abandon",
+            action="dismiss",
             persona_instance_id=foreign.id,
             reason="wrong owner",
             json=True,
@@ -765,14 +765,14 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
     assert bad["error_kind"] == "foreign_chat_session"
     assert mission_chat_turn_record(
         session_id=owner.default_chat_session_id, client_message_id="client_ambiguous"
-    )["state"] == "outcome_unknown"
+    ).get("resolution") is None
 
     code = chat_tickets_commands._cmd_mission_chat_turn_resolve(
         SimpleNamespace(
             session_id=owner.default_chat_session_id,
             client_message_id="client_ambiguous",
             turn_id="client_ambiguous",
-            action="abandon",
+            action="dismiss",
             persona_instance_id=owner.id,
             reason="operator confirmed unknown outcome",
             json=True,
@@ -783,8 +783,8 @@ def test_mission_chat_turn_resolve_requires_exact_owner_and_records_abandon(
         session_id=owner.default_chat_session_id, client_message_id="client_ambiguous"
     )
     assert code == 0
-    assert payload["journal_state"] == "abandoned"
-    assert record["state"] == "abandoned"
+    assert payload["journal_state"] == "interrupted"
+    assert (record["state"], record["resolution"]) == ("interrupted", "dismiss")
     assert record["resolution_actor"] == owner.id
     assert record["resolution_reason"] == "operator confirmed unknown outcome"
 

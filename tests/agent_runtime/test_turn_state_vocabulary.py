@@ -46,16 +46,14 @@ TURN_STATE_CLASSIFICATION = (
     # state,              lifecycle,   journal
     ("pending",           "inflight",  True),
     ("executing",         "inflight",  True),
-    ("outcome_unknown",   "inflight",  True),
     ("running",           "inflight",  False),
     ("native_committed",  "settling",  True),
     ("projected",         "terminal",  True),
-    ("abandoned",         "terminal",  True),
     ("budget_exhausted",  "terminal",  True),
     ("provider_refused",  "terminal",  True),
+    ("interrupted",       "terminal",  True),
     ("completed",         "terminal",  False),
     ("failed",            "terminal",  False),
-    ("interrupted",       "terminal",  False),
 )
 
 _INFLIGHT = tuple(state for state, bucket, _ in TURN_STATE_CLASSIFICATION if bucket == "inflight")
@@ -66,12 +64,11 @@ _REPAIRABLE = _INFLIGHT
 _JOURNAL_WALK = {
     "pending": ("pending",),
     "executing": ("pending", "executing"),
-    "outcome_unknown": ("pending", "executing", "outcome_unknown"),
     "native_committed": ("pending", "executing", "native_committed"),
     "projected": ("pending", "executing", "native_committed", "projected"),
-    "abandoned": ("pending", "abandoned"),
     "budget_exhausted": ("pending", "executing", "budget_exhausted"),
     "provider_refused": ("pending", "executing", "provider_refused"),
+    "interrupted": ("pending", "executing", "interrupted"),
 }
 
 
@@ -176,31 +173,27 @@ def test_boot_sweep_reports_exactly_the_inflight_bucket(state, lifecycle, _journ
 
 
 # ---------------------------------------------------------------------------
-# Operator resolution — the one state ``turn-resolve --action abandon`` accepts.
+# Operator action — ``dismiss``, the one action, touches only an ``interrupted`` turn.
 # ---------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(("state", "_lifecycle", "_journal"), TURN_STATE_CLASSIFICATION)
-def test_abandon_accepts_only_the_genuinely_ambiguous_state(state, _lifecycle, _journal):
-    """``outcome_unknown`` is the ONLY resolvable state.
+def test_dismiss_accepts_only_an_interrupted_turn_and_keeps_its_state(state, _lifecycle, _journal):
+    """No state needs an operator to resolve it; dismissal only hides an interruption's notice."""
 
-    Notably ``budget_exhausted`` is not: the harness knows exactly why that turn
-    stopped, so routing an operator to ``turn-resolve`` would be a lie.
-    """
-
-    _seed("s_abandon", "m", state)
+    _seed("s_dismiss", "m", state)
     outcome = resolve_mission_chat_turn(
-        session_id="s_abandon",
+        session_id="s_dismiss",
         client_message_id="m",
         turn_id="m",
         resolution_actor="operator",
         resolution_reason="pin",
     )
-    record = mission_chat_turn_record(session_id="s_abandon", client_message_id="m")
+    record = mission_chat_turn_record(session_id="s_dismiss", client_message_id="m")
 
-    if state == "outcome_unknown":
+    if state == "interrupted":
         assert outcome is MissionChatTurnPersistOutcome.PERSISTED
-        assert record["state"] == "abandoned"
+        assert (record["state"], record["resolution"]) == ("interrupted", "dismiss")
     else:
         assert outcome is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
         assert record["state"] == state
@@ -244,42 +237,47 @@ def test_retention_evicts_everything_except_the_inflight_bucket(state, lifecycle
     ("current", "requested", "accepted"),
     [
         # A durable reply proven on replay promotes from every state the resend
-        # seam recovers (executing / outcome_unknown / budget_exhausted).
+        # seam recovers (executing / interrupted / budget_exhausted / provider_refused).
         ("executing", "native_committed", True),
-        ("outcome_unknown", "native_committed", True),
+        ("interrupted", "native_committed", True),
         ("budget_exhausted", "native_committed", True),
         ("provider_refused", "native_committed", True),
         # ...and from nowhere else.
         ("pending", "native_committed", False),
         ("projected", "native_committed", False),
-        ("abandoned", "native_committed", False),
+        # ``interrupted``: the one terminal state of a turn with no reply, reached
+        # only from the states an executor can die in, repeatable, and re-opened
+        # only by a write-ahead (admission refuses an id that may have run first).
+        ("pending", "interrupted", True),
+        ("executing", "interrupted", True),
+        ("interrupted", "interrupted", True),
+        ("interrupted", "pending", True),
+        ("interrupted", "executing", False),
+        ("interrupted", "budget_exhausted", False),
+        ("interrupted", "provider_refused", False),
+        ("native_committed", "interrupted", False),
+        ("projected", "interrupted", False),
+        ("budget_exhausted", "interrupted", False),
+        ("provider_refused", "interrupted", False),
         # The projection walk.
         ("native_committed", "projected", True),
         ("executing", "projected", False),
         # Budget settles from the states that can still be running.
         ("pending", "budget_exhausted", True),
         ("executing", "budget_exhausted", True),
-        ("outcome_unknown", "budget_exhausted", True),
         ("projected", "budget_exhausted", False),
-        ("abandoned", "budget_exhausted", False),
         # A settled budget turn never resurrects to pending.
         ("budget_exhausted", "pending", False),
         ("budget_exhausted", "executing", False),
-        ("budget_exhausted", "outcome_unknown", False),
-        ("budget_exhausted", "abandoned", False),
         # A provider refusal settles ONLY from executing: the
         # provider can only refuse a request that was sent, and the
         # journal reaches `executing` at the submission boundary.
         ("executing", "provider_refused", True),
         ("pending", "provider_refused", False),
-        ("outcome_unknown", "provider_refused", False),
         ("projected", "provider_refused", False),
-        ("abandoned", "provider_refused", False),
         # ...and it never resurrects, exactly like the budget row.
         ("provider_refused", "pending", False),
         ("provider_refused", "executing", False),
-        ("provider_refused", "outcome_unknown", False),
-        ("provider_refused", "abandoned", False),
     ],
 )
 def test_journal_transition_acceptance(current, requested, accepted):
@@ -336,12 +334,12 @@ def test_the_runtime_table_agrees_with_this_files_classification():
         # An unclassified state — the wall-budget spinner, reintroduced.
         {"JOURNAL_TURN_STATES": frozenset({"pending", "invented"})},
         # A bucket claiming a state another bucket already owns.
-        {"INFLIGHT_TURN_STATES": frozenset({"running", "pending", "executing", "outcome_unknown", "projected"})},
+        {"INFLIGHT_TURN_STATES": frozenset({"running", "pending", "executing", "projected"})},
         # A decision set naming a state the store cannot hold (a typo that
         # would otherwise just never match anything).
-        {"OPERATOR_RESOLVABLE_TURN_STATES": frozenset({"outcome_unkown"})},
-        # The refusal ladder inverted.
-        {"RESEND_BLOCKING_TURN_STATES": frozenset({"executing", "outcome_unknown", "abandoned"})},
+        {"REPLY_RECOVERABLE_TURN_STATES": frozenset({"executing", "interupted"})},
+        # The operator action reaching an unsettled record (it would race an executor).
+        {"TurnResolution.states": property(lambda self: frozenset({"executing"}))},
         # The recoverable set drifting away from the transition table it views.
         {"REPLY_RECOVERABLE_TURN_STATES": frozenset({"executing"})},
     ],
@@ -352,7 +350,8 @@ def test_the_import_guards_reject_every_way_the_table_can_rot(monkeypatch, mutat
     from agent_runtime.chat_turn import states as store
 
     for name, value in mutation.items():
-        monkeypatch.setattr(store, name, value)
+        owner, _, attribute = name.rpartition(".")
+        monkeypatch.setattr(getattr(store, owner) if owner else store, attribute, value)
     if "JOURNAL_TURN_STATES" in mutation:
         monkeypatch.setattr(
             store,

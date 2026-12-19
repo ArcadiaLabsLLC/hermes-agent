@@ -72,10 +72,11 @@ curation uses that position inside the original turn, before its final reply.
 The background completion inbox and delivery acknowledgements remain the same.
 
 Operator history rows carry terminal outcomes read from the existing turn
-journal. `runtime.chat.turn.resolve` also accepts `dismiss` for an exact
-interrupted turn owned by the requested persona instance. Dismissal uses the
-same root lease and journal writer as `abandon`; it records acknowledgement
-without changing the interrupted outcome. Its marker remains as terminal
+journal. `runtime.chat.turn.resolve` takes one action, `dismiss`, for an exact
+interrupted turn owned by the requested persona instance (`abandon` and the
+operator-resolved `outcome_unknown` state are gone since revision 22, with no
+alias). Dismissal runs under the root lease through the journal writer; it
+records acknowledgement without changing the interrupted state or its facts. Its marker remains as terminal
 evidence for tool settlement and carries `resolution: dismiss` for presentation.
 The verb names the turn by what its sender holds: `session_id`, the
 `client_message_id` it minted (Eternia's `turn_request_id`, one value),
@@ -92,12 +93,32 @@ saw, or one with only an accept receipt whose worker never wrote the journal
 `chat_turn_resolution_mismatch` and touches nothing. The success row returns the
 record's own `turn_id`; ownership (`foreign_chat_session`), scope and
 `chat_busy` refusals are unchanged. Controls are the resolve tests in
-`tests/agent_runtime/test_chat_verbs_rpc.py`. Through a serve, a turn whose
-executor died is usually `interrupted`, not `outcome_unknown`: the boot sweep and
-the next-send repair (`mark_stale_inflight_turns_interrupted`) flip every
-in-flight record, `outcome_unknown` included, so its sender dismisses it; seen
-live 2026-12-18 and rowed as
-RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART.
+`tests/agent_runtime/test_chat_verbs_rpc.py`.
+
+**A turn that may have run says so after a restart** (revision 22,
+RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART). A turn with no
+reply whose executor is gone settles to the one terminal state `interrupted`,
+whoever finds it: the run's own failure settle, the boot sweep and next-send
+repair (`mark_stale_inflight_turns_interrupted`), or the resend that finds a
+dead `executing` record under the root lease. Its facts are what the executor
+wrote, and no repair, stop or dismiss erases them: `provider_submitted` (one
+writer, the provider boundary, written immediately before the request leaves;
+absent, never `false`, means the model was never called), `stopped` (an
+operator Stop reached the turn) and `last_tool` (the last tool element, journaled
+when the tool starts, because every tool start is an immediate on-update persist).
+`turn_may_have_run` and `turn_facts` in `mission_chat_turns/states.py` read them;
+nothing else does. Once a turn may have run, its `client_message_id` never runs
+again on either lane, through a restart, a repair or a dismissal: a resend
+replays a recorded reply, else gets `chat_turn_may_have_run` with the facts, and
+sending again means a new id. The rule is `message_admission.refuse_rerun`,
+called by RPC admission (`require_new_message`, so the refusal's `data` carries
+the facts) and by the argv lane's prior-attempt answer and busy-root answer.
+The facts are on the execution status read (`runtime.operator…execution_status`
+for an interrupted turn), on the `turn_interrupted` history marker and on the
+refusal. A record stored in a retired state (`outcome_unknown`, `abandoned`)
+decodes as no known state and reads settled; its `provider_submitted` still
+refuses its id. Controls: `tests/agent_runtime/test_turn_that_may_have_run.py`
+and the revision-22 test in `test_chat_turn_continuity.py`.
 Retry availability depends on an actually available original message; the
 marker text does not promise one. Controls are in
 `tests/agent_runtime/test_transcript_recovery.py` and
@@ -516,7 +537,8 @@ agent-ready): `time_provider_dispatch` opens an attempt per physical dispatch, t
 event and `sent` on `request_sent`. Only when every attempt was hooked and traced and none sent
 does a raised turn after the boundary settle `chat_turn_not_submitted` — carrying the
 hermes-authored `provider_unavailable` refusal block so the journal settles it terminal
-(`provider_refused`, no turn-resolve); anything less keeps `outcome_unknown`. Receipt:
+(`provider_refused`, no turn-resolve); anything less settles `interrupted` with its
+`provider_submitted` fact, and its id never runs again. Receipt:
 `turn_transport_evidence turn=… attempts=… hooked=… traced=… sent=… unsent_proven=…`.
 
 `request_assembled` landed 2026-08-22 (`785a35beae`) and splits the old "provider" span:
@@ -1166,7 +1188,7 @@ the legacy monolith splits once on first read/write and is renamed aside, never 
 100 turns per session, 50 session files, inside the per-session lock (`:72-73`).
 
 **The state table decides everything** (`:75-233`). Journal states: `pending`, `executing`,
-`outcome_unknown`, `native_committed`, `projected`, `abandoned`, `budget_exhausted`; legacy
+`native_committed`, `projected`, `interrupted`, `budget_exhausted`, `provider_refused`; legacy
 streaming states are read but never produced by `transition_mission_chat_turn` (`:440`). Every state
 belongs to exactly one lifecycle bucket, guarded at import time by *raised* (not asserted) contract
 checks so `python -O` cannot strip them (`:233-240`). The rule exists because the same defect landed
@@ -1175,7 +1197,7 @@ then did not know about `budget_exhausted`, leaving a turn over for minutes rend
 Two subtleties worth not tidying: `budget_exhausted` is settled and deliberately absent from
 `INFLIGHT_TURN_STATES`, so no repair sweep may reopen it; and it may still promote to
 `native_committed` (`:223-226`), because a reply proven after the budget settled must never be lost.
-`turn-resolve --action abandon` accepts `outcome_unknown` only (`:192`).
+`turn-resolve --action dismiss` accepts `interrupted` only (`TurnResolution`).
 
 **A run that returned without a reply is not a reply** (2026-11-12). Two arms sit between the model
 run and the native commit. A STOPPED run (the result carries `interrupted`: an operator Stop reached
@@ -1558,8 +1580,9 @@ The remaining provider-neutral dispatch-evidence gap is queued separately.
 5. **A config fault narrows** — permission default and envelope grants alike — and every
    harness-wide posture knob reads the ROOT config, never the active profile's.
 6. **The mint is the first durable side effect**, so every refusal decidable without it comes first.
-7. **A recorded reply is never lost to a repair flip.** `budget_exhausted` and `outcome_unknown`
-   both promote to `native_committed`; nothing resurrects to `pending`.
+7. **A recorded reply is never lost to a repair flip.** `budget_exhausted` and `interrupted`
+   both promote to `native_committed`. Only an `interrupted` turn that never reached the model
+   reopens to `pending`; admission (`refuse_rerun`) is the one gate that decides it.
 8. **Adding a turn state extends the table**, guarded by raised import-time checks.
 9. **The MCP admission line and the capability block stay two voices** — two budgets, two
    independent failure modes.

@@ -138,7 +138,8 @@ def test_running_attempt_failure_replacement_and_finalization(placed_agent):
     transition("t1", "provider_refused", "failed")
     transition("t2", "pending", "in_progress")
     transition("t2", "native_committed", "finalizing")
-    transition("t2", "outcome_unknown", "unknown")
+    transition("t3", "pending", "in_progress")
+    transition("t3", "interrupted", "unknown")
     chat_goal.manager(sid).mark_done("done")
     assert read()["items"][0]["phase"] == "ready"
 

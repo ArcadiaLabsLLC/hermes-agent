@@ -13,11 +13,11 @@ from agent_runtime.chat_turn import OperatorMessageInvalid, normalize_operator_m
 from types import MappingProxyType
 from typing import Any, Callable, Final, Mapping
 
-from agent_runtime.chat_turn import refusal_never_left_hermes, ChatErrorKind, ExecutionState
+from agent_runtime.chat_turn import refusal_never_left_hermes, ChatErrorKind, ChatTurnReservationError, ExecutionState, refuse_rerun
 from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_UNSET_REASON
 from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chat_turn import REPLY_RECOVERABLE_TURN_STATES, RESEND_BLOCKING_TURN_STATES, SETTLING_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, TURN_STATE_PENDING, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
+from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, REPLY_RECOVERABLE_TURN_STATES, SETTLING_TURN_STATES, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
 from agent_runtime.vocabulary import apply_instance_model_overrides
 from agent_runtime.agents import RetiredPersonaInstanceError
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
@@ -25,6 +25,7 @@ from agent_runtime.chats import (
     PersonaChatPersistenceError,
     ensure_persona_chat_session as _ensure_persona_chat_session,
 )
+from ..chat_admission import _may_have_run_payload
 from ..chat_events import _mission_chat_emit, _publish_persona_chat_projection_event
 from ..chat_text import _redact_persona_chat_text
 from ..chat_history_writes import (
@@ -62,7 +63,6 @@ def _provider_refused_payload(turn) -> dict[str, Any]:
         "execution_state": ExecutionState.FAILED,
         "error_kind": ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED,
         "provider_refused": True,
-        "turn_resolution_required": False,
         "journal_state": TURN_STATE_PROVIDER_REFUSED,
         "root_chat_session_id": turn.session_id,
         "session_id": turn.session_id,
@@ -115,7 +115,6 @@ def _budget_exhausted_payload(turn) -> dict[str, Any]:
         "execution_state": ExecutionState.BUDGET_EXHAUSTED,
         "error_kind": ChatErrorKind.CHAT_TURN_BUDGET_EXHAUSTED,
         "budget_exhausted": True,
-        "turn_resolution_required": False,
         "journal_state": TURN_STATE_BUDGET_EXHAUSTED,
         "root_chat_session_id": turn.session_id,
         "session_id": turn.session_id,
@@ -127,68 +126,11 @@ def _budget_exhausted_payload(turn) -> dict[str, Any]:
     }
 
 
-def _last_tool(journal: Mapping[str, Any]) -> dict[str, Any] | None:
-    """The last tool element the journal recorded for this turn, or None.
-
-    The journal's elements are already bounded and scrubbed and sorted by
-    ``seq`` (``mission_chat_turns.records._safe_elements``), so the last
-    ``tool`` one is the step the executor reached before it died.
-    """
-
-    tools = [e for e in journal.get("elements") or () if isinstance(e, dict) and e.get("kind") == "tool"]
-    if not tools:
-        return None
-    last = tools[-1]
-    return {key: last.get(key) for key in ("name", "tool_call_id", "status", "exit_code", "summary")}
-
-
-def _outcome_unknown_payload(turn) -> dict[str, Any]:
-    # No proven reply and the journal says a provider call may still be
-    # outstanding: refuse the resend and route to the resolve verb.
-    if turn.journal_state == TURN_STATE_EXECUTING:
-        _settled = transition_mission_chat_turn(
-            session_id=turn.session_id,
-            client_message_id=turn.client_message_id,
-            turn_id=turn.journal.get("turn_id") or turn.client_message_id,
-            state=TURN_STATE_OUTCOME_UNKNOWN,
-            metadata={"provider_submitted": True},
-        )
-        turn._route_turn_write(_settled, step="resend_settle_outcome_unknown")
-    last_tool = _last_tool(turn.journal)
-    error = "the prior provider outcome cannot be proven; resolve this turn before resending"
-    next_expected = "resolve the exact outcome_unknown turn with action=abandon, then send a new client_message_id"
-    if last_tool is not None:
-        # Name where the dead executor stopped, so the operator's next step is
-        # about THAT tool rather than a generic "something happened".
-        outcome = last_tool["status"] or "no recorded outcome"
-        if last_tool["exit_code"] is not None:
-            outcome += f", exit {last_tool['exit_code']}"
-        error += f"; the last tool this turn ran was '{last_tool['name']}' ({outcome})"
-        next_expected += f"; first check what '{last_tool['name']}' left behind, since it may not have finished"
-    return {
-        "ok": False,
-        "capability_id": "mission.chat.message",
-        "execution_state": ExecutionState.BLOCKED,
-        "error_kind": ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
-        "root_chat_session_id": turn.session_id,
-        "session_id": turn.session_id,
-        "client_message_id": turn.client_message_id,
-        "turn_id": turn.journal.get("turn_id") or turn.client_message_id,
-        "last_tool": last_tool,
-        "error": error,
-        "next_expected": next_expected,
-    }
-
-
-#: A prior attempt the journal has SETTLED as a refusal: its state -> the
-#: refusal a resend of the same id is answered with. Every resend-blocking
-#: state (``executing`` included) shares one refusal, which first settles an
-#: ``executing`` record to ``outcome_unknown``. The two named states are spelled
-#: after the set so that, were the store ever to put one of them in it too, the
-#: named refusal still wins — the precedence the ``if`` chain this replaced had.
+#: A prior attempt the journal has SETTLED as a refusal of its own: its state ->
+#: the refusal a resend of the same id is answered with. Every other id whose
+#: turn may have run is answered by the one never-re-run rule (``refuse_rerun``).
 _SETTLED_REFUSALS: Final[Mapping[str, Callable[[Any], dict[str, Any]]]] = MappingProxyType(
     {
-        **{state: _outcome_unknown_payload for state in sorted(RESEND_BLOCKING_TURN_STATES)},
         TURN_STATE_PROVIDER_REFUSED: _provider_refused_payload,
         TURN_STATE_BUDGET_EXHAUSTED: _budget_exhausted_payload,
     }
@@ -570,7 +512,34 @@ class _AdmitPhases:
             return self._replay_projected()
         if self.replay.get("assistant"):
             return self._replay_from_transcript()
+        try:
+            refuse_rerun(self.journal)
+        except ChatTurnReservationError as refusal:
+            return self._refuse_rerun(refusal)
         return None
+
+    def _refuse_rerun(self, refusal: ChatTurnReservationError) -> int:
+        """This id's turn may have run and left no reply: settle a dead executor's record, then refuse with its facts."""
+
+        if self.journal_state in INFLIGHT_TURN_STATES:
+            # This send holds the chat root's lease, so the executor that wrote this
+            # record is gone. Settle it to the one terminal state; the transition keeps
+            # every fact it carries (it merges, it never drops a key).
+            _settled = transition_mission_chat_turn(
+                session_id=self.session_id,
+                client_message_id=self.client_message_id,
+                turn_id=self.journal.get("turn_id") or self.client_message_id,
+                state=TURN_STATE_INTERRUPTED,
+            )
+            self._route_turn_write(_settled, step="resend_settle_interrupted")
+            self.journal_state = TURN_STATE_INTERRUPTED
+        data = _may_have_run_payload(
+            session_id=self.session_id, client_message_id=self.client_message_id,
+            turn_id=self.journal.get("turn_id") or self.client_message_id,
+            journal_state=self.journal_state, refusal=refusal)
+        self._stamp_finalization(data)
+        _mission_chat_emit(self.args, data)
+        return 2
 
     def _replay_projected(self) -> int:
         """The journal already projected this id's reply: publish and answer it again."""

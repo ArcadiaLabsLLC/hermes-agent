@@ -26,7 +26,7 @@ from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.chat_turn import TURN_MODEL_FIELDS, redone_message_ids
 from agent_runtime.chat_turn import STEER_OF_FIELD, safe_steer_of
 from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted, persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.chat_turn import abandoned_mission_chat_message_ids, is_abandoned_mission_chat_message, mission_chat_turn_records
+from agent_runtime.chat_turn import is_turn_message, mission_chat_turn_records
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_EXECUTING, TURN_STATE_PENDING
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import persona_chat_runtime_registry, safe_native_history
@@ -158,17 +158,17 @@ class _RunPhases:
             native_history = persona_chat_native_history(session_db, active_session_id)
         laps.lap("history_read")
         history_read = native_history
-        abandoned_ids = abandoned_mission_chat_message_ids(session_id=session_id) | frozenset(redone_message_ids(
+        redone_ids = frozenset(redone_message_ids(
             mission_chat_turn_records(session_id=session_id), current=str(self.client_message_id or ""),
             current_redo_of=self.redo_of))
         kept_history = [
             item for item in (native_history or [])
-            if not is_abandoned_mission_chat_message(
-                str(item.get("platform_message_id") or item.get("message_id") or ""), abandoned_ids,
+            if not is_turn_message(
+                str(item.get("platform_message_id") or item.get("message_id") or ""), redone_ids,
             )
         ]
         native_history = safe_native_history(kept_history)
-        laps.lap("abandoned_filter")
+        laps.lap("redone_filter")
         self.active_session_id = active_session_id
         self.native_history = native_history
         self.pre_admit_timings.update(
@@ -510,7 +510,7 @@ class _RunPhases:
                 # The pasted images' stored files: a retry or replay of this record names the same bytes.
                 **({"pending_user_images": list(self.user_image_paths)} if getattr(self, "user_image_paths", ()) else {}),
                 **({"pending_user_files": [str(f.path) for f in self.user_files]} if getattr(self, "user_files", ()) else {}),
-                "provider_submitted": False,
+                # No ``provider_submitted``: its one writer is the provider boundary (``turn_may_have_run``).
                 # Rides the persist that already happens — no new write. On a
                 # turn that dies before the provider this is the ONLY phase
                 # block that ever lands, and its provider_* keys are absent.

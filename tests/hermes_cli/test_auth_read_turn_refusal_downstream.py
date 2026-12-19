@@ -35,6 +35,6 @@ def test_unreadable_auth_store_becomes_known_pre_request_refusal(tmp_path, monke
     payload = json.loads(capsys.readouterr().out)
     assert payload["error_kind"] == "chat_turn_provider_unavailable"
     assert payload["journal_state"] == "provider_refused"
-    assert payload["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in payload
     assert store.read_bytes() == before
     # No operator/live auth read, writer or historical banner fault is implied.

@@ -451,7 +451,7 @@ def test_budget_exhausted_is_terminal_and_never_in_flight():
     assert record["state"] == "budget_exhausted"
 
 
-@pytest.mark.parametrize("requested", ["pending", "executing", "outcome_unknown", "abandoned", "projected"])
+@pytest.mark.parametrize("requested", ["pending", "executing", "interrupted", "projected"])
 def test_budget_exhausted_does_not_resurrect_or_reroute(requested):
     _start_turn()
     transition_mission_chat_turn(
@@ -547,28 +547,6 @@ def test_a_new_client_message_id_proceeds_normally_after_a_budget_settle():
             client_message_id="cmid_budget_2",
             turn_id="turn_budget_2",
             state="pending",
-        )
-        is MissionChatTurnPersistOutcome.PERSISTED
-    )
-
-
-def test_outcome_unknown_can_still_be_reclassified_as_a_budget_settle():
-    # A turn that already reached the ambiguous state (e.g. a repair raced the
-    # runner) can be settled honestly once the wall-budget cause is known,
-    # without an operator abandon.
-    _start_turn()
-    transition_mission_chat_turn(
-        session_id=_SESSION,
-        client_message_id=_CLIENT,
-        turn_id=_TURN,
-        state="outcome_unknown",
-    )
-    assert (
-        transition_mission_chat_turn(
-            session_id=_SESSION,
-            client_message_id=_CLIENT,
-            turn_id=_TURN,
-            state="budget_exhausted",
         )
         is MissionChatTurnPersistOutcome.PERSISTED
     )

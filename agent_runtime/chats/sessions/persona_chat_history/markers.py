@@ -18,6 +18,8 @@ from agent_runtime.chat_turn import (
     classify_persisted_turn_row,
     mission_chat_turn_records,
     refusal_never_left_hermes,
+    TURN_STATE_INTERRUPTED,
+    turn_facts,
     turn_outcome_block,
 )
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import (
@@ -284,6 +286,9 @@ def _terminal_turn_marker_rows(
         # not the interrupted outcome or its unfinished tool calls.
         if record.get("resolution"):
             marker_row["resolution"] = record["resolution"]
+        if state == TURN_STATE_INTERRUPTED:
+            # What the cut-off turn got to: model call, stop, last tool started (``turn_facts``).
+            marker_row.update(turn_facts(record))
         if record.get("stopped") is True:
             # Stopped on purpose, not cut off by a crash (RT-STOPPED-TURN-SETTLES-AS-A-REPLY).
             marker_row["stopped"] = True

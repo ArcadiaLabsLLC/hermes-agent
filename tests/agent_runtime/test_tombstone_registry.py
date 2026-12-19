@@ -4493,6 +4493,46 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "agent_runtime.chat_turn.engine.turn_section_read",
         "agent_runtime.observability.snapshot_build_census",
     ),
+    *rows(
+        "s-w1218zu-restart",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART (RPC revision 22): a turn with no reply "
+        "settles to the one terminal state ``interrupted`` and its facts decide a resend, so the operator-resolved "
+        "states, their decision sets and the abandoned-id context filter left with ``abandon``",
+        "TURN_STATE_OUTCOME_UNKNOWN",
+        "TURN_STATE_ABANDONED",
+        "OPERATOR_RESOLVABLE_TURN_STATES",
+        "RESEND_BLOCKING_TURN_STATES",
+        scope=("agent_runtime.chat_turn.engine.mission_chat_turns.states", "agent_runtime.chat_turn"),
+    ),
+    *rows(
+        "s-w1218zu-restart",
+        "HEAD",
+        Form.ATTR,
+        "RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART: no abandoned turns, so no abandoned-id read",
+        "abandoned_mission_chat_message_ids",
+        "is_abandoned_mission_chat_message",
+        scope=("agent_runtime.chat_turn.engine.mission_chat_turns.reads", "agent_runtime.chat_turn"),
+    ),
+    *rows(
+        "s-w1218zu-restart",
+        "HEAD",
+        Form.CLASS_ATTR,
+        "RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART: ``dismiss`` is the one turn-resolve action "
+        "(no alias), and a may-have-run refusal is ``chat_turn_may_have_run``",
+        "states.TurnResolution.ABANDON",
+        scope=("agent_runtime.chat_turn.engine.mission_chat_turns",),
+    ),
+    *rows(
+        "s-w1218zu-restart",
+        "HEAD",
+        Form.CLASS_ATTR,
+        "RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART: ``chat_turn_outcome_unknown`` became "
+        "``chat_turn_may_have_run`` (RPC revision 22)",
+        "mission_chat_outcome.ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN",
+        scope=("agent_runtime.chat_turn.engine",),
+    ),
 )
 
 

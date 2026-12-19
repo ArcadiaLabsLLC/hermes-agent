@@ -189,7 +189,7 @@ def test_restart_cannot_turn_uncertain_execution_into_confirmed_stop(tmp_path, m
     params = {**target, "turn_request_id": "uncertain", "message": "Work"}
     original = OperatorLane(tmp_path / "home", lambda _: 0)
     assert original.rpc(SEND, params)["result"]["accepted"]
-    for state in ("pending", "executing", "outcome_unknown"):
+    for state in ("pending", "executing"):
         assert transition_mission_chat_turn(session_id=target["session_id"], client_message_id="uncertain",
             turn_id="uncertain", elements=[], state=state) is MissionChatTurnPersistOutcome.PERSISTED
     restarted = OperatorLane(tmp_path / "home", lambda _: 0)

@@ -20,7 +20,7 @@ import pytest
 
 from agent_runtime.chat_turn import mission_chat_turns
 from agent_runtime.vocabulary import file_locks
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, next_turn_state, persist_mission_chat_turn
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, next_turn_state, persist_mission_chat_turn, transition_mission_chat_turn
 from hermes_cli.harness_parts.persona import chat_events
 
 _SEGMENT = {
@@ -50,7 +50,8 @@ _SEGMENT = {
         ("interrupted", None, False, "interrupted"),
         # Explicit terminal / repair states always win.
         ("running", "completed", False, "completed"),
-        ("interrupted", "completed", False, "completed"),
+        # ``interrupted`` is a journal state (revision 22): no legacy write lands on it.
+        ("interrupted", "completed", False, None),
         ("completed", "failed", False, "failed"),
         ("running", "interrupted", False, "interrupted"),
         ("failed", "interrupted", False, "interrupted"),
@@ -59,7 +60,7 @@ _SEGMENT = {
         ("running", "running", True, "running"),
         ("completed", "running", True, "running"),
         ("failed", "running", True, "running"),
-        ("interrupted", "running", True, "running"),
+        ("interrupted", "running", True, None),
         # Incremental on_update flushes may only continue a live turn.
         (None, "running", False, "running"),
         ("running", "running", False, "running"),
@@ -116,7 +117,6 @@ def test_repair_flips_journal_inflight_states_not_terminal_ones():
     for message_key, states in (
         ("m_pending", ("pending",)),
         ("m_executing", ("pending", "executing")),
-        ("m_unknown", ("pending", "executing", "outcome_unknown")),
         ("m_committed", ("pending", "executing", "native_committed")),
     ):
         for state in states:
@@ -132,8 +132,8 @@ def test_repair_flips_journal_inflight_states_not_terminal_ones():
         active_client_message_id=None,
     )
 
-    assert sorted(flipped) == ["m_executing", "m_pending", "m_unknown"]
-    for message_key in ("m_pending", "m_executing", "m_unknown"):
+    assert sorted(flipped) == ["m_executing", "m_pending"]
+    for message_key in ("m_pending", "m_executing"):
         record = mission_chat_turn_record(session_id="s1", client_message_id=message_key)
         assert record["state"] == "interrupted"
     committed = mission_chat_turn_record(session_id="s1", client_message_id="m_committed")
@@ -175,53 +175,30 @@ def test_inflight_session_roots_come_from_record_metadata():
     assert inflight_chat_session_roots() == ["root_chat_a"]
 
 
-def test_explicit_completed_still_wins_after_repair_flip():
-    persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="m1",
-        turn_id="t1",
-        elements=[],
-        state="running",
-        write_ahead=True,
-    )
+def test_a_reply_recorded_after_a_repair_flip_still_lands_and_keeps_the_facts():
+    for state in ("pending", "executing"):
+        transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1", state=state,
+                                     metadata={"provider_submitted": True} if state == "executing" else None)
     mark_stale_inflight_turns_interrupted(session_id="s1", active_client_message_id="m2")
 
-    outcome = persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="m1",
-        turn_id="t1",
-        elements=[_SEGMENT],
-        state="completed",
-    )
+    outcome = transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1",
+                                           state="native_committed", elements=[_SEGMENT])
 
     assert outcome is MissionChatTurnPersistOutcome.PERSISTED
     record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "completed"
+    assert (record["state"], record["provider_submitted"]) == ("native_committed", True)
     assert [item["kind"] for item in record["elements"]] == ["segment"]
 
 
-def test_same_client_retry_write_ahead_reopens_interrupted_record():
-    persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="m1",
-        turn_id="t1",
-        elements=[_SEGMENT],
-        state="interrupted",
-    )
+def test_a_late_legacy_write_never_lands_on_an_interrupted_record():
+    transition_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1", state="pending")
+    mark_stale_inflight_turns_interrupted(session_id="s1", active_client_message_id="m2")
 
-    outcome = persist_mission_chat_turn(
-        session_id="s1",
-        client_message_id="m1",
-        turn_id="t1",
-        elements=[],
-        state="running",
-        write_ahead=True,
-    )
-
-    assert outcome is MissionChatTurnPersistOutcome.PERSISTED
-    record = mission_chat_turn_record(session_id="s1", client_message_id="m1")
-    assert record["state"] == "running"
-    assert record["elements"] == []
+    for state, write_ahead in (("running", True), ("completed", False)):
+        outcome = persist_mission_chat_turn(session_id="s1", client_message_id="m1", turn_id="t1",
+                                            elements=[], state=state, write_ahead=write_ahead)
+        assert outcome is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
+    assert mission_chat_turn_record(session_id="s1", client_message_id="m1")["state"] == "interrupted"
 
 
 # ---------------------------------------------------------------------------

@@ -31,7 +31,7 @@ def _run_build_context(monkeypatch, builder_sleep_s: float, home):
     from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
     from hermes_cli.harness_parts.persona.chat_turn_commit import run as run_module
 
-    monkeypatch.setattr(run_module, "abandoned_mission_chat_message_ids", lambda session_id: set())
+    monkeypatch.setattr(run_module, "redone_message_ids", lambda records, **_kw: set())
     monkeypatch.setattr(run_module, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(run_module, "_resolve_relay_sender_marker", lambda *a, **k: None)
     monkeypatch.setattr(run_module, "chat_session_model_config", lambda db, sid: {})

@@ -32,7 +32,7 @@ def test_provider_http_refusal_does_not_claim_setup_was_unavailable():
 
 
 def test_uncertain_execution_does_not_project_a_setup_refusal():
-    assert _terminal_turn_marker_rows(session_id="base", assistant_client_message_ids=set(), records=[{"state": "outcome_unknown", "client_message_id": "unknown"}]) == []
+    assert _terminal_turn_marker_rows(session_id="base", assistant_client_message_ids=set(), records=[{"state": "executing", "client_message_id": "unknown"}]) == []
 
 
 def test_llama_off_refusal_marker_says_turn_llama_on_and_load_the_model():

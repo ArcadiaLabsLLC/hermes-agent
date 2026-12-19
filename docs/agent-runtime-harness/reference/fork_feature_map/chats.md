@@ -12,7 +12,7 @@ Keeps every agent's chats: which session a chat is, its history and search, undo
 - **workspace-shared** (Chats shared into a workspace): Shares a chat into its workspace and recalls across the workspace's shared chats.
 - **live-log** (Live chat log and chat verbs): A live, greppable mirror of each chat, and the verbs Eternia runs on a chat open.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 125 / 26,594; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 1 / 398; good 125 / 26,596; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -98,7 +98,7 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: chat-turn, install-roots, observability, providers, running-work, skills, store, upstream-doors, vocabulary, work.
 - Waited on by: nothing.
-- Uses (links): vocabulary (308), chat-turn (118), upstream-doors (104), install-roots (34), store (30), running-work (20), providers (19), work (12), skills (9), observability (1).
+- Uses (links): vocabulary (308), chat-turn (119), upstream-doors (104), install-roots (34), store (30), running-work (20), providers (19), work (12), skills (9), observability (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns
@@ -155,7 +155,7 @@ None.
 | `agent_runtime/chats/live_log/chat_verbs/rename.py` | live-log | 58 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/live_log/chat_verbs/saved_chat.py` | live-log | 61 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/live_log/chat_verbs/turn_audit.py` | live-log | 287 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/live_log/chat_verbs/turn_resolve.py` | live-log | 150 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
+| `agent_runtime/chats/live_log/chat_verbs/turn_resolve.py` | live-log | 149 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/__init__.py` | sessions | 17 | good | move whole | The sessions part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/chats/sessions/auxiliary_chat.py` | sessions | 86 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/chat_activity.py` | sessions | 142 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
@@ -210,8 +210,8 @@ None.
 | `agent_runtime/chats/sessions/persona_chat_history/deliveries.py` | sessions | 73 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_history/history_evidence.py` | sessions | 56 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_history/history_rows.py` | sessions | 537 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
-| `agent_runtime/chats/sessions/persona_chat_history/markers.py` | sessions | 331 | good | move whole | Words a never-left turn's marker from one failure-reason table; one job, no ladder. |  |  |
-| `agent_runtime/chats/sessions/persona_chat_history/messages.py` | sessions | 590 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
+| `agent_runtime/chats/sessions/persona_chat_history/markers.py` | sessions | 336 | good | move whole | Words a never-left turn's marker from one failure-reason table; one job, no ladder. |  |  |
+| `agent_runtime/chats/sessions/persona_chat_history/messages.py` | sessions | 588 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py` | sessions | 59 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). | other |  |
 | `agent_runtime/chats/sessions/persona_chat_history/role_curators.py` | sessions | 327 | good | move whole | One curator per message role, in one table. |  |  |
 | `agent_runtime/chats/sessions/persona_chat_history/search.py` | sessions | 121 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |

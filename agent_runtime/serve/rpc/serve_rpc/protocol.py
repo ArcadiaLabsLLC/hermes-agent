@@ -218,7 +218,12 @@ RPC_CONTRACT_VERSION = 1
 #  21 — runtime.chat.turn.resolve takes ``turn_id`` as optional: the sender's own
 #       ``client_message_id`` names the turn (2026-12-18,
 #       RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED).
-RPC_REVISION = 21
+#  22 — A turn that may have run says so after a restart: ``interrupted`` is the one terminal state,
+#       its facts (``provider_submitted``, ``stopped``, ``last_tool``) ride the status read, the history
+#       marker and the ``chat_turn_may_have_run`` refusal; that id never runs again on any lane.
+#       ``action: "abandon"``, ``outcome_unknown``/``abandoned`` and ``chat_turn_outcome_unknown`` retired
+#       (2026-12-18, RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART).
+RPC_REVISION = 22
 
 
 JSONRPC_VERSION = "2.0"

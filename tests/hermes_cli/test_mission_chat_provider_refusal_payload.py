@@ -102,7 +102,7 @@ def test_a_provider_refusal_emits_the_typed_pair(refusal_envelope):
     assert payload["execution_state"] == ExecutionState.FAILED
     assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED
     # The incident's rendering, named so a regression to it is unmistakable.
-    assert payload["error_kind"] != ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert payload["error_kind"] != ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
 
 
 def test_the_frame_carries_the_typed_block_so_nobody_reads_the_prose(
@@ -121,7 +121,7 @@ def test_the_frame_carries_the_typed_block_so_nobody_reads_the_prose(
     assert block["model"] == "gpt-5.6-luna"
     assert 10_000 < block["resets_in_seconds"] <= 10_800
     assert payload["provider_refused"] is True
-    assert payload["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in payload
 
 
 def test_the_refusal_settles_a_terminal_journal_state_not_outcome_unknown(
@@ -131,7 +131,7 @@ def test_the_refusal_settles_a_terminal_journal_state_not_outcome_unknown(
     incident: it is in-flight, so the console keeps a spinner, the repair sweep
     owns the row, and a resend is refused until an operator resolves it."""
 
-    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, OPERATOR_RESOLVABLE_TURN_STATES, TERMINAL_TURN_STATES, mission_chat_turn_record
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, mission_chat_turn_record
 
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="refused_turn"
@@ -140,7 +140,6 @@ def test_the_refusal_settles_a_terminal_journal_state_not_outcome_unknown(
     assert record["state"] == "provider_refused"
     assert record["state"] in TERMINAL_TURN_STATES
     assert record["state"] not in INFLIGHT_TURN_STATES
-    assert record["state"] not in OPERATOR_RESOLVABLE_TURN_STATES
     assert record["provider_submitted"] is True
     assert record["provider_refusal"]["reason"] == "usage_limit_reached"
 
@@ -153,7 +152,7 @@ def test_a_resend_of_a_refused_id_reports_the_same_typed_pair(
     assert payload["execution_state"] == ExecutionState.FAILED
     assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED
     assert payload["journal_state"] == "provider_refused"
-    assert payload["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in payload
     assert payload["provider_refusal"]["reason"] == "usage_limit_reached"
 
 
@@ -192,8 +191,8 @@ def test_a_server_error_after_the_boundary_stays_genuinely_ambiguous(
     """The narrowing must not swallow the state it narrowed AWAY from.
 
     A 503 is not a verdict — the provider decided nothing and the request may
-    well have run — so that turn still settles ``outcome_unknown`` and still
-    routes the operator to ``turn-resolve``. Deleting this row is how the fix
+    well have run — so that turn settles ``interrupted`` with ``provider_submitted``
+    and its id never runs again. Deleting this row is how the fix
     becomes the next incident.
     """
 
@@ -207,13 +206,13 @@ def test_a_server_error_after_the_boundary_stays_genuinely_ambiguous(
 
     assert code == 2
     assert payload["execution_state"] == ExecutionState.BLOCKED
-    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
     assert "provider_refusal" not in payload
-    assert "resolve the exact" in payload["next_expected"]
+    assert "never runs again" in payload["next_expected"]
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="overloaded_turn"
     )
-    assert record["state"] == "outcome_unknown"
+    assert (record["state"], record["provider_submitted"], payload["provider_submitted"]) == ("interrupted", True, True)
 
 
 def test_a_failure_carrying_no_typed_block_stays_ambiguous(
@@ -231,8 +230,8 @@ def test_a_failure_carrying_no_typed_block_stays_ambiguous(
 
     assert code == 2
     assert LIVE_SUMMARY in payload["blocker"]
-    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="untyped_turn"
     )
-    assert record["state"] == "outcome_unknown"
+    assert (record["state"], record["provider_submitted"], payload["provider_submitted"]) == ("interrupted", True, True)

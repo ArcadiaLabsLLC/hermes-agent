@@ -218,25 +218,27 @@ def test_12_native_committed_can_repair_projection(isolate_agent_runtime_root):
     assert mission_chat_turn_record(session_id="root", client_message_id="client")["stored_reply"] == "done"
 
 
-def test_13_executing_can_become_outcome_unknown(isolate_agent_runtime_root, monkeypatch):
+def test_13_executing_settles_interrupted_keeping_its_facts(isolate_agent_runtime_root, monkeypatch):
 
     transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="pending")
-    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="executing")
-    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="outcome_unknown")
-    assert mission_chat_turn_record(session_id="root", client_message_id="client")["state"] == "outcome_unknown"
+    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="executing",
+                                 metadata={"provider_submitted": True})
+    transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state="interrupted")
+    record = mission_chat_turn_record(session_id="root", client_message_id="client")
+    assert (record["state"], record["provider_submitted"]) == ("interrupted", True)
     monkeypatch.setenv("HERMES_PERSONA_CHAT_FAULT_INJECTION", "after_provider_boundary")
     with pytest.raises(RuntimeError, match="after_provider_boundary"):
         chat_history_writes._persona_chat_fault_injection("after_provider_boundary")
 
 
-def test_14_exact_unknown_turn_can_be_abandoned(isolate_agent_runtime_root):
-    for state in ("pending", "executing", "outcome_unknown"):
+def test_14_exact_interrupted_turn_can_be_dismissed(isolate_agent_runtime_root):
+    for state in ("pending", "executing", "interrupted"):
         transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state=state)
     assert resolve_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn") is MissionChatTurnPersistOutcome.PERSISTED
 
 
-def test_15_abandon_rejects_turn_mismatch(isolate_agent_runtime_root):
-    for state in ("pending", "executing", "outcome_unknown"):
+def test_15_dismiss_rejects_turn_mismatch(isolate_agent_runtime_root):
+    for state in ("pending", "executing", "interrupted"):
         transition_mission_chat_turn(session_id="root", client_message_id="client", turn_id="turn", state=state)
     assert resolve_mission_chat_turn(session_id="root", client_message_id="client", turn_id="other") is MissionChatTurnPersistOutcome.REJECTED_STALE_TRANSITION
 

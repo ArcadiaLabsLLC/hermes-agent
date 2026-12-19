@@ -72,7 +72,7 @@ def test_a_turn_with_no_model_settles_unavailable_and_says_choose_a_model(
     assert _RunnerMustNotRun.calls == 0
     assert payload["execution_state"] == ExecutionState.FAILED
     assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
-    assert payload["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in payload
     block = payload["provider_refusal"]
     assert block["status_code"] == 0 and block["reason"] == MODEL_UNSET_REASON
     assert block["provider"] == "anthropic"

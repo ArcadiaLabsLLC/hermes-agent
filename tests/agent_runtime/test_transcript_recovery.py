@@ -94,10 +94,10 @@ def test_dismiss_never_changes_a_different_persona_or_turn(isolate_agent_runtime
 
 def test_dismiss_does_not_resolve_an_uncertain_request(isolate_agent_runtime_root, monkeypatch):
     monkeypatch.setattr(turn_resolve, "_owner_instance_id", lambda _: "dev")
-    for state in ("pending", "executing", "outcome_unknown"):
+    for state in ("pending", "executing"):
         transition_mission_chat_turn(session_id="chat", client_message_id="prompt", turn_id="prompt", state=state)
     assert _dismiss()["ok"] is False
-    assert mission_chat_turn_record(session_id="chat", client_message_id="prompt")["state"] == "outcome_unknown"
+    assert mission_chat_turn_record(session_id="chat", client_message_id="prompt")["state"] == "executing"
 
 
 def test_replyless_marker_does_not_offer_a_missing_prompt(isolate_agent_runtime_root):

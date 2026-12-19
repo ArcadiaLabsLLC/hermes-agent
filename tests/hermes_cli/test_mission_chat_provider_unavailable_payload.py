@@ -10,7 +10,7 @@ The real raise is in ``AIAgent`` construction (``agent/agent_init.py``), which
 the profile runner performs BEFORE it calls ``agent_ready_callback``; the fake
 below raises the same type at the same point, i.e. without calling it. The
 sibling row calls the callback first, which is what a request that DID leave
-looks like, and must stay ``outcome_unknown``.
+looks like, and must stay a turn that may have run (``interrupted``).
 
 Driven through the real ``_cmd_mission_chat_message``, reading the emitted
 envelope and the persisted journal record.
@@ -75,8 +75,8 @@ def test_a_turn_with_no_provider_settles_the_typed_unavailable_pair(unavailable_
     assert payload["execution_state"] == ExecutionState.FAILED
     assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
     # The incident's rendering, named so a regression to it is unmistakable.
-    assert payload["error_kind"] != ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
-    assert payload["turn_resolution_required"] is False
+    assert payload["error_kind"] != ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
+    assert "turn_resolution_required" not in payload
     assert payload["journal_state"] == "provider_refused"
     block = payload["provider_refusal"]
     assert block["status_code"] == 0
@@ -86,7 +86,7 @@ def test_a_turn_with_no_provider_settles_the_typed_unavailable_pair(unavailable_
 
 
 def test_the_record_is_terminal_and_carries_the_harness_block(unavailable_envelope):
-    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, OPERATOR_RESOLVABLE_TURN_STATES, TERMINAL_TURN_STATES, mission_chat_turn_record
+    from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, mission_chat_turn_record
 
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="no_provider_turn"
@@ -95,7 +95,6 @@ def test_the_record_is_terminal_and_carries_the_harness_block(unavailable_envelo
     assert record["state"] == "provider_refused"
     assert record["state"] in TERMINAL_TURN_STATES
     assert record["state"] not in INFLIGHT_TURN_STATES
-    assert record["state"] not in OPERATOR_RESOLVABLE_TURN_STATES
     assert record["provider_refusal"]["status_code"] == 0
     assert record["provider_refusal"]["reason"] == "provider_unavailable"
 
@@ -122,7 +121,7 @@ def test_a_resend_of_the_same_id_reports_the_same_typed_pair(
     assert code == 2
     assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
     assert payload["journal_state"] == "provider_refused"
-    assert payload["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in payload
     assert payload["provider_refusal"]["reason"] == "provider_unavailable"
     assert "configure a provider" in payload["next_expected"]
 
@@ -131,7 +130,7 @@ def test_the_same_error_after_the_request_started_stays_ambiguous(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
     """The phase decides, not the exception type: once the request left the
-    process its answer can be lost, and that is still ``outcome_unknown``."""
+    process its answer can be lost, and the turn may have run (``interrupted``)."""
 
     from agent_runtime.chat_turn import mission_chat_turn_record
 
@@ -141,12 +140,12 @@ def test_the_same_error_after_the_request_started_stays_ambiguous(
 
     assert code == 2
     assert payload["execution_state"] == ExecutionState.BLOCKED
-    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
     assert "provider_refusal" not in payload
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="started_turn"
     )
-    assert record["state"] == "outcome_unknown"
+    assert (record["state"], record["provider_submitted"], payload["provider_submitted"]) == ("interrupted", True, True)
 
 
 @pytest.mark.parametrize("dispatched", [False, True])
@@ -156,13 +155,13 @@ def test_typed_setup_refusal_after_agent_ready_uses_dispatch_evidence(monkeypatc
     assert chat_turn_message._cmd_mission_chat_message(_args("typed_setup")) == 2
     payload = json.loads(capsys.readouterr().out)
     if dispatched:
-        assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+        assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
         assert "provider_refusal" not in payload
     else:
         assert payload["execution_state"] == ExecutionState.FAILED
         assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE
         assert payload["provider_refusal"]["reason"] == "provider_unavailable"
-        assert payload["turn_resolution_required"] is False
+        assert "turn_resolution_required" not in payload
 
 
 def test_a_provider_byte_is_dispatch_evidence_without_the_transport_marker(
@@ -175,5 +174,5 @@ def test_a_provider_byte_is_dispatch_evidence_without_the_transport_marker(
     _seed(monkeypatch, _unconfigured_provider(request_started=True, replied=True))
     assert chat_turn_message._cmd_mission_chat_message(_args("replied_turn")) == 2
     payload = json.loads(capsys.readouterr().out)
-    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
     assert "provider_refusal" not in payload

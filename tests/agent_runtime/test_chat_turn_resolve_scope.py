@@ -44,7 +44,7 @@ def test_a_scoped_resolve_in_a_chat_another_scope_owns_is_refused(tmp_path, monk
         )
         db.messages.append(session, NewMessage(role="user", content="hello"))
     by_sender = {"session_id": session, "persona_instance_id": instance, "client_message_id": "x",
-                 "action": "abandon"}
+                 "action": "dismiss"}
     # With or without turn_id (a sender that never got its accept names none): the scope fence is the same.
     for resolve in ({**by_sender, "turn_id": "t"}, by_sender):
         assert "chat root is not owned by this client scope" in str(_ask({**resolve, "client_scope": OTHER}))

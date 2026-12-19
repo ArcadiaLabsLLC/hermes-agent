@@ -108,7 +108,7 @@ class ChatTurnLane(LanePass):
     def collect(self) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         try:
             from agent_runtime.chat_turn import running_work_turn_rows
-            from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TURN_STATE_OUTCOME_UNKNOWN
+            from agent_runtime.chat_turn import INFLIGHT_TURN_STATES
 
             records, settled = running_work_turn_rows(
                 settled_states=ENDED_TURN_STATES, settled_since=ended_since(self.now),
@@ -121,7 +121,7 @@ class ChatTurnLane(LanePass):
                 reason="journal_unreadable",
                 detail=type(exc).__name__,
             )
-        self.running_states = frozenset(INFLIGHT_TURN_STATES - {TURN_STATE_OUTCOME_UNKNOWN})
+        self.running_states = frozenset(INFLIGHT_TURN_STATES)
         for record in records:
             if isinstance(record, dict):
                 self.turn_row(record)
@@ -180,9 +180,7 @@ class ChatTurnLane(LanePass):
             stable_id=turn_id,
             label=self.named(instance) or instance or turn_id,
             # The journal state IS the status: the journal's own in-flight set
-            # means a turn is running, EXCEPT ``outcome_unknown`` — the provider
-            # outcome was never observed, which is exactly the shared
-            # ``unknown`` and must not be dressed up as running.
+            # means a turn is running.
             status=STATUS_RUNNING if state in self.running_states else STATUS_UNKNOWN,
             source_lane=LANE_DURABLE,
             persona_id=owner_persona,
@@ -358,7 +356,7 @@ class ChatTurnLane(LanePass):
 def root_work(root: str, since: float) -> tuple[float, str | None]:
     """The latest attempt in this goal's lifetime, without the display's retention cutoff."""
     from agent_runtime.chat_turn import (
-        INFLIGHT_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, chat_goal, root_turn_activity,
+        INFLIGHT_TURN_STATES, TURN_STATE_NATIVE_COMMITTED, chat_goal, root_turn_activity,
     )
 
     bound = chat_goal.binding(root, strict=True)
@@ -374,8 +372,6 @@ def root_work(root: str, since: float) -> tuple[float, str | None]:
     state = states.pop()
     if state == TURN_STATE_NATIVE_COMMITTED:
         return latest, "finalizing"
-    if state == TURN_STATE_OUTCOME_UNKNOWN:
-        return latest, "unknown"
     if state in INFLIGHT_TURN_STATES:
         return latest, "running"
     return latest, OUTCOME_BY_TURN_STATE.get(state, "unknown")

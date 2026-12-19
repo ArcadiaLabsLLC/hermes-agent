@@ -46,7 +46,7 @@ class WallBudgetCheckpoint:
     The old hard wall stays armed at the real deadline as the last resort: if
     even the final call cannot fit, the run still dies — but it dies with a
     typed ``wall_budget`` on the exception, so the turn settles as
-    ``budget_exhausted`` instead of ``outcome_unknown``.
+    ``budget_exhausted`` instead of ``interrupted``.
 
     Thread-safe and idempotent: the timer thread and the tool-start gate race
     freely; exactly one of them engages.

@@ -11,7 +11,7 @@ from typing import Any, Callable
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 from agent_runtime.chat_turn.engine.mission_chat_turns.records import _safe_elements, _safe_record
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, TURN_STATE_ABANDONED, _record_state
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import INFLIGHT_TURN_STATES, _record_state
 from agent_runtime.chat_turn.engine.mission_chat_turns.storage import _iter_session_files, _migrate_legacy_if_present, _read_session, _read_session_map
 
 __layer__ = "stores"
@@ -99,27 +99,10 @@ def mission_chat_turn_records(
     )
 
 
-def abandoned_mission_chat_message_ids(*, session_id: str | None) -> frozenset[str]:
-    """Validated abandoned IDs without projecting elements or sorting turn records."""
-    session_key = safe_assignment_text(session_id, limit=240)
-    if not session_key:
-        return frozenset()
-    records = _read_session(session_key)
-    if not isinstance(records, dict):
-        return frozenset()
-    return frozenset(
-        safe_key
-        for key, record in records.items()
-        if isinstance(record, dict) and _record_state(record) == TURN_STATE_ABANDONED
-        and (safe_key := safe_assignment_text(key, limit=240))
-        and (safe_assignment_token(record.get("turn_id")) or safe_assignment_token(safe_key))
-    )
-
-
-def is_abandoned_mission_chat_message(message_id: str, abandoned_ids: frozenset[str]) -> bool:
-    """Match exact IDs and every colon prefix, including overlapping/legacy IDs."""
-    return message_id in abandoned_ids or any(
-        message_id[:index] in abandoned_ids
+def is_turn_message(message_id: str, client_message_ids: frozenset[str]) -> bool:
+    """Whether a native row belongs to one of these turns: its exact ID or any colon prefix of it."""
+    return message_id in client_message_ids or any(
+        message_id[:index] in client_message_ids
         for index, char in enumerate(message_id) if char == ":"
     )
 

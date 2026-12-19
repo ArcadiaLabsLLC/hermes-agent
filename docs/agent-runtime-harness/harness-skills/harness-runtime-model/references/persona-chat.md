@@ -145,10 +145,10 @@ by those keys in `MissionTurnEchoReconciler` — ONE place. A double-rendered tu
 regression there; do NOT add another body-matching/heuristic dedup (7 were retired to get
 here).
 
-If a turn returns `chat_turn_outcome_unknown`, do not retry it. Resolve the exact
-`(session_id, client_message_id, turn_id)` tuple with `hermes harness mission-chat
-turn-resolve … --action abandon --json`, then send the text as a new turn with a fresh
-client message id. `budget_exhausted` is terminal and has no turn-resolve — the turn spent
+If a turn returns `chat_turn_may_have_run`, its id never runs again: read its
+`provider_submitted`, `stopped` and `last_tool` facts, then send the text as a new turn
+with a fresh client message id (`turn-resolve … --action dismiss --json` only clears
+the notice). `budget_exhausted` is terminal and has no turn-resolve — the turn spent
 its `--max-seconds` wall budget.
 
 `chat_turn_provider_refused` is terminal and has no turn-resolve either, for the opposite
@@ -156,7 +156,7 @@ reason: the model PROVIDER refused the request and it never ran. The frame carri
 `provider_refusal: {status_code, reason, message, reset_at, resets_in_seconds, provider,
 model}` and the journal settles at `provider_refused`. Read `reason` (the provider's own
 code) to decide what to say; a 5xx / timeout / dropped stream is still
-`chat_turn_outcome_unknown`, because that ambiguity is real.
+`chat_turn_may_have_run`, because the model may really have run it.
 
 ## Agent-to-Agent Orchestration (`agent_chat_send`)
 

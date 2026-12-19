@@ -96,7 +96,6 @@ class _StoppedPhases:
                 "root_chat_session_id": session_id,
                 "active_session_id": active_session_id,
                 "native_revision": native_revision,
-                "provider_submitted": True,
                 # Absent when nothing was written: "no reply" and "an empty reply" stay distinct.
                 **({"stored_reply": reply_text} if reply_text else {}),
                 **run_budget_block,
@@ -120,7 +119,6 @@ class _StoppedPhases:
             {
                 "execution_state": ExecutionState.STOPPED,
                 "stopped": True,
-                "turn_resolution_required": False,
                 "journal_state": TURN_STATE_INTERRUPTED,
                 "next_expected": (
                     "this turn was stopped and is settled; send a new client_message_id to continue, "

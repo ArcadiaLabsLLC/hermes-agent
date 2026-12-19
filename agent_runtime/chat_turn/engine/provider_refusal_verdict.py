@@ -67,7 +67,7 @@ def refusal_never_left_hermes(block: object) -> bool:
 #: oversized — the harness can repair and re-send it, and the operator has
 #: nothing to wait for — so calling them "the provider refused you" would
 #: over-claim. A 400 the harness could not classify at all stays ambiguous for
-#: the same reason: over-approximating toward ``outcome_unknown`` costs an
+#: the same reason: over-approximating toward ``chat_turn_may_have_run`` costs an
 #: operator one honest "I cannot prove this", while over-approximating the
 #: other way tells them their plan is out of usage when it is not.
 AMBIGUOUS_400_FAILURE_REASONS = frozenset(
@@ -289,7 +289,7 @@ def provider_refusal(exc: BaseException) -> ProviderRefusal | None:
 
     ``None`` means "not a refusal", and that is the answer for every genuinely
     ambiguous failure: a 5xx, a timeout, a connection reset, a stream that died
-    after its first byte. Those settle ``outcome_unknown`` exactly as before.
+    after its first byte. Those settle ``interrupted`` with ``provider_submitted`` (``chat_turn_may_have_run``).
     """
 
     return provider_refusal_from_block(getattr(exc, "provider_error", None))

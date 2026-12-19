@@ -6886,7 +6886,6 @@
         "-m",
         "pytest",
         "-q",
-        "tests/agent_runtime/test_chat_verbs_rpc.py::test_an_unsure_turn_is_abandoned_by_the_senders_id_alone",
         "tests/agent_runtime/test_chat_verbs_rpc.py::test_an_interrupted_turn_is_dismissed_by_the_senders_id_alone",
         "tests/agent_runtime/test_chat_verbs_rpc.py::test_the_argv_twin_resolves_by_the_senders_id_alone"
       ]
@@ -7160,6 +7159,83 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_chat_turn_continuity.py::test_restore_never_resets_acceptance[older-backup]"
+      ]
+    },
+    {
+      "id": "rev22-repair-erases-facts",
+      "path": "agent_runtime/chat_turn/engine/mission_chat_turns/journal.py",
+      "symbol": "mark_stale_inflight_turns_interrupted",
+      "operator": "repair-drops-provider-submitted",
+      "find": "            record[\"state\"] = TURN_STATE_INTERRUPTED\n",
+      "replace": "            record[\"state\"] = TURN_STATE_INTERRUPTED\n            record.pop(\"provider_submitted\", None)\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_a_turn_that_may_have_run_refuses_its_id_typed_through_repair_and_dismiss"
+      ]
+    },
+    {
+      "id": "rev22-write-ahead-claims-a-model-call",
+      "path": "hermes_cli/harness_parts/persona/chat_turn_commit/run.py",
+      "symbol": "_RunPhases._write_ahead",
+      "operator": "false-provider-submitted",
+      "find": "                # No ``provider_submitted``: its one writer is the provider boundary (``turn_may_have_run``).\n",
+      "replace": "                \"provider_submitted\": True,\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_turn_that_may_have_run.py::test_a_turn_killed_before_its_model_call_says_so_and_may_run_once"
+      ]
+    },
+    {
+      "id": "rev22-tool-start-not-journaled",
+      "path": "hermes_cli/harness_parts/persona/chat_events.py",
+      "symbol": "_ChatProtocolV2Emitter.progress",
+      "operator": "skip-tool-start-persist",
+      "find": "        handler(self, payload)\n        self._notify_update()\n",
+      "replace": "        handler(self, payload)\n        if event_type != \"run.tool.started\":\n            self._notify_update()\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_turn_that_may_have_run.py::test_a_turn_killed_mid_tool_keeps_its_facts_and_its_id_never_runs_again"
+      ]
+    },
+    {
+      "id": "rev22-resend-reruns-after-interrupted",
+      "path": "agent_runtime/chat_turn/engine/message_admission.py",
+      "symbol": "refuse_rerun",
+      "operator": "never-refuse",
+      "find": "    if turn_may_have_run(record):\n",
+      "replace": "    if False:\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_turn_that_may_have_run.py::test_a_turn_killed_mid_tool_keeps_its_facts_and_its_id_never_runs_again",
+        "tests/agent_runtime/test_turn_that_may_have_run.py::test_a_dead_executing_turn_is_settled_interrupted_by_the_resend_that_finds_it",
+        "tests/agent_runtime/test_chat_turn_continuity.py::test_a_turn_that_may_have_run_refuses_its_id_typed_through_repair_and_dismiss"
+      ]
+    },
+    {
+      "id": "rev22-abandon-survives",
+      "path": "agent_runtime/chat_turn/engine/mission_chat_turns/states.py",
+      "symbol": "TurnResolution",
+      "operator": "resurrect-abandon-alias",
+      "find": "    DISMISS = \"dismiss\"\n",
+      "replace": "    DISMISS = \"dismiss\"\n    ABANDON = \"abandon\"\n",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_chat_verbs_rpc.py::test_abandon_is_refused_and_touches_nothing"
       ]
     }
   ]

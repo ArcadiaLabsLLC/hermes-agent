@@ -93,7 +93,7 @@ def test_model_controls_reuse_session_and_instance_defaults(placed_agent, catalo
     assert stored(params)["client_scope"] == OWNER
 
 
-@pytest.mark.parametrize("protected", ["running", "outcome_unknown", "native_committed", "accepted", "lease", "question"])
+@pytest.mark.parametrize("protected", ["running", "executing", "native_committed", "accepted", "lease", "question"])
 @pytest.mark.parametrize("reset", [False, True])
 def test_model_selection_cannot_change_unsettled_work(placed_agent, catalog, protected, reset):
     params = target(placed_agent["persona_instance_id"])

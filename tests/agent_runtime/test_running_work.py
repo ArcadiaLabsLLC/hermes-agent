@@ -1115,7 +1115,7 @@ def test_a_settled_chat_turn_is_not_running_work(home, isolate_agent_runtime_roo
         client_message_id="cmid-2",
         turn_id="turn-2",
         elements=None,
-        state="abandoned",
+        state="interrupted",
     )
 
     # Kept for a while as ENDED work (RT-FU-RUNNING-WORK-KEEPS-ENDED-AGENT-WORK-FOR-A-WHILE), never running.
@@ -1123,37 +1123,17 @@ def test_a_settled_chat_turn_is_not_running_work(home, isolate_agent_runtime_roo
     assert [(row["status"], row["outcome"], row["cancellable"]) for row in rows] == [("error", "stopped", False)]
 
 
-def test_an_outcome_unknown_turn_reports_unknown_not_running(
-    home, isolate_agent_runtime_root
-):
-    from agent_runtime.chat_turn import persist_mission_chat_turn
+def test_a_turn_that_may_have_run_is_not_running_work(home, isolate_agent_runtime_root):
+    # Its executor is gone: ``interrupted`` is settled whatever its facts say (RPC revision 22).
+    from agent_runtime.chat_turn import transition_mission_chat_turn
 
-    persist_mission_chat_turn(
-        session_id="chat-sess-3",
-        client_message_id="cmid-3",
-        turn_id="turn-3",
-        elements=None,
-        state="pending",
-        write_ahead=True,
-    )
-    persist_mission_chat_turn(
-        session_id="chat-sess-3",
-        client_message_id="cmid-3",
-        turn_id="turn-3",
-        elements=None,
-        state="executing",
-    )
-    persist_mission_chat_turn(
-        session_id="chat-sess-3",
-        client_message_id="cmid-3",
-        turn_id="turn-3",
-        elements=None,
-        state="outcome_unknown",
-    )
+    for state in ("pending", "executing", "interrupted"):
+        transition_mission_chat_turn(session_id="chat-sess-3", client_message_id="cmid-3", turn_id="turn-3",
+                                     state=state, metadata={"provider_submitted": True} if state == "executing" else None)
 
     rows = _rows_of_kind(build_running_work(), KIND_CHAT_TURN)
 
-    assert [row["status"] for row in rows] == [STATUS_UNKNOWN]
+    assert STATUS_RUNNING not in [row["status"] for row in rows]
 
 
 def test_a_chat_turn_ages_from_its_journal_stamp(home, monkeypatch):

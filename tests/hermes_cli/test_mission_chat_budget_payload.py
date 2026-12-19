@@ -2,7 +2,7 @@
 
 The 2026-07-26 incident cost an operator a manual ``turn-resolve --action
 abandon`` on BOTH ends of a relay plus a full re-brief, because a wall-budget
-death was reported as ``chat_turn_outcome_unknown`` — the "I cannot prove what
+death was reported as ``chat_turn_may_have_run`` — the "I cannot prove what
 the provider did" state. A budget death is the opposite: the harness knows
 exactly why it stopped. These guards pin the resulting contract so a later edit
 cannot quietly reintroduce the resolve instruction or drop the typed fields.
@@ -273,7 +273,7 @@ def test_a_resend_of_a_spent_id_reports_the_same_typed_pair(spent_envelope):
 @pytest.mark.parametrize("envelope", ["budget_envelope", "spent_envelope"])
 def test_budget_payloads_declare_that_no_resolution_is_required(envelope, request):
     _, payload = request.getfixturevalue(envelope)
-    assert payload["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in payload
     assert payload["budget_exhausted"] is True
     assert "new client_message_id" in payload["next_expected"]
 
@@ -324,8 +324,8 @@ def test_a_non_wall_budget_trip_stays_genuinely_ambiguous(
 
     An api-call / token / read-search budget trip carries no ``wall_budget``
     projection, so the harness genuinely cannot prove what the provider did —
-    that turn still settles at ``outcome_unknown`` and still routes the operator
-    to ``turn-resolve``.
+    that turn settles ``interrupted`` with ``provider_submitted`` and its id
+    never runs again.
     """
 
     from agent_runtime.chat_turn import mission_chat_turn_record
@@ -336,12 +336,12 @@ def test_a_non_wall_budget_trip_stays_genuinely_ambiguous(
 
     assert code == 2
     assert payload["execution_state"] == ExecutionState.BLOCKED
-    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
-    assert "resolve the exact" in payload["next_expected"]
+    assert payload["error_kind"] == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
+    assert "never runs again" in payload["next_expected"]
     record = mission_chat_turn_record(
         session_id=_SESSION_ID, client_message_id="api_budget_turn"
     )
-    assert record["state"] == "outcome_unknown"
+    assert (record["state"], record["provider_submitted"], payload["provider_submitted"]) == ("interrupted", True, True)
 
 
 def test_a_pre_boundary_failure_is_retryable_on_the_same_id(

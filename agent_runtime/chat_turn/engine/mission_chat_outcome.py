@@ -200,12 +200,15 @@ class ChatErrorKind(StrEnum):
 
     # -- turn lifecycle ------------------------------------------------------
     CHAT_TURN_BUDGET_EXHAUSTED = "chat_turn_budget_exhausted"
-    CHAT_TURN_OUTCOME_UNKNOWN = "chat_turn_outcome_unknown"
+    #: The turn's model call may already have happened and no reply was
+    #: recorded: it settled ``interrupted`` with ``provider_submitted: true``, and
+    #: its id never runs again (``message_admission.refuse_rerun``). Sending again
+    #: means a new id. Replaced ``chat_turn_outcome_unknown`` (RPC revision 22).
+    CHAT_TURN_MAY_HAVE_RUN = "chat_turn_may_have_run"
     #: The PROVIDER authored a definite "this request did not run" — a plan
     #: quota wall, a rejected credential, a model the account cannot reach.
-    #: Deliberately NOT ``chat_turn_outcome_unknown``: there is no turn to
-    #: prove either way, so routing the operator at ``turn-resolve`` asks them
-    #: to adjudicate something the provider already settled. The 2026-09-11
+    #: Deliberately NOT ``chat_turn_may_have_run``: there is no turn to prove
+    #: either way. The 2026-09-11
     #: incident is the whole reason it exists — a Codex ``usage_limit_reached``
     #: 429 rendered as "Hermes cannot prove whether this turn completed", and
     #: the operator resent into the same wall.
@@ -264,7 +267,7 @@ PERSISTENCE_ERROR_KINDS = frozenset(
 TURN_LIFECYCLE_ERROR_KINDS = frozenset(
     {
         ChatErrorKind.CHAT_TURN_BUDGET_EXHAUSTED,
-        ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
+        ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
         ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED,
         ChatErrorKind.CHAT_TURN_PROVIDER_UNAVAILABLE,
         ChatErrorKind.CHAT_TURN_NOT_SUBMITTED,
@@ -327,18 +330,17 @@ class TurnOutcome:
 #: The whole post-provider failure decision, as a table rather than a nested
 #: conditional expression. Keyed by ``(wall_budget_exceeded, provider_submitted)``.
 #:
-#: The 2026-07-26 incident is the middle row: a wall-budget death was reported
-#: as ``chat_turn_outcome_unknown`` ("I cannot prove what the provider did"),
-#: which froze BOTH ends of a relay and cost an operator two manual
-#: ``turn-resolve --action abandon`` calls plus a full re-brief. A budget death
-#: is the opposite of ambiguous — the harness knows exactly why it stopped.
+#: The 2026-07-26 incident is why the first row exists: a wall-budget death was
+#: reported as "I cannot prove what the provider did", which froze BOTH ends of
+#: a relay and cost an operator a full re-brief. A budget death is the opposite
+#: of ambiguous — the harness knows exactly why it stopped.
 _NOT_SUBMITTED = TurnOutcome(ExecutionState.FAILED, ChatErrorKind.CHAT_TURN_NOT_SUBMITTED)
 _FAILURE_TABLE: dict[tuple[bool, bool], TurnOutcome] = {
     (True, True): TurnOutcome(
         ExecutionState.BUDGET_EXHAUSTED, ChatErrorKind.CHAT_TURN_BUDGET_EXHAUSTED
     ),
     (False, True): TurnOutcome(
-        ExecutionState.BLOCKED, ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+        ExecutionState.BLOCKED, ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
     ),
     (False, False): _NOT_SUBMITTED,
     # A wall-budget trip is only knowable AFTER the provider boundary — the budget
@@ -374,8 +376,8 @@ PROVIDER_UNAVAILABLE_OUTCOME = TurnOutcome(
 #: body left (RT-PROVIDER-REQUEST-START): the not-submitted kind, as ruled. It carries the
 #: hermes-authored ``provider_unavailable`` refusal block (status 0) so the journal settles it
 #: terminal (``provider_refused``: nothing ran, no turn-resolve, resend unblocked) exactly as
-#: D2.02's never-started turn does; ``outcome_unknown`` would demand an abandon for a request
-#: that provably never left.
+#: D2.02's never-started turn does; ``chat_turn_may_have_run`` would forbid ever re-running a
+#: request that provably never left.
 REQUEST_UNSENT_OUTCOME = TurnOutcome(ExecutionState.FAILED, ChatErrorKind.CHAT_TURN_NOT_SUBMITTED)
 
 

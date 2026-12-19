@@ -75,7 +75,7 @@ CHAT_ERROR_KIND_WIRE = {
     # S70 removed CHAT_TRANSCRIPT_PERSIST_FAILED / POST_TURN_PERSIST_FAILED
     # with the free-floating lane, their only producer (registry wave s70).
     "CHAT_TURN_BUDGET_EXHAUSTED": "chat_turn_budget_exhausted",
-    "CHAT_TURN_OUTCOME_UNKNOWN": "chat_turn_outcome_unknown",
+    "CHAT_TURN_MAY_HAVE_RUN": "chat_turn_may_have_run",
     "CHAT_TURN_PROVIDER_REFUSED": "chat_turn_provider_refused",
     # D2.02: the boundary was crossed but the request never left the process.
     "CHAT_TURN_PROVIDER_UNAVAILABLE": "chat_turn_provider_unavailable",
@@ -154,7 +154,7 @@ def _refusal_error(**provider_error):
 # (exception factory, provider_submitted) -> (execution_state, error_kind)
 #
 # The middle rows are the 2026-07-26 incident: a wall-budget death reported as
-# ``chat_turn_outcome_unknown`` ("I cannot prove what the provider did") froze
+# ``chat_turn_may_have_run`` ("I cannot prove what the provider did") froze
 # both ends of a relay and cost two manual ``turn-resolve --action abandon``
 # calls plus a full re-brief. A budget death is the opposite of ambiguous.
 FAILURE_TABLE = (
@@ -171,13 +171,13 @@ FAILURE_TABLE = (
         lambda: _budget_error(wall_budget=None),
         True,
         ExecutionState.BLOCKED,
-        ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
+        ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
     ),
     (
         lambda: _budget_error(wall_budget={}),
         True,
         ExecutionState.BLOCKED,
-        ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
+        ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
     ),
     # THE PROVIDER'S OWN VERDICT outranks the boolean pair: a 429 with a plan
     # quota body is a definite "this did not run", and the 2026-09-11 incident
@@ -195,7 +195,7 @@ FAILURE_TABLE = (
         lambda: _refusal_error(status_code=503, reason="overloaded"),
         True,
         ExecutionState.BLOCKED,
-        ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
+        ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
     ),
     # A context-overflow 400 is a refusal on the wire and not in meaning: the
     # harness can shrink the request and re-send it.
@@ -203,7 +203,7 @@ FAILURE_TABLE = (
         lambda: _refusal_error(status_code=400, failure_reason="context_overflow"),
         True,
         ExecutionState.BLOCKED,
-        ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
+        ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
     ),
     # ...while a 400 the harness classified as a billing wall is one.
     (
@@ -225,13 +225,13 @@ FAILURE_TABLE = (
         lambda: RuntimeError("provider exploded"),
         True,
         ExecutionState.BLOCKED,
-        ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
+        ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
     ),
     (
         lambda: _WallBudgetTrip("looks budgety, is not"),
         True,
         ExecutionState.BLOCKED,
-        ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
+        ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
     ),
     # nothing crossed the boundary: the turn is retryable on the SAME id
     (
@@ -342,7 +342,7 @@ def test_the_phase_rule_ranks_below_the_budget_and_the_provider_verdict():
     lost = classify_turn_failure(
         RuntimeError("x"), provider_submitted=True, request_started=True
     )
-    assert lost.error_kind is ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert lost.error_kind is ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
 
 
 def test_turn_outcome_is_immutable():
@@ -722,5 +722,5 @@ def test_positive_dispatch_evidence_wins_over_missing_handoff():
     from agent.auxiliary_unavailable import ProviderNotConfiguredError
 
     result = classify_turn_failure(ProviderNotConfiguredError("setup unavailable"), provider_submitted=True, request_started=False, request_dispatched=True)
-    assert result.error_kind == ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert result.error_kind == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
     assert result.provider_refusal is None

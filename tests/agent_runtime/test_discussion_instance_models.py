@@ -96,7 +96,7 @@ def test_native_member_model_refuses_foreign_owner_and_unsettled_turn(native_roo
     with pytest.raises(DiscussionError, match="member not found"):
         model_call(service, run, {"member_id": "missing"}, **choice)
     persist_mission_chat_turn(session_id=member["session_id"], client_message_id="pending",
-                             turn_id="pending", state="outcome_unknown", elements=[])
+                             turn_id="pending", state="executing", elements=[])
     with pytest.raises(DiscussionError, match="conversation busy"):
         model_call(service, run, member, **choice)
     with closing(default_persona_session_db()) as db:

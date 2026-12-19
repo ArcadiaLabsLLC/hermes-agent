@@ -1578,7 +1578,7 @@ provider-refused or budget-exhausted marker without a successor. An explicit
 `turn_model` is required for `redo_on_model` on the latest delivered reply.
 A failed redo leaves its original eligible. A delivered replacement supersedes
 it. Send either action with a fresh request ID. A negative offer has action
-`none`, null target and a reason such as `wrong_root`, `outcome_unknown`,
+`none`, null target and a reason such as `wrong_root`, `in_flight`,
 `attachment_missing`, `not_latest` or `superseded`.
 
 `agent_runtime/chats/sessions/persona_chat_history/messages.py::RetryAdmission`

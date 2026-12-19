@@ -418,7 +418,7 @@ def add_mission_chat(subs) -> None:
     add_mission_chat_steer_args(mission_chat_steer)
     mission_chat_steer.set_defaults(func=chat_coordinator._cmd_mission_chat_steer)
     mission_chat_resolve = mission_chat_subs.add_parser(
-        "turn-resolve", help="Resolve an uncertain turn or dismiss an interruption"
+        "turn-resolve", help="Dismiss an interrupted turn's notice (its state and facts are kept)"
     )
     mission_chat_resolve.add_argument("--session-id", required=True)
     mission_chat_resolve.add_argument("--client-message-id", required=True)

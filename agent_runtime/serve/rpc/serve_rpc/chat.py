@@ -350,7 +350,7 @@ def _runtime_chat_message(
     ``client_message_id`` plus the per-session turn journal since the 2026-08-24
     incident, replying ``idempotent_replay: True`` with the committed reply,
     ``chat_turn_duplicate_in_flight`` while the turn runs, and
-    ``chat_turn_outcome_unknown`` when the provider outcome cannot be proven.
+    ``chat_turn_may_have_run`` when its model call may have happened and no reply was recorded.
     ``turn_request_id`` is therefore not a second key — it is passed to
     ``--client-message-id`` unchanged, so the journal that already owns this
     keys on exactly what the device sent. The durable acceptance receipt

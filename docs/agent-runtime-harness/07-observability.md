@@ -284,7 +284,7 @@ its scope: the launcher's budget registry `EterniaLauncher/tool/perf_budgets/bud
 Run it after any rebuild that touches the chat path.
 
 `context_build_receipt turn=<client message id> source=read|resident total_us=…` splits a turn's
-`context_built` span into exclusive microsecond laps (`registry`, `history_read`, `abandoned_filter`,
+`context_built` span into exclusive microsecond laps (`registry`, `history_read`, `redone_filter`,
 `revision`, `relay_marker`, `model_config`, `builder`), logged under the persona's profile; a part the
 build never reached is absent, never zero (`agent_runtime/observability/context_build_receipt.py`). It is a log line
 only: the durable `profile_timing` keeps `context_native_history_ms` and the builder's own sub-stamps.

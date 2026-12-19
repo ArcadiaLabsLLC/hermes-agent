@@ -22,7 +22,7 @@ from agent_runtime.chat_turn import transition_mission_chat_turn
 from agent_runtime.providers import MODEL_ROUTE
 from agent_runtime.chat_turn import TURN_OUTCOME_KEY as MISSION_CHAT_TURN_OUTCOME_KEY, TURN_PROFILE_TIMING_KEY as MISSION_CHAT_TURN_PROFILE_TIMING_KEY
 from agent_runtime.chat_turn import TURN_WORKDIR_KEY as MISSION_CHAT_TURN_WORKDIR_KEY
-from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_OUTCOME_UNKNOWN, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED
+from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, TURN_STATE_BUDGET_EXHAUSTED, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED, TURN_STATE_PROVIDER_REFUSED, mission_chat_turn_record, turn_facts
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats import PersonaChatPersistenceError
 from agent_runtime.prompt_observability import slim_chat_final_observability
@@ -91,7 +91,6 @@ class _SettlePhases:
             )
             state = TURN_STATE_BUDGET_EXHAUSTED
             metadata = {
-                "provider_submitted": True,
                 "budget_exhausted": True,
                 "budget_trigger": safe_assignment_token(
                     budget_block.get("trigger")
@@ -109,17 +108,16 @@ class _SettlePhases:
         elif refusal is not None:
             state = TURN_STATE_PROVIDER_REFUSED
             metadata = {
-                "provider_submitted": True,
                 "provider_refusal": refusal.as_dict(),
                 MISSION_CHAT_TURN_PHASES_KEY: self.turn_phases.snapshot(),
             }
         elif self.provider_submitted:
-            # A non-wall budget trip (read/search loop, api calls, tokens)
-            # settles here, and it is bounded just as knowably. Yields {}
-            # for any other exception, so absence stays absence.
-            state = TURN_STATE_OUTCOME_UNKNOWN
+            # The run raised after the provider boundary and nothing proves what
+            # the model did: the one terminal state, its ``provider_submitted``
+            # fact (written at the boundary) kept. A non-wall budget trip (read/
+            # search loop, api calls, tokens) settles here too.
+            state = TURN_STATE_INTERRUPTED
             metadata = {
-                "provider_submitted": True,
                 MISSION_CHAT_TURN_PHASES_KEY: self.turn_phases.snapshot(),
             }
         else:
@@ -188,7 +186,7 @@ class _SettlePhases:
             exc,
             provider_submitted=self.provider_submitted,
             # D2.02: a boundary crossed with no request started settles as the
-            # typed `provider_unavailable` refusal, never `outcome_unknown`.
+            # typed `provider_unavailable` refusal, never `chat_turn_may_have_run`.
             request_started=self.provider_request_started,
             request_dispatched=(
                 self.provider_request_dispatched or stream_emitter.provider_first_byte_seen
@@ -235,7 +233,7 @@ class _SettlePhases:
                 else refusal.next_expected()
                 if provider_refused
                 else (
-                    "resolve the exact outcome_unknown turn with action=abandon, then send a new client_message_id"
+                    "this turn may have run and its id never runs again; check what it left behind, then send a new client_message_id"
                     if self.provider_submitted
                     else "retry this client_message_id; Hermes did not cross the provider boundary"
                 )
@@ -245,7 +243,6 @@ class _SettlePhases:
             data.update(
                 {
                     "provider_refused": True,
-                    "turn_resolution_required": False,
                     "journal_state": TURN_STATE_PROVIDER_REFUSED,
                     # The typed block, so no consumer has to read the blocker
                     # prose. `reason` is the provider's OWN code; the launcher
@@ -258,7 +255,6 @@ class _SettlePhases:
             data.update(
                 {
                     "budget_exhausted": True,
-                    "turn_resolution_required": False,
                     "journal_state": TURN_STATE_BUDGET_EXHAUSTED,
                     "wall_budget": dict(getattr(exc, "wall_budget", None) or {}),
                     "checkpoint_summary": _turn_budget.synthesize_checkpoint_summary(
@@ -266,6 +262,10 @@ class _SettlePhases:
                     ),
                 }
             )
+        if turn_outcome.error_kind == ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN:
+            # The facts as the record holds them: the same block a resend refusal and the status read carry.
+            record = mission_chat_turn_record(session_id=self.session_id, client_message_id=self.client_message_id)
+            data.update({"journal_state": TURN_STATE_INTERRUPTED, **turn_facts(record)})
         if failed_outcome is not None and failed_outcome is not MissionChatTurnPersistOutcome.PERSISTED:
             data["turn_persist_outcome"] = failed_outcome.value
         _mission_chat_emit(self.args, data, data["blocker"])
@@ -561,7 +561,6 @@ class _SettlePhases:
             **(
                 {
                     "budget_exhausted": True,
-                    "turn_resolution_required": False,
                     "wall_budget": self.budget_checkpoint,
                 }
                 if budget_engaged

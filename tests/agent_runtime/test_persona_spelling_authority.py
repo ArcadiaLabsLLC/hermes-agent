@@ -610,7 +610,7 @@ def test_an_unclassified_forge_failure_still_walks_the_cap(
 
     dispatch_id = _completed_dispatch(dispatch_id="dispatch-unknown-failure")
 
-    _deliver_with(monkeypatch, {"ok": False, "error_kind": "chat_turn_outcome_unknown"})
+    _deliver_with(monkeypatch, {"ok": False, "error_kind": "chat_turn_may_have_run"})
 
     row = dispatch_store.get_dispatch(dispatch_id)
     assert row["delivery_state"] == dispatch_store.DELIVERY_PENDING

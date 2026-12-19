@@ -211,7 +211,7 @@ def resolve_mission_chat_turn(
     session_id: str | None,
     client_message_id: str | None,
     turn_id: str | None,
-    action: TurnResolution = TurnResolution.ABANDON,
+    action: TurnResolution = TurnResolution.DISMISS,
     resolution_actor: str | None = None,
     resolution_reason: str | None = None,
 ) -> MissionChatTurnPersistOutcome:
@@ -320,12 +320,14 @@ def mark_stale_inflight_turns_interrupted(
     execution and released by the kernel when the executor dies), or run from
     a lane that already serializes sends per session. Under that guarantee
     every OTHER in-flight record —
-    journal ``pending``/``executing``/``outcome_unknown`` as much as legacy
+    journal ``pending``/``executing`` as much as legacy
     ``running`` — is a corpse that can no longer settle itself (live incident
     2026-07-25: a reaped Launcher took its serve child down mid-turn and the
     QA relay record froze at ``executing`` forever, a permanently "running"
     console). ``interrupted`` is the one repair state the history projection
-    renders as a typed ``turn_interrupted`` marker row.
+    renders as a typed ``turn_interrupted`` marker row. Only ``state`` and
+    ``updated_at`` change: the record's facts (``provider_submitted``, its tool
+    elements, ``stopped``) are what the executor wrote and stay as they are.
     """
 
     session_key = safe_assignment_text(session_id, limit=240)

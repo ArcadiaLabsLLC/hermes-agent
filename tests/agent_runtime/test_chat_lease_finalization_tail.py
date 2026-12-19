@@ -409,7 +409,7 @@ def test_a_duplicate_of_the_running_turn_is_not_chat_busy(
     assert refusal["execution_state"] == "blocked"
     assert refusal["duplicate_in_flight"] is True
     assert refusal["chat_busy"] is False
-    assert refusal["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in refusal
     assert refusal["client_message_id"] == "cm-inflight"
     assert refusal["journal_state"] == state
     assert _journal_bytes() == before, (
@@ -492,27 +492,23 @@ def test_a_duplicate_of_an_ANSWERED_turn_replays_read_only(
     )
 
 
-def test_a_duplicate_of_an_unprovable_turn_still_routes_to_turn_resolve(
+def test_a_busy_resend_of_a_turn_that_may_have_run_is_refused_read_only(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):
+    """Another turn holds the root: the same never-re-run rule answers, never a queue slot."""
+
     _install_chat_lane(monkeypatch)
     _seed_journal("cm-unknown", "executing")
-    from agent_runtime.chat_turn import transition_mission_chat_turn
+    from agent_runtime.chat_turn import mark_stale_inflight_turns_interrupted
 
-    transition_mission_chat_turn(
-        session_id=ROOT,
-        client_message_id="cm-unknown",
-        turn_id="cm-unknown",
-        state="outcome_unknown",
-        metadata={"provider_submitted": True},
-    )
+    mark_stale_inflight_turns_interrupted(session_id=ROOT, active_client_message_id=None)
     before = _journal_bytes()
 
     with persona_chat_root_lease(ROOT, observer_kind="cli"):
         assert chat_turn_message._cmd_mission_chat_message(_args("cm-unknown")) == 2
 
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
-    assert frames[-1]["error_kind"] == "chat_turn_outcome_unknown"
+    assert frames[-1]["error_kind"] == "chat_turn_may_have_run"
     assert _journal_bytes() == before
 
 
@@ -522,8 +518,8 @@ def test_an_UNLEASED_resend_of_an_executing_turn_keeps_todays_path(
     """The seam only fires when the lease is HELD.
 
     A process that died mid-turn leaves an ``executing`` record and a free root.
-    That resend must still flip to ``outcome_unknown`` inside the lease and
-    demand a resolve — nothing about this change relaxes it.
+    That resend settles it ``interrupted`` inside the lease, facts kept, and is
+    refused: its id never runs again.
     """
 
     _install_chat_lane(monkeypatch)
@@ -531,12 +527,12 @@ def test_an_UNLEASED_resend_of_an_executing_turn_keeps_todays_path(
 
     assert chat_turn_message._cmd_mission_chat_message(_args("cm-orphan")) == 2
     frames = [f for f in _envelopes(capsys) if f.get("capability_id") == "mission.chat.message"]
-    assert frames[-1]["error_kind"] == "chat_turn_outcome_unknown"
+    assert frames[-1]["error_kind"] == "chat_turn_may_have_run"
 
     from agent_runtime.chat_turn import mission_chat_turn_record
 
     record = mission_chat_turn_record(session_id=ROOT, client_message_id="cm-orphan")
-    assert record["state"] == "outcome_unknown", (
+    assert (record["state"], record["provider_submitted"]) == ("interrupted", True), (
         "the leased path no longer settles an orphaned executing turn"
     )
 

@@ -113,22 +113,22 @@ def test_a_store_without_the_native_readers_takes_the_fresh_read_path():
 
 
 @pytest.mark.parametrize(
-    ("journal_abandoned", "fed", "safe_passes"),
+    ("journal_redone", "fed", "safe_passes"),
     [
         (set(), ["first", "reply", "second"], 1),
-        # a journal-abandoned row leaves the fed history but never the revision
+        # a redone turn's row leaves the fed history but never the revision
         ({"c3"}, ["first", "reply"], 2),
     ],
 )
 def test_build_context_reads_the_lineage_once_and_keeps_the_revision(
-    monkeypatch, journal_abandoned, fed, safe_passes, lineage_home
+    monkeypatch, journal_redone, fed, safe_passes, lineage_home
 ):
     from agent_runtime.chat_turn import mission_chat_turn_context as turn_context_module
     from agent_runtime.chats.sessions.persona_chat_continuity import wire as wire_module
     from hermes_cli.harness_parts.persona.chat_turn_commit import run as run_module
 
-    monkeypatch.setattr(run_module, "abandoned_mission_chat_message_ids", lambda session_id: journal_abandoned)
-    monkeypatch.setattr(run_module, "is_abandoned_mission_chat_message", lambda pid, ids: pid in ids)
+    monkeypatch.setattr(run_module, "redone_message_ids", lambda records, **_kw: journal_redone)
+    monkeypatch.setattr(run_module, "is_turn_message", lambda pid, ids: pid in ids)
     monkeypatch.setattr(run_module, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(run_module, "_resolve_relay_sender_marker", lambda *a, **k: None)
     monkeypatch.setattr(run_module, "chat_session_model_config", lambda db, sid: {})

@@ -125,7 +125,7 @@ def test_the_classifier_settles_not_submitted_only_on_the_proof():
     assert proven.provider_refusal.reason == PROVIDER_UNAVAILABLE_REASON
 
     absent_only = classify_turn_failure(exc, provider_submitted=True, request_dispatched=False)
-    assert absent_only.error_kind is ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert absent_only.error_kind is ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
 
     sent_wins = classify_turn_failure(exc, provider_submitted=True, request_dispatched=True, request_unsent=True)
-    assert sent_wins.error_kind is ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert sent_wins.error_kind is ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN

@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 CONTEXT_BUILD_RECEIPT = "context_build_receipt"
 CONTEXT_BUILD_PARTS = (
-    "registry", "history_read", "abandoned_filter", "revision", "relay_marker", "model_config", "builder",
+    "registry", "history_read", "redone_filter", "revision", "relay_marker", "model_config", "builder",
 )
 
 

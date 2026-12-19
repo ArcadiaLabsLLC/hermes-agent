@@ -67,7 +67,7 @@ def test_a_retry_of_a_reply_less_terminal_turn_runs_and_records_its_origin(
     [
         (None, "cm-missing"),            # no such turn in this root
         ("projected", "cm-orig"),        # a completed turn: that is regenerate, not retry
-        ("outcome_unknown", "cm-orig"),  # ambiguous: turn-resolve owns it
+        ("executing", "cm-orig"),        # still running: nothing to retry yet
         ("interrupted", "cm-retry"),     # a turn cannot retry itself
     ],
 )

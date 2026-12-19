@@ -141,7 +141,7 @@ def test_the_live_429_settles_terminal_instead_of_outcome_unknown():
 
     Built the way ``ProfileAgentRunner._run`` builds it (summary + native result evidence), classified the way ``_mission_chat_commit_turn`` classifies
     it. Before this lane the same object produced ``blocked`` /
-    ``chat_turn_outcome_unknown``, which the launcher renders as the
+    ``chat_turn_may_have_run``, which the launcher renders as the
     abandon-and-resend banner.
     """
 
@@ -152,7 +152,7 @@ def test_the_live_429_settles_terminal_instead_of_outcome_unknown():
 
     assert outcome.execution_state is ExecutionState.FAILED
     assert outcome.error_kind is ChatErrorKind.CHAT_TURN_PROVIDER_REFUSED
-    assert outcome.error_kind != ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN
+    assert outcome.error_kind != ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN
     verdict = outcome.provider_refusal
     assert verdict is not None
     assert verdict.reason == "usage_limit_reached"

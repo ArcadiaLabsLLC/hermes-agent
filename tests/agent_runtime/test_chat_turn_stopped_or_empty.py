@@ -78,7 +78,7 @@ def test_a_stopped_turn_with_nothing_written_is_recorded_stopped(
     assert frame["reply"] == "", "a stop wrote a reply nobody said"
     assert frame["turn_visibility"]["state"] == "silent"
     assert frame["turn_visibility"]["reason"] == "stopped"
-    assert frame["turn_resolution_required"] is False
+    assert "turn_resolution_required" not in frame
 
     record = mission_chat_turn_record(session_id=ROOT, client_message_id="cm-stopped")
     assert record["state"] == "interrupted" and record["stopped"] is True
@@ -113,7 +113,7 @@ def test_a_crashed_turns_marker_is_not_called_stopped(monkeypatch, isolate_agent
     assert mark_stale_inflight_turns_interrupted(
         session_id=ROOT, active_client_message_id="cm-other") == ["cm-crashed"]
     marker = _marker("cm-crashed")
-    assert "stopped" not in marker
+    assert (marker["stopped"], marker["provider_submitted"]) == (False, False)
     assert marker["text"] == TERMINAL_TURN_MARKERS["interrupted"].text
 
 

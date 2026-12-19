@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from agent_runtime.chat_turn import (
-    DELIVERED_TURN_STATES, INFLIGHT_TURN_STATES, TURN_STATE_OUTCOME_UNKNOWN,
+    DELIVERED_TURN_STATES, INFLIGHT_TURN_STATES,
     latest_delivered_turn, operator_files, operator_images,
 )
 from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
@@ -410,8 +410,6 @@ class RetryAdmission:
 
 
 def _unsettled_retry(states):
-    if TURN_STATE_OUTCOME_UNKNOWN in states:
-        return _RetryDecision(reason="outcome_unknown")
     return _RetryDecision(reason="in_flight" if states & INFLIGHT_TURN_STATES else "evidence_missing")
 
 

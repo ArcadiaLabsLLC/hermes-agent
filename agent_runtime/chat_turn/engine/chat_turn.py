@@ -1115,6 +1115,6 @@ def _perform_chat_turn(
             refusal=ChatTurnRefusal(
                 kind=REFUSED_CONFLICT,
                 message=str(exc),
-                data={"reason": exc.code},
+                data={**exc.data, "reason": exc.code},
             )
         )

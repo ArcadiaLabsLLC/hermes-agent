@@ -1,6 +1,6 @@
 """Per-attempt transport evidence for one chat turn (RT-PROVIDER-REQUEST-START, ruled 2026-10-21).
 
-**The question.** A turn that raised after the provider boundary settles ``outcome_unknown``
+**The question.** A turn that raised after the provider boundary settles ``interrupted`` (may have run)
 unless something proves what the provider did. ``request_sent`` (httpcore's
 ``send_request_body.complete``, :mod:`agent_runtime.observability.transport_phase_trace`) is positive proof a
 request LEFT; its absence proves nothing on a path that carries no hook (Bedrock's boto3, the

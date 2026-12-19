@@ -268,7 +268,7 @@ so the CLI is the answer. Where a row names a tool in `SKILL.md`'s Operate table
 | create a new server-minted chat on an existing instance | `hermes harness persona instance open-chat --persona-instance-id <instance> --persona <id> --new-session --idempotency-key <key> --json` |
 | find the on-level chat instances an OPERATOR can message | `hermes harness persona list --json` → chat-mode `personainst_<role>_agent_<hash>` rows (cross-check Stage C `mission_control.agent` buttons) |
 | steer an in-flight streamed turn | `hermes harness mission-chat steer --session-id <root> --client-message-id <id> --message … --json` |
-| abandon an outcome-unknown turn | `hermes harness mission-chat turn-resolve --session-id <root> --client-message-id <id> --action abandon --json` |
+| dismiss an interrupted turn's notice | `hermes harness mission-chat turn-resolve --session-id <root> --client-message-id <id> --action dismiss --json` |
 | load a skill on the next turn | `hermes harness mission-chat queue-skill --persona <id> --session-id <root> --skill <name> --json` |
 | re-route a steering edge in the agent graph | `hermes harness persona instance steer …` (supports multi-parent fan-in) |
 | replace a whole agent-graph document | `hermes harness flow set …` (reconciles `steered_by` for the instances it references; never creates instances) |
@@ -282,12 +282,13 @@ Work the receipts, in this order. Do not code-spelunk first.
    `client_message_id`/`turn_id`, `profile_timing` (including `mcp_admitted_servers` and
    `mcp_calls_spent`), and the tool trace. A prose claim with no trace row is fabrication,
    not a slow turn.
-2. **`chat_turn_outcome_unknown` — do not retry it.** Resolve the exact
-   `(session_id, client_message_id, turn_id)` tuple, then resend as a fresh turn:
+2. **`chat_turn_may_have_run` — its id never runs again.** The payload carries
+   `provider_submitted`, `stopped` and `last_tool`; check what that tool left behind,
+   then send as a fresh turn with a new `client_message_id`. Dismissing only clears the notice:
 
 ```powershell
 python -m hermes_cli.main harness mission-chat turn-resolve --session-id <root> `
-  --client-message-id <id> --turn-id <turn> --action abandon --json
+  --client-message-id <id> --action dismiss --json
 ```
 
 3. **`unknown_chat_session` ("unknown explicit persona chat root")** — the roster pointer
@@ -300,7 +301,7 @@ python -m hermes_cli.main harness mission-chat turn-resolve --session-id <root> 
    `insufficient_quota`, ...), its `message`, and `reset_at` /
    `resets_in_seconds` when it named one. Branch on `reason`; never match the
    message text. A 5xx, a timeout or a dropped stream is NOT this — those stay
-   `chat_turn_outcome_unknown`, because they really are ambiguous.
+   `chat_turn_may_have_run`, because the model may really have run them.
 5. **`budget_exhausted`** — terminal, and there is no turn-resolve for it. The turn spent
    its `--max-seconds` wall budget (default 240s, or the profile's
    `agent_runtime.mission_chat.default_max_seconds`); the last max(60s, 15%) is reserved

@@ -139,7 +139,7 @@ def test_a_successor_beyond_the_page_prevents_another_retry(isolate_agent_runtim
     assert "retry_offer" not in mission_chat_turn_record(session_id=SESSION, client_message_id="old")
 
 
-def test_failed_redo_restores_the_original_but_an_ambiguous_one_does_not(isolate_agent_runtime_root):
+def test_failed_redo_restores_the_original_but_a_running_one_does_not(isolate_agent_runtime_root):
     _seed_turn("older", "completed")
     _seed_turn("latest", "native_committed")
     _seed_turn("bad", "interrupted", retry_of="latest", turn_model="other")
@@ -148,8 +148,8 @@ def test_failed_redo_restores_the_original_but_an_ambiguous_one_does_not(isolate
         return {row["client_message_id"]: row["retry_offer"] for row in _page(rows)["messages"]}
     assert offers()["older"]["reason"] == "not_latest"
     assert offers()["latest"]["action"] == "redo_on_model"
-    _seed_turn("lost", "outcome_unknown", retry_of="latest", turn_model="other")
-    assert offers()["latest"]["reason"] == "outcome_unknown"
+    _seed_turn("lost", "executing", retry_of="latest", turn_model="other")
+    assert offers()["latest"]["reason"] == "in_flight"
 
 
 def test_no_positive_action_without_evidence_or_media(isolate_agent_runtime_root):

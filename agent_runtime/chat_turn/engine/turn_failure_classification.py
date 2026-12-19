@@ -33,7 +33,7 @@ def wall_budget_exceeded(exc: BaseException, *, provider_submitted: bool) -> boo
     Requires all three: the provider boundary was crossed, the exception is the
     runner's budget signal, and it carries the typed ``wall_budget`` projection
     (a non-wall trip — api calls, tokens, read/search loops — leaves it unset
-    and settles as ``outcome_unknown`` instead).
+    and settles ``interrupted`` with ``provider_submitted`` instead).
     """
 
     if not provider_submitted:
@@ -61,7 +61,7 @@ def classify_turn_failure(
     was lost" from "there was nobody to ask". A boundary crossed with no
     request started is a known, terminal ``provider_unavailable``. The default
     is the conservative answer for a caller with no phase evidence: assume the
-    request may have started, which keeps ``outcome_unknown`` honest.
+    request may have started, which keeps ``chat_turn_may_have_run`` honest.
 
     ``request_dispatched`` is independent positive send/reply evidence, never a
     timing-mark read. When explicitly false, a typed ProviderNotConfiguredError

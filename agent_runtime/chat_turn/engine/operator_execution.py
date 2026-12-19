@@ -12,7 +12,7 @@ from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PH
 from agent_runtime.chat_turn.engine.mission_chat_turn_timing import turn_timing_block
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.chat_turn.record.turn_outcome import turn_outcome_block
-from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES, TURN_STATE_INTERRUPTED, turn_facts
 
 __layer__ = "lanes"
 
@@ -79,6 +79,8 @@ def execution_status(session_id: str, turn_id: str, *, stop: bool = False, origi
     return {"turn_request_id": turn_id, "outcome": outcome,
             "receipt_state": "not_recorded" if receipt.is_new else receipt.state,
             "journal_state": exact.get("state") if exact else None,
+            # What the turn got to, off its own record: the same facts a resend refusal carries.
+            **(turn_facts(exact) if exact and exact.get("state") == TURN_STATE_INTERRUPTED else {}),
             **({"origin": exact["origin"], "reply_row_id": exact["native_assistant_message_id"]}
                if exact and exact.get("origin") and not receipt.is_new else {}),
             **({"timing": timing} if timing is not None else {}),

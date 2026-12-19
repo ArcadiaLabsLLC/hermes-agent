@@ -1,4 +1,4 @@
-"""Differential proof for abandoned IDs and the public latest-eight read."""
+"""The turn-id matcher the context filter uses, and the public latest-eight read."""
 
 from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
@@ -7,26 +7,11 @@ from agent_runtime.prompt_observability.safe_views import _chat_history_context
 from tests._downstream.state_db_scope import open_test_store
 
 
-def test_abandoned_ids_preserve_projection_validation_and_suffixes(monkeypatch):
-    raw = {
-        "a": {"state": "abandoned", "elements": [{"text": "large"}] * 300},
-        "a:b": {"state": "abandoned"},
-        ":": {"state": "abandoned"},
-        "---": {"state": "abandoned", "turn_id": "valid"},
-        "---bad": {"state": "unknown"},
-        "": {"state": "abandoned"},
-        "broken": [],
-    }
-    monkeypatch.setattr(reads, "_read_session", lambda _: raw)
-    expected = frozenset(row["client_message_id"] for row in
-        reads.mission_chat_turn_records(session_id="chat") if row["state"] == "abandoned")
-    actual = reads.abandoned_mission_chat_message_ids(session_id="chat")
-    assert actual == expected
-    for message_id in ("a", "a:b", "a:b:c", "ab", "---:suffix", "", "other"):
-        assert reads.is_abandoned_mission_chat_message(message_id, actual) == any(
-            message_id == key or message_id.startswith(key + ":") for key in expected)
-    monkeypatch.setattr(reads, "_safe_record", lambda *a, **k: (_ for _ in ()).throw(AssertionError("full projection")))
-    assert reads.abandoned_mission_chat_message_ids(session_id="chat") == expected
+def test_a_turn_message_matches_its_exact_id_and_every_colon_suffix():
+    ids = frozenset({"a", "a:b", ":", "---"})
+    for message_id in ("a", "a:b", "a:b:c", "ab", "---:suffix", "", "other", ":x"):
+        assert reads.is_turn_message(message_id, ids) == any(
+            message_id == key or message_id.startswith(key + ":") for key in ids), message_id
 
 
 def test_prompt_history_limits_materialization_before_empty_filter(tmp_path, monkeypatch):

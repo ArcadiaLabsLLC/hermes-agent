@@ -241,7 +241,8 @@ class NativeTurns:
     def _returned(self, row, scope, code, payload):
         if self.recover(row)["stage"] in {"terminal", "waiting_input"}:
             return
-        uncertain = payload.get("turn_resolution_required") or payload.get("execution_state") == "outcome_unknown"
+        # The turn may have run and no reply was recorded: its outcome is unknown to the run, not a failure.
+        uncertain = payload.get("error_kind") == "chat_turn_may_have_run"
         if not code or uncertain:
             self.attempts.update(row, stage="uncertain")
             return

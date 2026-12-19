@@ -181,7 +181,7 @@ for rows where no tool exists.
 | ask the operator a question | `clarify` | — |
 | hand a bounded subtask to a sub-agent with fresh context | `delegate_task` | — |
 | continue a chat root · mint a new one | — | `hermes harness persona instance open-chat` (`--session-id <root>`, or `--new-session --idempotency-key <key>`) |
-| steer an in-flight turn · abandon an outcome-unknown one | — | `hermes harness mission-chat steer` · `mission-chat turn-resolve --action abandon` |
+| steer an in-flight turn · dismiss an interrupted one's notice | — | `hermes harness mission-chat steer` · `mission-chat turn-resolve --action dismiss` |
 | load a skill on the next turn | — | `hermes harness mission-chat queue-skill` |
 | re-route a steering edge · replace a whole graph document | — | `hermes harness persona instance steer` · `flow set` (never creates instances) |
 | return a child's bounded summary to a parent chat | — | `hermes harness persona instance return-summary` |
@@ -192,7 +192,7 @@ complete inventory with descriptions: `references/tool-inventory.md`.
 ## Persona chat continuity
 
 Message the on-level instance; `session_id` is the stable root and Hermes mints every new one.
-On `unknown_chat_session`, `chat_turn_outcome_unknown` or `chat_turn_provider_refused` never
+On `unknown_chat_session`, `chat_turn_may_have_run` or `chat_turn_provider_refused` never
 retry the same turn: each has its own repair in `references/operations.md`, "Diagnosing a
 stalled or failed chat turn" (the why: `references/persona-chat.md`).
 

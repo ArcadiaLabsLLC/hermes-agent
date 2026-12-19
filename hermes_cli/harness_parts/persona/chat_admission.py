@@ -15,7 +15,7 @@ from typing import Any, Callable, Final, Mapping
 from agent_runtime.chat_turn import BUSY_RETRY_AFTER_MS, chat_observation_guidance
 from agent_runtime.chat_turn import ChatErrorKind, ExecutionState
 from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.chat_turn import RESEND_BLOCKING_TURN_STATES, TURN_STATE_EXECUTING, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED
+from agent_runtime.chat_turn import ChatTurnReservationError, TURN_STATE_EXECUTING, TURN_STATE_INTERRUPTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PENDING, TURN_STATE_PROJECTED, refuse_rerun
 from agent_runtime.vocabulary import safe_assignment_token
 from .chat_events import _mission_chat_emit, _publish_persona_chat_send_refused_event
 from .chat_text import _redact_persona_chat_text
@@ -46,8 +46,6 @@ __all__ = [
 
 #: The journal states that mean "the root's CURRENT turn is this very
 #: ``client_message_id``". Narrower than ``INFLIGHT_TURN_STATES`` on purpose:
-#: ``outcome_unknown`` is in-flight-ish but already has its own honest refusal
-#: (``chat_turn_outcome_unknown``, which routes to ``turn-resolve``), and
 #: ``running`` is the legacy pre-journal spelling no live transition produces.
 _DUPLICATE_IN_FLIGHT_TURN_STATES = frozenset(
     {TURN_STATE_PENDING, TURN_STATE_EXECUTING}
@@ -60,20 +58,18 @@ class BusyOutcome(Enum):
     # ``auto()``, not strings: the member is a decision, never a wire value, so
     # it must not shadow the journal-state spellings it classifies (W0-G5).
     DUPLICATE_IN_FLIGHT = auto()
-    OUTCOME_UNKNOWN = auto()
     REPLAY = auto()
     BUSY = auto()
 
 
 #: A journal state class -> the outcome it proves. Read in this order and the
-#: first match wins: ``executing`` is in both of the first two classes and is a
-#: duplicate in flight. A state in none of them (no record, an unreadable one,
-#: a settled state with nothing to serve) is ``BUSY`` — the degraded answer,
-#: never a wrong one.
+#: first match wins. A state in neither (no record, an unreadable one, a settled
+#: state with nothing to serve) is ``BUSY`` — after the one never-re-run rule
+#: has had its say (``_busy_may_have_run``). ``interrupted`` replays when
+#: SessionDB holds its reply.
 _BUSY_STATE_CLASSES: Final[tuple[tuple[BusyOutcome, frozenset[str]], ...]] = (
     (BusyOutcome.DUPLICATE_IN_FLIGHT, _DUPLICATE_IN_FLIGHT_TURN_STATES),
-    (BusyOutcome.OUTCOME_UNKNOWN, frozenset(RESEND_BLOCKING_TURN_STATES)),
-    (BusyOutcome.REPLAY, frozenset({TURN_STATE_PROJECTED, TURN_STATE_NATIVE_COMMITTED})),
+    (BusyOutcome.REPLAY, frozenset({TURN_STATE_PROJECTED, TURN_STATE_NATIVE_COMMITTED, TURN_STATE_INTERRUPTED})),
 )
 
 
@@ -112,7 +108,6 @@ def _busy_duplicate_in_flight(send: _BusySend) -> int:
         # Explicitly NOT busy. A consumer that switches on this flag must
         # not see a duplicate-in-flight as a lost message.
         "chat_busy": False,
-        "turn_resolution_required": False,
         "journal_state": send.journal_state,
         "root_chat_session_id": send.session_id,
         "session_id": send.session_id,
@@ -139,32 +134,54 @@ def _busy_duplicate_in_flight(send: _BusySend) -> int:
     return 2
 
 
-def _busy_outcome_unknown(send: _BusySend) -> int:
-    # Only ``outcome_unknown`` can reach here (``executing`` is a duplicate in
-    # flight, first in the class order). The record already IS the state the
-    # leased path would move it to, so the same refusal is served without the
-    # transition.
-    data = {
+def _may_have_run_payload(*, session_id: str, client_message_id: str, turn_id: Any, journal_state: str | None,
+                          refusal: ChatTurnReservationError) -> dict[str, Any]:
+    """The refusal of an id whose turn may already have run: what is known, and that a new id is the way on.
+
+    Every lane's answer to ``refuse_rerun`` (the leased prior-attempt answer and the busy root alike), so
+    the wording and the facts cannot drift apart between them.
+    """
+
+    facts = refusal.data
+    error = ("this turn may already have run: its model call was submitted and no reply was recorded, "
+             "so this client_message_id never runs again")
+    next_expected = "send again with a new client_message_id"
+    last_tool = facts.get("last_tool")
+    if last_tool:
+        # Name where the dead executor stopped, so the operator's next step is about THAT tool.
+        outcome = last_tool.get("status") or "no recorded outcome"
+        if last_tool.get("exit_code") is not None:
+            outcome += f", exit {last_tool['exit_code']}"
+        error += f"; the last tool it started was '{last_tool.get('name')}' ({outcome})"
+        unfinished = ", since it may not have finished" if last_tool.get("status") == "started" else ""
+        next_expected = f"check what '{last_tool.get('name')}' left behind{unfinished}, then {next_expected}"
+    return {
         "ok": False,
         "capability_id": "mission.chat.message",
         "execution_state": ExecutionState.BLOCKED,
-        "error_kind": ChatErrorKind.CHAT_TURN_OUTCOME_UNKNOWN,
-        "journal_state": send.journal_state,
-        "root_chat_session_id": send.session_id,
-        "session_id": send.session_id,
-        "client_message_id": send.client_message_id,
-        "turn_id": send.turn_id,
-        "error": (
-            "the prior provider outcome cannot be proven; resolve this turn "
-            "before resending"
-        ),
-        "next_expected": (
-            "resolve the exact outcome_unknown turn with action=abandon, then "
-            "send a new client_message_id"
-        ),
+        "error_kind": ChatErrorKind.CHAT_TURN_MAY_HAVE_RUN,
+        "journal_state": journal_state,
+        "root_chat_session_id": session_id,
+        "session_id": session_id,
+        "client_message_id": client_message_id,
+        "turn_id": turn_id,
+        **facts,
+        "error": error,
+        "next_expected": next_expected,
     }
-    _mission_chat_emit(send.args, data)
-    return 2
+
+
+def _busy_may_have_run(send: _BusySend) -> int | None:
+    """The one never-re-run rule on a busy root: refuse now, never queue a send that would be refused when run."""
+
+    try:
+        refuse_rerun(send.journal)
+    except ChatTurnReservationError as refusal:
+        _mission_chat_emit(send.args, _may_have_run_payload(
+            session_id=send.session_id, client_message_id=send.client_message_id, turn_id=send.turn_id,
+            journal_state=send.journal_state, refusal=refusal))
+        return 2
+    return None
 
 
 def _busy_replay(send: _BusySend) -> int | None:
@@ -272,7 +289,6 @@ def _busy_other_turn(send: _BusySend) -> int:
 _BUSY_OUTCOMES: Final[Mapping[BusyOutcome, Callable[[_BusySend], int | None]]] = MappingProxyType(
     {
         BusyOutcome.DUPLICATE_IN_FLIGHT: _busy_duplicate_in_flight,
-        BusyOutcome.OUTCOME_UNKNOWN: _busy_outcome_unknown,
         BusyOutcome.REPLAY: _busy_replay,
         BusyOutcome.BUSY: _busy_other_turn,
     }
@@ -315,7 +331,7 @@ def _mission_chat_busy_outcome(
     * this message's, still going  → ``chat_turn_duplicate_in_flight`` (BLOCKED,
       non-terminal: do not resend a new id, do not resolve, re-present THIS id)
     * this message's, already answered → the idempotent replay, served read-only
-    * this message's, unprovable   → the existing ``chat_turn_outcome_unknown``
+    * this message's, may have run → ``chat_turn_may_have_run`` (``refuse_rerun``), never queued
     * somebody else's              → an operator send is queued behind it
       (``chat_send_queue``, owner ruling 2026-10-10); an agent relay or a
       delivery forge is refused ``chat_busy``, exactly as before
@@ -344,8 +360,11 @@ def _mission_chat_busy_outcome(
         journal_state=journal_state,
         turn_id=journal.get("turn_id") or client_message_id,
     )
-    code = _BUSY_OUTCOMES[_busy_outcome_for(journal_state)](send)
-    return _busy_other_turn(send) if code is None else code
+    outcome = _busy_outcome_for(journal_state)
+    code = None if outcome is BusyOutcome.BUSY else _BUSY_OUTCOMES[outcome](send)
+    if code is None:
+        code = _busy_may_have_run(send)
+    return _BUSY_OUTCOMES[BusyOutcome.BUSY](send) if code is None else code
 
 
 def _bind_mission_chat_delivery_capability() -> bool:

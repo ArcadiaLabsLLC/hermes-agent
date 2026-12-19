@@ -37,45 +37,45 @@ __layer__ = "models"
 # ``transition_mission_chat_turn``.
 TURN_STATE_PENDING = "pending"
 TURN_STATE_EXECUTING = "executing"
-TURN_STATE_OUTCOME_UNKNOWN = "outcome_unknown"
 TURN_STATE_NATIVE_COMMITTED = "native_committed"
 TURN_STATE_PROJECTED = "projected"
-TURN_STATE_ABANDONED = "abandoned"
-# Wall-budget terminal (2026-07-26). A turn that ran out of wall clock is NOT
-# an ambiguous provider outcome — the harness knows exactly why it stopped — so
-# it settles here instead of freezing at ``outcome_unknown`` and demanding an
-# operator ``turn-resolve --action abandon``. Terminal, needs no resolution,
+# Wall-budget terminal (2026-07-26). A turn that ran out of wall clock is not an
+# ambiguous provider outcome: the harness knows exactly why it stopped. Terminal,
 # and never blocks the next send.
 TURN_STATE_BUDGET_EXHAUSTED = "budget_exhausted"
 # Provider-refusal terminal (2026-09-11). The PROVIDER authored a definite "this
 # request did not run" — a plan quota wall, a rejected credential, a model the
-# account cannot reach. Like ``budget_exhausted``, and for the same reason, it
-# is NOT an ambiguous provider outcome: there is no turn to prove either way, so
-# it settles here instead of freezing at ``outcome_unknown`` and demanding an
-# operator ``turn-resolve --action abandon`` for a request that never ran.
+# account cannot reach. Like ``budget_exhausted`` it is settled and not ambiguous.
 #
 # A JOURNAL state rather than the legacy ``failed``: ``failed`` belongs to the
 # pre-journal streaming vocabulary, ``next_turn_state`` refuses a journal ->
 # legacy write by construction, and a legacy state carries none of the
 # lifecycle-set membership this one needs.
 TURN_STATE_PROVIDER_REFUSED = "provider_refused"
-# Legacy streaming vocabulary. Written by the pre-journal persist lane and by
-# the repair sweep; never produced by ``transition_mission_chat_turn``.
+# The ONE terminal state of a turn whose executor ended without a recorded reply:
+# a crash, a killed serve, a run that raised after the provider boundary, or an
+# operator Stop (``stopped: True``). What the turn got to is not in the state but
+# in its facts — ``provider_submitted`` (the model may have been called) and the
+# last tool element — written by the executor as it went and never erased by a
+# repair (RT-PKG-A-TURN-THAT-MAY-HAVE-RUN-STILL-SAYS-SO-AFTER-A-RESTART). It
+# replaced the operator-resolved ``outcome_unknown`` and ``abandoned``
+# (RPC revision 22): a record stored in either decodes as no known state.
+TURN_STATE_INTERRUPTED = "interrupted"
+# Legacy streaming vocabulary. Written by the pre-journal persist lane; never
+# produced by ``transition_mission_chat_turn``.
 TURN_STATE_RUNNING = "running"
 TURN_STATE_COMPLETED = "completed"
 TURN_STATE_FAILED = "failed"
-TURN_STATE_INTERRUPTED = "interrupted"
 
 JOURNAL_TURN_STATES = frozenset(
     {
         TURN_STATE_PENDING,
         TURN_STATE_EXECUTING,
-        TURN_STATE_OUTCOME_UNKNOWN,
         TURN_STATE_NATIVE_COMMITTED,
         TURN_STATE_PROJECTED,
-        TURN_STATE_ABANDONED,
         TURN_STATE_BUDGET_EXHAUSTED,
         TURN_STATE_PROVIDER_REFUSED,
+        TURN_STATE_INTERRUPTED,
     }
 )
 LEGACY_TURN_STATES = frozenset(
@@ -83,7 +83,6 @@ LEGACY_TURN_STATES = frozenset(
         TURN_STATE_RUNNING,
         TURN_STATE_COMPLETED,
         TURN_STATE_FAILED,
-        TURN_STATE_INTERRUPTED,
     }
 )
 # The known universe. A state outside it is not a turn state and is rejected at
@@ -94,15 +93,12 @@ ALL_TURN_STATES = JOURNAL_TURN_STATES | LEGACY_TURN_STATES
 # A record here has an executor that has not settled it: the legacy streaming
 # state plus every non-terminal journal state. Retention never evicts them, GC
 # never archives their session file, and the stale-turn repairs (next-send +
-# serve-boot orphan sweep) flip exactly this set. ``budget_exhausted`` is
-# deliberately ABSENT: it is settled, so no repair may reopen it and no sweep
-# may flip it to ``interrupted``.
+# serve-boot orphan sweep) flip exactly this set to ``interrupted``.
 INFLIGHT_TURN_STATES = frozenset(
     {
         TURN_STATE_RUNNING,
         TURN_STATE_PENDING,
         TURN_STATE_EXECUTING,
-        TURN_STATE_OUTCOME_UNKNOWN,
     }
 )
 # The provider's reply is durable but the Mission Control projection has not
@@ -112,12 +108,11 @@ INFLIGHT_TURN_STATES = frozenset(
 # sets, which is exactly the kind of silent gap the coverage guard below now
 # makes impossible to reintroduce.
 SETTLING_TURN_STATES = frozenset({TURN_STATE_NATIVE_COMMITTED})
-# States that are settled and require NO operator resolution. ``turn-resolve``
-# still accepts only ``outcome_unknown`` (the genuinely ambiguous case).
+# Settled states. None needs an operator to resolve it; ``turn-resolve`` only
+# dismisses an ``interrupted`` turn's notice.
 TERMINAL_TURN_STATES = frozenset(
     {
         TURN_STATE_PROJECTED,
-        TURN_STATE_ABANDONED,
         TURN_STATE_BUDGET_EXHAUSTED,
         TURN_STATE_PROVIDER_REFUSED,
         TURN_STATE_COMPLETED,
@@ -135,7 +130,9 @@ TERMINAL_TURN_STATES = frozenset(
 REPLY_RECOVERABLE_TURN_STATES = frozenset(
     {
         TURN_STATE_EXECUTING,
-        TURN_STATE_OUTCOME_UNKNOWN,
+        # The executor died after SessionDB took its reply but before the
+        # journal said so: the reply is real and wins over the repair flip.
+        TURN_STATE_INTERRUPTED,
         TURN_STATE_BUDGET_EXHAUSTED,
         # A provider refusal means nothing ran, so there should be no reply to
         # recover. It is listed anyway, exactly as ``budget_exhausted`` is:
@@ -145,31 +142,58 @@ REPLY_RECOVERABLE_TURN_STATES = frozenset(
         TURN_STATE_PROVIDER_REFUSED,
     }
 )
-# ...and with no such proof, a resend from these states is REFUSED: the prior
-# provider outcome cannot be proven, so the operator must resolve the turn
-# first. ``budget_exhausted`` is deliberately absent — it is settled, gets its
-# own honest refusal, and never routes anyone to ``turn-resolve``.
-RESEND_BLOCKING_TURN_STATES = frozenset(
-    {TURN_STATE_EXECUTING, TURN_STATE_OUTCOME_UNKNOWN}
-)
-# The only states ``turn-resolve --action abandon`` accepts: the genuinely
-# ambiguous provider outcome, and nothing else.
-OPERATOR_RESOLVABLE_TURN_STATES = frozenset({TURN_STATE_OUTCOME_UNKNOWN})
 
 
 class TurnResolution(StrEnum):
-    """Operator actions on existing records; dismissal retains the terminal outcome."""
+    """The one operator action on an existing record: dismiss its notice, keeping its state and facts."""
 
-    ABANDON = "abandon"
     DISMISS = "dismiss"
 
     @property
     def states(self) -> frozenset[str]:
-        return OPERATOR_RESOLVABLE_TURN_STATES if self is self.ABANDON else frozenset({TURN_STATE_INTERRUPTED})
+        return frozenset({TURN_STATE_INTERRUPTED})
 
     @property
     def result_state(self) -> str:
-        return TURN_STATE_ABANDONED if self is self.ABANDON else TURN_STATE_INTERRUPTED
+        return TURN_STATE_INTERRUPTED
+
+
+# ── the facts: how far a turn got, read off its own record ──────────────────
+#
+# Written by the executor as it goes (``provider_submitted`` at the provider
+# boundary, each tool element when the tool starts, ``stopped`` by its own stop
+# settle) and never erased by a repair. Absent ``provider_submitted`` means the
+# model was never called: the record keeps only the keys it was given.
+TURN_FACT_PROVIDER_SUBMITTED = "provider_submitted"
+TURN_FACT_STOPPED = "stopped"
+TURN_FACT_LAST_TOOL = "last_tool"
+_LAST_TOOL_FIELDS = ("name", "tool_call_id", "status", "exit_code", "summary")
+
+
+def turn_may_have_run(record: Any) -> bool:
+    """The ONE derivation of "this id's model call may already have happened".
+
+    Read off the record's own fact, never its state, so no repair, restart or
+    dismissal that moves the state can change the answer. Every lane's resend
+    admission asks this (``message_admission.refuse_rerun``).
+    """
+
+    return isinstance(record, dict) and record.get(TURN_FACT_PROVIDER_SUBMITTED) is True
+
+
+def turn_facts(record: Any) -> dict[str, Any]:
+    """The facts every surface quotes for a turn: model call, stop, last tool started."""
+
+    facts: dict[str, Any] = {
+        TURN_FACT_PROVIDER_SUBMITTED: turn_may_have_run(record),
+        TURN_FACT_STOPPED: isinstance(record, dict) and record.get(TURN_FACT_STOPPED) is True,
+    }
+    elements = record.get("elements") if isinstance(record, dict) else None
+    tools = [element for element in elements or () if isinstance(element, dict) and element.get("kind") == "tool"]
+    if tools:
+        facts[TURN_FACT_LAST_TOOL] = {key: tools[-1].get(key) for key in _LAST_TOOL_FIELDS}
+    return facts
+
 
 # A legacy record entering the journal lane is read as its journal equivalent.
 _LEGACY_TO_JOURNAL_STATE = {
@@ -181,26 +205,28 @@ _JOURNAL_TRANSITIONS = {
     TURN_STATE_PENDING: {
         TURN_STATE_PENDING,
         TURN_STATE_EXECUTING,
-        TURN_STATE_ABANDONED,
         TURN_STATE_BUDGET_EXHAUSTED,
+        TURN_STATE_INTERRUPTED,
     },
     TURN_STATE_EXECUTING: {
         TURN_STATE_NATIVE_COMMITTED,
-        TURN_STATE_OUTCOME_UNKNOWN,
         TURN_STATE_BUDGET_EXHAUSTED,
         TURN_STATE_PROVIDER_REFUSED,
+        TURN_STATE_INTERRUPTED,
     },
-    TURN_STATE_OUTCOME_UNKNOWN: {
-        TURN_STATE_ABANDONED,
+    # A repeated settle is safe and a reply proven durable still wins. ``pending``
+    # re-opens only a turn whose model was never called: resend admission
+    # (``message_admission.refuse_rerun``) refuses every id whose facts say it
+    # may have run before any write-ahead reaches this table.
+    TURN_STATE_INTERRUPTED: {
+        TURN_STATE_INTERRUPTED,
         TURN_STATE_NATIVE_COMMITTED,
-        TURN_STATE_BUDGET_EXHAUSTED,
+        TURN_STATE_PENDING,
     },
-    # A durable reply proven AFTER the budget settled the turn still wins — the
-    # same legacy-interrupted convention that lets ``outcome_unknown`` promote
-    # to ``native_committed`` (a recorded reply must never be lost to a repair
-    # flip). Nothing else may leave this state: it does not resurrect to
-    # ``pending``, so a retry uses a NEW client_message_id like any other
-    # settled turn.
+    # A durable reply proven AFTER the budget settled the turn still wins (a
+    # recorded reply must never be lost to a settle). Nothing else may leave
+    # this state: it does not resurrect to ``pending``, so a retry uses a NEW
+    # client_message_id like any other settled turn.
     TURN_STATE_BUDGET_EXHAUSTED: {
         TURN_STATE_BUDGET_EXHAUSTED,
         TURN_STATE_NATIVE_COMMITTED,
@@ -215,7 +241,6 @@ _JOURNAL_TRANSITIONS = {
     },
     TURN_STATE_NATIVE_COMMITTED: {TURN_STATE_NATIVE_COMMITTED, TURN_STATE_PROJECTED},
     TURN_STATE_PROJECTED: {TURN_STATE_PROJECTED},
-    TURN_STATE_ABANDONED: {TURN_STATE_ABANDONED},
 }
 
 
@@ -235,8 +260,7 @@ def _guard_turn_state_vocabulary() -> None:  # pragma: no cover - import contrac
     }
     decisions = {
         "REPLY_RECOVERABLE_TURN_STATES": REPLY_RECOVERABLE_TURN_STATES,
-        "RESEND_BLOCKING_TURN_STATES": RESEND_BLOCKING_TURN_STATES,
-        "OPERATOR_RESOLVABLE_TURN_STATES": OPERATOR_RESOLVABLE_TURN_STATES,
+        **{f"TurnResolution.{action.name}": action.states for action in TurnResolution},
     }
     for name, states in {**buckets, **decisions}.items():
         unknown = sorted(states - ALL_TURN_STATES)
@@ -260,19 +284,10 @@ def _guard_turn_state_vocabulary() -> None:  # pragma: no cover - import contrac
             "turn state(s) belong to no lifecycle bucket: " f"{unclassified}"
         )
 
-    # The refusal ladder narrows: what an operator may resolve is a subset of
-    # what blocks a resend, which is a subset of what a proven reply recovers.
-    if not (
-        OPERATOR_RESOLVABLE_TURN_STATES
-        <= RESEND_BLOCKING_TURN_STATES
-        <= REPLY_RECOVERABLE_TURN_STATES
-    ):
-        raise RuntimeError(
-            "turn-state refusal ladder is not nested: "
-            f"resolvable={sorted(OPERATOR_RESOLVABLE_TURN_STATES)} "
-            f"blocking={sorted(RESEND_BLOCKING_TURN_STATES)} "
-            f"recoverable={sorted(REPLY_RECOVERABLE_TURN_STATES)}"
-        )
+    # An operator action only touches a settled record: it never races an executor.
+    for action in TurnResolution:
+        if not action.states <= TERMINAL_TURN_STATES or action.result_state not in TERMINAL_TURN_STATES:
+            raise RuntimeError(f"TurnResolution.{action.name} touches an unsettled state")
     # ``REPLY_RECOVERABLE`` is a VIEW of the transition table, not a second
     # opinion: it must be exactly the states from which the journal accepts a
     # promotion to ``native_committed``, minus that state itself (a record
@@ -334,9 +349,10 @@ def next_turn_state(
     Rules:
     - ``requested=None`` (legacy elements-only call) preserves the current
       state; a brand-new record defaults to ``running``.
-    - Explicit terminal states (``completed``/``failed``) and the repair state
-      (``interrupted``) always win — a completed reply recorded after a
-      repair flip must not be lost.
+    - Explicit legacy terminal states (``completed``/``failed``) win on a
+      legacy record. ``interrupted`` is a journal state: no legacy write lands
+      on it, and a reply recorded after a repair flip lands through the journal
+      (``interrupted`` -> ``native_committed``).
     - ``running`` with ``write_ahead=True`` is a fresh turn start (same-client
       retry after an interrupted/failed turn) and always wins.
     - ``running`` with ``write_ahead=False`` is an incremental on_update flush

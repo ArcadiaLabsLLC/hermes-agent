@@ -1,10 +1,10 @@
-"""``mission-chat turn-resolve`` / ``runtime.chat.turn.resolve`` — resolve one exact turn.
+"""``mission-chat turn-resolve`` / ``runtime.chat.turn.resolve`` — dismiss one exact turn's notice.
 
-``abandon`` confirms an ambiguous turn is dead; ``dismiss`` acknowledges an
-interruption without changing its recorded outcome. The caller must
+``dismiss``, the one action, acknowledges an ``interrupted`` turn without
+changing its recorded state or facts. The caller must
 name the instance that OWNS the chat root, the turn is the journal record its
-sender's own ``client_message_id`` names and must be in an operator-resolvable
-state, and the write runs under the root's lease — a live turn on the same root
+sender's own ``client_message_id`` names and must be ``interrupted``,
+and the write runs under the root's lease — a live turn on the same root
 refuses ``chat_busy`` rather than racing it. ``turn_id`` is optional: a sender
 whose accept never arrived never learned it
 (RT-PKG-A-CHAT-TURN-IS-ABANDONED-OR-DISMISSED-BY-THE-ID-ITS-SENDER-MINTED); when
@@ -83,8 +83,7 @@ def _resolve_exact_turn(session_id: str, client_message_id: str, turn_id: Any, a
         "session_id": session_id,
         "client_message_id": client_message_id,
         "turn_id": recorded_turn,
-        "next_expected": ("send again with a new client_message_id"
-                          if action is TurnResolution.ABANDON else "interruption dismissed; recorded work retained"),
+        "next_expected": "interruption dismissed; recorded work retained",
     }
 
 
@@ -92,7 +91,7 @@ def _scope_refusal(session: str, client_scope: Any) -> dict | None:
     """A scoped caller resolves a turn only in a chat its scope owns: the send path's own access rule.
 
     Hermes row RT-FU-A-COMPUTER-SENDS-ONLY-UNDER-ITS-OWN-CHAT-SCOPE (review w1122d.2): a caller that
-    names a scope cannot abandon or dismiss a turn in a chat another scope owns, as it cannot send
+    names a scope cannot dismiss a turn in a chat another scope owns, as it cannot send
     there; an unscoped operator (this install's own Eternia, the CLI) is unchanged.
     """
     from agent_runtime.chats.sessions.conversation_access import validate_conversation_access
@@ -128,7 +127,7 @@ def resolve_chat_turn(
     try:
         resolution = TurnResolution(action)
     except (TypeError, ValueError):
-        return _refusal(ChatErrorKind.INVALID_REQUEST, "action must be abandon or dismiss")
+        return _refusal(ChatErrorKind.INVALID_REQUEST, "action must be dismiss")
     if not instance:
         return _refusal(ChatErrorKind.INVALID_REQUEST, "persona_instance_id is required")
     if _owner_instance_id(session) != instance:

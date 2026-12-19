@@ -226,7 +226,7 @@ def test_a_refused_turn_fails_with_its_refusal_and_a_foreign_send_is_not_reporte
     told = []
     executor.on_settle(lambda run, outcome: told.append(outcome))
     entry, _, _ = send_queue.enqueue(ROOT, "work-rid-2", {send_queue.ORIGIN_ARG: {"work": "rid-2", "rows": []}})
-    executor.settled(entry, 2, {"ok": False, "error_kind": "chat_turn_outcome_unknown"})
+    executor.settled(entry, 2, {"ok": False, "error_kind": "chat_turn_may_have_run"})
     assert told[0].verdict is Verdict.FAILED and told[0].per_row == {}
     operator, _, _ = send_queue.enqueue(ROOT, "cm-operator", {send_queue.ORIGIN_ARG: {"owner": "stdio"}})
     executor.settled(operator, 0, {"ok": True, "reply": "```work_report\nverdict: done\n```"})
