@@ -56,12 +56,13 @@ def holder_of(git: Git, repo: Path, ref: str) -> tuple[Path, bool] | None:
     ``rebasing`` is True when that worktree is mid-rebase of ``ref`` (its HEAD is detached then).
     """
 
+    from agent_runtime.workspaces import porcelain_blocks
+
     done = git(["worktree", "list", "--porcelain"], repo=repo)
     if done.returncode != 0:
         raise WorkRefused(Reason.WORKTREE_FAILED, f"git worktree list: {_tail(done.stderr)}")
-    for block in str(done.stdout or "").replace("\r\n", "\n").split("\n\n"):
-        fields = dict(line.partition(" ")[::2] for line in block.splitlines() if line)
-        if "worktree" not in fields or "bare" in fields:
+    for fields in porcelain_blocks(str(done.stdout or "")):
+        if "bare" in fields:
             continue
         where = Path(fields["worktree"])
         if fields.get("branch") == ref:

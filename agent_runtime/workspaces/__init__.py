@@ -127,6 +127,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "patterns": "agent_runtime.workspaces.project_files.patterns",
     "persona_slots": "agent_runtime.workspaces.slots.persona_slots",
     "plan_workspace_create": "agent_runtime.workspaces.manage.workspace_create",
+    "porcelain_blocks": "agent_runtime.workspaces.slots.slot_worktrees",
     "private_repo_url": "agent_runtime.workspaces.slots.git_host_account",
     "PROBE_MISSING": "agent_runtime.workspaces.slots.workspace_slots_probe",
     "PROBE_SET": "agent_runtime.workspaces.slots.workspace_slots_probe",
