@@ -13148,6 +13148,14 @@
           "required": false,
           "type": null
         },
+        "--if-idle": {
+          "action": "store_true",
+          "canonical": "--if-idle",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
         "--json": {
           "action": "store_true",
           "canonical": "--json",
@@ -13167,6 +13175,14 @@
         "--restart": {
           "action": "store_true",
           "canonical": "--restart",
+          "choices": null,
+          "nargs": 0,
+          "required": false,
+          "type": null
+        },
+        "--stop": {
+          "action": "store_true",
+          "canonical": "--stop",
           "choices": null,
           "nargs": 0,
           "required": false,

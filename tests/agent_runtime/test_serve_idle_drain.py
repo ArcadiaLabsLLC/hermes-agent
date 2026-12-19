@@ -22,7 +22,7 @@ def rig(tmp_path):
     session.discussion_owner = None
     session.frames = SimpleNamespace(emit=frames.append)
     session.liveness_stop = threading.Event()
-    session.socket_lock = session.socket_server = session.gateway_server = None
+    session.socket_lock = session.socket_server = session.gateway_listener = None
     session.boot_id = "boot"
     session._broadcast_lanes = lambda frame: None
     session._drain_monitor = lambda state: None

@@ -104,6 +104,10 @@ class MessageHandling:
     def _op_drain_if_idle(
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
+        # A boot-pinned ask (``harness serve recover --if-idle``) drains only the boot it verified.
+        if "boot_id" in message and message.get("boot_id") != self.boot_id:
+            sink.emit({"event": "drain_deferred", "id": message.get("id"), "reason": "boot_changed"})
+            return None
         return self._request_drain(message, sink, connection, only_if_idle=True)
 
     def _op_drain_for_restart(

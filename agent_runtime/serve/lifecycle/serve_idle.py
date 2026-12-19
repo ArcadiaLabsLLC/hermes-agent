@@ -27,7 +27,7 @@ from agent_runtime.discussions import DiscussionError
 
 __layer__ = "lanes"
 
-__all__ = ["IdleDrainHold", "claim_idle_drain", "claim_restart_drain", "native_pending_count"]
+__all__ = ["IdleDrainHold", "claim_idle_drain", "claim_restart_drain", "idle_hold", "native_pending_count"]
 
 
 class IdleDrainHold(str, Enum):
@@ -54,16 +54,35 @@ def claim_restart_drain(inflight: Iterable[Any]) -> IdleDrainHold | None:
     return None
 
 
-def claim_idle_drain(session: Any) -> IdleDrainHold | None:
-    """Called under the serve admission lock; the discussion owner fences its own."""
+def idle_hold(session: Any) -> IdleDrainHold | None:
+    """THE idle answer: what holds this serve busy, or ``None`` when it is idle. A read, called under the serve
+    admission lock: the idle drain claims on it (:func:`claim_idle_drain`) and the liveness pump's ``busy``
+    frame carries it as ``held_by`` (``serve_busy.busy_frame``), so the busy light goes out exactly when a
+    restart ``--if-idle`` would be let through. Discussion ownership that cannot be read holds it as ``unreadable``."""
     items = list(session.inflight.values())
     if any(getattr(item, "is_chat_turn", False) for item in items):
         return IdleDrainHold.CHAT_TURN
     if any(getattr(item, "is_long_run", False) for item in items):
         return IdleDrainHold.LONG_RUN
-    cron_hold = _cron_job_hold() or _queued_turn_hold()
-    if cron_hold is not None:
-        return cron_hold
+    held = _cron_job_hold() or _queued_turn_hold()
+    if held is not None:
+        return held
+    owner = session.discussion_owner
+    if owner is None:
+        return None
+    try:
+        pending = owner.pending_count()
+    except Exception:
+        return IdleDrainHold.UNREADABLE  # unreadable ownership cannot prove idle
+    # MUTATION: drop this check and test_the_idle_edge_waits_for_every_hold reddens (a discussion round reads idle).
+    return IdleDrainHold.DISCUSSION if pending else None
+
+
+def claim_idle_drain(session: Any) -> IdleDrainHold | None:
+    """Called under the serve admission lock: :func:`idle_hold`, then the discussion owner fences its own."""
+    hold = idle_hold(session)
+    if hold is not None:
+        return hold
     try:
         discussion = session.discussion_owner
         # Lock order: serve admission -> discussions.

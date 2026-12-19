@@ -15,7 +15,7 @@ from agent_runtime.serve.lifecycle.serve_idle import native_pending_count
 
 __layer__ = "lanes"
 
-__all__ = ["REQUEST_SILENCE_SECONDS", "announces_busy", "busy_frame", "quiet_request_frames"]
+__all__ = ["REQUEST_SILENCE_SECONDS", "announces_busy", "busy_frame", "pump_sends", "quiet_request_frames"]
 
 #: How long ONE request may produce nothing before the loop describes it, on
 #: the lane that asked, as ``{"id":…,"event":"request_progress","state":…}``.
@@ -37,8 +37,10 @@ __all__ = ["REQUEST_SILENCE_SECONDS", "announces_busy", "busy_frame", "quiet_req
 REQUEST_SILENCE_SECONDS = 15.0
 
 
-def busy_frame(inflight: Mapping[Any, Any], inflight_lock: Any, discussion_owner: Any) -> dict[str, Any]:
-    """The ``busy`` frame for one serve's inflight table and discussion owner."""
+def busy_frame(inflight: Mapping[Any, Any], inflight_lock: Any, discussion_owner: Any, hold: Any = None) -> dict[str, Any]:
+    """The ``busy`` frame for one serve's inflight table and discussion owner. ``held_by`` is the serve's one
+    idle answer (``serve_idle.idle_hold``, read by the caller under the admission lock): the hold word, or
+    ``None`` when nothing holds the serve, the same answer a restart ``--if-idle`` gets."""
     with inflight_lock:
         pending = len(inflight)
         chat_turns = sum(1 for item in inflight.values() if item.is_chat_turn)
@@ -62,6 +64,7 @@ def busy_frame(inflight: Mapping[Any, Any], inflight_lock: Any, discussion_owner
         "pending": pending,
         "work": pending + discussions,
         "discussions": discussions,
+        "held_by": None if hold is None else getattr(hold, "value", hold),
     }
 
 
@@ -76,7 +79,16 @@ def announces_busy(frame: Mapping[str, Any]) -> bool:
     `ping` is untouched — a supervisor that ASKS still gets every count,
     because silence is the pump's rule, not the frame's.
     """
-    return frame["work"] > 0
+    return frame["work"] > 0 or frame.get("held_by") is not None
+
+
+def pump_sends(frame: Mapping[str, Any], announced: bool) -> tuple[bool, bool]:
+    """``(send, announced)`` for one pump tick: every busy frame is sent, and so is the FIRST frame after them
+    that is no longer busy (``work: 0``, ``held_by: null``): the idle edge, sent once, so a watcher's busy light
+    goes out at once instead of timing out. ``announced`` is whether the last sent frame was busy."""
+    busy = announces_busy(frame)
+    # MUTATION: answer (busy, busy) and test_the_idle_edge_is_one_work_zero_frame reddens (no edge frame).
+    return busy or announced, busy
 
 
 def quiet_request_frames(pending: Iterable[Any], *, pool_size: int) -> list[tuple[Any, dict[str, Any]]]:

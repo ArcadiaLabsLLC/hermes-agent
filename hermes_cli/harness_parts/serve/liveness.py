@@ -2,7 +2,7 @@
 report, and ``ping``'s answer.
 
 What the frames say and when the pump sends them is the serve feature's (``agent_runtime.serve``:
-:func:`busy_frame`, :func:`announces_busy`, :func:`quiet_request_frames`); this mixin hands in the
+:func:`idle_hold`, :func:`busy_frame`, :func:`pump_sends`, :func:`quiet_request_frames`); this mixin hands in the
 session's inflight table, lock, discussion owner and pool size and emits the result. The pump runs on its
 own thread for the life of the serve (``ServeSession._start_background_workers``); ``ping`` answers with
 :meth:`LivenessPump._busy_frame` (``handle_message``).
@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.serve import announces_busy, busy_frame, quiet_request_frames
+from agent_runtime.serve import busy_frame, idle_hold, pump_sends, quiet_request_frames
 
 __layer__ = "lanes"
 
@@ -23,7 +23,9 @@ class LivenessPump:
     """The liveness half of :class:`~hermes_cli.harness_parts.serve.session.ServeSession`."""
 
     def _busy_frame(self) -> dict[str, Any]:
-        return busy_frame(self.inflight, self.inflight_lock, self.discussion_owner)
+        with self.inflight_lock:
+            hold = idle_hold(self)
+        return busy_frame(self.inflight, self.inflight_lock, self.discussion_owner, hold)
 
     def _report_quiet_requests(self, pending: list[Any]) -> None:
         """Send each quiet request's ``request_progress`` frame on that request's own sink."""
@@ -43,12 +45,14 @@ class LivenessPump:
                 self._suggestions.settings_read()
             with self.inflight_lock:
                 pending = list(self.inflight.values())
-            if not pending:
+            announced = getattr(self, "_busy_announced", False)
+            if not pending and not announced:
                 continue
             frame = self._busy_frame()
             # Standing subscriptions are not work: the pump's silence rule is
-            # `announces_busy`; `ping` still gets every count.
-            if announces_busy(frame):
+            # `pump_sends` (busy frames, then one idle-edge frame); `ping` still gets every count.
+            send, self._busy_announced = pump_sends(frame, announced)
+            if send:
                 try:
                     self.frames.emit(frame)
                 except Exception:

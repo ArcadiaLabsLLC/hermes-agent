@@ -1,4 +1,14 @@
-"""Reconcile one runtime root and restart its authenticated owner on request."""
+"""Reconcile one runtime root, and restart or stop its authenticated owner on request.
+
+One recovery verb, :func:`recover_serve`, by mode: ``status`` (reconcile and report), ``restart`` (drain,
+confirm the old serve exited, spawn a replacement) or ``stop`` (drain and confirm exit, spawn nothing).
+``if_idle`` asks the serve's ``drain_if_idle``, which refuses with the serve's one idle answer
+(``serve_idle.idle_hold``, the ``held_by`` the ``busy`` frame carries too) instead of draining a busy serve.
+Answers: ``running``, ``no_session``, ``restarted``, ``stopped``, ``exit_unconfirmed``, ``refused`` (with
+``held_by`` when a hold refused it), ``unavailable``, ``pending``. Local CLI and serve socket only: the serve
+refuses every drain over the gateway (``handle_message._request_drain``), so no paired device, peer or
+agent request reaches it.
+"""
 
 from __future__ import annotations
 
@@ -17,21 +27,28 @@ from agent_runtime.serve.socket.serve_socket import ServeHelloProtocolError, Ser
 from agent_runtime.vocabulary.file_locks import HarnessLockUnavailable, hold_file_lock
 
 __layer__ = "lanes"
-__all__ = ["recover_serve"]
+__all__ = ["RECOVERY_MODES", "recover_serve"]
+
+#: The recovery verb's modes.
+RECOVERY_MODES = ("status", "restart", "stop")
 
 
 def recover_serve(
     root: Path,
     *,
-    restart: bool,
+    mode: str,
+    if_idle: bool = False,
     expected_boot_id: str | None,
     parent_pid: int | None,
     timeout: float,
     replacement_prefix: Sequence[str],
 ) -> dict[str, Any]:
-    """Answer from the register and an authenticated boot. Serialize restart requests per root."""
+    """Answer from the register and an authenticated boot. Serialize restart and stop requests per root."""
+    if mode not in RECOVERY_MODES:
+        raise ValueError(mode)
     started = time.monotonic()
-    requested = resolve_socket_target(root) if restart and expected_boot_id is None else None
+    ending = mode != "status"
+    requested = resolve_socket_target(root) if ending and expected_boot_id is None else None
     expected = expected_boot_id if expected_boot_id is not None else (
         requested.boot_id if requested is not None else None
     )
@@ -39,7 +56,7 @@ def recover_serve(
         with hold_file_lock(root / ".serve-recovery.lock", timeout_seconds=timeout):
             pruned = prune_stale_serve_instances(root)["deleted_count"]
             try:
-                result = _recover(root, restart, expected, parent_pid, started + timeout, replacement_prefix)
+                result = _recover(root, mode, if_idle, expected, parent_pid, started + timeout, replacement_prefix)
             except (OSError, ServeHelloProtocolError):
                 result = _result("unavailable", "serve_transport_unavailable", previous_boot_id=expected)
             return {"schema_version": 1, "runtime_root": str(root), "pruned": pruned, **result}
@@ -49,7 +66,7 @@ def recover_serve(
 
 
 def _recover(
-    root: Path, restart: bool, expected: str | None, parent_pid: int | None,
+    root: Path, mode: str, if_idle: bool, expected: str | None, parent_pid: int | None,
     deadline: float, replacement_prefix: Sequence[str],
 ) -> dict[str, Any]:
     target = resolve_socket_target(root, allow_stale=True)
@@ -68,7 +85,7 @@ def _recover(
         version = _verify_recovery_boot(connection, target)
         if version is None:
             return _result("unavailable", "owner_unverified", previous_boot_id=expected)
-        if not restart:
+        if mode == "status":
             return _result("running", target=target.payload())
         if expected is None or target.boot_id != expected:
             return _result("refused", "boot_changed", previous_boot_id=expected, target=target.payload())
@@ -77,9 +94,9 @@ def _recover(
         bound = version.get("owner_bound")
         if type(bound) is not bool:
             return _result("unavailable", "update_needed", previous_boot_id=expected)
-        if bound and (parent_pid is None or not process_alive(parent_pid)):
+        if mode == "restart" and bound and (parent_pid is None or not process_alive(parent_pid)):
             return _result("refused", "owner_unverified", previous_boot_id=expected)
-        verdict = _request_restart_drain(connection, expected, deadline)
+        verdict = _request_drain(connection, expected, deadline, if_idle=if_idle)
         if verdict is not None:
             return verdict
     finally:
@@ -88,7 +105,11 @@ def _recover(
     while time.monotonic() < deadline and target.pid is not None and pid_alive(target.pid) is True:
         time.sleep(0.05)
     if target.pid is None or pid_alive(target.pid) is not False:
-        return _result("unavailable", "old_serve_exit_unconfirmed", previous_boot_id=expected)
+        # MUTATION: answer "stopped" here and test_a_stop_whose_serve_will_not_exit_says_exit_unconfirmed reddens.
+        return _result("exit_unconfirmed", "old_serve_exit_unconfirmed", previous_boot_id=expected)
+    if mode == "stop":
+        # MUTATION: fall through to the spawn and test_an_idle_serve_stops_and_nothing_replaces_it reddens.
+        return _result("stopped", previous_boot_id=expected)
 
     # The new serve competes for the same socket lock as every regular boot.
     # A concurrent winner is verified by the same handshake as our own child.
@@ -112,7 +133,7 @@ def _recover(
 
 
 def _result(status: str, reason: str | None = None, **facts: Any) -> dict[str, Any]:
-    return {"ok": status in {"running", "no_session", "restarted"},
+    return {"ok": status in {"running", "no_session", "restarted", "stopped"},
             "status": status, "reason": reason, **facts}
 
 
@@ -146,8 +167,12 @@ def _verify_recovery_boot(connection: ServeSocketClient, target: SocketTarget) -
     return None
 
 
-def _request_restart_drain(connection: ServeSocketClient, expected: str, deadline: float) -> dict[str, Any] | None:
-    connection.send({"op": "drain_for_restart", "force": True, "boot_id": expected, "id": "recover-drain"})
+def _request_drain(connection: ServeSocketClient, expected: str, deadline: float, *, if_idle: bool) -> dict[str, Any] | None:
+    """Drain the verified boot: ``drain_if_idle`` (refused while anything holds the serve) or
+    ``drain_for_restart`` (refused only by a chat turn). ``None`` once the drain completed."""
+    # MUTATION: always send drain_for_restart and test_a_busy_serve_refuses_if_idle_naming_its_hold reddens.
+    op = "drain_if_idle" if if_idle else "drain_for_restart"
+    connection.send({"op": op, "force": True, "boot_id": expected, "id": "recover-drain"})
     while time.monotonic() < deadline:
         frame = connection.read_frame()
         if frame is None:
@@ -157,8 +182,9 @@ def _request_restart_drain(connection: ServeSocketClient, expected: str, deadlin
             case "drain_complete":
                 return None
             case "drain_deferred":
-                return _result("refused", frame.get("held_by") or frame.get("reason"),
-                               previous_boot_id=expected)
+                held_by = frame.get("held_by")
+                return _result("refused", held_by or frame.get("reason"), previous_boot_id=expected,
+                               **({"held_by": held_by} if held_by else {}))
             case "error" | "drain_timeout" | "drain_abandoned":
                 return _result("unavailable", event, previous_boot_id=expected)
     return _result("pending", "drain_unconfirmed", previous_boot_id=expected)

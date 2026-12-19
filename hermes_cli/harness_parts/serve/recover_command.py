@@ -25,15 +25,20 @@ def _replacement_prefix() -> list[str]:
 
 
 def run_recovery(args) -> int:
-    if (not math.isfinite(args.timeout) or not 0 < args.timeout <= 3600
-            or (args.parent_pid is not None and (not args.restart or args.parent_pid <= 1))
-            or (args.expected_boot_id is not None and (not args.restart or not args.expected_boot_id.strip()))):
+    stop = getattr(args, "stop", False)
+    if_idle = getattr(args, "if_idle", False)
+    mode = "stop" if stop else "restart" if args.restart else "status"
+    ending = mode != "status"
+    if (not math.isfinite(args.timeout) or not 0 < args.timeout <= 3600 or (stop and args.restart)
+            or (if_idle and not ending)
+            or (args.parent_pid is not None and (mode != "restart" or args.parent_pid <= 1))
+            or (args.expected_boot_id is not None and (not ending or not args.expected_boot_id.strip()))):
         result = {"schema_version": 1, "ok": False, "status": "refused", "reason": "invalid_arguments"}
     else:
         result = recover_serve(
-            paths.store_root(), restart=args.restart, expected_boot_id=args.expected_boot_id,
+            paths.store_root(), mode=mode, if_idle=if_idle, expected_boot_id=args.expected_boot_id,
             parent_pid=args.parent_pid, timeout=args.timeout,
-            replacement_prefix=_replacement_prefix() if args.restart else (),
+            replacement_prefix=_replacement_prefix() if mode == "restart" else (),
         )
     if args.json:
         print(json.dumps(result))
