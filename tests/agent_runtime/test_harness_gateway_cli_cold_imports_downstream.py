@@ -1,7 +1,7 @@
 """A gateway operator verb starts without the persona-chat and provider stacks.
 
 Every ``hermes harness ...`` run is a cold interpreter. Until 2026-10-18
-``hermes_cli.harness_support`` re-exported one string constant (read by nobody)
+the old ``hermes_cli.harness_support`` re-exported one string constant (read by nobody)
 from ``agent_runtime.chats.sessions.persona_chat_continuity``, whose package import walks
 persona_assignments -> tool_visibility -> profile_readiness -> runtime_provider
 -> models/auth: ~0.1 s per verb with bytecode written (1.56 s -> 1.45 s wall for

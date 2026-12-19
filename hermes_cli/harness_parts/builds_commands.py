@@ -9,7 +9,7 @@ It holds no rule of its own: the directory is ``agent_runtime.running_work.runni
 
 from __future__ import annotations
 
-from hermes_cli.harness_support import _object_envelope
+from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -26,5 +26,5 @@ def _cmd_builds_registry_path(args) -> int:
         "env": REGISTRY_DIR_ENV,
         "schema_version": REGISTRY_SCHEMA_VERSION,
     }
-    emit_envelope(attach_root_observability(_object_envelope("build_registry_path", payload)), args=args, default_output="json")
+    emit_envelope(attach_root_observability(object_envelope("build_registry_path", payload)), args=args, default_output="json")
     return 0

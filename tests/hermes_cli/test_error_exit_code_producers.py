@@ -24,7 +24,7 @@ Three ways this process can spend a code, all derived by AST:
 
 1. **A literal at a producing site** — `emit_harness_error(..., code="x")`,
    `_error_envelope("x", ...)`, `raise ValueError("x")` (the `ValueError` arm
-   of `_error_code_for_exception` maps `str(exc)` straight through when it is a
+   of `error_code_for_exception` maps `str(exc)` straight through when it is a
    table key), an exception class carrying `code = "x"`.
 2. **A mapped exception class WITH at least one `raise` site.** The mapping
    alone is not enough, and that distinction is the whole point of this gate:
@@ -61,7 +61,7 @@ import pytest
 pytestmark = pytest.mark.gate
 
 HERMES_ROOT = pathlib.Path(__file__).resolve().parents[2]
-SUPPORT = HERMES_ROOT / "hermes_cli" / "harness_support.py"
+SUPPORT = HERMES_ROOT / "hermes_cli" / "harness_parts" / "errors.py"
 
 _PACKAGES = (
     "agent_runtime", "hermes_cli", "tools", "agent", "acp_adapter", "gateway",
@@ -137,30 +137,21 @@ def _table() -> dict[str, int]:
 
 @functools.lru_cache(maxsize=1)
 def _mapped_classes() -> dict[str, set[str]]:
-    """`code -> {exception class names}` read out of `_error_code_for_exception`."""
+    """`code -> {exception class names}` read out of `_CODE_BY_TYPE`, the table `error_code_for_exception` walks."""
 
     mapping: dict[str, set[str]] = {}
     tree = ast.parse(SUPPORT.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
-        if not (isinstance(node, ast.FunctionDef) and node.name == "_error_code_for_exception"):
+        is_table = (
+            isinstance(node, (ast.Assign, ast.AnnAssign))
+            and any(
+                isinstance(t, ast.Name) and t.id == "_CODE_BY_TYPE"
+                for t in (node.targets if isinstance(node, ast.Assign) else [node.target])
+            )
+        )
+        if not is_table:
             continue
         for child in ast.walk(node):
-            if (
-                isinstance(child, ast.If)
-                and isinstance(child.test, ast.Call)
-                and getattr(child.test.func, "id", None) == "isinstance"
-                and len(child.test.args) > 1
-            ):
-                target = child.test.args[1]
-                names = [
-                    a.id
-                    for a in (target.elts if isinstance(target, ast.Tuple) else [target])
-                    if isinstance(a, ast.Name)
-                ]
-                for stmt in child.body:
-                    if isinstance(stmt, ast.Return) and isinstance(stmt.value, ast.Constant):
-                        for name in names:
-                            mapping.setdefault(stmt.value.value, set()).add(name)
             if (
                 isinstance(child, ast.Tuple)
                 and len(child.elts) == 2
@@ -308,7 +299,7 @@ def test_every_kept_row_is_still_in_the_table(code: str):
 def test_every_archive_unreadable_subclass_inherits_the_exit_family_it_claims():
     """A declared ``code`` that is not a table row silently exits 1.
 
-    ``_error_code_for_exception``'s ``ArchiveUnreadable`` arm returns
+    ``error_code_for_exception``'s ``ArchiveUnreadable`` arm returns
     ``exc.code`` rather than a constant, and the comment beside it states the
     invariant this pins: ``ActorsUnreadable`` "subclasses ``ArchiveUnreadable``
     so it inherits the exit family and the cure SHAPE ... while naming a
@@ -332,7 +323,7 @@ def test_every_archive_unreadable_subclass_inherits_the_exit_family_it_claims():
     import inspect
 
     from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli.harness_support import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     subclasses = []
 
@@ -383,9 +374,9 @@ def test_every_archive_unreadable_code_is_in_the_retryable_set():
     import inspect
 
     from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli import harness_support
+    from hermes_cli.harness_parts import errors as harness_errors
 
-    source = inspect.getsource(harness_support.emit_harness_error)
+    source = inspect.getsource(harness_errors.emit_harness_error)
 
     subclasses = []
 
@@ -473,7 +464,7 @@ def test_a_class_that_declares_its_code_is_the_code_the_mapping_spends():
     """
 
     from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli.harness_support import _error_code_for_exception
+    from hermes_cli.harness_parts.errors import error_code_for_exception
 
     declared = _declared_code_classes()
     # An ANTI-VACUITY floor, not a roster: the walk below asserts over whatever
@@ -500,9 +491,9 @@ def test_a_class_that_declares_its_code_is_the_code_the_mapping_spends():
     # constructors instead of the mapping.
     wrong = sorted(
         f"{name}: declares {code!r}, mapping returns "
-        f"{_error_code_for_exception(subclasses[name].__new__(subclasses[name]))!r}"
+        f"{error_code_for_exception(subclasses[name].__new__(subclasses[name]))!r}"
         for name, code in declared.items()
-        if _error_code_for_exception(subclasses[name].__new__(subclasses[name])) != code
+        if error_code_for_exception(subclasses[name].__new__(subclasses[name])) != code
     )
     assert wrong == [], (
         "these classes declare a `code` the CLI mapping does not spend, so the "
@@ -517,7 +508,7 @@ def test_every_declared_code_has_a_row_in_the_exit_table():
     trap ``cards_unreadable`` fell into on 2026-09-04, generalised past the
     ``ArchiveUnreadable`` family that found it."""
 
-    from hermes_cli.harness_support import ERROR_EXIT_CODES
+    from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
     missing = sorted(
         f"{name} -> {code}"
@@ -537,10 +528,10 @@ def test_an_undeclared_subclass_still_falls_to_internal_error():
     two persona-assignment errors have no ``code`` and are still exit 1."""
 
     from agent_runtime.vocabulary import errors as errors_mod
-    from hermes_cli.harness_support import _error_code_for_exception
+    from hermes_cli.harness_parts.errors import error_code_for_exception
 
     exc = errors_mod.ProbeIsolationViolation.__new__(
         errors_mod.ProbeIsolationViolation
     )
 
-    assert _error_code_for_exception(exc) == "internal_error"
+    assert error_code_for_exception(exc) == "internal_error"

@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 from agent_runtime.install_roots import attach_root_observability
-from hermes_cli.harness_support import _list_envelope
+from agent_runtime.vocabulary import list_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 from .refusals import render_refusal
@@ -25,7 +25,7 @@ def cmd_gateway_peers_list(args) -> int:
     from agent_runtime.install_roots import roots
 
     rows = peer_directory_rows(roots.store_root())
-    envelope = attach_root_observability(_list_envelope("gateway_peer", rows))
+    envelope = attach_root_observability(list_envelope("gateway_peer", rows))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
 

@@ -14,7 +14,7 @@ from agent_runtime.chats import (
     PersonaChatClarifyTicketStore,
 )
 from agent_runtime.install_roots import attach_root_observability
-from hermes_cli.harness_support import _list_envelope, _sort_rows
+from agent_runtime.vocabulary import list_envelope, sort_rows
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -232,14 +232,14 @@ def _cmd_mission_chat_clarify_tickets(args) -> int:
         listed = [row for row in listed if row["chat_session_id"] == wanted_session]
     if wanted_state:
         listed = [row for row in listed if row["state"] == wanted_state]
-    listed = _sort_rows(listed, getattr(args, "sort", None))
+    listed = sort_rows(listed, getattr(args, "sort", None))
     limit = getattr(args, "limit", None)
     truncated = False
     if limit is not None and limit >= 0 and len(listed) > limit:
         listed = listed[:limit]
         truncated = True
 
-    data = _list_envelope("clarify_ticket", listed, cursor=None, truncated=truncated)
+    data = list_envelope("clarify_ticket", listed, cursor=None, truncated=truncated)
     data.update(
         {
             "ok": True,

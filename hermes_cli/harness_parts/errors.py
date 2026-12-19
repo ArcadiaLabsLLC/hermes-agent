@@ -1,39 +1,26 @@
-"""Harness-local presentation, envelope, and error-taxonomy helpers.
+"""The harness CLI's refusals: the error code a refusal spends, its exit code and hint, and the one error envelope.
 
-Split out of ``hermes_cli/harness.py`` (P0 step 2). These are the pieces every
-harness verb family reaches for — the Stage-42 envelope builders, the row sorter, the request-JSON loader, and the error taxonomy — housed in a
-leaf module (it imports no harness module) so harness.py and every
-``hermes_cli/harness_parts/`` module import them from ONE place.
+Every harness verb that refuses goes through :func:`emit_harness_error` (a typed refusal, or a code it names)
+or :func:`require_yes` (the one confirmation chokepoint for destructive verbs); both print through the one
+printer (``operation_result.emit_envelope``). :func:`error_code_for_exception` reads a refusal's code from a
+table, the class's own declared ``code`` last; :data:`ERROR_EXIT_CODES` is the code to exit-code table.
+Messages are bounded and carry no absolute path (:func:`safe_error_message`).
 
-Until lane H1 (2026-09-24) the parts were ``exec``'d into harness.py's globals
-and this docstring carried the rationale for their explicit import headers.
-Each part is now a real module: it resolves names in its own globals, ruff's
-F821 holds that it imports everything it reads, and W0-G4
-(``tests/tooling/test_harness_namespace_is_thin.py``) holds that harness.py
-neither execs a part nor re-exports one. A test patches a name on the module
-that looks it up, never on ``hermes_cli.harness``.
-
-``hermes_cli.harness.emit_harness_error`` keeps resolving because harness.py
-imports it from here and it is on W0-G4's allowlist; ``harness_parts/serve``
-imports it from here directly.
+Moved home from ``hermes_cli/harness_support.py`` (RT-PKG-EACH-HARNESS-COMMAND-ONLY-READS-ITS-WORDS-AND-CALLS-
+ONE-RUNTIME-DOOR): the envelope builders are the vocabulary door's own (``list_envelope``,
+``object_envelope``, ``sort_rows``), the request-JSON reader is ``request_json``, and the repo root is the one
+verb's that reads it.
 """
 
 from __future__ import annotations
 
 import json
 import re
-import sys
 import uuid
-from pathlib import Path
 
+from agent_runtime.realms import RealmManageRefused, RealmSyncError
 from agent_runtime.vocabulary import (
     STAGE42_SCHEMA_VERSION,
-    emit_json,
-    list_envelope as _list_envelope,
-    object_envelope as _object_envelope,
-    sort_rows as _sort_rows,
-)
-from agent_runtime.vocabulary import (
     AgentRuntimeError,
     AlreadyExists,
     EventPayloadTooLarge,
@@ -44,40 +31,20 @@ from agent_runtime.vocabulary import (
     WorkspaceDeleteBlocked,
     WorkspaceUnresolved,
 )
-from agent_runtime.realms import RealmManageRefused
-from agent_runtime.realms import RealmSyncError
 from agent_runtime.workspaces import WorkspaceManageRefused
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
+__layer__ = "lanes"
 __all__ = [
     "ERROR_EXIT_CODES",
-    "STAGE42_SCHEMA_VERSION",
-    "_error_code_for_exception",
-    "_error_envelope",
-    "_error_hint",
-    "_list_envelope",
-    "_load_request_json",
-    "_object_envelope",
-    "_redact_paths",
-    "_require_yes",
-    "_safe_error_message",
-    "_sort_rows",
     "emit_harness_error",
-    "harness_repo_root",
+    "error_code_for_exception",
+    "error_envelope",
+    "error_hint",
+    "redact_paths",
+    "require_yes",
+    "safe_error_message",
 ]
-
-
-def harness_repo_root() -> Path:
-    """The hermes-agent checkout root, anchored to this file.
-
-    Until lane H1 the command parts were exec'd into harness.py's globals, so
-    a part reading ``__file__`` saw *harness.py's* path; since lane H3 a part
-    can also sit one package deeper (``harness_parts/persona/``). Anchoring
-    here keeps one answer for every caller: this module's ``__file__`` is
-    ``<repo>/hermes_cli/harness_support.py``.
-    """
-
-    return Path(__file__).resolve().parents[1]
 
 
 ERROR_EXIT_CODES = {
@@ -319,7 +286,7 @@ def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None
     have a reason to give grow the key.
     """
 
-    error_code = code or _error_code_for_exception(exc)
+    error_code = code or error_code_for_exception(exc)
     safe_details = {"error_class": type(exc).__name__}
     if isinstance(exc, _REFUSALS_WITH_SAFE_DETAILS):
         safe_details.update(exc.safe_details)
@@ -328,9 +295,9 @@ def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None
         # ``server_id``, ``realm_id``, ``owner_realm_*``): the argv twin names the same things
         # (RT-REALM-ARCHIVE-ARGV-REFUSAL-DROPS-DETAILS).
         safe_details.update(exc.details)
-    envelope = _error_envelope(
+    envelope = error_envelope(
         error_code,
-        message or _safe_error_message(exc),
+        message or safe_error_message(exc),
         # ``archive_unreadable`` / ``actors_unreadable`` are retryable for the
         # reason their exit family is 7: the file becomes readable again when an
         # AV hold releases or an operator repairs it, and the identical call then
@@ -346,90 +313,56 @@ def emit_harness_error(exc: BaseException, *, args=None, code: str | None = None
     return ERROR_EXIT_CODES.get(error_code, 1)
 
 
-def _error_code_for_exception(exc: BaseException) -> str:
-    if isinstance(exc, NotFound):
-        return "not_found"
-    if isinstance(exc, AlreadyExists):
-        return "already_exists"
-    if isinstance(exc, RealmSyncError):
-        return exc.code
-    # A persisted-entity file that does not exist on disk is a lookup miss,
-    # not an internal error — map it to the not-found taxonomy (exit 3).
-    if isinstance(exc, FileNotFoundError):
-        return "not_found"
-    if isinstance(exc, json.JSONDecodeError):
-        return "invalid_payload"
-    # Typed AgentRuntimeError subclasses map to their precondition/integrity
-    # codes. Four rows left this tuple on 2026-08-19 — InvalidTransition,
-    # StaleRun, ProofMissing and RuntimeRootMismatch — because an AST Raise
-    # walk over all thirteen production packages AND `tests/` found zero raise
-    # sites for any of them: each class existed to be mapped here and nowhere
-    # else. A mapping row for an exception nothing throws is not defensive, it
-    # is a claim about the runtime that is false.
-    for exc_type, code in (
-        (StoreCorrupt, "store_corrupt"),
-        (EventPayloadTooLarge, "event_payload_too_large"),
-        (StaleRevision, "stale_revision"),
-        (SyncConflict, "sync_conflict"),
-    ):
+def _value_error_code(exc: BaseException) -> str:
+    text = str(exc)
+    return text if text in ERROR_EXIT_CODES else "invalid_request"
+
+
+def _declared_code(exc: BaseException) -> str:
+    """RULED 2026-09-04: a typed refusal's code is DECLARED by its class (``code``; two classes set it per raise
+    in ``__init__``, hence ``getattr``). A class with no code honestly answers ``internal_error``. Pinned by
+    ``tests/hermes_cli/test_error_exit_code_producers.py``, which walks the subclass tree."""
+
+    declared = getattr(exc, "code", None)
+    return declared if isinstance(declared, str) and declared else "internal_error"
+
+
+#: A refusal's type and the code it spends (a string, or read off the refusal), first match wins: a dispatch
+#: table, not a ladder (W0-G5). A missing persisted file is a lookup miss (exit 3), not an internal error;
+#: ``JSONDecodeError`` precedes its ``ValueError`` base; a ``ValueError`` whose text is a code spends it. Rows
+#: exist only for exceptions something raises (2026-08-19: four rows went with no raise site anywhere).
+_CODE_BY_TYPE: tuple[tuple[type[BaseException], object], ...] = (
+    (NotFound, "not_found"),
+    (AlreadyExists, "already_exists"),
+    (RealmSyncError, lambda exc: exc.code),
+    (FileNotFoundError, "not_found"),
+    (json.JSONDecodeError, "invalid_payload"),
+    (StoreCorrupt, "store_corrupt"),
+    (EventPayloadTooLarge, "event_payload_too_large"),
+    (StaleRevision, "stale_revision"),
+    (SyncConflict, "sync_conflict"),
+    (ValueError, _value_error_code),
+    (AgentRuntimeError, _declared_code),
+)
+
+
+def error_code_for_exception(exc: BaseException) -> str:
+    """The error code *exc* spends (:data:`_CODE_BY_TYPE`), else ``internal_error``."""
+
+    for exc_type, code in _CODE_BY_TYPE:
         if isinstance(exc, exc_type):
-            return code
-    if isinstance(exc, ValueError):
-        text = str(exc)
-        if text in ERROR_EXIT_CODES:
-            return text
-        return "invalid_request"
-    # THE CATCH-ALL. RULED 2026-09-04: the code is DECLARED by the class.
-    #
-    # This used to return ``internal_error`` for every ``AgentRuntimeError``,
-    # with four typed conditions hand-placed AHEAD of it -- ``ArchiveUnreadable``,
-    # ``WorkspaceUnresolved``, ``IdempotentReplayUnresolved`` and
-    # ``IdempotencyKeyVerbMismatch``. Every one of those four did nothing but
-    # ``return exc.code``, and every one carried the same comment: without the
-    # row, a REFUSAL or a damaged server file exits 1 as ``internal_error``,
-    # which names the wrong party. Four escapes of one shape is a pattern, not
-    # four bugs -- they were re-implementing a declaration the class already
-    # carries -- so the escapes are gone and the declaration is the rule.
-    #
-    # The latent fifth was measurable on the day of the ruling: ``ActorArchived``
-    # declares ``code = "actor_archived"`` and could never spend it through this
-    # lane; only the two arms that catch it by hand (``harness_parts/office.py``
-    # and ``serve_rpc.py``, which answers ``ERR_CONFLICT``) ever named it. It
-    # gained a family-4 ``ERROR_EXIT_CODES`` row with this change, as did
-    # ``realm_default_workspace``.
-    #
-    # A class with NO ``code`` still lands on ``internal_error``, which is the
-    # honest answer for it: ``ProbeIsolationViolation``,
-    # ``PersonaInstanceRetireError``, ``RetiredPersonaInstanceError``,
-    # ``StaleModelOverrideWrite`` and ``PersonaProfileRebindError`` have no name
-    # for themselves, and inventing one here would be this function guessing.
-    #
-    # ``getattr`` and not ``inspect.getattr_static``: two classes
-    # (``WorkspaceDeleteBlocked``, ``WorkspaceUnresolved``) set ``self.code`` in ``__init__`` -- the machine
-    # reason IS per-raise for those, which is the whole reason they take it as a
-    # constructor argument.
-    #
-    # Pinned by ``tests/hermes_cli/test_error_exit_code_producers.py``
-    # ``::test_a_class_that_declares_its_code_is_the_code_the_mapping_spends``
-    # and ``::test_every_declared_code_has_a_row_in_the_exit_table``, which
-    # enumerate the subclass tree rather than listing names -- a list would be
-    # green the day a sixth typed refusal lands.
-    if isinstance(exc, AgentRuntimeError):
-        declared = getattr(exc, "code", None)
-        if isinstance(declared, str) and declared:
-            return declared
-        return "internal_error"
+            return code(exc) if callable(code) else code
     return "internal_error"
 
 
-def _error_envelope(code: str, message: str, *, retryable: bool = False, safe_details: dict | None = None, hint: str | None = None, correlation_id: str | None = None) -> dict:
+def error_envelope(code: str, message: str, *, retryable: bool = False, safe_details: dict | None = None, hint: str | None = None, correlation_id: str | None = None) -> dict:
     return {
         "schema_version": STAGE42_SCHEMA_VERSION,
         "kind": "error",
         "error": {
             "code": code,
             "message": message,
-            "hint": hint or _error_hint(code),
+            "hint": hint or error_hint(code),
             "retryable": bool(retryable),
             "error_id": f"err_{uuid.uuid4().hex[:8]}",
             "correlation_id": correlation_id,
@@ -438,7 +371,7 @@ def _error_envelope(code: str, message: str, *, retryable: bool = False, safe_de
     }
 
 
-def _error_hint(code: str) -> str:
+def error_hint(code: str) -> str:
     return {
         "confirmation_required": "Re-run with --yes after confirming the destructive operation.",
         "not_found": "Check the id with the matching list command.",
@@ -499,7 +432,7 @@ def _error_hint(code: str) -> str:
 _ABS_PATH_RE = re.compile(r"(?:[A-Za-z]:[\\/]|[\\/])[^\s\"']*[\\/][^\s\"']*")
 
 
-def _redact_paths(text: str) -> str:
+def redact_paths(text: str) -> str:
     """Replace absolute filesystem paths with their basename.
 
     The error contract forbids absolute paths in messages (they leak the
@@ -513,34 +446,13 @@ def _redact_paths(text: str) -> str:
     return _ABS_PATH_RE.sub(_basename, text)
 
 
-def _safe_error_message(exc: BaseException) -> str:
+def safe_error_message(exc: BaseException) -> str:
     text = " ".join(str(exc or type(exc).__name__).split())
-    text = _redact_paths(text)
+    text = redact_paths(text)
     return text[:300] or type(exc).__name__
 
 
-def _load_request_json(raw: str) -> dict:
-    """Resolve a ``--request-json`` value to a parsed object.
-
-    Accepts either a path to a JSON file or an inline JSON document. Inline
-    JSON (or a malformed file) that fails to parse raises ``json.JSONDecodeError``
-    which the CLI maps to ``invalid_payload`` (exit 2) — never the file-not-found
-    ``internal_error`` the bare ``Path(...).read_text()`` produced.
-    """
-    candidate = (raw or "").strip()
-    looks_inline = candidate[:1] in {"{", "["}
-    if not looks_inline:
-        try:
-            path = Path(candidate)
-            if path.is_file():
-                candidate = path.read_text(encoding="utf-8-sig")
-        except OSError:
-            # Not a usable path — fall through and parse the literal as JSON.
-            pass
-    return json.loads(candidate)
-
-
-def _require_yes(
+def require_yes(
     args,
     code: str = "confirmation_required",
     *,
@@ -562,7 +474,7 @@ def _require_yes(
     if getattr(args, "yes", False) or getattr(args, "dry_run", False):
         return True
     emit_envelope(
-        _error_envelope(
+        error_envelope(
             code,
             message or "This destructive operation requires --yes.",
             retryable=False,

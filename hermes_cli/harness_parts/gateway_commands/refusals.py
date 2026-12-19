@@ -16,7 +16,7 @@ from agent_runtime.devices import (
     gateway_install_and_certificate,
     store_refusal,
 )
-from hermes_cli.harness_support import ERROR_EXIT_CODES, _error_envelope
+from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES, error_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
 
 __layer__ = "lanes"
@@ -30,7 +30,7 @@ def render_refusal(refused: Any, *, args) -> int:
     verb named one (omitted otherwise, as ``emit_harness_error`` omits it).
     """
 
-    envelope = _error_envelope(
+    envelope = error_envelope(
         refused.code,
         refused.message,
         retryable=refused.retryable,

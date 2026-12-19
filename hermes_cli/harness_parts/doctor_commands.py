@@ -16,7 +16,7 @@ from agent_runtime.console import HEALTH_UNKNOWN, doctor_detail_sources, run_har
 from agent_runtime.install_roots import DEFAULT_WORKTREE_MIN_AGE_SECONDS
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.install_roots import resolution_table, resolve_runtime
-from hermes_cli.harness_support import ERROR_EXIT_CODES
+from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
 __layer__ = "lanes"
 __all__ = [

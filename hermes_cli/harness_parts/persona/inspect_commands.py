@@ -20,7 +20,7 @@ from agent_runtime.chat_tools import (
     profile_subject_name,
     set_chat_permission,
 )
-from hermes_cli.harness_support import emit_harness_error
+from hermes_cli.harness_parts.errors import emit_harness_error
 from agent_runtime.agents import persona_by_id
 
 __layer__ = "lanes"

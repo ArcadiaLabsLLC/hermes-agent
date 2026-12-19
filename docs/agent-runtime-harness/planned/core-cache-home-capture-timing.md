@@ -112,7 +112,7 @@ pins the persona's home and the sidecar it writes outlives the process, so the
 next serve boot demotes a pair no serve produced. The capture is therefore taken
 at `hermes_cli.main` command dispatch, forked to `command == "harness"` because
 `core_cache`/`agent_runtime.snapshot` are reachable from `hermes_cli.harness`,
-`harness_support` and the four `harness_parts` modules and from nothing else under
+`harness_parts/errors.py` and the four `harness_parts` modules and from nothing else under
 `hermes_cli`. `hermes harness serve` passes through both sites; capture-once means
 the serve's own, more specific declaration renames the site without re-answering.
 

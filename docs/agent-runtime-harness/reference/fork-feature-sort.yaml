@@ -2303,10 +2303,11 @@ sorts:
     why: '1282 lines holding one session object with boot order, end reason, registry row, stdio owner and the serve_loop entry, a god object rebuilt from captured closures.'
     by: design sweep (w1127m-hmsort1)
   - paths:
-      - hermes_cli/harness_support.py
-    kind: needs rewrite
-    why: '659 lines mixing repo-root lookup, error classification by an isinstance ladder (a grandfathered ladder baseline), error hints, path redaction and output formatting, with 31 importers.'
-    by: design sweep (w1127m-hmsort1)
+      - hermes_cli/harness_parts/errors.py
+      - hermes_cli/harness_parts/request_json.py
+    kind: good
+    why: "w1219aj-hmmods3: harness_support split by job and moved home: errors.py is the refusals (the code table read first match wins, the exit table, the hints, the one error envelope and the --yes chokepoint); request_json.py reads --request-json; the envelope aliases went (verbs import the vocabulary door's own) and the repo root went to its one verb."
+    by: lane w1219aj-hmmods3
   - paths:
       - hermes_cli/data/plugin_api_fork.json
       - hermes_cli/harness.py
