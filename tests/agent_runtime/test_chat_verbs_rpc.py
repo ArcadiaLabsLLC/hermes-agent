@@ -404,6 +404,8 @@ def test_delete_refuses_a_malformed_scope_before_reading_the_chat(chat_db):
     assert instance.default_chat_session_id in session_ids(chat_db)
 
 
+@pytest.mark.xfail(strict=True, reason="RT-FU-A-NAME-ASKED-FOR-A-NEW-CHAT-IS-THE-NAME-ITS-SEAT-WEARS: "
+                   "the placed seat keeps its agent's name, not the one asked")
 def test_create_mints_an_agent_profile_with_its_chat_root(chat_db, capsys):
     save_discovered_profile_persona("reviewer", make_profile=True)
     ensure_default_scope(boot=True)  # the chat opens on an instance placed in the Default workspace
@@ -412,12 +414,11 @@ def test_create_mints_an_agent_profile_with_its_chat_root(chat_db, capsys):
     assert "result" in reply, reply
     result = reply["result"]
     assert capsys.readouterr().out == ""
-    # The asked name on the placed instance is test_persona_assignments.py's
-    # test_open_chat_authoritative_display_name_still_renames (red on main before this lane).
     instance = PersonaInstanceStore().get(result["persona_instance_id"])
     assert result["session_id"] == instance.default_chat_session_id
     assert result["session_id"] in session_ids(chat_db)
     assert result["add_instance"] is False
+    assert instance.display_name == "Dev two"
 
 
 def test_create_refusals_carry_the_argv_rows_reason(chat_db):
