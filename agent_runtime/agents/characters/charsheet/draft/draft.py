@@ -11,7 +11,7 @@ from datetime import datetime, timezone, UTC
 from pathlib import Path
 
 from agent_runtime.agents.characters.charsheet._support import safe_segment, slugify, utc_now, write_json_atomic
-from agent_runtime.agents.characters.charsheet.draft_lock import LOCK_FILENAME, draft_generation_lock
+from agent_runtime.agents.characters.charsheet.draft_lock import LOCK_FILENAME, character_run_slot, draft_generation_lock
 from agent_runtime.agents.characters.charsheet.revisions import ImageRevisionStore
 from agent_runtime.agents.characters.charsheet.spec import CHAR8, SheetSpec
 from hermes_constants import get_hermes_home
@@ -304,6 +304,9 @@ class CharacterDraft:
         :meth:`run_turnaround` and :meth:`run_rows`, each of which takes it
         again. A second THREAD — the serve pool's other worker — is a second
         writer and is refused. See :mod:`agent_runtime.agents.characters.charsheet.draft_lock`.
+
+        Beside it, one of the process's generation slots (``character_run_slot``): past
+        ``CHARACTER_RUNS_CAP`` running generations a new one is refused ``CharactersBusy``, whoever started it.
         """
 
         with draft_generation_lock(
@@ -311,7 +314,7 @@ class CharacterDraft:
             draft_id=self.id,
             verb=verb,
             stale_after_seconds=stale_after_seconds,
-        ) as holder:
+        ) as holder, character_run_slot():
             yield holder
 
     # --------------------------------------------------------- provenance

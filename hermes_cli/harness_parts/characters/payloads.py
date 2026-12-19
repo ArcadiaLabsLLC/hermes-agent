@@ -7,7 +7,7 @@ build one shape from one place.
 from __future__ import annotations
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import CharsheetRefusal, DraftBusy
+from agent_runtime.agents import CharactersBusy, CharsheetRefusal, DraftBusy
 
 __layer__ = "lanes"
 __all__ = [
@@ -174,6 +174,8 @@ def _characters_refusal_extra(draft, exc: BaseException) -> dict:
         if details:
             extra["busy"] = dict(details)
         extra["next"] = _characters_next("status", "--draft", draft.id)
+    elif isinstance(exc, CharactersBusy):
+        extra["cap"] = exc.safe_details.get("cap")
     return extra
 
 

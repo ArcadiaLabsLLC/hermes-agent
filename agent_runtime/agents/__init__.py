@@ -191,6 +191,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "draft_lock": "agent_runtime.agents.characters.charsheet.draft_lock",
     "draft_summary": "agent_runtime.agents.characters.charsheet.draft.payloads",
     "DraftBusy": "agent_runtime.agents.characters.charsheet.errors",
+    "CharactersBusy": "agent_runtime.agents.characters.charsheet.errors",
     "drafts_dir": "agent_runtime.agents.characters.charsheet.draft.layout",
     "draftsman": "agent_runtime.agents.characters.charsheet.draft.payloads",
     "DRAFTSMAN_ENV": "agent_runtime.agents.characters.charsheet.fake_draftsman",

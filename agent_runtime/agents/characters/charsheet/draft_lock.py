@@ -169,6 +169,45 @@ def _claim(path: Path, payload: dict) -> bool:
     return True
 
 
+#: How many character generations one process runs at once (row RT-PKG-THE-SERVE-REFUSES-A-THIRD-CHARACTER-RUN):
+#: each holds an image provider for minutes, so a third waits its turn. Read at call time (a test lowers it).
+CHARACTER_RUNS_CAP = 2
+
+_RUNS_LOCK = threading.Lock()
+#: thread id -> how deep that thread holds its slot (re-entrant like the per-draft lock).
+_RUNS: dict[int, int] = {}
+
+
+@contextlib.contextmanager
+def character_run_slot() -> Iterator[None]:
+    """Hold one of :data:`CHARACTER_RUNS_CAP` process-wide generation slots, or refuse
+    :class:`~agent_runtime.agents.characters.charsheet.errors.CharactersBusy`. Re-entrant for the same thread
+    (``characters auto`` around its own steps holds one slot); a slot frees when its outermost hold ends."""
+
+    from agent_runtime.agents.characters.charsheet.errors import CharactersBusy
+
+    ident = threading.get_ident()
+    cap = int(CHARACTER_RUNS_CAP)
+    with _RUNS_LOCK:
+        if ident in _RUNS:
+            _RUNS[ident] += 1
+        # MUTATION: drop this refusal and test_a_run_past_the_cap_is_refused_and_a_freed_slot_admits_the_next reddens.
+        elif len(_RUNS) >= cap:
+            raise CharactersBusy(
+                f"{cap} character generations are already running; wait for one to finish.",
+                safe_details={"cap": cap},
+            )
+        else:
+            _RUNS[ident] = 1
+    try:
+        yield
+    finally:
+        with _RUNS_LOCK:
+            _RUNS[ident] -= 1
+            if not _RUNS[ident]:
+                del _RUNS[ident]
+
+
 @contextlib.contextmanager
 def draft_generation_lock(
     path,

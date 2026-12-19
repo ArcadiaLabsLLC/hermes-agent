@@ -63,6 +63,19 @@ class DraftBusy(CharsheetRefusal):
     code = "draft_busy"
 
 
+class CharactersBusy(CharsheetRefusal):
+    """This process already runs as many character generations as it allows at once.
+
+    Raised beside :class:`DraftBusy` by the draft's generation lock
+    (:func:`agent_runtime.agents.characters.charsheet.draft_lock.character_run_slot`), so every generation is
+    capped, the RPC's and an agent's from a chat turn alike (row RT-PKG-THE-SERVE-REFUSES-A-THIRD-CHARACTER-RUN).
+    ``safe_details`` carries ``cap``, the limit, and nothing about the runs holding it. The next move is to WAIT
+    for one to finish and send again.
+    """
+
+    code = "characters_busy"
+
+
 class ProviderTimeout(CharsheetRefusal):
     """One image-provider call ran past the charsheet deadline.
 
