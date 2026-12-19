@@ -49,3 +49,27 @@ def test_an_agent_of_the_users_own_carries_neither_mark():
     row = _agent_summary(AgentPersona("mine", "Mine", "helper", None, None, None))
 
     assert "origin" not in row and "based_on" not in row
+
+
+def test_a_persona_list_row_says_where_the_profile_came_from(monkeypatch, isolate_agent_runtime_root):
+    """``runtime.persona.list`` rows carry ``origin`` / ``locally_changed`` / ``based_on`` as ``persona.get`` does
+    (RT-PKG-THE-AGENT-PROFILE-LIST-SAYS-WHERE-EACH-PROFILE-CAME-FROM, owner 2026-12-18 "yes add those fields"), and
+    nothing else of the directory's (``agent_name`` stays the get's). KILLING MUTATION: drop the ``_origin`` spread in
+    ``listing.read_persona_list`` -> no ``origin`` on the shipped row, red."""
+    from agent_runtime.agents.identity.persona_templates import listing, rows
+
+    shipped = reference_record(catalog.shipped_agent(NEKO))
+    copy = replace(shipped, id="my_neko", display_name="My Neko", origin=None, based_on={"id": NEKO, "name": "Neko"})
+    mine = AgentPersona("mine", "Mine", "helper", None, None, None)
+    agents = {agent.id: agent for agent in (shipped, copy, mine)}
+    monkeypatch.setattr(listing, "runtime_personas_by_id", lambda: agents)
+    monkeypatch.setattr(listing, "persona_readiness", lambda agents, **_: (
+        None, {agent.id: {"readiness": "not_checked"} for agent in agents}))
+    monkeypatch.setattr(listing, "_gateway_running", lambda profile, observed: False)
+    monkeypatch.setattr(rows, "available_persona_summary", lambda agents: [])
+
+    listed = {row["persona_id"]: row for row in listing.read_persona_list(skill_resolver=None)["agents"]}
+
+    assert (listed[NEKO]["origin"], listed[NEKO]["locally_changed"]) == ("eternia", False)
+    assert listed["my_neko"]["based_on"] == {"id": NEKO, "name": "Neko"} and "origin" not in listed["my_neko"]
+    assert not {"origin", "locally_changed", "based_on", "agent_name"} & set(listed["mine"])

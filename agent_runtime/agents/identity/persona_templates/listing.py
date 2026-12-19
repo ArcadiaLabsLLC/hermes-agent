@@ -29,6 +29,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.agents.create.bundled_agents import directory_fields
 from agent_runtime.agents.identity.actions import action_inventory, project_agent_read
 from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
@@ -42,6 +43,7 @@ from agent_runtime.chat_turn import home_agent_persona_id, not_checked_readiness
 __layer__ = "lanes"
 
 __all__ = [
+    "ORIGIN_FIELDS",
     "PERSONA_LIST_FIELDS",
     "persona_readiness",
     "persona_template_rows",
@@ -54,7 +56,11 @@ __all__ = [
 #: The fields of a lean ``runtime.persona.list`` row: the template's id, its name and its
 #: readiness (``ready`` / ``not_checked`` / ... — the frame's ``profile_readiness``), and
 #: whether Home starts on it. A profile template (``available_personas``) has no ``home_agent``.
-PERSONA_LIST_FIELDS = ("persona_id", "display_name", "profile_readiness", "home_agent")
+#: Then where the profile came from, :data:`ORIGIN_FIELDS` (owner 2026-12-18 "yes add those fields",
+#: an exception to the 2026-12-03 lean list for these only; row
+#: RT-PKG-THE-AGENT-PROFILE-LIST-SAYS-WHERE-EACH-PROFILE-CAME-FROM), absent meaning "no" as on ``persona.get``.
+ORIGIN_FIELDS = ("origin", "locally_changed", "based_on")
+PERSONA_LIST_FIELDS = ("persona_id", "display_name", "profile_readiness", "home_agent", *ORIGIN_FIELDS)
 
 
 def _persona_id(agent: Any) -> str:
@@ -142,6 +148,10 @@ def _gateway_running(profile: str | None, observed: dict[Path, bool]) -> bool:
     return observed[home]
 
 
+def _origin(fields: Mapping[str, Any]) -> dict[str, Any]:
+    return {key: fields[key] for key in ORIGIN_FIELDS if key in fields}
+
+
 def _lean(row: Mapping[str, Any]) -> dict[str, Any]:
     return {key: row[key] for key in PERSONA_LIST_FIELDS if key in row}
 
@@ -170,7 +180,8 @@ def profile_placements(listed: Iterable[str], instances: Iterable[PersonaInstanc
 
 
 def read_persona_list(*, skill_resolver: Any, caller=None, client_scope=None) -> dict[str, Any]:
-    """``{agents, available_personas}``, lean: each template's :data:`PERSONA_LIST_FIELDS`.
+    """``{agents, available_personas}``, lean: each template's :data:`PERSONA_LIST_FIELDS` (a runtime
+    persona's :data:`ORIGIN_FIELDS` from ``directory_fields``, as ``persona.get`` has them).
 
     ``agents`` are the runtime personas (no tool resolution, no placed instances — those
     are ``runtime.persona.instance.list``'s); ``available_personas`` the profile templates
@@ -198,6 +209,9 @@ def read_persona_list(*, skill_resolver: Any, caller=None, client_scope=None) ->
                 "home_agent": _persona_id(agent) == home,
                 "placements": placed.get(_persona_id(agent), []),
                 "gateway_running": _gateway_running(agent.hermes_profile, observed),
+                # The same keys ``persona.get`` carries, from their one owner (``directory_fields``).
+                # MUTATION: drop this spread and test_a_persona_list_row_says_where_the_profile_came_from reddens.
+                **_origin(directory_fields(agent, scan.instances)),
             }
             for agent in agents
         ],
