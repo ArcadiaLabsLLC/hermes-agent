@@ -1301,6 +1301,11 @@ features:
       # `hermes namespace …` is reached by the fork line in upstream hermes_cli/main.py (stdlib-fast, before
       # application imports) by this path; moving it would edit an upstream file (coordinator 2026-12-19).
       - {path: hermes_cli/namespace_cmd.py, reason: upstream discovery path}
+      # The bundled plugin: upstream's loader finds plugins/<name>/plugin.yaml and its register(ctx), and the
+      # dashboard's plugin_api.py through dashboard/manifest.json.
+      - {path: plugins/eternia-harness/, reason: upstream discovery path}
+      # Read beside upstream's own hermes_cli/data/plugin_api.json by plugin_validate_private_imports.
+      - {path: hermes_cli/data/plugin_api_fork.json, reason: upstream data folder}
     commands:
       - harness
       - harness execution-identity

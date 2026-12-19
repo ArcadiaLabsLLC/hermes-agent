@@ -13,6 +13,11 @@
 
 sorts:
   - paths:
+      - hermes_cli/harness_parts/__init__.py
+    kind: good
+    why: "w1219aj-hmmods3: harness-cli's door, the map the fork feature map names: a docstring naming each part and module, binding nothing"
+    by: lane w1219aj-hmmods3
+  - paths:
       - hermes_cli/harness_parts/query_serve_route.py
     kind: good
     why: "w1219aj-hmmods3: harness query's one serve hop, read through the serve door's relay_argv with the read fallback policy; argv building and the fallback reasons only"
