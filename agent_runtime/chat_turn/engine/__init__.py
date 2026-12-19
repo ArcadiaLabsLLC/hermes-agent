@@ -4,8 +4,13 @@ budgets it, and pushes when it settles. Its modules:
 - ``agent_commit_attribution``: Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT-
   ATTRIBUTION).
 - ``background_completion``: Background-process completion policy the eternia-harness plugin applies at spawn.
-- ``chat_frame_emitter``: Writes the protocol-v2 frames a chat turn streams: turn start and end, reply segments, tool
-  elements, reasoning, compaction, retry waits and spoken sentences.
+- ``chat_frame_emitter``: Writes the protocol-v2 frames a chat turn streams: the one frame writer, turn start and
+  end, the pre-trace ack and the progress dispatch, composed from the three parts below.
+- ``chat_frame_side_frames``: A chat turn's presentation-only side frames: reasoning summaries, context compaction and
+  provider retry waits.
+- ``chat_frame_text``: A chat turn's reply text: the segment start, delta and end frames and the spoken sentences.
+- ``chat_frame_tools``: A chat turn's tool elements: the started and finished tool frames and the pairing of a finish
+  with its start.
 - ``chat_goal``: The goal door — upstream's ``GoalManager`` on a persona chat root (dispatcher plan §5, stage B3).
 - ``chat_goal_loop``: A chat's standing goal, continued turn by turn: the one loop, for any chat.
 - ``chat_observation_policy``: Hermes-owned guidance for observing admitted work and retrying a busy root.

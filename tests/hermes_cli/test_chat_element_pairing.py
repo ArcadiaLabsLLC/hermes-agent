@@ -8,7 +8,7 @@ elements came out CROSSED. Element `[0]`'s `summary` named one skill while its
 `read_file` pairs in the same turn. A trace an operator debugs from was
 attributing each call's input to its neighbour.
 
-These drive the emitter (`agent_runtime/chat_turn/engine/chat_frame_emitter.py`) exactly the way the
+These drive the emitter (its tool-element part, `agent_runtime/chat_turn/engine/chat_frame_tools.py`) exactly the way the
 mission-chat handler does: construct it with frames suppressed and feed it the
 runner's `run.tool.started` / `run.tool.finished` progress payloads.
 """
