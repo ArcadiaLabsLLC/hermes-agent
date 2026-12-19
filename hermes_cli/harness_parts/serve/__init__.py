@@ -14,58 +14,83 @@ Entry points (what calls in):
   request they run under.
 * ``queued_turn_origin.serve_turn_request`` — the ``TurnRequest`` a harness verb
   hands the chat turn it starts (its serve request and send origin, read here).
-* ``gateway_listener.gateway_listen_config`` — read by ``gateway_commands``.
+* ``gateway_listener.gateway_listen_config`` — the devices feature's listen config, re-exported; ``boot_sockets``
+  boots the gateway lane with it.
 * ``in_memory.EmbeddedServe`` / ``in_memory.configure_app_folder`` — the third
   transport, for a runtime embedded in its host app (the phone profile's shim).
 
 Modules, lowest layer first (no module imports one above it — W0-G6):
 
-==================  ======  ====================================================
-module              layer   owns
-==================  ======  ====================================================
-constants           models  the wire protocol (its docstring), the ``OPS``
-                            vocabulary and every constant
-manifest            policy  ``ops_manifest``, the pairing block, the gateway test
-end_reason          stores  ``EndReason``; signal / console-ctrl hooks; recorder
-shell               lanes   ``ServeShell``: the host-process seam, ``EmbeddedShell``
-daemon_shell        lanes   ``DaemonShell``: pid registry, sidecars, git stamp,
-                            token (lazy; never imported by this package map)
-frames              stores  frame writer, line proxies, poll cache, request ids
-argv_lane           lanes   ``_ArgvRequest``, the parser binding, ``dispatch_argv``
-gateway_listener    lanes   listen config, non-owner greeting
-boot                lanes   fingerprint, prewarms, skill install, boot fault
-drain               lanes   ``_DrainState``, deadline policy, ``DrainLane``
-request_pool        lanes   ``RequestPool`` (the shared and the chat-turn lane),
-                            ``TurnClaims`` (one handler per client message id)
-lanes               lanes   ``ArgvLanes``: ``_run`` and the two pool seams
-settle_push         lanes   ``SettlePush``: record, push and retire chat-turn
-                            settles (``settle_ack``) on the control channel
-settle_commands     lanes   ``harness serve settles`` / ``settles rearm``: the
-                            argv fallback over the settle outbox (D2.05)
-queued_turns        lanes   a queued chat turn's stream on the control channel
-                            (the busy-root send queue's runner policy)
-subscriptions       lanes   ``SubscriptionLanes``: per-connection sinks, disconnect, socket teardown
-handshake           lanes   ``HandshakeOps``: hello, version, connections,
-                            subscribe; the ``hello_ok`` greeting frame
-drain_ops           lanes   ``DrainOps``: the drain asks and ``shutdown``
-request_dispatch    lanes   ``RequestDispatch``: the method and argv lanes, cancel
-handle_message      lanes   ``MessageHandling`` and the ``OP_HANDLERS`` table
-boot_steps          lanes   ``best_effort`` / ``start_or_warn``: a boot step never
-                            fails the boot
-boot_greeting       lanes   the store root; the build, auth and install blocks
-boot_records        lanes   the registry row, boot prunes, service stderr log,
-                            end-reason recorder
-boot_sweeps         lanes   the pre-ready sweeps and the keys they earn
-ready_frame         lanes   the ``ready`` frame and the prewarm thread
-serve_homes         lanes   the captured homes, the root anchor, skill install
-boot_sockets        lanes   ``SocketBoot``: loopback lane, call door, gateway lane
-background_workers  lanes   ``BackgroundWorkers``: the workers beside the lanes
-serve_ending        lanes   ``ServeEnding``: the reader loop and every ending
-session             lanes   ``ServeSession``: fields, boot order, the pool;
-                            ``serve_loop`` (builds a session, runs it)
-commands            lanes   ``_cmd_serve``, ``_cmd_serve_connect``, pipe claim
-in_memory           lanes   ``InMemoryPipe``, ``EmbeddedServe``, the app folder
-==================  ======  ====================================================
+Models:
+
+- ``constants``: the serve wire protocol (documented in its docstring), the ``OPS`` vocabulary and every serve
+  constant.
+
+Policy:
+
+- ``manifest``: the ops manifest and pairing block a serve advertises on its greeting, and the refusal of ops a
+  gateway caller may not use.
+
+Stores:
+
+- ``end_reason``: records why a serve ended: the service-stop signal, console-ctrl and signal handlers, and the
+  reason holder written to its sidecar.
+- ``frames``: the frame lane's I/O: the frame writer, per-line stdout and stderr proxies, the poll cache, request
+  ids and deferred replies.
+
+Lanes:
+
+- ``shell``: the host-process seam: which host concerns (registry, logs, build stamp, auth) a serve owns, with
+  the embedded serve's shell.
+- ``daemon_shell``: the desktop serve's host shell: the pid registry, its sidecars, the git build stamp and the
+  token (lazy; never imported by this package map).
+- ``argv_lane``: runs one argv request through the bound harness parser, with its three typed exits.
+- ``gateway_listener``: describes the gateway setting on a serve that does not own the desktop socket.
+- ``boot``: one-time boot helpers: logging repoint, the boot fault seam, the runtime-state fingerprint, the
+  prewarms and the skill install.
+- ``drain``: the drain: its state, the deadline policy and the lane that sends the one terminal frame and
+  watches the exit.
+- ``request_pool``: the serve's request workers, and the rule that one handler takes each chat turn's client
+  message id.
+- ``lanes``: runs one argv request end to end on the pool, and lets the method lane put a chat turn or a
+  deferred reply on it.
+- ``settle_push``: pushes every chat-turn settle to Eternia on the control channel until it acks, then retires it.
+- ``settle_commands``: ``harness serve settles`` and ``settles rearm``: the argv fallback over the settle outbox.
+- ``queued_turns``: streams a queued chat turn on the control channel like a sent one, and starts the serve's
+  work engine, scheduler and tickers.
+- ``queued_turn_origin``: records who sent a queued chat send and where its turn answers when it runs.
+- ``subscriptions``: the socket lanes' plumbing: per-connection sinks, broadcast, disconnect and socket teardown.
+- ``handshake``: the handshake and identity ops: hello, version, connections, subscribe, and the ``hello_ok``
+  greeting.
+- ``drain_ops``: answers the drain asks and ``shutdown``: the ops that end this process.
+- ``request_dispatch``: dispatches a frame no op claims to the method or argv lane, and answers ``cancel``.
+- ``handle_message``: the one op table every transport dispatches a message through.
+- ``liveness``: the pump that sends the ``busy`` frame and per-request silence reports, and ``ping``'s answer.
+- ``launcher_supervision``: answers Eternia's ``launcher_beat`` op and drains the serve when its parent app is
+  gone.
+- ``operator_interrupt``: interrupts exactly one operator chat turn found in the serve's in-flight table.
+- ``reverse_lanes``: opens and closes the serve's reverse lanes to a paired phone or computer beside the pool.
+- ``suggestion_wiring``: hands console drafts a process-liveness probe for a left-over attempt and this
+  install's id.
+- ``recover_command``: ``harness serve recover``: reconciles this runtime's service and optionally restarts or
+  stops it.
+- ``boot_steps``: the boot's rule for bookkeeping steps: a step that raises is logged and never fails the boot.
+- ``boot_greeting``: reads the store root and the build, auth and install blocks a serve greets with before
+  ``ready``.
+- ``boot_records``: the serve's records on disk: its registry row, boot prunes, stderr log and end reason.
+- ``boot_sweeps``: the repair sweeps a serve runs before ``ready`` (orphaned turns, dead steers, lost dispatches
+  and calls), each fail-open and timed.
+- ``ready_frame``: builds the ``ready`` frame a serve announces and starts the prewarm thread just before it.
+- ``serve_homes``: captures the serve's homes at boot, opens its chat registry and publishes the root anchor.
+- ``boot_sockets``: opens the serve's sockets at boot: the loopback lane or embedded call door, the gateway lane
+  and the discussion service.
+- ``background_workers``: starts the workers that run beside the request lanes after ``ready`` and joins them
+  at the end.
+- ``serve_ending``: how a serve ends: the stdio reader's loop, the drain's terminal, the plain shutdown.
+- ``session``: ``ServeSession``: one serve process's state and boot order, and ``serve_loop`` that builds and
+  runs it.
+- ``commands``: ``harness serve`` and ``serve connect``: the two CLI entry points and the stdio pipe claim.
+- ``in_memory``: the third transport: an in-memory pipe and embedded serve for a runtime inside its host app.
 
 Stores written: ``<store_root>/serve_instances/`` (through ``instance_row``),
 the end-reason sidecar (through ``end_records``), the device and pairing

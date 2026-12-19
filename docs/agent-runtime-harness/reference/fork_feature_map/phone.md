@@ -23,13 +23,15 @@ None.
 
 ## Files
 
-| file | part | lines | kind | verdict | why | used by | reached from upstream by |
-|---|---|---:|---|---|---|---|---|
-| `agent_runtime/phone/__init__.py` |  | 61 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli, plugin-doors, serve |  |
-| `agent_runtime/phone/file_tools.py` |  | 719 | good | move whole | Not a copy to delete but the phone's process-free file tools under upstream's names and schemas (upstream tools/file_tools.py runs every call through ShellFileOperations on a terminal backend, and the phone ships neither); its V4A arm keeps its own exact-match apply because upstream's apply_v4a_operations imports terminal_backends.local at call time (_backend_is_windows), which the phone omits. Parsing stays upstream's parse_v4a_patch. |  |  |
-| `agent_runtime/phone/native_libs.py` |  | 79 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
-| `agent_runtime/phone/provider_sdk_shim.py` |  | 97 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
-| `agent_runtime/phone/psutil_stand_in.py` |  | 128 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
-| `agent_runtime/phone/spawn_stand_ins.py` |  | 451 | good | move whole | Rebuilt 2026-12-11 (w1127m-hmdoors-phone) — the import hook's state lives on sys.meta_path, no module global; one job (the phone's answers for upstream functions that start a process), owner decision D1. |  |  |
-| `agent_runtime/phone/terminal_ui_stand_in.py` |  | 162 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
-| `agent_runtime/phone/tls_trust.py` |  | 60 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
+Each file's job is its line in its package's docstring (`scripts/fork_feature_jobs.py`).
+
+| file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
+|---|---|---|---:|---|---|---|---|---|
+| `agent_runtime/phone/__init__.py` |  |  | 61 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli, plugin-doors, serve |  |
+| `agent_runtime/phone/file_tools.py` | a phone agent's file tools: read, search and edit files in the phone's project folders, with no process. |  | 719 | good | move whole | Not a copy to delete but the phone's process-free file tools under upstream's names and schemas (upstream tools/file_tools.py runs every call through ShellFileOperations on a terminal backend, and the phone ships neither); its V4A arm keeps its own exact-match apply because upstream's apply_v4a_operations imports terminal_backends.local at call time (_backend_is_windows), which the phone omits. Parsing stays upstream's parse_v4a_patch. |  |  |
+| `agent_runtime/phone/native_libs.py` | the phone's native image libraries, loaded by path before Pillow, on Android only. |  | 79 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
+| `agent_runtime/phone/provider_sdk_shim.py` | the phone's ``openai`` package: the SDK-free client family bound under the SDK's own names. |  | 97 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
+| `agent_runtime/phone/psutil_stand_in.py` | the phone's ``psutil``: a process table that is always empty, under psutil's own names. |  | 128 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
+| `agent_runtime/phone/spawn_stand_ins.py` | stand-ins for the upstream functions that start a process, in modules the phone needs. |  | 451 | good | move whole | Rebuilt 2026-12-11 (w1127m-hmdoors-phone) — the import hook's state lives on sys.meta_path, no module global; one job (the phone's answers for upstream functions that start a process), owner decision D1. |  |  |
+| `agent_runtime/phone/terminal_ui_stand_in.py` | the phone's ``rich`` and ``prompt_toolkit``: the terminal-UI names upstream imports, none of them drawable. |  | 162 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
+| `agent_runtime/phone/tls_trust.py` | the phone's TLS trust anchors: certifi's bundle, named once, before any HTTPS client exists. |  | 60 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |

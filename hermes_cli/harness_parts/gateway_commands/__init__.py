@@ -76,16 +76,16 @@ stay here, and the address & dial POLICY moved DOWN to
 upward import (``gateway_peers.dial`` reached up into this module for the
 candidate list and the R-D20 classifier).
 
-============  ======  ========================================================
-module        layer   owns
-============  ======  ========================================================
-refusals      lanes   ``GatewayVerbRefused`` rendered as the harness error,
-                      the shared preconditions in the CLI-only verbs' shape
-devices       lanes   ``pair``, ``devices list``, ``devices revoke``
-introduce     lanes   ``peers pair``, ``introduce``
-join          lanes   ``peers join``
-peers         lanes   ``peers list``, ``peers revoke``
-============  ======  ========================================================
+Modules (all lanes):
+
+- ``refusals``: renders a gateway verb's refusal as the harness error envelope, and checks the shared
+  preconditions (store, dial target, this install's identity and certificate).
+- ``devices``: ``harness gateway pair`` mints and prints a one-time pairing code; ``devices list`` and
+  ``devices revoke`` list and revoke paired devices.
+- ``introduce``: ``peers pair`` mints a peer code and join payload for another install; ``introduce`` prints
+  the grant envelope Eternia posts to introduce an install or device.
+- ``join``: ``peers join``: dials another install with its code through the devices door and prints the result.
+- ``peers``: ``peers list`` and ``peers revoke``: lists this install's paired peers and revokes one.
 
 ``introduce``, ``peers join``, ``peers revoke`` and ``devices list`` are thin here:
 their bodies are the devices feature's (``agent_runtime.devices``, ``gateway_verbs/``),

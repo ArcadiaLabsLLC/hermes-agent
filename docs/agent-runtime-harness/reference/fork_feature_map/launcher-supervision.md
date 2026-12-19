@@ -23,13 +23,15 @@ None.
 
 ## Files
 
-| file | part | lines | kind | verdict | why | used by | reached from upstream by |
-|---|---|---:|---|---|---|---|---|
-| `agent_runtime/launcher_supervision/__init__.py` |  | 49 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | harness-cli |  |
-| `agent_runtime/launcher_supervision/contract.py` |  | 82 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/game_watch.py` |  | 376 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/locations.py` |  | 28 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
-| `agent_runtime/launcher_supervision/play_sessions.py` |  | 120 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/policy.py` |  | 292 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/relaunch.py` |  | 138 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/launcher_supervision/watchdog.py` |  | 279 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+Each file's job is its line in its package's docstring (`scripts/fork_feature_jobs.py`).
+
+| file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
+|---|---|---|---:|---|---|---|---|---|
+| `agent_runtime/launcher_supervision/__init__.py` |  |  | 49 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | harness-cli |  |
+| `agent_runtime/launcher_supervision/contract.py` | parses the ``launcher_beat`` op. |  | 82 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/launcher_supervision/game_watch.py` | watches a handed-over game, resumed after a harness restart. |  | 376 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/launcher_supervision/locations.py` | where supervision keeps its files under the store root. |  | 28 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
+| `agent_runtime/launcher_supervision/play_sessions.py` | the records handed back at least once, deleted only by the ack, capped. |  | 120 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/launcher_supervision/policy.py` | the pure transition table (Quit vs crash vs hang, the restart budget). |  | 292 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/launcher_supervision/relaunch.py` | the process I/O: identity, the one-pid kill, the detached spawn. |  | 138 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/launcher_supervision/watchdog.py` | wires the policy to the parent watch and the beat clock. |  | 279 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |

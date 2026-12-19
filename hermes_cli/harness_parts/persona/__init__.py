@@ -12,17 +12,33 @@ module they need.
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
-* stores — ``agent_runtime.chats.sessions.persona_chat_session`` (session rows, chat model override,
-  native history tip).
-* lanes — ``inspect_commands`` (persona list/show/tool-diff/permission/assignments),
-  ``lifecycle_commands`` (instance create, the shared retire outcome),
-  ``instance_commands`` (instance close/retire/steer/return/update-profile),
-  ``model_and_skills_commands`` (set-model and set-skills),
-  ``context_memory_commands`` (set-context: the core-context and profile-memory switches),
-  ``chat_commands`` (open-chat and chat delete: read the words, call the chats door, print),
-  ``chat_coordinator`` (coordinator scope and the steer/queue-skill verbs),
-  ``chat_tickets_commands`` (clarify tickets, redeliver, turn resolve) and
-  ``chat_serve_route`` (``mission-chat message`` runs on the live serve, or here).
+Stores (outside this package): ``agent_runtime.chats.sessions.persona_chat_session`` (session rows, chat model
+override, native history tip).
+
+Lanes:
+
+- ``inspect_commands``: the read-only persona verbs: list, show, tool-diff, permission preview and set, and an
+  instance's detail and assignments.
+- ``lifecycle_commands``: ``persona instance create`` through the agents door, and the retire outcome the
+  retire verbs share.
+- ``instance_commands``: the persona-instance verbs: retire, repair-steering, steer, return-summary and
+  update-profile.
+- ``model_and_skills_commands``: ``set-model`` for a persona or instance and ``set-skills`` for a persona's
+  default skills.
+- ``context_memory_commands``: ``persona set-context``: turns an agent's core-context file and profile memory on
+  or off.
+- ``chat_commands``: ``persona instance open-chat`` and ``persona chat delete``: read the words, call the chats
+  door, print.
+- ``chat_coordinator``: the coordinator's scope and refusals for console verbs, and the ``mission-chat steer``
+  and ``queue-skill`` verbs.
+- ``chat_tickets_commands``: the mission-chat repair verbs: clarify tickets, dispatch redeliver, turn resolve and
+  audit.
+- ``chat_serve_route``: ``mission-chat message`` from a shell hands the turn to the live serve, or runs it here
+  inside a serve request.
+- ``seat_commands``: ``persona seat-unseated``: seats the agent instances a workspace's office level does not show.
+- ``shipped_commands``: ``persona sort-shipped``: sorts the records an install already holds under a shipped
+  agent's id.
+- ``slots_commands``: ``persona slots show`` and ``set``: the argv mirror of the persona-instance repo-slot RPCs.
 
 The turn itself — its front door, admission, send queue, target, request refusals, reply stamps,
 history writes and run-and-commit half — moved into the chat-turn feature
