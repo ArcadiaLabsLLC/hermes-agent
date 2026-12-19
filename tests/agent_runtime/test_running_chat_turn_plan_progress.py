@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.chat_turn import live_turns
-from agent_runtime.chat_turn.engine.profile_runner.tool_payloads import _TODO_STATE_MAX_CONTENT
+from agent_runtime.chat_turn.engine.mission_chat_turns.plan_fields import _TODO_STATE_MAX_CONTENT
 from agent_runtime.running_work import KIND_CHAT_TURN, build_running_work, lanes_chat_turn, lanes_delegation, lanes_dispatch, lanes_process, ownership
 from tools.todo_tool import TodoStore
 
