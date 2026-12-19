@@ -211,12 +211,14 @@ def test_a_stranger_hears_no_notice_of_another_accounts_workspace(world):
                                                   "change": "workspace.updated"})
         publish_list_change(ListKind.AGENTS, {"persona_instance_id": world["team"], "workspace_ids": [TEAM]})
         publish_list_change(ListKind.WORKSPACES, {"workspace_id": WORKSPACE, "change": "workspace.updated"})
+        # An agent placed in no workspace is every paired account's, so every one hears it.
+        publish_list_change(ListKind.AGENTS, {"persona_instance_id": world["loose"], "workspace_ids": []})
     finally:
         for account in heard:
             call(account, "runtime.lists.subscribe", watch=False)
     kinds = lambda account: [(f["params"]["kind"], f["params"].get("workspace_id")) for f in heard[account]]
-    assert kinds(MEMBER) == [("workspaces", TEAM), ("agents", None), ("workspaces", WORKSPACE)]
-    assert kinds(STRANGER) == [("workspaces", WORKSPACE)]
+    assert kinds(MEMBER) == [("workspaces", TEAM), ("agents", None), ("workspaces", WORKSPACE), ("agents", None)]
+    assert kinds(STRANGER) == [("workspaces", WORKSPACE), ("agents", None)]
 
 
 def test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries(world):

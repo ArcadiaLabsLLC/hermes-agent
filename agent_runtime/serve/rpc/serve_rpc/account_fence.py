@@ -24,6 +24,8 @@ device's account would not reach (its published params must list ``client_scope`
 
 from __future__ import annotations
 
+import functools
+
 from collections.abc import Callable
 from enum import StrEnum
 from typing import Any
@@ -246,23 +248,44 @@ def list_notice_readable(facts: dict, params: dict, context: RpcContext) -> bool
     whoever reads the realm it named, or by every account for a local one (it named none); a notice whose
     membership could not be checked is not sent (the next read answers ``complete: false``)."""
 
-    from agent_runtime.serve.socket.list_changes import ListKind
-    from agent_runtime.workspaces import Access
-
-    kind = facts.get("kind")
-    if kind not in (ListKind.WORKSPACES, ListKind.REALMS, ListKind.AGENTS):
+    hears = _notice_rules().get(facts.get("kind"))
+    if hears is None:
         return True
     check = access_check(params, context)
-    if check.reader.operator:
-        return True
-    if kind == ListKind.WORKSPACES:
-        answer = check.workspace(facts.get("workspace_id") or None)
-        if answer is Access.MISSING:
-            realm_id = facts.get("realm_id")
-            return not realm_id or check.realm(realm_id) is Access.ALLOWED
-        # MUTATION: return True here and test_read_accounts' stranger hears another account's workspace move.
-        return answer is Access.ALLOWED
-    if kind == ListKind.REALMS:
-        return check.realm(facts.get("realm_id") or "") is Access.ALLOWED
-    return any(check.workspace(item) is Access.ALLOWED
-               for item in facts.get("workspace_ids") or () if isinstance(item, str) and item)
+    return check.reader.operator or hears(check, facts)
+
+
+def _hears_workspace(check, facts: dict) -> bool:
+    from agent_runtime.workspaces import Access
+
+    answer = check.workspace(facts.get("workspace_id") or None)
+    if answer is Access.MISSING:
+        realm_id = facts.get("realm_id")
+        return not realm_id or check.realm(realm_id) is Access.ALLOWED
+    # MUTATION: return True here and test_read_accounts' stranger hears another account's workspace move.
+    return answer is Access.ALLOWED
+
+
+def _hears_realm(check, facts: dict) -> bool:
+    from agent_runtime.workspaces import Access
+
+    return check.realm(facts.get("realm_id") or "") is Access.ALLOWED
+
+
+def _hears_agent(check, facts: dict) -> bool:
+    """An agent's notice names the workspaces it sits in; one placed in none is heard as its reads are
+    (``AccessCheck.placed``)."""
+
+    from agent_runtime.workspaces import Access
+
+    placed = [item for item in facts.get("workspace_ids") or () if isinstance(item, str) and item] or [None]
+    return any(check.placed(item) is Access.ALLOWED for item in placed)
+
+
+@functools.cache
+def _notice_rules() -> dict:
+    """Which notice kinds are about workspace-placed facts, and the rule each is heard by."""
+
+    from agent_runtime.serve.socket.list_changes import ListKind
+
+    return {ListKind.WORKSPACES: _hears_workspace, ListKind.REALMS: _hears_realm, ListKind.AGENTS: _hears_agent}

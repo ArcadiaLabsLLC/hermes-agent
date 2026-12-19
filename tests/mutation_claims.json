@@ -7421,10 +7421,10 @@
     {
       "id": "acctreads-workspace-notice-to-everyone",
       "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
-      "symbol": "list_notice_readable",
+      "symbol": "_hears_workspace",
       "operator": "hear-every-workspace",
-      "find": "        return answer is Access.ALLOWED\n    if kind == ListKind.REALMS:",
-      "replace": "        return True\n    if kind == ListKind.REALMS:",
+      "find": "    # MUTATION: return True here and test_read_accounts' stranger hears another account's workspace move.\n    return answer is Access.ALLOWED\n",
+      "replace": "    return True\n",
       "test": [
         "{python}",
         "-m",
@@ -7656,6 +7656,21 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_read_accounts.py::test_lists_answer_only_the_readers_rows"
+      ]
+    },
+    {
+      "id": "acctreads-unplaced-agent-notice",
+      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "symbol": "_hears_agent",
+      "operator": "silence-unplaced-agent",
+      "find": "if isinstance(item, str) and item] or [None]",
+      "replace": "if isinstance(item, str) and item]",
+      "test": [
+        "{python}",
+        "-m",
+        "pytest",
+        "-q",
+        "tests/agent_runtime/test_read_accounts.py::test_a_stranger_hears_no_notice_of_another_accounts_workspace"
       ]
     }
   ]
