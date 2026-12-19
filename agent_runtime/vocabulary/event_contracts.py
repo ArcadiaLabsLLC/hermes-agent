@@ -242,7 +242,7 @@ _EVENT_CONTRACTS: dict[str, EventContract] = {
     # message TEXT is deliberately absent and must stay absent: its sanitising
     # chokepoints are inside the lease this branch never took, and events.jsonl
     # feeds the snapshot/read-model pipeline. Emitter:
-    # ``publish_persona_chat_send_refused_event`` in persona_commands.py.
+    # ``publish_persona_chat_send_refused_event`` in agent_runtime/chat_turn/engine/persona_chat_events.py.
     "persona_chat.send_refused": EventContract("persona_chat.send_refused", "Persona chat send refused", ("root_chat_session_id", "client_message_id", "error_kind"), ("persona_instance_id", "lease_owner_pid", "lease_owner_kind", "lease_acquired_at")),
     # The operator chat-delete CLI verb (_cmd_persona_chat_delete). It was
     # emitted but never registered, so the append raised inside its own

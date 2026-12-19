@@ -391,7 +391,7 @@ REQUEST_UNSENT_OUTCOME = TurnOutcome(ExecutionState.FAILED, ChatErrorKind.CHAT_T
 # ---------------------------------------------------------------------------
 #
 # Every exit a chat-turn failure leaves Hermes by stamps ``retry_fields`` on it: the turn's terminal payload
-# (``chat_events.mission_chat_emit``), the acceptance refusal (``chat_turn.ChatTurnRefusal``) and the
+# (``persona_chat_events.mission_chat_emit``), the acceptance refusal (``chat_turn.ChatTurnRefusal``) and the
 # ``turn_settled`` frame (``chat_turn_settles.SettleRecord.frame``), so a client switches on ``retry`` and keeps
 # no class per kind (RT-PKG-A-FAILED-CHAT-TURN-SAYS-WHETHER-SENDING-IT-AGAIN-CAN-WORK). The four answers:
 #

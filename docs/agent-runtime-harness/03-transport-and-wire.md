@@ -2804,7 +2804,7 @@ counters of the session lineage, not quota and not per turn.
   and both sit inside the lease a refused send never took; the event carries
   `client_message_id`, `error_kind` and the identity keys, and `lease_owner`
   reduced to pid / kind / acquired_at
-  (`hermes_cli/harness_parts/persona/chat_events.py::publish_persona_chat_send_refused_event`).
+  (`agent_runtime/chat_turn/engine/persona_chat_events.py::publish_persona_chat_send_refused_event`).
 - **The patch lane's saving is a mechanism with one historical figure.** A fully
   coverable batch ships as a v2 `patch` frame of op-based wire patches and no
   core (`agent_runtime/stream/frames.py::patch_batch_frame`), under the 4 KB cap

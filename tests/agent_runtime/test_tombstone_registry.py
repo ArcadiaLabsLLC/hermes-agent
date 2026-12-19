@@ -174,6 +174,7 @@ HARNESS_NAMESPACE = (
     "hermes_cli.harness_parts.persona.chat_coordinator",
     "hermes_cli.harness_parts.persona.chat_delete",
     "agent_runtime.chat_turn.engine.chat_frame_emitter",
+    "agent_runtime.chat_turn.engine.persona_chat_events",
     "hermes_cli.harness_parts.persona.chat_history_writes",
     "hermes_cli.harness_parts.persona.chat_open",
     "hermes_cli.harness_parts.persona.chat_reply_stamps",
