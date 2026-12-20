@@ -9,7 +9,7 @@ at the CLI entry).
 - ``callers``: who a live connection is (``caller_for_connection``, the one place a connection becomes an
   ``RpcCaller``) and whether a caller is this machine's owner (``is_machine_owner``) or you, the signed-in user, on any of your devices
   (``is_signed_in_user``).
-- ``method_tables``: the peer, channel, Allow-access-off and console-only method tables.
+- ``method_tables``: the peer, Allow-access-off and console-only method tables.
 - ``decision``: ``authorize_call``, the policy's arms and ``paired_device_answers``; the token's ``permits`` re-asks it.
 - ``turn_tokens``: the serve's random per-turn token for a turn's requester, put in the turn's command env and
   forgotten when the turn ends; a ``harness`` verb relayed with it runs as that requester.

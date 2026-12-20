@@ -10,8 +10,8 @@ only the names in ``__all__``; the modules here import one another, never this d
   after the opt-in trial). Off by default: the harness setting ``messaging_enabled`` is false, and both bundle
   manifests switch this part off (``packaging.switched_off_modules``). Plan
   ``docs/agent-runtime-harness/planned/p10-messaging-2026-10-19.md``.
-- ``upstream_gateway/``: the fork's side of upstream's messaging gateway: what an external gateway's channel credential
-  may reach and when (``gateway_channel``), which home a gateway booted under (``gateway_home_receipt``), and the
+- ``upstream_gateway/``: the fork's side of upstream's messaging gateway: which home a gateway booted under
+  (``gateway_home_receipt``), and the
   ``hermes gateway`` command's fork half: the persisted interpreter, the uid guard, the boot receipt and a child's
   profile argument (``gateway_boot``).
 - ``locations``: where messaging keeps its machine-local JSON state: chat bindings, allowed operators and recently
@@ -37,18 +37,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CALLBACK_PREFIX": "agent_runtime.messaging.platforms.approvals",
     "CallbackPress": "agent_runtime.messaging.platforms.transport",
     "card_choices": "agent_runtime.messaging.platforms.approvals",
-    "channel_session_key": "agent_runtime.messaging.upstream_gateway.gateway_channel",
-    "channel_target_refusal": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "credentials": "agent_runtime.messaging.platforms.credentials",
     "emit_gateway_home_receipt": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "env_key_names": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "explicit_profile_arg": "agent_runtime.messaging.upstream_gateway.gateway_boot",
-    "external_access_on": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "FIELDS": "agent_runtime.messaging.platforms.bindings",
-    "gateway_channel": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "gateway_home_receipt": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "InboundMessage": "agent_runtime.messaging.platforms.transport",
-    "is_channel_caller": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "LaneReason": "agent_runtime.messaging.platforms.serve_lane",
     "LaneState": "agent_runtime.messaging.platforms.serve_lane",
     "ManagedPythonUnavailable": "agent_runtime.messaging.upstream_gateway.gateway_boot",
@@ -70,7 +65,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "profile_name_of": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",
     "QUEUED_NOTICE": "agent_runtime.messaging.platforms.bridge",
     "Reason": "agent_runtime.messaging.platforms.models",
-    "REASON_EXTERNAL_ACCESS_OFF": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "RECENT_MAX": "agent_runtime.messaging.platforms.refused",
     "RefusedSenders": "agent_runtime.messaging.platforms.refused",
     "RESOLUTION_ACTIVE_PROFILE_MARKER": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",

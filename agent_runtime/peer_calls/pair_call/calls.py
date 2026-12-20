@@ -137,14 +137,13 @@ def call_lane_authenticator(
 
 def _device_on_lane(root: Path, message: dict[str, Any], nonce: str, binding: LaneBinding,
                     refused: Callable[..., HelloAuthOutcome]) -> HelloAuthOutcome:
-    from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
     from agent_runtime.devices import lookup_device
     from agent_runtime.devices import call_lane_proof_from_verifier
     from agent_runtime.devices import read_devices
 
     device_id = str(message.get("device_id") or "").strip()
     row = lookup_device(root, device_id)
-    if row is None or row.kind == DEVICE_KIND_CHANNEL:
+    if row is None:
         return refused()
     address = hello_address_refusal(message, row_machine_id=row.machine_id)
     if address is not None:

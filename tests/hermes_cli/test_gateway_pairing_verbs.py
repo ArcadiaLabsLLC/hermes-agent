@@ -255,47 +255,21 @@ def test_pair_takes_no_tier_and_the_code_it_mints_redeems_at_full_control(capsys
     assert isinstance(credential, DeviceCredential) and credential.tier == "console"
 
 
-def test_a_channel_pairing_is_bound_and_refused_while_the_external_switch_is_off(capsys, monkeypatch):
-    """RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL / -SWITCH-GATE: ``--kind channel --instance`` mints a
-    bound code only while the switch names this namespace (D5); off, it refuses before minting."""
-
-    from agent_runtime.messaging import gateway_channel
-    from agent_runtime.devices.gateway_pairing_codes import pending_codes
-    from agent_runtime.devices.serve_gateway_auth import read_pairing
-
-    monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: False)
-    code = _dispatch(["harness", "gateway", "pair", "--kind", "channel", "--instance", "personainst_qa", "--client-scope", "d" * 64, "--json"])
-    refusal = json.loads(capsys.readouterr().out)
-    assert code != 0 and refusal["error"]["reason"] == "external_access_off", refusal
-    assert not pending_codes(read_pairing(roots.store_root()))
-
-    monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: True)
-    _code, payload = _run(capsys, "pair", "--kind", "channel", "--instance", "personainst_qa", "--client-scope", "d" * 64)
-    assert (payload["device_kind"], payload["bound_instances"]) == ("channel", ["personainst_qa"])
-    [entry] = pending_codes(read_pairing(roots.store_root())).values()
-    assert (entry["device_kind"], entry["bound_instances"]) == ("channel", ["personainst_qa"])
-
-
-def test_a_channel_pairing_carries_its_account_client_scope_to_the_device_row(capsys, monkeypatch):
-    """RT-EXTERNAL-GATEWAY-CHANNEL-CLIENT-SCOPE: ``--client-scope`` rides the pending entry to the
+def test_a_pairing_carries_its_account_client_scope_to_the_device_row(capsys):
+    """``--client-scope`` rides the pending entry to the
     redeemed row, and a malformed digest refuses before minting. Killing mutation: drop the
     ``client_scope`` copy in ``serve_gateway_auth._kind_fields`` → the redeemed row reads ``None``."""
 
-    from agent_runtime.messaging import gateway_channel
     from agent_runtime.devices.gateway_pairing_codes import pending_codes
     from agent_runtime.devices.serve_gateway_auth import lookup_device, read_pairing, redeem_pairing_code
 
-    monkeypatch.setattr(gateway_channel, "external_access_on", lambda env=None: True)
     scope = "c" * 64
-    code = _dispatch(["harness", "gateway", "pair", "--kind", "channel", "--instance", "personainst_qa",
-                      "--client-scope", "nope", "--json"])
+    code = _dispatch(["harness", "gateway", "pair", "--client-scope", "nope", "--json"])
     refusal = json.loads(capsys.readouterr().out)
     assert code == 2 and refusal["error"]["reason"] == "invalid_client_scope", refusal
     assert not pending_codes(read_pairing(roots.store_root()))
 
-    _code, payload = _run(capsys, "pair", "--kind", "channel", "--instance", "personainst_qa",
-                          "--client-scope", scope)
-    assert payload["client_scope"] == scope
+    _code, payload = _run(capsys, "pair", "--client-scope", scope)
     credential = redeem_pairing_code(roots.store_root(), payload["code"], **hello_fields())
     record = lookup_device(roots.store_root(), credential.device_id)
     assert record.client_scope == scope and record.payload()["client_scope"] == scope

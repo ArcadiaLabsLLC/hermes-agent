@@ -295,7 +295,7 @@ def test_a_computer_with_no_grant_or_a_retired_level_and_a_peer_are_refused(two_
 
 def _device(tier: str) -> vocabulary.RpcCaller:
     return vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, connection_key="d", transport="gateway",
-                        device_id="phone-1", device_tier=tier, device_kind=vocabulary.DEVICE_KIND_DEVICE)
+                        device_id="phone-1", device_tier=tier)
 
 
 # ---- The one regular-file opener (row RT-PHONE-REGEX-SEARCH-RUNS-RIPGREPS-MATCHER-FROM-A-NATIVE-LIBRARY) ----

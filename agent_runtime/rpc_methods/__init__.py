@@ -35,8 +35,6 @@ Modules (verb families and their shared helpers):
   and creating an agent instance.
 - ``chat_goal``: ``runtime.chat.goal.*``: sets, reads, pauses, resumes and clears upstream's goal engine on a chat.
 - ``chat_prompt_context``: ``runtime.prompt_context.chat``: one chat's latest prompt context in one call.
-- ``channel``: ``runtime.channel.message``: takes one inbound message from the owner's own external gateway
-  (Telegram and the like) into an agent.
 - ``client``: ``runtime.client.capabilities``: records which server-to-client requests a connected client can
   answer.
 - ``home``: ``runtime.home.next_chat.ensure/get``: makes sure Home has a ready next chat and reads it.
@@ -151,7 +149,6 @@ from agent_runtime.rpc_methods import (
     agent,
     chat,
     home,
-    channel,
     operator_conversation,
     operator_history,
     operator_inspection,

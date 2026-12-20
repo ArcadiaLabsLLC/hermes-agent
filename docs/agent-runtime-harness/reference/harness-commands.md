@@ -541,23 +541,16 @@ options:
 ## hermes harness gateway pair
 
 ```text
-usage: hermes harness gateway pair [-h] [--name NAME] [--kind {device,channel}]
-                                   [--instance INSTANCES] [--client-scope CLIENT_SCOPE]
+usage: hermes harness gateway pair [-h] [--name NAME] [--client-scope CLIENT_SCOPE]
                                    [-o {json,table,yaml,wide}] [--json] [-q] [--no-color]
                                    [--fields FIELDS]
 
 options:
   -h, --help            show this help message and exit
   --name NAME           What to call the device that redeems this code, e.g. "the phone"
-  --kind {device,channel}
-                        device: a person's screen. channel: your own external gateway (a bot), which
-                        may only relay chat turns to the --instance agents
-  --instance INSTANCES  A persona instance id a channel credential is bound to (repeatable; required
-                        with --kind channel)
   --client-scope CLIENT_SCOPE
-                        The account the redeemed credential is held to (64 hex), required for a
-                        person's device and a channel alike: a code minted without one is refused
-                        client_scope_required
+                        The account the redeemed credential is held to (64 hex), required: a code
+                        minted without one is refused client_scope_required
   -o, --output {json,table,yaml,wide}
   --json                Alias for -o json
   -q, --quiet

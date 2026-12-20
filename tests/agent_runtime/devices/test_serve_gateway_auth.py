@@ -378,6 +378,25 @@ def test_a_stored_device_that_is_not_full_control_is_no_device(tmp_path: Path, s
     assert verify_device_proof(tmp_path, credential.device_id, proof, nonce, port=8765).outcome == AUTH_UNKNOWN_DEVICE
 
 
+@pytest.mark.parametrize("stored_kind", ["channel", "bot"])
+def test_a_stored_channel_row_is_no_device(tmp_path: Path, stored_kind: str):
+    """A row an older build wrote with ``"kind": "channel"`` (or any word but ``device``) is not read as a
+    person's device: it is not looked up and its hello proof is refused as an unknown credential.
+
+    Killing mutation: drop the ``kind`` check in ``store.decode_device`` and the channel row decodes as a
+    device, so the lookup finds it and its proof verifies."""
+
+    credential = pair(tmp_path)
+    payload = json.loads(device_store_path(tmp_path).read_bytes().decode("utf-8"))
+    payload["devices"][credential.device_id]["kind"] = stored_kind
+    device_store_path(tmp_path).write_bytes(json.dumps(payload).encode("utf-8"))
+    nonce = "n" * 32
+    proof = device_proof(credential.token, nonce, port=8765, device_id=credential.device_id)
+
+    assert lookup_device(tmp_path, credential.device_id) is None
+    assert verify_device_proof(tmp_path, credential.device_id, proof, nonce, port=8765).outcome == AUTH_UNKNOWN_DEVICE
+
+
 # ── the proof ───────────────────────────────────────────────────────────────
 
 

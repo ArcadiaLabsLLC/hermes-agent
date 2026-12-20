@@ -20,8 +20,6 @@ import pytest
 from agent_runtime.vocabulary import Kind
 from agent_runtime.serve import caller_for_connection
 from agent_runtime.vocabulary import (
-    ROUTE_MACHINE_NOT_PROVEN,
-    ROUTE_MACHINE_OUTSIDE_SPEC,
     ROUTE_MACHINE_UNPROVEN,
     RpcCaller,
 )
@@ -85,47 +83,19 @@ def test_route_owner_writes_the_whole_address(stamps, who):
     assert caller_for_connection(None).route_owner() == "stdio"
 
 
-def test_a_channel_that_proves_no_machine_routes_outside_spec():
-    """A channel (the owner's external gateway, no device of yours) is stamped no machine, and its key
-    says why: outside the spec, not a proof that failed (owner 2026-11-24: "1 maybe they should be
-    unproven reason: outside of spec but still function as usual?").
-
-    MUTATION: drop the channel arm in ``RpcCaller._route_machine`` -> red."""
-
-    channel = _connection(transport="gateway", device_id="dev_ch", device_tier="console",
-                          device_kind="channel", namespace="base")
-    assert caller_for_connection(channel).route_owner() == (
-        "machine:unproven:outside_spec/namespace:base/device:dev_ch/conn-1")
-    assert ROUTE_MACHINE_OUTSIDE_SPEC.startswith(ROUTE_MACHINE_UNPROVEN + ":")
-    assert ROUTE_MACHINE_NOT_PROVEN.startswith(ROUTE_MACHINE_UNPROVEN + ":")
-
-
 @pytest.mark.parametrize(
     "stamps",
     [
-        {"transport": "gateway", "device_id": "dev_d", "device_tier": "console", "device_kind": "device"},
+        {"transport": "gateway", "device_id": "dev_d", "device_tier": "console"},
         {},
     ],
     ids=["gateway_device", "local_console"],
 )
 def test_a_caller_that_should_prove_a_machine_and_did_not_routes_not_proven(stamps):
-    """MUTATION: answer ``ROUTE_MACHINE_OUTSIDE_SPEC`` for every machine-less caller -> red."""
+    """MUTATION: answer ``machine:unproven`` with no reason for a machine-less caller -> red."""
 
     owner = caller_for_connection(_connection(namespace="base", **stamps)).route_owner()
     assert owner.startswith("machine:unproven:not_proven/namespace:base/"), owner
-
-
-def test_a_gateway_device_that_is_not_a_channel_is_never_outside_spec():
-    """The channel is read off the row's kind, never the transport.
-
-    MUTATION: read the channel off ``transport == "gateway"`` in ``_route_machine`` -> red."""
-
-    for kind in ("device", None):
-        device = _connection(transport="gateway", device_id="dev_e", device_tier="console", device_kind=kind)
-        assert caller_for_connection(device).route_owner().startswith(ROUTE_MACHINE_NOT_PROVEN + "/"), kind
-    stamped = _connection(transport="gateway", device_id="dev_ch", device_tier="console",
-                          device_kind="channel", machine_id="mach_row", namespace="base")
-    assert caller_for_connection(stamped).route_owner() == "machine:mach_row/namespace:base/device:dev_ch/conn-1"
 
 
 def test_a_device_and_the_local_app_on_one_number_get_two_route_owners():

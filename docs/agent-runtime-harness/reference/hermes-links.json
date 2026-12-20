@@ -154,7 +154,6 @@
    "module": "agent_runtime.chats",
    "door": "agent_runtime/chats/__init__.py",
    "calls": [
-    "runtime.channel.message",
     "runtime.home.next_chat.ensure",
     "runtime.home.next_chat.get",
     "runtime.mission.list",

@@ -49,7 +49,6 @@ __all__ = [
     "REJECT_BAD_PROOF",
     "REJECT_DEVICE_ACCOUNT_UNBOUND",
     "REJECT_DRAINING",
-    "REJECT_EXTERNAL_ACCESS_OFF",
     "REJECT_HANDSHAKE_THROTTLED",
     "REJECT_HELLO_MALFORMED",
     "REJECT_HELLO_REQUIRED",
@@ -180,16 +179,9 @@ class RejectReason(StrEnum):
     #: TLS handshake is exactly that.
     TLS_HANDSHAKE_FAILED = "tls_handshake_failed"
 
-    #: A ``channel`` credential whose proof VERIFIED, refused because this namespace's
-    #: external-access switch is off (RT-EXTERNAL-GATEWAY-SWITCH-GATE, owner ruling D5).
-    #: Distinct from ``bad_proof`` because it is said only to a holder that proved the
-    #: credential (nobody else learns the row exists), and NOT an auth failure: the gateway
-    #: is right about its credential and backs off until the owner turns the switch on.
-    EXTERNAL_ACCESS_OFF = "external_access_off"
-
-    #: A device (a person's or a channel credential) whose proof VERIFIED, refused because its pairing bound no account
+    #: A device whose proof VERIFIED, refused because its pairing bound no account
     #: (hermes row ``RT-PKG-EVERY-CALL-THAT-NAMES-AN-ACCOUNT-IS-CHECKED-AGAINST-THE-ACCOUNT-THE-CALLER-PAIRED-WITH``,
-    #: owner 2026-12-12). Said only to a holder of the credential, like ``external_access_off``, and not
+    #: owner 2026-12-12). Said only to a holder of the credential, and not
     #: an auth failure: the device is right about its credential and must be paired again through the
     #: account. Every call it could send is refused the same reason (the serve dispatcher).
     DEVICE_ACCOUNT_UNBOUND = "device_account_unbound"
@@ -218,7 +210,6 @@ REJECT_HELLO_MALFORMED = RejectReason.HELLO_MALFORMED
 REJECT_HELLO_TOO_LONG = RejectReason.HELLO_TOO_LONG
 REJECT_BAD_PROOF = RejectReason.BAD_PROOF
 REJECT_TLS_HANDSHAKE_FAILED = RejectReason.TLS_HANDSHAKE_FAILED
-REJECT_EXTERNAL_ACCESS_OFF = RejectReason.EXTERNAL_ACCESS_OFF
 REJECT_DEVICE_ACCOUNT_UNBOUND = RejectReason.DEVICE_ACCOUNT_UNBOUND
 REJECT_REVERSE_LANE_REFUSED = RejectReason.REVERSE_LANE_REFUSED
 REJECT_REVERSE_LANE_ABSENT = RejectReason.REVERSE_LANE_ABSENT

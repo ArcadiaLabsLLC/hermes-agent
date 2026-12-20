@@ -2,7 +2,7 @@
 
 Row ``RT-PKG-A-REMOTE-REQUESTERS-AGENT-MANAGEMENT-AND-SECRET-READS-ASK-YOU-FIRST`` (owner yes 2026-12-20; owner
 2026-12-20 again: your own signed-in devices count as you, and public-facing callers are their own feature). When
-the turn running on this thread was started by someone who is not you (a peer install's agents, a channel bot:
+the turn running on this thread was started by someone who is not you (a peer install's agents:
 ``agent_runtime.serve.is_signed_in_user`` says no for its requester), two kinds of tool call are handed to
 upstream's own approval guard instead of running at once:
 
@@ -67,7 +67,7 @@ def remote_turn_approval(tool_name: Any, args: Any) -> dict | None:
     requester = _remote_requester()
     if requester is None:
         return None
-    who = "a turn a channel started" if requester.device_kind else f"a turn a {requester.kind} started"
+    who = f"a turn a {requester.kind} started"
     if tool_name == "terminal":
         command = args.get("command")
         if not isinstance(command, str) or not command.strip():

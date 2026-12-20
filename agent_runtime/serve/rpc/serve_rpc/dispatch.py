@@ -9,7 +9,6 @@ import functools
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.messaging import channel_target_refusal
 from agent_runtime.install_roots import execution_identity
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER
 
@@ -154,11 +153,6 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
     # the caller happened to reach, which is the shape this module exists to
     # retire.
     decision = authorize(method_tier(name), context.caller, method=name)
-    if decision.ok:
-        # A channel credential's instance binding and the external-access switch
-        # (RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL / -SWITCH-GATE): the only rule that
-        # reads which instance the request AIMS at; authority stays the caller's.
-        decision = channel_target_refusal(context.caller, name, params) or decision
     if not decision.ok:
         # ``detail`` when the policy supplied one, the tier sentence otherwise.
         # The dispatcher still does not KNOW any policy — it renders whichever

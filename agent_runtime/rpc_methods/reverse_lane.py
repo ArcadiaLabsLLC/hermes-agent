@@ -61,7 +61,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.vocabulary import CALLER_DEVICE, COMPUTER_GRANTS, DEVICE_KIND_CHANNEL, TIER_CONSOLE, TIER_READ
+from agent_runtime.vocabulary import CALLER_DEVICE, COMPUTER_GRANTS, TIER_CONSOLE, TIER_READ
 from agent_runtime.serve import read_text
 from agent_runtime.serve import ParamRefused
 from agent_runtime.serve import ERR_CONFLICT, RpcContext, defer_or_inline, err, ok
@@ -293,7 +293,7 @@ def _offering_device(context: RpcContext | None) -> str | None:
     """The paired device this offer comes from, read off the transport's caller; else ``None``."""
 
     caller = getattr(context, "caller", None)
-    if caller is None or caller.kind != CALLER_DEVICE or caller.device_kind == DEVICE_KIND_CHANNEL:
+    if caller is None or caller.kind != CALLER_DEVICE:
         return None
     return caller.device_id or None
 

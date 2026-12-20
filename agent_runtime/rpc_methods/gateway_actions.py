@@ -180,7 +180,7 @@ def _runtime_gateway_peers_revoke(rid: Any, params: dict, context: RpcContext | 
 
 @method("runtime.gateway.devices.list", tier=TIER_READ)
 def _runtime_gateway_devices_list(rid: Any, params: dict, context: RpcContext | None = None) -> dict:
-    """``harness gateway devices list``: every paired device and channel credential, revoked included, as the
+    """``harness gateway devices list``: every paired device, revoked included, as the
     verb's list envelope (no credential field exists on a row). Params: none."""
 
     def verb():

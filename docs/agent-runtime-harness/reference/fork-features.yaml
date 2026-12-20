@@ -779,7 +779,6 @@ features:
           list, a history page, the turn audit.
         calls:
           - runtime.operator.*
-          - runtime.channel.*
           - runtime.mission.list
         paths:
           - agent_runtime/chats/console/__init__.py

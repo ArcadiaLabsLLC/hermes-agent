@@ -110,14 +110,3 @@ def test_a_device_whose_pairing_bound_no_account_is_told_so_at_hello(gateway_on)
             assert (reply["event"], reply["reason"]) == ("hello_rejected", "device_account_unbound"), reply
         with device_client(handle, bound) as (_connection, reply):
             assert reply["event"] == "hello_ok", reply
-
-
-def test_a_channel_credential_is_minted_only_for_an_account(isolate_agent_runtime_root):
-    """Owner 2026-12-12: "for ours we should also require it to go through the accounts namespace or
-    originate from it". Kill-mutation: drop ``_account_scope_refusal`` from ``mint_pairing_code`` -> red."""
-    from agent_runtime.devices.serve_gateway_auth import mint_pairing_code
-    from agent_runtime.install_roots import roots
-    from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
-
-    refused = mint_pairing_code(roots.store_root(), name="bot", kind=DEVICE_KIND_CHANNEL, bound_instances=["personainst_x"])
-    assert refused.reason == "client_scope_required"

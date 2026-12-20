@@ -8,7 +8,6 @@ import json
 
 from agent_runtime.devices import LISTENER_OFF_SENTENCE, SOURCE_CONFIG, SOURCE_LIVE, listener_endpoint
 from agent_runtime.install_roots import attach_root_observability
-from agent_runtime.vocabulary import list_flag_or_empty
 from hermes_cli.harness_parts.errors import emit_harness_error
 from agent_runtime.vocabulary import object_envelope
 from hermes_cli.harness_parts.operation_result import emit_envelope
@@ -37,13 +36,7 @@ def cmd_gateway_pair(args) -> int:
 
     root = roots.store_root()
     name = getattr(args, "name", None)
-    kind = str(getattr(args, "kind", None) or "device")
-    # Iterated into the pairing entry: absent and empty both bind nothing.
-    instances = list_flag_or_empty(args, "instances")
     client_scope = getattr(args, "client_scope", None) or None
-    refused = _channel_pair_refusal(kind, args)
-    if refused is not None:
-        return refused
 
     # ENSURE, not read, and for both of these. `pair` is a write verb — it is
     # already minting a credential channel — and an operator must be able to run
@@ -80,8 +73,7 @@ def cmd_gateway_pair(args) -> int:
     if failure:
         return failure
 
-    code = mint_pairing_code(root, name=name, kind=kind, bound_instances=instances,
-                             client_scope=client_scope)
+    code = mint_pairing_code(root, name=name, client_scope=client_scope)
     if isinstance(code, StoreRefusal):
         # R-D14: a pairing.json this machine cannot write is not the network's
         # fault, and the refusal now says which file to fix.
@@ -109,9 +101,6 @@ def cmd_gateway_pair(args) -> int:
         "expires_in_seconds": code.expires_in_seconds(),
         "tier": code.tier,
         "device_name": code.name,
-        # ``device_kind``: the envelope's own ``kind`` is ``gateway_pairing``.
-        "device_kind": kind,
-        **({"bound_instances": instances, "client_scope": client_scope} if kind == "channel" else {}),
         "install_id": identity.install_id,
         "cert_fingerprint": certificate.fingerprint,
         "endpoint": endpoint,
@@ -136,25 +125,6 @@ def cmd_gateway_pair(args) -> int:
     envelope = attach_root_observability(object_envelope("gateway_pairing", row))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
-
-
-def _channel_pair_refusal(kind: str, args):
-    """A channel code is minted only while the external-access switch names this namespace (D5)."""
-
-    from agent_runtime.messaging import REASON_EXTERNAL_ACCESS_OFF, external_access_on
-
-    if kind != "channel" or external_access_on():
-        return None
-    return emit_harness_error(
-        RuntimeError(REASON_EXTERNAL_ACCESS_OFF),
-        reason=REASON_EXTERNAL_ACCESS_OFF,
-        args=args,
-        code="invalid_payload",
-        message=(
-            "a channel credential is honoured only while \"Allow agent use outside the launcher\" "
-            "names this namespace (namespace-active.json); turn it on, then pair"
-        ),
-    )
 
 
 def cmd_gateway_devices_list(args) -> int:

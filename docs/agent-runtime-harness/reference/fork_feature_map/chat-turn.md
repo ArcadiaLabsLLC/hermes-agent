@@ -54,7 +54,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 - Waits on: agents, chat-media, chat-tools, chats, console, install-roots, mcp, observability, providers, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: discussions, harness-cli, lens, messaging, prompt-observability, realms, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
 - Uses (links): vocabulary (200), chats (158), agents (56), install-roots (39), providers (35), chat-tools (24), store (23), upstream-doors (22), running-work (20), observability (17), skills (17), workspaces (9), console (6), mcp (6), chat-media (4), lens (1), speech (1).
-- Used by (links): chats (124), running-work (62), rpc-methods (48), serve-process (46), agents (35), harness-cli (32), work (25), serve (15), chat-tools (10), lens (8), prompt-observability (8), realms (6), providers (5), discussions (4), workspace-admin (3), messaging (2).
+- Used by (links): chats (124), running-work (62), rpc-methods (47), serve-process (46), agents (35), harness-cli (32), work (25), serve (15), chat-tools (10), lens (8), prompt-observability (8), realms (6), providers (5), discussions (4), workspace-admin (3), messaging (2).
 
 ### Upward edges it owns
 

@@ -1,4 +1,4 @@
-"""The serve's method tables: what a paired install, a channel credential and a device with Allow access off may
+"""The serve's method tables: what a paired install and a device with Allow access off may
 call, and the verbs only this install's own console may run. Membership tests, so a verb joins only by an edit with
 its reason (moved from ``chat_tools/call_authorization.py``, plan ``call-authorization-option-a.md``)."""
 
@@ -6,7 +6,7 @@ from __future__ import annotations
 
 __layer__ = "models"
 
-__all__ = ["ACCESS_OFF_ANSWERS", "CHANNEL_METHOD_ALLOWLIST", "LOCAL_CONSOLE_METHODS", "PEER_METHOD_ALLOWLIST"]
+__all__ = ["ACCESS_OFF_ANSWERS", "LOCAL_CONSOLE_METHODS", "PEER_METHOD_ALLOWLIST"]
 
 
 #: **Exactly what a paired install may call on this one.** Six names, and the
@@ -242,19 +242,5 @@ ACCESS_OFF_ANSWERS: frozenset[str] = frozenset(
         "runtime.gateway.reverse.held",
         "peer.ping",
         "peer.announce",
-    }
-)
-
-
-#: **Exactly what a ``channel`` credential may call** — the chat verbs, and nothing else: no
-#: read verb either (a bot has no business with the office core, another instance's history or
-#: the subscribe lanes), so the arm sits before the read-tier opening for the peer arm's reason.
-#: A membership test: a future verb joins only by an edit here.
-CHANNEL_METHOD_ALLOWLIST: frozenset[str] = frozenset(
-    {
-        "runtime.channel.message",
-        "runtime.chat.message",
-        "runtime.chat.steer",
-        "runtime.persona.instance.open_chat",
     }
 )

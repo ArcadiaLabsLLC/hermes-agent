@@ -14,7 +14,6 @@ from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_PEER,
     CLI_CONSOLE,
-    DEVICE_KIND_DEVICE,
     TIER_CONSOLE,
     TIER_READ,
     AuthorizedCaller,
@@ -25,8 +24,7 @@ from agent_runtime.vocabulary import (
 from agent_runtime.work import WorkRefused, batch_request, work_request
 
 _REPO = Path(__file__).resolve().parents[2]
-_READ_DEVICE = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="phone", device_tier=TIER_READ,
-                         device_kind=DEVICE_KIND_DEVICE)
+_READ_DEVICE = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="phone", device_tier=TIER_READ)
 _PEER = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="other")
 
 

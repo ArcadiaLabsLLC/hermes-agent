@@ -207,8 +207,7 @@ def test_only_a_paired_device_offers(computer):
                                   "runtime.gateway.reverse.accept", "runtime.gateway.reverse.decline"])
 def test_the_grant_and_accept_verbs_answer_only_the_machine_owner(name):
     assert name in _tables.LOCAL_CONSOLE_METHODS
-    device = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE,
-                          device_kind=vocabulary.DEVICE_KIND_DEVICE, transport="gateway")
+    device = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE, transport="gateway")
     assert not _decision.authorize_call(vocabulary.TIER_CONSOLE, device, method=name).ok
     for grant in grants.GRANT_LEVELS:
         computer = vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, computer_id="c", computer_grant=grant, transport="gateway")
@@ -276,8 +275,7 @@ class _LaneConn:
         self.computer_id, self.computer_grant = "cmp-1", grant
 
 
-_CONSOLE_DEVICE = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE,
-                               device_kind=vocabulary.DEVICE_KIND_DEVICE, transport="gateway")
+_CONSOLE_DEVICE = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE, transport="gateway")
 
 
 def test_an_account_computer_is_answered_every_verb_a_console_device_is_and_no_local_console_verb():
@@ -568,9 +566,6 @@ def test_held_answers_only_a_paired_device_and_only_its_own_rows(phone, computer
         "peer": vocabulary.RpcCaller(kind=vocabulary.CALLER_PEER, transport="gateway", peer_install_id="inst-far"),
         "computer lane": vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, computer_id=a_id,
                                       computer_grant=grants.GRANT_ACCOUNT, transport="reverse_lane"),
-        "channel": vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, transport="gateway", device_id=device_a.device_id,
-                                device_tier=vocabulary.TIER_CONSOLE, device_kind=vocabulary.DEVICE_KIND_CHANNEL,
-                                bound_instances=("inst-1",)),
     }
     for name, caller in callers.items():
         frame = handle_request({"jsonrpc": "2.0", "id": "h", "method": "runtime.gateway.reverse.held", "params": {}},
@@ -635,8 +630,7 @@ def test_a_paired_device_calling_reoffer_is_refused():
 
     assert "runtime.gateway.reverse.reoffer" in _tables.LOCAL_CONSOLE_METHODS
     assert "runtime.gateway.reverse.held" not in _tables.LOCAL_CONSOLE_METHODS
-    device = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE,
-                          device_kind=vocabulary.DEVICE_KIND_DEVICE, transport="gateway")
+    device = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE, transport="gateway")
     frame = handle_request({"jsonrpc": "2.0", "id": "r", "method": "runtime.gateway.reverse.reoffer",
                             "params": {}}, RpcContext(caller=device))
     assert frame["error"]["data"]["reason"] == "scope_denied", frame

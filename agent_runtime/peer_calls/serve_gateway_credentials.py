@@ -117,29 +117,12 @@ def _store_refusal_detail(outcome: Any) -> str | None:
     return reason if reason in (HELLO_MACHINE_MISMATCH, HELLO_NAMESPACE_MISMATCH) else None
 
 
-def _channel_switch_off(kind: str) -> bool:
-    """RT-EXTERNAL-GATEWAY-SWITCH-GATE: a channel credential only while the switch names us."""
-
-    from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
-    from agent_runtime.messaging import external_access_on
-
-    return kind == DEVICE_KIND_CHANNEL and not external_access_on()
-
-
-def _external_access_off() -> Any:
-    from agent_runtime.serve import HelloAuthOutcome
-    from agent_runtime.serve import REJECT_EXTERNAL_ACCESS_OFF
-
-    return HelloAuthOutcome(ok=False, reject_reason=REJECT_EXTERNAL_ACCESS_OFF)
-
-
 def admitted_device(row: Any, *, issued_token: str | None = None) -> Any:
     """THE one way a paired device's row becomes an admitted hello, on every arm that admits a device:
     this listener's proof and pairing-code arms and a pair call's lane (``pair_call.calls``).
 
     ``row`` is the verified ``DeviceRecord`` or the just-minted ``DeviceCredential`` (``issued_token``
-    rides that one's ``hello_ok``). A row whose pairing bound no account, a person's device or a
-    channel alike, is refused ``device_account_unbound`` (row
+    rides that one's ``hello_ok``). A row whose pairing bound no account is refused ``device_account_unbound`` (row
     ``RT-PKG-A-DEVICE-PAIRED-WITHOUT-AN-ACCOUNT-IS-REFUSED-ON-EVERY-HELLO-AND-A-BOUND-DEVICES-STRICT-CALLS-ANSWER``;
     owner 2026-12-12, "refused, safe security practice, in practice thats not a state that should even
     occur"); ``conversation_owner.checked_client_scope`` refuses its every call the same reason. Every
@@ -156,8 +139,6 @@ def admitted_device(row: Any, *, issued_token: str | None = None) -> Any:
         ok=True,
         device_id=row.device_id,
         device_tier=row.tier,
-        device_kind=row.kind,
-        bound_instances=row.bound_instances,
         issued_token=issued_token,
         # The ROW's machine, never the frame's (it equals the frame's only because it was checked).
         machine_id=row.machine_id,
@@ -178,7 +159,7 @@ def _redeem_device_pairing_code(store_root: Any, message: dict[str, Any], nonce:
     from agent_runtime.devices import DeviceCredential, redeem_pairing_code
 
     # The machine and namespace are checked INSIDE the redeem, after the code matched and before
-    # anything is minted: only the pending entry says whether it is a channel's, which proves none.
+    # anything is minted: the pending entry names the machine it was minted for.
     outcome = redeem_pairing_code(
         store_root,
         message.get("pairing_code"),
@@ -190,12 +171,11 @@ def _redeem_device_pairing_code(store_root: Any, message: dict[str, Any], nonce:
     )
     if not isinstance(outcome, DeviceCredential):
         return _bad_proof(_store_refusal_detail(outcome))
-    admitted = (_external_access_off() if _channel_switch_off(outcome.kind)
-                else admitted_device(outcome, issued_token=outcome.token))
+    admitted = admitted_device(outcome, issued_token=outcome.token)
     if not admitted.ok:
-        # The code is spent and the row it minted cannot connect (the switch is off, or it bound no
+        # The code is spent and the row it minted cannot connect (it bound no
         # account): revoked in the same breath, so no live credential exists that nobody holds; the
-        # owner re-pairs once the switch is on, the device through its account.
+        # device re-pairs through its account.
         from agent_runtime.devices import revoke_device
 
         revoke_device(store_root, outcome.device_id)
@@ -313,16 +293,14 @@ def _verify_peer_proof(store_root: Any, message: dict[str, Any], nonce: str, por
 def _verify_device_proof(store_root: Any, message: dict[str, Any], nonce: str, port: int) -> Any:
     """A paired device: an HMAC keyed by its own token's digest, bound to the port."""
 
-    from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL
     from agent_runtime.devices import hello_address_refusal
     from agent_runtime.devices import lookup_device, note_device_seen, verify_device_proof
 
     row = lookup_device(store_root, message.get("device_id"))
     # MUTATION: run this check after `verify_device_proof` and
     # test_a_device_hello_from_another_machine_is_refused_before_its_proof sees the proof spy called.
-    if row is not None and row.kind != DEVICE_KIND_CHANNEL:
-        # Address order (machine, namespace, then the proof), before anything else is read. A
-        # channel is the owner's external gateway, no device of yours: it proves no machine.
+    if row is not None:
+        # Address order (machine, namespace, then the proof), before anything else is read.
         address = hello_address_refusal(message, row_machine_id=row.machine_id)
         if address is not None:
             return _bad_proof(address)
@@ -335,11 +313,8 @@ def _verify_device_proof(store_root: Any, message: dict[str, Any], nonce: str, p
     )
     if not auth.ok or auth.record is None:
         return _bad_proof()
-    # After the proof, never before it (the revocation arm's anti-probing order): only a holder
-    # of the credential learns the switch is off.
-    if _channel_switch_off(auth.record.kind):
-        return _external_access_off()
-    # After the proof too: a device (or channel) whose pairing bound no account is told so, and only it.
+    # After the proof, never before it (the revocation arm's anti-probing order): a device whose pairing
+    # bound no account is told so, and only a holder of the credential learns it.
     admitted = admitted_device(auth.record)
     if admitted.ok:
         note_device_seen(store_root, auth.record.device_id)

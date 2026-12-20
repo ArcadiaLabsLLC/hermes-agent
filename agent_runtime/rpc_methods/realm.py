@@ -223,7 +223,7 @@ def _rekey_reader(context: RpcContext | None):
     from agent_runtime.install_roots import read_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.realms import RekeyOwner
-    from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, NotFound
+    from agent_runtime.vocabulary import CALLER_DEVICE, NotFound
 
     caller = (context or RpcContext()).caller
     if is_machine_owner(caller):
@@ -233,7 +233,7 @@ def _rekey_reader(context: RpcContext | None):
     device = lookup_device(peer_store_root(), caller.device_id)
     install = read_install_identity(roots.store_root())
     if (not install.install_id or not device or device.revoked or device.expired or not device.client_scope
-            or device.kind != DEVICE_KIND_DEVICE or device.device_id != caller.device_id
+            or device.device_id != caller.device_id
             or not caller.machine_id or device.machine_id != caller.machine_id):
         raise NotFound("resource unavailable")
     return RekeyOwner(install.install_id, device.client_scope)

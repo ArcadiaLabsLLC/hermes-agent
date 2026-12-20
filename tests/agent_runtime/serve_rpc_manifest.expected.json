@@ -68,7 +68,6 @@
     "runtime.board.list",
     "runtime.board.resolve_conflict",
     "runtime.build.status",
-    "runtime.channel.message",
     "runtime.character.appearance.set",
     "runtime.character.assignment.get",
     "runtime.character.assignment.restore_previous",
@@ -681,14 +680,6 @@
       "card_id",
       "correlation_id",
       "take"
-    ],
-    "runtime.channel.message": [
-      "channel_key",
-      "correlation_id",
-      "persona_instance_id",
-      "sender",
-      "text",
-      "turn_request_id"
     ],
     "runtime.character.appearance.set": [
       "kind",
@@ -2102,7 +2093,6 @@
     "runtime.board.list": "read",
     "runtime.board.resolve_conflict": "console",
     "runtime.build.status": "read",
-    "runtime.channel.message": "console",
     "runtime.character.appearance.set": "console",
     "runtime.character.assignment.get": "read",
     "runtime.character.assignment.restore_previous": "console",

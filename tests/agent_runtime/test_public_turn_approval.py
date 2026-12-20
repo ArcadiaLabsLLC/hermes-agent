@@ -19,10 +19,7 @@ from agent_runtime.serve import TurnRequesters
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER, LOCAL_CONSOLE, RpcCaller
 
 _PEER = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="other")
-_CHANNEL = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="bot", device_tier="console",
-                     device_kind="channel", bound_instances=("personainst_qa",))
-_PHONE = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="phone", device_tier="console",
-                   device_kind="device")
+_PHONE = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="phone", device_tier="console")
 _ACCOUNT_COMPUTER = RpcCaller(kind=CALLER_COMPUTER, transport="reverse", computer_id="desk", computer_grant="account")
 _CREATE = "hermes harness persona instance create --persona qa --workspace seed"
 
@@ -71,13 +68,11 @@ def ask_you(monkeypatch):
     gate._session_approved.clear()
 
 
-@pytest.mark.parametrize("requester", [_PEER, _CHANNEL], ids=["peer", "channel"])
-def test_a_channel_or_peer_turn_is_still_held(ask_you, requester):
-    # Mutations: return None instead of remote_turn_approval(...) at the end of the plugin's refuse_tool_call ->
-    # nothing is asked, both red; drop the device_kind check in is_signed_in_user -> a channel reads as your own
-    # device and runs unasked, the channel case red.
+def test_a_peer_turn_is_still_held(ask_you):
+    # Mutation: return None instead of remote_turn_approval(...) at the end of the plugin's refuse_tool_call ->
+    # nothing is asked, red.
     asked, _ = ask_you
-    with TurnRequesters().scope(requester):
+    with TurnRequesters().scope(_PEER):
         for tool, args in _flagged_calls():
             assert plugins_mod.resolve_pre_tool_block(tool, args) is None
     assert len(asked) == 3

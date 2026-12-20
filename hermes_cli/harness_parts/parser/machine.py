@@ -133,23 +133,10 @@ def _add_gateway_pairing_verbs(gateway_subs) -> None:
     )
     gateway_pair.add_argument("--name", help="What to call the device that redeems this code, e.g. \"the phone\"")
     gateway_pair.add_argument(
-        "--kind",
-        choices=["device", "channel"],
-        default="device",
-        help="device: a person's screen. channel: your own external gateway (a bot), which may only relay chat turns to the --instance agents",
-    )
-    gateway_pair.add_argument(
-        "--instance",
-        dest="instances",
-        action="append",
-        default=None,
-        help="A persona instance id a channel credential is bound to (repeatable; required with --kind channel)",
-    )
-    gateway_pair.add_argument(
         "--client-scope",
         dest="client_scope",
         default=None,
-        help="The account the redeemed credential is held to (64 hex), required for a person's device and a channel alike: a code minted without one is refused client_scope_required",
+        help="The account the redeemed credential is held to (64 hex), required: a code minted without one is refused client_scope_required",
     )
     _add_stage42_global_args(gateway_pair)
     gateway_pair.set_defaults(func=gateway_commands.cmd_gateway_pair)

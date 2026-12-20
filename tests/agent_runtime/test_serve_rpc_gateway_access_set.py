@@ -2,8 +2,8 @@
 
 Hermes row ``RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-STAYS-REACHABLE-BUT-LETS-NONE-OF-YOUR-DEVICES-USE-IT``.
 ``runtime.gateway.access.set`` writes ``remote_gateway_access``; ``serve.authorization``'s access arm refuses
-a device or peer ``access_off`` outside ``ACCESS_OFF_ANSWERS``; a change closes every open device, peer and
-channel connection. Witnesses: the dispatcher's typed refusal, and a real gateway listener's connection table.
+a device or peer ``access_off`` outside ``ACCESS_OFF_ANSWERS``; a change closes every open device and peer
+connection. Witnesses: the dispatcher's typed refusal, and a real gateway listener's connection table.
 Each test names its killing mutation. (The park-while-off test lives in ``test_reverse_lane.py``, beside
 the lane fixtures.)
 """
@@ -19,7 +19,6 @@ from agent_runtime.vocabulary import (
     CALLER_DEVICE,
     CALLER_PEER,
     COMPUTER_GRANT_ACCOUNT,
-    DEVICE_KIND_CHANNEL,
     LOCAL_CONSOLE,
     STDIO_OWNER,
     TIER_CONSOLE,
@@ -36,9 +35,7 @@ pytestmark = pytest.mark.usefixtures("bound_device_scope")
 
 
 DEVICE = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev-phone",
-                   device_tier=TIER_CONSOLE, device_kind="device")
-CHANNEL = RpcCaller(kind=CALLER_DEVICE, transport=TRANSPORT_GATEWAY, device_id="dev-bot", device_tier=TIER_CONSOLE,
-                    device_kind=DEVICE_KIND_CHANNEL, bound_instances=("inst-1",))
+                   device_tier=TIER_CONSOLE)
 PEER = RpcCaller(kind=CALLER_PEER, transport=TRANSPORT_GATEWAY, peer_install_id="inst-far")
 COMPUTER = RpcCaller(kind=CALLER_COMPUTER, transport="reverse_lane", computer_id="cmp-1",
                      computer_grant=COMPUTER_GRANT_ACCOUNT)
@@ -81,7 +78,7 @@ def test_access_off_refuses_every_registered_verb_but_the_lines_own(access_off):
             "peer.ping", "peer.announce"}
     names = set(serve_rpc.method_names())
     assert len(names) > 100 and line < names
-    for caller in (DEVICE, CHANNEL, PEER):
+    for caller in (DEVICE, PEER):
         answered = {name for name in names if authorize_call(method_tier(name), caller, method=name).ok}
         assert answered <= line, (caller.kind, answered - line)
 
@@ -109,12 +106,6 @@ def test_access_off_leaves_the_console_and_a_computer_answered(access_off):
         for tier, name in (("read", "runtime.health"), ("console", "runtime.agent.directory")):
             decision = authorize_call(tier, caller, method=name)
             assert decision.ok and decision.reason != REASON_ACCESS_OFF, (caller.kind, name, decision)
-
-
-def test_access_off_refuses_a_channel_credential_its_chat_verb(access_off):
-    """Mutation: exempt channels in ``_access_arm`` -> the bot's chat turn reaches the channel arm, red."""
-    reply = _call("runtime.chat.message", {"persona_instance_id": "inst-1", "message": "hi"}, caller=CHANNEL)
-    assert _reason(reply) == REASON_ACCESS_OFF, reply
 
 
 def test_a_device_calling_access_set_is_refused():
@@ -186,12 +177,12 @@ def test_turning_access_off_closes_an_open_device_subscription(tmp_path):
 class _Conn:
     def __init__(self, **stamps) -> None:
         self.transport, self.key, self.authenticated = TRANSPORT_GATEWAY, "conn-1", True
-        self.device_id = self.device_tier = self.device_kind = self.peer_install_id = None
+        self.device_id = self.device_tier = self.peer_install_id = None
         self.computer_id = self.computer_grant = None
         self.__dict__.update(stamps)
 
 
-_PHONE_CONN = dict(device_id="dev-phone", device_tier=TIER_CONSOLE, device_kind="device")
+_PHONE_CONN = dict(device_id="dev-phone", device_tier=TIER_CONSOLE)
 
 
 def test_a_devices_and_a_peers_hello_says_access_and_the_consoles_does_not():

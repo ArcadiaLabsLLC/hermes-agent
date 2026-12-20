@@ -45,14 +45,12 @@ def bundle_without_the_bridge(monkeypatch):
 def test_a_bundle_without_the_bridge_still_gets_the_gateway_names(bundle_without_the_bridge):
     from agent_runtime.messaging import (
         ManagedPythonUnavailable,
-        channel_target_refusal,
         emit_gateway_home_receipt,
         explicit_profile_arg,
         resolve_managed_python,
     )
 
     assert explicit_profile_arg(profile="default") == "--profile default"
-    assert channel_target_refusal(object(), "runtime.chat.message", {}) is None  # not a channel caller
     assert issubclass(ManagedPythonUnavailable, RuntimeError)
     assert all(callable(f) for f in (emit_gateway_home_receipt, resolve_managed_python))
     with pytest.raises(ImportError):

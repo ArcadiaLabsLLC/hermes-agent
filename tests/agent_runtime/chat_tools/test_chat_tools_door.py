@@ -16,7 +16,7 @@ from types import SimpleNamespace
 from agent_runtime import devices
 from agent_runtime.chat_tools import bundled_toolsets
 from agent_runtime.serve import RpcContext, handle_request
-from agent_runtime.vocabulary import CALLER_DEVICE, DEVICE_KIND_DEVICE, TIER_READ, RpcCaller
+from agent_runtime.vocabulary import CALLER_DEVICE, TIER_READ, RpcCaller
 
 
 def _call(method: str, params: dict, caller: RpcCaller | None = None) -> dict:
@@ -35,7 +35,7 @@ def test_a_phone_paired_at_read_cannot_grant_a_persona_the_shell(tmp_path: Path,
     monkeypatch.setattr("hermes_cli.steward.is_bundled_payload", lambda _root: True)
     monkeypatch.setattr(devices, "gateway_access_allowed", lambda: True)
     phone = RpcCaller(kind=CALLER_DEVICE, transport="gateway", connection_key="c1", device_id="phone",
-                      device_tier=TIER_READ, device_kind=DEVICE_KIND_DEVICE)
+                      device_tier=TIER_READ)
     params = {"persona_id": "neko", "toolset": "terminal", "mode": "grant", "reason": "door"}
     reply = _call("runtime.persona.toolset.approve", params, phone)
     assert reply["error"]["data"]["reason"] == "scope_denied", reply

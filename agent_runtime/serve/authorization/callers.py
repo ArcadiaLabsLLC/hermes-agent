@@ -14,9 +14,6 @@ from agent_runtime.vocabulary import (
     CALLER_UNKNOWN,
     COMPUTER_GRANT_ACCOUNT,
     COMPUTER_GRANTS,
-    DEVICE_KINDS,
-    DEVICE_KIND_CHANNEL,
-    DEVICE_KIND_DEVICE,
     STDIO_OWNER,
     TIERS,
     TRANSPORT_GATEWAY,
@@ -116,19 +113,12 @@ def caller_for_connection(connection: Any) -> RpcCaller:
             namespace=namespace,
         )
     if device_id is not None and device_tier is not None:
-        # An unrecognised kind word reads as ``channel`` — the NARROWER one — never as a plain
-        # device: least privilege, ``store.decode_device``'s rule for an unknown kind.
-        kind = getattr(connection, "device_kind", None) or DEVICE_KIND_DEVICE
-        kind = kind if kind in DEVICE_KINDS else DEVICE_KIND_CHANNEL
-        bound = getattr(connection, "bound_instances", None) or ()
         return RpcCaller(
             kind=CALLER_DEVICE,
             connection_key=key,
             transport=transport,
             device_id=device_id,
             device_tier=device_tier,
-            device_kind=kind,
-            bound_instances=tuple(str(item) for item in bound if isinstance(item, str) and item),
             machine_id=machine_id,
             namespace=namespace,
         )
@@ -166,15 +156,13 @@ def is_signed_in_user(caller: RpcCaller | None) -> bool:
     Owner 2026-12-20: your own signed-in devices count as you; account pairing only means every paired device is
     yours. Wider than :func:`is_machine_owner`, which stays "this machine's own console" because its callers mean
     exactly that (the device-local Eternia link, the console's provider and realm reads, the owner's push sink). A
-    ``channel`` (a bot relaying a platform's people), a peer install and an unplaced caller are not you: what they
+    peer install and an unplaced caller are not you: what they
     are held to is the ``public_access`` feature's."""
 
     if is_machine_owner(caller):
         return True
     if caller is None:
         return False
-    # MUTATION: drop the device_kind check and test_a_channel_or_peer_turn_is_still_held sees a channel's turn
-    # run unasked.
     if caller.kind == CALLER_DEVICE:
-        return caller.device_kind == DEVICE_KIND_DEVICE
+        return True
     return caller.kind == CALLER_COMPUTER and caller.computer_grant == COMPUTER_GRANT_ACCOUNT

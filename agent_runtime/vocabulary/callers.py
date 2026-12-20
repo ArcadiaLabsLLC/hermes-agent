@@ -26,14 +26,10 @@ __all__ = [
     "CLI_CONSOLE",
     "COMPUTER_GRANTS",
     "COMPUTER_GRANT_ACCOUNT",
-    "DEVICE_KINDS",
-    "DEVICE_KIND_CHANNEL",
-    "DEVICE_KIND_DEVICE",
     "LOCAL_CONSOLE",
     "PEER_REQUESTED_BY_PREFIX",
     "ROUTE_MACHINE_KIND",
     "ROUTE_MACHINE_NOT_PROVEN",
-    "ROUTE_MACHINE_OUTSIDE_SPEC",
     "ROUTE_MACHINE_UNPROVEN",
     "ROUTE_NAMESPACE_KIND",
     "ROUTE_NAMESPACE_UNPROVEN",
@@ -125,19 +121,6 @@ COMPUTER_GRANT_ACCOUNT = "account"
 #: ``chat`` word reads as no grant (its computer's hello is refused). ``peer_calls.grants`` reads it here.
 COMPUTER_GRANTS: tuple[str, ...] = (COMPUTER_GRANT_ACCOUNT,)
 
-#: **What a paired device row IS** (``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``, plan
-#: ``planned/external-gateway-namespace-access-2026-11-05.md`` §2 D1, owner ruling C 2026-11-05).
-#: ``device`` is a person's screen (every row written before the rule reads as one); ``channel``
-#: is the owner's own external gateway — a bot process that relays a platform's messages to the
-#: persona instances it was bound to at pairing. A channel holds ``console`` (a chat turn runs
-#: tools; ``rpc_methods/chat.py`` says why nothing lower is honest), and its KIND narrows it twice:
-#: to :data:`CHANNEL_METHOD_ALLOWLIST`, and (``agent_runtime.messaging.upstream_gateway.gateway_channel``) to its bound
-#: instances. Scope narrows WHICH agent, never what the agent may do.
-DEVICE_KIND_DEVICE = "device"
-DEVICE_KIND_CHANNEL = "channel"
-DEVICE_KINDS: tuple[str, ...] = (DEVICE_KIND_DEVICE, DEVICE_KIND_CHANNEL)
-
-
 #: The transport name the gateway listener tags its connections with. Named here
 #: rather than imported from ``serve_socket`` for the reason
 #: :func:`caller_for_connection` is duck-typed: this module must not import the
@@ -181,10 +164,6 @@ class RpcCaller:
     #: fixed at the pairing ceremony, read off the authenticated connection,
     #: never off anything the request carries.
     device_tier: str | None = None
-    #: Set only for :data:`CALLER_DEVICE`: the row's :data:`DEVICE_KINDS` word, and — for a
-    #: ``channel`` — the persona instance ids it was bound to at pairing (TRUST, off the row).
-    device_kind: str | None = None
-    bound_instances: tuple[str, ...] = ()
     #: Set only for :data:`CALLER_PEER`. The OTHER install's id, as its row in
     #: ``gateway/peers.json`` names it — so a refusal can say which paired
     #: install was turned away, which is the fact an operator auditing a
@@ -197,7 +176,7 @@ class RpcCaller:
     computer_grant: str | None = None
     #: The machine id the transport PROVED, off the credential ROW the hello was checked against
     #: (``SocketConnection.machine_id``), never off a frame; this machine's own for the loopback
-    #: token. ``None`` for a caller that proves none (a channel), which routes under the marker.
+    #: token. ``None`` for a caller that proves none, which routes under the marker.
     machine_id: str | None = None
     #: The serve's own namespace the handshake stamped on the connection (``SocketConnection.namespace``).
     namespace: str | None = None
@@ -220,9 +199,6 @@ class RpcCaller:
             payload["device_id"] = self.device_id
         if self.device_tier is not None:
             payload["device_tier"] = self.device_tier
-        if self.device_kind == DEVICE_KIND_CHANNEL:
-            payload["device_kind"] = self.device_kind
-            payload["bound_instances"] = list(self.bound_instances)
         if self.peer_install_id is not None:
             payload["peer_install_id"] = self.peer_install_id
         if self.computer_id is not None:
@@ -251,12 +227,9 @@ class RpcCaller:
         ``RT-ACCOUNT-ONLY-A-CONNECTION-FROM-ANOTHER-MACHINE-THAN-THE-ONE-YOUR-DEVICE-PAIRED-WITH-IS-DROPPED-FIRST``):
         the hello was refused unless it named that machine, so the row's value is the proven one. A
         caller that proves none keeps the explicit :data:`ROUTE_MACHINE_UNPROVEN` marker: never a
-        guess, never a value the request carries. The marker carries the REASON as a third word
-        (owner 2026-11-24: "1 maybe they should be unproven reason: outside of spec but still function
-        as usual?"): a ``channel`` row, the owner's external messaging gateway that the machine check
-        exempts, routes :data:`ROUTE_MACHINE_OUTSIDE_SPEC`; any other caller no handshake stamped a
-        machine on routes :data:`ROUTE_MACHINE_NOT_PROVEN` (:meth:`_route_machine`). The channel's
-        calls are untouched: only the key names why. The kind and the id the
+        guess, never a value the request carries. The marker carries the REASON as a third word:
+        a caller no handshake stamped a machine on routes :data:`ROUTE_MACHINE_NOT_PROVEN`
+        (:meth:`_route_machine`). The kind and the id the
         transport proved (``device_id``, ``peer_install_id``, ``computer_id``) follow it; no new
         address kind is added for them (owner 2026-11-23: "No, keep it out"). The stdio owner has no
         connection and keeps ``stdio``.
@@ -275,16 +248,10 @@ class RpcCaller:
         return f"{self._route_machine()}/{namespace}/{who}/{self.connection_key}"
 
     def _route_machine(self) -> str:
-        """The machine segment of :meth:`route_owner`: the proven machine, else why there is none.
-
-        The channel is read off the row's kind (trust), never off the transport or a frame.
-        """
+        """The machine segment of :meth:`route_owner`: the proven machine, else why there is none."""
 
         if self.machine_id:
             return f"{ROUTE_MACHINE_KIND}:{self.machine_id}"
-        # MUTATION: drop this arm and test_a_channel_that_proves_no_machine_routes_outside_spec reddens.
-        if self.device_kind == DEVICE_KIND_CHANNEL:
-            return ROUTE_MACHINE_OUTSIDE_SPEC
         return ROUTE_MACHINE_NOT_PROVEN
 
 
@@ -297,15 +264,13 @@ _ROUTE_PROVEN_ID: dict[str, str] = {
 #: The route owner of the in-process stdio pipe, which has no connection to key.
 ROUTE_OWNER_STDIO = "stdio"
 #: The caller-machine segment of :meth:`RpcCaller.route_owner` for a caller whose hello proves no
-#: machine id (a channel; an unauthenticated connection). ``machine`` is ``agent_runtime.vocabulary.address.Kind.MACHINE``, spelled here because this
+#: machine id (an unauthenticated connection). ``machine`` is ``agent_runtime.vocabulary.address.Kind.MACHINE``, spelled here because this
 #: models-layer module may not import a store (a test pins the two equal); ``unproven`` is never a
 #: minted machine id, which always opens with ``machine_identity.MACHINE_ID_PREFIX``.
 ROUTE_MACHINE_KIND = "machine"
 ROUTE_MACHINE_UNPROVEN = f"{ROUTE_MACHINE_KIND}:unproven"
-#: The two reasons :meth:`RpcCaller.route_owner` writes after the shared :data:`ROUTE_MACHINE_UNPROVEN`
-#: prefix: a ``channel`` sits outside the machine spec by design and works as usual; anything else
-#: that proves no machine simply did not prove one.
-ROUTE_MACHINE_OUTSIDE_SPEC = f"{ROUTE_MACHINE_UNPROVEN}:outside_spec"
+#: The reason :meth:`RpcCaller.route_owner` writes after the shared :data:`ROUTE_MACHINE_UNPROVEN`
+#: prefix: the caller proved no machine.
 ROUTE_MACHINE_NOT_PROVEN = f"{ROUTE_MACHINE_UNPROVEN}:not_proven"
 #: ``agent_runtime.vocabulary.address.Kind.NAMESPACE``, spelled here for the same reason. The marker is for a
 #: caller no handshake stamped; ``unproven`` is neither an ``acct-`` stamp nor ``base``.

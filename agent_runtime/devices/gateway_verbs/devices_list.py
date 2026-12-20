@@ -8,7 +8,7 @@ __layer__ = "lanes"
 
 
 def gateway_devices_list() -> dict[str, Any]:
-    """Every paired device and channel credential, revoked included, as the verb's list envelope.
+    """Every paired device, revoked included, as the verb's list envelope.
 
     Revoked rows are SHOWN. A list that hid them would make "never paired" and
     "thrown out" the same answer, and the second is the one an operator auditing

@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime.vocabulary import DEVICE_KIND_DEVICE, TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.vocabulary import stamp_passed as _stamp_passed
 
 __layer__ = "stores"
@@ -31,22 +31,6 @@ DEVICE_STORE_CONTRACT = 1
 #: because Stage 6's peer ceremony obeys the same numbers over the same pending
 #: map. The names stay importable from this module: they were this module's API
 #: for the whole of Stage 1 and several tests read them here.
-
-#: A gateway is bound to a handful of agents (the plan recommends one); a cap keeps a typo'd
-#: shell loop from writing a row nobody can read.
-MAX_BOUND_INSTANCES = 16
-
-
-def clean_bound_instances(values: Any) -> tuple[str, ...]:
-    """Printable, single-token, de-duplicated (first wins), at most :data:`MAX_BOUND_INSTANCES`."""
-
-    out: list[str] = []
-    for value in values if isinstance(values, (list, tuple)) else ():
-        text = str(value or "").strip() if isinstance(value, str) else ""
-        if text and len(text) <= 200 and text.isprintable() and " " not in text and text not in out:
-            out.append(text)
-    return tuple(out[:MAX_BOUND_INSTANCES])
-
 
 #: 256 bits, hex-encoded. Not configurable, for ``serve_auth``'s reason: a knob
 #: here can only ever be turned down.
@@ -165,9 +149,7 @@ class DeviceCredential:
     token: str
     tier: str
     name: str
-    kind: str = DEVICE_KIND_DEVICE
-    bound_instances: tuple[str, ...] = ()
-    #: The machine the minted row is bound to (``DeviceRecord.machine_id``); ``None`` for a channel.
+    #: The machine the minted row is bound to (``DeviceRecord.machine_id``).
     machine_id: str | None = None
     #: The account the minted row is held to (``DeviceRecord.client_scope``); ``None`` when the code bound
     #: none, and then the hello that redeemed it is refused (``peer_calls.serve_gateway_credentials.admitted_device``).
@@ -217,22 +199,15 @@ class DeviceRecord:
     #: names its successor turns a column of dead credentials into one device's
     #: history.
     superseded_by: str | None = None
-    #: TRUST, written by the ceremony (``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``): ``device`` —
-    #: every row written before the rule — or ``channel``, the owner's own external gateway,
-    #: which may only relay chat turns to :attr:`bound_instances` (``gateway_channel``).
-    kind: str = DEVICE_KIND_DEVICE
-    bound_instances: tuple[str, ...] = ()
-    #: A channel's owning account namespace (the launcher's 64-hex client-scope digest), written
-    #: at ``pair --kind channel --client-scope`` (``RT-EXTERNAL-GATEWAY-CHANNEL-CLIENT-SCOPE``):
-    #: every conversation the channel mints is stamped with it, so the account-filtered
-    #: ``runtime.operator.conversation.list`` lists it. ``None`` — every row before the rule, or
-    #: an unreadable value — mints unscoped conversations (they list under ``all_accounts``).
+    #: The device's owning account namespace (the launcher's 64-hex client-scope digest), written
+    #: at ``pair --client-scope``: ``None`` — every row before the rule, or an unreadable value — is
+    #: unscoped.
     client_scope: str | None = None
     #: TRUST, written by the redeem: the machine id of the device that holds this credential —
     #: the ``introduce --for-machine`` the code was scoped to, else the one its redeeming hello
     #: named (``hello_address``). Every hello under this row must name it, before its proof is
     #: read; ``None`` — every row minted before the binding — is refused, and the device
-    #: re-pairs (owner 2026-11-23, no legacy). A ``channel`` proves no machine and keeps none.
+    #: re-pairs (owner 2026-11-23, no legacy).
     machine_id: str | None = None
 
     @property
@@ -264,9 +239,6 @@ class DeviceRecord:
             "account_device_id": self.account_device_id,
             "revoked_reason": self.revoked_reason,
             "superseded_by": self.superseded_by,
-            # ``device_kind`` on the surface: a CLI envelope's own ``kind`` sits beside these keys.
-            "device_kind": self.kind,
-            "bound_instances": list(self.bound_instances),
             "client_scope": self.client_scope,
         }
 

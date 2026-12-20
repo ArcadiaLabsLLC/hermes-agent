@@ -8,13 +8,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import DEVICE_KIND_CHANNEL, DEVICE_KIND_DEVICE, DEVICE_KINDS, TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE
 from ..hello_address import clean_machine_id
 from agent_runtime.devices.locations import gateway_dir
 from agent_runtime.store import read_json_object as _read_json
 from agent_runtime.store import store_lock as _file_lock
 from agent_runtime.store import write_secure_json as _write_secure
-from .records import DEVICE_STORE_CONTRACT, DEVICE_STORE_FILENAME, PAIRING_STORE_FILENAME, DeviceRecord, clean_bound_instances
+from .records import DEVICE_STORE_CONTRACT, DEVICE_STORE_FILENAME, PAIRING_STORE_FILENAME, DeviceRecord
 
 __layer__ = "stores"
 
@@ -78,6 +78,11 @@ def decode_device(row: Any) -> DeviceRecord | None:
     # test_a_stored_device_that_is_not_full_control_is_no_device reddens.
     if tier != TIER_CONSOLE:
         return None
+    # A row an older build wrote with a ``kind`` (``channel``, or any word but ``device``) is no person's
+    # device: it decodes as none and its hello is refused as an unknown credential.
+    # MUTATION: drop this check and test_a_stored_channel_row_is_no_device sees a channel row decode as a device.
+    if row.get("kind") not in (None, "device"):
+        return None
     return DeviceRecord(
         device_id=device_id,
         name=str(row.get("name") or device_id),
@@ -102,19 +107,9 @@ def decode_device(row: Any) -> DeviceRecord | None:
             str(row["revoked_reason"]) if row.get("revoked_reason") else None
         ),
         superseded_by=(str(row["superseded_by"]) if row.get("superseded_by") else None),
-        # Absent reads ``device`` (every row before the rule); a word this build does not know
-        # reads ``channel`` — the NARROWER kind — for the unknown-tier rule's reason.
-        kind=_decode_kind(row.get("kind")),
-        bound_instances=clean_bound_instances(row.get("bound_instances")),
         client_scope=decode_client_scope(row.get("client_scope")),
         machine_id=clean_machine_id(row.get("machine_id")),
     )
-
-
-def _decode_kind(value: Any) -> str:
-    if value in (None, ""):
-        return DEVICE_KIND_DEVICE
-    return value if value in DEVICE_KINDS else DEVICE_KIND_CHANNEL
 
 
 def read_devices(store_root: Path | str) -> dict[str, Any]:

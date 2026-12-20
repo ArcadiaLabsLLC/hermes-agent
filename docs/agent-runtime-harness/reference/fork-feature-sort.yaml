@@ -544,7 +544,6 @@ sorts:
       - agent_runtime/messaging/platforms/status_feed.py
       - agent_runtime/messaging/platforms/transport.py
       - agent_runtime/messaging/platforms/upstream_adapter_transport.py
-      - agent_runtime/messaging/upstream_gateway/gateway_channel.py
       - agent_runtime/messaging/upstream_gateway/gateway_home_receipt.py
     kind: good
     why: Messaging bridge, bindings, credentials, operators, approvals, transport and gateway 
@@ -2289,7 +2288,6 @@ sorts:
       - agent_runtime/rpc_methods/agent_files.py
       - agent_runtime/rpc_methods/agent_reads.py
       - agent_runtime/rpc_methods/board.py
-      - agent_runtime/rpc_methods/channel.py
       - agent_runtime/rpc_methods/character_assignment.py
       - agent_runtime/rpc_methods/chat.py
       - agent_runtime/rpc_methods/chat_goal.py

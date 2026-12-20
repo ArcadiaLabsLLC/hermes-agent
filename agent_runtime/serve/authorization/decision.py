@@ -78,7 +78,6 @@ from __future__ import annotations
 from agent_runtime.serve.authorization.callers import CONSOLE_KINDS
 from agent_runtime.serve.authorization.method_tables import (
     ACCESS_OFF_ANSWERS,
-    CHANNEL_METHOD_ALLOWLIST,
     LOCAL_CONSOLE_METHODS,
     PEER_METHOD_ALLOWLIST,
 )
@@ -88,7 +87,6 @@ from agent_runtime.vocabulary import (
     CALLER_PEER,
     CALLER_UNKNOWN,
     COMPUTER_GRANT_ACCOUNT,
-    DEVICE_KIND_CHANNEL,
     REASON_SCOPE_DENIED,
     REASON_UNKNOWN_TIER,
     TIERS,
@@ -111,7 +109,7 @@ def _access_arm(resolved: RpcCaller, name: str, tier: str) -> CallAuthorization 
     either kind and a ``peer`` caller are refused ``access_off`` for every verb outside
     :data:`ACCESS_OFF_ANSWERS`; an exempt verb goes on to the arms below like any call. Console kinds and a
     ``computer`` caller (on a phone, whose access is its grants) never reach the read. Asked after the
-    machine-owner arm and before the channel, peer and read arms, so nothing they admit escapes it.
+    machine-owner arm and before the peer and read arms, so nothing they admit escapes it.
     """
 
     from agent_runtime.devices import REASON_ACCESS_OFF, gateway_access_allowed, is_remote_user
@@ -128,30 +126,6 @@ def _access_arm(resolved: RpcCaller, name: str, tier: str) -> CallAuthorization 
         tier=tier,
         caller_kind=resolved.kind,
         detail=f"{name or 'this call'} is refused: this computer's Allow access is off",
-    )
-
-
-def _channel_arm(resolved: RpcCaller, name: str, tier: str) -> CallAuthorization | None:
-    """The channel arm (RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL), ``None`` for any other caller.
-
-    Asked BEFORE the read opening, for the peer arm's reason — a bot answered after it would
-    inherit the whole read surface. Which INSTANCE a chat verb names is
-    ``gateway_channel.channel_target_refusal``'s, at dispatch.
-    """
-
-    # ``kind`` first: a caller that is no device need not carry ``device_kind`` at all.
-    if resolved.kind != CALLER_DEVICE or resolved.device_kind != DEVICE_KIND_CHANNEL:
-        return None
-    admitted = bool(name) and name in CHANNEL_METHOD_ALLOWLIST and resolved.device_tier == TIER_CONSOLE
-    return CallAuthorization(
-        ok=admitted,
-        reason="channel_allowlisted" if admitted else REASON_SCOPE_DENIED,
-        tier=tier,
-        caller_kind=resolved.kind,
-        detail=None if admitted else (
-            f"{name or 'this call'} is not a chat verb; a channel credential may only relay "
-            "chat turns to the persona instances it is bound to"
-        ),
     )
 
 
@@ -320,8 +294,6 @@ def authorize_call(tier: str, caller: RpcCaller | None, *, method: str | None = 
         )
     if (access := _access_arm(resolved, name, normalized)) is not None:
         return access
-    if (channel := _channel_arm(resolved, name, normalized)) is not None:
-        return channel
     if (computer := _computer_arm(resolved, name, normalized)) is not None:
         return computer
     if resolved.kind == CALLER_PEER:

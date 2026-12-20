@@ -157,7 +157,7 @@
   },
   {
    "depth": 1,
-   "lines": 147,
+   "lines": 146,
    "unit": "agent_runtime/chats/sessions/persona_chat_history/history_rows.py|_history_row"
   },
   {
@@ -317,12 +317,12 @@
   },
   {
    "depth": 1,
-   "lines": 110,
+   "lines": 103,
    "unit": "agent_runtime/serve/authorization/callers.py|caller_for_connection"
   },
   {
    "depth": 2,
-   "lines": 144,
+   "lines": 142,
    "unit": "agent_runtime/serve/authorization/decision.py|authorize_call"
   },
   {
@@ -362,18 +362,13 @@
   },
   {
    "depth": 1,
-   "lines": 118,
+   "lines": 108,
    "unit": "hermes_cli/harness_parts/gateway_commands/devices.py|cmd_gateway_pair"
   },
   {
    "depth": 0,
    "lines": 117,
    "unit": "hermes_cli/harness_parts/parser/characters.py|add_characters"
-  },
-  {
-   "depth": 0,
-   "lines": 105,
-   "unit": "hermes_cli/harness_parts/parser/machine.py|_add_gateway_pairing_verbs"
   },
   {
    "depth": 1,
