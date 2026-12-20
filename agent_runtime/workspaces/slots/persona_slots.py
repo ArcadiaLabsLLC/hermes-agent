@@ -458,38 +458,6 @@ def _unbound_receipt(slot: str, document: dict[str, Any]) -> dict[str, Any]:
             "evidence": "bound on " + (", ".join(machines) if machines else "no reporting machine")}
 
 
-@dataclass(frozen=True)
-class CategoryContext:
-    """The workspace's listed documents and shared guidance for one turn (its ``documents`` and
-    ``guidance`` categories, ``workspace_categories.category_context``).
-
-    Its own turn-context field, beside the slot context: it reaches every instance of the workspace —
-    assigned or not — and never supersedes the ``--agents-file`` alias.
-    """
-
-    sections: tuple[SlotContextSection, ...] = ()
-    receipts: tuple[dict[str, Any], ...] = ()
-
-    @property
-    def content(self) -> str:
-        return sections_text(self.sections)
-
-
-def load_category_context(instance: Any, load: ContextLoader) -> CategoryContext | None:
-    """The instance's workspace's category context, or None when the workspace has nothing to offer."""
-
-    from agent_runtime.workspaces.manage.workspace_categories import category_context
-
-    workspace_id = getattr(instance, "workspace_id", None)
-    if not workspace_id:
-        return None
-    sections, receipts = category_context(workspace_id, load)
-    if not sections and not receipts:
-        return None
-    return CategoryContext(tuple(SlotContextSection(slot, file, content) for slot, file, content in sections),
-                          tuple(receipts))
-
-
 def load_slot_context(instance: Any, load: ContextLoader) -> SlotContext | None:
     """The turn's slot context, or None when the instance has no assignment (EMPTY ⇒ nothing, never all)."""
 

@@ -23,19 +23,19 @@ The record helpers (:func:`category`, :func:`source_controlled`, :func:`enforce_
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from agent_runtime.workspaces.slots.persona_slots import ContextLoader, SlotContextSection, sections_text
+from agent_runtime.workspaces.slots.workspace_slots import (
+    ARTIFACTS, BOARDS, CATEGORIES, CHATS, DOCUMENTS, FOLDER_CATEGORIES, GUIDANCE, category, enforce_share_rule,
+    source_controlled,
+)
 from agent_runtime.workspaces.slots.workspace_slots import REASON_INVALID_DECLARATION, REASON_SLOT_NOT_DECLARED, SlotRefused, _inside_checkout, live_slots, load_document, refuse_stale, require_publish_right, write_document
 
 __layer__ = "stores"
 
-#: The four categories that are a folder inside one of the workspace's slots.
-FOLDER_CATEGORIES = ("chats", "documents", "boards", "artifacts")
-#: The fifth category: description + instructions, in the document, its own switch.
-GUIDANCE = "guidance"
-CATEGORIES = (*FOLDER_CATEGORIES, GUIDANCE)
-CHATS, DOCUMENTS, BOARDS, ARTIFACTS = FOLDER_CATEGORIES
 #: The launcher's instructions bound, and the description's.
 GUIDANCE_MAX_CHARS = 32000
 #: The artifacts listing's bound; a folder past it answers ``truncated: true`` (never a silent cap).
@@ -48,43 +48,6 @@ REASON_GUIDANCE_TOO_LONG = "guidance_too_long"
 
 
 # ── the record helpers (pure) ────────────────────────────────────────────────
-
-
-def source_controlled(record: dict[str, Any], slot: Any) -> bool:
-    """True when ``slot`` is a live slot of the record with a clone URL (not ``repo.local``)."""
-
-    held = live_slots(record).get(slot) if isinstance(slot, str) else None
-    repo = (held or {}).get("repo") or {}
-    return bool(repo.get("clone_url")) and not repo.get("local")
-
-
-def category(record: dict[str, Any], name: str) -> dict[str, Any]:
-    """The category's declaration, or the unset default (no folder, not shared)."""
-
-    held = (record.get("categories") or {}).get(name)
-    if isinstance(held, dict):
-        return held
-    return {"slot": None, "subpath": None if name == GUIDANCE else f".eternia/{name}", "shared": False,
-            "issued_at": None, "revision": 0}
-
-
-def enforce_share_rule(record: dict[str, Any]) -> list[str]:
-    """Unshare every folder category whose slot is not source-controlled; drop unshared guidance.
-
-    Runs after a declare (a slot made local or removed) and after a merge (a peer's share beside a
-    local slot change), so the owner's rule holds for the record whatever wrote it. Returns the
-    categories it unshared.
-    """
-
-    unshared = []
-    for name, held in sorted((record.get("categories") or {}).items()):
-        if name in FOLDER_CATEGORIES and isinstance(held, dict) and held.get("shared") \
-                and not source_controlled(record, held.get("slot")):
-            record["categories"][name] = {**held, "shared": False}
-            unshared.append(name)
-    if not category(record, GUIDANCE).get("shared"):
-        record.pop("guidance", None)
-    return unshared
 
 
 def apply_category(record: dict[str, Any], name: str, *, slot: Any, subpath: Any, shared: Any, issued_at: str,
@@ -311,3 +274,33 @@ __all__ = [
     "set_guidance",
     "source_controlled",
 ]
+
+
+@dataclass(frozen=True)
+class CategoryContext:
+    """The workspace's listed documents and shared guidance for one turn (its ``documents`` and
+    ``guidance`` categories, ``workspace_categories.category_context``).
+
+    Its own turn-context field, beside the slot context: it reaches every instance of the workspace —
+    assigned or not — and never supersedes the ``--agents-file`` alias.
+    """
+
+    sections: tuple[SlotContextSection, ...] = ()
+    receipts: tuple[dict[str, Any], ...] = ()
+
+    @property
+    def content(self) -> str:
+        return sections_text(self.sections)
+
+
+def load_category_context(instance: Any, load: ContextLoader) -> CategoryContext | None:
+    """The instance's workspace's category context, or None when the workspace has nothing to offer."""
+
+    workspace_id = getattr(instance, "workspace_id", None)
+    if not workspace_id:
+        return None
+    sections, receipts = category_context(workspace_id, load)
+    if not sections and not receipts:
+        return None
+    return CategoryContext(tuple(SlotContextSection(slot, file, content) for slot, file, content in sections),
+                          tuple(receipts))

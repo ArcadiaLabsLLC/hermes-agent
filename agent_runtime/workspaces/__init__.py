@@ -12,7 +12,7 @@ only the names in ``__all__``; the modules here import one another, never this d
   the walk's skip rules, the glob and line dialects, the reader and writer, git status and diff, an agent's roots as
   one tree, and the native (ripgrep's matcher over ``crates/project_files_match``) and fallback regex engines.
 - ``access``: The one account access rule: who may read or change a workspace or a realm, asked by every surface.
-- ``changes``: the workspace writes that keep no event of their own (slot writes, a workspace's files removed),
+- ``announcements``: the workspace writes that keep no event of their own (slot writes, a workspace's files removed),
   announced to the store listeners.
 - ``locations``: Names where the workspaces feature keeps its files under the store root: each workspace's slot
   document and the worktrees cut from a slot.
@@ -28,7 +28,7 @@ __layer__ = "stores"
 # name -> module owning it (the single source of truth for __all__ and __getattr__). A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
-    "BRAIN_PATH_INPUTS": "agent_runtime.workspaces.changes",
+    "BRAIN_PATH_INPUTS": "agent_runtime.workspaces.announcements",
     "_admissible": "agent_runtime.workspaces.project_files.agent_tree",
     "_default_file_receipts": "agent_runtime.workspaces.slots.persona_slots",
     "_inside_checkout": "agent_runtime.workspaces.slots.workspace_slots",
@@ -60,10 +60,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "bind_spawn_cwd": "agent_runtime.workspaces.slots.workspace_slot_overlay",
     "bound_path": "agent_runtime.workspaces.slots.workspace_slot_fills",
     "BoundSlot": "agent_runtime.workspaces.slots.workspace_slot_fills",
-    "CATEGORIES": "agent_runtime.workspaces.manage.workspace_categories",
-    "category": "agent_runtime.workspaces.manage.workspace_categories",
+    "CATEGORIES": "agent_runtime.workspaces.slots.workspace_slots",
+    "category": "agent_runtime.workspaces.slots.workspace_slots",
     "category_context": "agent_runtime.workspaces.manage.workspace_categories",
-    "CategoryContext": "agent_runtime.workspaces.slots.persona_slots",
+    "CategoryContext": "agent_runtime.workspaces.manage.workspace_categories",
     "changes": "agent_runtime.workspaces.project_files.changes",
     "check_pattern": "agent_runtime.workspaces.project_files.patterns",
     "checked_text": "agent_runtime.workspaces.project_files.writer",
@@ -89,10 +89,10 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DEFAULT_DEPTH": "agent_runtime.workspaces.project_files.rules",
     "delete_workspace": "agent_runtime.workspaces.manage.workspace_manage",
     "diff": "agent_runtime.workspaces.project_files.changes",
-    "DOCUMENTS": "agent_runtime.workspaces.manage.workspace_categories",
+    "DOCUMENTS": "agent_runtime.workspaces.slots.workspace_slots",
     "drop_removed_slots": "agent_runtime.workspaces.slots.persona_slots",
     "effective_workspace_id": "agent_runtime.workspaces.manage.workspace_scope",
-    "enforce_share_rule": "agent_runtime.workspaces.manage.workspace_categories",
+    "enforce_share_rule": "agent_runtime.workspaces.slots.workspace_slots",
     "env_overlay": "agent_runtime.workspaces.slots.workspace_slot_overlay",
     "exact_scoped_instance_ids": "agent_runtime.workspaces.manage.workspace_scope",
     "fallback_match": "agent_runtime.workspaces.project_files.fallback_match",
@@ -104,7 +104,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "GitHubAccount": "agent_runtime.workspaces.slots.git_host_account",
     "grep_lines": "agent_runtime.workspaces.project_files.replies",
     "grep_matches": "agent_runtime.workspaces.project_files.reader",
-    "GUIDANCE": "agent_runtime.workspaces.manage.workspace_categories",
+    "GUIDANCE": "agent_runtime.workspaces.slots.workspace_slots",
     "GUIDANCE_MAX_CHARS": "agent_runtime.workspaces.manage.workspace_categories",
     "install_id": "agent_runtime.workspaces.slots.workspace_slot_machine",
     "known_machine_id": "agent_runtime.workspaces.slots.workspace_slot_machine",
@@ -112,7 +112,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LaneWorkspace": "agent_runtime.workspaces.manage.workspace_scope",
     "LinePattern": "agent_runtime.workspaces.project_files.patterns",
     "live_slots": "agent_runtime.workspaces.slots.workspace_slots",
-    "load_category_context": "agent_runtime.workspaces.slots.persona_slots",
+    "load_category_context": "agent_runtime.workspaces.manage.workspace_categories",
     "load_document": "agent_runtime.workspaces.slots.workspace_slots",
     "load_document_from": "agent_runtime.workspaces.slots.workspace_slots",
     "load_slot_context": "agent_runtime.workspaces.slots.persona_slots",
@@ -204,7 +204,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SlotContext": "agent_runtime.workspaces.slots.persona_slots",
     "SlotEnvRefused": "agent_runtime.workspaces.slots.workspace_slot_env",
     "SlotRefused": "agent_runtime.workspaces.slots.workspace_slots",
-    "source_controlled": "agent_runtime.workspaces.manage.workspace_categories",
+    "source_controlled": "agent_runtime.workspaces.slots.workspace_slots",
     "spawning_registry": "agent_runtime.workspaces.slots.workspace_slot_setup",
     "stamp_epoch": "agent_runtime.workspaces.slots.workspace_slots",
     "stamp_horizon": "agent_runtime.workspaces.slots.workspace_slots",

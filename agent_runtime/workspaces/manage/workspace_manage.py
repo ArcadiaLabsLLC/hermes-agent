@@ -28,7 +28,7 @@ from agent_runtime.store import (
     workspace_realm_assign_lock,
 )
 from agent_runtime.store import announce_store_change
-from agent_runtime.workspaces.changes import WORKSPACE_FILES_REMOVED
+from agent_runtime.workspaces.announcements import WORKSPACE_FILES_REMOVED
 from agent_runtime.workspaces.manage.scope_activation import reconcile_active_workspace_to_realm, workspace_row
 from agent_runtime.store import RealmStore, WorkspaceStore, lift_deleted_workspace, record_deleted_workspace
 

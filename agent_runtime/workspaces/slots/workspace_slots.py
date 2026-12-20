@@ -40,7 +40,7 @@ from typing import Any, NamedTuple
 
 from utils import atomic_json_write
 
-from agent_runtime.workspaces.changes import SLOTS_WRITTEN
+from agent_runtime.workspaces.announcements import SLOTS_WRITTEN
 from agent_runtime.workspaces.locations import workspace_slots_dir, workspace_slots_path
 from agent_runtime.store import workspace_path
 from agent_runtime.install_roots import ROOT_NAME_RE
@@ -279,8 +279,6 @@ def declare(workspace_id: str, slots: Any, *, issued_at: str, machine: str) -> d
     The second write site is :func:`declare_one_slot` (one name, nothing tombstoned).
     """
 
-    from agent_runtime.workspaces.manage.workspace_categories import enforce_share_rule
-
     document = _fresh_document(workspace_id, issued_at)
     declared, tombstoned = apply_declared_set(document, slots, issued_at=issued_at, machine=machine)
     unshared = enforce_share_rule(document)  # a slot made local or removed unshares its categories
@@ -357,8 +355,6 @@ def declare_one_slot(workspace_id: str, entry: Any, *, issued_at: str, machine: 
     without knowing the rest of the set. Same normalization, same ``stale_revision`` check, same
     revision bump when the slot's decision changed; the document's ``issued_at`` is stamped.
     """
-
-    from agent_runtime.workspaces.manage.workspace_categories import enforce_share_rule
 
     name, body = normalize_declaration(entry)
     document = _fresh_document(workspace_id, issued_at)
@@ -453,6 +449,16 @@ def require_publish_right(workspace_id: str, credential: Any = None) -> None:
 
 
 __all__ = [
+    "FOLDER_CATEGORIES",
+    "GUIDANCE",
+    "CATEGORIES",
+    "CHATS",
+    "DOCUMENTS",
+    "BOARDS",
+    "ARTIFACTS",
+    "source_controlled",
+    "category",
+    "enforce_share_rule",
     "DEFAULT_CONTEXT_FILES",
     "ResolvedSlot",
     "SlotRefused",
@@ -466,3 +472,50 @@ __all__ = [
     "resolve_slot",
     "write_document",
 ]
+
+
+# ── the workspace's categories in its slot document (pure) ──────────────────────
+
+#: The four categories that are a folder inside one of the workspace's slots.
+FOLDER_CATEGORIES = ("chats", "documents", "boards", "artifacts")
+#: The fifth category: description + instructions, in the document, its own switch.
+GUIDANCE = "guidance"
+CATEGORIES = (*FOLDER_CATEGORIES, GUIDANCE)
+CHATS, DOCUMENTS, BOARDS, ARTIFACTS = FOLDER_CATEGORIES
+
+
+def source_controlled(record: dict[str, Any], slot: Any) -> bool:
+    """True when ``slot`` is a live slot of the record with a clone URL (not ``repo.local``)."""
+
+    held = live_slots(record).get(slot) if isinstance(slot, str) else None
+    repo = (held or {}).get("repo") or {}
+    return bool(repo.get("clone_url")) and not repo.get("local")
+
+
+def category(record: dict[str, Any], name: str) -> dict[str, Any]:
+    """The category's declaration, or the unset default (no folder, not shared)."""
+
+    held = (record.get("categories") or {}).get(name)
+    if isinstance(held, dict):
+        return held
+    return {"slot": None, "subpath": None if name == GUIDANCE else f".eternia/{name}", "shared": False,
+            "issued_at": None, "revision": 0}
+
+
+def enforce_share_rule(record: dict[str, Any]) -> list[str]:
+    """Unshare every folder category whose slot is not source-controlled; drop unshared guidance.
+
+    Runs after a declare (a slot made local or removed) and after a merge (a peer's share beside a
+    local slot change), so the owner's rule holds for the record whatever wrote it. Returns the
+    categories it unshared.
+    """
+
+    unshared = []
+    for name, held in sorted((record.get("categories") or {}).items()):
+        if name in FOLDER_CATEGORIES and isinstance(held, dict) and held.get("shared") \
+                and not source_controlled(record, held.get("slot")):
+            record["categories"][name] = {**held, "shared": False}
+            unshared.append(name)
+    if not category(record, GUIDANCE).get("shared"):
+        record.pop("guidance", None)
+    return unshared
