@@ -14,16 +14,16 @@ from typing import TYPE_CHECKING, Any, Final, NamedTuple
 
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
 from agent_runtime.vocabulary import Realm
 from agent_runtime.skills import HARNESS_SKILLS, install_harness_skills
 from agent_runtime.store import RealmStore, realm_write_lock
 from .preview import preview_checkout
-from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError
-from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
-from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
-from agent_runtime.realms.sync.realm_sync.git_plumbing import _git_state, _has_remote, sync_git
+from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError
+from agent_runtime.realm_kit import host_refusal_reported
+from agent_runtime.realm_kit import _authorize
+from agent_runtime.realm_kit import _git_state, _has_remote, sync_git
 from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _pull_remote_into_repo, _realm_subtree
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import _artifacts_from_subtree
 from agent_runtime.realms.sync.realm_sync.artifacts import skill_folder_artifacts

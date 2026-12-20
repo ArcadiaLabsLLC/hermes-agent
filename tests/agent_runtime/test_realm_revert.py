@@ -42,14 +42,8 @@ from agent_runtime.realms import (
     parse_item_spec,
     revert_realm_sync,
 )
-from agent_runtime.realms import (
-    DRIFT_KIND_ADDED,
-    DRIFT_KIND_CHANGED,
-    DRIFT_KIND_REMOVED,
-    RealmSyncError,
-    SyncFamily,
-    store_drift_items,
-)
+from agent_runtime.realms import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
+from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
 from agent_runtime.realms.sync.realm_sync.drift_counts import board_store_drift, office_store_drift
 from agent_runtime.vocabulary import to_jsonable
@@ -688,7 +682,7 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
 
     from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS, PROCESS_ORDER
     from agent_runtime.realms.sync.realm_sync.drift_items import _BASELINE_KEY_OF
-    from agent_runtime.realms import SyncFamily
+    from agent_runtime.realm_kit import SyncFamily
 
     for family in SyncFamily:
         assert (family in FAMILY_ARMS) == (family in _BASELINE_KEY_OF), family

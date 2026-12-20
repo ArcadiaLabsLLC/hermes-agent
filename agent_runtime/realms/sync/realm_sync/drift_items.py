@@ -6,7 +6,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Final
 
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realms.sync.realm_sync.level_drift import level_drift_key
 from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import lens_recipe_drift_key
 

@@ -15,7 +15,6 @@ from agent_runtime.agents import (
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import (
-    RealmSyncError,
     flow_graph_baseline_key,
     instance_baseline_key,
     project_persona_instances,
@@ -27,6 +26,7 @@ from agent_runtime.realms import (
     write_office_baseline,
     write_persona_instance_baseline,
 )
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, yaml_io
 from tests.agent_runtime.test_persona_instance_publish import _make_realm_workspace, _mint_instance, _payload

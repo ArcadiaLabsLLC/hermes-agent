@@ -15,9 +15,9 @@ from hermes_time import now
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
-from agent_runtime.realms.membership.realm_membership import RealmSyncCredential, fetch_realm_grants
+from agent_runtime.realm_kit import RealmSyncCredential, fetch_realm_grants
 from agent_runtime.realms.rekey.realm_rekey_journal import RekeyOwner, bind_rekey_owner, clear_rekey_owner, confirm_adoption
 
 __layer__ = "stores"
@@ -77,7 +77,7 @@ def adopt_realms(
             )
         )
     if not dry_run:
-        from agent_runtime.realms.sync.realm_sync.revocation import clear_realm_revocation
+        from agent_runtime.realm_kit import clear_realm_revocation
 
         for realm in adopted:
             _append_realm_adopted_event(realm)

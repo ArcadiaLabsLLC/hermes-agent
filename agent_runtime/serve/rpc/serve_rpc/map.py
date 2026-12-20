@@ -163,7 +163,8 @@ def _runtime_map_set(rid: Any, params: dict, context: RpcContext | None = None) 
     catalogue into a git repo, where the cost is permanent.
     """
 
-    from agent_runtime.realms import DocumentShaMismatch, MapDocumentError, MapNameTaken, MapStore, map_document_row
+    from agent_runtime.realms import MapDocumentError, MapNameTaken, MapStore, map_document_row
+    from agent_runtime.realm_kit import DocumentShaMismatch
 
     map_id, refusal = _map_id_or_error(rid, params)
     if refusal is not None:
@@ -255,7 +256,8 @@ def _runtime_map_clear(rid: Any, params: dict, context: RpcContext | None = None
     reported defect.
     """
 
-    from agent_runtime.realms import DocumentShaMismatch, MapStore
+    from agent_runtime.realms import MapStore
+    from agent_runtime.realm_kit import DocumentShaMismatch
 
     map_id, refusal = _map_id_or_error(rid, params)
     if refusal is not None:

@@ -38,11 +38,11 @@ venv, with a throwaway spike (nothing of it committed); the phone closure walk
 
 ## 2. Decisions
 
-- `Decided (plan):` **one typed port, two backends, chosen once per call by profile.** `+agent_runtime/realm_sync/git_port.py`
+- `Decided (plan):` **one typed port, two backends, chosen once per call by profile.** `+agent_runtime/realm_kit/git_port.py`
   declares `SyncGit` (a `Protocol`, the verbs of §3) and its typed results (`RepoState(ahead, behind, conflicts, dirty)`,
   `PushOutcome` = `PUSHED | REJECTED`, `FetchOutcome` = `FETCHED | EMPTY_REMOTE`, `MergeOutcome(conflicts)`,
-  `LogEntry(sha, at, author, paths)`). `+agent_runtime/realm_sync/git_binary.py` is today's argv, moved behind the
-  verbs (`_git` / `_git_clone` / `run_sync_git` stay in `git.py` as the binary half's runner); `+agent_runtime/realm_sync/git_dulwich.py`
+  `LogEntry(sha, at, author, paths)`). `+agent_runtime/realm_kit/git_binary.py` is today's argv, moved behind the
+  verbs (`_git` / `_git_clone` / `run_sync_git` stay in `git.py` as the binary half's runner); `+agent_runtime/realm_kit/git_dulwich.py`
   is the second. `git.py::sync_git(repo)` returns the backend for this call. Why a port and not an argv translator
   under `_git`: an argv translator would make dulwich re-render git's porcelain, log and stderr text only for the
   callers to parse it back, and every new flag a caller adds would be a silent gap; typed verbs remove the parsing
@@ -65,7 +65,7 @@ venv, with a throwaway spike (nothing of it committed); the phone closure walk
 - `Decided (plan):` **the remote side wins exactly as `-X theirs` does today, on both backends.** dulwich has no
   strategy option: `porcelain.pull` merges with `_do_merge` (no `-X`), `merge.merge_blobs` needs the `merge3`
   package for any both-sides edit, and `merge3` is GPL-2.0-or-later only (dulwich itself is Apache-2.0 OR
-  GPL-2.0-or-later) — not shippable in the Eternia app. `+agent_runtime/realm_sync/merge_theirs.py` subclasses
+  GPL-2.0-or-later) — not shippable in the Eternia app. `+agent_runtime/realm_kit/merge_theirs.py` subclasses
   `dulwich.merge.Merger`, overriding `merge_blobs` for blobs both sides changed with a stdlib `difflib` diff3 that
   keeps each side's separate hunks and takes theirs where hunks overlap; tree-shape conflicts (modify/delete,
   file/directory) stay conflicts in the index (stages 1/2/3), as git leaves them. The spike (§4.1) shows it equal
@@ -231,7 +231,7 @@ S1–S6 are hermes code only; S7 waits on lane w1115e-pb (`RT-PHONE-BUNDLE-NEEDS
 which is changing `bundled-phone.yaml` and the packager tests now) and ruling §9.1 is made (owner, 2026-11-16: the pure wheel on both phones).
 
 **S1 — the port and its binary half, inside realm sync** (row `RT-PHONE-REALM-SYNC-GIT-PORT`). No behaviour
-change. Files: `+agent_runtime/realm_sync/git_port.py`, `+agent_runtime/realm_sync/git_binary.py`,
+change. Files: `+agent_runtime/realm_kit/git_port.py`, `+agent_runtime/realm_kit/git_binary.py`,
 `agent_runtime/realm_sync/git.py` (`sync_git`, `sync_git_backend`, `SyncGitBackend`; G's callers on verbs),
 `agent_runtime/realm_sync/publish.py`, `agent_runtime/realm_sync/history.py`, `agent_runtime/realm_sync/pull.py`,
 `agent_runtime/realm_sync/remote.py`, `agent_runtime/realm_sync/__init__.py` (module map),
@@ -247,7 +247,7 @@ Files: `agent_runtime/git_remote_adopt.py` (`_Door` → the port; `run=` kept fo
 the moved-repository test reds.
 
 **S3 — dulwich's local verbs** (row `RT-PHONE-REALM-SYNC-DULWICH-LOCAL-STEPS`). Every verb of §3 that touches
-no network. Files: `+agent_runtime/realm_sync/git_dulwich.py`, `pyproject.toml` (`realm-sync-pure` extra, `dev`),
+no network. Files: `+agent_runtime/realm_kit/git_dulwich.py`, `pyproject.toml` (`realm-sync-pure` extra, `dev`),
 `uv.lock`, `tests/agent_runtime/test_realm_sync_git_port.py` (DULWICH arm), `tests/agent_runtime/conftest.py`,
 `+tests/agent_runtime/test_realm_sync_dulwich_spawns_nothing.py`. Killing mutation: `add(all_under=…)` stops
 staging deletions → the re-key port test reds on the DULWICH arm only.
@@ -256,12 +256,12 @@ staging deletions → the re-key port test reds on the DULWICH arm only.
 `clone`, `fetch`, `pull_fast_forward`, `push` over `Urllib3HttpGitClient` / `LocalGitClient`; the header from
 `RealmSyncCredential` in memory (`Basic` → `username`/`password`; `Bearer` → an in-memory config, origin-checked);
 the fast-forward check before any send; `ssh://`/`git@` refused; 401 → `sync_auth_failed`; stderr-free typed
-errors scrubbed through `scrub_config_values`. Files: `agent_runtime/realm_sync/git_dulwich.py` (or
+errors scrubbed through `scrub_config_values`. Files: `agent_runtime/realm_kit/git_dulwich.py` (or
 `+agent_runtime/realm_sync/git_dulwich_transport.py` if the module passes 800 code lines),
 `+tests/agent_runtime/test_realm_sync_dulwich_transport.py`. Killing mutation in §5.
 
 **S5 — the remote side wins, the same on both** (row `RT-PHONE-REALM-SYNC-REMOTE-WINS-MERGE`).
-`merge_remote_theirs` and `merge_unrelated_ours` on dulwich: `+agent_runtime/realm_sync/merge_theirs.py` (stdlib
+`merge_remote_theirs` and `merge_unrelated_ours` on dulwich: `+agent_runtime/realm_kit/merge_theirs.py` (stdlib
 diff3, the `Merger` subclass, conflict stages written to the index, the merge commit), `git_dulwich.py`,
 `+tests/agent_runtime/test_realm_sync_merge_parity.py`. Killing mutation in §5.
 

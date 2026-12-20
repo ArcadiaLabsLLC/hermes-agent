@@ -20,8 +20,8 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.realms.sync.realm_sync import git_plumbing as _sync
-from agent_runtime.realms.sync.realm_sync.git_plumbing import (
+from . import git_plumbing as _sync
+from agent_runtime.realm_kit.git_plumbing import (
     MERGE_REMOTE_THEIRS_STEP,
     _credential_git_config,
     _git_clone,
@@ -29,12 +29,20 @@ from agent_runtime.realms.sync.realm_sync.git_plumbing import (
     _push_was_rejected,
     push_step,
 )
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
-from agent_runtime.realms.sync.realm_sync.git_port import ChangedPath, FetchOutcome, LogEntry, MergeOutcome, PushOutcome, PushReport, RepoState
-from agent_runtime.realms.sync.realm_sync.path_diff import PathDiff, path_diff, working_bytes
+from agent_runtime.realm_kit.git_redaction import _redact_text, scrub_config_values
+from agent_runtime.realm_kit.git_port import (
+    ChangedPath,
+    FetchOutcome,
+    LogEntry,
+    MergeOutcome,
+    PushOutcome,
+    PushReport,
+    RepoState,
+)
+from agent_runtime.realm_kit.path_diff import PathDiff, path_diff, working_bytes
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_kit.realm_membership import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = ["BinarySyncGit"]
@@ -60,7 +68,7 @@ class BinarySyncGit:
     def _proc(self, args: Sequence[str], extra: Sequence[str] | None = None) -> subprocess.CompletedProcess[str]:
         run = self._run or _sync.run_sync_git
         config = self._config if self._config is not None else _sync._REPO_CONFIG
-        from .git_port import remaining_history_time
+        from agent_runtime.realm_kit.git_port import remaining_history_time
 
         kwargs = self._run_kwargs
         if (seconds := remaining_history_time()) is not None:
@@ -226,7 +234,7 @@ class BinarySyncGit:
 
     def pull_fast_forward(self, auth: RealmSyncCredential | None) -> None:
         self._step("fetch", extra=_credential_git_config(auth))
-        from .guards import verify_fetch
+        from agent_runtime.realm_kit.guards import verify_fetch
         verify_fetch(self.repo, fetch_head=True)
         self._step("merge", "--ff-only", "FETCH_HEAD")  # its filters and hooks never see the credential
 
@@ -234,7 +242,7 @@ class BinarySyncGit:
         extra = _credential_git_config(auth)
         proc = self._proc(("fetch",), extra)
         if proc.returncode == 0:
-            from .guards import verify_fetch
+            from agent_runtime.realm_kit.guards import verify_fetch
             verify_fetch(self.repo, fetch_head=True)
             proc = self._proc(("merge", "--no-edit", "-X", "theirs", "FETCH_HEAD"))
             if proc.returncode == 0:

@@ -1,7 +1,7 @@
-"""The realm-sync git port's contract (``agent_runtime.realms.sync.realm_sync.git_port.SyncGit``), held per backend.
+"""The realm-sync git port's contract (``agent_runtime.realm_kit.git_port.SyncGit``), held per backend.
 
 Every test runs once per backend through the ``sync_git_backend`` fixture and asks
-``agent_runtime.realms.sync.realm_sync.git_plumbing.sync_git`` for the port, so a second backend answers the same
+``agent_runtime.realm_kit.git_plumbing.sync_git`` for the port, so a second backend answers the same
 contract (plan ``docs/agent-runtime-harness/planned/phone-realm-sync-dulwich-2026-11-16.md`` §3, §5).
 Real repositories in ``tmp_path``; the FIXTURES build remotes and teammates' commits with the git
 program, the code under test answers through the port.
@@ -19,9 +19,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.realms import SYNC_IDENTITY, sync_git
-from agent_runtime.realms import FetchOutcome, PushOutcome, RepoState
-from agent_runtime.realms import RealmSyncError
+from agent_runtime.realm_kit import SYNC_IDENTITY, sync_git
+from agent_runtime.realm_kit import FetchOutcome, PushOutcome, RepoState
+from agent_runtime.realm_kit import RealmSyncError
 
 pytestmark = pytest.mark.usefixtures("sync_git_backend")
 # A test the DULWICH arm cannot run yet is named in ``conftest.DULWICH_NOT_YET`` (shrink-only).
@@ -126,7 +126,7 @@ def test_clone_tracks_the_remote_branch(tmp_path, remote):
 
 
 def test_checkout_and_reset_use_only_the_sync_identity(tmp_path, remote, monkeypatch, sync_git_backend):
-    from agent_runtime.realms import SyncGitBackend
+    from agent_runtime.realm_kit import SyncGitBackend
 
     monkeypatch.setenv("GIT_COMMITTER_NAME", "Private Name")
     monkeypatch.setenv("GIT_COMMITTER_EMAIL", "private@example.invalid")
@@ -624,9 +624,9 @@ def test_diff_shows_an_edit_and_a_new_file_the_same_on_both_backends(tmp_path, r
 
 
 def test_the_backend_is_read_from_config_per_call_and_an_unknown_one_refuses(tmp_path, sync_git_backend, monkeypatch):
-    from agent_runtime.realms import SyncGitBackend, sync_git_backend as selector
-    from agent_runtime.realms import BinarySyncGit
-    from agent_runtime.realms import DulwichSyncGit
+    from agent_runtime.realm_kit import SyncGitBackend, sync_git_backend as selector
+    from agent_runtime.realm_kit import BinarySyncGit
+    from agent_runtime.realm_kit import DulwichSyncGit
     from tests.agent_runtime.conftest import _use_realm_sync_backend
 
     expected = BinarySyncGit if sync_git_backend is SyncGitBackend.BINARY else DulwichSyncGit
@@ -646,7 +646,7 @@ def test_a_backend_the_build_does_not_ship_refuses_typed(tmp_path, monkeypatch):
     from tests.agent_runtime.conftest import _use_realm_sync_backend
 
     _use_realm_sync_backend(monkeypatch, "dulwich")
-    monkeypatch.setitem(sys.modules, "agent_runtime.realms.sync.realm_sync.git_dulwich", None)  # the module is not shipped
+    monkeypatch.setitem(sys.modules, "agent_runtime.realm_kit.git_dulwich", None)  # the module is not shipped
     with pytest.raises(RealmSyncError) as refused:
         sync_git(tmp_path)
     assert refused.value.code == "sync_backend_unavailable"

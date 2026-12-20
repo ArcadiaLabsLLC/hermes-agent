@@ -28,7 +28,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+from agent_runtime.realm_kit import sync_git
 
 __layer__ = "stores"
 __all__ = ["ADOPTED_HEAD_FILE", "record_adopted_head", "store_adopted"]

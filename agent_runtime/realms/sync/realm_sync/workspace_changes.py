@@ -75,7 +75,7 @@ def workspace_file_published(repo: Path, realm_id: str, workspace_id: str) -> bo
             workspace_path(workspace_id).read_bytes()
         )
     except OSError as exc:
-        from .models import RealmSyncError
+        from agent_runtime.realm_kit import RealmSyncError
         raise RealmSyncError("status_unavailable", "Cannot compare the workspace.") from exc
 
 

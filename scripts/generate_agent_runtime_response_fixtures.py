@@ -118,7 +118,8 @@ def _arrange_denied_credential(root: Path, setenv: Callable[[str, str], None]) -
     a machine path in there would make the committed bytes machine-specific.
     """
 
-    from agent_runtime.realms import CREDENTIAL_ENV_VAR, CREDENTIAL_SCHEMA_VERSION, sync_repo_path
+    from agent_runtime.realms import sync_repo_path
+    from agent_runtime.realm_kit import CREDENTIAL_ENV_VAR, CREDENTIAL_SCHEMA_VERSION
     from agent_runtime.store import RealmStore
 
     store = RealmStore()
@@ -256,7 +257,7 @@ def isolate(root: Path, *, setenv: Callable[[str, str], None] | None = None) -> 
     the committed bytes.
     """
 
-    from agent_runtime.realms import CREDENTIAL_ENV_VAR
+    from agent_runtime.realm_kit import CREDENTIAL_ENV_VAR
 
     write = setenv if setenv is not None else os.environ.__setitem__
     # Cleared, not just unset-by-default: an arrangement points this at a

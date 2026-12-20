@@ -27,8 +27,8 @@ from pathlib import Path
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import Workspace
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
+from agent_runtime.realm_kit import SyncFamily
+from agent_runtime.realm_kit import RealmSyncArtifact
 
 __layer__ = "stores"
 __all__ = ["held_baseline_entries", "held_document_paths", "keep_team_copies"]

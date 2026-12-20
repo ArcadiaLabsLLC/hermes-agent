@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from agent_runtime.realm_kit.models import RealmSyncError
 
 __layer__ = "stores"
 __all__ = ["HEADS", "REMOTES", "b", "failure", "get", "identity", "s"]
@@ -29,7 +29,7 @@ def failure(git_args: Sequence[str], detail: str) -> RealmSyncError:
 
 
 def identity() -> tuple[str, str]:
-    from agent_runtime.realms.sync.realm_sync.git_plumbing import SYNC_IDENTITY
+    from agent_runtime.realm_kit.git_plumbing import SYNC_IDENTITY
 
     pairs = dict(pair.split("=", 1) for pair in SYNC_IDENTITY)
     return pairs["user.name"], pairs["user.email"]

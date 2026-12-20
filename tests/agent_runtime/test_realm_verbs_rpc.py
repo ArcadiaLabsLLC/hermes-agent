@@ -18,7 +18,7 @@ from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.realms import realm_verbs
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
-from agent_runtime.realms import RealmSyncCredential
+from agent_runtime.realm_kit import RealmSyncCredential
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.serve import REALM_METHODS
 from agent_runtime.store import RealmStore

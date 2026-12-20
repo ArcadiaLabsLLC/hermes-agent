@@ -11,8 +11,8 @@ from agent_runtime.realms.sync import profile_artifact_sync as profiles
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import NotFound
 from . import record_merge as records
-from .guards import compare, digest, seal
-from .models import RealmSyncError
+from agent_runtime.realm_kit import compare, digest, seal
+from agent_runtime.realm_kit import RealmSyncError
 from .sync_repo import _realm_subtree, sync_repo_path
 
 __layer__ = "lanes"

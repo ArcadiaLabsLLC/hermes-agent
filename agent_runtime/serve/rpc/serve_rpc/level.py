@@ -137,12 +137,8 @@ def _runtime_level_set(
     a half-authored environment into a git repo, where the cost is permanent.
     """
 
-    from agent_runtime.realms import (
-        LevelDocumentError,
-        LevelStore,
-        level_document_row,
-        DocumentShaMismatch,
-    )
+    from agent_runtime.realms import LevelDocumentError, LevelStore, level_document_row
+    from agent_runtime.realm_kit import DocumentShaMismatch
 
     workspace_id, refusal = _level_workspace_id_or_error(rid, params)
     if refusal is not None:
@@ -236,10 +232,8 @@ def _runtime_level_clear(
     level" is publishing, not clearing.
     """
 
-    from agent_runtime.realms import (
-        LevelStore,
-        DocumentShaMismatch,
-    )
+    from agent_runtime.realms import LevelStore
+    from agent_runtime.realm_kit import DocumentShaMismatch
 
     workspace_id, refusal = _level_workspace_id_or_error(rid, params)
     if refusal is not None:

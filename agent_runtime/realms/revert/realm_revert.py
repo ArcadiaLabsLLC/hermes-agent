@@ -31,7 +31,7 @@ The write arms are the PULL lane's arms, not new ones: ``adopt_remote_actor`` /
 ``adopt_remote_surface`` / ``adopt_remote_board`` / ``adopt_remote_card`` /
 ``restore_actor`` / ``restore_card`` / ``archive_card`` / ``remove_actor``,
 — and, for the SKILL family, the realm skills folder written back from the
-clone's ``HEAD`` (``realm_sync.git_plumbing.restore_folder_from_commit``; a skill folder
+clone's ``HEAD`` (``realm_kit.git_plumbing.restore_folder_from_commit``; a skill folder
 ``HEAD`` never held is removed, as git's own clean would),
 and — since the replicated persona-INSTANCE family joined on 2026-08-31 —
 ``replicate_instance`` / ``retire_replica``, and since the replicated CANVAS
@@ -76,16 +76,15 @@ from agent_runtime.realms.revert.realm_revert_families import (
 )
 from agent_runtime.realms.revert.realm_revert_writes import _current_content_hash
 from agent_runtime.realms.sync.realm_sync import (
-    RealmSyncError,
     StoreDriftItem,
     _append_realm_sync_event,
     _realm_subtree,
-    _safe_display_path,
     sync_repo_path,
     _workspaces_for_realm,
     store_drift_items,
 )
-from agent_runtime.realms.sync.realm_sync.git_plumbing import _reset_clone_to_team_copy, sync_git
+from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
+from agent_runtime.realm_kit import _reset_clone_to_team_copy, sync_git
 from agent_runtime.realms.sync.realm_sync.drift_counts import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore
@@ -116,7 +115,7 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
     )
     from agent_runtime.realms.sync.level_sync import read_level_baseline, write_level_baseline
     from agent_runtime.lens import LENS_RECIPE_FAMILY
-    from agent_runtime.realms.sync.realm_sync.document_family import read_document_baseline, write_document_baseline
+    from agent_runtime.realm_kit import read_document_baseline, write_document_baseline
 
     return {
         "office": (read_office_baseline, write_office_baseline),

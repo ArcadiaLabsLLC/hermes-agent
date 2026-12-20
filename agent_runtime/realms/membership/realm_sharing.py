@@ -5,9 +5,9 @@ from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_path, p
 from agent_runtime.skills import realm_folder_skills, share_skill_into_realm, skill_share_plan
 from agent_runtime.store import WorkspaceStore, workspace_path
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
-from agent_runtime.realms.sync.realm_sync.guards import compare, digest, seal, tips, tree_digest
+from agent_runtime.realm_kit import compare, digest, seal, tips, tree_digest
 from agent_runtime.realms.sync.realm_sync.journal import transaction
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.sync_repo import sync_repo_path
 from .realm_scope import invalid, text
 from .realm_selection import require_publish

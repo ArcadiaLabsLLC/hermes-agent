@@ -25,7 +25,8 @@ from agent_runtime.realms import (
     write_persona_instance_baseline,
 )
 from agent_runtime.realms import revert_realm_sync
-from agent_runtime.realms import DRIFT_KIND_CHANGED, SyncFamily
+from agent_runtime.realms import DRIFT_KIND_CHANGED
+from agent_runtime.realm_kit import SyncFamily
 from tests.agent_runtime.test_persona_instance_drift import (
     INSTANCE_ID,
     _body,

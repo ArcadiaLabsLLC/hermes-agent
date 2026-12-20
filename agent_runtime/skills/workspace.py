@@ -17,7 +17,7 @@ from agent_runtime.skills.refusals import SkillGrantReason, SkillGrantRefused
 from agent_runtime.store import WorkspaceStore
 
 if TYPE_CHECKING:
-    from agent_runtime.realms import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
 __layer__ = "stores"
 
@@ -73,7 +73,7 @@ def _require_publish_right(workspace: Workspace, credential: RealmSyncCredential
     its realm. Otherwise ``publish_right_required`` (``realm_not_found`` for a realm this machine lost)."""
     if not workspace.realm_id:
         return
-    from agent_runtime.realms import RealmSyncError, may_publish
+    from agent_runtime.realm_kit import RealmSyncError, may_publish
     from agent_runtime.store import RealmStore
 
     try:

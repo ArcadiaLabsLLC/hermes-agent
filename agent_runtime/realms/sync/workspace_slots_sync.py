@@ -528,8 +528,8 @@ def without_machine_reports(data: bytes | None) -> Any:
 def publish_artifacts(workspaces: list[Any]) -> list[Any]:
     """One artifact per workspace of the realm that has a slot document (copied verbatim)."""
 
-    from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-    from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
+    from agent_runtime.realm_kit import SyncFamily
+    from agent_runtime.realm_kit import RealmSyncArtifact
 
     artifacts = []
     for workspace in workspaces:

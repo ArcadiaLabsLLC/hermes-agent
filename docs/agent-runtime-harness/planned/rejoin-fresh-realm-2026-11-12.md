@@ -185,7 +185,7 @@ One function, `rekey_realm(journal)`. Nothing else renames a realm or a workspac
 - An install that already re-bound under ed84b2c01a (same realm id, bound again) is left as it is: it has no
   `shared_from` record and no journal, so nothing here matches it.
 - Removed in the switch-over landing: `keep_team_baselines` / `restore_team_baselines` and
-  `realm_sync_state/<realm>.team_baselines/` (`realm_sync/revocation.py`); the re-bind in
+  `realm_sync_state/<realm>.team_baselines/` (`realm_kit/revocation.py`); the re-bind in
   `realm_membership.adopt_realms`; the re-join branch of 30bf4d08c7 (a pull that re-homes on re-join); the wire
   doc's re-join wording (`docs/agent-runtime-harness/03-transport-and-wire.md`). The leave itself, the wide reason
   set, the archive rules and the ordinary-move fixes of 30bf4d08c7 stand.

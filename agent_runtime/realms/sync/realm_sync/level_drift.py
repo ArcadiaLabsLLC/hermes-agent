@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from agent_runtime.realms.locations import level_conflict_path
 from agent_runtime.vocabulary import Workspace
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 
 if TYPE_CHECKING:
     from agent_runtime.realms.sync.realm_sync.drift_items import StoreDriftItem

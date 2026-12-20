@@ -43,7 +43,7 @@ from utils import atomic_json_write
 from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from agent_runtime.realm_kit.models import RealmSyncError
 
 __layer__ = "stores"
 __all__ = [

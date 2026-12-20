@@ -83,7 +83,7 @@ def test_a_workspace_with_a_brain_slot_still_gets_its_own(workspace, tmp_path):
 
 
 def test_a_server_bound_realm_builds_its_brain_without_the_publish_right(monkeypatch):
-    from agent_runtime.realms import MembershipDecision, RealmMembershipProvider
+    from agent_runtime.realm_kit import MembershipDecision, RealmMembershipProvider
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     realm = RealmStore().create(name="Server realm")
@@ -554,7 +554,7 @@ def _leave_a_connected_realm(ws, host) -> tuple[str, object, str, str]:
     """The brain promoted to the team's repository (two repositories), its realm then left through
     ``make_realm_local``: ``(team url, team bare repo, brain HEAD, team tip)`` as they were before the leave."""
     from agent_runtime.realms import make_realm_local
-    from agent_runtime.realms import RealmRevokedReason
+    from agent_runtime.realm_kit import RealmRevokedReason
     from agent_runtime.store import RealmStore, WorkspaceStore
 
     _promoted(ws)

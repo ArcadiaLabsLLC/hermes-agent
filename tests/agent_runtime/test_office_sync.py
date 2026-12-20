@@ -22,7 +22,7 @@ from agent_runtime.realms import (
     write_office_baseline,
 )
 from agent_runtime.realms import resolve_realm_sync_artifacts
-from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path
+from agent_runtime.realm_kit import _destination_for_sync_path
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import _office_wanted_persona_ids
 from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.vocabulary import to_jsonable

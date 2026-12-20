@@ -18,7 +18,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 
@@ -277,7 +278,7 @@ def test_a_member_who_may_not_publish_to_the_shared_realm_is_refused_and_nothing
     Mutations: drop the ``authorize()`` calls in ``_admit_leaving_shared_realms`` -> the reader's confirmed
     move goes through (KeyError 'error'), red; ask for ``pull`` instead of ``publish`` -> the action assertion
     in the backend stub, red."""
-    from agent_runtime.realms.membership import realm_membership
+    from agent_runtime.realm_kit import realm_membership
 
     realms, workspaces = RealmStore(), WorkspaceStore()
     shared = realms.create(name="Team Realm", server_id="srv_team")

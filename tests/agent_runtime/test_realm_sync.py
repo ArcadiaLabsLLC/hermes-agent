@@ -23,10 +23,10 @@ from agent_runtime.realms import (
     pull_realm_sync,
     read_realm_sync_sidecar,
     realm_sync_sidecar_path,
-    RealmSyncError,
     resolve_realm_sync_artifacts,
 )
-from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_git_stdout
+from agent_runtime.realm_kit import RealmSyncError
+from agent_runtime.realm_kit import _sync_git_stdout
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -73,7 +73,7 @@ def _realm_with_remote(tmp_path: Path, name: str = "Remote Realm"):
 
 
 def _test_credential(realm_id: str = "realm_test", *, expires_at: str = "2999-01-01T00:00:00Z"):
-    from agent_runtime.realms import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
     return RealmSyncCredential.parse(
         {
@@ -189,7 +189,7 @@ def test_pull_reconciles_harness_skill_hash(isolate_agent_runtime_root, tmp_path
 
 
 def test_sync_destination_gives_skills_no_destination(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path
+    from agent_runtime.realm_kit import _destination_for_sync_path
 
     # Skills never pull through the generic overwrite loop: the realm's skills folder in the clone is their
     # home, so every skills/* path has no destination and the merge updates the folder in place.
@@ -333,7 +333,7 @@ def test_status_carries_the_backends_own_denial_code_not_a_generic_one(
     the operator reads names the thing they can act on.
     """
 
-    from agent_runtime.realms.membership import realm_membership as realm_membership_module
+    from agent_runtime.realm_kit import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     _clone_on_disk(realm)
@@ -497,7 +497,7 @@ def test_server_bound_realm_cli_denies_without_credential(isolate_agent_runtime_
 
 
 def test_server_bound_realm_with_credential_maps_backend_denial(isolate_agent_runtime_root, monkeypatch):
-    from agent_runtime.realms.membership import realm_membership as realm_membership_module
+    from agent_runtime.realm_kit import realm_membership as realm_membership_module
 
     realm = _server_bound_remote_realm()
     credential = _test_credential(realm.id)
@@ -558,7 +558,7 @@ def test_cli_env_credential_fallback(isolate_agent_runtime_root, tmp_path, monke
 
 
 def test_a_failed_git_step_names_its_verb_and_never_the_credential(isolate_agent_runtime_root, tmp_path):
-    from agent_runtime.realms.sync.realm_sync.git_plumbing import _REPO_CONFIG
+    from agent_runtime.realm_kit import _REPO_CONFIG
 
     assert _REPO_CONFIG[0] == "core.longpaths=true"  # every realm-sync call: MAX_PATH
     repo = tmp_path / "unit-repo"
@@ -610,7 +610,7 @@ def test_workspace_add_agent_names_the_agents_realm_sync_artifacts(isolate_agent
     and a workspace bound to no realm answers with none.
     """
 
-    from agent_runtime.realms import RealmSyncArtifact
+    from agent_runtime.realm_kit import RealmSyncArtifact
     from agent_runtime.realms.sync.realm_sync import artifacts as realm_sync_artifacts
 
     source = tmp_path / "doc.json"
@@ -642,7 +642,8 @@ def test_workspace_agent_artifacts_prefer_explicit_attribution_over_the_path(
     destination-shaped path where the persona token never appears, so only its
     ``persona_id`` can name it. Another persona's attributed file stays out."""
 
-    from agent_runtime.realms import RealmSyncArtifact, sync_artifacts_for_workspace_agent
+    from agent_runtime.realms import sync_artifacts_for_workspace_agent
+    from agent_runtime.realm_kit import RealmSyncArtifact
     from agent_runtime.realms.sync.realm_sync import artifacts as realm_sync_artifacts
 
     realm, _repo = _realm_with_repo(tmp_path)
@@ -674,7 +675,7 @@ def test_workspace_agent_artifacts_prefer_explicit_attribution_over_the_path(
 
 
 def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root, tmp_path, monkeypatch):
-    from agent_runtime.realms.membership import realm_membership as realm_membership_module
+    from agent_runtime.realm_kit import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)
@@ -694,7 +695,7 @@ def test_publish_notify_failure_is_warning_not_error(isolate_agent_runtime_root,
 def test_publish_notify_posts_counts_only(isolate_agent_runtime_root, tmp_path, monkeypatch):
     import re
 
-    from agent_runtime.realms.membership import realm_membership as realm_membership_module
+    from agent_runtime.realm_kit import realm_membership as realm_membership_module
 
     get_hermes_home()
     realm, _repo = _realm_with_remote(tmp_path)
@@ -1182,7 +1183,7 @@ def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pul
 
 
 def _publish_profile_file(repo: Path, realm_id: str, profile: str, dest_rel: str, body: str) -> None:
-    from agent_runtime.realms import PROFILE_FILES_ROOT
+    from agent_runtime.realm_kit import PROFILE_FILES_ROOT
     from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
 
     path = _realm_subtree(repo, realm_id).joinpath(*PROFILE_FILES_ROOT.split("/"), profile, *dest_rel.split("/"))
@@ -1202,7 +1203,7 @@ def test_held_profile_file_is_listed_and_resolvable_and_honors_dry_run(
     (the store-level chokepoint is pinned in ``test_profile_artifact_sync.py``).
     """
 
-    from agent_runtime.realms import entity_key
+    from agent_runtime.realm_kit import entity_key
     from agent_runtime.install_roots import safe_path_token
     from agent_runtime.install_roots import active_profile_name
 

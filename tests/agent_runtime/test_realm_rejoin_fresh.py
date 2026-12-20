@@ -17,7 +17,7 @@ from agent_runtime.realms import realm_sync_root
 from agent_runtime.board import boards_root
 from agent_runtime.store import workspace_path
 from agent_runtime.serve import serve_rpc
-from agent_runtime.realms.membership import realm_membership
+from agent_runtime.realm_kit import realm_membership
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
@@ -27,7 +27,7 @@ from agent_runtime.realms import OWED_HANDLERS, RekeyState, read_rekey_journal, 
 from agent_runtime.realms import parked_agents_dir
 from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
 from agent_runtime.realms import pull_realm_sync
-from agent_runtime.realms import RealmRevokedReason, read_realm_shared_from, write_realm_shared_from
+from agent_runtime.realm_kit import RealmRevokedReason, read_realm_shared_from, write_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _git, _left_realm, _session_ids, _titles
 

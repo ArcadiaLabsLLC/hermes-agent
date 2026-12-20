@@ -10,29 +10,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path
 from agent_runtime.vocabulary import Realm
 from agent_runtime.store import RealmStore, realm_write_lock
 from .preview import preview_checkout
-from agent_runtime.realms.sync.realm_sync.models import (
-    RealmMembershipProvider,
-    RealmSyncArtifact,
-    RealmSyncError,
-)
+from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncArtifact, RealmSyncError
 from agent_runtime.vocabulary import canonicalize_text_bytes
-from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported
-from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
-from agent_runtime.realms.sync.realm_sync.git_plumbing import (
-    _git_state,
-    _has_remote,
-    _refresh_remote_tracking,
-    sync_git,
-)
+from agent_runtime.realm_kit import host_refusal_reported
+from agent_runtime.realm_kit import _authorize
+from agent_runtime.realm_kit import _git_state, _has_remote, _refresh_remote_tracking, sync_git
 from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _realm_subtree
-from agent_runtime.realms.sync.realm_sync.git_port import PushOutcome
+from agent_runtime.realm_kit import PushOutcome
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
     _assert_portable_artifacts,
@@ -42,7 +33,7 @@ from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _profile_files_row,
     _published_profile_file_hashes,
 )
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily, is_realm_bookkeeping_path
+from agent_runtime.realm_kit import SyncFamily, is_realm_bookkeeping_path
 from agent_runtime.realms.sync.realm_sync.artifacts import (
     _ResolvedPublish,
     _resolve_artifacts_with_projection,
@@ -124,7 +115,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
     # ``sync_remote_unreachable``) instead of the typed pull-first refusal.
     # Best-effort — an unreachable remote falls through to the push's own error.
     _refresh_remote_tracking(repo, credential=credential)
-    from .guards import verify_fetch
+    from agent_runtime.realm_kit import verify_fetch
     verify_fetch(repo)
     git = _git_state(repo)
     if git["conflicts"]:
@@ -525,7 +516,7 @@ def _notify_publish(realm: Realm, *, repo: Path, artifacts: list[RealmSyncArtifa
         return []
     commit = sync_git(repo).resolve("HEAD") or ""
     counts = artifact_kind_counts(artifacts)
-    from agent_runtime.realms.membership.realm_membership import notify_realm_published
+    from agent_runtime.realm_kit import notify_realm_published
 
     try:
         notify_realm_published(credential, realm.id, commit=commit, artifact_counts=counts)

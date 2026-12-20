@@ -6,18 +6,18 @@ import pytest
 from hermes_time import now
 
 from agent_runtime.store import realm_path
-from agent_runtime.realms.membership import realm_membership as realm_membership_module
+from agent_runtime.realm_kit import realm_membership as realm_membership_module
 from agent_runtime.vocabulary import Realm
-from agent_runtime.realms import (
+from agent_runtime.realms import adopt_realms
+from agent_runtime.realm_kit import (
     CREDENTIAL_ENV_VAR,
     BackendRealmMembershipProvider,
     RealmSyncCredential,
-    adopt_realms,
     load_realm_sync_credential,
     notify_realm_published,
     select_membership_provider,
 )
-from agent_runtime.realms import RealmMembershipProvider, RealmSyncError
+from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

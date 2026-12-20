@@ -134,7 +134,7 @@ def projected_artifact_delta(
     repo-bundled role prompt) always reappear.
     """
 
-    from agent_runtime.realms import published_relative_path
+    from agent_runtime.realm_kit import published_relative_path
 
     old_prefix = published_relative_path(roots.safe_path_token(old_profile), "") if old_profile else None
     new_prefix = published_relative_path(roots.safe_path_token(new_profile), "")

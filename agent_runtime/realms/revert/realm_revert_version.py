@@ -12,7 +12,7 @@ is its own module and not a flag threaded through that one:
 * **Source.** Every row is read from X's subtree, extracted read-only with
   ``git archive`` into a temporary directory. Skills are read from X too: a
   selected skill's folder in the realm's skills folder is written back as X
-  holds it (``realm_sync.git_plumbing.restore_folder_from_commit``), its files X lacks
+  holds it (``realm_kit.git_plumbing.restore_folder_from_commit``), its files X lacks
   removed.
 * **Baselines.** NONE are written. The baseline keeps saying what the realm
   holds now, so every restored row reads as a local edit the operator can
@@ -61,16 +61,15 @@ from agent_runtime.realms.sync.realm_sync import (
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
-    RealmSyncError,
     StoreDriftItem,
     _append_realm_sync_event,
-    _safe_display_path,
     _workspaces_for_realm,
     store_drift_items,
 )
+from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
 from agent_runtime.realms.sync.realm_sync.drift_items import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+from agent_runtime.realm_kit import SyncFamily
+from agent_runtime.realm_kit import sync_git
 from agent_runtime.realms.sync.realm_sync.drift_counts import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore

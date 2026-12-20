@@ -7,7 +7,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 
 __layer__ = "lanes"
 
@@ -128,7 +128,7 @@ class RevertRow:
 @dataclass(frozen=True, slots=True)
 class SkillAtCommit:
     """A realm skill's folder as one commit holds it: ``rel`` (repo-relative) at ``sha`` in ``repo``. The
-    skill family's upstream entity; its write is ``realm_sync.git_plumbing.restore_folder_from_commit``."""
+    skill family's upstream entity; its write is ``realm_kit.git_plumbing.restore_folder_from_commit``."""
 
     repo: Path
     sha: str

@@ -16,7 +16,7 @@ from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.store import RealmStore
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realms.sync.realm_sync.artifacts import team_held_workspace_ids
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realms.sync.realm_sync.ledgers import (
     _REALM_AUTHORITY_FIELDS,
     _UNIONED_REALM_LEDGERS,
@@ -25,7 +25,7 @@ from agent_runtime.realms.sync.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
 )
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
+from agent_runtime.realm_kit import RealmSyncArtifact
 from agent_runtime.vocabulary import canonicalize_text_bytes
 from agent_runtime.realms.sync.realm_sync.record_merge import merge_record_pull
 

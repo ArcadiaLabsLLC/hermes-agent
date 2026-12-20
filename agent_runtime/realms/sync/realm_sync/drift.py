@@ -18,7 +18,7 @@ from agent_runtime.board import board_conflict_path
 from agent_runtime.office import office_conflict_path, office_dir
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, Workspace
 from agent_runtime.store import RealmStore
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realms.sync.realm_sync.drift_items import (
     DRIFT_KEY_BOARD_DEF,
     DRIFT_KEY_OFFICE_SURFACE,
@@ -80,7 +80,7 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     clone on this machine has no rows.
     """
 
-    from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+    from agent_runtime.realm_kit import sync_git
     from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
 
     realm = RealmStore().get(realm_id)

@@ -13,20 +13,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_clone_dir
 from agent_runtime.vocabulary import Realm
-from agent_runtime.realms.sync.realm_sync.git_plumbing import (
-    _credential_git_config, _git_state, _looks_like_remote, _merge_remote, sync_git,
-)
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
-from agent_runtime.realms.sync.realm_sync.models import (
-    RealmSyncError,
-    _REALM_SYNC_GITATTRIBUTES,
-    _REALM_SYNC_GITATTRIBUTES_MARKER,
-)
+from agent_runtime.realm_kit import _credential_git_config, _git_state, _looks_like_remote, _merge_remote, sync_git
+from agent_runtime.realm_kit import _redact_text, scrub_config_values
+from agent_runtime.realm_kit import RealmSyncError, _REALM_SYNC_GITATTRIBUTES, _REALM_SYNC_GITATTRIBUTES_MARKER
 
 __layer__ = "stores"
 __all__ = [
@@ -171,7 +165,7 @@ def _adopt_credential_remote(realm: Realm, repo: Path, credential: RealmSyncCred
     (``sync_repo_path`` keys an empty or remote ref by the realm's id; a pinned local-path ref
     keeps its repo and still gains the remote)."""
 
-    from agent_runtime.realms.membership.realm_membership import CredentialSubject
+    from agent_runtime.realm_kit import CredentialSubject
 
     if credential is None or credential.subject is not CredentialSubject.LOCAL_REALM:
         return

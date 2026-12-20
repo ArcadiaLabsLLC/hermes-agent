@@ -23,7 +23,7 @@ DRAFT only through ``LensStore.create``, called by ``runtime.lens.recipe.add``
 What is here:
 
 * :data:`LENS_RECIPE_FAMILY` — the ONE description of the family (a
-  ``realm_sync.document_family.DocumentFamily``): paths, bound, refusals, and
+  ``realm_kit.document_family.DocumentFamily``): paths, bound, refusals, and
   :func:`read_recipe_document` as its ``extra_check``, so every door that stores or reads a recipe
   (share, list, add, the publish scan, the pull; later the revert) refuses the same documents.
 * Realm sync (row ``RT-LENS-RECIPE-REALM-SYNC-FAMILY``, plan §3): :func:`lens_recipe_publish_scan`
@@ -54,7 +54,7 @@ from typing import Any, Callable, NamedTuple
 from agent_runtime.install_roots import roots
 from agent_runtime.realms import lens_recipe_baseline_path, lens_recipe_conflicts_root, lens_recipe_conflict_path
 from agent_runtime.lens.locations import LENS_RECIPES_DIRNAME, lens_recipes_root, lens_recipe_path
-from agent_runtime.realms import (
+from agent_runtime.realm_kit import (
     REFUSAL_MISSING_VERSION,
     REFUSAL_NOT_AN_OBJECT,
     REFUSAL_TOO_LARGE,
@@ -71,7 +71,7 @@ from agent_runtime.realms import (
     update_document_baseline_after_publish,
     validate_document,
 )
-from agent_runtime.realms import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 from .changes import lens_changed
 from .feed import FeedKind, address_parts, feed_address
 from .host_budget import is_private_reader
@@ -107,7 +107,7 @@ class RecipeRefusal(str, Enum):
     #: Another monitor of this workspace already shares under this recipe id (ids that differ
     #: only in characters a file name cannot carry).
     ID_TAKEN = "recipe_id_taken"
-    #: The whole-document class's own refusals (``realm_sync.document_family``), spelled by its constants.
+    #: The whole-document class's own refusals (``realm_kit.document_family``), spelled by its constants.
     UNREADABLE_DOCUMENT = REFUSAL_UNREADABLE_DOCUMENT
     NOT_AN_OBJECT = REFUSAL_NOT_AN_OBJECT
     MISSING_VERSION = REFUSAL_MISSING_VERSION

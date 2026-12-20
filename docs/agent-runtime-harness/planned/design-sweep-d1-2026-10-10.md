@@ -323,7 +323,7 @@ bytecode recompile after a checkout change is D1.06's.
   it with `parse_frontmatter` counted via an env-guarded counter receipt = 0 parses; edit one
   manifest → exactly 1. Killing mutation: skip the disk read on cold miss → 40 parses in the
   child. ~120 lines + the cache dir in the realm-sync hard-exclusion list
-  (`realm_sync/families.py::_is_hard_excluded_path`) with its pin test. **Owner question:** a
+  (`realm_kit/families.py::_is_hard_excluded_path`) with its pin test. **Owner question:** a
   derived cache under the store root (beside `core_cache`), or under the profile's cache dir —
   name the directory; the sync exclusion follows.
 - **CF-3 build-scoped memos for the probe and the gates (fork-owned).**

@@ -18,7 +18,8 @@ import json
 import re
 import uuid
 
-from agent_runtime.realms import RealmManageRefused, RealmSyncError
+from agent_runtime.realms import RealmManageRefused
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.vocabulary import (
     STAGE42_SCHEMA_VERSION,
     AgentRuntimeError,

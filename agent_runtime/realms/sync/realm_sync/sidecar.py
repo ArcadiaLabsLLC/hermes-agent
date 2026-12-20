@@ -18,10 +18,10 @@ from utils import atomic_json_write
 from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
-from agent_runtime.realms.sync.realm_sync.families import REALM_MANIFEST_FILENAME
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact, _safe_display_path
+from agent_runtime.realm_kit import REALM_MANIFEST_FILENAME
+from agent_runtime.realm_kit import RealmSyncArtifact, _safe_display_path
 from agent_runtime.vocabulary import canonicalize_text_bytes
-from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_state
+from agent_runtime.realm_kit import _sync_state
 from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
 from agent_runtime.realms.sync.realm_sync.artifacts import (
     _distinct_skill_package_count,
@@ -89,7 +89,7 @@ def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
     touch (Decision 7: zero git calls / artifact resolution in the snapshot).
     Returns ``None`` when no sidecar exists (launcher renders "not checked").
     """
-    from agent_runtime.realms.sync.realm_sync.revocation import read_realm_revocation
+    from agent_runtime.realm_kit import read_realm_revocation
 
     revoked = read_realm_revocation(realm_id)
     try:

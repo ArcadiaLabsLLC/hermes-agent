@@ -137,7 +137,7 @@ def adoption_stamp(realm: Realm):
 
 def rekey_owner(realm: Realm) -> dict[str, str] | None:
     """An earlier incarnation of the same server realm grants no rights over this one."""
-    from agent_runtime.realms.sync.realm_sync.revocation import read_realm_shared_from
+    from agent_runtime.realm_kit import read_realm_shared_from
 
     try:
         binding = read_json(_binding_path(realm.id))

@@ -37,7 +37,7 @@ from agent_runtime.work.locations import course_checkout_dir, course_worktrees_d
 from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:  # the realm lane loads on the first verb, not with the method table
-    from agent_runtime.realms import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
 __layer__ = "stores"
 __all__ = [
@@ -134,8 +134,8 @@ _ADOPT_REASONS: dict[str, CourseRefusal] = {
 def parse_credential(raw: object) -> RealmSyncCredential:
     """The inline credential, by the realm lane's own parser; an expired one is ``course_credential_expired``."""
 
-    from agent_runtime.realms import RealmSyncCredential
-    from agent_runtime.realms import RealmSyncError
+    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncError
 
     try:
         return RealmSyncCredential.parse(raw)
@@ -148,7 +148,7 @@ def parse_credential(raw: object) -> RealmSyncCredential:
 def admit(credential: RealmSyncCredential) -> str:
     """The course id a credential authorizes; refused for any other subject, or once expired."""
 
-    from agent_runtime.realms import CredentialSubject
+    from agent_runtime.realm_kit import CredentialSubject
 
     if credential.subject is not CredentialSubject.COURSE:
         raise CourseRefused(CourseRefusal.SUBJECT_MISMATCH,
@@ -177,7 +177,7 @@ class _Git:
         return self.call(repo, *args, config=self.auth)
 
     def scrub(self, text: object) -> str:
-        from agent_runtime.realms import scrub_config_values
+        from agent_runtime.realm_kit import scrub_config_values
 
         secret = f"x={self.credential.git_authorization}"
         return scrub_config_values(str(text or ""), (*self.auth, secret)).strip()[-_TAIL:]

@@ -84,13 +84,7 @@ from typing import Any
 
 from agent_runtime.realms.locations import profile_artifact_baseline_path
 from agent_runtime.agents import shipped_profile_tokens
-from agent_runtime.realms.sync.realm_sync.families import (
-    PROFILE_FILES_ROOT,
-    classify_destination,
-    content_hash,
-    entity_key,
-    split_entity_key,
-)
+from agent_runtime.realm_kit import PROFILE_FILES_ROOT, classify_destination, content_hash, entity_key, split_entity_key
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import REASON_CONVERGED, PullAction, classify_three_way_pull
 from agent_runtime.vocabulary import SyncTake

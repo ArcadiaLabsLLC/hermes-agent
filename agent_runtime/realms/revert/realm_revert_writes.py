@@ -20,7 +20,7 @@ from agent_runtime.office import office_archived_actor_path
 from agent_runtime.realms.sync.realm_sync import (
     StoreDriftItem,
 )
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 
 __layer__ = "lanes"
 
@@ -285,7 +285,7 @@ def _apply_skill(
     # ONE write for every action: the skill's folder in the realm's skills folder becomes what the upstream
     # commit holds (``realm_revert_decision.SkillAtCommit``) — RESTORE and ADOPT alike. ARCHIVE_LOCAL is a skill
     # folder that commit never held (``entity`` None): its untracked files are removed, as git's clean would.
-    from agent_runtime.realms.sync.realm_sync.git_plumbing import restore_folder_from_commit
+    from agent_runtime.realm_kit import restore_folder_from_commit
     from agent_runtime.realms.sync.realm_sync.sync_repo import realm_skills_dir
 
     if entity is not None:

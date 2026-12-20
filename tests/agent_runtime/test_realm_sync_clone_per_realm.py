@@ -14,9 +14,10 @@ import pytest
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realms import realm_sync_root, realm_sync_clone_dir
-from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realms import sync_repo_path
-from agent_runtime.realms import RealmMembershipProvider
+from agent_runtime.realm_kit import RealmMembershipProvider
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -98,7 +99,7 @@ def test_after_leaving_a_server_the_realms_publish_never_reaches_the_teams_repos
     publish commits into a clone of its own. KILLING MUTATION: drop ``_drop_clone(realm_sync_clone_dir(
     realm.id))`` in ``make_realm_local`` -> the publish pushes the member's local work to the team, red."""
     from agent_runtime.realms import make_realm_local
-    from agent_runtime.realms import RealmRevokedReason
+    from agent_runtime.realm_kit import RealmRevokedReason
 
     bare = _bare(tmp_path, "team")
     realm = _server_realm("Team", bare)
@@ -122,7 +123,7 @@ def _empty_bare(tmp_path: Path, name: str) -> Path:
 def _credential_for(realm, git_url: str):
     from datetime import UTC, datetime, timedelta
 
-    from agent_runtime.realms import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
     return RealmSyncCredential.parse({
         "schema_version": 1, "realm_id": realm.id, "api_base": "https://api.test/api", "api_token": "t",
@@ -218,7 +219,7 @@ def test_no_read_or_pull_of_a_moved_realm_shares_the_members_unpublished_work(
     unchanged Publish below pushes nothing, red."""
     from agent_runtime.realms.sync.realm_sync import realm_sync_status
 
-    from agent_runtime.realms.sync.realm_sync import git_plumbing as sync_git
+    from agent_runtime.realm_kit import git_plumbing as sync_git
 
     realm, clone, new_bare, unpublished = _moved_with_unpublished_work(tmp_path)
     credential = _credential_for(realm, new_bare.as_uri())

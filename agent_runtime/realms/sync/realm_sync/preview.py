@@ -8,7 +8,7 @@ from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 
-from .models import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncError
 from .sync_repo import _take_server_credential_url, prepare_repo, sync_repo_path
 
 __layer__ = "stores"

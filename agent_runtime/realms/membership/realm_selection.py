@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from agent_runtime.agents import AgentEditRefused, definition_review
 from agent_runtime.store import realm_path
-from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
-from agent_runtime.realms.sync.realm_sync.guards import compare, digest, seal
+from agent_runtime.realm_kit import _authorize
+from agent_runtime.realm_kit import compare, digest, seal
 from agent_runtime.realms.sync.realm_sync.holds import offer
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncError
 from .realm_scope import invalid
 from .realm_verbs import realm_agents_show, realm_agents_set
 
