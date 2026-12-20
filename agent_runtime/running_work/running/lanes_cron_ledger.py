@@ -49,16 +49,16 @@ _SELECT = ("SELECT id, job_id, pid, process_started_at, status, claimed_at, star
 def cron_homes() -> list[Path]:
     """Every home whose cron store the gateway may tick, each once (head, default, ``profiles/*``)."""
 
-    from agent_runtime.upstream_doors import default_hermes_home, profiles_root
+    from hermes_constants import get_default_hermes_root
 
     candidates: list[Path] = []
     head, _provenance = _head_home()
     if head is not None:
         candidates.append(Path(head))
     try:
-        default = default_hermes_home()
+        default = get_default_hermes_root()
         candidates.append(default)
-        root = profiles_root()
+        root = default / "profiles"
         if root.is_dir():
             candidates.extend(sorted(child for child in root.iterdir() if child.is_dir()))
     except OSError:

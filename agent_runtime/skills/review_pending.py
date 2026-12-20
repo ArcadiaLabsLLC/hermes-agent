@@ -66,13 +66,13 @@ class SkillPendingError(ValueError):
 def _profile_homes() -> list[tuple[str, Path]]:
     """``(profile, home)`` for the default home and every ``profiles/<name>`` directory, by name."""
 
-    from agent_runtime.upstream_doors import default_hermes_home, profiles_root
+    from hermes_constants import get_default_hermes_root
 
     homes: list[tuple[str, Path]] = []
-    default = default_hermes_home()
+    default = get_default_hermes_root()
     if default.is_dir():
         homes.append((DEFAULT_PROFILE, default))
-    root = profiles_root()
+    root = default / "profiles"
     if root.is_dir():
         homes.extend((child.name, child) for child in sorted(root.iterdir())
                      if child.is_dir() and _PROFILE_RE.match(child.name))

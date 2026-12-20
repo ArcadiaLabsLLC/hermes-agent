@@ -21,7 +21,7 @@ Its modules, by upstream area:
 - ``gateway_state``: pid liveness, async delivery, the pending-agent sentinel, cron pools and bundled platforms.
 - ``install_and_update``: startup, kept commands, checkout recovery, Git, backup, desktop and update completion.
 - ``plugins``: plugin admission filters and module eviction.
-- ``cli_home``: platform home, profile roots, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
+- ``cli_home``: platform home, doctor sections, the config lock and ``${VAR}`` grammar, secret-source aliases, the gateway command's
   profile argument.
 - ``model_transports``: Codex cache keys and efforts, the reasoning caps cache, GGUF headers.
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
@@ -102,7 +102,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "config_last_expanded": "agent_runtime.upstream_doors.cli_home",
     "configured_model_label": "agent_runtime.upstream_doors.credentials",
     "cron_pools_present": "agent_runtime.upstream_doors.gateway_state",
-    "default_hermes_home": "agent_runtime.upstream_doors.cli_home",
     "delegation_knobs": "agent_runtime.upstream_doors.subagents",
     "delegation_managed_keys": "agent_runtime.upstream_doors.subagents",
     "disabled_plugins": "agent_runtime.upstream_doors.plugins",
@@ -143,7 +142,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "hosted_room_write": "agent_runtime.upstream_doors.hosted_rooms",
     "is_serve_unit": "agent_runtime.upstream_doors.install_and_update",
     "is_session_store": "agent_runtime.upstream_doors.sessions",
-    "iter_named_profile_dirs": "agent_runtime.upstream_doors.cli_home",
     "join_pending_steer": "agent_runtime.upstream_doors.steering",
     "join_steer_texts": "agent_runtime.upstream_doors.steering",
     "kept_launcher_interpreter": "agent_runtime.upstream_doors.install_and_update",
@@ -170,7 +168,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "plugin_config_write_lock": "agent_runtime.upstream_doors.cli_home",
     "pool_codex_credential": "agent_runtime.upstream_doors.credentials",
     "pool_source_is_manual": "agent_runtime.upstream_doors.credentials",
-    "profiles_root": "agent_runtime.upstream_doors.cli_home",
     "prompt_assumed_strip_width": "agent_runtime.upstream_doors.pet_art",
     "prompt_background": "agent_runtime.upstream_doors.pet_art",
     "prompt_spacing_spec": "agent_runtime.upstream_doors.pet_art",
