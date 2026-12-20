@@ -21,7 +21,8 @@
       "name": "board",
       "tools": [
         "board_card_add",
-        "board_cards"
+        "board_cards",
+        "work_row"
       ]
     },
     {
@@ -373,6 +374,13 @@
       "description": "Search the web: returns titles, URLs and snippets. Read pages with web_extract. The query is passed through to the configured backend, so operators such as s..."
     },
     {
+      "name": "work_row",
+      "toolset": "board",
+      "mutating": false,
+      "gated": false,
+      "description": "Mark the board row you were assigned: done (with a result), set_status, or release. Your own row only."
+    },
+    {
       "name": "write_file",
       "toolset": "file",
       "mutating": true,
@@ -381,9 +389,9 @@
     }
   ],
   "counts": {
-    "tools": 36,
+    "tools": 37,
     "toolsets": 17,
-    "token_estimate": 7334
+    "token_estimate": 7568
   },
   "cli_only_verbs": [
     "persona instance open-chat",

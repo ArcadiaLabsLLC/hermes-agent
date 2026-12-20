@@ -32,25 +32,19 @@ _STATUS_WORDS = tuple(status.value for status in Status)
 
 WORK_ROW_SCHEMA = {
     "name": WORK_ROW_TOOL,
-    "description": (
-        "Mark the board row (task) you were given to work: `done` when it is finished (with a one-line result), "
-        "`set_status` to change its status (for example DECISION with the question for the owner), `release` to "
-        "let go of it (optionally with a status such as DEFERRED and why). Only a row claimed by you can be marked."
-    ),
+    "description": "Mark the board row you were assigned: done (with a result), set_status, or release. Your own row only.",
     "parameters": {
         "type": "object",
         "properties": {
-            "op": {"type": "string", "enum": list(_OPS), "description": "done | release | set_status."},
-            "task_id": {"type": "string", "description": "The row's ID, as your assignment names it."},
-            "slot": {"type": "string", "description": "The row's board slot, as your assignment names it."},
-            "note": {"type": "string", "description": "The row's queue note, as your assignment names it."},
-            "workspace_id": {"type": "string",
-                             "description": "The workspace the row is in; defaults to the one you are placed in."},
-            "result": {"type": "string", "description": "done: one line on what you did."},
-            "status": {"type": "string", "enum": list(_STATUS_WORDS),
-                       "description": "set_status (required) or release (optional): the row's new status word."},
-            "reason": {"type": "string", "description": "The status text: why, or the one question for the owner."},
-            "recommend": {"type": "string", "description": "DECISION only: the answer you recommend."},
+            "op": {"type": "string", "enum": list(_OPS)},
+            "task_id": {"type": "string", "description": "The row ID from your assignment."},
+            "slot": {"type": "string", "description": "From your assignment."},
+            "note": {"type": "string", "description": "From your assignment."},
+            "workspace_id": {"type": "string", "description": "Defaults to yours."},
+            "result": {"type": "string", "description": "done: what you did, one line."},
+            "status": {"type": "string", "enum": list(_STATUS_WORDS), "description": "Required for set_status."},
+            "reason": {"type": "string", "description": "Why, or the question for the owner."},
+            "recommend": {"type": "string", "description": "DECISION: the answer you recommend."},
         },
         "required": ["op", "task_id"],
     },

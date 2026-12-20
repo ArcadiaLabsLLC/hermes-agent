@@ -69,6 +69,7 @@
         "state:_system_prompt_sections"
       ],
       "toolsets": [
+        "board",
         "schedule",
         "skills"
       ]

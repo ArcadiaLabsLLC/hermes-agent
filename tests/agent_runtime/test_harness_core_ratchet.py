@@ -58,7 +58,9 @@ HARNESS_CORE_MEMBERS = [
 # RT-AGENTS-HAVE-A-TOOL-TO-ADD-AN-INSTANCE (2026-11-20, review w1118a.53 D8, owner "it needs a first class
 # row"): ``agent_add_instance`` joins ``agent_chat``, so a lead agent staffs a wave without its terminal:
 # 35 -> 36, re-measured.
-DECLARED_TOOL_COUNT = 36
+# RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS (RULED owner 2026-12-20, "lets make it
+# a tool then so it can work on mobile"): ``work_row``, the agent's row tool, joins ``board``: 36 -> 37, re-measured.
+DECLARED_TOOL_COUNT = 37
 # Upstream's canonical tool names and refreshed manifest: same 44 declared
 # tools, measured name/schema estimate +13 tokens (1177 -> 1190).
 # HQ1 (2026-10-01) added ``harness_query`` to ``agent_chat``: 45 tools,
@@ -100,7 +102,9 @@ DECLARED_TOOL_COUNT = 36
 # The rule for this pin (owner 2026-12-04, "depends if its a necessary feature i authorize it may raise otherwise
 # ideally it should try to shrink"): it rises only for a feature the owner authorized that needs the tokens; every
 # other change tries to shrink it.
-DECLARED_TOKEN_ESTIMATE = 7334
+# RT-SM-THE-WORK-ENGINE-READS-THE-ROW-AND-THE-CHAT-NOT-ITS-OWN-RUN-RECORDS (RULED owner 2026-12-20): the agent's
+# row tool ``work_row`` joins ``board`` (an authorized feature; its schema written short), re-measured: 7334 -> 7568.
+DECLARED_TOKEN_ESTIMATE = 7568
 MISSION_PERSONAS = ("neko_supervisor", "dev", "backend_dev", "qa")
 
 
