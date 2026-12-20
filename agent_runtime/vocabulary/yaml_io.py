@@ -22,14 +22,13 @@ Round-trip (comment-preserving) editing is ``hermes_yaml.roundtrip_yaml``.
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import IO, Any
+from typing import Any
 
 from hermes_yaml import YAMLError, safe_dump, safe_load
 
 __layer__ = "models"
 
-__all__ = ["YAMLError", "dump", "dump_to", "load"]
+__all__ = ["YAMLError", "dump", "load"]
 
 #: Safe-load one YAML document; raises :class:`YAMLError` on malformed input.
 load = safe_load
@@ -52,9 +51,3 @@ def dump(
         allow_unicode=allow_unicode,
         width=width,
     )
-
-
-def dump_to(path: Path | str, data: Any, **kwargs: Any) -> None:
-    """Write ``dump(data, **kwargs)`` to ``path`` as UTF-8 with LF line endings."""
-
-    Path(path).write_bytes(dump(data, **kwargs).encode("utf-8"))

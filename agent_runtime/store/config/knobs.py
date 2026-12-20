@@ -13,7 +13,7 @@ from agent_runtime.store.runtime_config import MissionChatConfig
 from typing import Any, Callable
 
 from agent_runtime.vocabulary import persona_id_aliases
-from agent_runtime.vocabulary import optional_str
+from agent_runtime.vocabulary import stripped_str
 from agent_runtime.store.config.loader import (
     harness_root_config_path,
     load_agent_runtime_config,
@@ -334,7 +334,7 @@ def mission_chat_workdir(persona_id: str, cfg: AgentRuntimeConfig | None = None)
     for key in keys:
         raw = personas.get(key)
         if isinstance(raw, dict) and "workdir" in raw:
-            value = optional_str(raw.get("workdir"))
+            value = stripped_str(raw.get("workdir"))
             if value is None:
                 return None
             return _expand_machine_root_tokens(

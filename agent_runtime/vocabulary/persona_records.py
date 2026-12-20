@@ -168,13 +168,6 @@ def placement_id_not_discriminable_message(placement_id: str) -> str:
 # S53 and its last reader with RT-WRITERLESS-GOAL-LANE-READ-RESIDUE.
 
 
-#: Stored autonomy spellings outside the enum. ``review`` was the field's old
-#: default and always meant ``propose_only``; ``apply_with_review`` was a member
-#: that no workflow read (``coordinator_permissions.scope_for_persona`` granted it
-#: the autonomous scope), deleted 2026-10-18 (RT-AUTONOMY-APPLY-WITH-REVIEW).
-_AUTONOMY_ALIASES: dict[str, str] = {"review": "propose_only", "apply_with_review": "autonomous"}
-
-
 class AutonomyLevel(StrEnum):
     PROPOSE_ONLY = "propose_only"
     AUTONOMOUS = "autonomous"
@@ -184,7 +177,6 @@ class AutonomyLevel(StrEnum):
         if not isinstance(value, str):
             return None
         key = value.strip().lower()
-        key = _AUTONOMY_ALIASES.get(key, key)
         return next((member for member in cls if member.value == key), None)
 
 
@@ -415,43 +407,6 @@ def apply_instance_model_overrides(
     if instance_skills is None:
         return persona
     return replace(persona, skills=list(instance_skills))
-
-
-@dataclass(slots=True)
-class PersonaAssignment:
-    id: str
-    persona_instance_id: str
-    persona_id: str
-    kind: str
-    state: str
-    title: str
-    message: str
-    created_by: str
-    created_at: datetime
-    updated_at: datetime
-    task_id: str | None = None
-    goal_id: str | None = None
-    stage_id: str | None = None
-    operation_id: str | None = None
-    repo_bundle_id: str | None = None
-    repo: str | None = None
-    affected_paths: list[str] = field(default_factory=list)
-    proof_targets: list[str] = field(default_factory=list)
-    acceptance: list[str] = field(default_factory=list)
-    non_goals: list[str] = field(default_factory=list)
-    allowed_decisions: list[str] = field(default_factory=list)
-    allowed_tools: list[str] = field(default_factory=list)
-    run_ids: list[str] = field(default_factory=list)
-    proof_ids: list[str] = field(default_factory=list)
-    context_receipt_ids: list[str] = field(default_factory=list)
-    evidence_kind: str = "task_bound"
-    production_proof_eligible: bool = True
-    archive_scope: str = "task"
-    client_message_id: str | None = None
-    last_error: str | None = None
-    completed_at: datetime | None = None
-    signal_hash: str | None = None
-    schema_version: int = 1
 
 
 # Synthetic operator-channel personas built from a raw Hermes profile carry the

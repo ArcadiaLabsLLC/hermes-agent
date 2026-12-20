@@ -90,18 +90,11 @@ def test_kill_operator_placed_instance_always_needs_operator_confirm():
 
 
 def test_review_autonomy_defaults_to_confirm_each_create_and_kill():
-    scope = scope_for_persona(_persona("review"))
+    scope = scope_for_persona(_persona("propose_only"))
 
     assert scope.max_spawns == 0
     assert scope.may_kill_own is False
     assert scope.may_kill_others is False
-
-
-def test_a_stored_apply_with_review_keeps_the_autonomous_grant_it_always_had():
-    """The member is deleted (RT-AUTONOMY-APPLY-WITH-REVIEW); a row that still says it
-    reads as ``autonomous`` — the scope this reader always gave it."""
-    assert scope_for_persona(_persona("apply_with_review")) == scope_for_persona(_persona("autonomous"))
-    assert scope_for_persona(_persona("apply_with_review")).max_spawns >= 1
 
 
 # ── the renamed vocabulary (chokepoint plan A4-i) ────────────────────────────

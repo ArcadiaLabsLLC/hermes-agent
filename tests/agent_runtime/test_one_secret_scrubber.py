@@ -25,7 +25,6 @@ from agent_runtime.vocabulary import (
     redact_transport_text,
     scrub_secret_value_tree,
     scrub_secret_values,
-    scrub_tree,
 )
 
 _BODIES = (
@@ -91,9 +90,8 @@ def test_every_upstream_secret_is_hidden_by_the_forks_tree_walks():
     leaked = []
     for text, secret in cases:
         tree = {"frame": {"rows": [{"label": "note", "detail": f"seen {text} here"}], "tail": (text,)}}
-        walked = scrub_tree(tree, scrub=scrub_secret_values, list_cap=50)
         valued = scrub_secret_value_tree(tree)
-        if not (_hidden(secret, walked) and _hidden(secret, valued)):
+        if not _hidden(secret, valued):
             leaked.append(text)
     # MUTATION: return text unchanged from agent_runtime.vocabulary.redaction._redact_upstream
     # and every prefix sample but the fork's own JWT/assignment reach leaks here.

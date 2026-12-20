@@ -12,12 +12,6 @@ class TaskState(StrEnum):
     FAILED = "failed"
     CANCELLED = "cancelled"
 
-    @classmethod
-    def _missing_(cls, value):
-        if isinstance(value, str) and value in _LEGACY_RUNNING_TASK_STATE_VALUES:
-            return cls.RUNNING
-        return None
-
 
 class RunState(StrEnum):
     QUEUED = "queued"
@@ -60,30 +54,5 @@ ACTIVE_LANE_STATES: Final[frozenset[WorkerSessionState]] = frozenset(
         WorkerSessionState.SELF_HEALING,
         WorkerSessionState.WAITING_ON_HUMAN,
         WorkerSessionState.POSSESSED,
-    }
-)
-
-#: Persona-ASSIGNMENT states — a vocabulary of their own rather than worker
-#: states (``queued`` and ``needs_input`` are assignment words): the states an
-#: assignment still counts as open in, and the ones that close it.
-ACTIVE_ASSIGNMENT_STATES = frozenset({"queued", "assigned", "running", "waiting_on_tool", "waiting_on_proof", "needs_input"})
-TERMINAL_ASSIGNMENT_STATES = frozenset({"completed", "blocked", "cancelled"})
-
-_LEGACY_RUNNING_TASK_STATE_VALUES = frozenset(
-    {
-        "pm_triage",
-        "pm_ready_for_dev",
-        "dev_audit",
-        "dev_stage_planning",
-        "dev_test_design",
-        "qa_review_plan",
-        "dev_implementing",
-        "dev_ready_for_qa",
-        "qa_testing",
-        "qa_needs_fixes",
-        "qa_approved",
-        "pm_proof_review",
-        "pm_ready_for_integration",
-        "integrating",
     }
 )

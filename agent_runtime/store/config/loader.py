@@ -11,7 +11,7 @@ from typing import Any
 
 from hermes_constants import get_config_path
 from agent_runtime.vocabulary import persona_id_aliases
-from agent_runtime.vocabulary import optional_str, positive_int
+from agent_runtime.vocabulary import positive_int, stripped_str
 from agent_runtime.store.config.schema import (
     ROOT_ONLY_CONFIG_KEYS,
     AgentRuntimeConfig,
@@ -40,10 +40,10 @@ def _top_level_model_authority(top: dict[str, Any]) -> tuple[str | None, str | N
     """
     model_block = top.get("model")
     if isinstance(model_block, dict):
-        model = optional_str(model_block.get("default")) or optional_str(model_block.get("name"))
-        return (model, optional_str(model_block.get("provider")))
+        model = stripped_str(model_block.get("default")) or stripped_str(model_block.get("name"))
+        return (model, stripped_str(model_block.get("provider")))
     if isinstance(model_block, str):
-        return (optional_str(model_block), None)
+        return (stripped_str(model_block), None)
     return (None, None)
 
 
@@ -55,7 +55,7 @@ def _resolve_default_authority(
 ) -> tuple[str | None, str]:
     """Resolve a runtime default: an explicit ``agent_runtime.*`` override wins;
     otherwise the top-level ``model.*`` authority; otherwise unset."""
-    override = optional_str(override_value)
+    override = stripped_str(override_value)
     if override is not None:
         return (override, override_source)
     if top_value is not None:
@@ -146,8 +146,8 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
     top = loaded if isinstance(loaded, dict) else {}
     raw = top.get("agent_runtime", {}) or {}
     top_model, top_provider = _top_level_model_authority(top)
-    override_model = optional_str(raw.get("default_model"))
-    override_provider = optional_str(raw.get("default_provider"))
+    override_model = stripped_str(raw.get("default_model"))
+    override_provider = stripped_str(raw.get("default_provider"))
     resolved_model, model_source = _resolve_default_authority(
         raw.get("default_model"), top_model, "agent_runtime.default_model", "model.default"
     )
@@ -161,8 +161,8 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
         for pid, overrides in personas.items():
             if not isinstance(overrides, dict):
                 continue
-            pin_model = optional_str(overrides.get("model"))
-            pin_provider = optional_str(overrides.get("provider"))
+            pin_model = stripped_str(overrides.get("model"))
+            pin_provider = stripped_str(overrides.get("provider"))
             if pin_model is None and pin_provider is None:
                 continue
             # S66: report what is ACTUALLY IN THE CONFIG. This used to rewrite a

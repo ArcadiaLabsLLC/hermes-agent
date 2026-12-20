@@ -4,7 +4,7 @@ import json
 import re
 from functools import singledispatch
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from agent.redact import is_secret_field_name as _upstream_is_secret_field_name
@@ -297,48 +297,6 @@ class _MaskMemo:
 _MASK_MEMO = _MaskMemo(capacity=8192, max_chars=65536)
 
 
-def scrub_tree(
-    value: Any,
-    *,
-    scrub: Callable[[str], str],
-    list_cap: int,
-    leaf: Callable[[Any], Any] = lambda item: item,
-) -> Any:
-    """A JSON-shaped tree with every string passed through ``scrub``.
-
-    The ONE walk (program §3 / sheet ``stream.md``): a mapping keeps its keys
-    (as ``str``) and walks its values, a list or tuple becomes a list of at most
-    ``list_cap`` walked items, a string is scrubbed, anything else goes through
-    ``leaf``. The scrubber is the caller's — the patterns are single-homed here,
-    but which one applies is the reader's question. Dispatch is the standard
-    library's type table (``functools.singledispatch``), so a subclass takes its
-    base's arm exactly as the ``isinstance`` ladder it replaces did.
-    """
-
-    return _scrub(value, scrub, list_cap, leaf)
-
-
-@singledispatch
-def _scrub(value: Any, scrub: Callable[[str], str], list_cap: int, leaf: Callable[[Any], Any]) -> Any:
-    return leaf(value)
-
-
-@_scrub.register(dict)
-def _scrub_mapping(value: dict, scrub: Callable[[str], str], list_cap: int, leaf: Callable[[Any], Any]) -> Any:
-    return {str(key): _scrub(item, scrub, list_cap, leaf) for key, item in value.items()}
-
-
-@_scrub.register(list)
-@_scrub.register(tuple)
-def _scrub_sequence(value: Any, scrub: Callable[[str], str], list_cap: int, leaf: Callable[[Any], Any]) -> Any:
-    return [_scrub(item, scrub, list_cap, leaf) for item in value[:list_cap]]
-
-
-@_scrub.register(str)
-def _scrub_text(value: str, scrub: Callable[[str], str], list_cap: int, leaf: Callable[[Any], Any]) -> Any:
-    return scrub(value)
-
-
 # ── transport diagnostics (folded in from ``mobile_core``'s ``redact.py``) ────
 #
 # The July mobile core carried three rules the patterns above do not cover,
@@ -503,8 +461,7 @@ def scrub_secret_value_tree(value: Any) -> Any:
     and is kept), and every string through :func:`scrub_secret_values`. A string
     that is itself a JSON object or array is decoded and walked, so a tool that
     answers ``{"error": "<json>"}`` is read field by field, not as one line.
-    Dispatch is the type table (``functools.singledispatch``), as in
-    :func:`scrub_tree`."""
+    Dispatch is the type table (``functools.singledispatch``)."""
 
     return _value_tree(value)
 

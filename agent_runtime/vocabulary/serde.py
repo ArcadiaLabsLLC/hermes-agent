@@ -81,16 +81,6 @@ def from_jsonable(cls: type[Any], raw: Any) -> Any:
     return _coerce(cls, raw)
 
 
-def upgrade(raw: dict[str, Any]) -> dict[str, Any]:
-    """Schema upgrade hook. Stage 1 only ships v1 records."""
-    if not isinstance(raw, dict):
-        return raw
-    version = raw.get("schema_version", 1)
-    if version != 1:
-        raise ValueError(f"unsupported schema_version: {version}")
-    return raw
-
-
 @cache
 def _dataclass_type_hints(cls: type[Any]) -> dict[str, Any]:
     return get_type_hints(cls)
@@ -142,12 +132,13 @@ def _datetime_from_iso(raw: Any) -> datetime:
 
 
 def _coerce_dataclass(cls: type[Any], raw: Any) -> Any:
-    upgraded = upgrade(raw)
+    if isinstance(raw, dict) and raw.get("schema_version", 1) != 1:
+        raise ValueError(f"unsupported schema_version: {raw['schema_version']}")
     hints = _dataclass_type_hints(cls)
     return cls(**{
-        field.name: _coerce(hints.get(field.name, Any), upgraded[field.name])
+        field.name: _coerce(hints.get(field.name, Any), raw[field.name])
         for field in fields(cls)
-        if field.name in upgraded
+        if field.name in raw
     })
 
 
@@ -179,21 +170,6 @@ def _coerce(annotation: Any, raw: Any) -> Any:
 # ---------------------------------------------------------------------------
 
 
-def section_rows(value: Any) -> list:
-    """A snapshot section S4 emits as an id-keyed map, read as an ordered list
-    of rows (map values).
-
-    Also accepts a plain list (sections S4 does not key) and ``None`` (absent
-    section), so a reader never has to branch on which shape it got.
-    """
-
-    if isinstance(value, dict):
-        return list(value.values())
-    if isinstance(value, list):
-        return list(value)
-    return []
-
-
 def stripped_str(value: Any) -> str | None:
     """A ``str`` stripped, or ``None`` when not a string or blank after strip.
 
@@ -219,20 +195,6 @@ def optional_text(value: Any) -> str | None:
         return None
     text = str(value).strip()
     return text or None
-
-
-def optional_str(value: Any) -> str | None:
-    """A stripped non-empty ``str``, else ``None`` — a non-string is NOT coerced.
-
-    The config spelling of :func:`optional_text`: a YAML value that is not a
-    string (a number, a list, a mapping) is an absent opinion here, never its
-    ``str()``. Lane 2B-C folded ``config._clean_config_str`` onto it;
-    ``mission_chat_outcome._text`` folds in its lane.
-    """
-
-    if not isinstance(value, str):
-        return None
-    return value.strip() or None
 
 
 def safe_text(value: Any, *, limit: int) -> str | None:
