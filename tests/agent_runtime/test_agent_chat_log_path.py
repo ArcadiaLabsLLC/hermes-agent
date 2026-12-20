@@ -94,33 +94,6 @@ def test_returns_a_live_path_backfilled_from_the_same_projection(
     ]
 
 
-def test_the_file_keeps_growing_after_the_path_is_handed_out(isolate_agent_runtime_root):
-    """LIVE, not an export: a head agent re-reads the same path and sees more."""
-
-    from pathlib import Path
-
-    from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import _append_persona_assistant_text
-    from tests._downstream.state_db_scope import open_test_store
-    from tests.agent_runtime.test_agent_chat_tool import _seed_persona_chat
-
-    session_id = _placed_chat("qa", [("hi", "ack")])
-    thread = json.loads(agent_chat_log_path(persona_id="qa"))["threads"][0]
-    path = Path(thread["path"])
-    before = path.read_text(encoding="utf-8")
-
-    # A new message crosses the persist chokepoint — no second tool call.
-    _append_persona_assistant_text(
-        session_db=open_test_store(),
-        session_id=session_id,
-        text="status update while you were away",
-        client_message_id="cm-live-1",
-    )
-
-    after = path.read_text(encoding="utf-8")
-    assert len(after) > len(before)
-    assert "status update while you were away" in after
-
-
 def test_refuses_a_foreign_session(isolate_agent_runtime_root):
     _placed_chat("qa", [("hi", "ack")])
     # Handing over a FILE PATH is at least as strong a capability as reading a

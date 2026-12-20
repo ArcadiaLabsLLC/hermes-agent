@@ -297,7 +297,7 @@ from that value and product entitlements and refuses before send; the server ref
 (`message_invalid`) stays final. No client copies the number.
 
 `rpc.limits.files` (RT-MISSION-CHAT-MESSAGE-TAKES) is
-`agent_runtime/chat_turn/engine/operator_files.py::files_limits()` = the native conversation lane's
+the native conversation lane's
 `conversations/prompt.py::files_capability()` — `{max_count, max_file_bytes,
 max_total_bytes, media_types}`, one owner of the number (D2.01). It bounds the `files`
 param of `runtime.chat.message` below; the console reads it the way the native lane reads

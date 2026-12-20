@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import mission_chat_turns
+from agent_runtime.chat_turn.engine.mission_chat_turns import plan_fields as turn_plan_fields, records as turn_records, storage as turn_storage
 from agent_runtime.vocabulary import file_locks
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, next_turn_state, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chat_turn.engine import chat_frame_emitter
@@ -261,7 +261,8 @@ _WORKER_SCRIPT = """
 import os, sys
 sys.path.insert(0, {repo_root!r})
 os.environ["HERMES_AGENT_RUNTIME_ROOT"] = {runtime_root!r}
-from agent_runtime.chat_turn.engine.mission_chat_turns import persist_mission_chat_turn, MissionChatTurnPersistOutcome
+from agent_runtime.chat_turn.engine.mission_chat_turns.journal import persist_mission_chat_turn
+from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome
 session = sys.argv[1]
 for index in range(25):
     outcome = persist_mission_chat_turn(
@@ -278,7 +279,7 @@ print("done")
 
 
 def test_concurrent_processes_do_not_lose_writes(isolate_agent_runtime_root):
-    repo_root = str(Path(mission_chat_turns.__file__).resolve().parents[2])
+    repo_root = str(Path(turn_storage.__file__).resolve().parents[2])
     script = _WORKER_SCRIPT.format(
         repo_root=repo_root,
         runtime_root=str(isolate_agent_runtime_root),
@@ -299,14 +300,14 @@ def test_concurrent_processes_do_not_lose_writes(isolate_agent_runtime_root):
 
     # Per-session isolation: the two concurrent writers land in DIFFERENT files
     # behind DIFFERENT locks, and neither loses a record.
-    path_a = mission_chat_turns.storage._session_file_path("sess_a")
-    path_b = mission_chat_turns.storage._session_file_path("sess_b")
+    path_a = turn_storage._session_file_path("sess_a")
+    path_b = turn_storage._session_file_path("sess_b")
     assert path_a != path_b
     assert path_a.exists() and path_b.exists()
     assert len(json.loads(path_a.read_text(encoding="utf-8"))) == 25
     assert len(json.loads(path_b.read_text(encoding="utf-8"))) == 25
     # Directory-enumeration reader parity: exactly the two session files exist.
-    assert {p.name for p in mission_chat_turns.storage._iter_session_files()} == {
+    assert {p.name for p in turn_storage._iter_session_files()} == {
         path_a.name,
         path_b.name,
     }
@@ -323,8 +324,8 @@ def _hold_lock(lock_path):
 
 
 def test_persist_skips_with_typed_outcome_when_lock_is_held(monkeypatch):
-    monkeypatch.setattr(mission_chat_turns.storage, "_LOCK_TIMEOUT_SECONDS", 0.05)
-    lock_path = mission_chat_turns.storage._session_lock_path("s1")
+    monkeypatch.setattr(turn_storage, "_LOCK_TIMEOUT_SECONDS", 0.05)
+    lock_path = turn_storage._session_lock_path("s1")
     handle = _hold_lock(lock_path)
     try:
         outcome = persist_mission_chat_turn(
@@ -365,11 +366,11 @@ def test_lock_on_one_session_never_blocks_another_session(monkeypatch):
     # The whole point of one-file-per-chat: a stuck/held turn in session A must
     # not stall (or corrupt) a concurrent turn in session B. They take DIFFERENT
     # locks, so B proceeds while A's lock is held.
-    monkeypatch.setattr(mission_chat_turns.storage, "_LOCK_TIMEOUT_SECONDS", 0.05)
-    assert mission_chat_turns.storage._session_lock_path("sess_a") != mission_chat_turns.storage._session_lock_path(
+    monkeypatch.setattr(turn_storage, "_LOCK_TIMEOUT_SECONDS", 0.05)
+    assert turn_storage._session_lock_path("sess_a") != turn_storage._session_lock_path(
         "sess_b"
     )
-    lock_path = mission_chat_turns.storage._session_lock_path("sess_a")
+    lock_path = turn_storage._session_lock_path("sess_a")
     handle = _hold_lock(lock_path)
     try:
         # Session A cannot be written — its lock is held.
@@ -408,47 +409,47 @@ def test_lock_on_one_session_never_blocks_another_session(monkeypatch):
 
 
 def test_safe_todo_state_bounds_and_validates():
-    long_content = "x" * (mission_chat_turns.plan_fields._TODO_STATE_MAX_CONTENT + 40)
+    long_content = "x" * (turn_plan_fields._TODO_STATE_MAX_CONTENT + 40)
     raw = [
         {"id": "1", "content": "verify lane", "status": "completed"},
         {"id": "", "content": "", "status": "weird"},
         {"id": "3", "content": long_content, "status": "in_progress"},
         "not-a-dict",
     ]
-    result = mission_chat_turns.safe_todo_state(raw)
+    result = turn_plan_fields.safe_todo_state(raw)
     assert result is not None
     assert [item["id"] for item in result] == ["1", "?", "3"]  # non-dict dropped, empty→"?"
     assert result[1]["content"] == "(no description)"
     assert result[1]["status"] == "pending"  # unknown status normalised
-    assert len(result[2]["content"]) <= mission_chat_turns.plan_fields._TODO_STATE_MAX_CONTENT
+    assert len(result[2]["content"]) <= turn_plan_fields._TODO_STATE_MAX_CONTENT
 
 
 def test_safe_todo_state_caps_item_count():
-    raw = [{"id": str(i), "content": f"c{i}", "status": "pending"} for i in range(mission_chat_turns.plan_fields._TODO_STATE_MAX_ITEMS + 10)]
-    result = mission_chat_turns.safe_todo_state(raw)
-    assert len(result) == mission_chat_turns.plan_fields._TODO_STATE_MAX_ITEMS
+    raw = [{"id": str(i), "content": f"c{i}", "status": "pending"} for i in range(turn_plan_fields._TODO_STATE_MAX_ITEMS + 10)]
+    result = turn_plan_fields.safe_todo_state(raw)
+    assert len(result) == turn_plan_fields._TODO_STATE_MAX_ITEMS
 
 
 def test_safe_todo_state_returns_none_only_when_absent_or_non_list():
     # Absence / non-list values stay None so a non-todo element never gains the
     # key. An explicit empty list is a DIFFERENT case (T9d cleared-checklist).
-    assert mission_chat_turns.safe_todo_state(None) is None
-    assert mission_chat_turns.safe_todo_state("nope") is None
+    assert turn_plan_fields.safe_todo_state(None) is None
+    assert turn_plan_fields.safe_todo_state("nope") is None
 
 
 def test_safe_todo_state_preserves_explicit_empty_for_cleared_checklist():
     # T9d: a list value — including an explicit empty one — persists as a list so
     # a reloaded turn carries the cleared-checklist signal (`[]`) exactly like the
     # live lane, instead of collapsing back to absence.
-    assert mission_chat_turns.safe_todo_state([]) == []
+    assert turn_plan_fields.safe_todo_state([]) == []
     # A list of only-non-dict junk reduces to empty (also a cleared signal),
     # never None — the value WAS a list (present), just carried nothing valid.
-    assert mission_chat_turns.safe_todo_state(["only-non-dicts"]) == []
+    assert turn_plan_fields.safe_todo_state(["only-non-dicts"]) == []
 
 
 def test_safe_elements_preserves_todo_state_only_on_todo_tools():
     todo_items = [{"id": "1", "content": "do it", "status": "in_progress"}]
-    elements = mission_chat_turns.records._safe_elements(
+    elements = turn_records._safe_elements(
         [
             {
                 "kind": "tool",
@@ -477,7 +478,7 @@ def test_safe_elements_rebounds_patch_fields_only_where_present():
     """Defence in depth over the producer cap, and absent-when-absent so a
     reloaded non-patch element cannot grow a viewer affordance."""
 
-    elements = mission_chat_turns.records._safe_elements(
+    elements = turn_records._safe_elements(
         [
             {
                 "kind": "tool",

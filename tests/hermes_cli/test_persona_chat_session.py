@@ -16,7 +16,6 @@ import pytest
 
 from agent_runtime.chat_turn import redact_persona_chat_text
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes import (
-    _append_persona_assistant_text,
     _append_persona_operator_turn,
     _update_persona_chat_token_counts,
 )
@@ -117,14 +116,6 @@ def test_persona_chat_owner_rejects_non_chat_source_and_conflicting_metadata():
     assert persona_chat_session_owner(conflicting, session_id) is None
 
 
-def test_assistant_turn_is_persisted():
-    db = _test_chat()
-    _append_persona_assistant_text(session_db=db, session_id="s1", text="hey, doing great")
-    assert [{k: row[k] for k in ("role", "content")} for row in transcript_rows(db, "s1")] == [
-        {"role": "assistant", "content": "hey, doing great"}
-    ]
-
-
 def _usage_row(store, session_id):
     assert session_store(store).usage.flush_usage()
     record = session_store(store).sessions.get(session_id)
@@ -179,17 +170,6 @@ def test_persona_chat_records_a_cache_only_turn(real_store):
     assert _usage_row(real_store, "s1")["cache_read_tokens"] == 20000
 
 
-def test_continuity_preserves_prior_turns_as_native_structure():
-    db = _test_chat()
-    _append_persona_operator_turn(session_db=db, session_id="s1", message="first")
-    _append_persona_assistant_text(session_db=db, session_id="s1", text="ack")
-    history = safe_native_history(transcript_rows(db, "s1"))
-    assert [{key: row[key] for key in ("role", "content")} for row in history] == [
-        {"role": "user", "content": "first"},
-        {"role": "assistant", "content": "ack"},
-    ]
-
-
 def test_no_history_returns_empty_native_structure():
     db = _test_chat()
     assert safe_native_history(transcript_rows(db, "s1")) == []
@@ -198,9 +178,6 @@ def test_no_history_returns_empty_native_structure():
 def test_none_session_db_is_safe_for_optional_callers():
     assert not _append_persona_operator_turn(
         session_db=None, session_id="s1", message="hi"
-    )
-    assert not _append_persona_assistant_text(
-        session_db=None, session_id="s1", text="reply"
     )
 
 
@@ -211,18 +188,6 @@ def test_redaction_on_write_operator_turn():
     )
     written = transcript_rows(db, "s1")[0]["content"]
     assert "sk-supersecret123" not in written
-    assert "[redacted]" in written
-
-
-def test_redaction_on_write_assistant_turn():
-    db = _test_chat()
-    _append_persona_assistant_text(
-        session_db=db,
-        session_id="s1",
-        text="here is the token: ghp_leakedtoken00000",
-    )
-    written = transcript_rows(db, "s1")[0]["content"]
-    assert "ghp_leakedtoken00000" not in written
     assert "[redacted]" in written
 
 
@@ -288,37 +253,6 @@ def _clean_live_log_state():
     reset_chat_live_log_state()
     yield
     reset_chat_live_log_state()
-
-
-def test_persisted_rows_are_mirrored_into_the_live_log():
-    db = _test_chat()
-    _append_persona_operator_turn(
-        session_db=db, session_id="s1", message="hi neko", client_message_id="cm-1"
-    )
-    _append_persona_assistant_text(
-        session_db=db, session_id="s1", text="on it", client_message_id="cm-1"
-    )
-    rows = _mirror_messages("s1")
-    assert [(row["role"], row["text"]) for row in rows] == [
-        ("operator", "hi neko"),
-        ("agent", "on it"),
-    ]
-    assert [row["client_message_id"] for row in rows] == ["cm-1", "cm-1"]
-
-
-def test_mirror_never_carries_a_secret_seeded_through_the_chokepoint():
-    # The redactor runs BEFORE the mirror sees the text (the mirror re-applies
-    # the shared rule as well), so a secret can never reach the greppable file.
-    db = _test_chat()
-    _append_persona_operator_turn(
-        session_db=db, session_id="s1", message="deploy with api_key=sk-supersecret123 please"
-    )
-    _append_persona_assistant_text(
-        session_db=db, session_id="s1", text="using token: ghp_leakedtoken00000"
-    )
-    blob = str(_mirror_lines("s1"))
-    assert "sk-supersecret123" not in blob
-    assert "ghp_leakedtoken00000" not in blob
 
 
 def test_a_failed_sessiondb_append_is_not_mirrored():

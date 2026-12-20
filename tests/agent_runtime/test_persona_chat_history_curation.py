@@ -917,9 +917,9 @@ def test_mission_chat_turn_marks_stale_running_turns_interrupted(isolate_agent_r
 
 
 def test_mission_chat_turn_legacy_record_reads_as_completed(isolate_agent_runtime_root):
-    from agent_runtime.chat_turn import mission_chat_turns
+    from agent_runtime.chat_turn.engine.mission_chat_turns import storage as turn_storage
 
-    store_path = mission_chat_turns.storage._session_file_path("s1")
+    store_path = turn_storage._session_file_path("s1")
     store_path.parent.mkdir(parents=True, exist_ok=True)
     store_path.write_text(
         json.dumps({"client_legacy": {"schema_version": 1, "turn_id": "turn_legacy", "elements": []}}),
@@ -1052,9 +1052,9 @@ def test_untimestamped_row_holds_position_when_interrupted_marker_is_merged(isol
 def test_recent_interrupted_marker_survives_retention_churn_and_synthesizes(
     isolate_agent_runtime_root, monkeypatch
 ):
-    from agent_runtime.chat_turn import mission_chat_turns
+    from agent_runtime.chat_turn.engine.mission_chat_turns import storage as turn_storage
 
-    monkeypatch.setattr(mission_chat_turns.storage, "_RETENTION_MAX_TURNS_PER_SESSION", 10)
+    monkeypatch.setattr(turn_storage, "_RETENTION_MAX_TURNS_PER_SESSION", 10)
     # Old settled turns that retention will churn through.
     for index in range(15):
         persist_mission_chat_turn(

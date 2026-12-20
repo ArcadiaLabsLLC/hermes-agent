@@ -157,11 +157,3 @@ def test_ack_method_is_presentation_only():
     ack_source = ast.get_source_segment(_emitter_source(), ack) or ""
     assert '"turn.ack"' in ack_source
 
-
-def test_assistant_append_lost_its_finish_reason_seam():
-    func = _func(_tree(), "_append_persona_assistant_text")
-    args = {a.arg for a in func.args.args} | {a.arg for a in func.args.kwonlyargs}
-    assert "finish_reason" not in args, (
-        "the finish_reason marker parameter existed only for the ack lane; "
-        "its removal keeps this writer a real-replies-only chokepoint"
-    )

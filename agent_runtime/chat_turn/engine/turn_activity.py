@@ -44,7 +44,6 @@ inside a turn", asked by something that is about to spend the same GIL.
 
 from __future__ import annotations
 
-import itertools
 import logging
 import threading
 import time
@@ -61,7 +60,7 @@ _logger = logging.getLogger(__name__)
 
 
 class _TurnActivity:
-    """This process's turn-activity counters and the watches over them, under one lock.
+    """This process's turn-activity counters, under one lock.
 
     Process scope because the readers ask "is this PROCESS inside a turn" from threads that hold no
     turn. The idle listeners are process-lifetime consumers registered at import, so a reset keeps them.
@@ -73,22 +72,16 @@ class _TurnActivity:
         self.reset()
 
     def reset(self) -> None:
-        """Zero every counter and drop every hold, entry and watch, as a fresh import left them."""
+        """Zero every counter and drop every hold, as a fresh import left them."""
 
         with self.lock:
             #: Turns inside their handler right now.
             self.admitted = 0
             #: Open latency-critical windows (:class:`HotWindow`).
             self.hot = 0
-            #: Turn START/END publishes that landed on the event log.
-            self.presence_publishes = 0
             #: Live accepted holds. Weak, so a request that never reached a worker (a cancelled
             #: future, a test's fake pool) stops counting once it is collected.
             self.accepted: weakref.WeakSet[AcceptedTurn] = weakref.WeakSet()
-            #: entry token -> the admitted turn's id (a string or a zero-argument callable).
-            self.entries: dict[int, str | Callable[[], object] | None] = {}
-            #: The open :func:`turn_overlap_watch` spans.
-            self.watches: list[TurnOverlapWatch] = []
 
 
 _ACTIVITY = _TurnActivity()
@@ -179,28 +172,6 @@ def current_hot_window() -> HotWindow | None:
     """The admitted turn's window, on its handler's own thread; else ``None``."""
 
     return _HOT_WINDOW.get()
-
-
-# ── turn presence publishes (RT-RUNNING-TURN-START-ROW-WAITS-OUT-THE-DEMOTE-HOLD)
-#
-# How many times a turn has published its own START or END on the event log in
-# this process. The demote deferral waits while a turn is ADMITTED; once that
-# turn's start (or end) is on the log, the batch the hub is holding stands
-# between a second console and the row, so the hold ends there. A counter, not a
-# flag: a reader compares the value it saw when its wait began.
-
-def note_turn_presence_published() -> None:
-    """Record that a turn's START or END landed on the event log."""
-
-    with _ACTIVITY.lock:
-        _ACTIVITY.presence_publishes += 1
-
-
-def turn_presence_publishes() -> int:
-    """How many turn START/END publishes have landed in this process."""
-
-    with _ACTIVITY.lock:
-        return _ACTIVITY.presence_publishes
 
 
 def chat_turns_admitted() -> int:
@@ -309,84 +280,6 @@ def accepted_turn_scope(accepted: AcceptedTurn | None) -> Iterator[None]:
             accepted.release()
 
 
-# ── which turns a span overlapped (h-snap-worker, 2026-10-06) ─────────────────
-#
-# The counters above answer "is a turn admitted"; a build receipt also has to
-# say WHICH turns it shared the process with. Same owner, same lock: each
-# admitted turn is an entry for its life, and an open watch collects every
-# entry admitted at its start or at any moment until it closes -- a turn that
-# began and ended inside a build is overlapped just as much as one that spans
-# it. The id is read LAZILY: the mission-chat handler mints a missing
-# ``client_message_id`` a few statements after the anchor, and the receipt is
-# rendered after the build, when the minted id exists.
-
-_ENTRY_TOKENS = itertools.count(1)
-#: The most ids one receipt names; the rest are counted, never dropped silently.
-TURN_IDS_SHOWN = 8
-
-
-def _render_turn_id(source) -> str:
-    try:
-        value = source() if callable(source) else source
-    except Exception:
-        value = None
-    text = str(value or "").strip()
-    if not text:
-        return "?"
-    # One whitespace-free, comma-free token: the receipt is ``key=value`` pairs.
-    return "".join(ch if (ch.isalnum() or ch in "-_.:") else "_" for ch in text)[:120]
-
-
-class TurnOverlapWatch:
-    """The admitted turns one span overlapped: those in flight at its start, plus
-    every turn admitted before it closes."""
-
-    __slots__ = ("_entries",)
-
-    def __init__(self) -> None:
-        self._entries: dict[int, object] = {}
-
-    def turn_ids(self) -> list[str]:
-        """Distinct ids in admission order; an anonymous turn reads ``?``."""
-
-        with _ACTIVITY.lock:
-            sources = [self._entries[token] for token in sorted(self._entries)]
-        ids: list[str] = []
-        for source in sources:
-            rendered = _render_turn_id(source)
-            if rendered == "?" or rendered not in ids:
-                ids.append(rendered)
-        return ids
-
-    def receipt_value(self) -> str:
-        """``id1,id2`` (``-`` for none, ``+N`` when more than :data:`TURN_IDS_SHOWN`)."""
-
-        ids = self.turn_ids()
-        if not ids:
-            return "-"
-        shown = ",".join(ids[:TURN_IDS_SHOWN])
-        hidden = len(ids) - TURN_IDS_SHOWN
-        return f"{shown},+{hidden}" if hidden > 0 else shown
-
-
-@contextmanager
-def turn_overlap_watch() -> Iterator[TurnOverlapWatch]:
-    """Collect the admitted turns that overlap the ``with`` body. Never raises."""
-
-    watch = TurnOverlapWatch()
-    with _ACTIVITY.lock:
-        watch._entries.update(_ACTIVITY.entries)
-        _ACTIVITY.watches.append(watch)
-    try:
-        yield watch
-    finally:
-        with _ACTIVITY.lock:
-            try:
-                _ACTIVITY.watches.remove(watch)
-            except ValueError:  # pragma: no cover - only this function removes
-                pass
-
-
 @contextmanager
 def admitted_turn(turn_id=None):
     """Hold the admitted count for the life of one turn.
@@ -396,8 +289,8 @@ def admitted_turn(turn_id=None):
     counted window and the measured window are the same window by construction
     rather than by two call sites agreeing.
 
-    ``turn_id`` names the turn to every :func:`turn_overlap_watch` open during
-    it: a string, or a zero-argument callable read when a receipt is rendered.
+    ``turn_id`` names the turn in the accept-to-anchor receipt: a string, or a
+    zero-argument callable.
 
     Released in a ``finally``: the mission-chat handler has fourteen terminal
     transitions in its commit phase and a dozen refusals above them, and a count
@@ -405,14 +298,10 @@ def admitted_turn(turn_id=None):
     snapshot demote lane for the life of the process.
     """
 
-    token = next(_ENTRY_TOKENS)
     accepted = _CURRENT_ACCEPT.get()
     anchored = time.monotonic()
     with _ACTIVITY.lock:
         _ACTIVITY.admitted += 1
-        _ACTIVITY.entries[token] = turn_id
-        for watch in _ACTIVITY.watches:
-            watch._entries[token] = turn_id
         # The hand-over: admitted is counted before accepted is released, under
         # one lock, so a reader never sees the turn in neither count.
         if accepted is not None:
@@ -432,7 +321,6 @@ def admitted_turn(turn_id=None):
         _IN_TURN.reset(in_turn)
         with _ACTIVITY.lock:
             _ACTIVITY.admitted -= 1
-            _ACTIVITY.entries.pop(token, None)
         notify_turn_idle()
 
 
@@ -440,7 +328,6 @@ __all__ = [
     "ACCEPT_TO_ANCHOR_RECEIPT",
     "AcceptedTurn",
     "HotWindow",
-    "TurnOverlapWatch",
     "accepted_turn_scope",
     "admitted_turn",
     "chat_turns_accepted",
@@ -448,5 +335,4 @@ __all__ = [
     "current_hot_window",
     "hot_turn_windows",
     "inside_admitted_turn",
-    "turn_overlap_watch",
 ]

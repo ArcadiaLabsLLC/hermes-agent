@@ -33,7 +33,7 @@ from .chat_history_writes import (
     _persona_chat_existing_turn,
 )
 from .chat_reply_stamps import _stamp_reply_media, _stamp_turn_visibility
-from .chat_send_queue import _busy_root_queues, _mission_chat_enqueue_busy
+from .chat_send_queue import _busy_root_queues, _enqueue_and_answer
 
 __layer__ = "lanes"
 __all__ = [
@@ -274,7 +274,7 @@ def _busy_other_turn(send: _BusySend) -> int:
     # queued behind it (owner ruling 2026-10-10, ``chat_send_queue``); an agent
     # relay or a delivery forge keeps ``chat_busy`` and retries from its own queue.
     if _busy_root_queues(send.args):
-        return _mission_chat_enqueue_busy(
+        return _enqueue_and_answer(
             send.args,
             session_id=send.session_id,
             client_message_id=send.client_message_id,

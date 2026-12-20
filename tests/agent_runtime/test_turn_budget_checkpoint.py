@@ -29,7 +29,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime import vocabulary
-from agent_runtime.chat_turn import mission_chat_turns
+from agent_runtime.chat_turn.engine.mission_chat_turns import states as turn_states
 from agent_runtime.chat_turn import turn_budget
 from agent_runtime import console as runtime_hud
 from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, resolve_mission_chat_turn, mark_stale_inflight_turns_interrupted, mission_chat_turn_record, transition_mission_chat_turn
@@ -553,7 +553,7 @@ def test_a_new_client_message_id_proceeds_normally_after_a_budget_settle():
 
 
 def test_budget_exhausted_is_a_recognised_journal_state():
-    assert "budget_exhausted" in mission_chat_turns.JOURNAL_TURN_STATES
+    assert "budget_exhausted" in turn_states.JOURNAL_TURN_STATES
 
 
 # ---------------------------------------------------------------------------

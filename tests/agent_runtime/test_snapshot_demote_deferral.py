@@ -28,31 +28,6 @@ import pytest
 from tests._downstream.split_package_source import patch_where_bound
 
 
-def test_a_landed_turn_publish_is_counted_and_a_lost_one_is_not(monkeypatch):
-    """The release above reads the counter a landed START/END bumps."""
-
-    from agent_runtime.store import events as events_module
-    from agent_runtime.chat_turn import turn_activity
-    from agent_runtime.chat_turn import ChatTurnPresence
-
-    before = turn_activity.turn_presence_publishes()
-    monkeypatch.setattr(events_module.EventLog, "append", lambda self, event, *a, **k: None)
-    presence = ChatTurnPresence()
-    started = dict(
-        session_id="s", client_message_id="c", turn_id="t",
-        persona_id="p", persona_instance_id="i",
-    )
-    assert presence.publish_started(**started)
-    assert turn_activity.turn_presence_publishes() == before + 1
-
-    def _boom(self, event, *a, **k):
-        raise TimeoutError("events lock not acquired")
-
-    monkeypatch.setattr(events_module.EventLog, "append", _boom)
-    assert not ChatTurnPresence().publish_started(**started)
-    assert turn_activity.turn_presence_publishes() == before + 1
-
-
 # --------------------------------------------------------------------------- #
 # chat-turn-prep Stage 6 item 4 — CP-2, built as a RECORDER                     #
 # --------------------------------------------------------------------------- #

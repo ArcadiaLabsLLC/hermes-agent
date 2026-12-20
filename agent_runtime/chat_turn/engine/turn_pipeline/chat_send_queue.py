@@ -27,7 +27,7 @@ from agent_runtime.chat_turn.engine.persona_chat_events import mission_chat_emit
 __layer__ = "lanes"
 __all__ = [
     "_busy_root_queues",
-    "_mission_chat_enqueue_busy",
+    "_enqueue_and_answer",
     "_mission_chat_queue_gate",
     "_wake_queued_send_runner",
 ]
@@ -70,17 +70,6 @@ def _mission_chat_queue_gate(args: Any, *, session_id: str, client_message_id: s
     existing = chat_root_send_queue.find(session_id, client_message_id)
     if existing is not None and existing.state == chat_root_send_queue.STATE_RUNNING:
         return None
-    return _enqueue_and_answer(args, session_id=session_id, client_message_id=client_message_id)
-
-
-def _mission_chat_enqueue_busy(args: Any, *, session_id: str, client_message_id: str) -> int:
-    """The root is busy with somebody else's turn: queue this send, answer "queued".
-
-    Also the answer for the runner's own run that lost a race for the lease: the
-    entry is already there, so the enqueue converges on it and the runner leaves
-    it for the next pass.
-    """
-
     return _enqueue_and_answer(args, session_id=session_id, client_message_id=client_message_id)
 
 

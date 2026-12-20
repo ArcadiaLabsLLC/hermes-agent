@@ -185,12 +185,6 @@ class _AdmitPhases:
             mission_chat_emit(args, data)
             return 2
 
-        # The retired mission lane's re-entry point used to live here: --task/--goal
-        # wrote instance.current_task_id/goal_id and flipped instance.mode to the
-        # RETIRED "task_bound", then persisted the row. A chat send must never arm
-        # retired runtime state. Both flags are gone from the parser (contract 45);
-        # arming a row is `persona instance steer --goal`, which is untouched.
-
         try:
             _ensure_persona_chat_session(
                 session_db=session_db,

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_turn import mission_chat_turns
+from agent_runtime.chat_turn.engine.mission_chat_turns import journal as turn_journal, storage as turn_storage
 from agent_runtime.chat_turn import MissionChatTurnPersistOutcome, mission_chat_turn_record, mission_chat_turn_records, persist_mission_chat_turn
 
 
@@ -49,14 +49,14 @@ def test_atomic_journal_retry_preserves_committed_file(tmp_path, monkeypatch, fa
         return original(source, destination)
 
     monkeypatch.setattr(Path, 'replace', replace)
-    monkeypatch.setattr(mission_chat_turns.storage.time, 'sleep', lambda _: None)
+    monkeypatch.setattr(turn_storage.time, 'sleep', lambda _: None)
     if failures == 5:
         with pytest.raises(PermissionError):
-            mission_chat_turns.storage._write_session_file(path, {'new': True})
+            turn_storage._write_session_file(path, {'new': True})
         assert json.loads(path.read_text(encoding='utf-8')) == {'old': True}
         assert len(calls) == 5
     else:
-        mission_chat_turns.storage._write_session_file(path, {'new': True})
+        turn_storage._write_session_file(path, {'new': True})
         assert json.loads(path.read_text(encoding='utf-8')) == {'new': True}
         assert len(calls) == 2
 
@@ -67,34 +67,34 @@ def test_atomic_journal_retry_preserves_committed_file(tmp_path, monkeypatch, fa
 
 
 def test_session_filename_is_deterministic():
-    stem = mission_chat_turns.storage._session_filename_stem("session-alpha")
-    assert stem == mission_chat_turns.storage._session_filename_stem("session-alpha")
+    stem = turn_storage._session_filename_stem("session-alpha")
+    assert stem == turn_storage._session_filename_stem("session-alpha")
 
 
 def test_session_filename_is_filesystem_safe():
-    stem = mission_chat_turns.storage._session_filename_stem("a/b\\c:d*e?f|g")
+    stem = turn_storage._session_filename_stem("a/b\\c:d*e?f|g")
     assert all(ch.isalnum() or ch in "_.-" for ch in stem)
 
 
 def test_session_filename_is_collision_free_for_same_sanitized_prefix():
     # Two distinct keys that sanitize to the SAME human-readable prefix must
     # still land in different files — the sha256 suffix disambiguates.
-    a = mission_chat_turns.storage._session_filename_stem("weird/key::with*chars")
-    b = mission_chat_turns.storage._session_filename_stem("weird_key__with_chars")
+    a = turn_storage._session_filename_stem("weird/key::with*chars")
+    b = turn_storage._session_filename_stem("weird_key__with_chars")
     assert a.rsplit("_", 1)[0] == b.rsplit("_", 1)[0]  # same sanitized prefix
     assert a != b  # different hash suffix
-    assert len(a.rsplit("_", 1)[1]) == mission_chat_turns.storage._SESSION_KEY_HASH_LEN
+    assert len(a.rsplit("_", 1)[1]) == turn_storage._SESSION_KEY_HASH_LEN
 
 
 def test_session_filename_is_length_bounded_for_long_keys():
-    stem = mission_chat_turns.storage._session_filename_stem("x" * 500)
+    stem = turn_storage._session_filename_stem("x" * 500)
     assert len(stem) <= (
-        mission_chat_turns.storage._SESSION_KEY_PREFIX_MAX + 1 + mission_chat_turns.storage._SESSION_KEY_HASH_LEN
+        turn_storage._SESSION_KEY_PREFIX_MAX + 1 + turn_storage._SESSION_KEY_HASH_LEN
     )
 
 
 def test_all_special_char_key_still_yields_a_usable_stem():
-    stem = mission_chat_turns.storage._session_filename_stem("////")
+    stem = turn_storage._session_filename_stem("////")
     assert stem.startswith("session_")
 
 
@@ -108,22 +108,22 @@ def test_write_touches_only_its_own_session_file(monkeypatch):
     _persist_completed("sB", "m1")
 
     written: list[Path] = []
-    original = mission_chat_turns.journal._write_session_file
+    original = turn_journal._write_session_file
 
     def _spy(path, data):
         written.append(Path(path))
         original(path, data)
 
-    monkeypatch.setattr(mission_chat_turns.journal, "_write_session_file", _spy)
+    monkeypatch.setattr(turn_journal, "_write_session_file", _spy)
     _persist_completed("sB", "m2")
 
     # No cross-file rewrite: only sB's file was written; sA's file was untouched.
-    assert written == [mission_chat_turns.storage._session_file_path("sB")]
+    assert written == [turn_storage._session_file_path("sB")]
 
 
 def test_sessions_use_distinct_files_and_locks():
-    assert mission_chat_turns.storage._session_file_path("sA") != mission_chat_turns.storage._session_file_path("sB")
-    assert mission_chat_turns.storage._session_lock_path("sA") != mission_chat_turns.storage._session_lock_path("sB")
+    assert turn_storage._session_file_path("sA") != turn_storage._session_file_path("sB")
+    assert turn_storage._session_lock_path("sA") != turn_storage._session_lock_path("sB")
 
 
 # ---------------------------------------------------------------------------
@@ -139,15 +139,15 @@ def test_directory_enumeration_matches_per_session_reads():
     # Enumerating the directory yields exactly the live session files, and each
     # file's decoded map matches what the per-session reader returns — the
     # union across files is the whole store, same as the old monolith read.
-    files = mission_chat_turns.storage._iter_session_files()
+    files = turn_storage._iter_session_files()
     assert {p.name for p in files} == {
-        mission_chat_turns.storage._session_file_path("s1").name,
-        mission_chat_turns.storage._session_file_path("s2").name,
+        turn_storage._session_file_path("s1").name,
+        turn_storage._session_file_path("s2").name,
     }
 
     for session_key in ("s1", "s2"):
         on_disk = json.loads(
-            mission_chat_turns.storage._session_file_path(session_key).read_text(encoding="utf-8")
+            turn_storage._session_file_path(session_key).read_text(encoding="utf-8")
         )
         via_reader = {
             record["client_message_id"]

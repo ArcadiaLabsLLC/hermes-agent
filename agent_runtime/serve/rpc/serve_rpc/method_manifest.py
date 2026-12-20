@@ -63,7 +63,7 @@ def manifest() -> dict[str, Any]:
     every operator-text door (``runtime.chat.message``, ``runtime.chat.steer``,
     ``runtime.operator.conversation.message``, the CLI) admits, and the unit it counts
     in, so a composer can refuse before send instead of copying the number.
-    ``files`` is ``operator_files.files_limits()`` — the native conversation lane's
+    ``files`` is ``files_capability()`` — the native conversation lane's
     ``files_capability()``, one owner of the number (D2.01) — the bound on
     ``runtime.chat.message``'s ``files`` (RT-MISSION-CHAT-MESSAGE-TAKES).
     ``images`` is ``operator_images.images_limits()``: the count, decoded bytes per
@@ -83,7 +83,7 @@ def manifest() -> dict[str, Any]:
 
     from agent_runtime.agents import AGENT_CREATE_METHOD_PARAMS, AGENT_PLACE_METHOD_PARAMS, EDIT_METHOD_PARAMS
     from agent_runtime.chats import CONVERSATION_LIST_METHOD, CONVERSATION_LIST_METHOD_PARAMS, MISSION_PARAMS
-    from agent_runtime.chat_turn import files_limits
+    from agent_runtime.chats import files_capability
     from agent_runtime.chat_turn import images_limits
     from agent_runtime.vocabulary import PERMISSION_MODES
     from agent_runtime.chat_turn import operator_text_admission
@@ -138,6 +138,6 @@ def manifest() -> dict[str, Any]:
                 "runtime.persona.instance.recall.set": ("persona_instance_id", "enabled", "issued_at"),
             }.items())
         },
-        "limits": {"operator_text": operator_text_admission(), "files": files_limits(), "images": images_limits()},
+        "limits": {"operator_text": operator_text_admission(), "files": files_capability(), "images": images_limits()},
         "permission_modes": list(PERMISSION_MODES),
     }

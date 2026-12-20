@@ -183,8 +183,6 @@ def _within_admitted_turn(handler):
         from agent_runtime.chat_turn.engine.live_turns import turn_stop_handle
         from agent_runtime.chat_turn.engine.turn_activity import admitted_turn
 
-        # The turn's id, read when a build receipt names the turns it overlapped
-        # (``turn_overlap_watch``): the handler writes a minted id back to ``args``.
         # Every reply's ONE stop handle, whoever started it (RT-STOP-REACHES-EVERY-
         # RUNNING-REPLY-THROUGH-ONE-SEAM): a Stop reaches it from the first line on.
         from agent_runtime.chat_turn.engine.operator_gateway_goal import release_turn

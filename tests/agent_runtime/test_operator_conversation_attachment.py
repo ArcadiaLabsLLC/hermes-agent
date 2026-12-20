@@ -45,7 +45,7 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
 def ask(session_id, question="Which branch?", choices=(), *, instance_id=None, token=None, requested_by=None):
     """The journal record a turn that asked *question* leaves (the native commit's write), and its ``clarify_token``
     (the asking turn's ``client_message_id``). Tells ``asked`` as the turn's reply does."""
-    from agent_runtime.chat_turn.engine.mission_chat_turns import transition_mission_chat_turn
+    from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
     from agent_runtime.chats import ChatActivity, tell_chat_activity
 
     token = token or f"agent-chat-send-{uuid.uuid4().hex[:12]}"

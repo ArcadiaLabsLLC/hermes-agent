@@ -7,10 +7,9 @@ projection, metadata and send-refused events go to the event log (and the chats 
 
 from __future__ import annotations
 
-import json
-import sys
 from agent_runtime.vocabulary import Event, emit_json, safe_assignment_token
 from agent_runtime.store import EventLog
+from agent_runtime.chat_turn.engine.chat_frame_emitter import _emit_chat_frame
 from agent_runtime.chat_turn.engine.mission_chat_turns.journal import transition_mission_chat_turn
 from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
 from agent_runtime.chat_turn.engine.mission_chat_turns.states import MissionChatTurnPersistOutcome, TURN_STATE_PROJECTED
@@ -245,5 +244,4 @@ def mission_chat_emit(args, data, plain=None, *, stream=None) -> None:
 def emit_chat_final(payload: dict[str, object]) -> None:
     data = dict(payload)
     data["type"] = "chat.final"
-    sys.stdout.write(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n")
-    sys.stdout.flush()
+    _emit_chat_frame(data)

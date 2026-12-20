@@ -208,9 +208,9 @@ def test_dismiss_accepts_only_an_interrupted_turn_and_keeps_its_state(state, _li
 def test_retention_evicts_everything_except_the_inflight_bucket(state, lifecycle, _journal, monkeypatch):
     """A live turn must never lose its write-ahead marker to the turn cap."""
 
-    from agent_runtime.chat_turn import mission_chat_turns
+    from agent_runtime.chat_turn.engine.mission_chat_turns import storage as turn_storage
 
-    monkeypatch.setattr(mission_chat_turns.storage, "_RETENTION_MAX_TURNS_PER_SESSION", 1)
+    monkeypatch.setattr(turn_storage, "_RETENTION_MAX_TURNS_PER_SESSION", 1)
     _seed("s_cap", "m_old", state)
     # The protected record being written pushes the session over the cap.
     persist_mission_chat_turn(
@@ -310,7 +310,7 @@ def test_the_runtime_table_agrees_with_this_files_classification():
     conversation the wall-budget incident never got to have.
     """
 
-    from agent_runtime.chat_turn import mission_chat_turns as store
+    from agent_runtime.chat_turn.engine.mission_chat_turns import states as store
 
     buckets = {
         "inflight": store.INFLIGHT_TURN_STATES,

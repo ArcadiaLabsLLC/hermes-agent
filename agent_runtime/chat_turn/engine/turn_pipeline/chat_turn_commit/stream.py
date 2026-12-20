@@ -92,16 +92,6 @@ def _steer_hot_window(window, payload) -> None:
         window.close()
 
 
-def _is_work_turn(requested_by) -> bool:
-    """A Work run's turn (``requested_by`` ``work:<request>``, ``work_store/persona_turn.py``).
-
-    RULED 2026-11-12 (RT-STEER-ONLY-STREAMING-TURNS): a Work turn takes an operator steer though it
-    streams to no screen — the operator watches it on the board; a forged delivery or relay turn does not.
-    """
-
-    return is_work_requester(requested_by)
-
-
 class _StreamPhases:
     """The ``TurnCommit`` methods that open the turn's stream and write it ahead of the provider call."""
 
@@ -185,7 +175,7 @@ class _StreamPhases:
         turn_phases.count_delta("registry_probe_rounds", _registry_probe_rounds())
         turn_phases.count_delta("visibility_bundle_builds", _visibility_bundle_builds())
         try:
-            if not getattr(self.args, "stream", False) and not _is_work_turn(self.turn_record.requested_by):
+            if not getattr(self.args, "stream", False) and not is_work_requester(self.turn_record.requested_by):
                 return None
             from agent_runtime.chat_turn.engine import chat_root_send_queue
 

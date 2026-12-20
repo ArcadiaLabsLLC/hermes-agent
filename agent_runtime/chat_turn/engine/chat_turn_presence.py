@@ -226,7 +226,7 @@ class ChatTurnPresence:
 
         identity = self._identity or {}
         try:
-            from agent_runtime.chat_turn.engine.mission_chat_turns import mission_chat_turn_record
+            from agent_runtime.chat_turn.engine.mission_chat_turns.reads import mission_chat_turn_record
 
             record = mission_chat_turn_record(
                 session_id=identity.get("root_chat_session_id", ""),
@@ -274,10 +274,4 @@ class ChatTurnPresence:
                 type(exc).__name__,
             )
             return False
-        try:
-            from agent_runtime.chat_turn.engine.turn_activity import note_turn_presence_published
-
-            note_turn_presence_published()
-        except Exception:
-            pass
         return True

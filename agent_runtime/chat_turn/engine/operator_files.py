@@ -9,7 +9,7 @@ The mirror of :mod:`agent_runtime.chat_turn.engine.operator_images`, end to end:
    (``agent_runtime/chats/sessions/conversations/prompt.py``: count, per-file and aggregate bytes, media types),
    imported, never copied (owner ruling D2.01: one number set for server and composer). Refusals
    are the native lane's spellings (``conversations.model.ConversationRefusal``): ``file_unsupported`` /
-   ``file_oversize`` / ``file_invalid``. :func:`files_limits` is what the method-lane manifest
+   ``file_oversize`` / ``file_invalid``. ``files_capability()`` is what the method-lane manifest
    publishes as ``limits.files``.
 2. **The store.** Bytes are written content-addressed (:func:`store_files`) under
    ``<store root>/operator_files/<sha256>.<ext>`` with a ``<sha256>.name.json`` sidecar carrying the
@@ -39,7 +39,6 @@ from agent_runtime.chats import (
     MAX_FILE_BYTES,
     MAX_FILE_COUNT,
     MAX_FILES_TOTAL_BYTES,
-    files_capability,
     media_type_allowed,
 )
 
@@ -103,11 +102,6 @@ class ResolvedFile:
 
 def stored_extension(media_type: str) -> str:
     return STORED_EXTENSIONS.get(media_type) or STORED_EXTENSIONS[f"{media_type.partition('/')[0]}/*"]
-
-
-def files_limits() -> dict:
-    """The ``limits.files`` the manifest publishes: the native lane's capability, one owner."""
-    return files_capability()
 
 
 def normalize_files(raw: Any) -> list[OperatorFile]:

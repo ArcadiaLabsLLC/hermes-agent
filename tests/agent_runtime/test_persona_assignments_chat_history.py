@@ -923,29 +923,3 @@ def test_persona_chat_delete_rejects_foreign_instance_before_mutation(
     assert session_record_row(db, owner.default_chat_session_id) is not None
     assert PersonaInstanceStore().get(owner.id).default_chat_session_id == owner.default_chat_session_id
 
-
-def test_persona_chat_transcript_records_operator_and_assistant_turn(isolate_agent_runtime_root):
-
-    db = _TranscriptDB()
-    session_id = "persona_chat_personainst_dev_agent_1"
-    db.sessions.create(NewSession(session_id=session_id, source="agent_runtime_persona_chat"))
-    chat_history_writes._append_persona_operator_turn(
-        session_db=db,
-        session_id=session_id,
-        message="hi",
-    )
-    chat_history_writes._append_persona_assistant_text(
-        session_db=db,
-        session_id=session_id,
-        text="Hey — what are we working on?\n\n- Scope\n- Proof",
-    )
-
-    assert [item["role"] for item in transcript_rows(db, session_id)] == [
-        "user",
-        "assistant",
-    ]
-    assert transcript_rows(db, session_id)[0]["content"] == "hi"
-    assert (
-        transcript_rows(db, session_id)[1]["content"]
-        == "Hey — what are we working on?\n\n- Scope\n- Proof"
-    )

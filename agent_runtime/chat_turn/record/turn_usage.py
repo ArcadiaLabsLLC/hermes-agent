@@ -107,7 +107,7 @@ def safe_turn_usage(value: Any) -> dict[str, Any] | None:
 
 
 def turn_usage_block(result: Any) -> dict[str, Any] | None:
-    """The block for one ``AgentRunResult`` (read by attribute; anything else yields ``None``)."""
+    """The raw block for one ``AgentRunResult`` (read by attribute; ``None`` for no result); the journal write bounds it."""
 
     if result is None:
         return None
@@ -123,7 +123,7 @@ def turn_usage_block(result: Any) -> dict[str, Any] | None:
     # reddens (a mid-turn rotation loses its second lane).
     raw["billed_lanes"] = [row.get("billed_lane") for row in raw["calls"] if isinstance(row, dict)]
     _fold_uncounted_calls(raw)
-    return safe_turn_usage(raw)
+    return raw
 
 
 def _fold_uncounted_calls(raw: dict[str, Any]) -> None:

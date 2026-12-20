@@ -334,46 +334,6 @@ def _append_persona_operator_turn(
     )
 
 
-def _append_persona_assistant_text(
-    *,
-    session_db,
-    session_id: str,
-    text: str,
-    client_message_id: str | None = None,
-    required: bool = False,
-) -> bool:
-    # C8: the ONLY assistant rows this writes are real recorded replies. The
-    # pre-trace ack lane that used to inject a canned assistant row here (with
-    # a finish_reason marker the projections then had to suppress) is retired —
-    # acks are a presentation-only `turn.ack` v2 stream frame now (see
-    # ChatProtocolV2Emitter.ack). Pre-C8 ack rows persisted before this change
-    # stay in SessionDB (archive-never-delete) and keep their typed kind on the
-    # read side.
-    if session_db is None or not session_id:
-        return _persona_chat_persistence_failed(
-            "assistant_append", None, required=required
-        )
-    safe = redact_persona_chat_text(text)
-    if not safe:
-        return True
-    safe_client_message_id = safe_assignment_text(client_message_id, limit=200)
-    if _persona_chat_existing_turn(
-        session_db=session_db,
-        session_id=session_id,
-        client_message_id=safe_client_message_id,
-    ).get("assistant"):
-        return True
-    return _persist_persona_chat_row(
-        session_db=session_db,
-        session_id=session_id,
-        role="assistant",
-        text=safe,
-        client_message_id=safe_client_message_id or None,
-        step="assistant_append",
-        required=required,
-    )
-
-
 def _persist_persona_chat_row(
     *,
     session_db,
@@ -387,8 +347,7 @@ def _persist_persona_chat_row(
 ) -> bool:
     """THE explicit-append seam for persona-chat rows.
 
-    Both ``_append_persona_operator_turn`` and ``_append_persona_assistant_text``
-    funnel their ``session_db.append_message`` through here, and the write is
+    ``_append_persona_operator_turn`` funnels its ``session_db.append_message`` through here, and the write is
     wrapped in ``mirrored_persona_chat_append`` so the SessionDB row and its
     live-log line can never drift apart — one write, one mirror, no hook
     copy-pasted per call site.

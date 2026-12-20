@@ -185,8 +185,8 @@ what the fixture mirror below enforces.
 
 | receipt (grep this) | emitter | consumer |
 |---|---|---|
-| `snapshot_build_core role=… caller=… generation=… build_ms=… offset=… sections_top=… sections=… reason=… executor=… turns=… worker_pid=… pid=…` | `agent_runtime/snapshot/build_log.py::_log_snapshot_build_core`, called from `snapshot/build.py::_lead_build_now` | operator grep (`role=led` is the build count); `hermes harness observe snapshot-builds`; `tests/agent_runtime/test_snapshot_build_logging.py` (deleted with the snapshot frame in `441d1294c5`) pins the prefix and `pid` last |
-| `snapshot_build_shadow caller=… reason=shadow build_ms=… offset=… sections_top=… sections=… executor=… turns=… worker_pid=… pid=…` | const `SNAPSHOT_BUILD_SHADOW_RECEIPT` (`snapshot/build_log.py`), emitted by `snapshot/build.py::_shadow_build` | the cache-hit boot's shadow validation build, which had no line; NOT `role=led` (it holds no coalescer slot and is not in `builds_overlapped`); `observe snapshot-builds`; `tests/agent_runtime/test_snapshot_worker.py` |
+| `snapshot_build_core role=… caller=… generation=… build_ms=… offset=… sections_top=… sections=… reason=… executor=… worker_pid=… pid=…` | `agent_runtime/snapshot/build_log.py::_log_snapshot_build_core`, called from `snapshot/build.py::_lead_build_now` | operator grep (`role=led` is the build count); `hermes harness observe snapshot-builds`; `tests/agent_runtime/test_snapshot_build_logging.py` (deleted with the snapshot frame in `441d1294c5`) pins the prefix and `pid` last |
+| `snapshot_build_shadow caller=… reason=shadow build_ms=… offset=… sections_top=… sections=… executor=… worker_pid=… pid=…` | const `SNAPSHOT_BUILD_SHADOW_RECEIPT` (`snapshot/build_log.py`), emitted by `snapshot/build.py::_shadow_build` | the cache-hit boot's shadow validation build, which had no line; NOT `role=led` (it holds no coalescer slot and is not in `builds_overlapped`); `observe snapshot-builds`; `tests/agent_runtime/test_snapshot_worker.py` |
 | `snapshot_worker op=spawn/lost/retired/off/close …` (`lost` carries `reason=` one of `exited`, `silent` (no `snapshot.ready` within 20 s of the spawn, or no beat for 5 s), `idle` (the request's thread burned no CPU for 15 s), `timeout`, `build_error`, `bad_reply`, `spawn_failed`, then `fallback=in_process`) | consts in `agent_runtime/snapshot_worker/executor.py` (`WORKER_*_RECEIPT`) | the resident snapshot worker's life; `op=lost` lines are `observe snapshot-builds`' `worker_fallbacks`; `tests/agent_runtime/test_snapshot_worker.py` |
 | `chat_turn_duplicate_refused request= twin= verb= client_message_id=` | `DUPLICATE_REFUSED_RECEIPT` in `agent_runtime/serve_process/request_pool.py` | a chat turn presented again (same `--client-message-id`) while another worker of this serve runs it: no handler ran, the request was answered `chat_turn_duplicate_in_flight` (exit 2); `tests/agent_runtime/test_pool_starve_downstream.py` |
 | `chat_turn_accept_to_anchor request=… queue_ms=… link_ms=… dispatch_ms=… total_ms=… turn=…` | `ACCEPT_TO_ANCHOR_RECEIPT` in `agent_runtime/chat_turn/engine/turn_activity.py`, emitted by `admitted_turn` at the handler anchor | one line per turn that came through the serve's pool: where accept -> anchor went (`queue` behind other work, `link` the Launcher app-function bind, `dispatch` the argv parse and imports). `turn=` (h-perf-guard) is the client message id; a line written before it joins its turn record on the anchor instant. `hermes harness observe turn-timing`; `tests/agent_runtime/test_turn_timing_census_downstream.py`, `test_pool_starve_downstream.py` |
@@ -228,14 +228,11 @@ emits and break every grep anchored on a neighbour (`agent_runtime/stream/build.
 
 **Build accounting (h-snap-worker, 2026-10-06; plan `archive/snapshot-offproc-2026-10-06.md`
 S2).** Every build is a receipt: led builds on `snapshot_build_core`, the shadow
-validation on `snapshot_build_shadow`. Four fields ride before `pid=` on both:
+validation on `snapshot_build_shadow`. Three fields ride before `pid=` on both:
 `reason=` (with `caller=`, the trigger — `demote` / `hydrate` / `boot` /
 `core_behind_frame`, `-` when the caller seeded none), `executor=worker|in_process`
-(which interpreter's GIL paid: the resident snapshot worker, or the serve's own),
-`turns=` (the admitted chat turns the build overlapped — in flight at its start or
-admitted before its end — from `agent_runtime/chat_turn/engine/turn_activity.py::turn_overlap_watch`,
-the one owner of admitted turns; `-` for none, `?` for a turn with no id, `+N` past
-eight ids) and `worker_pid=` (`-` in process). No key was added to the parity
+(which interpreter's GIL paid: the resident snapshot worker, or the serve's own)
+and `worker_pid=` (`-` in process). No key was added to the parity
 envelope or the turn record (ruling R6): `builds_overlapped` still counts led spans
 on the serve's clock, worker or not. The worker's own build-time receipts
 (`snapshot_agents_readiness …`) come back in its reply and are written by the

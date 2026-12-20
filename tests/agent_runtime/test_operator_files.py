@@ -55,7 +55,6 @@ def test_two_files_under_every_bound_are_admitted_and_the_spellings_are_the_nati
 
     assert {of.REASON_FILE_INVALID, of.REASON_FILE_OVERSIZE, of.REASON_FILE_UNSUPPORTED} == {
         ConversationRefusal.FILE_INVALID, ConversationRefusal.FILE_OVERSIZE, ConversationRefusal.FILE_UNSUPPORTED}
-    assert of.files_limits() == prompt.files_capability()
 
 
 # Plan test 2. Killing mutation: drop the sidecar write -> resolve_refs cannot name the file.

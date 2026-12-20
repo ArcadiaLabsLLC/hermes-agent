@@ -109,12 +109,8 @@ class ExecutionState(StrEnum):
     #: The message was accepted while its chat root was busy and is queued to run
     #: after the current turn (``chat_root_send_queue``, owner ruling
     #: 2026-10-10). A success: nothing was refused, and the turn's own settle is
-    #: pushed when it runs. Not the retired ``QUEUED`` (S70 tombstone): that was
-    #: the free-floating assignment queue, a different lane with no consumer.
+    #: pushed when it runs.
     ACCEPTED = "accepted"
-    # S70 removed ``QUEUED``: its only emitter was the free-floating assignment
-    # queue envelope, retired with that lane (a queued row had no consumer
-    # since the 2026-07-30 chat-only purge removed ticking).
 
 
 #: Exactly one of these two buckets holds every state. The partition is the
@@ -197,11 +193,6 @@ class ChatErrorKind(StrEnum):
     CHAT_SESSION_PERSIST_FAILED = "chat_session_persist_failed"
     CHAT_MODEL_OVERRIDE_PERSIST_FAILED = "chat_model_override_persist_failed"
     CHAT_PROJECTION_INCOMPLETE = "chat_projection_incomplete"
-    # S70 removed CHAT_TRANSCRIPT_PERSIST_FAILED and POST_TURN_PERSIST_FAILED:
-    # both were emitted ONLY by the retired free-floating queue/runner (the
-    # mission-chat lane has its own persist kinds), and the "every owned member
-    # has a producer" gate is exactly the rule that retires them with it. No
-    # launcher reader existed for either string.
 
     # -- turn lifecycle ------------------------------------------------------
     CHAT_TURN_BUDGET_EXHAUSTED = "chat_turn_budget_exhausted"
