@@ -17,10 +17,10 @@ from .detect import (
     USAGE_NO_SOURCE,
     USAGE_READ_FAILED,
     USAGE_SCHEMA,
-    resolve_active_usage_provider,
     usage_failure,
     usage_lane_scope,
 )
+from ..provider_lanes import active_provider_id
 from .table import USAGE_LANES
 from .serialize import _serialize_usage_lane, _serialize_usage_window, unavailable_usage_lane
 
@@ -82,7 +82,7 @@ def usage_answer(provider: str, *, active_provider: Optional[str]) -> dict:
 
 def provider_usage(provider: str) -> dict:
     """``runtime.provider.usage``'s per-provider answer: [usage_answer] with the active provider resolved."""
-    return usage_answer(provider, active_provider=resolve_active_usage_provider())
+    return usage_answer(provider, active_provider=active_provider_id())
 
 
 def fetch_usage_lanes(candidates: list[str], *, active_provider: Optional[str], timeout: float) -> list[dict]:
@@ -116,7 +116,7 @@ def usage_envelope(*, only_provider: Optional[str] = None, timeout: float = DEFA
     """The ``hermes.account_usage/v1`` envelope: [usage_answer] for every signed-in lane (narrowed by
     ``only_provider``), in the table's order. ``runtime.provider.usage`` with no provider and
     ``hermes harness usage`` both answer it."""
-    active = resolve_active_usage_provider()
+    active = active_provider_id()
     candidates = signed_in_lanes(only_provider)
     return {
         "schema": USAGE_SCHEMA,

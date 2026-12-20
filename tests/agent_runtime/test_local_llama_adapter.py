@@ -84,9 +84,9 @@ def fixed_admission():
     """A fixed budget, so no test here runs the real hardware probe."""
     from agent_runtime.providers import model_admission
     authority = model_admission.ModelAdmission({"vram": 1 << 40, "ram": 1 << 40})
-    model_admission.set_admission(authority)
+    model_admission._admission = authority
     yield authority
-    model_admission.set_admission(None)
+    model_admission._admission = None
 
 
 @pytest.fixture
@@ -265,17 +265,18 @@ def test_a_failed_replacement_keeps_the_loaded_model(manager, tmp_path):
 def test_a_load_is_admitted_through_the_one_model_budget_and_released_on_unload(manager, tmp_path, fixed_admission):
     """Speech and LLMs share one authority (architecture §5.1). Mutation: drop ``self._admit(model)``
     from ``_load`` -> the over-budget load reaches the engine."""
-    from agent_runtime.providers.model_admission import ModelAdmission, set_admission
+    from agent_runtime.providers import model_admission
+    from agent_runtime.providers.model_admission import ModelAdmission
     model_id = ready(manager, tmp_path)
     request = guards(manager, model_id=model_id, preset_revision=0, load=deepcopy(LOAD_DEFAULTS) | {"context_size": 8192},
                      generation=deepcopy(GENERATION_DEFAULTS))
     tight = ModelAdmission({"vram": 10, "ram": 1 << 30})
     tight.reserve("speech:stt", kind="stt", resource="vram", bytes=10)
-    set_admission(tight)
+    model_admission._admission = tight
     manager.submit("load", request)
     assert settle(manager, request)["error"]["reason"] == "admission_refused"
     assert manager.engine.loads == [] and manager.loaded is None
-    set_admission(fixed_admission)
+    model_admission._admission = fixed_admission
     request = guards(manager, model_id=model_id, preset_revision=0, load=deepcopy(LOAD_DEFAULTS) | {"context_size": 8192},
                      generation=deepcopy(GENERATION_DEFAULTS))
     manager.submit("load", request)

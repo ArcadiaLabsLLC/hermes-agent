@@ -86,8 +86,6 @@ Connections:
 
 - ``runtime_environment``: reports typed runtime-dependency health for the running interpreter: missing or broken
   packages and the command that installs them.
-- ``venv_integrity``: detects venv corruption a plain import probe misses, such as a folder shadowing a compiled
-  extension or broken package metadata.
 - ``extra_install``: installs one extra into the running environment.
 - ``anthropic_keepalive``: puts the Anthropic request client on the process-shared keep-alive connection pool
   instead of one connection per turn.
@@ -172,7 +170,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SDK_FREE_ANTHROPIC": "agent_runtime.providers.sdk_free.anthropic",
     "SdkFreeClient": "agent_runtime.providers.sdk_free.client",
     "SignInRefused": "agent_runtime.providers.signin",
-    "account_view": "agent_runtime.providers.account_render",
     "activate_pack": "agent_runtime.providers.packs",
     "admission": "agent_runtime.providers.model_admission",
     "adopt_keepalive_http_client": "agent_runtime.providers.anthropic_keepalive",
@@ -196,7 +193,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "call_billed_lane": "agent_runtime.providers.billed_lane",
     "chat_tool_call_factories": "agent_runtime.providers.sdk_free.client",
     "chosen_credential_source": "agent_runtime.providers.credential_source",
-    "chosen_credential_unusable": "agent_runtime.providers.credential_source",
     "classify_challenge_refusal": "agent_runtime.providers.challenge",
     "codex_credentials_resolvable_read_only": "agent_runtime.providers.probes",
     "codex_declared_or_static_efforts": "agent_runtime.providers.reasoning",
@@ -222,11 +218,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "model_auth_refusal": "agent_runtime.providers.credential_source",
     "model_api_mode": "agent_runtime.providers.api_mode",
     "models_dev_entries": "agent_runtime.providers.account",
-    "named_missing_provider_error": "agent_runtime.providers.login_expiry",
     "naming_provider_refusal": "agent_runtime.providers.login_expiry",
     "next_turn_billed_lane": "agent_runtime.providers.billed_lane",
     "note_process_request_sent": "agent_runtime.providers.keep_warm",
-    "nous_usage_snapshot": "agent_runtime.providers.account_metadata",
     "persona_cache_scope_id": "agent_runtime.providers.cache_routing",
     "pooled_anthropic_client": "agent_runtime.providers.anthropic_keepalive",
     "preopen_provider_connection": "agent_runtime.providers.preconnect",
@@ -243,7 +237,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_health_for_models": "agent_runtime.providers.health",
     "provider_list": "agent_runtime.providers.account",
     "provider_login_catalog": "agent_runtime.providers.login_catalog",
-    "provider_probe_build_scope": "agent_runtime.providers.probes",
     "provider_refresh": "agent_runtime.providers.account",
     "provider_reset": "agent_runtime.providers.account",
     "provider_sdks_enabled": "agent_runtime.providers.sdk_free.client",
@@ -272,7 +265,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "resolve_chosen_anthropic_token": "agent_runtime.providers.anthropic_source",
     "resolve_local_llama": "agent_runtime.providers.local_llama.provider:resolve",
     "route_persona_cache": "agent_runtime.providers.cache_routing",
-    "runtime_default_summary": "agent_runtime.providers.default_model",
     "runtime_health": "agent_runtime.providers.health",
     "safe_provider_retry_wait": "agent_runtime.providers.retry_wait",
     "save_control_capabilities": "agent_runtime.providers.reasoning_control_catalog",
@@ -280,19 +272,15 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sdk_free_async_client": "agent_runtime.providers.sdk_free.client",
     "sdk_free_client": "agent_runtime.providers.sdk_free.client",
     "sdk_import_failure": "agent_runtime.providers.sdk_free.client",
-    "seed_default_model_after_signin": "agent_runtime.providers.default_model",
     "set_key": "agent_runtime.providers.auth_noninteractive",
     "set_agent_profile_model": "agent_runtime.providers.default_model",
     "set_runtime_default_model": "agent_runtime.providers.default_model",
     "shutdown_local_llama": "agent_runtime.providers.local_llama.binding:shutdown",
     "snapshot_get": "agent_runtime.providers.pool_snapshot",
     "snapshot_put": "agent_runtime.providers.pool_snapshot",
-    "sourced_usage": "agent_runtime.providers.usage_source",
     "supports_browser_login": "agent_runtime.providers.browser_login",
     "selected_api_mode": "agent_runtime.providers.api_mode",
     "turn_api_mode": "agent_runtime.providers.api_mode",
-    "usage_snapshot": "agent_runtime.providers.account_metadata",
-    "visible_entries": "agent_runtime.providers.credential_source",
     "DEFAULT_USAGE_TIMEOUT": "agent_runtime.providers.usage_lanes.detect",
     "usage_envelope": "agent_runtime.providers.usage_lanes.fetch",
     "empty_usage_envelope": "agent_runtime.providers.usage_lanes.serialize",

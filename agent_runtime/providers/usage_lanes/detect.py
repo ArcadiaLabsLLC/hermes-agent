@@ -15,7 +15,6 @@ __all__ = [
     "USAGE_READ_FAILED",
     "USAGE_SCHEMA",
     "_USAGE_LANE_PROVIDERS",
-    "resolve_active_usage_provider",
     "usage_failure",
     "usage_lane_scope",
     "_usage_provider_label",
@@ -44,29 +43,6 @@ def _usage_provider_label(provider_id: str) -> str:
         return provider_label(provider_id)
     except Exception:
         return provider_id
-
-
-def resolve_active_usage_provider() -> Optional[str]:
-    """Normalized effective provider id, mirroring the CLI runtime resolution
-    seam (`hermes_cli/status.py::_effective_provider_label`) but emitting the id
-    rather than a label. Fail-open → None; ``auto`` (unresolved) also maps to
-    None so callers get a concrete id or nothing.
-    """
-    try:
-        from hermes_cli.auth import AuthError, resolve_provider
-        from hermes_cli.runtime_provider import resolve_requested_provider
-
-        requested = resolve_requested_provider()
-        try:
-            effective = resolve_provider(requested)
-        except AuthError:
-            effective = requested or None
-        normalized = str(effective or "").strip().lower() or None
-        if normalized in {"", "auto"}:
-            return None
-        return normalized
-    except Exception:
-        return None
 
 
 def usage_failure(exc: BaseException) -> str:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import base64
 import io
 import math
+import struct
 
 import pytest
 from PIL import Image
@@ -105,7 +106,7 @@ def test_vectors_are_little_endian_float32_per_text(models_dir, runners):
     frame = _call("runtime.embed.texts", {"model": BGE, "models_dir": str(models_dir), "texts": ["a", "b"]})
     result = frame["result"]
     assert (result["contract"], result["model"], result["dim"], result["encoding"]) == (1, BGE, 384, "f32le_base64")
-    rows = [inference.decode_vector(v) for v in result["vectors"]]
+    rows = [struct.unpack("<384f", base64.b64decode(v)) for v in result["vectors"]]
     expected = [_unit(384, {0: 1.0, 383: 0.5}), _unit(384, {1: 1.0, 383: 0.5})]
     assert all(len(base64.b64decode(v)) == 384 * 4 for v in result["vectors"])
     assert all(math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-7) for got, want in zip(rows, expected)

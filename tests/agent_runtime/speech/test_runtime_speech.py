@@ -134,9 +134,9 @@ class FakeEngines:
 @pytest.fixture
 def authority():
     value = ModelAdmission({"ram": 1 << 40})
-    model_admission.set_admission(value)
+    model_admission._admission = value
     yield value
-    model_admission.set_admission(None)
+    model_admission._admission = None
 
 
 @pytest.fixture
@@ -402,7 +402,7 @@ def test_a_speech_load_is_admitted_through_the_same_authority(tmp_path):
     """Speech and LLM share one budget: with an LLM holding the pool, the voice load is refused
     and nothing is loaded. Mutation: skip ``reserve`` in ``_load_slot`` -> the voice loads."""
     authority = ModelAdmission({"ram": 200 * MiB})
-    model_admission.set_admission(authority)
+    model_admission._admission = authority
     engines = FakeEngines()
     _install(SpeechService(engines=engines, configured=lambda: (None, None)))
     try:
@@ -414,12 +414,12 @@ def test_a_speech_load_is_admitted_through_the_same_authority(tmp_path):
         assert engines.loads == [] and result["tts"]["state"] == "available"
     finally:
         _install(None)
-        model_admission.set_admission(None)
+        model_admission._admission = None
 
 
 def test_an_idle_speech_model_is_evicted_for_an_llm_and_a_recognizing_one_is_not(tmp_path):
     authority = ModelAdmission({"ram": 400 * MiB})
-    model_admission.set_admission(authority)
+    model_admission._admission = authority
     _install(SpeechService(engines=FakeEngines(), configured=lambda: (None, None)))
     try:
         wire = Wire()
@@ -434,7 +434,7 @@ def test_an_idle_speech_model_is_evicted_for_an_llm_and_a_recognizing_one_is_not
         assert sum(r["bytes"] for r in status["admission"]["reservations"]) <= 400 * MiB
     finally:
         _install(None)
-        model_admission.set_admission(None)
+        model_admission._admission = None
 
 
 # ── RPC round trip ──────────────────────────────────────────────────────────

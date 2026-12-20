@@ -63,8 +63,6 @@ __all__ = [
     "SdkImportFailed",
     "SdkRecord",
     "chat_tool_call_factories",
-    "completion_record",
-    "iter_sse_data",
     "iter_sse_events",
     "missing_sdk",
     "packages_this_build_needs",
@@ -296,13 +294,6 @@ def iter_sse_events(lines: Iterator[str]) -> Iterator[tuple[str | None, str | No
         yield event, None if data_lines is None else "\n".join(data_lines)
 
 
-def iter_sse_data(lines: Iterator[str]) -> Iterator[str]:
-    """``data`` payloads of an SSE line stream (events that carried a ``data:`` line)."""
-    for _event, data in iter_sse_events(lines):
-        if data is not None:
-            yield data
-
-
 def sse_json(data: str | None, *, what: str) -> dict:
     """One SSE ``data`` payload as the JSON object it must be."""
     try:
@@ -418,11 +409,6 @@ def sdk_record(target: str, raw: Any) -> Any:
     record._kind = kind
     record._fields_set = frozenset(aliases.get(str(key), str(key)) for key in raw)
     return record
-
-
-def completion_record(payload: Mapping[str, Any]) -> Any:
-    """A parsed ``chat.completion`` JSON body as the SDK's ``ChatCompletion``."""
-    return sdk_record(sdk_shapes.ROOTS["chat.completion"], payload)
 
 
 # ── transport ────────────────────────────────────────────────────────────────

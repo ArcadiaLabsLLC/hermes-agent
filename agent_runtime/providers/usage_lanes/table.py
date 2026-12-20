@@ -45,14 +45,6 @@ def _fetch_nous_usage():
     return nous_usage_snapshot()
 
 
-def _fetch_codex_usage():
-    return codex_account_usage()
-
-
-def _fetch_anthropic_usage():
-    return anthropic_account_usage()
-
-
 def _fetch_openrouter_usage():
     return openrouter_account_usage(None, None)
 
@@ -60,8 +52,8 @@ def _fetch_openrouter_usage():
 #: Every usage lane, in stable emission order. Adding a provider is one row here.
 USAGE_LANES: Final[Mapping[str, UsageLane]] = MappingProxyType(
     {
-        "openai-codex": UsageLane(fetch=_fetch_codex_usage),
-        "anthropic": UsageLane(fetch=_fetch_anthropic_usage),
+        "openai-codex": UsageLane(fetch=codex_account_usage),
+        "anthropic": UsageLane(fetch=anthropic_account_usage),
         "openrouter": UsageLane(fetch=_fetch_openrouter_usage),
         "nous": UsageLane(fetch=_fetch_nous_usage),
     }

@@ -100,8 +100,7 @@ def provider_reset(provider: str, credential: str | None = None) -> dict:
 def provider_credential_remove(provider: str, credential: str) -> dict:
     """Remove one visible row and its seed, using upstream's registered source cleanup."""
     from agent.credential_pool import load_pool
-    from agent.credential_sources import find_removal_step
-    from hermes_cli.auth import suppress_credential_source
+    from hermes_cli.auth_commands import release_removed_source
 
     from agent_runtime.upstream_doors import auth_store_lock
 
@@ -110,11 +109,7 @@ def provider_credential_remove(provider: str, credential: str) -> dict:
         index, matched, _ = pool.resolve_target(credential)
         if matched is None or matched.id != credential or index is None:
             raise ProviderRefused("credential_unknown")
-        step = find_removal_step(provider, entry.source)
-        if step is not None:
-            result = step.remove_fn(provider, entry)
-            if result.suppress:
-                suppress_credential_source(provider, entry.source)
+        release_removed_source(provider, entry)
         pool.remove_index(index)
         if any(e.id == credential for e in load_pool(provider).entries()):
             raise ProviderRefused("credential_remove_failed")
@@ -211,22 +206,14 @@ def _env_files_defining(variable: str) -> list[str]:
     return found
 
 
-def _remove_env_token_in_home(provider: str, variable: str, home) -> None:
-    """Upstream's ``env:<VAR>`` removal under one home: the ``.env`` line (and this process's
-    environment), then the pool entry it seeded — what ``hermes auth remove`` does for that source."""
-    from agent.credential_pool import load_pool
-    from hermes_cli.config import remove_env_value, require_env_writable
+def _remove_env_token_in_home(variable: str, home) -> None:
+    """Upstream's ``env:<VAR>`` removal (every store it reaches) under one home."""
+    from hermes_cli.credential_lifecycle import remove_provider_env_credential
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
     token = set_hermes_home_override(str(home))
     try:
-        require_env_writable(variable, "remove")  # a locked .env refuses instead of reading as done
-        remove_env_value(variable)
-        pool = load_pool(provider)
-        for index, entry in enumerate(pool.entries(), start=1):
-            if entry.source == f"env:{variable}":
-                pool.remove_index(index)
-                break
+        remove_provider_env_credential(variable)
     finally:
         reset_hermes_home_override(token)
 
@@ -248,7 +235,7 @@ def provider_env_token_remove(provider: str, variable: str) -> dict:
     removed = []
     for relative in left[variable]:
         try:
-            _remove_env_token_in_home(provider, variable, (root / relative).parent)
+            _remove_env_token_in_home(variable, (root / relative).parent)
         except Exception as exc:  # class name only, never the message
             raise ProviderRefused("env_token_remove_failed", type(exc).__name__, provider=provider,
                                   variable=variable, removed_from=removed) from None

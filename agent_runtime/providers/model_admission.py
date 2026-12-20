@@ -34,7 +34,6 @@ __all__ = [
     "AdmissionRefused",
     "ModelAdmission",
     "admission",
-    "set_admission",
 ]
 
 #: What a caller asks for. ``vram`` maps to the ``ram`` pool on a shared-memory machine.
@@ -249,9 +248,3 @@ def admission() -> ModelAdmission:
             _admission = ModelAdmission()
         return _admission
 
-
-def set_admission(value: ModelAdmission | None) -> None:
-    """Install a fixed-budget authority (tests, or a host that knows its budget); None rebuilds."""
-    global _admission
-    with _lock:
-        _admission = value

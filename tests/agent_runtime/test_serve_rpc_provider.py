@@ -759,7 +759,6 @@ def test_a_succeeded_sign_in_and_a_saved_key_each_seed_the_default_model(monkeyp
         seeded.append((provider, requested_by))
 
     monkeypatch.setattr(runtime_default_model, "seed_default_model_after_signin", seed)  # the sign-in, inside the feature
-    monkeypatch.setattr("agent_runtime.providers.seed_default_model_after_signin", seed)  # key.set, through the door
     children: list[FakeChild] = []
 
     def spawn(provider, flow, profile):

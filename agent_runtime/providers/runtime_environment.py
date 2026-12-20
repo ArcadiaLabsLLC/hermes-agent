@@ -26,19 +26,13 @@ This module is the half that makes a missing package actionable: it names the
 
 from __future__ import annotations
 
+import importlib.util
+import re
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import Iterator
-
-from agent_runtime.providers.venv_integrity import (
-    canonical_distribution,
-    import_name_for,
-    metadata_listing_scope,
-    module_available,
-    venv_integrity_issues,
-)
 
 __layer__ = "stores"
 
@@ -89,15 +83,25 @@ _PM_EXTRA_FOR_DISTRIBUTION = {
     "azure-identity": "azure-identity",
 }
 
-# Distributions that the declared ones import through, whose corruption
-# presents as a fault in the declared package rather than in themselves. jiter
-# is the 2026-08-09 case: both the OpenAI and the Anthropic SDK decode JSON
-# through it, and a corrupt jiter breaks them while looking installed.
-_COMPANION_DISTRIBUTIONS = {
-    "openai": ("jiter", "pydantic-core", "httpx", "certifi"),
-    "anthropic": ("jiter", "pydantic-core", "httpx", "certifi"),
-    "boto3": ("botocore",),
-}
+# Distribution -> the module it imports as, where the two differ.
+_IMPORT_NAME = {"google-auth": "google.auth", "azure-identity": "azure.identity"}
+
+
+def canonical_distribution(name: str) -> str:
+    """PEP 503 canonical form: ``Zope_Interface`` and ``zope-interface`` agree."""
+    return re.sub(r"[-_.]+", "-", str(name).strip()).lower()
+
+
+def import_name_for(distribution: str) -> str:
+    return _IMPORT_NAME.get(canonical_distribution(distribution), str(distribution))
+
+
+def module_available(module: str) -> bool:
+    """``find_spec`` that cannot raise (a dotted probe raises when its parent is absent)."""
+    try:
+        return importlib.util.find_spec(module) is not None
+    except Exception:
+        return False
 
 
 def required_packages_for(
@@ -138,23 +142,7 @@ def install_command_for(distribution: str) -> str:
     return f"pip install {canonical}"
 
 
-def _integrity_scan_distributions(packages: list[str]) -> list[str]:
-    """The declared distributions plus the companions they import through."""
-    scanned: list[str] = []
-    for package in packages:
-        canonical = canonical_distribution(package)
-        if canonical not in scanned:
-            scanned.append(canonical)
-        for companion in _COMPANION_DISTRIBUTIONS.get(canonical, ()):
-            if companion not in scanned:
-                scanned.append(companion)
-    return scanned
-
-
-#: h-readiness: one answer per package list for the width of a scope. The
-#: snapshot's readiness walk asks once per persona, and every persona on one
-#: provider asks the same question of the same interpreter; each ask lists and
-#: stats the whole site-packages tree (~20 ms on the operator's venv).
+#: One answer per package list for the width of a scope (the readiness walk asks once per persona).
 _STATUS_SCOPE: ContextVar[dict[tuple[str, ...], RuntimeEnvironmentStatus] | None] = ContextVar(
     "hermes_runtime_environment_status_scope", default=None
 )
@@ -170,8 +158,7 @@ def runtime_environment_status_scope() -> Iterator[None]:
 
     token = _STATUS_SCOPE.set({})
     try:
-        with metadata_listing_scope():
-            yield
+        yield
     finally:
         _STATUS_SCOPE.reset(token)
 
@@ -202,20 +189,6 @@ def _runtime_environment_status(packages: list[str]) -> RuntimeEnvironmentStatus
         for package, available in availability.items()
         if not available
     ]
-    # Corruption checks only make sense for packages that are present — an
-    # absent one is already reported above, and probing it would emit a second
-    # issue naming the same fix.
-    present = [package for package, available in availability.items() if available]
-    if present:
-        issues.extend(venv_integrity_issues(_integrity_scan_distributions(present)))
-    # jiter's from_json is the symptom that first surfaced the 2026-08-09
-    # corruption. Kept alongside the structural checks above (which name the
-    # cause) because it also catches shapes those cannot see — a truncated
-    # .pyd, an ABI mismatch, a partially-written file.
-    if availability.get("openai") or availability.get("anthropic"):
-        jiter_issue = _jiter_from_json_issue()
-        if jiter_issue and not any(issue["package"] == "jiter" for issue in issues):
-            issues.append(jiter_issue)
     return RuntimeEnvironmentStatus(executable=sys.executable, package_available=availability, issues=issues)
 
 
@@ -227,41 +200,4 @@ def missing_runtime_packages_for(
     if not packages:
         return []
     status = runtime_environment_status(packages)
-    missing = [package for package, available in status.package_available.items() if not available]
-    # A package that imports but is CORRUPT is not usable either — readiness has
-    # to treat it as missing or the turn starts and dies on the first API call.
-    # Structural faults name a bare distribution (``jiter``); the from_json
-    # symptom names ``jiter.from_json``; both belong in this list.
-    for issue in status.issues:
-        package = issue.get("package")
-        if not package or issue.get("kind") == "runtime_dependency_missing":
-            continue
-        if package not in missing:
-            missing.append(package)
-    return missing
-
-
-def _jiter_from_json_issue() -> dict[str, str] | None:
-    try:
-        from jiter import from_json  # type: ignore
-    except Exception:
-        return _jiter_issue("Runtime package jiter is installed but from_json is unavailable")
-    if not callable(from_json):
-        return _jiter_issue("Runtime package jiter.from_json is not callable")
-    return None
-
-
-def _jiter_issue(summary: str) -> dict[str, str]:
-    return {
-        "kind": "runtime_dependency_corrupt",
-        # NOTE: dotted on purpose and load-bearing. The launcher derives the
-        # reinstall target as ``package.split('.').first`` -> ``jiter``, and
-        # ``missing_runtime_packages_for`` matches on this exact string.
-        "package": "jiter.from_json",
-        "summary": (
-            f"{summary}. The OpenAI and Anthropic SDKs decode every response "
-            f"through it, so this breaks all provider traffic on this "
-            f"interpreter ({sys.executable}). Reinstall it: "
-            f"pip install --force-reinstall --no-cache-dir jiter"
-        ),
-    }
+    return [package for package, available in status.package_available.items() if not available]

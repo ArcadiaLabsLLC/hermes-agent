@@ -9,7 +9,7 @@ import os
 import pytest
 
 import hermes_constants
-from agent import credential_pool
+from hermes_cli import credential_lifecycle
 from agent_runtime.providers import account as provider_account
 from agent_runtime.rpc_methods import provider as family
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
@@ -17,24 +17,7 @@ from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 SECRET = "SENTINEL-ENV-TOKEN-0000000000"
 
 
-class _Entry:
-    def __init__(self, source):
-        self.source = source
-
-
-class _Pool:
-    """One pool per home: ``remove_index`` records which home it ran under."""
-
-    removed: list[tuple[str, int]] = []
-
-    def __init__(self, home):
-        self.home = home
-
-    def entries(self):
-        return [_Entry("manual"), _Entry("env:ANTHROPIC_TOKEN")]
-
-    def remove_index(self, index):
-        _Pool.removed.append((self.home, index))
+purged: list[tuple[str, str]] = []
 
 
 @pytest.fixture
@@ -47,12 +30,10 @@ def namespace(tmp_path, monkeypatch):
     (root / "profiles" / "base" / ".env").write_text("KEEP=3\n", encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(root / "profiles" / "base"))
     monkeypatch.setattr(hermes_constants, "get_default_hermes_root", lambda home=None: root)
-    _Pool.removed = []
-
-    def load_pool(provider):
-        return _Pool(str(hermes_constants.get_hermes_home()))
-
-    monkeypatch.setattr(credential_pool, "load_pool", load_pool)
+    purged.clear()
+    monkeypatch.setattr(credential_lifecycle, "purge_env_credential_references",
+                        lambda var: purged.append((str(hermes_constants.get_hermes_home()), var)) or {
+                            "pool_pruned": [], "providers": []})
     from hermes_cli import auth
 
     monkeypatch.setattr(auth, "get_auth_status", lambda provider: {"logged_in": False})
@@ -61,7 +42,7 @@ def namespace(tmp_path, monkeypatch):
 
 def test_remove_deletes_every_line_and_the_entry_each_seeded(namespace, monkeypatch):
     """Killing mutation: ``_remove_env_token_in_home`` without the home override -> the base .env is
-    edited and the token lines stay, red; drop the ``remove_index`` loop -> no entry removed, red."""
+    edited and the token lines stay, red; skip the pool and source purge -> nothing purged, red."""
     monkeypatch.setattr(provider_account, "_env_tokens_left", lambda provider: [
         {"variable": "ANTHROPIC_TOKEN", "files": [".env", "profiles/neko/.env"]}])
     result = provider_account.provider_env_token_remove("anthropic", "ANTHROPIC_TOKEN")
@@ -70,7 +51,8 @@ def test_remove_deletes_every_line_and_the_entry_each_seeded(namespace, monkeypa
     assert (namespace / ".env").read_text(encoding="utf-8") == "KEEP=1\n"
     assert (namespace / "profiles" / "neko" / ".env").read_text(encoding="utf-8") == "OTHER=2\n"
     assert (namespace / "profiles" / "base" / ".env").read_text(encoding="utf-8") == "KEEP=3\n"
-    assert sorted(_Pool.removed) == sorted([(str(namespace), 2), (str(namespace / "profiles" / "neko"), 2)])
+    assert sorted(purged) == sorted([(str(namespace), "ANTHROPIC_TOKEN"),
+                                     (str(namespace / "profiles" / "neko"), "ANTHROPIC_TOKEN")])
     assert os.environ.get("ANTHROPIC_TOKEN") is None
 
 

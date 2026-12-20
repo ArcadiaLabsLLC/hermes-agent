@@ -10,12 +10,7 @@ from agent_runtime.chat_turn import safe_provider_refusal
 
 def test_dependency_preflight_maps_to_typed_terminal_refusal(monkeypatch):
     persona = SimpleNamespace(provider="opencode-zen", model="claude-opus")
-    kinds = (
-        "runtime_dependency_missing", "runtime_dependency_corrupt",
-        "runtime_dependency_metadata_conflict", "runtime_dependency_metadata_unreadable",
-        "runtime_dependency_shadowed",
-    )
-    for kind in kinds:
+    for kind in ("runtime_dependency_missing",):
         issues = [{"kind": kind, "package": "anthropic", "summary": "hermes pm install --extra anthropic"}]
         monkeypatch.setattr(provider_health, "provider_health_for_model", lambda _: {"ok": False, "issues": issues})
         with pytest.raises(ImportError) as caught:

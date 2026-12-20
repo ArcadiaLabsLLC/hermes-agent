@@ -1,8 +1,6 @@
 """All declared provider/mode combinations use import names, not distributions."""
 from importlib.machinery import PathFinder
 from itertools import product
-from types import ModuleType
-import sys
 
 import pytest
 
@@ -22,10 +20,6 @@ def installed_sdk_fixture(tmp_path, monkeypatch):
         parent, _, leaf = name.rpartition(".")
         return PathFinder.find_spec(leaf if parent else name, [str(tmp_path / parent) if parent else str(tmp_path)]) is not None
     monkeypatch.setattr(runtime, "module_available", available)
-    monkeypatch.setattr(runtime, "venv_integrity_issues", lambda _: [])
-    jiter = ModuleType("jiter")
-    jiter.from_json = lambda _: None
-    monkeypatch.setitem(sys.modules, "jiter", jiter)
     return tmp_path, probes
 
 

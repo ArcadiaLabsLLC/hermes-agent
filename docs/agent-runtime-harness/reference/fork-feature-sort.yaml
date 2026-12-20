@@ -2676,7 +2676,6 @@ sorts:
       - hermes_cli/fork_install/update_fleet_roster.py
       - hermes_cli/fork_install/update_history.py
       - hermes_cli/fork_install/update_inventory_history.py
-      - agent_runtime/providers/venv_integrity.py
       - hermes_cli/fork_install/version_info_cache.py
       - hermes_cli/fork_install/windows_console.py
       - hermes_cli/fork_install/windows_env.py

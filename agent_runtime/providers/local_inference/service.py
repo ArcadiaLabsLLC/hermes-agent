@@ -52,7 +52,6 @@ __all__ = [
     "MAX_LABELS",
     "MAX_TEXTS",
     "LocalInferenceService",
-    "decode_vector",
     "encode_vector",
     "service",
     "set_service",
@@ -82,11 +81,6 @@ HOLDER_PREFIX = "local_inference:"
 def encode_vector(vector: list[float]) -> str:
     """Little-endian float32, base64."""
     return base64.b64encode(struct.pack(f"<{len(vector)}f", *vector)).decode("ascii")
-
-
-def decode_vector(text: str) -> list[float]:
-    raw = base64.b64decode(text)
-    return list(struct.unpack(f"<{len(raw) // 4}f", raw))
 
 
 def _texts(params: dict) -> list[str]:

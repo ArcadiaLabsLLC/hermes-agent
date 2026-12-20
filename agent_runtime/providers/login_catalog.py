@@ -3,8 +3,8 @@
 Lane FOOTPRINT-DROP (2026-09-27) moved this block out of upstream's
 ``hermes_cli/provider_catalog.py``, which is upstream's bytes again. The OAuth login-flow
 rows (``OAUTH_FLOW_OVERRIDES``, ``disconnect_command_for``) are the G15 PR candidate
-that would hoist them into upstream's catalog; ``provider_login_catalog`` /
-``MODELS_DEV_LANE_IDS`` / ``models_dev_id_for`` are the launcher roster and stay here.
+that would hoist them into upstream's catalog; ``provider_login_catalog`` is the launcher
+roster and stays here (its models.dev ids are upstream's ``models_dev_id_for``).
 The catalog itself is read through the module at call time, so a patched
 ``provider_catalog.provider_catalog`` is the one this module sees.
 """
@@ -13,6 +13,7 @@ from __future__ import annotations
 
 __layer__ = "policy"
 
+from agent.models_dev import models_dev_id_for
 from hermes_cli import provider_catalog as _catalog
 
 
@@ -90,27 +91,6 @@ OAUTH_FLOW_OVERRIDES: tuple[dict, ...] = ({'id': 'nous',
   'flow': 'external',
   'cli_command': 'claude setup-token',
   'docs_url': 'https://docs.claude.com/en/docs/claude-code'})
-
-
-# Lanes whose models live under a DIFFERENT models.dev catalog id. Seeded from
-# the map the Launcher hardcoded (hand-verified 2026-07-08) so the mapping now
-# drifts with the fork that owns the lanes instead of with the client.
-MODELS_DEV_LANE_IDS: dict[str, str] = {
-    "openai-codex": "openai",
-    "opencode-zen": "opencode",
-    "xai-oauth": "xai",
-    "minimax-oauth": "minimax",
-    "qwen-oauth": "alibaba",
-}
-
-
-def models_dev_id_for(slug: str) -> str:
-    """The models.dev catalog id serving ``slug``'s model list.
-
-    Defaults to the slug itself — most lanes ARE their catalog id; only the
-    hermes-specific OAuth lanes above need redirecting.
-    """
-    return MODELS_DEV_LANE_IDS.get(slug, slug)
 
 
 def disconnect_command_for(slug: str, flow: str, platform: str | None = None) -> str | None:
@@ -222,7 +202,7 @@ def provider_login_catalog() -> list[dict]:
                 "name": (override or {}).get("name") or name or slug,
                 "flows": flows,
                 "key_var": key_var,
-                "models_dev_id": models_dev_id_for(slug),
+                "models_dev_id": models_dev_id_for(slug) or slug,
                 "docs_url": (override or {}).get("docs_url") or docs_url or None,
                 "disconnect_command": disconnect_command_for(slug, flow),
                 "model_picker": model_picker_policy_for(slug),

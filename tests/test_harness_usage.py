@@ -52,7 +52,7 @@ def _wire_instant(stamp):
 def _wire(monkeypatch, *, signed_in=(), fetches=None, active=None):
     """Sign in to ``signed_in``, answer each lane's read with ``fetches[provider]`` (a zero-arg callable)."""
     monkeypatch.setattr(provider_account, "_signed_in", lambda p: p in signed_in)
-    monkeypatch.setattr(usage_lanes, "resolve_active_usage_provider", lambda: active)
+    monkeypatch.setattr(usage_lanes, "active_provider_id", lambda: active)
     rows = {p: usage_providers.UsageLane(fetch=fn) for p, fn in (fetches or {}).items()}
     monkeypatch.setattr(usage_lanes, "USAGE_LANES", {**usage_providers.USAGE_LANES, **rows})
 

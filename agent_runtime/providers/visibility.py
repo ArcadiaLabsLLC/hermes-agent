@@ -247,10 +247,7 @@ def build_provider_visibility() -> dict:
     # Every lane's readiness, the active one and the runtime's access word
     # (RT-FU-THE-PROVIDER-LIST-GIVES-EVERY-LANE-ITS-READINESS-ACTIVE-ISSUE-AND-ACCESS): read from the
     # blocks above, so Eternia derives none of them. Additive and failure-isolated like every block.
-    try:
-        active_id = active_provider_id()
-    except Exception:
-        active_id = None
+    active_id = active_provider_id()
     payload["active_provider_id"] = active_id
     _record_visibility_block(payload, "lanes", lambda: provider_lanes(payload, active_id))
     if "lanes" in payload:

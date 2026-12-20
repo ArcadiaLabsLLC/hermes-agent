@@ -52,8 +52,7 @@ def _sdk_free() -> bool:
 
 def _extra_for(missing: list[str]) -> str | None:
     """The one ``pm`` extra that installs every missing distribution, or None."""
-    from .runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION
-    from .venv_integrity import canonical_distribution
+    from .runtime_environment import _PM_EXTRA_FOR_DISTRIBUTION, canonical_distribution
 
     extras = {_PM_EXTRA_FOR_DISTRIBUTION.get(canonical_distribution(item)) for item in missing}
     return extras.pop() if len(extras) == 1 and None not in extras else None
@@ -95,15 +94,11 @@ def runtime_package_scope():
     return runtime_environment_status_scope()
 
 
-def _missing_for(provider: str, auth_mode: str | None) -> list[str]:
-    return missing_runtime_packages(provider=provider, auth_mode=auth_mode)
-
-
 def _first_missing(provider: str) -> list[str]:
     """What ``provider`` lacks: its hard requirement first, else the first mode-only one missing."""
     modes = [mode for name, mode in _requirement_rows() if name == provider] or [None]
     for mode in modes:
-        missing = _missing_for(provider, mode)
+        missing = missing_runtime_packages(provider=provider, auth_mode=mode)
         if missing:
             return missing
     return []
@@ -128,7 +123,7 @@ def provider_dependency_report() -> dict:
     rows = []
     with runtime_package_scope():
         for provider, auth_mode in _requirement_rows():
-            missing = _missing_for(provider, auth_mode)
+            missing = missing_runtime_packages(provider=provider, auth_mode=auth_mode)
             if not missing:
                 continue
             extra = _extra_for(missing)

@@ -26,28 +26,27 @@ __all__ = [
 
 def active_provider_id() -> Optional[str]:
     """The exact id of the provider a turn runs on now, by the CLI's own resolution
-    (``hermes_cli.status._effective_provider_label`` before it turns the id into a label)."""
+    (``hermes_cli.status._effective_provider_label`` before it turns the id into a label); None when
+    unresolved or the resolution fails."""
     from hermes_cli.auth import AuthError, resolve_provider
     from hermes_cli.runtime_provider import resolve_requested_provider
 
     try:
         requested = resolve_requested_provider()
-    except Exception:
-        return None
-    try:
-        effective = resolve_provider(requested)
-    except AuthError:
-        effective = requested
-    if effective == "openrouter":
         try:
+            effective = resolve_provider(requested)
+        except AuthError:
+            effective = requested
+        if effective == "openrouter":
             from hermes_cli.config import get_env_value, load_config
 
             model_cfg = load_config().get("model")
             base_url = (model_cfg.get("base_url") or "").strip() if isinstance(model_cfg, dict) else ""
             if base_url or get_env_value("OPENAI_BASE_URL"):
                 effective = "custom"
-        except Exception:
-            pass
+    except Exception:
+        return None
+    effective = str(effective or "").strip().lower()
     return effective if effective and effective != "auto" else None
 
 
