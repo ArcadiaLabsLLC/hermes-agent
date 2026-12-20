@@ -14,8 +14,8 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 * ``ProviderSignIns``'s default runner anything but ``run_login_in_process``            -> red.
 * ``_ThreadChild.terminate`` not raising into the driver's thread                     -> red (the
   driver's poll runs on past the cancel and its ``finally`` never runs).
-* ``_route``'s stand-in calling the route whatever the context                       -> red (another
-  thread's ``input`` reads the sign-in's paste queue).
+* the running sign-in shared across contexts (``_SIGN_IN`` one slot, not a ContextVar)  -> red (two
+  concurrent sign-ins cross their links and codes).
 """
 
 from __future__ import annotations
@@ -122,25 +122,40 @@ def test_cancel_stops_the_driver_where_it_stands(monkeypatch, no_subprocess):
     assert signins.poll(login_id)["state"] == "cancelled"
 
 
-def test_a_routed_name_is_the_original_outside_the_sign_in(monkeypatch):
-    """The Anthropic paste routes ``input`` for its own context only; every other caller is untouched."""
-    import builtins
+def test_two_concurrent_anthropic_sign_ins_each_get_their_own_link_and_code(monkeypatch, tmp_path, no_subprocess):
+    """Two sign-ins in flight at once, each on its own thread: each shows its own link and exchanges its own
+    pasted code, the other's never."""
+    from urllib.parse import parse_qs, urlsplit
 
     from agent import anthropic_credentials
 
-    wire._route(anthropic_credentials, "input")
-    monkeypatch.setattr(builtins, "input", lambda prompt="": "operator typed")
-    seen: list[str] = []
-    bound = wire._ROUTES.set({wire._route_key(anthropic_credentials, "input"): lambda prompt="": "pasted"})
-    try:
-        other = threading.Thread(target=lambda: seen.append(anthropic_credentials.input()))
-        other.start()
-        other.join(5)
-        assert anthropic_credentials.input() == "pasted"
-    finally:
-        wire._ROUTES.reset(bound)
-    assert seen == ["operator typed"]
-    assert anthropic_credentials.input() == "operator typed"
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    exchanged: list[dict] = []
+    monkeypatch.setattr(anthropic_credentials, "_post_oauth_token",
+                        lambda data, **_k: exchanged.append(json.loads(data)) or None)
+    links: dict[str, str] = {}
+    both = threading.Barrier(2, timeout=20)
+
+    def sign_in(name: str) -> None:
+        def emit(event: dict) -> None:
+            if event["event"] == "code":
+                links[name] = event["verification_uri"]
+
+        def read_line() -> str:
+            both.wait()  # both links are shown before either pastes
+            return f"{name}-code#{parse_qs(urlsplit(links[name]).query)['state'][0]}\n"
+
+        wire.run_browser_login("anthropic", home=str(tmp_path), flow=None, emit=emit, read_line=read_line,
+                               quiet=wire.quiet_current_thread)
+
+    threads = [threading.Thread(target=sign_in, args=(name,)) for name in ("one", "two")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    assert sorted(links) == ["one", "two"] and links["one"] != links["two"]
+    assert {(e["code"], e["state"]) for e in exchanged} == {
+        (f"{name}-code", parse_qs(urlsplit(links[name]).query)["state"][0]) for name in ("one", "two")}
 
 
 def test_a_wrong_anthropic_paste_asks_again_and_a_failed_exchange_says_so(monkeypatch, caplog, no_subprocess):

@@ -321,12 +321,17 @@ to the driver's pasted-line reader and never echoed or stored. `verification_uri
 ## Anthropic (`paste_code`)
 
 The driver runs upstream's `hermes auth add anthropic --type oauth`
-(`run_hermes_oauth_login_pure` → the credential pool), routing that module's
-`print` (to capture the authorize link) and `input` (to read the pasted code)
-for the sign-in's own context only (`provider_browser_login._route`): any other
-caller, on any thread, gets the real builtins. PKCE, the CSRF state
-check, the token exchange and the pool write are upstream's. The browser is
-not auto-opened; the client opens `verification_uri`.
+(`run_hermes_oauth_login_pure` → the credential pool) unchanged. Its terminal
+is routed by context (`providers/browser_login.py`, `_SIGN_IN`): the process
+streams are routed once, so only this sign-in's prints (the authorize link),
+`input()` (the pasted code) and browser call reach it; every other caller, on
+any thread, gets the real streams. No upstream module attribute is replaced.
+PKCE, the CSRF state check, the token exchange and the pool write are upstream's.
+
+A serve, and a sign-in child, never opens a browser on its own machine, for any
+provider: `never_open_a_browser_here` registers a preferred `webbrowser`
+controller (the stdlib registry) that launches nothing and hands the URL to the
+running sign-in. The client opens `verification_uri`.
 
 ## Profiles
 

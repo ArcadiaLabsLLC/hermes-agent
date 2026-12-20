@@ -21,7 +21,7 @@ Accounts and sign-in:
 - ``auth_noninteractive``: the machine-drivable ``hermes auth`` verbs: set a provider key or sign in without
   prompts, in a chosen home.
 - ``browser_login``: signs this machine in to a provider through upstream's own account flows in a browser, with no
-  second OAuth engine.
+  second OAuth engine; this process never opens a browser itself (``never_open_a_browser_here``).
 - ``signin``: runs a provider sign-in inside this Hermes as a session a client polls and can cancel.
 - ``login_catalog``: the login facts per provider: which sign-in modes it offers, whether sign-in is required, and
   its disconnect command.
@@ -157,6 +157,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "MODEL_UNSET_REASON": "agent_runtime.providers.dependency_error",
     "ModelAdmission": "agent_runtime.providers.model_admission",
     "ModelRoute": "agent_runtime.providers.model_route",
+    "never_open_a_browser_here": "agent_runtime.providers.browser_login",
     "NonInteractiveAuthError": "agent_runtime.providers.auth_noninteractive",
     "OAUTH_FLOW_OVERRIDES": "agent_runtime.providers.login_catalog",
     "PROVIDER_RETRY_WAIT_FRAME": "agent_runtime.providers.retry_wait",

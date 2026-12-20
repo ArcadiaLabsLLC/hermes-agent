@@ -1578,9 +1578,9 @@ sorts:
     by: w1127m-hmdoors-providers-2
   - paths:
       - agent_runtime/providers/browser_login.py
-    kind: needs rewrite
-    why: "Swaps upstream module attributes per sign-in (_route); the quiet scope is a context variable over streams routed once (2026-12-19, w1219ak-hmdomain2), no per-sign-in swap. Its nine upstream private names go through _upstream_doors since 2026-12-11 (w1127m-hmdoors-providers-3); _route retires with FH-UPSTREAM-PR-ANTHROPIC-OAUTH-LOGIN-TAKES-LINK-AND-CODE-CALLBACKS (an upstream PR the owner opens)."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt 2026-12-20 (RT-PKG-ETERNIAS-ANTHROPIC-SIGN-IN-RUNS-WITHOUT-SWAPPING-UPSTREAMS-NAMES, owner route D): no upstream module attribute is replaced; a preferred stdlib webbrowser controller registered at the serve's and the sign-in child's entry opens nothing and hands the link to the running sign-in, and Anthropic's login runs unchanged with its print and input routed by context over streams routed once."
+    by: lane w1220d-hmrewrite
   - paths:
       - agent_runtime/providers/auth_extensions.py
       - agent_runtime/providers/account.py
