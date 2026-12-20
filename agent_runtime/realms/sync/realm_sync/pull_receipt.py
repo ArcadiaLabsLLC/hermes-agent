@@ -16,7 +16,7 @@ _LIMIT = 1024 * 1024
 
 
 def _identity(realm):
-    from agent_runtime.realms.membership.realm_scope import binding, install
+    from agent_runtime.realms.realm_scope import binding, install
 
     installation = install()
     return (installation, realm.id, binding(realm, installation)["binding_revision"])

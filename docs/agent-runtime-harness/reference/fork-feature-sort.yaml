@@ -99,7 +99,7 @@ sorts:
     by: w1217-missions-b11
   - paths:
       - agent_runtime/realms/membership/realm_params.py
-      - agent_runtime/realms/membership/realm_scope.py
+      - agent_runtime/realms/realm_scope.py
       - agent_runtime/realms/membership/realm_selection.py
       - agent_runtime/realms/membership/realm_sharing.py
       - agent_runtime/realms/membership/requests.py

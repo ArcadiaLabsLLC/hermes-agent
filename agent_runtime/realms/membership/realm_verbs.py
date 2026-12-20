@@ -134,19 +134,11 @@ def realm_sync_subtree(realm_id: str):
 
 
 def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = False) -> dict:
-    """Resolve ONE hold, dispatched on the key: ``record::<workspace|realm>:<id>`` is a workspace or realm
-    record, ``<profile>:<path>`` a profile file. Raises the resolve error of the arm it took (``code`` names
-    the refusal). A realm skill is never held: git merges its folder."""
-    from agent_runtime.realms.sync.profile_artifact_sync import resolve_profile_artifact
+    """Resolve ONE hold (``realm_sync.holds.resolve_hold``, dispatched on the key) as the verb's envelope."""
+    from agent_runtime.realms.sync.realm_sync.holds import resolve_hold
 
-    from agent_runtime.realms.sync.realm_sync.record_merge import RECORD_KEY_PREFIX, resolve_record_hold
-
-    if str(key or "").startswith(RECORD_KEY_PREFIX):
-        row = resolve_record_hold(realm_id, key, take=take, dry_run=dry_run)
-        envelope = object_envelope("record_hold", {"id": row["key"], **row})
-    else:
-        row = resolve_profile_artifact(realm_id, realm_sync_subtree(realm_id), key, take=take, dry_run=dry_run)
-        envelope = object_envelope("profile_artifact_hold", {"id": row["key"], **row})
+    kind, row = resolve_hold(realm_id, key=key, take=take, dry_run=dry_run)
+    envelope = object_envelope(kind, {"id": row["key"], **row})
     if dry_run:
         envelope["dry_run"] = True
     return attach_root_observability(envelope)
@@ -334,7 +326,7 @@ def _older_than_binding(realm_id: str, reason: Any, occurred_at: Any) -> dict | 
         realm = RealmStore().get(realm_id)
     except NotFound:
         return None
-    from agent_runtime.realms.rekey.realm_rekey_journal import adoption_stamp
+    from agent_runtime.realms.realm_scope import adoption_stamp
 
     _, bound_at = adoption_stamp(realm)
     if bound_at.tzinfo is None:

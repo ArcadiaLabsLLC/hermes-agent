@@ -128,10 +128,23 @@ def live_holds(scope):
         return dict(complete=False, items=[], reason="hold_unavailable")
 
 
+def resolve_hold(realm_id: str, *, key: str, take: str, dry_run: bool = False) -> tuple[str, dict]:
+    """Resolve ONE hold, dispatched on the key: ``record::<workspace|realm>:<id>`` is a workspace or realm
+    record, ``<profile>:<path>`` a profile file. Returns the hold's kind and its row; raises the resolve error
+    of the arm it took (``code`` names the refusal). A realm skill is never held: git merges its folder."""
+
+    if str(key or "").startswith(records.RECORD_KEY_PREFIX):
+        return "record_hold", records.resolve_record_hold(realm_id, key, take=take, dry_run=dry_run)
+    from agent_runtime.store import RealmStore
+
+    realm = RealmStore().get(realm_id)
+    subtree = _realm_subtree(sync_repo_path(realm), realm.id)
+    return "profile_artifact_hold", profiles.resolve_profile_artifact(realm_id, subtree, key, take=take, dry_run=dry_run)
+
+
 def resolve(scope, params):
     from .journal import transaction
-    from agent_runtime.realms.membership.realm_scope import invalid, text
-    from agent_runtime.realms.membership.realm_verbs import realm_sync_resolve
+    from agent_runtime.realms.realm_scope import invalid, text
 
     family, key, take = (text(params, k) for k in ("family", "key", "take"))
     if family not in {"record", "profile_file"} or take not in {"local", "remote"} or key.startswith("skill::"):
@@ -152,5 +165,5 @@ def resolve(scope, params):
         observed = next((c for c in _candidates(scope.realm) if c.row == item.row), None)
         compare(token, observed and observed.review(scope)["hold_revision"], "row_changed")
         with transaction(scope.realm.id, "repair", item.files):
-            realm_sync_resolve(scope.realm.id, key=key, take=take)
+            resolve_hold(scope.realm.id, key=key, take=take)
     return result

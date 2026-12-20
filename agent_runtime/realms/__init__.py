@@ -10,7 +10,10 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``sync/``: the three-way pull and merge of each synced family, with loud conflicts (``realm_sync/``,
   ``persona_instance_sync/`` and one module per synced family).
 - ``locations``: where realm sync keeps its files under the store root: each family's baselines and conflict
-  sidecars, the sync and publishing clones, and the level and map stores.
+  sidecars, the sync and publishing clones, the level and map stores, the re-key journal, the adoption binding and
+  the parked agents.
+- ``realm_scope``: checks a realm request's install, realm, workspace and reviewed binding stamp before any realm
+  operation runs; below membership and sync, which both read the binding stamp.
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
 doors, so eager submodule imports would close an import cycle; the door loads nothing until a name is read.
@@ -99,7 +102,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OUTCOME_REVERTED": "agent_runtime.realms.revert.realm_revert_decision",
     "owe_rekey": "agent_runtime.realms.rekey.realm_rekey",
     "OWED_HANDLERS": "agent_runtime.realms.rekey.realm_rekey",
-    "parked_agents_dir": "agent_runtime.realms.rekey.realm_rekey_agents",
+    "parked_agents_dir": "agent_runtime.realms.locations",
     "parse_item_spec": "agent_runtime.realms.revert.realm_revert_families",
     "path_refusal": "agent_runtime.realms.sync.sync_admission",
     "payload_refusal": "agent_runtime.realms.sync.sync_admission",
@@ -194,7 +197,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RekeyTrigger": "agent_runtime.realms.rekey.realm_rekey_triggers",
     "resolve_agent_rekeys": "agent_runtime.realms.rekey.realm_rekey_journal",
     "resolve_realm_sync_artifacts": "agent_runtime.realms.sync.realm_sync.artifacts",
-    "restore_parked_agents": "agent_runtime.realms.rekey.realm_rekey_agents",
+    "restore_parked_agents": "agent_runtime.realms.sync.persona_instance_sync.pull",
     "REVERT_ACTOR_REF": "agent_runtime.realms.revert.realm_revert_writes",
     "revert_realm_sync": "agent_runtime.realms.revert.realm_revert",
     "revert_realm_sync_to_version": "agent_runtime.realms.revert.realm_revert_version",

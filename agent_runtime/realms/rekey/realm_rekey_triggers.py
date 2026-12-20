@@ -33,7 +33,8 @@ from enum import Enum
 from typing import Any, Callable
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.rekey.realm_rekey_journal import JOURNAL_DIRNAME, RekeyState, read_rekey_journal
+from agent_runtime.realms.locations import REKEY_JOURNAL_DIRNAME
+from agent_runtime.realms.rekey.realm_rekey_journal import RekeyState, read_rekey_journal
 
 __layer__ = "lanes"
 __all__ = [
@@ -108,7 +109,7 @@ class RekeyAttempt:
 
 def pending_rekeys() -> list[str]:
     """The realms (by their id before the re-key) whose journal is ``owed`` or ``running``, oldest debt first."""
-    directory = roots.store_root() / JOURNAL_DIRNAME
+    directory = roots.store_root() / REKEY_JOURNAL_DIRNAME
     found = []
     for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
         try:

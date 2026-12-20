@@ -57,12 +57,13 @@ from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.board import default_board_id
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey_journal import (
-    JOURNAL_DIRNAME, RekeyState, clear_rekey_owner, read_rekey_journal, rekey_journal_path, rekey_owner, rekeyed_from,
+    RekeyState, clear_rekey_owner, read_rekey_journal, rekey_journal_path, rekey_owner, rekeyed_from,
 )
 from agent_runtime.realms.rekey.realm_rekey_text import rewrite_json, token_pattern
 from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
 from agent_runtime.realms.rekey.realm_rekey_outside import step_outside
-from agent_runtime.realms.rekey.realm_rekey_agents import PARKED_DIRNAME, agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
+from agent_runtime.realms.locations import PARKED_DIRNAME, REKEY_JOURNAL_DIRNAME
+from agent_runtime.realms.rekey.realm_rekey_agents import agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.store import emit_store_event
 
@@ -128,7 +129,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     "patch_diffs_archive": _H, DELETED_ARCHIVE_DIRNAME: _H, "runs": _H, "incidents": _H, "agents": _H,
     # An exact retry returns the original answer, including the ids at that commit.
     "flow_apply_receipts": _H,
-    "migration_backups": _H, JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
+    "migration_backups": _H, REKEY_JOURNAL_DIRNAME: _H, "flow_graphs_stale": _H,
     # A deleted or folded agent's record, filed by when (``agent_copy_delete``, ``bundled_agents.fold_discovered``).
     "agents_archive": _H,
     "snapshot.json": _D, DERIVED_CACHE_DIRNAME: _D, "locks": _D,
