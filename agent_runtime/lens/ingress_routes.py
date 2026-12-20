@@ -31,7 +31,8 @@ store row holds the reference only. Revoking a route forgets its secret.
 The listener's address (``lens/ingress.json`` under the home, resolved at call
 time) is loopback unless an operator bound it elsewhere (``runtime.lens.ingress.bind``,
 stage L3.3); a route's ``url`` is built from it. The listener is bound only while a
-route exists: every route write ends in ``ingress.sync_ingress``.
+route exists: every route write ends in the ``sync_listener`` its caller hands in
+(``ingress.sync_ingress`` at the serve), so this module never reaches up into the listener.
 """
 
 from __future__ import annotations
@@ -216,10 +217,12 @@ def read_route_mapping(kind: IngressKind, mapping: Any, push_feeds: list[str]) -
 
 
 def register_route(monitor_id: str, kind: Any, mapping: Any = None, *, auth: Any = None,
-                   store: LensStore, now: datetime | None = None) -> dict[str, Any]:
+                   store: LensStore, sync_listener: Callable[[LensStore], object],
+                   now: datetime | None = None) -> dict[str, Any]:
     """Mint a route into ``monitor_id``'s push feeds. Returns ``{route_id, url, secret, ...}``;
     the secret is in this answer and nowhere else the wire can read. ``auth`` is
-    ``hmac`` (default) or ``bearer`` (:func:`_read_auth`)."""
+    ``hmac`` (default) or ``bearer`` (:func:`_read_auth`). ``sync_listener`` binds or closes
+    the push door after the write (``ingress.sync_ingress``)."""
 
     from .credentials import set_credential
 
@@ -240,15 +243,9 @@ def register_route(monitor_id: str, kind: Any, mapping: Any = None, *, auth: Any
         except LensStoreError:
             _forget(route["secret_ref"], owner=owner)
             raise
-    _sync_listener(store)
+    sync_listener(store)
     store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "secret": secret}
-
-
-def _sync_listener(store: LensStore) -> None:
-    from .ingress import sync_ingress
-
-    sync_ingress(store)
 
 
 def _forget(ref: str, *, owner: str | None) -> None:
@@ -267,13 +264,14 @@ def public_route(route: dict[str, Any], *, address: tuple[str, int] | None = Non
             "created_ms": route["created_ms"], "url": route_url(route["route_id"], address)}
 
 
-def ingress_route_list(monitor_id: str | None = None, *, store: LensStore) -> dict[str, Any]:
-    """Existing routes and the auth choices for a new route, including on an empty shelf."""
-    from .ingress import ingress_state
+def ingress_route_list(monitor_id: str | None = None, *, store: LensStore,
+                       listener: dict[str, Any]) -> dict[str, Any]:
+    """Existing routes and the auth choices for a new route, including on an empty shelf.
+    ``listener`` is the push door's state as the caller read it (``ingress.ingress_state``)."""
 
     address = ingress_address()
     routes = store.routes(monitor_id=None if monitor_id is None else opaque_id(monitor_id))
-    state = ingress_state()
+    state = dict(listener)
     if not routes and store.principal.scope is not None:
         # Listener activity alone could reveal routes belonging to other accounts.
         state.update(listening=False, bound_since_ms=None, bind_error=None)
@@ -281,14 +279,16 @@ def ingress_route_list(monitor_id: str | None = None, *, store: LensStore) -> di
             "auth_choices": {kind.value: _auth_choices(kind, address[0]) for kind in IngressKind}}
 
 
-def revoke_route(route_id: str, *, store: LensStore) -> dict[str, Any]:
-    """Delete the route and forget its secret; a POST to it is ``unknown_route`` from now on."""
+def revoke_route(route_id: str, *, store: LensStore,
+                 sync_listener: Callable[[LensStore], object]) -> dict[str, Any]:
+    """Delete the route and forget its secret; a POST to it is ``unknown_route`` from now on.
+    ``sync_listener`` closes the push door when this was the last route (``ingress.sync_ingress``)."""
 
     with store.locked():
         route = store.route(opaque_id(route_id))
         owner = store.owner_of(route["monitor_id"])
         _forget(route["secret_ref"], owner=owner)
         store.delete_route(route_id)
-    _sync_listener(store)
+    sync_listener(store)
     store.announce_change("ingress", route["monitor_id"])
     return {**public_route(route), "revoked": True}

@@ -30,9 +30,9 @@ def _start_lens_workers(stop: threading.Event) -> None:
     and the ingress listener is armed, bound only while a route exists (L3)."""
 
     def _poller() -> None:
-        from agent_runtime.lens import start_lens_poller
+        from agent_runtime.lens import listener_bound_since, start_lens_poller
 
-        start_lens_poller(stop_event=stop)
+        start_lens_poller(stop_event=stop, push_bound_since=listener_bound_since)
 
     def _forge() -> None:
         from agent_runtime.lens import start_lens_forge

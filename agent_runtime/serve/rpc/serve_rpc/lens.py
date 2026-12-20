@@ -487,26 +487,28 @@ def _runtime_lens_artifact(store, params: dict) -> dict:
 @method("runtime.lens.ingress.register", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_ingress_register(store, params: dict) -> dict:
-    from agent_runtime.lens import checked_object, register_route
+    from agent_runtime.lens import checked_object, register_route, sync_ingress
 
     m = checked_object(params or {}, {"monitor_id", "kind"}, {"mapping", "auth"})
-    return register_route(m["monitor_id"], m["kind"], m.get("mapping"), auth=m.get("auth"), store=store)
+    return register_route(m["monitor_id"], m["kind"], m.get("mapping"), auth=m.get("auth"), store=store,
+                          sync_listener=sync_ingress)
 
 
 @method("runtime.lens.ingress.list", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_ingress_list(store, params: dict) -> dict:
-    from agent_runtime.lens import ingress_route_list
+    from agent_runtime.lens import ingress_route_list, ingress_state
 
-    return ingress_route_list((params or {}).get("monitor_id"), store=store)
+    return ingress_route_list((params or {}).get("monitor_id"), store=store, listener=ingress_state())
 
 
 @method("runtime.lens.ingress.revoke", tier=TIER_CONSOLE)
 @_scoped
 def _runtime_lens_ingress_revoke(store, params: dict) -> dict:
-    from agent_runtime.lens import checked_object, revoke_route
+    from agent_runtime.lens import checked_object, revoke_route, sync_ingress
 
-    return revoke_route(checked_object(params or {}, {"route_id"})["route_id"], store=store)
+    return revoke_route(checked_object(params or {}, {"route_id"})["route_id"], store=store,
+                        sync_listener=sync_ingress)
 
 
 @method("runtime.lens.ingress.bind", tier=TIER_CONSOLE)

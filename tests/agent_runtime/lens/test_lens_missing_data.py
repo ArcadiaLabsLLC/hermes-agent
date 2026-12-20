@@ -150,7 +150,8 @@ def _silent_push(monkeypatch, bound_since: datetime):
     store = _enable(_manifest(120_000))
     monkeypatch.setattr(ingress.push_door(), "_status",
                         ingress.DoorStatus(ingress.DoorState.LISTENING, listener=SimpleNamespace(bound_since=bound_since)))
-    LensPoller(store_factory=lambda: store, clock=lambda: NOW).tick()
+    LensPoller(store_factory=lambda: store, clock=lambda: NOW,
+               push_bound_since=ingress.listener_bound_since).tick()
     return store.latest_episode("beats", "silent")
 
 

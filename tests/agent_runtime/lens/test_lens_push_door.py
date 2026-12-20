@@ -37,7 +37,7 @@ Gates and their killing mutations (each red was recorded in the stage's commit):
   outlives the liveness event — killed by dropping ``stop`` in the stop thread.
 * lazy bind (L4 follow-up): a serve with no route holds the port — killed by
   making ``PushDoor.sync`` bind whether or not a route exists; the first register
-  leaves the door closed — killed by dropping ``_sync_listener`` from
+  leaves the door closed — killed by dropping the ``sync_listener`` call from
   ``register_route``; the last revoke leaves it bound — killed by dropping it from
   ``revoke_route``.
 * bind error on the read (RT-LENS-LISTENER-BIND-ERROR-ON-READ): a held port reads as
@@ -64,6 +64,7 @@ from datetime import datetime, timedelta, UTC
 
 import pytest
 
+from agent_runtime.lens.ingress import listener_bound_since, sync_ingress
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.store_values import MonitorState, to_ms
 
@@ -183,7 +184,7 @@ def _alertmanager(*alerts: tuple[str, str], ends: str = "2026-10-19T11:58:00.123
 def _route(kind: str = "alertmanager", mapping: dict | None = None) -> dict:
     from agent_runtime.lens.ingress_routes import register_route
 
-    registered = register_route("pager", kind, mapping, store=LensStore())
+    registered = register_route("pager", kind, mapping, store=LensStore(), sync_listener=sync_ingress)
     return LensStore().route(registered["route_id"])
 
 
@@ -191,7 +192,7 @@ def test_an_alertmanager_resolved_body_never_opens_an_episode():
     from agent_runtime.lens.ingress_mappings import ingest
 
     store = _enabled()
-    readings = ingest(_route(), _alertmanager(("HighCpu", "resolved")), received=T0, store=store)
+    readings = ingest(_route(), _alertmanager(("HighCpu", "resolved")), received=T0, store=store, push_bound_since=listener_bound_since)
 
     assert [(r.feed_id, r.value) for r in readings] == [("alert", 0.0)]
     assert store.latest_episode("pager", "firing") is None
@@ -207,14 +208,14 @@ def test_an_alertmanager_firing_body_opens_an_episode_and_a_resolve_recovers_it(
 
     store = _enabled()
     route = _route()
-    ingest(route, _alertmanager(("HighCpu", "firing"), ("DiskFull", "firing")), received=T0, store=store)
+    ingest(route, _alertmanager(("HighCpu", "firing"), ("DiskFull", "firing")), received=T0, store=store, push_bound_since=listener_bound_since)
     episode = store.latest_episode("pager", "firing")
     assert episode is not None and episode.state is EpisodeState.ACTIVE
     assert store.latest("pager", "alert")["value"] == 2.0
 
     later = T0.replace(minute=1)
     ingest(route, _alertmanager(("HighCpu", "resolved"), ("DiskFull", "resolved"),
-                                ends="2026-10-19T12:00:59Z"), received=later, store=store)
+                                ends="2026-10-19T12:00:59Z"), received=later, store=store, push_bound_since=listener_bound_since)
     assert store.latest_episode("pager", "firing").state is not EpisodeState.ACTIVE
 
 
@@ -230,7 +231,7 @@ def test_a_grafana_alert_lands_on_the_feed_its_name_maps_to():
     body = {"receiver": "lens", "status": "firing", "orgId": 1, "version": "1",
             "alerts": [{"status": "firing", "labels": {"alertname": "Disk full"}, "values": {"A": 97.1},
                         "startsAt": "2026-10-19T11:59:00Z", "endsAt": "0001-01-01T00:00:00Z"}]}
-    readings = ingest(route, json.dumps(body).encode(), received=T0, store=store)
+    readings = ingest(route, json.dumps(body).encode(), received=T0, store=store, push_bound_since=listener_bound_since)
     assert [(r.feed_id, r.value) for r in readings] == [("disk", 1.0)]
     assert store.latest("pager", "alert") is None
 
@@ -245,7 +246,7 @@ def test_a_generic_body_records_numbers_gaps_and_never_a_future_time():
     store = _enabled(_monitor(feeds=pushes, rules=[]))
     route = _route("generic", {"values": {"$.cpu": "cpu", "$.queue.depth": "queue"}, "observed_at": "$.at"})
     future = to_ms(T0) + 3_600_000
-    ingest(route, json.dumps({"cpu": 91.5, "queue": {}, "at": future}).encode(), received=T0, store=store)
+    ingest(route, json.dumps({"cpu": 91.5, "queue": {}, "at": future}).encode(), received=T0, store=store, push_bound_since=listener_bound_since)
 
     cpu, queue = store.latest("pager", "cpu"), store.latest("pager", "queue")
     assert (cpu["value"], cpu["observed_ms"]) == (91.5, to_ms(T0))
@@ -258,11 +259,11 @@ def test_a_paused_monitor_or_a_bad_body_writes_nothing():
     store = _enabled()
     route = _route()
     with pytest.raises(IngressError) as bad:
-        ingest(route, b'{"version": "3", "alerts": []}', received=T0, store=store)
+        ingest(route, b'{"version": "3", "alerts": []}', received=T0, store=store, push_bound_since=listener_bound_since)
     assert bad.value.code is IngressRefusal.BAD_BODY
     store.set_state("pager", MonitorState.PAUSED)
     with pytest.raises(IngressError) as paused:
-        ingest(route, _alertmanager(("HighCpu", "firing")), received=T0, store=store)
+        ingest(route, _alertmanager(("HighCpu", "firing")), received=T0, store=store, push_bound_since=listener_bound_since)
     assert paused.value.code is IngressRefusal.NOT_ENABLED
     assert store.latest("pager", "alert") is None
 
@@ -321,7 +322,7 @@ def _svix_signed(secret: str, body: bytes, msg_id: str, *, at=T0) -> dict:
 def _registered(kind: str = "alertmanager") -> tuple[str, str]:
     from agent_runtime.lens.ingress_routes import register_route
 
-    route = register_route("pager", kind, store=LensStore())
+    route = register_route("pager", kind, store=LensStore(), sync_listener=sync_ingress)
     return f"/lens/{route['route_id']}", route["secret"]
 
 
@@ -446,7 +447,7 @@ def test_the_serve_door_binds_only_while_a_route_exists(monkeypatch):
         assert listener is not None and listener.address == ("127.0.0.1", free)
         assert _post(listener, "/lens/" + "0" * 24, b"{}", {}) == 404, "positive control: the door answers"
         assert _rpc("runtime.lens.ingress.list", {})["result"]["listener"]["listening"] is True
-        revoke_route(path.rsplit("/", 1)[1], store=LensStore())
+        revoke_route(path.rsplit("/", 1)[1], store=LensStore(), sync_listener=sync_ingress)
         assert ingress.active_listener() is None and listener._server is None
         assert _rpc("runtime.lens.ingress.list", {})["result"]["listener"]["listening"] is False
     finally:
@@ -491,7 +492,7 @@ def test_a_held_port_reads_as_bind_error_and_a_move_off_it_recovers(monkeypatch)
 
             _rpc("runtime.lens.ingress.bind", {"host": "127.0.0.1", "port": held})
             assert ingress.ingress_state()["bind_error"]["port"] == held, "a move onto a held port says so"
-            revoke_route(path.rsplit("/", 1)[1], store=LensStore())
+            revoke_route(path.rsplit("/", 1)[1], store=LensStore(), sync_listener=sync_ingress)
             assert ingress.ingress_state()["bind_error"] is None, "no route: the door is off, not failed"
         finally:
             _stopped(stop)
@@ -509,7 +510,7 @@ def _bearer(secret: str) -> dict:
 def _registered_bearer() -> tuple[str, str]:
     from agent_runtime.lens.ingress_routes import register_route
 
-    route = register_route("pager", "alertmanager", store=LensStore(), auth="bearer")
+    route = register_route("pager", "alertmanager", store=LensStore(), auth="bearer", sync_listener=sync_ingress)
     assert (route["auth"], route["weaker"]) == ("bearer", True)
     return f"/lens/{route['route_id']}", route["secret"]
 
@@ -750,7 +751,7 @@ def test_revocation_during_verification_prevents_an_in_flight_observation(monkey
 
     def verify_then_revoke(*args):
         result = verify(*args)
-        revoke_route(path.rsplit("/", 1)[1], store=store)
+        revoke_route(path.rsplit("/", 1)[1], store=store, sync_listener=sync_ingress)
         return result
 
     monkeypatch.setitem(AUTH_VERIFIERS, IngressAuth.HMAC, verify_then_revoke)

@@ -133,6 +133,10 @@ class WatcherState:
 WATCHER = WatcherState()
 
 
+def _no_push_door() -> datetime | None:
+    return None
+
+
 @dataclass
 class LensPoller:
     store_factory: Callable[[], LensStore] = LensStore
@@ -140,6 +144,9 @@ class LensPoller:
     client: Any = None
     resolver: Any = None
     host_budget: HostBudget | None = None
+    #: Since when the serve's push door has been bound without a break (``ingress.listener_bound_since``,
+    #: handed in by the serve and by the door itself); a poller handed none has no door to attest a push feed.
+    push_bound_since: Callable[[], datetime | None] = _no_push_door
     _clocks: dict[tuple[str, str], _FeedClock] = field(default_factory=dict)
     _last_retention: datetime | None = None
 
@@ -388,9 +395,11 @@ class LensPoller:
         if RuleForm(rule["form"]) is RuleForm.MISSING_DATA and clock is not None and not pushed:
             # A failing feed is backed off (x2...x8): a hole the watcher itself scheduled is watched.
             interval = max(interval, clock.period(feeds[rule["feed_id"]], None))
+        # Watched without a break since (``missing_data``, §5 decision 3): the push door's bind for a
+        # ``push`` feed, the watcher's start for a pulled one.
         return evaluate(rule, observations, now=now, expected_interval=interval,
                         was_firing=previous is not None and previous.state is EpisodeState.ACTIVE,
-                        watched_since=_watched_since(pushed), pushed=pushed)
+                        watched_since=self.push_bound_since() if pushed else WATCHER.since, pushed=pushed)
 
     def _retention(self, store: LensStore, now: datetime) -> None:
         from .retention import apply_retention
@@ -449,17 +458,6 @@ def _continues_missed(store: LensStore, monitor_id: str, rule: dict[str, Any], p
     return continues_missed(previous, recorded_deadline(store, monitor_id, rule["feed_id"], to_ms(now)))
 
 
-def _watched_since(pushed: bool) -> datetime | None:
-    """Since when the feed has been watched without a break (``missing_data``, §5 decision 3): the
-    ingress listener's bind for a ``push`` feed, the watcher's start for a pulled one."""
-
-    if pushed:
-        from .ingress import listener_bound_since
-
-        return listener_bound_since()
-    return WATCHER.since
-
-
 def _is_rate_feed(manifest: dict[str, Any], feed_id: str) -> bool:
     from .feed import fx_feed_id
 
@@ -477,12 +475,14 @@ def lens_shipped() -> bool:
     return (get_bundled_plugins_dir() / "eternia-lens" / "plugin.yaml").is_file()
 
 
-def start_lens_poller(*, stop_event: threading.Event) -> threading.Thread | None:
-    """Start the watcher on a daemon thread; it stops with ``stop_event``. None when not shipped."""
+def start_lens_poller(*, stop_event: threading.Event,
+                      push_bound_since: Callable[[], datetime | None]) -> threading.Thread | None:
+    """Start the watcher on a daemon thread; it stops with ``stop_event``. None when not shipped.
+    ``push_bound_since`` is the push door's unbroken-bind time (``ingress.listener_bound_since``)."""
 
     if not lens_shipped():
         return None
-    poller = LensPoller()
+    poller = LensPoller(push_bound_since=push_bound_since)
     thread = threading.Thread(target=poller.run, args=(stop_event,), name="harness-serve-lens-poller", daemon=True)
     thread.start()
     return thread

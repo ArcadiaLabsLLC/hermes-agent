@@ -296,7 +296,7 @@ class IngressListener:
             with store.locked():
                 if store.route(route["route_id"]) != route:
                     return IngressRefusal.UNKNOWN_ROUTE, route
-                ingest(route, body, received=now, store=store)
+                ingest(route, body, received=now, store=store, push_bound_since=listener_bound_since)
         except IngressError as exc:
             return exc.code, route
         except LensStoreError:

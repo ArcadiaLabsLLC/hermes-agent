@@ -160,7 +160,7 @@ BODY_READERS: dict[IngressKind, Callable[[Any, dict[str, Any], datetime], list[I
 
 
 def ingest(route: dict[str, Any], raw: bytes, *, received: datetime, store: LensStore,
-           poller: Any = None) -> list[IngressReading]:
+           push_bound_since: Callable[[], datetime | None], poller: Any = None) -> list[IngressReading]:
     """Map ``raw`` through ``route`` and record every reading (rules evaluated). Returns them.
 
     Refused whole (nothing written) when the body is not JSON or not its kind's shape,
@@ -181,7 +181,8 @@ def ingest(route: dict[str, Any], raw: bytes, *, received: datetime, store: Lens
     readings = BODY_READERS[IngressKind(route["kind"])](body, route["mapping"], received)
     if any(reading.feed_id not in feeds for reading in readings):
         raise IngressError(IngressRefusal.BAD_BODY)
-    poller = poller or LensPoller(store_factory=lambda: store, clock=lambda: received)
+    poller = poller or LensPoller(store_factory=lambda: store, clock=lambda: received,
+                                 push_bound_since=push_bound_since)
     for reading in readings:
         poller.record_pushed(store, route["monitor_id"], manifest, feeds[reading.feed_id], value=reading.value,
                              reason=reading.reason, observed=reading.observed_at, received=received)
