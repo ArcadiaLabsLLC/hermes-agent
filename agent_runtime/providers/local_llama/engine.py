@@ -233,7 +233,7 @@ def validate_model(path: Path) -> dict:
     return info
 
 
-def _walk(root, deadline, max_candidates, errors):
+def _find_gguf_candidates(root, deadline, max_candidates, errors):
     candidates, truncated = [], False
     for parent, directories, files in os.walk(root, followlinks=False,
             onerror=lambda exc: errors.append({"path": exc.filename, "reason": "unreadable_directory"})):
@@ -267,7 +267,7 @@ def scan(config: dict, *, max_candidates=10000, timeout=60):
     errors, candidates, truncated = [], [], False
     deadline = time.monotonic() + timeout
     for root in config["model_roots"]:
-        found, cut = _walk(root, deadline, max_candidates - len(candidates), errors)
+        found, cut = _find_gguf_candidates(root, deadline, max_candidates - len(candidates), errors)
         candidates += found
         if cut:
             truncated = True

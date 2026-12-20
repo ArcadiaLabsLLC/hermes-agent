@@ -201,13 +201,13 @@ def test_the_baked_sha_file_answers_when_there_is_no_git(tmp_path, monkeypatch):
 def test_the_stamp_is_resolved_once_per_process(real_repo, monkeypatch):
     monkeypatch.setattr(checkout_probe, "repo_root_for", lambda *a, **k: real_repo)
     calls = {"n": 0}
-    real_resolve = build_stamp_module._resolve
+    real_resolve = build_stamp_module._measure_build_stamp
 
     def counted():
         calls["n"] += 1
         return real_resolve()
 
-    monkeypatch.setattr(build_stamp_module, "_resolve", counted)
+    monkeypatch.setattr(build_stamp_module, "_measure_build_stamp", counted)
 
     first = build_stamp(refresh=True)
     second = build_stamp()

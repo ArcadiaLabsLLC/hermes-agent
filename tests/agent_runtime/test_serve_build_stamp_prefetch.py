@@ -35,7 +35,7 @@ def _counting_resolve(monkeypatch, *, gate: threading.Event | None = None) -> li
             assert gate.wait(10)
         return real_baked()
 
-    monkeypatch.setattr(build_stamp_module, "_resolve", _resolve)
+    monkeypatch.setattr(build_stamp_module, "_measure_build_stamp", _resolve)
     return calls
 
 

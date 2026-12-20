@@ -210,7 +210,7 @@ def build_stamp(*, refresh: bool = False) -> BuildStamp:
 
     with _MEMO.lock:
         if _MEMO.stamp is None or refresh:
-            _MEMO.stamp = _resolve()
+            _MEMO.stamp = _measure_build_stamp()
         return _MEMO.stamp
 
 
@@ -272,7 +272,7 @@ def baked_build_stamp() -> BuildStamp:
     )
 
 
-def _resolve() -> BuildStamp:
+def _measure_build_stamp() -> BuildStamp:
     resolved_at = _now()
     if not checkout_probe.checkout_bound_enabled():
         return baked_build_stamp()

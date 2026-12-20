@@ -215,7 +215,7 @@ def _exclusive_groups(parser: argparse.ArgumentParser) -> list[dict[str, Any]]:
     return groups
 
 
-def _walk(
+def _collect_parser_commands(
     parser: argparse.ArgumentParser,
     path: list[str],
     out: dict[str, Any],
@@ -266,7 +266,7 @@ def _walk(
 
     for action in subparser_actions:
         for name, subparser in action.choices.items():
-            _walk(subparser, [*path, name], out, action_names)
+            _collect_parser_commands(subparser, [*path, name], out, action_names)
 
 
 def build_contract(root: Path, *, quiet: bool = False) -> dict[str, Any]:
@@ -289,7 +289,7 @@ def build_contract(root: Path, *, quiet: bool = False) -> dict[str, Any]:
     action_names = _action_names(parser)
     commands: dict[str, Any] = {}
     for name in registered:
-        _walk(subparsers.choices[name], [name], commands, action_names)
+        _collect_parser_commands(subparsers.choices[name], [name], commands, action_names)
 
     if not quiet:
         print(f"[dump] hermes checkout: {root}", file=sys.stderr)

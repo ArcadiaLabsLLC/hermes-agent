@@ -320,7 +320,7 @@ class _Serve:
 class _SendPathImports:
     """Modules first imported between a turn's ``write_ahead`` and ``request_sent`` marks (the
     write-ahead's first journal write imports the turn address and its neighbours), and every
-    cold build-stamp resolve inside a turn (``run_provenance.ran_by`` -> ``build_stamp._resolve``).
+    cold build-stamp resolve inside a turn (``run_provenance.ran_by`` -> ``build_stamp._measure_build_stamp``).
 
     Count, not time: every one is a lazy import the chat-open prewarm could have paid
     (``agent_runtime.chat_turn.warmup.first_turn_warmup.FIRST_TURN_MODULES``); live turn 1 paid 111-422 ms
@@ -350,14 +350,14 @@ class _SendPathImports:
         from agent_runtime.install_roots import process_stamp as build_stamp
 
         self.stamp_resolves: dict[int, int] = {}
-        real_resolve = build_stamp._resolve
+        real_resolve = build_stamp._measure_build_stamp
 
         def resolve():
             if self._open:  # inside a turn's write_ahead -> request_sent window (never the prewarm's)
                 self.stamp_resolves[self._turn] = self.stamp_resolves.get(self._turn, 0) + 1
             return real_resolve()
 
-        monkeypatch.setattr(build_stamp, "_resolve", resolve)
+        monkeypatch.setattr(build_stamp, "_measure_build_stamp", resolve)
 
 
 def _arm_other_actor_keepwarm(monkeypatch, base_url: str):

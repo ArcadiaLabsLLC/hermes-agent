@@ -408,7 +408,7 @@ def test_a_retire_with_no_token_leaves_the_wire_exactly_as_it_was(
     ``None`` in, ``None`` out, so every payload without a gesture behind it is
     byte-identical to before this key existed.
 
-    KILLING MUTATION: default ``_correlation_id`` to a minted value → the ack
+    KILLING MUTATION: default ``_gesture_correlation_id`` to a minted value → the ack
     arm reds on the ``not in`` and the payload arm on the ``[None]``.
     """
 

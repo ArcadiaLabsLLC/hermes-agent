@@ -219,7 +219,7 @@ _VALUE_LANES = {
     ),
     "tool_payloads.command_label": lambda text: _safe_command_label({"command": text}),
     "tool_payloads.reasoning_summary": lambda text: _safe_reasoning_summary(("_thinking", text), {}),
-    "events.text": lambda text: _event_summary._safe_text(text, limit=500),
+    "events.text": lambda text: _event_summary._summary_field_text(text, limit=500),
     "observability.display_text": clip_display_text,  # health's summary clip
     "observability.reasoning_summary": lambda text: _observability._safe_event_payload(
         {"reasoning_summary": text}

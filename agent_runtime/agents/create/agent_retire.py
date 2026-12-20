@@ -135,7 +135,7 @@ def _canonical_instance_id(raw: Any) -> str | None:
     return canonical_persona_instance_id(token) or token
 
 
-def _correlation_id(raw: Any) -> str | None:
+def _gesture_correlation_id(raw: Any) -> str | None:
     """The gesture token off the params map, normalised EXACTLY as
     ``agent_create._request_from_params`` normalises its own.
 
@@ -462,7 +462,7 @@ def _read_request(params: dict[str, Any], *, caller: Any | None) -> _RetireReque
         # is the operator — else ``unknown``. One helper for every removal verb.
         # MUTATION: pass the bare param and test_eternias_retire_records_the_operator_on_the_receipt_and_both_events reddens.
         requested_by=request_actor(params.get("requested_by"), caller=caller),
-        correlation_id=_correlation_id(params.get("correlation_id")),
+        correlation_id=_gesture_correlation_id(params.get("correlation_id")),
     )
 
 

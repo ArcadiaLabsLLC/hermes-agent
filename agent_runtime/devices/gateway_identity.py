@@ -203,7 +203,7 @@ def read_install_identity(store_root: Path | str) -> InstallIdentity:
         return _error(path, "unreadable")
     if raw is None:
         return _error(path, "absent")
-    return _decode(path, raw)
+    return _parse_identity_record(path, raw)
 
 
 def ensure_install_identity(store_root: Path | str) -> InstallIdentity:
@@ -215,7 +215,7 @@ def ensure_install_identity(store_root: Path | str) -> InstallIdentity:
     except OSError:
         return _error(path, "unreadable")
     if raw is not None:
-        return _decode(path, raw)
+        return _parse_identity_record(path, raw)
 
     record = {
         "install_id": str(uuid.uuid4()),
@@ -239,7 +239,7 @@ def ensure_install_identity(store_root: Path | str) -> InstallIdentity:
         except OSError:
             return _error(path, "unreadable")
         if existing is not None:
-            return _decode(path, existing)
+            return _parse_identity_record(path, existing)
         try:
             _replace(path, record)
         except OSError as exc:
@@ -327,7 +327,7 @@ def clean_display_name(value: Any) -> str:
     return text[:DISPLAY_NAME_MAX_CHARS].strip()
 
 
-def _decode(path: Path, raw: str) -> InstallIdentity:
+def _parse_identity_record(path: Path, raw: str) -> InstallIdentity:
     """Parse a record that EXISTS. A broken one is a typed error, not a re-mint.
 
     Deliberately asymmetric with the empty-file heal in

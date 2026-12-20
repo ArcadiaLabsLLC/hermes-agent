@@ -54,13 +54,13 @@ def event_with_operator_summary(evt: Event) -> Event:
     payload = evt.payload if isinstance(evt.payload, dict) else {}
     summary = operator_event_summary(evt)
     changed = payload is not evt.payload
-    if evt.type == "run.progress" and not _safe_text(payload.get("event_id")):
+    if evt.type == "run.progress" and not _summary_field_text(payload.get("event_id")):
         event_id = _progress_event_id(evt, payload)
         if event_id:
             payload = dict(payload)
             payload["event_id"] = event_id
             changed = True
-    if summary and _safe_text(payload.get("summary")) != summary:
+    if summary and _summary_field_text(payload.get("summary")) != summary:
         payload = dict(payload)
         payload["summary"] = summary
         changed = True
@@ -82,14 +82,14 @@ def operator_event_summary(evt: Event) -> str | None:
     if evt.type not in OPERATOR_SUMMARY_EVENT_TYPES:
         return None
     payload = evt.payload if isinstance(evt.payload, dict) else {}
-    existing = _safe_text(payload.get("summary"))
+    existing = _summary_field_text(payload.get("summary"))
     if existing:
         return existing
     event_type = evt.type
     if event_type == "run.closed":
         actor = _label(evt.persona_id, "agent")
-        state = _safe_text(payload.get("state")) or "closed"
-        decision = _safe_text(payload.get("decision_type"))
+        state = _summary_field_text(payload.get("state")) or "closed"
+        decision = _summary_field_text(payload.get("decision_type"))
         return f"Closed {actor} run as {state}" + (f" after {decision}." if decision else ".")
     # S52 removed the shared ``repo_bundle.assigned`` / ``repo_bundle.updated``
     # arm that stood here. Both types left OPERATOR_SUMMARY_EVENT_TYPES with the
@@ -99,15 +99,20 @@ def operator_event_summary(evt: Event) -> str | None:
     # and its ``_safe_int`` helper.
     if event_type == "run.progress":
         parts = [
-            _safe_text(payload.get("phase")),
-            _safe_text(payload.get("step")),
-            _safe_text(payload.get("status")),
+            _summary_field_text(payload.get("phase")),
+            _summary_field_text(payload.get("step")),
+            _summary_field_text(payload.get("status")),
         ]
         text = " ".join(part for part in parts if part)
         return f"Progress: {text}." if text else "Run progress update."
     if event_type.startswith("run.tool."):
-        tool = _safe_text(payload.get("tool_name")) or _safe_text(payload.get("tool")) or "tool"
-        status = _safe_text(payload.get("status")) or ("started" if event_type.endswith(".started") else "finished")
+        tool = (
+            _summary_field_text(payload.get("tool_name"))
+            or _summary_field_text(payload.get("tool"))
+            or "tool"
+        )
+        finished = "started" if event_type.endswith(".started") else "finished"
+        status = _summary_field_text(payload.get("status")) or finished
         return f"{tool} {status}."
     return event_type.replace(".", " ").title() + "."
 
@@ -130,7 +135,7 @@ def _progress_event_id(evt: Event, payload: dict) -> str | None:
     return ":".join(parts)
 
 
-def _safe_text(value, *, limit: int = 240) -> str | None:
+def _summary_field_text(value, *, limit: int = 240) -> str | None:
     if value is None:
         return None
     text = scrub_display_text(" ".join(str(value).strip().split()))
@@ -140,7 +145,7 @@ def _safe_text(value, *, limit: int = 240) -> str | None:
 
 
 def _label(value, fallback: str) -> str:
-    return (_safe_text(value, limit=80) or fallback).replace("_", " ")
+    return (_summary_field_text(value, limit=80) or fallback).replace("_", " ")
 
 
 def _safe_token(value) -> str | None:
