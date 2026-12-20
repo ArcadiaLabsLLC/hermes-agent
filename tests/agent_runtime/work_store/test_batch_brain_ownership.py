@@ -14,7 +14,7 @@ from agent_runtime.work import Op, RowRef
 from agent_runtime.work import Reason, WorkRefused
 from agent_runtime.work import RowOp, Writer
 from agent_runtime.workspaces import machine_id
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
+from tests.agent_runtime.persona_instance_mint import mint_instance
 from batch_support import WS, FakeManifests, dispatcher, qrow
 from contract_fakes import FakeExecutor, FakeSource
 from test_writer import repo
@@ -23,7 +23,7 @@ from test_writer import repo
 def test_start_reads_own_brain_and_preserves_existing_repo_manifests(repo):
     """Mutation: read only the first repo brain -> start raises batch_missing."""
     own = ensure_default_brain(repo.ws, issued_at="2026-11-03T12:00:00+00:00")
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     old_store = FakeManifests()
     old = dispatcher(FakeSource([qrow("RT-LEGACY", assignee="inst-a")]), manifests=old_store,
                      roster=[Member("inst-a", "alice", "worker")])

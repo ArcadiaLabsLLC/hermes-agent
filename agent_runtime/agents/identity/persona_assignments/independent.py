@@ -19,7 +19,7 @@ from agent_runtime.agents.create.bundled_agents import shipped_soul_for_turn
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
-from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
+from agent_runtime.vocabulary import AgentPersona, PersonaInstance, PROFILE_PERSONA_PREFIX, apply_instance_model_overrides, is_profile_persona
 from agent_runtime.chats import PersonaChatPersistenceError
 from agent_runtime.vocabulary import MODEL_SELECTION_KEYS, is_secret_field_name
 from agent_runtime.store import WorkspaceStore
@@ -145,8 +145,8 @@ def _carried_model_config(home: Path) -> dict[str, Any]:
 def _profile_source(source_id: str) -> tuple[AgentPersona | None, Path]:
     source = next((person for person in ensure_persisted_personas() if person.id == source_id), None)
     profile = source.hermes_profile if source else None
-    if source is None and source_id.startswith("profile_"):
-        profile = source_id.removeprefix("profile_")
+    if source is None and is_profile_persona(source_id):
+        profile = source_id.removeprefix(PROFILE_PERSONA_PREFIX)
     return source, get_profile_dir(profile) if profile else get_hermes_home()
 
 

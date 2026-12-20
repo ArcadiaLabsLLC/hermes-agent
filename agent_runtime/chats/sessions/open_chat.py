@@ -40,7 +40,7 @@ from agent_runtime.chats.sessions.persona_chat_durability import (
 from agent_runtime.chats.sessions.persona_chat_mints import PersonaChatMintError
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_session_owner
 from agent_runtime.upstream_doors import session_record_row
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 
 __layer__ = "lanes"
 __all__ = ["OpenChatAsk", "VerbAnswer", "instance_session_db", "open_persona_chat"]
@@ -464,7 +464,7 @@ def _unplaced_hidden_copy_persona(instance_id: str, persona_id: str) -> str | No
                 return None
             # MUTATION: return None here for every profile_ candidate and
             # test_a_new_chat_on_a_profile_agent_with_no_channel_places_it reddens (persona_instance_not_found).
-            if candidate.startswith("profile_"):
+            if is_profile_persona(candidate):
                 return candidate if _an_agent_this_runtime_has(candidate) else None
             # An id only the id names is a hidden copy only of an agent this runtime has
             # (RT-FU-SEVEN-MORE-AGENT-RUNTIME-TEST-FILES-RED-ON-MAIN-ON-WINDOWS).
@@ -567,7 +567,7 @@ def _new_chat_target(ask: OpenChatAsk, persona_id: str) -> tuple[str | None, str
         requested_instance_id, persona_id = None, hidden_copy_of
     if requested_instance_id:
         return canonical_persona_instance_id(requested_instance_id, persona_id=persona_id), persona_id, None
-    if persona_id.startswith("profile_") and hidden_copy_of is None:
+    if is_profile_persona(persona_id) and hidden_copy_of is None:
         # A profile's channel (documented edge); one with no row under it was answered above as the agent.
         # MUTATION: drop ``and hidden_copy_of is None`` and
         # test_a_new_chat_on_a_profile_agent_with_no_channel_places_it reddens (the channel id again).

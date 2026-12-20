@@ -7,12 +7,11 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Iterable
 
 from agent_runtime.vocabulary import parse_iso
-from agent_runtime.vocabulary import PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance, holds_chat, is_profile_persona
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import canonical_chat_persona_id
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import safe_assignment_text
 
 from agent_runtime.chats.console.operator_channels.vocabulary import (
-    _CHAT_INSTANCE_MODES,
     first_present_text,
     _safe_instance_id,
     _safe_session,
@@ -250,14 +249,13 @@ def core_thread_relationships(core: dict[str, Any]) -> dict[str, tuple[str, str 
 
 
 def _channel_key_for_instance(instance: PersonaInstance) -> str:
-    mode = safe_assignment_token(getattr(instance, "mode", None))
     session_id = _safe_session(getattr(instance, "default_chat_session_id", None))
     persona_id = canonical_chat_persona_id(getattr(instance, "persona_id", None)) or "unknown"
-    if session_id and mode in _CHAT_INSTANCE_MODES:
+    if session_id and holds_chat(instance):
         return f"session:{session_id}"
     # An instance with no readable id is keyed by its profile's own channel, else its agent's template id:
     # never the hidden copy ``personainst_<persona>`` nothing mints any more.
-    fallback = f"personainst_{persona_id}" if persona_id.startswith("profile_") else f"persona:{persona_id}"
+    fallback = f"personainst_{persona_id}" if is_profile_persona(persona_id) else f"persona:{persona_id}"
     return f"instance:{_safe_instance_id(instance) or fallback}"
 
 

@@ -9,7 +9,7 @@ from typing import Any, Iterable
 
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import canonical_chat_persona_id
 from agent_runtime.chats.sessions.persona_chat_history.trace_journal import page_chat_trace_by_turn
 from agent_runtime.chats.sessions.persona_chat_history.trace_rows import _bounded_message_tail, _trace_entry, _trace_fetch_limit
@@ -312,4 +312,4 @@ def _channel_of(persona_id: str) -> str:
 
     from agent_runtime.agents import persona_instance_id_for
 
-    return persona_instance_id_for(persona_id) if persona_id.startswith("profile_") else f"persona:{persona_id}"
+    return persona_instance_id_for(persona_id) if is_profile_persona(persona_id) else f"persona:{persona_id}"

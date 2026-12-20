@@ -59,6 +59,31 @@ def looks_like_persona_instance_id(token: object) -> bool:
     return isinstance(token, str) and token.strip().startswith(PERSONA_INSTANCE_ID_PREFIX)
 
 
+#: The one prefix of a profile persona's id (``profile_<name>``): the persona a Hermes profile stands for,
+#: found by discovery rather than authored. Its own channel ``personainst_profile_<name>`` is the one
+#: channel still opened on a persona's id (``InstanceKind.PROFILE_CHANNEL``).
+PROFILE_PERSONA_PREFIX = "profile_"
+
+
+def is_profile_persona(persona_id: object) -> bool:
+    """True when ``persona_id`` names a profile persona (``profile_<name>``)."""
+    return isinstance(persona_id, str) and persona_id.startswith(PROFILE_PERSONA_PREFIX)
+
+
+class InstanceMode(StrEnum):
+    """What an instance row's ``mode`` says it is doing. The row keeps ``mode`` a ``str`` (a typed field would
+    refuse rows written with a retired mode); :func:`holds_chat` is the one reading of it."""
+
+    CONFIGURED = "configured"
+    CHAT = "chat"
+
+
+def holds_chat(instance: object) -> bool:
+    """True when the row holds an open chat: its mode is ``chat``. Every other stored mode, a retired one
+    included, reads as not holding a chat."""
+    return str(getattr(instance, "mode", "") or "").lower() == InstanceMode.CHAT
+
+
 #: THE deliberate-placement discriminator, mirrored byte-for-byte from the
 #: launcher's ``_deliberatePlacementSuffix``
 #: (``mission_agent_identity.dart:121``). Both repos must answer the same

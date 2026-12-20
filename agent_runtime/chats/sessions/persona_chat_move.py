@@ -37,7 +37,7 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, persona_instance_id_for, personas_equal
+from agent_runtime.agents import InstanceKind, PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED
@@ -116,7 +116,7 @@ def _holder_agent(store: PersonaInstanceStore, holder_id: str) -> str | None:
     # keeps its row, so it never reaches here.
     # MUTATION: drop this arm and test_a_saved_chat_on_an_agents_bare_name_replaces_the_idle_instances_chat reddens.
     agent = holder_id.removeprefix(PERSONA_INSTANCE_ID_PREFIX)
-    if agent != holder_id and not agent.startswith("profile_") and persona_instance_id_for(agent) == holder_id:
+    if agent != holder_id and InstanceKind.of(holder_id, agent) is InstanceKind.RESERVED_CHANNEL:
         return agent
     return None
 

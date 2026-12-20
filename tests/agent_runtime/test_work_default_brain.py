@@ -16,7 +16,7 @@ from agent_runtime.work import service, store
 from agent_runtime.work import board
 from agent_runtime.work import parse_note
 from agent_runtime.workspaces import declare
-from tests.agent_runtime.persona_instance_mint import mint_free_floating
+from tests.agent_runtime.persona_instance_mint import mint_instance
 from tests.agent_runtime.test_work_service import call, rows_of, start, work
 
 BRAIN = "Harness_Brain/20 — Active Initiatives"
@@ -77,7 +77,7 @@ def test_every_workspace_without_a_repo_brain_can_create_one_explicitly(work):
 def test_binding_a_repo_brain_keeps_the_workspace_brain_and_its_rows(work, tmp_path):
     """Mutation: restore the move (``normalize_default_brain`` in ``synced``) -> the rows land in the repo
     brain's ``work-queue.md`` and the default board drops, red."""
-    alice = mint_free_floating("alice")
+    alice = mint_instance("alice")
     first = start(work, "q1", title="First")["task"]["id"]
     second = start(work, "q2", title="Second")["task"]["id"]
     call(work, "claim", request_id="c1", slot="brain", task_id=second, who=f"persona:{alice.id}")

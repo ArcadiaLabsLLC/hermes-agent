@@ -15,7 +15,7 @@ from typing import Any
 from agent_runtime.agents.identity.persona_assignments.identity import _PERSONA_CHAT_SESSION_PREFIX, canonical_chat_instance_id, normalize_persona_id
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_held_by, chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
 
@@ -278,7 +278,7 @@ def placed_instance_for(persona_id: str | None, instances: Any = None) -> Any:
     persona = normalize_persona_id(str(persona_id or ""))
     if not persona:
         return None
-    if persona.startswith("profile_"):
+    if is_profile_persona(persona):
         own = persona_instance_id_for(persona)
         if instances is not None:
             return next((row for row in instances if getattr(row, "id", None) == own), None)

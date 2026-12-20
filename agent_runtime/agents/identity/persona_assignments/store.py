@@ -134,16 +134,9 @@ class PersonaInstanceStore:
         self.preparation_epoch = preparation_epoch
         self.before_insert = before_insert
 
-    # S-DUP4 removed ``create_free_floating`` (and its only helper,
-    # ``_free_floating_identity``). It was production-callerless — the
-    # free-floating queue verb chain that used to call it left with the mission
-    # lane — and its only remaining callers were test suites that needed a pair
-    # of cheap instance rows. The mint moved to
-    # ``tests/agent_runtime/persona_instance_mint.py::mint_free_floating``;
-    # the tombstone row is in ``tests/agent_runtime/test_tombstone_registry.py``.
-    # ``mode="free_floating"`` itself is NOT retired: it is still read here
-    # (``_CHAT_MODES``), in ``operator_channels``, ``persona_chat_history`` and
-    # ``persona_instance_identity``, and rows carrying it exist on disk.
+    # S-DUP4 removed ``create_free_floating``; the mode ``free_floating`` is retired as legacy
+    # (w1219ba-hmpersona): nothing reads it, and a stored row still carrying it reads as not holding a
+    # chat (``agent_runtime.vocabulary.holds_chat``).
 
     # RT-HERMES-STOPS-MAKING-A-HIDDEN-COPY-OF-EVERY-AGENT removed ``ensure_for_persona`` /
     # ``ensure_for_personas``: they minted a hidden copy ``personainst_<persona>`` of every agent on

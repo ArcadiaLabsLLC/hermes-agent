@@ -14,7 +14,7 @@ from typing import Any
 
 from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
-from agent_runtime.vocabulary import safe_assignment_token
+from agent_runtime.vocabulary import PROFILE_PERSONA_PREFIX, safe_assignment_token
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_roster_unavailable_message
 
 __layer__ = "stores"
@@ -26,9 +26,6 @@ __layer__ = "stores"
 #: operator root carries five, so the cap is dormant there and the list is
 #: whole; it exists for the root that is not this one.
 PERSONA_CHOICE_LIST_LIMIT = 20
-
-_PROFILE_PREFIX = "profile_"
-
 
 def persona_roster() -> list[Any]:
     """Every persisted persona, or raise :class:`PersonaRosterUnavailable`.
@@ -220,7 +217,7 @@ def _usable_persona_spelling(persona_raw: Any) -> bool:
     if not isinstance(persona_raw, str) or not persona_raw.strip():
         return False
     stripped = persona_raw.strip()
-    body = persona_raw[len(_PROFILE_PREFIX):] if stripped.lower().startswith(_PROFILE_PREFIX) else persona_raw
+    body = persona_raw[len(PROFILE_PERSONA_PREFIX):] if stripped.lower().startswith(PROFILE_PERSONA_PREFIX) else persona_raw
     return bool(safe_assignment_token(body))
 
 

@@ -950,6 +950,7 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/errors.py
       - agent_runtime/agents/identity/persona_assignments/identity.py
       - agent_runtime/agents/identity/persona_assignments/identity_lookup.py
+      - agent_runtime/agents/identity/persona_assignments/instance_kind.py
       - agent_runtime/agents/identity/persona_assignments/lookups.py
       - agent_runtime/agents/identity/persona_assignments/profile.py
       - agent_runtime/agents/identity/persona_assignments/profile_writes.py

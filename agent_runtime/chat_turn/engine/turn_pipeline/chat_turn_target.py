@@ -37,7 +37,7 @@ from typing import Any
 
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 
 from agent_runtime.agents import persona_by_id
 from .chat_target import (
@@ -265,7 +265,7 @@ def resolve_turn_instance(
     )
     if resolved:
         return resolved, None
-    if normalized_persona.startswith("profile_"):
+    if is_profile_persona(normalized_persona):
         return canonical_chat_instance_id(normalized_persona, None), None
     if requested_by_session or tuple(relay_chain_in or ()):
         # MUTATION: answer the hidden copy here and test_an_agents_send_to_an_unplaced_persona_is_refused reddens.
