@@ -28,7 +28,7 @@ def capture_final_request_tools(request: Any) -> None:
     # ``_build_api_kwargs``, then ``apply_llm_request_middleware``), so a provider-reserved name
     # is already aliased here (``hermes_tool_search`` on OpenAI/xAI Responses, xAI chat). The
     # names stay the wire's; the transport's ``{alias: name}`` rides beside them so a reader can
-    # join the wire to the surface (``tool_surface.unaliased_wire_names``).
+    # join the wire to the surface.
     aliases = _wire_aliases(agent)
     names = []
     chars = {}

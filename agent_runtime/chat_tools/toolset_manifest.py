@@ -31,7 +31,7 @@ importing the module that defines it, and nothing here pretends otherwise.
   scope runs ``discover_plugins()`` right after ``discover_builtin_tools()``;
 * MCP tools, through ``discover_mcp_tools`` at each entry point's own startup.
 
-So :func:`builtin_tool_names` is a SUBSET of what a fully-warmed process holds,
+So :func:`builtin_tool_names_for_toolsets` is a SUBSET of what a fully-warmed process holds,
 and a caller that needs the whole answer must union it with the registry it has
 actually populated. That union is now WIRED, and how it is spelled was ruled
 2026-09-04 (R135.4): ``agent_runtime.chat_tools.tool_visibility`` answers its NAME questions
@@ -113,12 +113,6 @@ def builtin_toolset_for_tool(name: str) -> Optional[str]:
     """
 
     return _tools().get(name)
-
-
-def builtin_tool_names() -> list[str]:
-    """Every builtin tool name, sorted."""
-
-    return sorted(_tools())
 
 
 def builtin_tool_names_for_toolsets(toolsets: Sequence[str]) -> list[str]:

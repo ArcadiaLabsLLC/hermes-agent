@@ -69,14 +69,14 @@ def _surface(defer=NEKO_DEFER, **kw):
 
 
 def test_every_requested_name_has_exactly_one_disposition(harness_lane):
-    from agent_runtime.chat_tools.tool_surface import STATES, receipt_names, requested_tool_names
+    from agent_runtime.chat_tools.tool_surface import STATES, requested_tool_names
     from tools.deferral import BRIDGE_TOOL_NAMES
 
     receipt = _surface(blocked_tool_names=("skill_manage",))
     universe = (requested_tool_names(ENABLED) | _names(harness_lane.raw)) - BRIDGE_TOOL_NAMES
     seen: dict[str, list[str]] = {}
     for state in STATES:
-        for name in receipt_names(receipt, state):
+        for name in set(receipt[state]) | set(receipt["mcp"][state]):
             seen.setdefault(name, []).append(state)
     twice = {name: states for name, states in seen.items() if len(states) > 1}
     assert not twice, f"a name in two states: {twice}"
@@ -128,9 +128,7 @@ def test_a_faulted_assembly_is_recorded_not_swallowed(harness_lane, monkeypatch)
     receipt = getattr(agent, AGENT_SURFACE_ATTR, None)
     assert receipt is not None, "the fault left no receipt: a WARNING line is the only record"
     assert receipt["degraded"] == ["assembly:RuntimeError"]
-    from agent_runtime.chat_tools.tool_surface import receipt_names
-
-    assert receipt_names(receipt, "eager") == _names(before) - {"tool_search", "tool_call", "tool_describe"}
+    assert set(receipt["eager"]) | set(receipt["mcp"]["eager"]) == _names(before) - {"tool_search", "tool_call", "tool_describe"}
 
 
 def test_the_cdp_pair_beside_browser_use_is_a_check_fn_row_and_a_swap_still_reads_as_one(harness_lane):

@@ -20,6 +20,8 @@ correct use depends on their longer text; they ride unchanged or with their tabl
 import json
 from typing import Any, Dict, Iterable, Optional
 
+from agent_runtime.chat_tools.tool_blocks import tool_definition_name
+
 __layer__ = "stores"  # it reads the promoted MCP set from never_defer (stores)
 
 #: The one table of hand-written wire text: one sentence each, except the tools in
@@ -231,8 +233,7 @@ def wire_tool_chars(tool_defs: Iterable[Any]) -> dict[str, int]:
         if not isinstance(entry, dict):
             continue
         wired = _briefed(entry) or entry
-        inner = wired.get("function")
-        name = str((inner if isinstance(inner, dict) else wired).get("name") or "")
+        name = tool_definition_name(wired)
         if not name:
             continue
         try:

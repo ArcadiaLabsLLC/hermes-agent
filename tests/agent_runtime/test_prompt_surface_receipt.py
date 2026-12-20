@@ -175,7 +175,6 @@ def _factory_agent(lane):
 def test_the_wire_names_are_the_surface_eager_set_plus_bridge(harness_lane):
     from agent_runtime.vocabulary import bind_persona_turn_agent
     from agent_runtime.chat_turn import capture_final_request_tools
-    from agent_runtime.chat_tools.tool_surface import receipt_names, unaliased_wire_names
 
     agent = _factory_agent(harness_lane)
     agent.api_mode = "codex_responses"
@@ -196,8 +195,8 @@ def test_the_wire_names_are_the_surface_eager_set_plus_bridge(harness_lane):
     surface = schema["surface"]
 
     assert "hermes_tool_search" in schema["final_model_tools"], "the record keeps the wire's spelling"
-    joined = unaliased_wire_names({"names": schema["final_model_tools"], "bridge_aliases": schema["bridge_aliases"]})
-    assert sorted(joined) == sorted([*receipt_names(surface, "eager"), *surface["bridge"]])
+    joined = [schema["bridge_aliases"].get(n, n) for n in schema["final_model_tools"]]
+    assert sorted(joined) == sorted([*surface["eager"], *surface["mcp"]["eager"], *surface["bridge"]])
     assert schema["resolution_id"] == surface["resolution_id"]
     assert agent._hermes_turn_wire_tool_receipt["listing_chars"] > 0, "the aliased bridge's listing read as 0"
     # Anti-vacuity: the block and the persona's defer both moved names off this wire.
@@ -208,8 +207,6 @@ def test_hud_renders_the_deferred_line(harness_lane):
     from agent_runtime.console import render_capability_block, resolve_capability_block
     from agent_runtime.chat_tools.tool_surface import AGENT_SURFACE_ATTR
 
-    from agent_runtime.chat_tools.tool_surface import receipt_names
-
     receipt = getattr(_factory_agent(harness_lane), AGENT_SURFACE_ATTR)
     block = resolve_capability_block(surface=receipt)
     # ONE definition of "deferred" for both readers: the HUD's count IS the receipt's
@@ -217,7 +214,7 @@ def test_hud_renders_the_deferred_line(harness_lane):
     count = receipt["counts"]["deferred"]
     mcp_count = len(receipt["mcp"]["deferred"])
     assert mcp_count, "anti-vacuity: the lane defers MCP names"
-    assert count == len(receipt["deferred"]) and count + mcp_count == len(receipt_names(receipt, "deferred"))
+    assert count == len(receipt["deferred"]) and count + mcp_count == len(set(receipt["deferred"]) | set(receipt["mcp"]["deferred"]))
     assert block["deferred"]["count"] == count and block["deferred"]["via"] == "tool_search"
     assert block["deferred"]["mcp_count"] == mcp_count
     assert "agent_runtime.personas.<persona>.chat_lane_defer_tools" in block["deferred"]["restorable_via"]

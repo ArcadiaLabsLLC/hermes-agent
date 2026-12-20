@@ -22,7 +22,7 @@ from hermes_constants import hermes_home_key, normalize_scope
 from tools.context import hosted_tool_refusal, run_async
 from agent_runtime.chat_tools import mcp_progress_relay as _mcp_progress_relay  # fork: stdlib-only, cycle-safe
 from agent_runtime.chat_tools import long_tool_calls as _long_tool_calls  # fork: RT-LONG-TOOL-CALLS-BACKGROUND, stdlib-only
-from agent_runtime.chat_tools import _note_check_fn_probe, _probe_round, bump_check_fn_epoch, check_fn_epoch, probe_rounds_this_thread  # fork: probe accounting; the last two re-exported
+from agent_runtime.chat_tools import _note_check_fn_probe, _probe_round, probe_rounds_this_thread  # fork: probe accounting; the last is re-exported
 
 logger = logging.getLogger(__name__)
 
@@ -516,7 +516,6 @@ def invalidate_check_fn_cache() -> None:
     """Drop all cached ``check_fn`` results (after config changes like ``hermes tools enable``)."""
     global _check_fn_epoch
     with _check_fn_cache_lock:
-        bump_check_fn_epoch()
         _check_fn_epoch += 1
         _check_fn_cache.clear()
         _check_fn_last_good.clear()

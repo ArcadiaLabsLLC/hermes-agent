@@ -17,7 +17,7 @@ construction. A committed artifact is cold nowhere.
 WHAT IT IS AND IS NOT
 ---------------------
 It is the BUILTIN name/toolset map, read statically by
-``agent_runtime.chat_tools.toolset_scan.scan_registered_tools``. It is not a handler table — a handler is
+``scripts.toolset_scan.scan_registered_tools``. It is not a handler table — a handler is
 a live callable and there is no static substitute for importing the module that
 defines it. It is also not the whole live registry: plugin tools register into the
 same singleton through ``hermes_cli.plugins`` and MCP tools through
@@ -50,7 +50,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from agent_runtime.chat_tools import scan_registered_tools
+from scripts.toolset_scan import scan_registered_tools
 
 #: Bumped when the SHAPE moves, never when a tool is added or removed.
 MANIFEST_SCHEMA_VERSION = 1

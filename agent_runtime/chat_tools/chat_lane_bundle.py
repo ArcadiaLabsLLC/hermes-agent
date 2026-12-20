@@ -409,7 +409,7 @@ def registry_content_revision() -> str:
     them, and admission swaps every admitted handler for a metered one.
     """
 
-    from tools.registry import check_fn_epoch, registry
+    from tools.registry import check_fn_cache_epoch, registry
 
     from agent_runtime.mcp import MCP_TOOLSET_PREFIX
 
@@ -432,7 +432,7 @@ def registry_content_revision() -> str:
         if not str(target).startswith(MCP_TOOLSET_PREFIX)
     )
     return _revision(
-        {"tools": tools, "aliases": aliases, "check_fn_epoch": int(check_fn_epoch())}
+        {"tools": tools, "aliases": aliases, "check_fn_epoch": int(check_fn_cache_epoch())}
     )
 
 
@@ -444,8 +444,7 @@ def chat_lane_bundle_key_material(
 
     Public because a digest is unreadable evidence: a test (or an operator
     diagnosing a cache that will not hold) needs to see WHICH input moved, not
-    that some input did. :func:`chat_lane_bundle_key` is exactly
-    ``sha256(this)``.
+    that some input did. The key is exactly ``sha256(this)``.
     """
 
     from agent_runtime.install_roots import roots
@@ -486,18 +485,6 @@ def chat_lane_bundle_key_material(
     if bundled_disabled:  # the bundled edition only: a grant moves the key (the Developer key is unchanged)
         material["bundled_disabled_toolsets"] = list(bundled_disabled)
     return material
-
-
-def chat_lane_bundle_key(persona: Any, permission: Any, *, session_id: str | None) -> str:
-    """The bundle's identity. Every input the composition actually reads.
-
-    Read the module docstring for what is in here and — as importantly — what
-    is deliberately not.
-    """
-
-    return _revision(
-        chat_lane_bundle_key_material(persona, permission, session_id=session_id)
-    )
 
 
 # ── the bundle ───────────────────────────────────────────────────────────────
@@ -652,7 +639,6 @@ __all__ = [
     "apply_chat_lane_tool_scope",
     "bundle_builds_this_thread",
     "chat_lane_bundle",
-    "chat_lane_bundle_key",
     "chat_lane_bundle_key_material",
     "chat_lane_capability_drops",
     "invalidate_chat_lane_bundles",

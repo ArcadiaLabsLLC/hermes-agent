@@ -444,14 +444,6 @@ def permission_state_for_persona(
     }
 
 
-# ``agent_hud_state_for_persona`` was RETIRED in the snapshot residue-slim R2
-# (2026-07-17). The legacy per-persona "Agent HUD" readout is superseded by the
-# runtime situational-HUD lane (``runtime_hud.py``) — the single HUD authority
-# the operator's Mission Control HUD strip and the agent's chat turn both render.
-# The wire summary no longer carries ``agent_hud_state``; the launcher's HUD
-# dialog kind is removed. Do not reintroduce this — extend the situational HUD.
-
-
 def _blocked_tool_entries(
     names: list[str],
     *,

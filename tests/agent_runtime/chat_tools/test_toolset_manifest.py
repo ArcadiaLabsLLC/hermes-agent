@@ -40,10 +40,9 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_tools.toolset_scan import scan_registered_tools
+from scripts.toolset_scan import scan_registered_tools
 from agent_runtime.chat_tools.toolset_manifest import (
     MANIFEST_PATH,
-    builtin_tool_names,
     builtin_tool_names_for_toolsets,
     builtin_toolset_for_tool,
     builtin_toolset_names,
@@ -167,11 +166,11 @@ def test_the_reader_answers_a_toolset_without_importing_a_registrar_module():
 
     program = (
         "import sys, json\n"
-        "from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool, builtin_tool_names\n"
+        "from agent_runtime.chat_tools.toolset_manifest import builtin_toolset_for_tool, builtin_tool_names_for_toolsets, builtin_toolset_names\n"
         "answer = builtin_toolset_for_tool('read_terminal')\n"
         "registrars = [m for m in sys.modules if m.startswith('tools.') and m not in "
         "{'tools.registry', 'agent_runtime.chat_tools.toolset_manifest'}]\n"
-        "print(json.dumps({'answer': answer, 'count': len(builtin_tool_names()), "
+        "print(json.dumps({'answer': answer, 'count': len(builtin_tool_names_for_toolsets(builtin_toolset_names())), "
         "'model_tools': 'tools.schemas' in sys.modules, 'registrars': sorted(registrars)}))\n"
     )
     result = subprocess.run(
@@ -217,7 +216,7 @@ def test_a_name_that_is_not_a_builtin_answers_none():
 def test_the_reader_and_the_artifact_are_the_same_facts():
     manifest = _committed()
 
-    assert builtin_tool_names() == sorted(manifest["tools"])
+    assert builtin_tool_names_for_toolsets(builtin_toolset_names()) == sorted(manifest["tools"])
     assert builtin_toolset_names() == sorted(set(manifest["tools"].values()))
     for name, toolset in manifest["tools"].items():
         assert builtin_toolset_for_tool(name) == toolset

@@ -114,13 +114,6 @@ def is_mcp_tool_name(name: str) -> bool:
     return str(name).startswith(MCP_TOOL_NAME_PREFIX)
 
 
-def receipt_names(receipt: Mapping[str, Any], state: str) -> set[str]:
-    """Every name a receipt puts in ``state``: the core rows and the ``mcp`` rows together."""
-
-    mcp = receipt.get("mcp") if isinstance(receipt.get("mcp"), Mapping) else {}
-    return set(receipt.get(state) or {}) | set(mcp.get(state) or {})
-
-
 @dataclass(frozen=True, slots=True)
 class ToolDisposition:
     name: str
@@ -502,21 +495,6 @@ def not_computed(reason: str) -> dict[str, Any]:
     return {"schema_version": TOOL_SURFACE_SCHEMA_VERSION, "state": "not_computed", "reason": str(reason)}
 
 
-def unaliased_wire_names(wire_receipt: Mapping[str, Any] | None) -> list[str]:
-    """The wire receipt's names with the transport's bridge alias reversed (note §5 item 1).
-
-    The ``llm_request`` middleware sees the request AFTER the transport built it
-    (``agent/turn_api_request.py``: ``_build_api_kwargs`` then the middleware), so a reserved-name
-    alias (``hermes_tool_search`` on OpenAI/xAI Responses and xAI chat) is already on it; the
-    capture records the transport's ``{alias: name}`` map beside the names.
-    """
-
-    if not isinstance(wire_receipt, Mapping):
-        return []
-    aliases = wire_receipt.get("bridge_aliases") or {}
-    return [str(aliases.get(name, name)) for name in wire_receipt.get("names") or ()]
-
-
 __all__ = [
     "AGENT_SURFACE_ATTR",
     "STATES",
@@ -528,7 +506,5 @@ __all__ = [
     "compute_tool_surface",
     "is_mcp_tool_name",
     "not_computed",
-    "receipt_names",
     "requested_tool_names",
-    "unaliased_wire_names",
 ]

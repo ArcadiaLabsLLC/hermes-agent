@@ -1576,7 +1576,7 @@ sorts:
       - agent_runtime/chat_tools/tool_defs_observability.py
       - agent_runtime/chat_tools/toolset_manifest.json
       - agent_runtime/chat_tools/toolset_manifest.py
-      - agent_runtime/chat_tools/toolset_scan.py
+      - scripts/toolset_scan.py
     kind: good
     why: "Used, no copy, no design fault found: policy tables, the terminal envelope package and the fork seams each do one job (the dead check found agent_runtime/chat_tools/toolset_scan.py and toolset_manifest.json reached by scripts/dump_toolset_manifest.py and agent_runtime/chat_tools/toolset_manifest.py, so they stay)."
     by: sort sweep (w1127m-hmsort1)

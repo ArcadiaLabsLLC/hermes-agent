@@ -59,7 +59,7 @@ from agent_runtime.chat_tools.terminal_envelope import (
     record_envelope_decision,
     terminal_envelope_scope,
 )
-from agent_runtime.chat_tools.permission_default import default_permission_mode, default_permission_mode_issues
+from agent_runtime.chat_tools.permission_default import default_permission_mode
 from agent_runtime.chat_tools.tool_names import READ_ONLY_BLOCKS
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore, permission_options_for_chat
 from agent_runtime.chat_tools.tool_visibility import ToolVisibilityOptions, resolve_tool_visibility
@@ -207,7 +207,7 @@ def test_unknown_default_mode_falls_back_bounded_with_a_typed_issue(tmp_path, mo
     )
 
     assert default_permission_mode() == PERMISSION_MODE_PROFILE_DEFAULT
-    issues = default_permission_mode_issues()
+    issues = [i for i in load_root_runtime_config().tool_permissions.issues if isinstance(i, dict)]
     assert [issue["code"] for issue in issues] == ["tool_permission_default_mode_unknown"]
     assert "banana" in issues[0]["summary"]
 

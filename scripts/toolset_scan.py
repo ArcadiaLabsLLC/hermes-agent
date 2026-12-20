@@ -155,7 +155,7 @@ def scan_registered_tools(tools_dir: Optional[Path] = None) -> ToolScan:
     populated — see the note on the generated manifest.
     """
 
-    tools_path = Path(tools_dir) if tools_dir is not None else Path(__file__).resolve().parents[2] / "tools"
+    tools_path = Path(tools_dir) if tools_dir is not None else Path(__file__).resolve().parents[1] / "tools"
     tools: dict[str, str] = {}
     modules: dict[str, list[str]] = {}
     unresolved: list[str] = []

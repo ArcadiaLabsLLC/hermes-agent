@@ -1131,7 +1131,7 @@ features:
           - agent_runtime/chat_tools/generated_tree_teach.py
           - agent_runtime/chat_tools/toolset_manifest.py
           - agent_runtime/chat_tools/toolset_manifest.json
-          - agent_runtime/chat_tools/toolset_scan.py
+          - scripts/toolset_scan.py
           - agent_runtime/chat_tools/never_defer.py
           - agent_runtime/chat_tools/turn_defer.py
           - agent_runtime/chat_tools/tool_describe.py

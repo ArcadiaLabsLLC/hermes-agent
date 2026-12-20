@@ -93,10 +93,6 @@ _LIVE_TURNS = "agent_runtime.chat_turn.engine.live_turns"
 __layer__ = "lanes"
 
 
-def is_declared_long_running(name: str, entry: Any = None) -> bool:
-    return bool(getattr(entry, "long_running", False))
-
-
 @dataclass
 class _Call:
     handle: str
@@ -166,7 +162,7 @@ def bracket(name: str, args: Any, call_kwargs: Mapping[str, Any], run: Callable[
     worker.start()
     call.worker_tid = worker.ident
     _note_worker(call)
-    threshold = DECLARED_GRACE_S if is_declared_long_running(name, entry) else THRESHOLD_S
+    threshold = DECLARED_GRACE_S if getattr(entry, "long_running", False) else THRESHOLD_S
     return _await(call, threshold)
 
 

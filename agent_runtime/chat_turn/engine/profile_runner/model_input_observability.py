@@ -132,7 +132,7 @@ def _model_input_observability(*, agent, request: AgentRunRequest) -> dict[str, 
             # turn, so a cut lands against a number (lane h-prompt-tools S0). Tokens
             # are chars/4 — upstream's rule — never a tokenizer the venv lacks.
             "per_tool_chars": per_tool_chars,
-            # The transport's bridge alias, reversed by ``tool_surface.unaliased_wire_names``.
+            # The transport's bridge alias, which a reader reverses to join the wire to the surface.
             **({"bridge_aliases": aliases} if (aliases := _agent_wire_aliases(agent)) else {}),
             # The cost layer's account of this form (toolvis slice 4): every name the persona
             # may call that is NOT above, and the one rule that moved it. Absent — never

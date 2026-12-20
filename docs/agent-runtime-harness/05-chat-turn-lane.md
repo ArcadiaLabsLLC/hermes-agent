@@ -912,7 +912,7 @@ key is the lane's own identity: persona revision, chat root + a fresh permission
 source, expiry, remaining turns, mode blocks), root + active `config.yaml` `(mtime_ns, size)`,
 runtime root, entry-point lane, and the **registry content** the composition reads
 (`chat_lane_bundle.registry_content_revision`: the `(tool, toolset)` pairs, the toolset aliases, and
-`tools.registry.check_fn_epoch()`, which moves on every `invalidate_check_fn_cache`). Content, not
+`tools.registry.check_fn_cache_epoch()`, which moves on every `invalidate_check_fn_cache`). Content, not
 `registry.generation`: MCP admission registers a run's admitted tools and tears them down after it,
 so the generation moved on every MCP-admitting turn while the content did not, and every such turn
 rebuilt (`visibility_bundle_rebuild_component_registry_epoch=1` on every turn from 2026-09-08 until

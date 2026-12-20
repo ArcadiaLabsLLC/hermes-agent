@@ -25,7 +25,6 @@ Which tools ride a turn
   committed manifest without importing tool code.
 - ``toolset_manifest.json``: the generated manifest of every builtin tool name and its toolset
   (``scripts/dump_toolset_manifest.py``).
-- ``toolset_scan``: reads ``tools/``' literal registration tables without importing tool code.
 - ``toolset_census``: toolsets a loaded plugin registered that no persona's declaration names.
 - ``loop_tool_lifecycles``: stand-ins for the loop's desktop tool lifecycles an install does not ship.
 - ``generated_tree_teach``: a generated-document path handed to a host file tool is taught, never routed.
@@ -114,7 +113,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "brief_request_tools": "agent_runtime.chat_tools.downstream_schema",
     "builtin_tool_names_for_toolsets": "agent_runtime.chat_tools.toolset_manifest",
     "builtin_toolset_names": "agent_runtime.chat_tools.toolset_manifest",
-    "bump_check_fn_epoch": "agent_runtime.chat_tools.registry_probe_accounting",
     "bundle_builds_this_thread": "agent_runtime.chat_tools.chat_lane_bundle",
     "bundled_profile": "agent_runtime.chat_tools.bundled_toolsets",
     "chat_container_scope": "agent_runtime.chat_tools.terminal_policy",
@@ -122,7 +120,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "chat_lane_tool_drops": "agent_runtime.chat_tools.chat_lane_toolsets",
     "ChatLaneBundle": "agent_runtime.chat_tools.chat_lane_bundle",
     "ChatToolPermissionStore": "agent_runtime.chat_tools.tool_permissions",
-    "check_fn_epoch": "agent_runtime.chat_tools.registry_probe_accounting",
     "classify_terminal_block": "agent_runtime.chat_tools.terminal_block_class",
     "COMPACT_ATTR": "agent_runtime.chat_tools.chat_lane_skill_index",
     "compact_skill_categories": "agent_runtime.chat_tools.chat_lane_skill_index",
@@ -228,7 +225,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "review_coordinator_budget": "agent_runtime.chat_tools.coordinator_permissions",
     "RUN_TOOL_BLOCKS": "agent_runtime.chat_tools.tool_blocks",
     "SAFETY_BLOCK_GUIDANCE": "agent_runtime.chat_tools.terminal_block_class",
-    "scan_registered_tools": "agent_runtime.chat_tools.toolset_scan",
     "scope_chat_lane_toolsets": "agent_runtime.chat_tools.chat_lane_toolsets",
     "scoped_approval_policy": "agent_runtime.chat_tools.approval_surface_policy",
     "scoped_turn_defer": "agent_runtime.chat_tools.turn_defer",

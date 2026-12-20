@@ -369,13 +369,13 @@ def test_an_availability_invalidation_announces_itself_through_the_epoch():
 
     from tools.registry import (
         ToolRegistry,
-        check_fn_epoch,
+        check_fn_cache_epoch,
         invalidate_check_fn_cache,
     )
 
-    before = check_fn_epoch()
+    before = check_fn_cache_epoch()
     invalidate_check_fn_cache()
-    assert check_fn_epoch() != before
+    assert check_fn_cache_epoch() != before
 
     # ...and the REGISTRATION half moves independently of it. Asserted on a
     # throwaway registry so the process-wide singleton every other test shares
@@ -407,7 +407,7 @@ def test_a_rebuild_names_exactly_the_key_component_that_moved(monkeypatch):
     persona = _persona()
     _warm_the_lane(persona)
     epoch = {"value": 11}
-    monkeypatch.setattr(registry_module, "check_fn_epoch", lambda: epoch["value"])
+    monkeypatch.setattr(registry_module, "check_fn_cache_epoch", lambda: epoch["value"])
     CLB.chat_lane_bundle(persona, session_id="chat-cp7")
     cursor = CLB.key_material_moves_this_thread()
     epoch["value"] = 12
@@ -479,7 +479,7 @@ def test_the_moves_counter_is_cumulative_and_read_as_a_DELTA(monkeypatch):
     persona = _persona("dev-cp7-delta")
     _warm_the_lane(persona)
     epoch = {"value": 21}
-    monkeypatch.setattr(registry_module, "check_fn_epoch", lambda: epoch["value"])
+    monkeypatch.setattr(registry_module, "check_fn_cache_epoch", lambda: epoch["value"])
     CLB.chat_lane_bundle(persona, session_id="chat-cp7-delta")
     epoch["value"] = 22
     CLB.chat_lane_bundle(persona, session_id="chat-cp7-delta")

@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-from agent_runtime.chat_tools.tool_surface import receipt_names
 from tests.agent_runtime.chat_tools.test_chat_lane_defer import NEKO_DEFER
 from tests.agent_runtime.chat_tools.test_tool_surface import ENABLED, harness_lane  # fixture
 
@@ -44,7 +43,7 @@ def test_the_preview_and_the_factory_agree_on_one_input(harness_lane, monkeypatc
     assert preview["resolution_id"] == factory["resolution_id"]
     # Anti-vacuity: the factory's eager set IS the wire it published (block pruned), and the
     # persona's defer took names off it — the join compares two non-trivial answers.
-    assert receipt_names(factory, "eager") | set(factory["bridge"]) == {d["function"]["name"] for d in agent.tools}
+    assert set(factory["eager"]) | set(factory["mcp"]["eager"]) | set(factory["bridge"]) == {d["function"]["name"] for d in agent.tools}
     assert factory["deferred"]["memory"]["reason"] == "persona_defer"
     assert "skill_manage" in factory["blocked"]
 
@@ -65,7 +64,7 @@ def test_a_persona_with_no_defer_list_still_carries_the_account(harness_lane):
     assert receipt["deferred"]["process_manage"]["reason"] == "curated_default_defer"
     assert receipt["deferred"]["agent_chat_open"]["reason"] == "non_core_rule_defer"
     assert [d["function"]["name"] for d in agent.tools] == shipped, "the account never moves the form"
-    assert sorted([*receipt_names(receipt, "eager"), *receipt["bridge"]]) == sorted(shipped)
+    assert sorted([*receipt["eager"], *receipt["mcp"]["eager"], *receipt["bridge"]]) == sorted(shipped)
 
 
 def test_a_persona_with_no_defer_list_is_accounted_at_construction(harness_lane):
@@ -80,7 +79,7 @@ def test_a_persona_with_no_defer_list_is_accounted_at_construction(harness_lane)
     assert apply_chat_lane_defer(agent, ()) is False
     at_construction = getattr(agent, AGENT_SURFACE_ATTR, None)
     assert at_construction is not None and at_construction.get("state") != "not_computed", at_construction
-    assert sorted([*receipt_names(at_construction, "eager"), *at_construction["bridge"]]) == sorted(shipped)
+    assert sorted([*at_construction["eager"], *at_construction["mcp"]["eager"], *at_construction["bridge"]]) == sorted(shipped)
     receipt = settle_turn_tool_form(agent, pin=False)
     assert receipt is not None and receipt.source == "unchanged"
     assert getattr(agent, AGENT_SURFACE_ATTR) == at_construction

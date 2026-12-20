@@ -128,12 +128,6 @@ def generated_tree_read_result(tool_name: Any = None, args: Any = None, result: 
     return json.dumps(payload, ensure_ascii=False)
 
 
-def host_has_root(segment: str) -> bool:
-    """Does this host have a top-level ``/<segment>`` directory? (The write rule's probe.)"""
-
-    return os.path.isdir("/" + segment)
-
-
 def _write_paths(tool_name: Any, args: dict) -> list[Any]:
     """Every path a ``write_file`` / ``patch`` call names: ``path``, or each V4A header's
     (a Move's both ends). A V4A body that does not parse names none; upstream refuses it."""
@@ -153,7 +147,7 @@ def _write_paths(tool_name: Any, args: dict) -> list[Any]:
 
 
 def generated_tree_write_refusal(tool_name: Any, args: Any, *, offered: Offered, host_paths: bool,
-                                 host_has: HostHas = host_has_root) -> dict | None:
+                                 host_has: HostHas = lambda segment: os.path.isdir("/" + segment)) -> dict | None:
     """``pre_tool_call``: a ``write_file`` / ``patch`` naming a generated-tree path, on a host
     with no such top-level directory, is blocked naming the Launcher's twin verb
     (``launcher_generated_write`` / ``_patch``), or its by-path edit verb when the bound link

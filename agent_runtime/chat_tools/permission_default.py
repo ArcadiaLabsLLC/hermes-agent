@@ -15,7 +15,7 @@ from agent_runtime.vocabulary import (
 )
 
 __layer__ = "stores"
-__all__ = ["default_permission_mode", "default_permission_mode_issues"]
+__all__ = ["default_permission_mode"]
 
 logger = logging.getLogger(__name__)
 
@@ -51,18 +51,3 @@ def default_permission_mode(cfg: Any | None = None) -> str:
         # object (tests, callers passing ``cfg=``) that never went through it.
         return FALLBACK_DEFAULT_PERMISSION_MODE
     return effective_permission_mode(mode)
-
-
-def default_permission_mode_issues(cfg: Any | None = None) -> tuple[dict[str, str], ...]:
-    """Typed config faults behind :func:`default_permission_mode`, if any."""
-
-    try:
-        resolved = cfg
-        if resolved is None:
-            from agent_runtime.store import load_root_runtime_config
-
-            resolved = load_root_runtime_config()
-        issues = getattr(getattr(resolved, "tool_permissions", None), "issues", ()) or ()
-    except Exception:  # pragma: no cover - defensive
-        return ()
-    return tuple(issue for issue in issues if isinstance(issue, dict))

@@ -107,10 +107,6 @@ def refusal(toolset: str, profile: Any, *, check_shipped: bool = True) -> Reason
     return None
 
 
-def record_path(home: Path) -> Path:
-    return Path(home).joinpath(*RECORD_PARTS)
-
-
 def persona_home(persona: Any) -> Path:
     """The persona's bound profile home; a persona bound to no profile uses the active home."""
     from hermes_constants import get_hermes_home
@@ -132,7 +128,7 @@ def _bundled_approval_rows(path: Path) -> tuple[dict, ...]:
 def read_approvals(home: Path) -> tuple[dict, ...]:
     """The record's approval rows (``()`` when absent or unreadable), through the shared stamp-keyed file memo
     (a write replaces the file, so the next read misses)."""
-    return cached_by_mtime(record_path(home), _bundled_approval_rows, default=())
+    return cached_by_mtime(Path(home).joinpath(*RECORD_PARTS), _bundled_approval_rows, default=())
 
 
 def approved_toolsets(home: Path, profile: Any) -> tuple[str, ...]:
@@ -184,7 +180,7 @@ def write_approval(home: Path, toolset: str, *, mode: Mode | str, reason: str = 
                      "granted_by": granted_by, "edition": "bundled", "build": build_stamp().commit or "",
                      "reason": str(reason or "")[:REASON_MAX]})
     record = {"schema_version": SCHEMA_VERSION, "approvals": rows}
-    path = record_path(home)
+    path = Path(home).joinpath(*RECORD_PARTS)
     path.parent.mkdir(parents=True, exist_ok=True)
     atomic_json_write(path, record)
     return record
