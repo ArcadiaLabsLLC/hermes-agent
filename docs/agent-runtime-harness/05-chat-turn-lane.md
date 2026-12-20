@@ -1474,7 +1474,7 @@ flag, so a gesture's create half and delete half share one correlation space on 
 as well as the RPC one — 06's inverse section has the thread. Nothing else on this lane mints or
 rewrites the token: it is the caller's, end to end.
 
-**The create's cost is now attributed.** `agent_runtime/agents/create/agent_create_phases.py` splits the single
+**The create's cost is now attributed.** `agent_runtime/agents/agent_create_phases.py` splits the single
 `phases.instance_ms` into named spans as an INFO log receipt rather than new wire fields — `phases`
 rides the RPC result and a launcher parser reads it, so nothing there was touched (`:14-21`). It
 inherits the same honesty rules with one addition: **accumulate, never overwrite** (`:34-36`). The

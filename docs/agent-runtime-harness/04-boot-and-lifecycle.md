@@ -742,7 +742,7 @@ the reused envelope — `build_ms=0` would be a lie about a build that cost thre
 
 ## Stage 11 — agent-create phases
 
-`agent_runtime/agents/create/agent_create_phases.py`, receipt at `:77-79` —
+`agent_runtime/agents/agent_create_phases.py`, receipt at `:77-79` —
 `agent_create_phases persona=%s instance_ms=%d phases=%s pid=%d`.
 
 `PHASE_ORDER` (`:92-105`) is the authority and the order is a healthy mint's:
