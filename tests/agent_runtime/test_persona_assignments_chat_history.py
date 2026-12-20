@@ -23,7 +23,8 @@ import pytest
 from agent_runtime.agents import persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.chat_turn import mission_chat_turn_record
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for, persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.vocabulary import persona_instance_id_for
 from agent_runtime.chats import persona_chat_history_summary
 from hermes_cli.harness_parts.persona import (
     lifecycle_commands,

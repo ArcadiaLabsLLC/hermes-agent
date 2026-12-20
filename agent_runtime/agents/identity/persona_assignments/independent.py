@@ -27,7 +27,7 @@ from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.realm_kit import content_refusal, payload_refusal
 from agent_runtime.agents.identity.persona_assignments.chat_binding import assert_bindable
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
-from agent_runtime.agents.identity.persona_assignments.identity import persona_chat_session_id_for, persona_instance_id_for_placement
+from agent_runtime.vocabulary import persona_chat_session_id_for, persona_instance_id_for_placement
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore

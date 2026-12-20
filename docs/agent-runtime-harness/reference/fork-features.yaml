@@ -180,6 +180,11 @@ features:
           # counter of what a projection dropped and why, recorded into by running work, chat history and
           # the snapshot alike.
           - agent_runtime/vocabulary/projection_accountant.py
+          # Persona identity and instance kind moved down from agents (TARGET_MAP "Also receiving files",
+          # RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES): ids derived from a persona and what
+          # kind of seat an instance is, read by workspaces' held-copy rule and every agents module.
+          - agent_runtime/vocabulary/persona_identity.py
+          - agent_runtime/vocabulary/instance_kind.py
       - id: vocabulary.events
         name: The event log's words
         does: >-

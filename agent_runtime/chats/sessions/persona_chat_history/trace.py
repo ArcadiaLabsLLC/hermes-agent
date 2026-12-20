@@ -310,6 +310,6 @@ def _channel_of(persona_id: str) -> str:
     template id ``persona:<id>`` (RT-FU-THE-LAST-READERS-THAT-GUESS-AN-AGENTS-HIDDEN-COPY-NAME-ASK-FOR-ITS-
     PLACED-INSTANCE)."""
 
-    from agent_runtime.agents import persona_instance_id_for
+    from agent_runtime.vocabulary import persona_instance_id_for
 
     return persona_instance_id_for(persona_id) if is_profile_persona(persona_id) else f"persona:{persona_id}"

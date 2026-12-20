@@ -9,7 +9,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona
+from agent_runtime.vocabulary import display_name_for_profile, _normalize_instance_source_persona
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.agents.create.agent_create.roster import persona_roster, resolve_persona
 

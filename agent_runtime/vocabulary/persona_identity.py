@@ -11,8 +11,8 @@ import uuid
 from collections.abc import Callable, Iterable
 from typing import Any
 
-from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance, is_profile_persona
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary.persona_records import PERSONA_INSTANCE_ID_PREFIX, PersonaInstance, is_profile_persona
+from agent_runtime.vocabulary.serde import safe_assignment_text, safe_assignment_token
 
 __layer__ = "policy"
 
@@ -219,7 +219,7 @@ def _coerce_travel_value(name: str, value: Any) -> Any:
         return None
     from typing import get_type_hints
 
-    from agent_runtime.vocabulary import _coerce
+    from agent_runtime.vocabulary.serde import _coerce
 
     annotation = get_type_hints(PersonaInstance).get(name)
     if annotation is None:

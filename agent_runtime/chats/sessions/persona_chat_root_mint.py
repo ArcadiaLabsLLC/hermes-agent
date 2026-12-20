@@ -29,7 +29,8 @@ from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, require_episode_owner, require_peer_owner, require_session_owner,
 )
 from agent_runtime.running_work import superseded_session_id
-from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import persona_chat_session_id_for
 from agent_runtime.chats.sessions.persona_chat_mints import PersonaChatMintTransaction, reserve_persona_chat_mint
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 

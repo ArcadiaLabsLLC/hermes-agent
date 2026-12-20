@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity import _PERSONA_CHAT_SESSION_PREFIX, canonical_chat_instance_id, normalize_persona_id
+from agent_runtime.vocabulary import _PERSONA_CHAT_SESSION_PREFIX, canonical_chat_instance_id, normalize_persona_id
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_held_by, chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
@@ -273,7 +273,7 @@ def placed_instance_for(persona_id: str | None, instances: Any = None) -> Any:
     """
 
     from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID
-    from agent_runtime.agents.identity.persona_assignments.identity import persona_instance_id_for
+    from agent_runtime.vocabulary import persona_instance_id_for
 
     persona = normalize_persona_id(str(persona_id or ""))
     if not persona:

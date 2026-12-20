@@ -24,7 +24,12 @@ from agent_runtime.agents.identity.persona_assignments.chat_binding import _dura
 from agent_runtime.agents.identity.persona_assignments.errors import PersonaInstanceRetireError
 from agent_runtime.agents.identity.persona_assignments.retire_archive import _archive_instance_row
 from agent_runtime.agents.identity.persona_assignments.steering import _validate_no_steering_cycle
-from agent_runtime.agents.identity.persona_assignments.identity import _coerce_travel_value, _MISSING_TRAVEL_FIELD, _role_for_persona_or_template, persona_chat_session_id_for
+from agent_runtime.vocabulary import (
+    _coerce_travel_value,
+    _MISSING_TRAVEL_FIELD,
+    _role_for_persona_or_template,
+    persona_chat_session_id_for,
+)
 from agent_runtime.agents.identity.request_actor import REALM_SYNC_ACTOR, removal_activity
 from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text, safe_optional_token
 from agent_runtime.vocabulary import WorkerSessionState

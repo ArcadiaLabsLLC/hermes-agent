@@ -17,7 +17,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import canonical_persona_instance_id, persona_instance_id_for
 from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, duplicate_persona_instance_groups, identity_aliases_for_rows, reconcile_persona_instances
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState

@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona
+from agent_runtime.vocabulary import _normalize_instance_source_persona
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.vocabulary import PROFILE_PERSONA_PREFIX, safe_assignment_token
 from agent_runtime.agents.create.agent_create.outcome import AgentCreateInvalid, PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_roster_unavailable_message

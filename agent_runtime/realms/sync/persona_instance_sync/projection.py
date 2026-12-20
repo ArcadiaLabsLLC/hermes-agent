@@ -237,7 +237,7 @@ def project_persona_instances(
       an authored ``display_name`` is this one's.
     """
 
-    from agent_runtime.agents import is_machine_local_instance
+    from agent_runtime.vocabulary import is_machine_local_instance
     from agent_runtime.realm_kit import find_nonportable_values
 
     records = records or {}
@@ -380,7 +380,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
     pulling.
     """
 
-    from agent_runtime.agents import InstanceKind
+    from agent_runtime.vocabulary import InstanceKind
     from agent_runtime.realm_kit import Refusal, refuse_entity
 
     if not valid_persona_instance_id(instance_id):

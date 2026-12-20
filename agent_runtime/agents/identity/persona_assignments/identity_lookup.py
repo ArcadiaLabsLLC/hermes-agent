@@ -20,7 +20,7 @@ from typing import Any
 
 from agent_runtime.agents.locations import persona_instance_aliases_path
 from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token
-from agent_runtime.agents.identity.persona_assignments.identity import canonical_persona_instance_id
+from agent_runtime.vocabulary import canonical_persona_instance_id
 
 __layer__ = "stores"
 

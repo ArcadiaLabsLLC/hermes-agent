@@ -455,7 +455,7 @@ groups:
     side: fork
     sort: twice
     job: Turn a profile token into a display name.
-    keeps: agent_runtime/agents/identity/persona_assignments/identity.py (display_name_for_profile)
+    keeps: agent_runtime/vocabulary/persona_identity.py (display_name_for_profile)
     goes: []
     rec: Done (lane w1219aw-hmjobmap b6d551e564) - the roster's, identity's and template rows' copies call it; template rows now name a profile the same way.
   - id: legacy-mint-receipt-seed

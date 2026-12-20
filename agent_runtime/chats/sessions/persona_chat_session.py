@@ -14,7 +14,8 @@ import json
 import logging
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents import PersonaInstanceStore, canonical_persona_instance_id, chat_session_owner_instance_id, personas_equal
+from agent_runtime.agents import PersonaInstanceStore, personas_equal
+from agent_runtime.vocabulary import canonical_persona_instance_id, chat_session_owner_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import load_chat_moves
 from agent_runtime.chats.sessions.persona_chat_continuity import native_history_revision

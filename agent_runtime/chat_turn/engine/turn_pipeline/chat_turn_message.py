@@ -28,7 +28,7 @@ from .chat_turn_setup import (
     _mission_chat_lease_provenance,
     _within_admitted_turn,
 )
-from agent_runtime.agents import display_name_for_profile
+from agent_runtime.vocabulary import display_name_for_profile
 from .chat_send_queue import _mission_chat_queue_gate, _wake_queued_send_runner
 from .chat_turn_commit import _mission_chat_commit_turn
 from .chat_turn_anchor import (

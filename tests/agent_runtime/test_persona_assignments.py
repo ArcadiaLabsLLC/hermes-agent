@@ -16,7 +16,12 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import AgentPersona, AgentRun
-from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for, persona_instance_id_for, persona_instance_id_for_placement, persona_instance_summary
+from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
+from agent_runtime.vocabulary import (
+    persona_chat_session_id_for,
+    persona_instance_id_for,
+    persona_instance_id_for_placement,
+)
 from agent_runtime.chats import persona_chat_history_summary
 from agent_runtime.vocabulary import RunState, WorkerSessionState
 from agent_runtime.store import RunStore

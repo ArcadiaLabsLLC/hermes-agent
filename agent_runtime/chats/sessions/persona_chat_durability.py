@@ -50,7 +50,8 @@ import logging
 from contextlib import contextmanager
 from typing import Any, Iterator
 
-from agent_runtime.agents import chat_session_owner_instance_id, normalize_persona_or_template_id
+from agent_runtime.vocabulary import chat_session_owner_instance_id
+from agent_runtime.agents import normalize_persona_or_template_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.conversation_owner import (

@@ -164,7 +164,7 @@ def exact_scoped_instance_ids(
 
 def is_held_copy(instance: Any) -> bool:
     """Only the unplaced subset of private agents is hidden from this machine's own roster."""
-    from agent_runtime.agents import is_machine_local_instance
+    from agent_runtime.vocabulary import is_machine_local_instance
 
     return is_machine_local_instance(instance) and optional_text(
         getattr(instance, "workspace_id", None)

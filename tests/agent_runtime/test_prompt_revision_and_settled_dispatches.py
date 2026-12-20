@@ -30,7 +30,8 @@ def chatting_agent(isolate_agent_runtime_root, dev_persona):
     """A placed agent bound to a chat that exists in the chat store, and a writer on that store."""
 
     from agent_runtime.chats import SessionDbAccess, open_chat_session_db
-    from agent_runtime.agents import PersonaInstanceStore, persona_chat_session_id_for
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import persona_chat_session_id_for
     from agent_runtime.chats import ensure_persona_chat_session
 
     store = PersonaInstanceStore()
@@ -83,7 +84,7 @@ def test_an_agents_settled_dispatches_are_its_own_since_a_revision(isolate_agent
     """KILLING MUTATION (seen red): ``read_settled_dispatches`` dropping the sender test (the other agent's
     dispatch joins)."""
 
-    from agent_runtime.agents import persona_chat_session_id_for
+    from agent_runtime.vocabulary import persona_chat_session_id_for
 
     mine, theirs = persona_chat_session_id_for("personainst_mine_1"), persona_chat_session_id_for("personainst_theirs_1")
     _settled("dispatch_a", mine, notify=True)

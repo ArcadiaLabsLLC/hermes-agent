@@ -58,7 +58,8 @@ def fresh_agent_id(old: str, persona_id: str) -> str:
 
 def agents_of(realm_id: str, workspace_ids: set[str]) -> dict[str, str]:
     """Private instances keep their ids here even when placed in a re-keyed workspace."""
-    from agent_runtime.agents import PersonaInstanceStore, is_machine_local_instance
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import is_machine_local_instance
 
     return {
         item.id: item.persona_id for item in PersonaInstanceStore().list_all()

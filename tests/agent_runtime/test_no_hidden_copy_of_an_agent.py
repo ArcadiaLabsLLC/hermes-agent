@@ -17,7 +17,8 @@ import pytest
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
-from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import canonical_chat_instance_id, persona_instance_id_for
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
 pytestmark = pytest.mark.usefixtures(
@@ -75,7 +76,7 @@ def test_an_instance_kind_is_read_from_its_id_and_agent(row, kind, chat):
     profile row reads ``reserved_channel``, red."""
     import json
 
-    from agent_runtime.agents import InstanceKind
+    from agent_runtime.vocabulary import InstanceKind
     from agent_runtime.vocabulary import holds_chat
 
     stored = {**row, "role": row["persona_id"], "display_name": "Seat", "runtime_root": str(roots.store_root()),

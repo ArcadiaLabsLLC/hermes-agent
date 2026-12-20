@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from stat import S_ISDIR
 from types import MappingProxyType
 
-from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind, is_machine_local_instance
+from agent_runtime.vocabulary import InstanceKind, is_machine_local_instance
 from agent_runtime.agents.identity.persona_assignments.scan import read_instance_row
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.locations import persona_instances_archive_dir

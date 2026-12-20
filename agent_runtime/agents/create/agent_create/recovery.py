@@ -22,7 +22,7 @@ from agent_runtime.agents.create.agent_create_reservations import (
     AgentCreateReservationError, STATE_DONE, STATE_INSTANCE_MINTED, STATE_PLACED,
     STATE_RESERVED, STATE_ROLLED_BACK,
 )
-from agent_runtime.agents.identity.persona_assignments.identity import persona_chat_session_id_for
+from agent_runtime.vocabulary import persona_chat_session_id_for
 from agent_runtime.agents.identity.persona_assignments.independent import planned_identity
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.locations import identity_data_path, persona_instance_path

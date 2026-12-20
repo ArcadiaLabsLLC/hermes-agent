@@ -794,7 +794,8 @@ def _seed_persona_chat(persona_id: str, turns, *, persona_instance_id=None):
     through the chokepoint (optionally for a SPECIFIC instance), bind it via
     open_chat, and write the SessionDB row + messages the projection keys on.
     Mirrors test_relay_session_lifecycle's end-to-end helper."""
-    from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_chat_session_id_for, resolve_default_chat_session_id_for_instance
+    from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+    from agent_runtime.vocabulary import canonical_chat_instance_id, persona_chat_session_id_for
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
     from tests._downstream.state_db_scope import open_test_store
 

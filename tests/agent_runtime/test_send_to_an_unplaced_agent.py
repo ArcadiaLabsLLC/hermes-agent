@@ -17,7 +17,8 @@ import pytest
 
 from agent_runtime.agents import persona_instances_dir
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import persona_instance_id_for
 
 pytestmark = pytest.mark.usefixtures(
     "isolate_agent_runtime_root", "persisted_persona_samples", "bundled_persona_profiles")

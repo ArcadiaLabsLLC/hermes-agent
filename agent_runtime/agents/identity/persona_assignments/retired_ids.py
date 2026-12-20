@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Iterator
 
 from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token
-from agent_runtime.agents.identity.persona_assignments.identity import canonical_chat_instance_id
+from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.agents.identity.persona_assignments.retire_archive import (
     _retire_archive_batches,
     _retired_persona_instance_archive_path,

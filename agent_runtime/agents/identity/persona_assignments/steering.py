@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import (
     PERSONA_INSTANCE_ID_PREFIX,
     PersonaInstance,
 )
-from agent_runtime.agents.identity.persona_assignments.identity import canonical_persona_instance_id
+from agent_runtime.vocabulary import canonical_persona_instance_id
 from agent_runtime.vocabulary import dedupe_tokens, safe_optional_token
 
 if TYPE_CHECKING:

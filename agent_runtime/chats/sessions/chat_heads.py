@@ -116,7 +116,7 @@ def _never_bound(instance: Any) -> bool:
 def _derived_owner(session_id: str | None) -> str:
     if not session_id:
         return ""
-    from agent_runtime.agents import chat_session_owner_instance_id
+    from agent_runtime.vocabulary import chat_session_owner_instance_id
 
     return chat_session_owner_instance_id(session_id) or ""
 

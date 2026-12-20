@@ -195,7 +195,7 @@ class _Roster:
     workspaces: dict[str, str | None]
 
     def check(self, key: str, realm_id: str) -> None:
-        from agent_runtime.agents import is_machine_local_instance
+        from agent_runtime.vocabulary import is_machine_local_instance
 
         instance = self.live.get(key)
         if (instance is None or instance.id not in self.offered or is_machine_local_instance(instance)

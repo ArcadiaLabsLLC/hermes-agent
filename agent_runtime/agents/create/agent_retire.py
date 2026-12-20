@@ -126,7 +126,7 @@ def _refused(code: int, message: Any, data: dict[str, Any]) -> AgentRetireOutcom
 
 
 def _canonical_instance_id(raw: Any) -> str | None:
-    from agent_runtime.agents.identity.persona_assignments.identity import canonical_persona_instance_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id
     from agent_runtime.vocabulary import safe_assignment_token
 
     token = safe_assignment_token(raw)

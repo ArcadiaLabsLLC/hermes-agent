@@ -51,7 +51,7 @@ def agent_add_instance(agent=None, workspace=None, count=None, *, requested_by_s
     """Staff ``workspace`` with ``count`` instances of ``agent``; the answer is the runtime's, as JSON."""
 
     from agent_runtime.agents import StaffRefused, staff_agent_instances
-    from agent_runtime.agents import chat_session_owner_instance_id
+    from agent_runtime.vocabulary import chat_session_owner_instance_id
     from agent_runtime.agents import request_actor
 
     session = str(requested_by_session or "").strip() or None

@@ -28,6 +28,10 @@ Words
   input/result blocks and changed paths, its shapes, and the producer, boundary and read-side caps.
 - ``model_choice``: Which model an agent runs on (``ModelChoice``, ``MODEL_SELECTION_KEYS``): the plain value one tier of the model cascade
   names (its profile, an instance override, the turn's folded answer).
+- ``persona_identity``: Derives persona and instance ids, the canonical chat-session ids and which instance owns a
+  chat session, without reading any store.
+- ``instance_kind``: What kind of seat an instance is (placed, a profile's own channel, the retired hidden copy), read
+  from its id and its agent, and whether it is machine-local.
 - ``persona_records``: The agent records: a persona, an instance of it (with its id shape, mode and model overrides) and
   an assignment.
 - ``place_records``: The workspace and realm records, with a realm's skill tombstones, workspace lifts and publish
@@ -472,6 +476,22 @@ _LAZY_EXPORTS: dict[str, str] = {
     "write_text_atomic": "agent_runtime.vocabulary.serde",
     "yaml_io": "agent_runtime.vocabulary.yaml_io",
     "YAMLError": "agent_runtime.vocabulary.yaml_io",
+    "InstanceKind": "agent_runtime.vocabulary.instance_kind",
+    "_MISSING_TRAVEL_FIELD": "agent_runtime.vocabulary.persona_identity",
+    "_PERSONA_CHAT_SESSION_PREFIX": "agent_runtime.vocabulary.persona_identity",
+    "_coerce_travel_value": "agent_runtime.vocabulary.persona_identity",
+    "_normalize_instance_source_persona": "agent_runtime.vocabulary.persona_identity",
+    "_role_for_persona_or_template": "agent_runtime.vocabulary.persona_identity",
+    "canonical_chat_instance_id": "agent_runtime.vocabulary.persona_identity",
+    "canonical_persona_instance_id": "agent_runtime.vocabulary.persona_identity",
+    "chat_session_is_foreign_to_instance": "agent_runtime.vocabulary.persona_identity",
+    "chat_session_owner_instance_id": "agent_runtime.vocabulary.persona_identity",
+    "display_name_for_profile": "agent_runtime.vocabulary.persona_identity",
+    "is_machine_local_instance": "agent_runtime.vocabulary.instance_kind",
+    "normalize_persona_id": "agent_runtime.vocabulary.persona_identity",
+    "persona_chat_session_id_for": "agent_runtime.vocabulary.persona_identity",
+    "persona_instance_id_for": "agent_runtime.vocabulary.persona_identity",
+    "persona_instance_id_for_placement": "agent_runtime.vocabulary.persona_identity",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

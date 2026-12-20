@@ -146,7 +146,7 @@ def _duplicate_source(persona_id: str, roster: list[AgentPersona]) -> AgentPerso
 
 
 def _check_instance(instance_id: str, source: AgentPersona) -> None:
-    from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind
+    from agent_runtime.vocabulary import InstanceKind
     instance = PersonaInstanceStore().get(instance_id)
     if InstanceKind.of(instance.id, instance.persona_id) is not InstanceKind.PLACED:
         raise AgentDuplicateRefused("reserved_channel", "A canonical channel cannot move.")

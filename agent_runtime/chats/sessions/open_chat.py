@@ -16,14 +16,16 @@ from agent_runtime.agents import (
     AgentNotPlacedError,
     PersonaInstanceStore,
     RetiredPersonaInstanceError,
-    canonical_persona_instance_id,
-    chat_session_owner_instance_id,
     normalize_persona_or_template_id,
-    persona_instance_id_for,
     persona_instance_path,
     persona_profiles,
     personas_equal,
     placed_instance_for,
+)
+from agent_runtime.vocabulary import (
+    canonical_persona_instance_id,
+    chat_session_owner_instance_id,
+    persona_instance_id_for,
 )
 from agent_runtime.chat_turn import retired_persona_instance_payload
 from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope

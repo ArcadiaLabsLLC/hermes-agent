@@ -10,7 +10,7 @@ from agent_runtime.agents.identity.edits.contracts import (
 from agent_runtime.agents.identity.edits.instructions import validate_instructions
 from agent_runtime.agents.identity.edits.profile import Subject
 from agent_runtime.agents.identity.edits.receipts import issue, principal, verified
-from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind
+from agent_runtime.vocabulary import InstanceKind
 from agent_runtime.agents.profiles.profile_avatar import portrait_png
 from agent_runtime.chats import request_client_scope
 from agent_runtime.store import WorkspaceStore

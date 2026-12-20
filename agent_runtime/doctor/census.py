@@ -57,7 +57,7 @@ def _census_instance_key(raw_id: Any, *, persona_id: Any = None) -> str:
     is out of the join by construction rather than by omission.
     """
 
-    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id
 
     raw = str(raw_id or "").strip()
     if not raw:

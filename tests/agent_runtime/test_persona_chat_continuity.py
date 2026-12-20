@@ -1656,7 +1656,7 @@ def test_a_retraction_never_reverts_a_pointer_another_lane_moved(
     else's. The retraction fires only while the live pointer still names OUR
     root."""
 
-    from agent_runtime.agents import persona_chat_session_id_for
+    from agent_runtime.vocabulary import persona_chat_session_id_for
     from agent_runtime.chats import PersonaChatPersistenceError
     from agent_runtime.chats import PERSONA_CHAT_SESSION_SOURCE
 

@@ -10,7 +10,7 @@ from collections import defaultdict
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.agents.identity.persona_assignments.identity import persona_instance_id_for_placement
+from agent_runtime.vocabulary import persona_instance_id_for_placement
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import MAX_RESOLVE_IDS, _aliases
 from agent_runtime.agents.identity.persona_assignments.roster import read_persona_instance_steering
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore

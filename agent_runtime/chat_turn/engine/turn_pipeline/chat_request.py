@@ -11,7 +11,8 @@ from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInval
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import mission_chat_clarify_token_binding
-from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, canonical_chat_instance_id
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError
+from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.vocabulary import safe_assignment_text
 from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.chats import safe_chat_model_override_value

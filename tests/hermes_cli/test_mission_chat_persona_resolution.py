@@ -175,7 +175,7 @@ def _send_capturing_bind(monkeypatch, capsys, *extra):
 
 def _assert_bound_the_session_owner(captured):
     """The bound instance IS the minted session's owner — one identity."""
-    from agent_runtime.agents import chat_session_owner_instance_id
+    from agent_runtime.vocabulary import chat_session_owner_instance_id
 
     assert "cannot be bound onto" not in captured["out"], captured["out"]
     assert captured["exit_code"] is None, captured["out"]

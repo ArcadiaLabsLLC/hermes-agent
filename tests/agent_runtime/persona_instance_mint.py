@@ -12,7 +12,8 @@ from hermes_time import now
 
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, PROFILE_PERSONA_PREFIX, is_profile_persona
-from agent_runtime.agents import PersonaInstanceStore, display_name_for_profile, persona_instance_id_for
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import display_name_for_profile, persona_instance_id_for
 from agent_runtime.vocabulary import safe_assignment_token
 from agent_runtime.vocabulary import WorkerSessionState
 

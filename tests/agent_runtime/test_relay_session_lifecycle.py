@@ -34,7 +34,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id, persona_chat_session_id_for, resolve_default_chat_session_id_for_instance
+from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+from agent_runtime.vocabulary import canonical_chat_instance_id, persona_chat_session_id_for
 from agent_runtime.chats import (
     PERSONA_CHAT_SESSION_SOURCE,
     persona_chat_history_summary,

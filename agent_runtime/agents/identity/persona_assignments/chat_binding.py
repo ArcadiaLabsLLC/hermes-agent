@@ -23,8 +23,15 @@ from agent_runtime.agents.instance_write_spans import timed_span
 from agent_runtime.vocabulary import InstanceMode, PersonaInstance, PROFILE_PERSONA_PREFIX, WorkerSessionState, holds_chat, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
-from agent_runtime.agents.identity.persona_assignments.identity import display_name_for_profile, _normalize_instance_source_persona, canonical_persona_instance_id, chat_session_owner_instance_id, persona_chat_session_id_for, persona_instance_id_for
-from agent_runtime.agents.identity.persona_assignments.instance_kind import InstanceKind
+from agent_runtime.vocabulary import (
+    display_name_for_profile,
+    _normalize_instance_source_persona,
+    canonical_persona_instance_id,
+    chat_session_owner_instance_id,
+    persona_chat_session_id_for,
+    persona_instance_id_for,
+)
+from agent_runtime.vocabulary import InstanceKind
 from agent_runtime.agents.identity.persona_assignments.retired_ids import retired_instance_archive_path
 
 if TYPE_CHECKING:

@@ -37,7 +37,8 @@ from typing import Any
 from hermes_time import now
 
 from agent_runtime.vocabulary import PersonaInstance
-from agent_runtime.agents import InstanceKind, PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal
+from agent_runtime.vocabulary import InstanceKind
+from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError, personas_equal
 from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents import record_chat_move, restore_chat_move
 from agent_runtime.agents import CHAT_BINDING_CLEARED_REASON_MOVED

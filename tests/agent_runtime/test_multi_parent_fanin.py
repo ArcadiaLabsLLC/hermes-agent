@@ -130,7 +130,7 @@ def test_cycle_guard_rejects_but_allows_diamond():
 
 
 def test_get_resolves_actor_token_drift_to_the_real_row():
-    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id
 
     store = PersonaInstanceStore()
     inst = _make(store, "backend_dev")

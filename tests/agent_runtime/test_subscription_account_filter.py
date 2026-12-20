@@ -80,7 +80,7 @@ def test_a_device_hears_no_notice_of_another_accounts_chat_or_monitor(connection
     True -> account B's device hears account A's chat id; ``publish_lens_change`` publishing with no owner
     facts -> it hears A's monitor id."""
 
-    from agent_runtime.agents import persona_chat_session_id_for
+    from agent_runtime.vocabulary import persona_chat_session_id_for
     from agent_runtime.lens.store import LensStore
     from agent_runtime.lens.store_values import MonitorState
     from agent_runtime.chats import ensure_persona_chat_session

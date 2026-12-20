@@ -5181,7 +5181,7 @@
     },
     {
       "id": "held-local-placed-stamp",
-      "path": "agent_runtime/agents/identity/persona_assignments/instance_kind.py",
+      "path": "agent_runtime/vocabulary/instance_kind.py",
       "symbol": "is_machine_local_instance",
       "operator": "placed-stamp",
       "find": "bool(getattr(instance, \"adopted_from_global\", None))",
@@ -5196,7 +5196,7 @@
     },
     {
       "id": "held-local-unplaced-stamp",
-      "path": "agent_runtime/agents/identity/persona_assignments/instance_kind.py",
+      "path": "agent_runtime/vocabulary/instance_kind.py",
       "symbol": "is_machine_local_instance",
       "operator": "unplaced-stamp",
       "find": "bool(getattr(instance, \"adopted_from_global\", None))",
@@ -5211,7 +5211,7 @@
     },
     {
       "id": "held-local-reserved-scope",
-      "path": "agent_runtime/agents/identity/persona_assignments/instance_kind.py",
+      "path": "agent_runtime/vocabulary/instance_kind.py",
       "symbol": "InstanceKind.of",
       "operator": "reserved-scope",
       "find": "if not persona_id or instance_id != persona_instance_id_for(persona_id):",

@@ -36,7 +36,8 @@ from types import SimpleNamespace
 from typing import Any
 
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.agents import PersonaInstanceStore, canonical_chat_instance_id
+from agent_runtime.agents import PersonaInstanceStore
+from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.vocabulary import is_profile_persona, safe_assignment_text, safe_assignment_token
 
 from agent_runtime.agents import persona_by_id
@@ -103,7 +104,8 @@ def _session_target(args, persona_instance_id: str | None, normalized_persona: s
     """
 
     from agent_runtime.chats import split_operator_channel_id
-    from agent_runtime.agents import canonical_persona_instance_id, personas_equal
+    from agent_runtime.vocabulary import canonical_persona_instance_id
+    from agent_runtime.agents import personas_equal
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
 
     session_id = safe_assignment_text(getattr(args, "session_id", None), limit=200)
@@ -126,7 +128,7 @@ def _session_target(args, persona_instance_id: str | None, normalized_persona: s
 
 def caller_instance_pin(args, normalized_persona: str) -> str | None:
     """The canonical instance id the caller pinned, recovered from either slot."""
-    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
 
     # Canonicalize a caller-supplied instance id at THIS boundary (the same

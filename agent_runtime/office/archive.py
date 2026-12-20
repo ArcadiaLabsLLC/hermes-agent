@@ -168,7 +168,7 @@ def _instance_bound_actor(store: OfficeStore, actor, canonical: str) -> bool:
     and survive instance churn by design.
     """
 
-    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id
 
     bound = actor.persona_instance_id
     if not bound:
@@ -231,7 +231,7 @@ def archive_actors_for_instance(
     target = str(persona_instance_id or "").strip()
     if not target:
         return {"archived": 0, "failed": 0, "archived_actor_keys": [], "failures": []}
-    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id
 
     canonical = canonical_persona_instance_id(target) or target
     outcomes: list[OfficeActorOutcome] = []
@@ -305,7 +305,7 @@ def archived_actor_keys_for_instance(store: OfficeStore, persona_instance_id: st
     target = str(persona_instance_id or "").strip()
     if not target:
         return []
-    from agent_runtime.agents import canonical_persona_instance_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id
 
     canonical = canonical_persona_instance_id(target) or target
     keys: list[str] = []

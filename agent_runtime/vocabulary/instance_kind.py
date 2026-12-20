@@ -11,8 +11,8 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.vocabulary import is_profile_persona
-from agent_runtime.agents.identity.persona_assignments.identity import persona_instance_id_for
+from agent_runtime.vocabulary.persona_records import is_profile_persona
+from agent_runtime.vocabulary.persona_identity import persona_instance_id_for
 
 __layer__ = "policy"
 

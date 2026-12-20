@@ -32,7 +32,7 @@ from utils import atomic_json_write
 
 from agent_runtime.agents.locations import persona_chat_moves_path
 from agent_runtime.store import agent_record_write_lock
-from agent_runtime.agents.identity.persona_assignments.identity import chat_session_owner_instance_id
+from agent_runtime.vocabulary import chat_session_owner_instance_id
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 __layer__ = "stores"
@@ -96,7 +96,7 @@ def chat_session_held_by(session_id: str | None) -> str | None:
 def chat_session_is_held_elsewhere(session_id: str | None, instance_id: str | None) -> bool:
     """The sibling-steal test with moves honoured: minted for another instance AND not moved here."""
 
-    from agent_runtime.agents.identity.persona_assignments.identity import chat_session_is_foreign_to_instance
+    from agent_runtime.vocabulary import chat_session_is_foreign_to_instance
 
     if not chat_session_is_foreign_to_instance(session_id, instance_id):
         return False

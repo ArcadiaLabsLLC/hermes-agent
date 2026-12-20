@@ -35,7 +35,12 @@ from agent_runtime.agents.identity.persona_instance_changes import instance_list
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, replicate, retire as retire_lane, retired_ids, steering
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, load_persona_instance_aliases
-from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, canonical_persona_instance_id, persona_chat_session_id_for, persona_instance_id_for_placement
+from agent_runtime.vocabulary import (
+    _normalize_instance_source_persona,
+    canonical_persona_instance_id,
+    persona_chat_session_id_for,
+    persona_instance_id_for_placement,
+)
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token, to_jsonable
 

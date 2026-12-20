@@ -247,7 +247,7 @@ def _instance_for_root(root: str) -> Any:
     chat id names its owner (``persona_chat_<instance>_<12 hex>``)."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import chat_session_owner_instance_id
+    from agent_runtime.vocabulary import chat_session_owner_instance_id
 
     try:
         instances = PersonaInstanceStore().list_all()

@@ -162,7 +162,8 @@ def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: C
     and "there are six agents over there" does not say it.
     """
 
-    from agent_runtime.agents import PersonaInstanceStore, is_machine_local_instance, resolve_default_chat_session_id_for_instance
+    from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+    from agent_runtime.vocabulary import is_machine_local_instance
     from agent_runtime.vocabulary import safe_assignment_text
     from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.workspaces import addressable_roster
@@ -240,7 +241,8 @@ def peer_roster_projection(*, scope_workspace_id: str | None, resolve_persona: C
 
 
 def _private_handle(handle: Any) -> bool:
-    from agent_runtime.agents import PersonaInstanceStore, is_machine_local_instance
+    from agent_runtime.agents import PersonaInstanceStore
+    from agent_runtime.vocabulary import is_machine_local_instance
 
     try:
         return is_machine_local_instance(PersonaInstanceStore().get(str(handle or "")))

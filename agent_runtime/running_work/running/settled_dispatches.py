@@ -68,7 +68,7 @@ def read_settled_dispatches(*, persona_instance_id: str | None = None,
     """``{rows, revision}``: the settled dispatches (newest first) of one sender, or the newest of all."""
 
     from agent_runtime.running_work.dispatch import dispatch_store
-    from agent_runtime.agents import chat_session_owner_instance_id
+    from agent_runtime.vocabulary import chat_session_owner_instance_id
 
     # A second's margin: the revision's stamp is rounded, so the cursor below is the one cut.
     records = dispatch_store.settled_dispatches(since=since[0] - 1.0 if since else 0.0, limit=_STORE_WINDOW)
