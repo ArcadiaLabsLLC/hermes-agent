@@ -89,8 +89,7 @@ def test_create_operator_chat_from_same_template_gets_distinct_sessions(isolate_
     assert first.mode == "chat"
     assert second.mode == "chat"
     assert first.persona_id == "profile_reviewer"
-    assert first.display_name == "Reviewer One"
-    assert second.display_name == "Reviewer Two"
+    assert first.display_name == second.display_name == "Reviewer One"
 
 
 def test_operator_chat_history_binds_by_unique_session(isolate_agent_runtime_root):
@@ -803,16 +802,30 @@ def test_open_chat_default_display_name_names_a_first_ever_holder(isolate_agent_
     assert instance.display_name == "QA Agent"
 
 
-def test_open_chat_authoritative_display_name_still_renames(isolate_agent_runtime_root):
-    # An AUTHORITATIVE display_name (create_operator_chat / add_instance / an
-    # explicit name) is unchanged by the fix — it always applies, so deliberate
-    # (re)naming through those paths keeps working.
+def _chat_title(session_id):
+    from contextlib import closing
+
+    from agent_runtime.chats import default_persona_session_db
+
+    with closing(default_persona_session_db()) as db:
+        return session_store(db).sessions.get_title(session_id)
+
+
+def test_a_new_chat_on_a_held_seat_keeps_the_seats_name_and_titles_the_chat(isolate_agent_runtime_root):
+    # A seat rename is a reviewed edit (test_identity_edits): a new chat's name titles the chat only.
     store = PersonaInstanceStore()
     first = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA One")
-    assert first.display_name == "QA One"
     second = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA Two")
-    assert second.id == first.id
-    assert second.display_name == "QA Two"  # authoritative rename honored
+    assert second.id == first.id and second.default_chat_session_id != first.default_chat_session_id
+    assert store.get(first.id).display_name == "QA One"
+    assert _chat_title(second.default_chat_session_id) == "QA Two chat"
+
+
+def test_the_first_chat_names_the_seat_it_makes(isolate_agent_runtime_root):
+    store = PersonaInstanceStore()
+    made = store.create_operator_chat(persona_id="qa", persona_instance_id="personainst_qa_agent_1", display_name="QA One")
+    assert store.get(made.id).display_name == "QA One"
+    assert _chat_title(made.default_chat_session_id) == "QA One chat"
 
 
 def test_add_instance_stores_explicit_placement_name_verbatim(isolate_agent_runtime_root):

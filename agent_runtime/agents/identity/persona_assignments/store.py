@@ -233,22 +233,6 @@ class PersonaInstanceStore:
             setattr(instance, name, value)
         return self.update(instance)
 
-    #: The STORE fields ``open_chat`` may move, in one place, named.
-    #:
-    #: Their consumer is the idempotence test (``before == after`` →
-    #: observation, not mutation).
-    #:
-    #: ``chat_head_home`` (and ``chat_head_kind`` beside it) count as a mutation for that gate.
-    _OPEN_CHAT_TRACKED_STORE_FIELDS: tuple[str, ...] = (
-        "display_name",
-        "workspace_id",
-        "realm_id",
-        "mode",
-        "default_chat_session_id",
-        "chat_head_home",
-        "chat_head_kind",
-    )
-
     def add_instance(
         self,
         *,
