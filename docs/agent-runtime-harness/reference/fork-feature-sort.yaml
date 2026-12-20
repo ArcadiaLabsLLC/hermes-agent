@@ -838,9 +838,9 @@ sorts:
     by: lane w1218yn-hmmods2
   - paths:
       - agent_runtime/agents/characters/verbs/payload_contract.py
-    kind: needs rewrite
-    why: "658 lines in hermes_cli carrying an isinstance ladder (ladder_routing_grandfathered _boolean_paths) and a duplicate _walk body (duplicate_bodies_grandfathered)."
-    by: design sweep (w1127m-hmsort1)
+    kind: good
+    why: "Rebuilt 2026-12-20 (RT-PKG-A-CHARACTER-VERBS-PAYLOAD-SHAPE-IS-DECLARED-AND-WALKED-ONCE): one walk (_nodes) yields each node's contract path; the key set and the flag inventory both read it, so the isinstance ladder and the second walk are gone and both baselines lowered."
+    by: lane w1220d-hmrewrite
   - paths:
       - agent_runtime/agents/identity/instance_working.py
     kind: good
