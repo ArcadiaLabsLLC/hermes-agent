@@ -64,7 +64,10 @@ def _cmd_init(args) -> int:
 
 
 def _cmd_install_harness_skills(args) -> int:
-    results = sync_harness_skills(active_profile_only=bool(getattr(args, "active_profile_only", False)))
+    from agent_runtime.agents import ensure_persisted_personas
+
+    results = sync_harness_skills(personas=ensure_persisted_personas,
+                                  active_profile_only=bool(getattr(args, "active_profile_only", False)))
     data = {"installed": [asdict(result) for result in results], "ok": all(result.ok for result in results)}
     if args.json:
         print(emit_json(data))

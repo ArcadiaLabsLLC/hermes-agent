@@ -27,6 +27,7 @@ __all__ = [
 
 
 def _cmd_flow_set(args) -> int:
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.board import FlowGraphDocError, ingest_flow_graph
 
     inline = getattr(args, "graph", None)
@@ -48,6 +49,7 @@ def _cmd_flow_set(args) -> int:
         report = ingest_flow_graph(
             payload_text,
             requested_by=getattr(args, "requested_by", None),
+            store=PersonaInstanceStore(),
         )
     except FlowGraphDocError as exc:
         data = {"ok": False, "error": str(exc)}

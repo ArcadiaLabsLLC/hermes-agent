@@ -74,18 +74,18 @@ def install_harness_skills_for_personas(personas) -> list[SkillInstallResult]:
     return results
 
 
-def sync_harness_skills(*, active_profile_only: bool = False) -> list[SkillInstallResult]:
+def sync_harness_skills(*, personas, active_profile_only: bool = False) -> list[SkillInstallResult]:
     """``harness install-harness-skills`` and its ``runtime.harness.skills.sync`` twin, one answer for both:
-    this profile's Harness skills, or every Harness skill a configured persona requires."""
+    this profile's Harness skills, or every Harness skill a configured persona requires.
+
+    ``personas`` reads the configured personas (the caller hands in the agents' ``ensure_persisted_personas``);
+    it is called only for the every-persona sync."""
 
     # MUTATION: answer install_harness_skills() for every call and test_serve_rpc_persona_skills_typed's
     # test_skills_sync_reports_every_package reddens.
     if active_profile_only:
         return install_harness_skills()
-    from agent_runtime.store import load_agent_runtime_config
-    from agent_runtime.agents import ensure_persisted_personas
-
-    return install_harness_skills_for_personas(ensure_persisted_personas(load_agent_runtime_config()))
+    return install_harness_skills_for_personas(personas())
 
 
 def harness_required_skills_for_persona(persona) -> list[str]:

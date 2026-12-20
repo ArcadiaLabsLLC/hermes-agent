@@ -32,22 +32,23 @@ def _stored_charts(store: FlowGraphStore) -> list[dict[str, Any]]:
     return [stored for graph_id in store.list_ids() if (stored := store.get(graph_id)) is not None]
 
 
-def flow_chart_access(graph_id: str, reader=None, *, stored: Any = False) -> Access:
+def flow_chart_access(graph_id: str, reader=None, *, store, stored: Any = False) -> Access:
     """The rule's answer for reading one chart: over its owner and every agent its nodes bind (``stored``: the
-    chart as already read, ``None`` when none is stored; omitted, it is read)."""
+    chart as already read, ``None`` when none is stored; omitted, it is read). ``store`` is the agents' instance
+    store the caller hands in, as every read here takes it."""
 
     if stored is False:
         stored = FlowGraphStore().get(graph_id)
     owner = owner_instance_id_of(stored["graph_id"] if stored else graph_id)
-    return chart_access(reader, {owner} | bound_agent_ids_of_stored(stored))
+    return chart_access(reader, {owner} | bound_agent_ids_of_stored(stored), store=store)
 
 
-def read_flow_chart(graph_id: str, *, reader=None) -> dict[str, Any]:
+def read_flow_chart(graph_id: str, *, store, reader=None) -> dict[str, Any]:
     """One saved chart: ``{found: true, graph_id, owner_instance_id, revision, doc, updated_at}``, the document as it
     was applied; ``{found: false, graph_id}`` when none is stored under *graph_id*."""
 
     stored = FlowGraphStore().get(graph_id)
-    if (refused := chart_refusal(flow_chart_access(graph_id, reader, stored=stored))) is not None:
+    if (refused := chart_refusal(flow_chart_access(graph_id, reader, store=store, stored=stored))) is not None:
         return refused
     if stored is None:
         return {"found": False, "graph_id": graph_id}
@@ -62,7 +63,7 @@ def read_flow_chart(graph_id: str, *, reader=None) -> dict[str, Any]:
     }
 
 
-def read_flow_chart_list(*, instance_id: str | None = None, reader=None) -> list[dict[str, Any]]:
+def read_flow_chart_list(*, store, instance_id: str | None = None, reader=None) -> list[dict[str, Any]]:
     """Lean chart rows ``{graph_id, owner_instance_id, revision, updated_at}``, newest first. With *instance_id*: every
     chart that binds that agent to a node or is that agent's own; without: the
     :data:`UNSCOPED_RECENT_FLOW_CHARTS` most recently saved."""
@@ -75,7 +76,7 @@ def read_flow_chart_list(*, instance_id: str | None = None, reader=None) -> list
         bound = bound_agent_ids_of_stored(stored)
         if instance_id is not None and instance_id != owner and instance_id not in bound:
             continue
-        answer = chart_access(reader, {owner} | bound)
+        answer = chart_access(reader, {owner} | bound, store=store)
         if answer is Access.UNKNOWN:
             # Never a short list that says nothing: the caller answers membership_unavailable.
             raise WorkspaceAccessUnknown(graph_id)

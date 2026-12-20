@@ -12,9 +12,9 @@ from agent_runtime.chats import workspace_chat_store_path, workspace_chat_fold_p
 from agent_runtime.chats import is_canonical_session_persistence
 from agent_runtime.chats import (
     SHARED_SOURCE, drop_chats, fold_shared_chat_folder,
-    shared_store_reader)
+    register_chats_unshared_listener, shared_store_reader)
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspaces import set_category
+from agent_runtime.workspaces import CHATS_UNSHARED, set_category
 from agent_runtime.workspaces import bind, declare
 
 T0 = "2026-10-29T10:00:00+00:00"
@@ -89,7 +89,10 @@ def test_the_shared_store_is_never_canonical_chat_persistence(tmp_path):
         own.close()
 
 
-def test_unsharing_the_chats_drops_the_store_and_nothing_else(tmp_path):
+def test_unsharing_the_chats_drops_the_store_and_nothing_else(tmp_path, monkeypatch):
+    # The shared chats hear the unshare through the store listener, as in every harness process.
+    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
+    register_chats_unshared_listener(CHATS_UNSHARED)
     from tests._downstream.state_db_scope import open_test_store
 
     own_path = tmp_path / "own" / "state.db"

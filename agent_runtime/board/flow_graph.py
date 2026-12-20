@@ -55,15 +55,17 @@ import shutil
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import EventLog, _file_lock, lock_dir, realm_write_lock
 from agent_runtime.vocabulary import Event, safe_assignment_token
+
+if TYPE_CHECKING:
+    from agent_runtime.agents import PersonaInstanceStore
 
 __layer__ = "stores"
 
@@ -320,7 +322,7 @@ def ignored_non_owner_edges(doc: FlowGraphDoc, owner_id: str) -> list[dict[str, 
 def reconcile_flow_graph_steering(
     doc: FlowGraphDoc,
     *,
-    store: PersonaInstanceStore | None = None,
+    store: PersonaInstanceStore,
     owner_id: str | None = None,
 ) -> list[dict[str, Any]]:
     """Assert the OWNER's steering edges from [doc] onto the existing instances it
@@ -344,9 +346,9 @@ def reconcile_flow_graph_steering(
 
     Non-owner edges are not applied here (see [ignored_non_owner_edges]); the
     owner is never steered by its OWN map, so it gets no entry. One agent's
-    failure never aborts the rest; the caller gets a complete per-agent report."""
+    failure never aborts the rest; the caller gets a complete per-agent report. ``store`` is the agents'
+    instance store, handed in by the caller (agents sit above the flow charts)."""
 
-    store = store or PersonaInstanceStore()
     owner = owner_id if owner_id is not None else owner_instance_id_of(doc.graph_id)
     return [store.toggle_steering_owner(child, owner, present=present)
             for child, present in sorted(owner_scoped_children(doc, owner).items())]
@@ -515,15 +517,15 @@ def reconcile_departed_agents(
             for child in sorted(departed)]
 
 
-def chart_access(reader, ids: Iterable[str], *, write: bool = False):
+def chart_access(reader, ids: Iterable[str], *, store: PersonaInstanceStore, write: bool = False):
     """THE workspace access rule (``workspaces.AccessCheck.instance``) over every charted agent:
     ``Access.ALLOWED`` only when each is allowed, else the first answer that is not (an agent that will not read
     is ``DENIED``). A write over an agent in a workspace no account owns, or placed nowhere, is the operator's
-    alone (revision 24). No reader is this install's own code (the CLI), the operator."""
+    alone (revision 24). No reader is this install's own code (the CLI), the operator. ``store`` is the agents'
+    instance store the caller hands in."""
     from agent_runtime.workspaces import OPERATOR, Access, AccessCheck, Intent
 
     check = AccessCheck(reader or OPERATOR, intent=Intent.WRITE if write else Intent.READ)
-    store = PersonaInstanceStore()
     seats = []
     # A report includes existing parents, even those drawn by a different owner.
     ids = set(ids)
@@ -574,14 +576,14 @@ class _ApplyReceipt:
         self.path = roots.store_root() / "flow_apply_receipts" / key[:2] / f"{key}.json"
         self.digest = _apply_digest([expected, doc.raw])
 
-    def replay(self, reader):
+    def replay(self, reader, store):
         try:
             receipt = json.loads(self.path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return None
         if receipt["digest"] != self.digest:
             return {"ok": False, "reason": "idempotency_conflict"}
-        if (refused := chart_refusal(chart_access(reader, receipt["agents"], write=True))) is not None:
+        if (refused := chart_refusal(chart_access(reader, receipt["agents"], store=store, write=True))) is not None:
             return refused
         return receipt.get("outcome") or {"ok": False, "reason": "apply_incomplete"}
 
@@ -611,7 +613,7 @@ def ingest_flow_graph(
     expected_revision: int | None | _CliWrite = _CLI_WRITE,
     request_id: str | None = None,
     reader=None,
-    store: PersonaInstanceStore | None = None,
+    store: PersonaInstanceStore,
 ) -> dict[str, Any]:
     """The whole ingest, from wire text to per-agent report. Raises
     [FlowGraphDocError] on an invalid document (nothing stored, nothing
@@ -643,16 +645,15 @@ def ingest_flow_graph(
     if expected_revision is _CLI_WRITE and (reader is not None or request_id is not None):
         raise ValueError("expected_revision")
     graph_store = FlowGraphStore()
-    store = store or PersonaInstanceStore()
     next_bound = bound_agent_ids(doc)
     with graph_store.locked(doc.graph_id):
         previous = graph_store.current(doc.graph_id)
         prior = bound_agent_ids(parse_flow_graph_doc(previous["doc"])) if previous else set()
         agents = prior | next_bound | {owner}
-        if (refused := chart_refusal(chart_access(reader, agents, write=True))) is not None:
+        if (refused := chart_refusal(chart_access(reader, agents, store=store, write=True))) is not None:
             return refused
         receipt = _ApplyReceipt(reader, request_id, doc, expected_revision) if request_id else None
-        if receipt and (result := receipt.replay(reader)) is not None:
+        if receipt and (result := receipt.replay(reader, store)) is not None:
             return result
         current = previous["revision"] if previous else None
         # The CLI has no wire precondition. Every authenticated RPC supplies one, including null.

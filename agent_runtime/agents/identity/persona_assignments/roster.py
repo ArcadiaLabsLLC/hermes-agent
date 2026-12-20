@@ -215,9 +215,10 @@ class _SteeringFence:
     def chart(self, graph_id: str | None) -> str | None:
         if self._open or graph_id is None:
             return graph_id
+        from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
         from agent_runtime.board import flow_chart_access
         from agent_runtime.workspaces import Access
 
-        answer = flow_chart_access(graph_id, self.check.reader)
+        answer = flow_chart_access(graph_id, self.check.reader, store=PersonaInstanceStore())
         self.unknown |= answer is Access.UNKNOWN
         return graph_id if answer is Access.ALLOWED else None

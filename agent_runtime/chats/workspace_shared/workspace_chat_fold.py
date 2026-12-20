@@ -37,8 +37,9 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -319,3 +320,24 @@ def drop_chats(home: Any, *, reason: str) -> dict[str, Any]:
         removed.append(cursors.name + "/")
     receipts.emit("workspace_chat.store_dropped", **home.tag(), reason=reason, removed=removed)
     return {**home.tag(), "removed": removed}
+
+
+@dataclass(frozen=True)
+class _ChatsUnsharedListener:
+    """Drops a workspace's shared chats when it announces their share turned off. Equal listeners are one."""
+
+    hears: str
+
+    def __call__(self, event_type: str, payload: Mapping[str, Any]) -> None:
+        if event_type == self.hears and payload.get("workspace_id"):
+            drop_chats(str(payload["workspace_id"]), reason="chats_unshared")
+
+
+def register_chats_unshared_listener(event: str) -> None:
+    """Hear the workspaces feature's chats-unshared announce (``event``: its ``CHATS_UNSHARED``, handed in by the
+    wiring) in the serve scope bound now (none bound: nothing is kept), so unsharing a workspace's chats drops its
+    shared store. Idempotent per scope."""
+
+    from agent_runtime.store import add_store_event_listener
+
+    add_store_event_listener(_ChatsUnsharedListener(event))

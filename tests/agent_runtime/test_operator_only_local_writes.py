@@ -93,7 +93,8 @@ def _phone(account):
 def _ingest(chart, reader):
     """The write ``runtime.flow.apply`` makes, as *reader*."""
 
-    return ingest_flow_graph(json.dumps(chart), requested_by="operator", reader=reader, expected_revision=None)
+    return ingest_flow_graph(json.dumps(chart), requested_by="operator", reader=reader, expected_revision=None,
+                             store=PersonaInstanceStore())
 
 
 def _refusal(frame):

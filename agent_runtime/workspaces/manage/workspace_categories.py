@@ -113,8 +113,9 @@ def set_category(workspace_id: str, name: str, *, slot: Any, subpath: Any, share
                  context_files: Any = None, credential: Any = None) -> dict[str, Any]:
     """``runtime.workspace.category.set``: one category of the workspace's slot document.
 
-    Unsharing the chats drops the workspace's shared chat store and nothing else (its git folder,
-    every agent's own ``state.db`` and every other workspace's store stay).
+    Unsharing the chats announces ``CHATS_UNSHARED``; the shared chats, above this feature, hear it and drop the
+    workspace's shared chat store and nothing else (its git folder, every agent's own ``state.db`` and every other
+    workspace's store stay).
     """
 
     require_publish_right(workspace_id, credential)
@@ -125,10 +126,11 @@ def set_category(workspace_id: str, name: str, *, slot: Any, subpath: Any, share
     document["workspace_id"] = workspace_id
     write_document(workspace_id, document)
     if name == CHATS and held.get("shared") and not shared:
-        from agent_runtime.chats import drop_chats
-        from agent_runtime.chats import ChatHome
+        from agent_runtime.store import announce_store_change
+        from agent_runtime.workspaces.announcements import CHATS_UNSHARED
 
-        drop_chats(ChatHome.workspace(workspace_id), reason="chats_unshared")
+        # MUTATION: drop this announce and test_unsharing_the_chats_drops_the_store_and_nothing_else reddens.
+        announce_store_change(CHATS_UNSHARED, {"workspace_id": workspace_id})
     return {"workspace_id": workspace_id, "category": name, "record": document["categories"][name]}
 
 

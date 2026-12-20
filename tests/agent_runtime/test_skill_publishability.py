@@ -308,13 +308,14 @@ def test_cli_publishable_lists_every_tier_with_typed_reasons(capsys):
 
 
 def test_inventory_carries_publishability_on_shared_rows_and_a_full_sweep():
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.skills import build_skills_inventory
 
     _write_package(_shared(), "canonical-skill")
     _write_package(_profile_skills(), "mine")
     _seed_bundled("gaming")
 
-    payload = build_skills_inventory(realms=[])
+    payload = build_skills_inventory(personas=ensure_persisted_personas(), realms=[])
 
     shared_row = next(row for row in payload["skills"] if row["slug"] == "canonical-skill")
     assert shared_row["source_kind"] == "shared_core"

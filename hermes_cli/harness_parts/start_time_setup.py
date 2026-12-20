@@ -8,7 +8,7 @@ Two calls, two owners (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``):
   (``RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS``).
 * :func:`install_harness_globals` is what the plugin's ``register(ctx)`` installs on every load: the
   mission-chat door, ``harness_core``, process presence, the peer dialler, the guard's filesystem-read names, the
-  brain-path list's workspace listener (into the serve scope bound then, ``mission_chat_door_binding.wire_scope_listeners``) and the
+  brain-path list's workspace listener and the shared chats' unshare listener (into the serve scope bound then, ``mission_chat_door_binding.wire_scope_listeners``) and the
   chat core's hooks into the features above it
   (:func:`wire_chat_core_hooks`). Each is idempotent and is what any process that resolves the plugin's tools
   or writes a workspace needs. A plugin load runs NO

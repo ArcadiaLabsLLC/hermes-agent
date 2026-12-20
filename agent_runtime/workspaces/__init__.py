@@ -29,6 +29,7 @@ __layer__ = "stores"
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
     "BRAIN_PATH_INPUTS": "agent_runtime.workspaces.announcements",
+    "CHATS_UNSHARED": "agent_runtime.workspaces.announcements",
     "_admissible": "agent_runtime.workspaces.project_files.agent_tree",
     "_default_file_receipts": "agent_runtime.workspaces.slots.persona_slots",
     "_inside_checkout": "agent_runtime.workspaces.slots.workspace_slots",

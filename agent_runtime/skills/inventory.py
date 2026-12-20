@@ -25,6 +25,7 @@ never per-workspace skill divergence.
 from __future__ import annotations
 
 from pathlib import Path
+from collections.abc import Iterable
 from typing import Any
 
 from agent_runtime.skills.publishability import REASON_SHARED_ROOT
@@ -119,7 +120,7 @@ def _persona_local_skill_slugs(persona) -> set[str]:
     return slugs
 
 
-def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[str, Any]:
+def build_skills_inventory(*, personas: Iterable[Any], realms: list[dict[str, Any]]) -> dict[str, Any]:
     """Assemble the full ``skills_inventory/v1`` payload: shared catalog,
     per-persona grant matrix, per-realm publish/drift state, and the
     machine-wide publishability sweep.
@@ -133,9 +134,9 @@ def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[st
     reads only ``skills`` sees exactly what it saw before, additively enriched.
 
     ``realms`` is the per-realm publish/drift rows, read by the caller from the realms feature
-    (``realm_sync.build_realm_publish_states``): skills never reads a realm's sync state itself.
+    (``realm_sync.build_realm_publish_states``): skills never reads a realm's sync state itself. ``personas`` is
+    the configured personas, read by the caller from the agents feature, for the same reason.
     """
-    from agent_runtime.agents import ensure_persisted_personas
 
     from agent_runtime.skills.pointers import skill_pointers
     from agent_runtime.skills.publishability import build_publishability_rows
@@ -146,7 +147,7 @@ def build_skills_inventory(cfg=None, *, realms: list[dict[str, Any]]) -> dict[st
 
     persona_rows: list[dict[str, Any]] = []
     shadowed_by: dict[str, set[str]] = {}
-    for persona in ensure_persisted_personas(cfg):
+    for persona in personas:
         # Each pointer as its row ({pointer, skill, source}), sorted by pointer; a stored bare name drops out.
         declared = [skill_pointer_row(pointer)
                     for pointer in sorted(skill_pointers(getattr(persona, "skills", None)), key=str)]

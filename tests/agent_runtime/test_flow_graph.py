@@ -430,9 +430,9 @@ def test_ingest_departed_agent_gone_from_runtime_is_tolerated(isolate_agent_runt
 
 def test_ingest_rejects_invalid_json_and_oversize(isolate_agent_runtime_root):
     with pytest.raises(FlowGraphDocError, match="not valid JSON"):
-        ingest_flow_graph("{nope")
+        ingest_flow_graph("{nope", store=PersonaInstanceStore())
     with pytest.raises(FlowGraphDocError, match="too large"):
-        ingest_flow_graph('{"pad": "' + "x" * (256 * 1024) + '"}')
+        ingest_flow_graph('{"pad": "' + "x" * (256 * 1024) + '"}', store=PersonaInstanceStore())
     assert FlowGraphStore().list_ids() == []
 
 

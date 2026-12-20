@@ -19,7 +19,6 @@ from agent_runtime.vocabulary import OfficeActor, OfficeSurface
 from agent_runtime.office.files import _free_surface_archive_dir, _prune_archived_actor_files, _write_archived_actor, _write_surface
 from agent_runtime.office.models import ARCHIVED_LEDGER_CAP, OfficeActorOutcome
 from agent_runtime.office.normalize import _safe_actor_ref
-from agent_runtime.agents import request_actor
 from agent_runtime.vocabulary import safe_id
 from agent_runtime.office.changes import notify_office_change
 
@@ -380,8 +379,8 @@ def _archive_actor_locked(
             workspace_id=actor.workspace_id,
             actor_key=actor.actor_key,
             reason=reason,
-            # Who asked, never null: the retire's actor when a retire reaped this desk, else the
-            # remove's own ``updated_by`` (the office verb's writer IS its asker).
+            # Who asked, never null: the actor the caller resolved (a retire's, a terminal's), else the
+            # remove's own writer (the office verb's writer IS its asker), already made safe above.
             # MUTATION: drop this line and test_an_office_reap_names_who_removed_the_agent reddens.
-            requested_by=request_actor(requested_by or updated_by),
+            requested_by=requested_by or actor.updated_by,
         )

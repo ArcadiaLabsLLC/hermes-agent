@@ -142,6 +142,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "dispatched_person_wait_seconds": "agent_runtime.chats.sessions.session_controls",
     "display_history_through": "agent_runtime.chats.history.history_controls",
     "drop_chats": "agent_runtime.chats.workspace_shared.workspace_chat_fold",
+    "register_chats_unshared_listener": "agent_runtime.chats.workspace_shared.workspace_chat_fold",
     "encode_frame": "agent_runtime.chats.sessions.conversations.native_peer",
     "ensure_chat_live_log": "agent_runtime.chats.live_log.chat_live_log.writes",
     "ensure_durable_persona_chat_root": "agent_runtime.chats.sessions.persona_chat_durability",

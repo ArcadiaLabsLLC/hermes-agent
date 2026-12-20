@@ -41,6 +41,7 @@ def test_the_inventory_names_each_shared_skill_by_the_package_hash_and_a_support
     """KILLING MUTATION: hash only the manifest in ``inventory.build_shared_catalog``
     (``skill_package_content_hash(skill_md, skill_md)``) -> red (the support-file edit keeps the old hash,
     so a realm publish would not see the skill change)."""
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.skills import build_skills_inventory, skill_package_content_hash
 
     root = tmp_path / "shared-skills"
@@ -52,7 +53,7 @@ def test_the_inventory_names_each_shared_skill_by_the_package_hash_and_a_support
     monkeypatch.setattr("agent_runtime.install_roots.profile_home.get_shared_skills_dir", lambda: root)
 
     def inventory_hash() -> str:
-        rows = build_skills_inventory(realms=[])["skills"]
+        rows = build_skills_inventory(personas=ensure_persisted_personas(), realms=[])["skills"]
         return next(row["content_hash"] for row in rows if row["slug"] == "two-files")
 
     before = inventory_hash()

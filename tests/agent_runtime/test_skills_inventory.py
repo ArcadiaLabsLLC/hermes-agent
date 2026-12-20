@@ -130,9 +130,10 @@ def test_malformed_manifest_degrades_to_slug_title(tmp_path, monkeypatch):
 def test_build_skills_inventory_shape_is_stable():
     """Runs against the live machine — pins the assembled payload contract the
     same way test_build_provider_visibility_shape does for providers."""
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.realms import build_realm_publish_states
 
-    payload = si.build_skills_inventory(realms=build_realm_publish_states())
+    payload = si.build_skills_inventory(personas=ensure_persisted_personas(), realms=build_realm_publish_states())
 
     assert payload["schema"] == "hermes.skills_inventory/v1"
     for key in ("shared_root", "shared_root_exists", "skills", "personas", "realms"):

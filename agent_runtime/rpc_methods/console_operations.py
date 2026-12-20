@@ -270,11 +270,13 @@ def persona_update_profile(rid, params, context=None):
 def _skills_sync(params):
     from dataclasses import asdict
 
+    from agent_runtime.agents import ensure_persisted_personas
     from agent_runtime.skills import sync_harness_skills
 
     _exact(params, frozenset({"active_profile_only"}))
     _flags(params, "active_profile_only")
-    results = sync_harness_skills(active_profile_only=bool(params.get("active_profile_only")))
+    results = sync_harness_skills(personas=ensure_persisted_personas,
+                                  active_profile_only=bool(params.get("active_profile_only")))
     # ``ok`` is a RESULT here, never the refusal flag: a skill that failed to install is reported per row.
     return {"installed": [asdict(result) for result in results], "all_ok": all(result.ok for result in results)}
 
@@ -288,6 +290,7 @@ def harness_skills_sync(rid, params, context=None):
 
 def flow_notice(facts, params, context):
     """Recheck the read grant at delivery, including changes since subscription."""
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.board import read_flow_chart
     from agent_runtime.serve import authorize_call
     from agent_runtime.serve import caller_client_scope
@@ -299,7 +302,7 @@ def flow_notice(facts, params, context):
         reader = artifact_reader(params, context)
         if caller_client_scope(params, context.caller) != reader.scope:
             return None
-        chart = read_flow_chart(facts["graph_id"], reader=reader)
+        chart = read_flow_chart(facts["graph_id"], store=PersonaInstanceStore(), reader=reader)
     except ConversationOwnerError:
         return None
     if chart.get("found") and chart["owner_instance_id"] == facts["owner_instance_id"]:
@@ -311,6 +314,7 @@ def flow_notice(facts, params, context):
 def _flow_apply(params, *, context):
     import json
 
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.board import FlowGraphDocError, ingest_flow_graph
 
     _exact(params, frozenset({"graph", "expected_revision", "request_id", "client_scope"}))
@@ -329,7 +333,7 @@ def _flow_apply(params, *, context):
         raise ValueError("graph")
     try:
         return ingest_flow_graph(text, requested_by="operator", reader=artifact_reader(params, context),
-                                 expected_revision=expected, request_id=request_id)
+                                 expected_revision=expected, request_id=request_id, store=PersonaInstanceStore())
     except FlowGraphDocError as exc:
         return {"ok": False, "reason": "invalid_flow_graph", "error": str(exc)}
 
@@ -344,10 +348,12 @@ def flow_apply(rid, params, context=None):
 
 
 def _flow_get(params, *, context):
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.board import read_flow_chart
 
     _exact(params, frozenset({"graph_id", "client_scope"}))
-    return read_flow_chart(_console_text(params, "graph_id", required=True), reader=artifact_reader(params, context))
+    return read_flow_chart(_console_text(params, "graph_id", required=True), store=PersonaInstanceStore(),
+                           reader=artifact_reader(params, context))
 
 
 @method("runtime.flow.get", tier=TIER_CONSOLE, takes_client_scope=True)
@@ -358,13 +364,15 @@ def flow_get(rid, params, context=None):
 
 
 def _flow_list(params, *, context):
+    from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.board import read_flow_chart_list
 
     from agent_runtime.workspaces import WorkspaceAccessUnknown
 
     _exact(params, frozenset({"instance_id", "client_scope"}))
     try:
-        return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False),
+        return {"flow_charts": read_flow_chart_list(store=PersonaInstanceStore(),
+                                                   instance_id=_console_text(params, "instance_id", empty_ok=False),
                                                    reader=artifact_reader(params, context))}
     except WorkspaceAccessUnknown:
         return {"ok": False, "reason": "membership_unavailable"}
