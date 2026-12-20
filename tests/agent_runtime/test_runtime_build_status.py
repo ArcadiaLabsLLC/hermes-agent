@@ -14,7 +14,8 @@ import subprocess
 import pytest
 
 from agent_runtime.install_roots import checkout_probe
-from agent_runtime.install_roots import build_stamp, reset_build_stamp_cache, running_build_status
+from agent_runtime.install_roots import build_stamp, running_build_status
+from agent_runtime.install_roots.process_stamp import reset_build_stamp_cache
 from agent_runtime.serve import DEFERRED, RpcContext, handle_request
 from agent_runtime.rpc_methods import build_status as family
 from agent_runtime.vocabulary import STDIO_OWNER

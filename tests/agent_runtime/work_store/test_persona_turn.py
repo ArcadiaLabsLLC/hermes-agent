@@ -88,14 +88,14 @@ def test_start_enqueues_on_the_instance_root_with_a_work_origin_and_wakes(no_dir
 
 def _open_chat_verb_contract(args):
     """``persona.instance.open_chat``'s argument rules (``open_chat.open_persona_chat``): a mint
-    (``new_session``) takes no ``session_id``; a rebind needs one unless it adds an instance."""
+    (``new_session``) takes no ``session_id``; a rebind needs one."""
 
     if args.new_session:
-        if args.session_id or args.add_instance:
+        if args.session_id:
             return 2, {"ok": False, "error": "session_id must be omitted when new_session is true"}, None
         return 0, {"ok": True, "session_id": "persona_chat_opened", "new_session": True}, None
-    if not args.session_id and not args.add_instance:
-        return 2, {"ok": False, "error": "session_id is required unless add_instance is true"}, None
+    if not args.session_id:
+        return 2, {"ok": False, "error": "session_id is required"}, None
     return 0, {"ok": True, "session_id": args.session_id}, None
 
 
@@ -113,7 +113,7 @@ def test_no_root_opens_a_chat_through_the_door(no_direct_turns):
     executor, _ = _executor(root=None, open_chat=open_chat)
     run = executor.start(_assignment())
     assert run.root_session_id == "persona_chat_opened"
-    assert opened[0].persona_instance_id == "inst-1" and opened[0].add_instance is False
+    assert opened[0].persona_instance_id == "inst-1"
     assert opened[0].new_session is True and opened[0].session_id is None and opened[0].select_session is True
     assert send_queue.find("persona_chat_opened", run.client_message_id) is not None
 

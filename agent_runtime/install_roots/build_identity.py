@@ -116,7 +116,6 @@ __all__ = [
     "is_runtime_path",
     "parse_ls_files_stage_z",
     "parse_ls_tree_z",
-    "parse_tree_list",
     "uv_lock_digest_for",
 ]
 
@@ -266,20 +265,6 @@ def parse_ls_tree_z(raw: str) -> list[tuple[str, str]]:
         if len(fields) < 3:
             continue
         entries.append((path, fields[2]))
-    return entries
-
-
-def parse_tree_list(text: str) -> list[tuple[str, str]]:
-    """Read the ``<path>\\t<blob>`` fixture format. Blank and ``#`` lines skipped."""
-
-    entries: list[tuple[str, str]] = []
-    for line in text.splitlines():
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-        path, tab, blob = line.partition("\t")
-        if not tab:
-            continue
-        entries.append((path, blob.strip()))
     return entries
 
 

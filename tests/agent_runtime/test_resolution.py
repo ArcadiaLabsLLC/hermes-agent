@@ -5,7 +5,6 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from agent_runtime.install_roots import (
-    resolution_table,
     resolve_runtime,
     runtime_resolution_scope,
 )
@@ -56,22 +55,6 @@ def test_resolve_runtime_default_layer_wins(tmp_path):
         f"config agent_runtime.store_root skipped: unset ({home / 'config.yaml'})",
         f"default won: {home / 'agent-runtime'}",
     )
-
-
-def test_resolution_table_marks_winner_without_mission_columns(tmp_path):
-    root = tmp_path / "runtime"
-    root.mkdir(parents=True)
-
-    rows = resolution_table({"HERMES_AGENT_RUNTIME_ROOT": str(root), "HERMES_HOME": str(tmp_path / "home")})
-
-    env_row = next(row for row in rows if row["layer"] == "env")
-    assert env_row["winner"] is True
-    assert env_row["exists"] is True
-    # The tasks/ directory probe left with the mission lane (doc 16); the row
-    # carries only layer/value/exists/winner now.
-    assert "tasks" not in env_row
-    assert set(env_row) == {"layer", "value", "exists", "winner"}
-    assert [row["layer"] for row in rows] == ["env", "config", "default"]
 
 
 def test_runtime_resolution_scope_is_nested_and_environment_sensitive(monkeypatch, tmp_path):

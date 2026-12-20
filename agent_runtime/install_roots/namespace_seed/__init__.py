@@ -8,7 +8,6 @@
   new namespace.
 - ``readers``: the two agent answers the seed's caller hands in (placed instance ids, a shipped agent's reference), so
   install-roots reads no agent or office code.
-- ``superseded``: the ``SEEDED_INTO.json`` marker a seed source keeps so a reader learns where its data went.
 """
 
 from __future__ import annotations

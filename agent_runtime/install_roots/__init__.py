@@ -43,8 +43,8 @@ Namespaces
   older build refuses a newer shape.
 - ``namespace_config_guard``: on a bundled install, an agent's file tools never write a config that steers another
   profile.
-- ``namespace_seed/``: ``hermes namespace seed`` (Developer Edition only): the plan and copy, hired instances,
-  shipped agents and the ``SEEDED_INTO.json`` pointer.
+- ``namespace_seed/``: ``hermes namespace seed`` (Developer Edition only): the plan and copy, hired instances
+  and shipped agents.
 
 Which build and edition this is
 - ``build_identity``: which code, not which commit, a checkout is.
@@ -208,7 +208,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "home_env_freshness": "agent_runtime.install_roots.home_env_freshness",
     "install_phone_platform_hint": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "install_route_gate": "agent_runtime.install_roots.bundle_profiles.route_gate",
-    "install_only_keys": "agent_runtime.install_roots.install_switches",
     "install_stamp": "agent_runtime.install_roots.namespace",
     "install_switches": "agent_runtime.install_roots.install_switches",
     "installed_profile": "agent_runtime.install_roots.installed_profile",
@@ -236,14 +235,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "parse_ls_files_stage_z": "agent_runtime.install_roots.build_identity",
     "parse_ls_tree_z": "agent_runtime.install_roots.build_identity",
     "parse_manifest": "agent_runtime.install_roots.bundle_profiles.manifest",
-    "parse_tree_list": "agent_runtime.install_roots.build_identity",
     "path_exists_safe": "agent_runtime.install_roots.roots",
     "path_token_issues": "agent_runtime.install_roots.root_tokens",
     "OWNER_STATE_ABSENT": "agent_runtime.install_roots.serve_files",
     "OWNER_STATE_UNREADABLE": "agent_runtime.install_roots.serve_files",
     "OWNER_STATE_MALFORMED": "agent_runtime.install_roots.serve_files",
     "project_readonly_config": "agent_runtime.install_roots.install_switches",
-    "reset_install_switches": "agent_runtime.install_roots.install_switches",
     "with_install_switches": "agent_runtime.install_roots.install_switches",
     "another_serve_is_live": "agent_runtime.install_roots.serve_listing",
     "list_serve_instances": "agent_runtime.install_roots.serve_listing",
@@ -287,11 +284,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_hermes_head_home_if_unset": "agent_runtime.install_roots.profile_home",
     "refresh_home_env": "agent_runtime.install_roots.home_env_freshness",
     "remember_last_good_refs": "agent_runtime.install_roots.config_read_scope",
-    "reset_build_stamp_cache": "agent_runtime.install_roots.process_stamp",
     "reset_hermes_auth_home_override": "agent_runtime.install_roots.profile_home",
     "reset_hermes_head_home": "agent_runtime.install_roots.profile_home",
     "resolution_payload": "agent_runtime.install_roots.runtime_resolution",
-    "resolution_table": "agent_runtime.install_roots.runtime_resolution",
     "resolve_mcp_servers": "agent_runtime.install_roots.root_tokens",
     "resolve_runtime": "agent_runtime.install_roots.runtime_resolution",
     "root_anchor": "agent_runtime.install_roots.root_anchor",
@@ -307,7 +302,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sibling_modules": "agent_runtime.install_roots.bundle_profiles.forced_tree",
     "store_identity": "agent_runtime.install_roots.namespace",
     "store_root": "agent_runtime.install_roots.roots",
-    "superseded": "agent_runtime.install_roots.namespace_seed.superseded",
     "this_address": "agent_runtime.install_roots.this_address",
     "turn_address": "agent_runtime.install_roots.this_address",
     "unlink_quietly": "agent_runtime.install_roots.roots",

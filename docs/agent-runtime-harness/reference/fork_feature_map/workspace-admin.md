@@ -55,7 +55,7 @@ Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-
 - Waits on: agents, board, chat-turn, chats, install-roots, office, realm-kit, store, vocabulary, work, workspaces.
 - Waited on by: harness-cli, realm-sync, realms, rpc-methods.
 - Uses (links): store (24), vocabulary (19), workspaces (19), board (4), realm-kit (4), agents (3), chat-turn (3), office (3), work (3), chats (2), install-roots (1).
-- Used by (links): rpc-methods (27), harness-cli (26), realm-sync (2), realms (1).
+- Used by (links): rpc-methods (27), harness-cli (25), realm-sync (2), realms (1).
 
 ### Upward edges it owns
 

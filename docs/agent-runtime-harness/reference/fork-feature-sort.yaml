@@ -858,7 +858,6 @@ sorts:
       - agent_runtime/install_roots/namespace_seed/instances.py
       - agent_runtime/install_roots/namespace_seed/seed.py
       - agent_runtime/install_roots/namespace_seed/shipped.py
-      - agent_runtime/install_roots/namespace_seed/superseded.py
       - agent_runtime/install_roots/profile_home.py
       - agent_runtime/install_roots/profile_identity.py
       - agent_runtime/install_roots/persona_profile.py

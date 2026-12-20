@@ -127,19 +127,6 @@ def assert_probe_isolation(
     )
 
 
-def resolution_table(env: Mapping[str, str] | None = None) -> list[dict[str, object]]:
-    resolution = resolve_runtime(env)
-    source = os.environ if env is None else env
-    config_path = Path(resolution.config_path)
-    configured = _configured_store_root(config_path, own_home=env is None)
-    rows = [
-        _table_row("env", source.get("HERMES_AGENT_RUNTIME_ROOT"), winner=resolution.layer == "env"),
-        _table_row("config", configured, winner=resolution.layer == "config"),
-        _table_row("default", str(_default_hermes_root(source) / "agent-runtime"), winner=resolution.layer == "default"),
-    ]
-    return rows
-
-
 def resolution_payload(resolution: RuntimeResolution | None = None) -> dict[str, object]:
     item = resolution or resolve_runtime()
     return {
@@ -172,17 +159,6 @@ def _worker_config_snapshot() -> dict | None:
     from agent.safe_worker_policy import worker_config_snapshot
 
     return worker_config_snapshot()
-
-
-def _table_row(layer: str, value: object, *, winner: bool) -> dict[str, object]:
-    text = str(value or "").strip()
-    path = Path(text).expanduser() if text else None
-    return {
-        "layer": layer,
-        "value": str(path) if path is not None else None,
-        "exists": path.exists() if path is not None else False,
-        "winner": winner,
-    }
 
 
 def _hermes_home(env: Mapping[str, str]) -> Path:

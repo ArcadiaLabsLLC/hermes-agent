@@ -23,8 +23,7 @@ modules import. The rules, each pinned by ``tests/hermes_cli/test_namespace_boot
 ``docs/agent-runtime-harness/planned/naming-and-address-map-2026-10-25.md``); code, logs and docs qualify which:
 
 * ``base-root`` — the install's own data root (:data:`BASE_ID`, :func:`base_root`; ``namespace:base`` in an
-  address). It holds an install — code, environments, ``namespace-active.json`` — and, after a seed, only
-  superseded copies (``SEEDED_INTO.json``). It is NOT a namespace.
+  address). It holds an install — code, environments, ``namespace-active.json``. It is NOT a namespace.
 * ``agent-profile:base`` — the ``profiles/base`` agent profile (:data:`BASE_PROFILE`, ``Layout.head_home``):
   the launcher's serve runs under it (``HERMES_HEAD_HOME``).
 * ``persona-instance:base`` — the ``personainst_base`` persona instance, the only seeded agent.

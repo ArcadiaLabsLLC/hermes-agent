@@ -79,11 +79,6 @@ def install_switches() -> tuple[tuple[tuple[str, ...], Any], ...]:
     return switches
 
 
-def install_only_keys() -> tuple[tuple[str, ...], ...]:
-    """The paths :func:`install_switches` holds, split on dots; ``()`` on a developer install."""
-    return tuple(path for path, _value in install_switches())
-
-
 def reset_install_switches() -> None:
     """Forget the install's switches and the cached overlays (tests that install a profile)."""
     global _install_switches

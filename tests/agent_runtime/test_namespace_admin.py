@@ -128,8 +128,7 @@ def test_every_source_entry_is_copied_skipped_with_a_reason_or_borrowed(base: Pa
     instances = [row["path"] for row in [*out["instances"]["carried"], *out["instances"]["skipped"]]]
     assert instances == ["agent-runtime/persona_instances/personainst_neko.json"]  # "{}" is no record: skipped
     tops = {rel.split("/")[0] for rel in [*out["copied"], *skipped, *out["borrowed"]]}
-    # SEEDED_INTO.json is written by this seed, after its plan (RT-BASE-ROOT-STALE-AFTER-SEED).
-    assert tops == {p.name for p in base.iterdir()} - {"SEEDED_INTO.json"}
+    assert tops == {p.name for p in base.iterdir()}
     sections = {"profiles": base / "profiles", "agent-runtime": base / "agent-runtime", "shared": base / "shared"}
     for name, folder in sections.items():
         named = {rel.split("/")[1] for rel in [*out["copied"], *skipped, *instances] if rel.startswith(f"{name}/")}
@@ -374,17 +373,6 @@ def test_the_cli_prints_json_and_exits_2_on_a_refusal(base: Path):
     assert [row["id"] for row in listed["namespaces"]] == [QA]
     refused = run("delete", "base")
     assert refused.returncode == 2 and json.loads(refused.stdout)["reason"] == "namespace_reserved"
-
-
-def test_a_seed_from_base_marks_the_base_root_as_seeded_into_the_namespace(base: Path):
-    """RT-BASE-ROOT-STALE-AFTER-SEED: the base root's copies read as moved, naming where the data went."""
-    from agent_runtime.install_roots import superseded
-
-    env = _env(base)
-    seeding.seed(ACCT, "base", env, serve=SERVE, readers=READERS)
-    marker = superseded.read_marker(base)
-    assert [row["namespace"] for row in marker["seeded_into"]] == [ACCT]
-    assert "agent-runtime" in marker["seeded_into"][0]["copied_top_level"]
 
 
 # --- move (row RT-PKG-HERMES-MOVES-AN-ACCOUNT-FOLDER-ITSELF) ---------------------------------------

@@ -30,7 +30,6 @@ def _cmd_persona_instance_open_chat(args) -> int:
         idempotency_key=getattr(args, "idempotency_key", None),
         requested_by=getattr(args, "requested_by", None),
         correlation_id=getattr(args, "correlation_id", None),
-        add_instance=bool(getattr(args, "add_instance", False)),
     )))
 
 

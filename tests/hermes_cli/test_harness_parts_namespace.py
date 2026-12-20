@@ -63,7 +63,7 @@ def test_every_parser_handler_from_a_part_is_that_modules_own_function() -> None
     # longer fails at import: resolving every binding is what proves each names a
     # real function of a real module.
     assert sum(isinstance(f, lazy.LazyHandler) for f in handlers) > 100, "the tree stopped binding by name"
-    bound = [lazy.resolve_lazy(f) for f in handlers]
+    bound = [f.resolve() if isinstance(f, lazy.LazyHandler) else f for f in handlers]
     from_parts = [f for f in bound if getattr(f, "__module__", "").startswith("hermes_cli.harness_parts.")]
     assert from_parts, "no parser handler comes from a part module — the wiring moved"
     for func in from_parts:

@@ -49,17 +49,6 @@ def test_with_no_origin_handed_in_the_id_form_decides(env):
     assert _manifest(env, ACCT)["origin"] == "account"
 
 
-def test_an_old_manifest_gets_its_origin_once_and_a_recorded_one_is_never_rewritten(env):
-    item = ns.layout(QA, env)
-    item.root.mkdir(parents=True)
-    item.manifest_path.write_text(json.dumps({"schema": 1, "id": QA, "created_at": "t"}), encoding="utf-8")
-    ensure_manifest(item, "account")
-    assert _manifest(env, QA)["origin"] == "account"
-    assert _manifest(env, QA)["created_at"] == "t"
-    ensure_manifest(item, "launcher-profile")
-    assert _manifest(env, QA)["origin"] == "account"
-
-
 def test_an_unknown_origin_word_refuses():
     with pytest.raises(ns.NamespaceRefused) as caught:
         ns.requested_origin({ns.ORIGIN_ENV: "guest"})

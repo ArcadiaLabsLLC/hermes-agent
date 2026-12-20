@@ -32,7 +32,6 @@ from agent_runtime.install_roots import (
     code_tree_rule,
     is_runtime_path,
     parse_ls_tree_z,
-    parse_tree_list,
 )
 
 #: The shared parity fixture. The launcher's byte-equal copy is
@@ -216,7 +215,9 @@ def test_an_empty_tree_is_the_empty_digest_and_not_an_error():
 
 
 def test_the_shared_fixture_hashes_to_the_digest_the_launcher_pins():
-    entries = parse_tree_list(PARITY_FIXTURE.read_bytes().decode("utf-8"))
+    lines = PARITY_FIXTURE.read_bytes().decode("utf-8").splitlines()
+    entries = [(path, blob.strip()) for path, _, blob in (line.partition("\t") for line in lines
+                                                           if line.strip() and not line.startswith("#"))]
 
     assert len(entries) == 11
     assert code_tree_digest(entries) == PARITY_DIGEST
@@ -270,12 +271,6 @@ def test_a_path_with_a_space_survives_the_reader():
     raw = "100644 blob 3333333333333333333333333333333333333333\tagent_runtime/two words.py\0"
 
     assert parse_ls_tree_z(raw) == [("agent_runtime/two words.py", "3" * 40)]
-
-
-def test_the_tree_list_reader_skips_comments_and_blank_lines():
-    text = "# a header\n\nagent_runtime/a.py\t" + "4" * 40 + "\n"
-
-    assert parse_tree_list(text) == [("agent_runtime/a.py", "4" * 40)]
 
 
 # ── Against real git ────────────────────────────────────────────────────────

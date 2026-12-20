@@ -19,7 +19,6 @@ from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.workspace_admin import (
     activate_realm,
     realm_row as _scope_realm_row,
-    reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm,
 )
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_parts.errors import require_yes, emit_harness_error
@@ -48,11 +47,8 @@ __all__ = [
     "_cmd_realm_sync_status",
     "_cmd_realm_unarchive",
     "_cmd_realm_use",
-    "_realm_agent_selection_envelope",
     "_realm_row",
     "_realm_sync_credential",
-    "_realm_sync_subtree",
-    "_reconcile_active_workspace_to_realm",
 ]
 
 
@@ -140,14 +136,6 @@ def _cmd_realm_unarchive(args) -> int:
     envelope = attach_root_observability(object_envelope("realm", {**row, "changed": changed}))
     emit_envelope(envelope, args=args, default_output="json")
     return 0
-
-
-#: MOVED to `agent_runtime.workspace_admin.scope_activation` (plan WS4): `activate_realm` calls
-#: it, so the reconcile happens on BOTH doors by construction rather than
-#: because each door remembered. `_cmd_workspace_delete` still calls it
-#: directly — a delete of the active workspace reconciles for the same reason a
-#: realm switch does, and that is not an activation.
-_reconcile_active_workspace_to_realm = _scope_reconcile_active_workspace_to_realm
 
 
 def _realm_sync_credential(args):
@@ -256,10 +244,6 @@ def _cmd_realm_sync_publish(args) -> int:
     return 0
 
 
-#: MOVED to ``agent_runtime.realms.membership.realm_verbs`` with the resolve verb that reads it.
-_realm_sync_subtree = realm_verbs.realm_sync_subtree
-
-
 def _cmd_realm_sync_held(args) -> int:
     from agent_runtime.realms import local_review
 
@@ -361,12 +345,6 @@ def _cmd_realm_sync_revert(args) -> int:
         return emit_harness_error(exc, args=args)
     emit_envelope(envelope, args=args, default_output="json")
     return 0
-
-
-#: MOVED to ``agent_runtime.realms.membership.realm_verbs`` (lane h-twins): the method twins
-#: ``runtime.realm.agents.*`` render the same envelopes, so they are built once
-#: below both doors.
-_realm_agent_selection_envelope = realm_verbs.realm_agent_selection_envelope
 
 
 def _cmd_realm_agents_show(args) -> int:
