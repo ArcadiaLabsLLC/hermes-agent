@@ -7,7 +7,7 @@ import subprocess
 import threading
 from types import SimpleNamespace
 
-from agent_runtime.install_roots import build_watch
+from agent_runtime.install_roots import BuildWatch
 from agent_runtime.peer_calls.pair_call import changes
 from agent_runtime.peer_calls.pair_call.dialer import CallDialer
 from agent_runtime.peer_calls.pair_call.registry import CallRegistry
@@ -15,7 +15,6 @@ from agent_runtime.serve.rpc.serve_rpc import RpcContext
 from agent_runtime.serve.rpc.serve_rpc.account_fence import list_notice_readable
 from agent_runtime.serve.socket import list_changes
 from agent_runtime.vocabulary.callers import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, RpcCaller
-from tests.waiting import wait_until
 
 
 class _Call:
@@ -73,36 +72,31 @@ def _git(repo, *args) -> None:
                    capture_output=True)
 
 
-def test_a_moved_head_tells_each_listener_once(tmp_path, monkeypatch):
-    """Kills: skipping on_change() in build_watch._watch_loop (a moved HEAD is silent)."""
+def test_each_build_watch_sees_a_moved_head_once(tmp_path):
+    """Kills: BuildWatch.moved keeping its old signature (one move is told on every later look)."""
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "one")
-    monkeypatch.setattr(build_watch, "_watcher", None)
-    reads: list[int] = []
-    real = build_watch.build_signature
-    monkeypatch.setattr(build_watch, "build_signature", lambda paths: reads.append(1) or real(paths))
-    heard: list[int] = []
-    wanted = [True]
-    assert build_watch.watch_build(lambda: heard.append(1), lambda: wanted[0], root=tmp_path, interval=0.05)
-    wait_until(lambda: len(reads) >= 2, what="the watcher's first look")
+    first, second = BuildWatch(tmp_path), BuildWatch(tmp_path)
+    assert not first.moved() and not second.moved()
     _git(tmp_path, "commit", "-q", "--allow-empty", "-m", "two")
-    wait_until(lambda: len(heard) == 1, what="the build notice")
-    wanted[0] = False
-    wait_until(lambda: build_watch._watcher is None, what="the watcher to end")
-    assert heard == [1]
+    assert [first.moved(), first.moved()] == [True, False]
+    assert [second.moved(), second.moved()] == [True, False]
 
 
-def test_the_list_push_starts_the_build_watch(monkeypatch):
-    """Kills: dropping the watch_build call in follow_chat_moves (no build notice is ever published)."""
-    from agent_runtime import install_roots
+def test_the_list_push_tells_a_moved_build_once(monkeypatch):
+    """Kills: dropping the build publish in list_changes._follow (no build notice is ever published)."""
+    from agent_runtime.store import event_rotation
 
-    started = []
+    class _Moved:
+        looks = [True, False]
+
+        def moved(self) -> bool:
+            return self.looks.pop(0)
+
     published = []
-    monkeypatch.setattr(install_roots, "watch_build", lambda on_change, wanted: started.append(on_change),
-                        raising=False)
-    monkeypatch.setattr(list_changes, "_follower", threading.Thread())
+    monkeypatch.setattr(BuildWatch, "of_running_build", classmethod(lambda cls: _Moved()))
     monkeypatch.setattr(list_changes, "publish_list_change", lambda kind, facts, **kw: published.append((kind, facts)))
-    list_changes.follow_chat_moves()
-    assert len(started) == 1
-    started[0]()
-    assert published == [(list_changes.ListKind.BUILD, {})]
+    monkeypatch.setattr(list_changes.LIST_SUBSCRIPTIONS, "has_subscribers", lambda: False)
+    monkeypatch.setattr(list_changes, "_follower", threading.Thread())
+    list_changes._follow(event_rotation.log_end_offset())
+    assert published.count((list_changes.ListKind.BUILD, {})) == 1

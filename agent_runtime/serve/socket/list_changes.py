@@ -43,9 +43,9 @@ build          (none)                                          the checkout's ``
 =============  ==============================================  =======================================
 
 A call's change is told by the peer calls' own listener list (``peer_calls.add_call_change_listener``), and a
-build's by one watcher on the checkout (``install_roots.watch_build``) started with the first subscription and
-ended once no connection subscribes (rows RT-PKG-ETERNIA-HEARS-WHEN-A-PAIRED-COMPUTERS-CALL-OPENS-OR-DROPS,
-RT-PKG-ETERNIA-HEARS-WHEN-THE-INSTALLED-HERMES-BUILD-CHANGES).
+build's by the chat move follower's own watch on the checkout (``install_roots.BuildWatch``), made when the
+follower starts and read on its poll, so it lives exactly as long as someone subscribes (rows RT-PKG-ETERNIA-HEARS-WHEN-A-PAIRED-COMPUTERS-CALL-OPENS-OR-DROPS,
+RT-PKG-ETERNIA-HEARS-WHEN-THE-INSTALLED-HERMES-BUILD-CHANGES, RT-PKG-EVERY-BUILD-WATCHER-HEARS-THE-INSTALLED-BUILD-MOVE).
 
 A chat's creation, delete, archive, unarchive, rename or automatic title can be written by ANOTHER process (the
 command line), so it is read off the event log, not a listener: the writes announce it there
@@ -164,16 +164,13 @@ _follower: threading.Thread | None = None
 
 
 def follow_chat_moves() -> None:
-    """Start tailing the event log for chart and chat moves, from its end, unless a follower already runs.
+    """Start tailing the event log for chart and chat moves, from its end, and watching the installed build,
+    unless a follower already runs.
     Called after a connection subscribes; the follower stops once no connection subscribes."""
 
     global _follower
     from agent_runtime.store import event_rotation
 
-    from agent_runtime.install_roots import watch_build
-
-    # MUTATION: drop this call and test_a_moved_head_tells_each_listener_once reddens (no build notice).
-    watch_build(lambda: publish_list_change(ListKind.BUILD, {}), LIST_SUBSCRIPTIONS.has_subscribers)
     with _FOLLOW_LOCK:
         if _follower is not None:
             return
@@ -184,11 +181,16 @@ def follow_chat_moves() -> None:
 
 def _follow(offset: int) -> None:
     global _follower
+    from agent_runtime.install_roots import BuildWatch
     from agent_runtime.store import EventLog, event_rotation
 
     stop = threading.Event()
     previous = {}
+    build = BuildWatch.of_running_build()
     while True:
+        # MUTATION: drop this publish and test_the_list_push_tells_a_moved_build_once reddens.
+        if build is not None and build.moved():
+            publish_list_change(ListKind.BUILD, {})
         try:
             for offset, event in EventLog().iter_from_offset(offset):
                 # MUTATION: skip this and test_a_chats_delete_archive_and_rename_each_push_one_notice reddens.

@@ -2765,9 +2765,9 @@ sorts:
     by: lane w1219am-hmowners
   - paths:
       - agent_runtime/install_roots/build_watch.py
-    kind: needs rewrite
-    why: "w1219am-hmowners: the one watcher thread sits in a module-global slot that outlives its owner, so a second watch_build caller's on_change is dropped while the first runs; it belongs on the serve's context"
-    by: lane w1219am-hmowners
+    kind: good
+    why: "Rebuilt 2026-12-20 (RT-PKG-EVERY-BUILD-WATCHER-HEARS-THE-INSTALLED-BUILD-MOVE): a BuildWatch object its owner holds and reads on its own poll; no thread, no module-global slot, so every owner hears every move. The list push's follower is its one owner."
+    by: lane w1220d-hmrewrite
   - paths:
       - agent_runtime/agents/identity/persona_assignments/store.py
       - agent_runtime/agents/identity/persona_assignments/chat_binding.py

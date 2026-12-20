@@ -49,7 +49,7 @@ Which build and edition this is
 - ``checkout_probe``: reads the checkout behind the stamp: its root, HEAD, dirty state, code tree and baked sha.
 - ``build_status``: the running build against the installed one, read now: current, same code, behind, ahead or
   differs, with the counts a stale-build notice words (``runtime.build.status``).
-- ``build_watch``: one watcher on the checkout's ``HEAD`` and the ref it names, while someone listens, telling
+- ``build_watch``: a watch its owner holds on the checkout's ``HEAD`` and the ref it names, telling it
   when to re-read ``runtime.build.status`` (``runtime.lists.changed {kind: build}``).
 - ``boot_code_identity``: home maintenance keyed on the code, not the commit.
 - ``run_provenance``: which edition, commit and code tree ran a turn.
@@ -86,6 +86,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BATCH_DISPATCHER_MODULES": "agent_runtime.install_roots.module_presence",
     "BuildStamp": "agent_runtime.install_roots.process_stamp",
     "BuildStatus": "agent_runtime.install_roots.build_status",
+    "BuildWatch": "agent_runtime.install_roots.build_watch",
     "CANONICAL_SHARED_SKILL_IDS": "agent_runtime.install_roots.profile_home",
     "CAPABILITIES": "agent_runtime.install_roots.bundle_profiles.phone_hint",
     "cli_sticky_profile_name": "agent_runtime.install_roots.profile_identity",
@@ -283,7 +284,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "run_provenance": "agent_runtime.install_roots.run_provenance",
     "runs_here": "agent_runtime.install_roots.module_presence",
     "running_build_status": "agent_runtime.install_roots.build_status",
-    "watch_build": "agent_runtime.install_roots.build_watch",
     "runtime_profile_identity": "agent_runtime.install_roots.profile_identity",
     "runtime_resolution": "agent_runtime.install_roots.runtime_resolution",
     "runtime_resolution_scope": "agent_runtime.install_roots.runtime_resolution",
