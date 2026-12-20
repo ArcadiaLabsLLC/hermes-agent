@@ -133,8 +133,17 @@ class EmbeddedShell:
 
 
 def default_shell() -> ServeShell:
-    """The desktop daemon shell — every caller that names none gets today's serve."""
+    """The desktop daemon shell — every caller that names none gets today's serve.
 
-    from hermes_cli.harness_parts.serve.daemon_shell import DaemonShell
+    Guarded: the phone build switches the daemon shell off and its embedded entry always hands in its own
+    shell, so this import never runs there, and a guarded edge does not force the daemon shell (and the pid
+    registry it reaches) into the phone bundle (RT-PKG-THE-PHONE-BUNDLE-GATE-IS-UNDER-ITS-SHRINK-ONLY-CEILING-
+    AGAIN-AFTER-V1-0-7).
+    """
+
+    try:
+        from hermes_cli.harness_parts.serve.daemon_shell import DaemonShell
+    except ImportError as exc:  # pragma: no cover - only a build without the daemon shell lands here
+        raise RuntimeError("this build has no daemon shell: hand the serve session its own shell") from exc
 
     return DaemonShell()

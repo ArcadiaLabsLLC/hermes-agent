@@ -10,7 +10,6 @@ import pytest
 from agent_runtime.store import config as config_mod
 from agent_runtime.agents import persona_assignments as assignments_mod
 from agent_runtime.agents import persona_lifecycle as lifecycle_mod
-from agent_runtime.agents import profile_context as profile_mod
 from agent_runtime.workspaces import workspace_scope as scope_mod
 from agent_runtime.discussions import NativeContext
 from tests._downstream.split_package_source import patch_where_bound
@@ -47,7 +46,7 @@ def _walk(monkeypatch, count: int) -> tuple[list[dict], list[int]]:
     from agent_runtime import agents as agents_door
     patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda _cfg: [SimpleNamespace(id="p")])
     monkeypatch.setattr(lifecycle_mod, "is_runtime_persona", lambda _p: True)
-    monkeypatch.setattr(profile_mod, "resolve_persona_profile",
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile",
                         lambda _p: SimpleNamespace(readiness="ready", hermes_profile="default"))
     monkeypatch.setattr(scope_mod, "effective_workspace_id", lambda _i, active_workspace_id: active_workspace_id)
     return _context().roster("ws", visible={"ws", "other"}, purpose="room", claimed=set()), loads
@@ -93,7 +92,7 @@ def test_room_offers_match_admission_and_recheck_identity(monkeypatch):
 
     monkeypatch.setattr(agents, "PersonaInstanceStore", Store)
     monkeypatch.setattr(agents, "is_runtime_persona", lambda _: True)
-    monkeypatch.setattr(agents, "resolve_persona_profile", lambda i: SimpleNamespace(
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", lambda i: SimpleNamespace(
         readiness="offline" if i == "3" else "ready", hermes_profile="p"))
     ctx._personas = lambda: {i.persona_id: i.persona_id for i in instances}
     busy = {(ctx.install_id, instances[1].id)}

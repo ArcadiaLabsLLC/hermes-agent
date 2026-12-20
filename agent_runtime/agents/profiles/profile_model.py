@@ -22,7 +22,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from agent_runtime.agents.profiles.profile_context import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents.profiles.profile_context import persona_profile_context
+from agent_runtime.install_roots import resolve_persona_profile
 
 if TYPE_CHECKING:
     from agent_runtime.install_roots import PersonaProfileBinding

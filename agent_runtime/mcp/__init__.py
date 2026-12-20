@@ -10,6 +10,7 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``vocabulary``: names every admission word: the denial codes, the mission-chat lane, the ``mcp-`` toolset
   prefix, warm/cold transport, the parked-wake bound, the read-only tool tables, the operating skills and the two
   defaults; the lane and admission both read it.
+- ``declarations``: the MCP servers a persona declares: its required list and its bound profile's configured servers.
 - ``lane``: entry-point lane identity and typed accounting for MCP a lane never registers.
 - ``server_templates``: the canonical MCP server templates, and the readiness scope that validates configured blocks.
 - ``guardrail_names``: the filesystem MCP read tools, spelled as the registry spells them, in the guardrail's
@@ -51,7 +52,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mcp_server_allowed_here": "agent_runtime.mcp.environment",
     "mcp_stdio_servers_allowed": "agent_runtime.mcp.environment",
     "mission_chat_mcp_lane_line": "agent_runtime.mcp.lane",
-    "persona_mcp_servers": "agent_runtime.mcp.admission.resolve",
+    "configured_mcp_server_names": "agent_runtime.mcp.declarations",
+    "configured_mcp_servers": "agent_runtime.mcp.declarations",
+    "declared_mcp_server_names": "agent_runtime.mcp.declarations",
+    "effective_required_mcp_servers": "agent_runtime.mcp.declarations",
+    "persona_mcp_servers": "agent_runtime.mcp.declarations",
     "release_mcp_admission": "agent_runtime.mcp.admission.release",
     "render_mcp_admission_line": "agent_runtime.mcp.admission.outcomes",
     "render_stale_manual_clause": "agent_runtime.mcp.admission.outcomes",

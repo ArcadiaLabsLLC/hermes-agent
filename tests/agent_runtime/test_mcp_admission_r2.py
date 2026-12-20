@@ -86,7 +86,7 @@ def _bind_profile(monkeypatch, profile_home):
         readiness="ready",
         summary="profile exists",
     )
-    monkeypatch.setattr(profile_context, "resolve_persona_profile", binding)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", binding)
 
 
 _LAUNCHER_QA_CONFIG = """

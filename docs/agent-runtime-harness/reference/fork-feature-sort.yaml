@@ -817,6 +817,7 @@ sorts:
       - agent_runtime/install_roots/namespace_seed/superseded.py
       - agent_runtime/install_roots/profile_home.py
       - agent_runtime/install_roots/profile_identity.py
+      - agent_runtime/install_roots/persona_profile.py
       - agent_runtime/install_roots/root_observability.py
       - agent_runtime/install_roots/run_provenance.py
       - agent_runtime/install_roots/worktree_age.py
@@ -1671,7 +1672,7 @@ sorts:
       - agent_runtime/providers/pool_verify.py
       - agent_runtime/providers/account_metadata.py
       - agent_runtime/providers/account_render.py
-      - agent_runtime/providers/agent_scope.py
+      - agent_runtime/serve/rpc/serve_rpc/provider_agent_scope.py
       - agent_runtime/providers/challenge.py
       - agent_runtime/providers/configuration.py
       - agent_runtime/providers/credentials.py
@@ -2710,7 +2711,7 @@ sorts:
       - agent_runtime/agents/profiles/readiness_words.py
       - agent_runtime/agents/profiles/provider_readiness.py
       - agent_runtime/agents/profiles/skill_readiness.py
-      - agent_runtime/agents/profiles/mcp_declarations.py
+      - agent_runtime/mcp/declarations.py
       - agent_runtime/agents/identity/persona_assignments/independent.py
       - agent_runtime/agents/create/agent_create/roster.py
       - agent_runtime/agents/create/agent_create/display_name.py

@@ -19,7 +19,8 @@ from agent_runtime.chats.console.operator_session_inspection import (
 )
 from agent_runtime.chats.console.operator_session_models import _require_idle
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
-from agent_runtime.agents import PersonaInstanceStore, persona_profile_context, resolve_persona_profile
+from agent_runtime.agents import PersonaInstanceStore, persona_profile_context
+from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats.sessions.session_control_store import SessionControlStore
 from agent_runtime.chats.sessions.session_controls import APPROVAL_CHOICES, pending_session_approvals, resolved_session_controls
 

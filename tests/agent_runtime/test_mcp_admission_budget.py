@@ -556,7 +556,7 @@ def test_the_resolved_admission_carries_the_configured_bound(monkeypatch, tmp_pa
         readiness="ready",
         summary="profile exists",
     )
-    monkeypatch.setattr(profile_context, "resolve_persona_profile", binding)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", binding)
 
     admission = resolve_mcp_admission(
         _persona("qa"),

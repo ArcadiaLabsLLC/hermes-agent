@@ -122,6 +122,8 @@ Lanes:
   listening for and hanging up device calls.
 - ``provider``: ``runtime.provider.*``: model providers: catalog, models, sign-in, keys, usage, refresh and
   sign-out.
+- ``provider_agent_scope``: answers a provider read for one agent, under that agent's profile, the way its turn
+  would run.
 - ``default_model``: ``runtime.default_model.set/get``: reads and saves the serve profile's default model and
   provider.
 - ``profile_identity``: ``runtime.profile.identity.get``: which profile this serve runs, beside the one a terminal

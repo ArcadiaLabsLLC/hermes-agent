@@ -29,8 +29,8 @@ Extraction: done (`RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND
 
 - Waits on: install-roots, mcp, skills, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-turn, chats, console, discussions, harness-cli, lens, running-work, serve.
-- Uses (links): vocabulary (53), mcp (25), agents (24), install-roots (14), chat-turn (10), store (9), skills (7), upstream-doors (5), chats (4), running-work (2), console (1).
-- Used by (links): harness-cli (35), agents (26), chats (25), chat-turn (24), serve (16), console (8), lens (7), discussions (6), running-work (3), mcp (1).
+- Uses (links): vocabulary (53), mcp (26), agents (22), install-roots (15), chat-turn (10), store (9), skills (7), upstream-doors (5), chats (4), running-work (2), console (1).
+- Used by (links): harness-cli (35), agents (26), chats (25), chat-turn (24), serve (16), console (8), lens (7), discussions (6), running-work (3).
 
 ### Upward edges it owns
 
@@ -42,7 +42,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_tools/__init__.py` |  | scope | 275 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, discussions, harness-cli, lens, mcp, plugin-doors, running-work, serve, upstream | agent/ (3), approval/ (3), gateway/ (1), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
+| `agent_runtime/chat_tools/__init__.py` |  | scope | 275 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-turn, chats, console, discussions, harness-cli, lens, plugin-doors, running-work, serve, upstream | agent/ (3), approval/ (3), gateway/ (1), speech/ (1), terminal_backends/ (2), tools/ (9), tui_gateway/ (2) |
 | `agent_runtime/chat_tools/app_functions/__init__.py` |  | app-functions | 11 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_function_answers.py` | what an app-function answer means to the model (a typed refusal or a result). | app-functions | 155 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/chat_tools/app_functions/launcher_app_functions.py` | Eternia's app functions as agent tools (the catalog listed over the serve connection, one tool per entry, each call a request on that connection). | app-functions | 549 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |

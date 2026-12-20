@@ -17,7 +17,7 @@ from agent_runtime.agents.identity.roster import ensure_persisted_personas, pers
 from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused, install_id, target_for
 from agent_runtime.agents.locations import agent_path
-from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats import current_chat_principal, readable_chat_ids
 from agent_runtime.store import RealmStore, WorkspaceStore, load_agent_runtime_config, persona_records_from_config
 from agent_runtime.vocabulary import (

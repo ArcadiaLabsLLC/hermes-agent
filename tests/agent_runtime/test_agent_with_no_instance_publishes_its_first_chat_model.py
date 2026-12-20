@@ -35,8 +35,8 @@ def two_profiles(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root / "agent-runtime"))
     monkeypatch.setenv("HERMES_HOME", str(base))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "neko")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: {"neko": neko}[name])
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "neko")
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: {"neko": neko}[name])
     return SimpleNamespace(base=base, neko=neko)
 
 

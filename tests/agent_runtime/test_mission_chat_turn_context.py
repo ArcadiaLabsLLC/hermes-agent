@@ -1154,8 +1154,8 @@ def _readiness_walk_gate(monkeypatch, walked_home):
         return real(path, default=default)
 
     monkeypatch.setattr(profile_readiness, "cached_yaml_file", _gated)
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "qa")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: walked_home)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "qa")
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: walked_home)
 
     persona = AgentPersona(
         id="qa",
@@ -1306,8 +1306,8 @@ def _prompt_observability_walk_gate(monkeypatch, walked_home):
     monkeypatch.setattr(
         prompt_observability.context_store, "load_latest_prompt_observability_contexts", list
     )
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "qa")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: walked_home)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "qa")
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: walked_home)
 
     persona = types.SimpleNamespace(
         id="qa", hermes_profile="qa", display_name="QA", role="qa", skills=[]

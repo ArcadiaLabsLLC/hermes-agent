@@ -29,6 +29,7 @@ Roots and homes
   ``another_serve_is_live``.
 - ``config_read_scope``: context-local config projections, section folds and last-good source references.
 - ``profile_home``: the head home, the shared auth home and the shared roots.
+- ``persona_profile``: which profile home a persona runs in, and the secrets an unscoped read in a run resolves from.
 - ``profile_identity``: the serve profile beside the CLI's sticky profile.
 - ``home_env_freshness``: keeps a long-lived serve's environment in step with the bound home's ``.env``.
 - ``worktree_age``: the worktree-age floor ``harness doctor`` sweeps with.
@@ -136,6 +137,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "process_home_scope": "agent_runtime.install_roots.profile_home",
     "PathTokenIssue": "agent_runtime.install_roots.root_issues",
     "PersonaProfileBinding": "agent_runtime.install_roots.profile_home",
+    "profile_secret_fallback": "agent_runtime.install_roots.persona_profile",
+    "resolve_persona_profile": "agent_runtime.install_roots.persona_profile",
     "ServeEvidence": "agent_runtime.install_roots.namespace_admin",
     "PoolScope": "agent_runtime.install_roots.bundle_profiles.manifest",
     "ProfileManifestError": "agent_runtime.install_roots.bundle_profiles.manifest",

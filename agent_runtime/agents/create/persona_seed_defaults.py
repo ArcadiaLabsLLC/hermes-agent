@@ -228,7 +228,7 @@ def seed_persona_profile(profile_home: Path | str) -> dict[str, Any]:
 def persona_profile_homes(personas: Iterable[Any]) -> list[Path]:
     """The distinct, existing profile homes ``personas`` are bound to."""
 
-    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+    from agent_runtime.install_roots import resolve_persona_profile
 
     homes: list[Path] = []
     for persona in personas:

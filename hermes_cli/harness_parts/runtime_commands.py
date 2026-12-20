@@ -363,7 +363,9 @@ def _attach_runtime_service_blocks(data: dict, *, prune_stale: bool) -> None:
 
 
 def _cmd_health(args) -> int:
-    data = runtime_health()
+    from agent_runtime.agents import persisted_agent_models
+
+    data = runtime_health(persisted_agent_models())
     if args.json:
         print(emit_json(data))
     else:

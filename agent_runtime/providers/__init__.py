@@ -14,7 +14,6 @@ Accounts and sign-in:
   already exist, with no new network call.
 - ``account_render``: turns account fields into the account text and view a client shows, leaving unknown fields
   empty.
-- ``agent_scope``: answers a provider read for one agent, under that agent's profile, the way its turn would run.
 - ``api_key_check``: the one check an API key passes before it is saved or leased: no hidden characters in it.
 - ``auth_extensions``: reads and writes the raw per-provider credential-rotation state file, and checks Codex
   sign-in readiness read-only.
@@ -145,7 +144,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "APITimeoutError": "agent_runtime.providers.sdk_free.client",
     "API_KEY_CONTROL_CHARACTER": "agent_runtime.providers.api_key_check",
     "AdmissionRefused": "agent_runtime.providers.model_admission",
-    "AgentProviderTarget": "agent_runtime.providers.agent_scope",
     "AsyncSdkFreeClient": "agent_runtime.providers.sdk_free.client",
     "CHOSEN_CREDENTIAL_UNUSABLE": "agent_runtime.providers.login_expiry",
     "ChatModelUnsetError": "agent_runtime.providers.dependency_error",
@@ -180,7 +178,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "adopt_keepalive_http_client": "agent_runtime.providers.anthropic_keepalive",
     "allows_aux_floor": "agent_runtime.providers.managed_local_floor",
     "allows_main_context": "agent_runtime.providers.managed_local_floor",
-    "answer_for_agent": "agent_runtime.providers.agent_scope",
     "anthropic_card_status": "agent_runtime.providers.source_card",
     "api_key_refusal": "agent_runtime.providers.api_key_check",
     "assert_provider_health_for_model": "agent_runtime.providers.health",

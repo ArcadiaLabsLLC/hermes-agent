@@ -500,7 +500,8 @@ def _skill_profile_context(persona: Any) -> Any:
     """
 
     try:
-        from agent_runtime.agents import persona_profile_context, resolve_persona_profile
+        from agent_runtime.agents import persona_profile_context
+        from agent_runtime.install_roots import resolve_persona_profile
 
         return persona_profile_context(resolve_persona_profile(persona))
     except Exception:

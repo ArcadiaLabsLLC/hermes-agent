@@ -28,7 +28,8 @@ from agent_runtime.chats.sessions.persona_chat_session import (
     _chat_model_override_from_config, _persist_chat_model_override,
     chat_session_model_config, log_model_selection,
 )
-from agent_runtime.agents import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.chats.sessions.session_model_catalog import (
     choices, session_model_facts, inventory_provider, model_key, provider_id,
 )

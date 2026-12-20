@@ -159,14 +159,14 @@ def _load_instance(instance_id: str, instance_store: Any) -> Any:
 def chat_head_for(persona: Any) -> Path:
     """The chat head a NEW per-profile record names (plan §7.2 decision 2).
 
-    The home the persona RUNS in — ``profile_context.resolve_persona_profile``,
+    The home the persona RUNS in — ``install_roots.persona_profile.resolve_persona_profile``,
     the one derivation the worker store and recall already use — so the chat,
     the run and recall agree. A persona that inherits the active profile (or
     names a profile that does not exist) gets the process head. Derivation
     only: the stamp that records it is the first-bind slice's.
     """
 
-    from agent_runtime.agents import resolve_persona_profile
+    from agent_runtime.install_roots import resolve_persona_profile
 
     home = resolve_persona_profile(persona).profile_home
     return Path(home) if home is not None else _scope.resolve_process_chat_scope().head_home

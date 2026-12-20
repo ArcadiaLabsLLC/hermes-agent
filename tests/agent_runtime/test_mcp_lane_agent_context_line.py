@@ -231,7 +231,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
     patch_where_bound(monkeypatch, mcp_admission, "resolve_mcp_admission", _never_config)
     monkeypatch.setattr(chat_lane_scope, "resolve_mcp_admission", _never_config)
     monkeypatch.setattr(file_memo, "cached_yaml_file", _never_profile)
-    monkeypatch.setattr(profile_context, "resolve_persona_profile", _never_profile)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", _never_profile)
 
     line = chat_lane_bundle.mission_chat_admission_line(
         _qa_declaring("launcher_qa"), session_id=None
@@ -266,7 +266,7 @@ def test_a_broken_declaration_import_is_heard_not_read_as_no_declaration(
     nothing is logged, so the warning arm cannot pass by always logging.
     """
 
-    from agent_runtime.agents.profiles import mcp_declarations
+    from agent_runtime.mcp import declarations as mcp_declarations
 
     with caplog.at_level("WARNING", logger="agent_runtime.mcp.lane"):
         assert MCP_NOT_REGISTERED_ON_LANE in mission_chat_mcp_lane_line(

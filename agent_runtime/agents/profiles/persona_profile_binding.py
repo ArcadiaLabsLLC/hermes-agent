@@ -149,7 +149,7 @@ def rebind_persona_profile(
 # Plan: detect and decide, refusing before any write
 # --------------------------------------------------------------------------- #
 def _plan_rebind(store: Any, persona_id: str, profile: str, log: EventLog) -> _RebindPlan:
-    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+    from agent_runtime.install_roots import resolve_persona_profile
 
     persona = _persisted_persona(store, persona_id)
     target_profile = _existing_profile(persona_id, profile)
@@ -199,7 +199,7 @@ def _existing_profile(persona_id: str, profile: str) -> str:
 
 
 def _ready_binding(persona_id: str, target_profile: str, probe: AgentPersona) -> Any:
-    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+    from agent_runtime.install_roots import resolve_persona_profile
 
     binding = resolve_persona_profile(probe)
     if binding.readiness != "ready":

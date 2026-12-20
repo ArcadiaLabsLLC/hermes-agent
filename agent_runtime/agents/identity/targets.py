@@ -19,7 +19,7 @@ from agent_runtime.agents.identity.persona_assignments.summary import (
 )
 from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
 from agent_runtime.agents.identity.roster_reach import unreachable_reason
-from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.install_roots import roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import PersonaInstance, TIER_READ, safe_assignment_token

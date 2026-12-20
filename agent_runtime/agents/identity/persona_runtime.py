@@ -16,7 +16,7 @@ from agent_runtime.chat_turn import MissionChatClarifyCapture
 from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_identity_prompt, mission_chat_operative_rules, mission_chat_soul_overlay
 from agent_runtime.chat_turn import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
 from agent_runtime.chat_turn import TURN_WORKDIR_KEY
-from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.providers import assert_provider_health_for_model
 from agent_runtime.chat_tools import TerminalEnvelopeScope, terminal_envelope_scope_for_persona
 from agent_runtime.chat_turn import AgentRunRequest, AgentRunResult, ProfileAgentRunner

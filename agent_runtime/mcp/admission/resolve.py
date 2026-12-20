@@ -78,8 +78,6 @@ class Resolution:
     """
 
     def __init__(self, persona: Any, *, lane: str, permission_mode: str, cfg: Any) -> None:
-        from agent_runtime.agents import role_from_persona
-
         self.persona = persona
         self.config = admission_config(cfg)
         self.lane = str(lane or "").strip()
@@ -89,7 +87,7 @@ class Resolution:
         # so ``.value`` was the branch that could not be taken and the ``except``
         # labelled "defensive" was the live path. ``str()`` covers both: a StrEnum
         # stringifies to its own value.
-        self.role = str(role_from_persona(persona))
+        self.role = str(getattr(persona, "role", None) or "").strip()
         self.requested = tuple(_requested_servers(persona))
         self.timeout = (
             positive_float(getattr(self.config, "connect_timeout_seconds", None))
@@ -142,6 +140,8 @@ class Resolution:
 
     def configured(self) -> dict[str, Any]:
         """The requested servers the profile gives a spawnable block; the rest denied."""
+
+        from agent_runtime.mcp.declarations import persona_mcp_servers
 
         configured = persona_mcp_servers(self.persona)
         resolvable: dict[str, Any] = {}
@@ -235,7 +235,7 @@ def _requested_servers(persona) -> list[str]:
     """What the persona DECLARES — required ∪ profile-configured.
 
     Reuses the two existing declaration surfaces rather than writing a third:
-    ``mcp_declarations.declared_mcp_server_names`` (required ∪ the profile's
+    ``mcp.declarations.declared_mcp_server_names`` (required ∪ the profile's
     ``mcp_servers`` block, and deliberately NOT the ambient operator config for
     an unbound persona) unioned with ``effective_required_mcp_servers``.
 
@@ -246,7 +246,7 @@ def _requested_servers(persona) -> list[str]:
     they were inert, and no production caller ever passed either.
     """
 
-    from agent_runtime.agents import effective_required_mcp_servers, declared_mcp_server_names
+    from agent_runtime.mcp.declarations import declared_mcp_server_names, effective_required_mcp_servers
 
     names: list[str] = []
     for source in (
@@ -258,26 +258,6 @@ def _requested_servers(persona) -> list[str]:
             if text and text not in names:
                 names.append(text)
     return sorted(names)
-
-
-def persona_mcp_servers(persona) -> dict[str, Any]:
-    """The persona profile's own ``mcp_servers`` map (never the ambient one); empty for an unbound persona
-    or an unreadable config. The one read of a persona's configured servers: admission spawns from it and
-    ``agents``' declared-server names read its keys."""
-
-    from agent_runtime.vocabulary import cached_yaml_file
-    from agent_runtime.agents import resolve_persona_profile
-    from agent_runtime.agents import configured_mcp_servers
-
-    try:
-        binding = resolve_persona_profile(persona)
-        if binding.profile_home is None:
-            return {}
-        raw = cached_yaml_file(binding.profile_home / "config.yaml", default={}) or {}
-        return dict(configured_mcp_servers(raw))
-    except Exception:  # pragma: no cover - defensive; a config fault must not open the gate
-        logger.debug("MCP admission could not read the persona profile config", exc_info=True)
-        return {}
 
 
 def _apply_permission_mode(
@@ -296,7 +276,7 @@ def _apply_permission_mode(
     the resident-actor backstop; the *registration* boundary is the include list.
     """
 
-    from agent_runtime.chat_tools import PERMISSION_MODE_READ_ONLY
+    from agent_runtime.vocabulary import PERMISSION_MODE_READ_ONLY
 
     if permission_mode != PERMISSION_MODE_READ_ONLY:
         return config, (), None

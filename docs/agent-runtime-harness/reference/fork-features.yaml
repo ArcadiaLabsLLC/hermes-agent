@@ -264,6 +264,7 @@ features:
           - agent_runtime/install_roots/profile_home.py
           - agent_runtime/install_roots/config_read_scope.py
           - agent_runtime/install_roots/profile_identity.py
+          - agent_runtime/install_roots/persona_profile.py
           - agent_runtime/install_roots/home_env_freshness.py
           - agent_runtime/install_roots/worktree_age.py
       - id: install-roots.namespaces
@@ -695,7 +696,6 @@ features:
           - agent_runtime/providers/visibility_probes.py
           - agent_runtime/providers/account_metadata.py
           - agent_runtime/providers/account_render.py
-          - agent_runtime/providers/agent_scope.py
           - agent_runtime/providers/api_key_check.py
           - agent_runtime/providers/auth_extensions.py
           - agent_runtime/providers/auth_noninteractive.py
@@ -1236,6 +1236,7 @@ features:
       - agent_runtime/mcp/admission/
       - agent_runtime/mcp/environment.py
       - agent_runtime/mcp/lane.py
+      - agent_runtime/mcp/declarations.py
       - agent_runtime/mcp/vocabulary.py
       - agent_runtime/mcp/server_templates.py
       - agent_runtime/mcp/guardrail_names.py

@@ -14,7 +14,8 @@ from agent_runtime.chats.sessions.operator_session_access import OperatorConvers
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _lineage_aggregate, _token_usage_fields
 from agent_runtime.chats.sessions.persona_chat_session import persona_chat_native_history, next_turn_model_selection
 from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
-from agent_runtime.agents import persona_profile_context, resolve_persona_profile
+from agent_runtime.agents import persona_profile_context
+from agent_runtime.install_roots import resolve_persona_profile
 
 __layer__ = "lanes"
 

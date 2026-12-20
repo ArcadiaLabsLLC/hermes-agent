@@ -63,7 +63,7 @@ Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); 
 
 - Waits on: agents, board, chat-media, chat-turn, chats, install-roots, lens, office, realm-kit, running-work, skills, store, vocabulary, work, workspaces.
 - Waited on by: harness-cli, prompt-observability, serve.
-- Uses (links): realm-kit (262), vocabulary (124), store (101), agents (64), workspaces (43), install-roots (42), board (31), office (25), lens (20), work (10), chat-turn (7), skills (7), chat-media (2), running-work (2), chats (1).
+- Uses (links): realm-kit (262), vocabulary (124), store (101), agents (63), install-roots (43), workspaces (43), board (31), office (25), lens (20), work (10), chat-turn (7), skills (7), chat-media (2), running-work (2), chats (1).
 - Used by (links): serve (32), harness-cli (30), agents (7), skills (7), workspaces (5), prompt-observability (2), board (1).
 
 ### Upward edges it owns

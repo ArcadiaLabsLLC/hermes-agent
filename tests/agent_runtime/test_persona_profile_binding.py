@@ -334,7 +334,7 @@ def test_profile_not_ready_is_refused(profiles, monkeypatch):
             persona_id=persona.id, hermes_profile=persona.hermes_profile, profile_home=None
         )
 
-    monkeypatch.setattr(profile_context, "resolve_persona_profile", _not_ready)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", _not_ready)
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
         rebind_persona_profile("widget", profile="beta")

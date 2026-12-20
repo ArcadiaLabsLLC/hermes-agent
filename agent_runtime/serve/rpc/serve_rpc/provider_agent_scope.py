@@ -8,6 +8,9 @@ so it sees the accounts that turn would spend (RT-PROVIDER-USAGE-PER-AGENT-PROFI
 
 No agent named -> no binding, the reply unchanged. An agent this runtime does not know is
 refused ``agent_unknown``; one whose profile is missing, ``agent_profile_unavailable``.
+
+Beside its one caller (``serve_rpc.provider``) since lane w1220k-hmdevices: it binds an agent's profile, agents'
+job, around a providers read, so it sits above both rather than inside providers.
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator
 
-from agent_runtime.providers.provider_refusal import ProviderRefused
+from agent_runtime.providers import ProviderRefused
 
 __layer__ = "stores"
 
@@ -65,7 +68,8 @@ def agent_provider_scope(target: AgentProviderTarget) -> Iterator[dict | None]:
         yield None
         return
     from agent_runtime.install_roots import roots
-    from agent_runtime.agents import persona_profile_context, resolve_persona_profile
+    from agent_runtime.agents import persona_profile_context
+    from agent_runtime.install_roots import resolve_persona_profile
     from agent_runtime.install_roots import active_profile_name
 
     persona = _persona_for(target)

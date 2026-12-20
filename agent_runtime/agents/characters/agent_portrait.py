@@ -27,7 +27,7 @@ def write_agent_appearance(params: dict) -> dict:
     if portrait["mode"] == "custom":
         data = portrait_png(draft.get("data_base64"))
         from agent_runtime.agents.identity.roster import ensure_persisted_personas
-        from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+        from agent_runtime.install_roots import resolve_persona_profile
         persona = next((p for p in ensure_persisted_personas() if p.id == record.persona_id), None)
         binding = resolve_persona_profile(persona) if persona is not None else None
         profile = binding.hermes_profile if binding is not None else None
