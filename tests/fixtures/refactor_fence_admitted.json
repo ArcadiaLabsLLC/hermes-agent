@@ -128,5 +128,20 @@
   "commit": "e291fba945a22f75164b9be687b0fef96c7c832d",
   "path": "tests/hermes_cli/test_auth_commands.py",
   "reason": "footprint shrink on the v0.23.6 merge branch (owner ruling 2026-12-04, option A on RT-FU-ANONYMOUS-SIGN-IN-TO-STAGING-KEEPS-ITS-STAGING-ADDRESS): deletes the fork's load-time Nous inference-URL heal; it narrows the fork's footprint in this file (only fork lines removed, the test file back to upstream bytes)"
+ },
+ {
+  "commit": "6403149e1cc5cf27b4ca6587f9051480c96764e0",
+  "path": "pyproject.toml",
+  "reason": "comment path in the fork's dulwich note follows the realm git split to git_dulwich*.py; repoint of an existing fork line to the module's new home (owner ruling 2026-12-19: repointing existing fork lines, upstream files included, needs no ask); subject should have been fork-lines(, landed by the coordinator"
+ },
+ {
+  "commit": "b130daf1004cea106bbe30799208dbdf42a5b0ca",
+  "path": "tui_gateway/server.py",
+  "reason": "the fork's contract-switch import line follows its move below chats; repoint of an existing fork line to the module's new home (owner ruling 2026-12-19: repointing existing fork lines, upstream files included, needs no ask); subject should have been fork-lines(, landed by the coordinator"
+ },
+ {
+  "commit": "b130daf1004cea106bbe30799208dbdf42a5b0ca",
+  "path": "tui_gateway/server_requests.py",
+  "reason": "the fork's contract-switch import line follows its move below chats; repoint of an existing fork line to the module's new home (owner ruling 2026-12-19: repointing existing fork lines, upstream files included, needs no ask); subject should have been fork-lines(, landed by the coordinator"
  }
 ]
