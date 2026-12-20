@@ -46,7 +46,7 @@ Lanes:
   token (lazy; never imported by this package map).
 - ``argv_lane``: runs one argv request through the harness parser its serve was handed, with its three typed exits.
 - ``gateway_listener``: describes the gateway setting on a serve that does not own the desktop socket.
-- ``boot``: one-time boot helpers: logging repoint, the boot fault seam, the runtime-state fingerprint, the
+- ``boot``: one-time boot helpers: logging repoint, the boot fault seam, the
   prewarms and the skill install.
 - ``drain``: the drain: its state, the deadline policy and the lane that sends the one terminal frame and
   watches the exit.

@@ -215,13 +215,6 @@ def refused_bounce_reason(reason: str) -> str | None:
 #: agent-runtime store root. REQUIRED, not a nicety: the launcher's visibility
 #: probe runs ``harness status --json`` as a freshly spawned process, where the
 #: drain's in-memory state does not exist.
-#:
-#: MUST NOT be added to any freshness fingerprint (serve's
-#: ``_FINGERPRINT_ROOT_FILES``/``_FINGERPRINT_STORE_DIRS``,
-#: ``running_work_store_paths()``, or ``stream._scope_fingerprint``): it changes
-#: every ≤60s by design, which inside a fingerprint would hold the read-model
-#: cache permanently cold and make the stream emit ``state.reconciled`` forever.
-#: Same churn rationale as the per-session turn store's documented exclusion.
 DRAIN_STATE_FILENAME = "dispatch_delivery_drain.json"
 
 #: Heartbeat bound on mirror writes. A pass that changed nothing writes nothing

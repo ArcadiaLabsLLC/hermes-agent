@@ -64,6 +64,7 @@ from agent_runtime.serve import ServeSocketClient
 from agent_runtime import serve_process as serve_module
 from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 from agent_runtime.serve_process import serve_loop
+from tests.agent_runtime.serve_hellos import pair_hello
 
 WAIT = 20.0
 #: The install id the tests dial in AS — a stand-in for the other machine's
@@ -549,8 +550,7 @@ def test_a_device_pairing_code_is_refused_as_a_peer_code_and_the_reverse():
             as_peer.close()
         as_device = _client(handle)
         try:
-            other_way = as_device.pair_hello(
-                pairing_code=peer_code.code, client="phone"
+            other_way = pair_hello(as_device, pairing_code=peer_code.code, client="phone"
             )
         finally:
             as_device.close()

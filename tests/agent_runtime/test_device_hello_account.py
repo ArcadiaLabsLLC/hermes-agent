@@ -30,6 +30,7 @@ from tests.agent_runtime.test_serve_gateway_lane import (  # noqa: F401
     gateway_on,
     running_serve,
 )
+from tests.agent_runtime.serve_hellos import pair_hello
 
 SCOPE = "d" * 64
 
@@ -50,7 +51,7 @@ def _pair_hello(handle, code: str) -> dict:
                                    cert_fingerprint=handle.fingerprint)
     connection.connect()
     try:
-        return connection.pair_hello(pairing_code=code, client="phone")
+        return pair_hello(connection, pairing_code=code, client="phone")
     finally:
         connection.close()
 

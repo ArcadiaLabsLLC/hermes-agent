@@ -11,7 +11,7 @@ Routing is data (program rule 12): :data:`OP_HANDLERS` maps every op in
 to the method lane and then the argv lane — the one boundary left as code.
 
 The op handlers live beside this table by job: :mod:`.handshake` (hello,
-version, connections, subscribe), :mod:`.drain_ops` (drain asks, shutdown) and
+version, connections), :mod:`.drain_ops` (drain asks, shutdown) and
 :mod:`.request_dispatch` (the method and argv lanes, cancel);
 :class:`MessageHandling` composes them and keeps the line parse, ``ping`` and
 ``stacks``.
@@ -153,7 +153,6 @@ OP_HANDLERS: Final[Mapping[str, Callable[..., str | None]]] = MappingProxyType(
         "settle_ack": SettlePush._op_settle_ack,
         "shutdown": DrainOps._op_shutdown,
         "stacks": MessageHandling._op_stacks,
-        "subscribe": HandshakeOps._op_subscribe,
         "version": HandshakeOps._op_version,
     }
 )

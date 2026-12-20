@@ -15,7 +15,6 @@ from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER
 
 from agent_runtime.serve.authorization.authority import authorize
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
-    ERR_CONFLICT,
     ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_INVALID_REQUEST,
@@ -23,6 +22,7 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     JSONRPC_VERSION,
     RpcContext,
     err,
+    handler_failed,
 )
 from agent_runtime.serve.rpc.serve_rpc.request_origin import origin_scope, origin_token
 from agent_runtime.serve.rpc.serve_rpc.registry import (
@@ -175,7 +175,7 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
     # The policy's allow minted the authority a guarded feature requires (option A, ``serve.authorization``).
     # MUTATION: leave it unset and test_a_dispatched_call_hands_its_feature_the_serves_authority reddens.
     context = replace(context, authority=decision.authority)
-    from agent_runtime.chats import ConversationOwnerError, chat_principal_scope
+    from agent_runtime.chats import chat_principal_scope
 
     try:
         context, params = _authenticated_request(context, name, params)
@@ -188,20 +188,8 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
             if context.principal is not None:
                 context.principal.require_live()
             return answer
-    except ConversationOwnerError as exc:
-        return _owner_refusal(rid, exc.reason)
     except Exception as exc:  # the boundary is the point
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            f"handler error: {exc}",
-            {"reason": "handler_failed", "method": name},
-        )
-
-
-def _owner_refusal(rid: Any, reason: str) -> dict:
-    code = ERR_INVALID_PARAMS if reason == "invalid_client_scope" else ERR_CONFLICT
-    return err(rid, code, "Invalid conversation owner.", {"reason": reason})
+        return handler_failed(rid, name, exc)
 
 
 def _authenticated_request(context: RpcContext, name: str, params: dict) -> tuple[RpcContext, dict]:

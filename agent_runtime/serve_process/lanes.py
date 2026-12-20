@@ -36,7 +36,6 @@ from agent_runtime.serve_process.argv_lane import (
     _clean_argv_root,
     _system_exit_code,
 )
-from agent_runtime.serve_process.constants import _CACHEABLE_ARGV
 from agent_runtime.serve_process.frames import (
     _emit_deferred_reply,
     _request_id,
@@ -137,25 +136,15 @@ class _RunState:
     """One argv request's bookkeeping, carried from EXECUTE to REPLY."""
 
     __slots__ = (
-        "cache_age_ms",
-        "cache_key",
-        "capturing",
         "code",
-        "fingerprint",
-        "served_from_cache",
         "settle_capturing",
         "sink",
         "turn_payload",
     )
 
-    def __init__(self, sink: Any, cache_key: Any) -> None:
+    def __init__(self, sink: Any) -> None:
         self.sink = sink
-        self.cache_key = cache_key
         self.code = 1
-        self.fingerprint: tuple | None = None
-        self.served_from_cache = False
-        self.cache_age_ms = 0
-        self.capturing = False
         #: A chat turn this worker OWNS (not a duplicate refused by the claim):
         #: its stdout tail is mirrored so its settle can be recorded and pushed.
         self.settle_capturing = False
@@ -237,10 +226,7 @@ class ArgvLanes:
         accepted = request.accepted
         if accepted is not None:
             accepted.started = request.started_monotonic
-        state = _RunState(
-            request.sink if request.sink is not None else self.frames,
-            _CACHEABLE_ARGV.get(tuple(request.argv)),
-        )
+        state = _RunState(request.sink if request.sink is not None else self.frames)
         claim_key = turn_claim_key(request.argv) if request.is_chat_turn else None
         twin = self.turn_claims.claim(claim_key, request.key)
         with accepted_turn_scope(accepted):
@@ -352,29 +338,10 @@ class ArgvLanes:
             except ConversationOwnerError:
                 state.code = 2
                 return
-        cached = None
-        if state.cache_key is not None:
-            state.fingerprint = self.fingerprint()
-            cached = self.read_cache.get(
-                state.cache_key, state.fingerprint, time.monotonic()
-            )
-        if cached is not None:
-            state.served_from_cache = True
-            state.cache_age_ms = int(
-                (time.monotonic() - cached.built_monotonic) * 1000
-            )
-            state.code = cached.code
-            for line in cached.lines:
-                state.sink.emit({"id": request.rid, "event": "line", "line": line})
-            return
-        if state.cache_key is not None and state.fingerprint is not None:
-            self.stdout_proxy.begin_capture(request.rid)
-            state.capturing = True
         self._dispatch_guarded(request, state)
 
     def _dispatch_guarded(self, request: _ArgvRequest, state: _RunState) -> None:
         from agent_runtime.install_roots import process_home_scope
-        from agent_runtime.serve import request_cancel_scope, RequestCancelled
         from gateway.session_context import scoped_current_session_id
         from agent_runtime.serve_process.operator_interrupt import operator_interrupt_scope
 
@@ -390,7 +357,7 @@ class ArgvLanes:
             # ``install_roots.process_home_scope`` for the measured
             # incident and for what the scope deliberately does not cover.
             #
-            # Placed OUTSIDE ``request_cancel_scope`` and around the whole
+            # Placed around the whole
             # dispatch, not around a resolver: the bled reader was
             # ``agent_runtime.agents.characters.charsheet.draft.drafts_dir()``, four call frames deep
             # inside a ``_cmd_*`` handler, and there is no list of such
@@ -424,8 +391,6 @@ class ArgvLanes:
             relayed = request.relayed_session or ""
             with scoped_current_session_id(None if request.is_chat_turn else relayed), process_home_scope(
                 self.serve_request_home, head_home=getattr(self, "serve_head_home", None)
-            ), request_cancel_scope(
-                request.cancel_event
             ), operator_interrupt_scope(request) as stopped, _requester_scopes(request, self):
                 if stopped:
                     state.code = 130
@@ -467,8 +432,6 @@ class ArgvLanes:
                     ),
                 }
             )
-        except RequestCancelled:
-            state.code = 130
         except SystemExit as exc:  # argparse usage errors land here
             state.code = _system_exit_code(exc)
             if state.code != 0:
@@ -531,14 +494,6 @@ class ArgvLanes:
                 request, self.stdout_proxy.end_capture(request.rid), state.code,
                 payload=(state.turn_payload or [None])[-1],
             )
-        if state.capturing:
-            self.read_cache.put(
-                state.cache_key,
-                state.fingerprint,
-                self.stdout_proxy.end_capture(request.rid),
-                state.code,
-                time.monotonic(),
-            )
         _request_id.reset(token)
         _request_sink.reset(sink_token)
         with self.inflight_lock:
@@ -564,15 +519,7 @@ class ArgvLanes:
             # the other, never one inside the other.
             if self.drain_state is not None:
                 self.drain_state.note_completed()
-        exit_frame: dict[str, Any] = {
-            "id": request.rid,
-            "event": "exit",
-            "code": state.code,
-        }
-        if state.served_from_cache:
-            exit_frame["served_from_cache"] = True
-            exit_frame["cache_age_ms"] = state.cache_age_ms
-        state.sink.emit(exit_frame)
+        state.sink.emit({"id": request.rid, "event": "exit", "code": state.code})
         if getattr(self, "_suggestions", None) is not None and request.is_chat_turn:
             self._suggestions.turn_changed(request.argv, started=False)
 

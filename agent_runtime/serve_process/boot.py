@@ -1,33 +1,22 @@
 """Boot-time helpers the loop and ``_cmd_serve`` call once: logging repoint, the boot
-fault seam, the runtime-state fingerprint, the prewarms, the skill install and the
+fault seam, the prewarms, the skill install and the
 import-tax annotation.
 """
 
 from __future__ import annotations
 
 import os
-import stat
 from typing import Any
-
-from agent_runtime.serve_process.constants import (
-    _FINGERPRINT_BOARD_CARD_CAP,
-    _FINGERPRINT_ROOT_FILES,
-    _FINGERPRINT_STORE_DIRS,
-)
 
 __layer__ = "lanes"
 
 __all__ = [
     "BOOT_FAULT_ENV_VAR",
-    "_FINGERPRINT_TURN_FILE_CAP",
     "_annotate_import_tax",
     "_maybe_inject_boot_fault",
     "_prewarm_persona_chat_actors",
     "_prewarm_provider_runtime",
     "_repoint_logging_root_stderr",
-    "_runtime_state_fingerprint",
-    "_stat_board_tree",
-    "_stat_turn_store_tree",
     "install_harness_skills_at_boot",
 ]
 
@@ -124,177 +113,6 @@ def _maybe_inject_boot_fault() -> None:
     if mode == "hard":
         os._exit(9)
     raise RuntimeError(f"{BOOT_FAULT_ENV_VAR}={mode!r}: injected boot fault")
-
-
-def _stat_board_tree(root: Any, _stat) -> None:
-    """Bounded stat of the boards/ subtree: the root, each board's def + card
-    files + conflict dir. Card files are stat'd individually so in-place edits
-    (move/edit rewrite a file without touching the dir mtime) still flip the
-    fingerprint. Capped per board to stay cheap on the hot poll path."""
-
-    boards_root = root / "boards"
-    _stat(boards_root)
-    try:
-        board_dirs = sorted(p for p in boards_root.iterdir() if p.is_dir())
-    except OSError:
-        return
-    for board_dir in board_dirs:
-        _stat(board_dir / "board.json")
-        cards_dir = board_dir / "cards"
-        _stat(cards_dir)
-        _stat(board_dir / "conflicts")
-        try:
-            card_files = sorted(cards_dir.glob("*.json"))
-        except OSError:
-            continue
-        for card_path in card_files[:_FINGERPRINT_BOARD_CARD_CAP]:
-            _stat(card_path)
-
-
-_FINGERPRINT_TURN_FILE_CAP = 200  # session cap is 50; defensive bound only
-
-
-def _stat_turn_store_tree(root: Any, _stat) -> None:
-    """Bounded stat of the per-session turn store (mission_chat_turns/<key>.json).
-
-    Every streamed-turn flush rewrites ONE session file in place, which does
-    not reliably move the directory mtime. Stat each session file individually
-    (the board-tree pattern) so a cached snapshot can never serve stale turn
-    elements."""
-
-    turns_root = root / "mission_chat_turns"
-    _stat(turns_root)
-    try:
-        session_files = sorted(turns_root.glob("*.json"))
-    except OSError:
-        return
-    for session_path in session_files[:_FINGERPRINT_TURN_FILE_CAP]:
-        _stat(session_path)
-
-
-def _runtime_state_fingerprint() -> tuple | None:
-    """Cheap stat-based sequence check over the harness poll-payload inputs.
-
-    Returns None when the runtime root cannot be resolved — callers must
-    treat None as "never cache"."""
-    try:
-        from agent_runtime.install_roots import roots as _paths
-
-        root = _paths.store_root()
-    except Exception:
-        return None
-    parts: list[tuple[str, int, int]] = []
-
-    def _stat(path: Any) -> None:
-        try:
-            st = os.stat(path)
-        except OSError:
-            parts.append((str(path), -1, -1))
-            return
-        parts.append((str(path), st.st_mtime_ns, st.st_size))
-
-    for name in _FINGERPRINT_ROOT_FILES:
-        _stat(root / name)
-    for name in _FINGERPRINT_STORE_DIRS:
-        _stat(root / name)
-    # Background-work stores hang off the HERMES home, not the store root, and
-    # resolve through the same head authority their WRITERS use
-    # (``get_hermes_background_work_home``): ``persona_profile_context`` flips
-    # ambient HERMES_HOME process-globally while a persona turn runs in THIS
-    # process, so an ambient read here would fingerprint whichever profile
-    # happened to be mid-turn.
-    #
-    # An EMPTY tuple means the authority could not resolve a home — "I cannot
-    # fingerprint these", not "there is nothing to watch". Both that case and a
-    # raised exception get the same sentinel, because caching against a silently
-    # missing signal is exactly how a stale HUD gets served.
-    try:
-        from agent_runtime.running_work import running_work_store_paths
-
-        store_paths = running_work_store_paths()
-        if not store_paths:
-            parts.append(("running_work_stores", -1, -1))
-        for path in store_paths:
-            _stat(path)
-    except Exception:
-        parts.append(("running_work_stores", -1, -1))
-    # Event-log rotation (C6a) moves appends off the static "events.jsonl" onto a
-    # rotating live slice, so the _FINGERPRINT_ROOT_FILES entry above freezes once
-    # the log rotates. Stat the manifest (flips on each rotation) AND the resolved
-    # live slice (flips on every append) so a cached snapshot never serves stale
-    # frames after rotation. Pre-rotation the live slice IS events.jsonl (a
-    # harmless duplicate stat); the manifest is absent (a stable -1/-1 signal).
-    try:
-        from agent_runtime.store import event_rotation as _event_rotation
-
-        _stat(_event_rotation.manifest_path())
-        _stat(_event_rotation.live_path())
-    except Exception:
-        parts.append(("event_log_rotation", -1, -1))
-    # Mission Board tree is nested two levels deep (boards/<id>/cards/<card>.json),
-    # so a top-level dir stat alone misses card adds/moves/in-place edits and
-    # pull-materialized cards. Every board mutation also advances events.jsonl
-    # (already fingerprinted), but a bounded subtree walk here keeps cached
-    # snapshots honest even for event-less file materialization (realm pull).
-    _stat_board_tree(root, _stat)
-    # Per-session turn store: streamed-turn flushes rewrite one session file in
-    # place and emit NO EventLog event, so without these stats a cached snapshot
-    # would serve stale turn elements.
-    _stat_turn_store_tree(root, _stat)
-    try:
-        # Fingerprint the database the CHAT LANE actually writes, not the one
-        # ambient HERMES_HOME resolution happens to hand this process. A bare
-        # ``SessionDB()`` keyed the cache on ``HERMES_HOME/state.db`` while every
-        # chat write goes to the resolved chat scope; whenever the two diverge a
-        # cached snapshot could serve a frozen Chat History for the life of the
-        # serve process (defect D1 in
-        # ``docs/agent-runtime-harness/archive/2026-08-22-pre-consolidation/chat-session-presence-authority.md``,
-        # the serve twin of the stream-lane fix 639242901). Resolving the PATH
-        # also stops the poll loop from opening — and potentially creating — a
-        # database just to read its own filename.
-        from agent_runtime.chats import chat_session_db_path
-
-        db_path = str(chat_session_db_path())
-        for suffix, mtime_ns, size in _sqlite_fingerprint_triples(db_path):
-            parts.append((db_path + suffix, mtime_ns, size))
-    except Exception:
-        # Chat persistence unavailable → its absence is itself stable.
-        parts.append(("session_db", -1, -1))
-    return tuple(parts)
-
-
-#: The SQLite files one database is: the main file, its WAL and its rollback journal.
-_DB_SIBLINGS = ("", "-wal", "-journal")
-_WAL_SIBLING = "-wal"
-
-
-def _sqlite_fingerprint_triples(db_path: str) -> tuple[tuple[str, int, int], ...]:
-    """``(suffix, mtime_ns, size)`` per sibling of one SQLite database.
-
-    An absent file keys ``-1/-1`` and a directory ``-2/-2``. A WAL with no frames
-    (absent or empty) keys ``0/0``: SQLite deletes the WAL at the last clean close
-    and re-creates it EMPTY on the next open, so under a raw stat the entry flipped
-    every time any process merely OPENED the chat database and the poll response
-    cache stayed cold for reasons that were never content. A real commit still
-    moves the key: uncheckpointed the WAL is non-empty and keyed in full,
-    checkpointed the frames are in the main file, whose own triple is here.
-    """
-
-    triples: list[tuple[str, int, int]] = []
-    for suffix in _DB_SIBLINGS:
-        try:
-            st = os.stat(db_path + suffix)
-        except OSError:
-            mtime_ns, size = -1, -1
-        else:
-            if stat.S_ISDIR(st.st_mode):
-                mtime_ns, size = -2, -2
-            else:
-                mtime_ns, size = int(st.st_mtime_ns), int(st.st_size)
-        if suffix == _WAL_SIBLING and size <= 0:
-            mtime_ns, size = 0, 0
-        triples.append((suffix, mtime_ns, size))
-    return tuple(triples)
 
 
 def _prewarm_provider_runtime() -> None:

@@ -2307,7 +2307,6 @@ sorts:
     by: lane w1127m-hmdoors-serve
   - paths:
       - agent_runtime/serve/registry/boot_timeline.py
-      - agent_runtime/serve/socket/request_control.py
       - agent_runtime/serve/rpc/serve_rpc/__init__.py
       - agent_runtime/rpc_methods/admission.py
       - agent_runtime/rpc_methods/agent.py

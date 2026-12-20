@@ -32,7 +32,6 @@ from agent_runtime.serve_process.boot import (
     _annotate_import_tax,
     _maybe_inject_boot_fault,
     _repoint_logging_root_stderr,
-    _runtime_state_fingerprint,
 )
 from agent_runtime.serve_process.boot_greeting import GreetingBlocks, read_greeting
 from agent_runtime.serve_process.boot_records import (
@@ -48,7 +47,6 @@ from agent_runtime.serve_process.boot_sweeps import run_boot_sweeps
 from agent_runtime.serve_process.constants import (
     _DRAIN_POLL_INTERVAL_SECONDS,
     _DRAIN_SOCKET_MINIMUM_DEADLINE_SECONDS,
-    _READ_CACHE_MAX_AGE_SECONDS,
     DEFAULT_DRAIN_DEADLINE_SECONDS,
     DEFAULT_POOL_SIZE,
     SERVE_SCHEMA_VERSION,
@@ -58,7 +56,6 @@ from agent_runtime.serve_process.end_reason import EndReason
 from agent_runtime.serve_process.frames import (
     _FrameWriter,
     _LineFrameProxy,
-    _PollResponseCache,
     _SafeSink,
 )
 from agent_runtime.serve_process.handle_message import MessageHandling
@@ -127,8 +124,6 @@ class ServeSession(
         pool_size: int = DEFAULT_POOL_SIZE,
         harness: ServeHarness | None = None,
         dispatch: Callable[[list[str]], int] | None = None,
-        fingerprint: Callable[[], tuple | None] = _runtime_state_fingerprint,
-        read_cache_max_age: float = _READ_CACHE_MAX_AGE_SECONDS,
         liveness_pump_interval_seconds: float = 5.0,
         boot_timeline: Any = None,
         provider_prewarm: Callable[[], None] | None = None,
@@ -180,8 +175,6 @@ class ServeSession(
         #: around this serve's run, each frame it answers and each piece of pool work, and closed when it stops.
         self.scope = ServeScope("serve")
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
-        self.fingerprint = fingerprint
-        self.read_cache_max_age = read_cache_max_age
         self.liveness_pump_interval_seconds = liveness_pump_interval_seconds
         self.boot_timeline = boot_timeline
         self.provider_prewarm = provider_prewarm
@@ -407,7 +400,6 @@ class ServeSession(
     def _init_request_state(self) -> None:
         self.stdout_proxy = _LineFrameProxy(self.frames, "line")
         self.stderr_proxy = _LineFrameProxy(self.frames, "stderr")
-        self.read_cache = _PollResponseCache(self.read_cache_max_age)
 
         self.inflight: dict[str, _ArgvRequest] = {}
         # Futures by request id, so ``cancel`` drops work still queued behind the pool (a running

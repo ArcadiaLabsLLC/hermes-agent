@@ -58,6 +58,7 @@ from agent_runtime import serve_process as serve_module
 from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 from agent_runtime.serve_process import serve_loop
 from tests._downstream import load_wait
+from tests.agent_runtime.serve_hellos import pair_hello
 
 WAIT = 20.0
 
@@ -659,7 +660,6 @@ def test_a_paired_device_completes_the_handshake_over_tls_with_a_pinned_cert(
             # And the ops it is offered exclude the one that ends the runtime.
             assert "drain" not in reply["ops"]["ops"]
             assert "shutdown" not in reply["ops"]["ops"]
-            assert "subscribe" in reply["ops"]["ops"]
             assert reply["ops"]["transport"] == "gateway"
             # It can read the tier map it will be held to, off the same frame.
             assert reply["rpc"]["tiers"]["runtime.agent.retire"] == TIER_CONSOLE
@@ -1098,7 +1098,7 @@ def test_a_pairing_code_becomes_a_credential_in_one_round_trip(gateway_on):
         )
         connection.connect()
         try:
-            reply = connection.pair_hello(pairing_code=code.code, client="the phone")
+            reply = pair_hello(connection, pairing_code=code.code, client="the phone")
         finally:
             connection.close()
 
@@ -1138,7 +1138,7 @@ def test_a_code_is_one_shot_and_the_second_attempt_is_refused(gateway_on):
             connection.connect()
             try:
                 replies.append(
-                    connection.pair_hello(pairing_code=code.code, client="phone")
+                    pair_hello(connection, pairing_code=code.code, client="phone")
                 )
             finally:
                 connection.close()
@@ -1160,7 +1160,7 @@ def test_a_wrong_code_is_refused_and_looks_like_every_other_credential_failure(
         )
         connection.connect()
         try:
-            reply = connection.pair_hello(pairing_code="ZZZZZZZZ", client="phone")
+            reply = pair_hello(connection, pairing_code="ZZZZZZZZ", client="phone")
         finally:
             connection.close()
 
@@ -1241,7 +1241,7 @@ def test_a_paired_device_never_shows_its_credential_on_the_connections_block(
         )
         connection.connect()
         try:
-            reply = connection.pair_hello(pairing_code=code.code, client="phone")
+            reply = pair_hello(connection, pairing_code=code.code, client="phone")
             token = reply["paired"]["device_token"]
             with loopback_client(handle) as console:
                 console.send({"op": "connections"})

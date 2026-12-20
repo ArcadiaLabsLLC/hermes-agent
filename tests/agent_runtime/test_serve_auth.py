@@ -2,8 +2,7 @@
 
 The invariants under test are the ones a later transport slice will lean on:
 the token is minted once and never rewritten, it is scoped to the root it was
-asked about, ``verify`` fails CLOSED when there is nothing to compare against,
-and the value itself never leaves the module.
+asked about, and the value itself never leaves the module.
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ from agent_runtime.serve import (
     ensure_token,
     read_token,
     serve_auth_token_path,
-    verify,
 )
 
 
@@ -55,63 +53,6 @@ def test_each_runtime_root_gets_its_own_token(tmp_path):
     ensure_token(right)
 
     assert read_token(left) != read_token(right)
-    assert verify(read_token(left), right) is False
-
-
-def test_verify_accepts_the_token_and_rejects_everything_else(tmp_path):
-    ensure_token(tmp_path)
-    token = read_token(tmp_path)
-
-    assert verify(token, tmp_path) is True
-    assert verify(token[:-1] + ("0" if token[-1] != "0" else "1"), tmp_path) is False
-    assert verify(token[:32], tmp_path) is False  # a prefix is not a match
-    assert verify("", tmp_path) is False
-    assert verify(None, tmp_path) is False
-
-
-def test_verify_fails_closed_when_no_token_exists(tmp_path):
-    """The failure mode that turns a hardening into a bypass is "no token
-    configured, let everyone in". There is no such branch."""
-
-    assert not serve_auth_token_path(tmp_path).exists()
-
-    assert verify("anything", tmp_path) is False
-    assert verify(None, tmp_path) is False
-    assert read_token(tmp_path) is None
-
-
-def test_the_comparison_goes_through_the_constant_time_primitive(tmp_path, monkeypatch):
-    ensure_token(tmp_path)
-    token = read_token(tmp_path)
-    seen: list[tuple[str, str]] = []
-    real = serve_auth.hmac.compare_digest
-
-    def recording(left, right):
-        seen.append((left, right))
-        return real(left, right)
-
-    monkeypatch.setattr(serve_auth.hmac, "compare_digest", recording)
-
-    assert verify(token, tmp_path) is True
-    # BYTES on both sides, not str: `compare_digest` RAISES TypeError on a
-    # non-ASCII str operand, so comparing text turns a hostile value into an
-    # unhandled exception instead of a rejection.
-    assert seen == [(token.encode(), token.encode())]
-
-
-def test_a_non_ascii_presented_token_is_refused_and_never_raises(tmp_path):
-    """The shape that escaped the socket lane's handshake, pinned here too.
-
-    `hmac.compare_digest` refuses to compare non-ASCII `str`. Reached through
-    an unguarded call it does not return False — it RAISES, so the caller
-    neither rejects nor accounts for the attempt. `verify` has no production
-    caller today, which is precisely why the hazard is worth pinning: the copy
-    left lying around is the one that comes back.
-    """
-
-    ensure_token(tmp_path)
-    assert verify("é" * 32, tmp_path) is False
-    assert verify("☃ not the token", tmp_path) is False
 
 
 def test_the_status_payload_carries_the_posture_and_never_the_secret(tmp_path):
@@ -134,7 +75,6 @@ def test_an_unwritable_root_is_reported_as_a_typed_error_not_an_exception(tmp_pa
 
     assert status.state.startswith("error:")
     assert status.ok is False
-    assert verify("anything", blocked / "root") is False
 
 
 def test_an_interrupted_mint_self_heals_instead_of_wedging_the_root(tmp_path):
@@ -143,7 +83,7 @@ def test_an_interrupted_mint_self_heals_instead_of_wedging_the_root(tmp_path):
     A process killed between the ``O_EXCL`` create and the write leaves a
     zero-byte file. Under mint-iff-absent, NOTHING ever repaired it: every
     later boot saw a file that exists, reported ``error:empty_token_file``, and
-    every ``verify`` failed closed against a token nobody could hold. Replacing
+    every client was refused against a token nobody could hold. Replacing
     it is safe precisely because it is empty — an empty file's value is held by
     no client, so this cannot lock anyone out the way rotating a real token
     would.
@@ -161,8 +101,6 @@ def test_an_interrupted_mint_self_heals_instead_of_wedging_the_root(tmp_path):
     assert status.state == "minted"
     token = read_token(tmp_path)
     assert token
-    # The root is USABLE again, which is the whole point of healing it.
-    assert verify(token, tmp_path) is True
     # And a later boot is an ordinary no-op, not a second heal.
     assert ensure_token(tmp_path).state == "present"
     assert read_token(tmp_path) == token
@@ -181,10 +119,7 @@ def test_two_healers_converge_on_one_token(tmp_path):
     on_disk = read_token(tmp_path)
 
     assert second == on_disk
-    # The first healer's value lost the file; what matters is that the file
-    # holds exactly one token and it verifies.
     assert first != on_disk
-    assert verify(on_disk, tmp_path) is True
 
 
 def test_an_empty_token_file_we_cannot_replace_is_still_reported(tmp_path, monkeypatch):
@@ -212,7 +147,7 @@ def test_an_empty_token_file_we_cannot_replace_is_still_reported(tmp_path, monke
     ]
 
 
-def test_a_token_saved_with_crlf_still_verifies(tmp_path):
+def test_a_token_saved_with_crlf_still_reads(tmp_path):
     """The repo's standing EOL trap, applied to a secret: an operator (or a
     Windows editor) rewriting the file must not silently invalidate it."""
 
@@ -222,7 +157,6 @@ def test_a_token_saved_with_crlf_still_verifies(tmp_path):
     path.write_bytes(token.encode("utf-8") + b"\r\n")
 
     assert read_token(tmp_path) == token
-    assert verify(token, tmp_path) is True
 
 
 @pytest.mark.skipif(

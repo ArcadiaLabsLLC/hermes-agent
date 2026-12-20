@@ -82,7 +82,6 @@ Measured before→after, each with the commit that carries the proof in its body
 | **Event-log rotation with sidecar `base_offset`** | `agent_runtime/store/event_rotation.py` | logical offsets stay monotonic across archive rotation; live slice is 8.6 MB against an 81 MB archive base |
 | **Delta patches on the wire** | `agent_runtime/state_patches/`, `schema_version: 2` | stops shipping a full core per event |
 | **`parse_cache`** — `(path, mtime_ns, size)` keyed leaf loads | `agent_runtime/store/parse_cache.py` | archived doc 14's item 1 as applied to YAML/frontmatter leaves (the JSON store models are still uncached — open row 4) |
-| **Serve read-model response cache** — status/snapshot `--json` replayed on a runtime-state fingerprint, 20 s TTL | `agent_runtime/serve_process/constants.py:45-50,605-611` | a replayed response stamps `served_from_cache` + `cache_age_ms`; it caches the *payload*, not the parsed models |
 
 ---
 
@@ -127,15 +126,9 @@ carry the boot-side half).
 
 ### 3. Per-domain store read caches in the serve — OPEN, re-verified 2026-08-22
 
-Archived doc 14's item 1, and still item 1. The serve's `_PollResponseCache`
-(`serve.py`; renamed from `_ReadModelCache` in the duplicate-implementation
-retirement, Stage 2 — the old name was the third thing in this repo wearing
-"read model", and Stage 6 has since deleted the first, so the phrase now means
-two things: this repo's live core cache and the directory it lives in) is a
-**response** cache — it replays the exact stdout payload of
-`status --json` / `snapshot --json` behind a fingerprint and a 20 s TTL. It does not
-cache parsed store models, so a build that misses the core cache still re-reads and
-re-decodes the JSON store from disk. `parse_cache.py` landed the `(path, mtime_ns,
+Archived doc 14's item 1, and still item 1. The serve caches no store reads (its
+`status --json` poll cache was deleted 2026-12-20 as legacy), so a build that misses the
+core cache re-reads and re-decodes the JSON store from disk. `parse_cache.py` landed the `(path, mtime_ns,
 size)` key doc 14 asked for, but applied it to YAML/frontmatter leaves only.
 
 **Gate:** open row 1's audit must first show what share of `prompt_observability` and

@@ -32,7 +32,6 @@ cannot enforce; the real control there is an explicit DACL on the file or an ACL
 
 from __future__ import annotations
 
-import hmac
 import os
 import secrets
 import tempfile
@@ -53,7 +52,6 @@ __all__ = [
     "ensure_token",
     "read_token",
     "serve_auth_token_path",
-    "verify",
 ]
 
 #: 256 bits, hex-encoded. Not configurable: a knob here can only ever be turned
@@ -108,7 +106,7 @@ def ensure_token(store_root: Path | str) -> ServeAuthStatus:
         # locks nobody out. Reporting ``present`` would claim a token that does
         # not exist, and LEAVING it wedges the root permanently — mint-iff-
         # absent means every later boot takes this same branch and every
-        # ``verify`` fails closed against a token nobody holds. So heal it.
+        # client is refused against a token nobody holds. So heal it.
         try:
             if _read_raw(path):
                 return ServeAuthStatus(state=STATE_PRESENT, path=str(path))
@@ -129,40 +127,12 @@ def ensure_token(store_root: Path | str) -> ServeAuthStatus:
 
 
 def read_token(store_root: Path | str) -> str | None:
-    """The token for *store_root*, or None when absent/unreadable/empty.
-
-    None is deliberately not distinguished from "wrong": callers authenticate
-    with :func:`verify`, which fails closed when there is nothing to compare
-    against.
-    """
+    """The token for *store_root*, or None when absent/unreadable/empty."""
 
     try:
         return _read_raw(serve_auth_token_path(store_root))
     except OSError:
         return None
-
-
-def verify(presented: str | None, store_root: Path | str) -> bool:
-    """Constant-time comparison of *presented* against the root's token.
-
-    Fails CLOSED: an absent or unreadable token file rejects every caller
-    rather than degrading to "no auth configured, let everyone in" — which is
-    the failure mode that turns a hardening into a bypass.
-    """
-
-    expected = read_token(store_root)
-    if not expected or not presented:
-        return False
-    # BYTES, never str: `hmac.compare_digest` RAISES TypeError when either str
-    # operand is non-ASCII, so a hostile value turns a rejection into an
-    # unhandled exception on the caller's thread. The socket lane hit exactly
-    # that (see `serve_socket.verify_hello_proof`). This comparison has no
-    # production caller today, and a latent copy of the same hazard is how it
-    # comes back the day someone revives it.
-    return hmac.compare_digest(
-        str(presented).encode("utf-8", "replace"),
-        expected.encode("utf-8", "replace"),
-    )
 
 
 def _mint_token(path: Path) -> None:

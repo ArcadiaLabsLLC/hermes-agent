@@ -32,6 +32,7 @@ from agent_runtime.serve import ServeSocketClient
 
 from tests.agent_runtime.peer_calls.test_pair_call import ROOT_TOKEN, WAIT, _Engine, _rpc, _until
 from tests.agent_runtime.peer_calls.test_reverse_lane import _phone_root, phone
+from tests.agent_runtime.serve_hellos import lane_hello
 
 LOOPBACK = "127.0.0.1"
 
@@ -106,7 +107,7 @@ def test_a_computer_holding_this_phones_grant_opens_the_call_and_uses_the_phones
         try:
             attached = eternia.hello(token=ROOT_TOKEN, client="eternia-computer", call_attach=phone_install)
             assert attached["event"] == "call_attached" and attached["call"] == call.call_id, attached
-            hello_ok = eternia.lane_hello(computer_id=credential.computer_id, token=credential.token,
+            hello_ok = lane_hello(eternia, computer_id=credential.computer_id, token=credential.token,
                                           lane_id=attached["lane_id"], client="eternia-computer")
             assert hello_ok is not None and hello_ok.get("event") == "hello_ok", hello_ok
             assert "result" in _rpc(eternia, "runtime.health")

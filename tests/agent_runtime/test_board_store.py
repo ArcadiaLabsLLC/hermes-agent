@@ -193,21 +193,6 @@ def test_legacy_linked_goal_id_is_ignored_when_loading_a_card():
 # ── serve fingerprint invalidation ────────────────────────────────────────
 
 
-def test_serve_fingerprint_flips_on_card_mutations():
-    from agent_runtime.serve_process.boot import _runtime_state_fingerprint
-
-    ws = _make_workspace()
-    store = BoardStore()
-    card = store.add_card(workspace_id=ws, title="One")
-    fp1 = _runtime_state_fingerprint()
-    store.add_card(workspace_id=ws, title="Two")  # new file → dir mtime
-    fp2 = _runtime_state_fingerprint()
-    assert fp1 != fp2
-    store.edit_card(card.card_id, title="One v2")  # in-place rewrite → file mtime/size
-    fp3 = _runtime_state_fingerprint()
-    assert fp2 != fp3
-
-
 # ── conflict resolution ───────────────────────────────────────────────────
 
 

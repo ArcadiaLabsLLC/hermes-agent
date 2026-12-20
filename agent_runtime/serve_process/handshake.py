@@ -1,7 +1,7 @@
 """The serve's handshake and identity ops: who is attached and what they reached.
 
-``hello`` (refused past the socket greeting), ``version``, ``connections`` and
-``subscribe`` (refused: no push lane), plus the frames they and the socket
+``hello`` (refused past the socket greeting), ``version`` and ``connections``,
+plus the frames they and the socket
 greeting share — ``hello_ok``, the build-mismatch comparison and the
 ``socket_connections`` table. Composed into
 :class:`~agent_runtime.serve_process.handle_message.MessageHandling`.
@@ -133,28 +133,6 @@ class HandshakeOps:
         self, message: dict[str, Any], sink: Any, connection: Any
     ) -> str | None:
         sink.emit(self._connections_frame())
-        return None
-
-    def _op_subscribe(
-        self, message: dict[str, Any], sink: Any, connection: Any
-    ) -> str | None:
-        """Every subscribe is refused: the serve carries no push lane.
-
-        The whole-frame stream lane is retired (row
-        RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL);
-        Eternia reads by call and takes the per-call pushes. A subscribe gets the
-        refusal an unknown lane always got, and ``ops.subscribe_lanes`` is empty.
-        """
-
-        # MUTATION: join a stream here (or emit a {"type": "hydrate"} frame) and
-        # tests/agent_runtime/test_serve_sends_no_frame.py reddens.
-        sink.emit(
-            {
-                "event": "subscribe_denied",
-                "lane": message.get("lane", "stream"),
-                "reason": "unsupported_lane",
-            }
-        )
         return None
 
     def _build_mismatch(self, client_build: Any) -> bool | None:

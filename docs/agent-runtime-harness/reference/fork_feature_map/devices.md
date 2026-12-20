@@ -50,7 +50,7 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 - Waits on: agents, chat-media, chats, install-roots, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: console, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-process.
 - Uses (links): vocabulary (45), chat-media (34), install-roots (25), store (19), chats (12), agents (6), upstream-doors (2), workspaces (2).
-- Used by (links): peer-calls (62), harness-cli (39), rpc-methods (38), serve (28), running-work (21), serve-process (8), console (2).
+- Used by (links): peer-calls (62), harness-cli (39), rpc-methods (38), serve (27), running-work (21), serve-process (8), console (2).
 
 ### Upward edges it owns
 

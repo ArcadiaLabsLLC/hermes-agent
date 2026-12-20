@@ -36,7 +36,6 @@ import pytest
 from agent_runtime.chats import (
     CHAT_HEAD_POINTER_FILENAME,
     ChatHeadSource,
-    chat_session_db_path,
     declared_chat_head_home,
     publish_chat_head_home,
     recorded_chat_head_home,
@@ -450,33 +449,6 @@ def test_without_the_pointer_the_same_turn_reproduces_the_gap(
 
 
 # ── D1: the serve read-model cache key ──────────────────────────────────────
-
-
-def test_the_serve_fingerprint_keys_on_the_chat_scope_not_hermes_home(
-    monkeypatch, runtime_root
-):
-    """D1. The cache key called a bare process store (``HERMES_HOME``) while
-    every chat write goes to the chat scope; whenever the two diverge a cached
-    snapshot could serve a frozen Chat History for the life of the process."""
-
-    from agent_runtime.serve_process.boot import _runtime_state_fingerprint
-
-    _cli_lane(monkeypatch, runtime_root)
-    monkeypatch.setenv("HERMES_HEAD_HOME", str(runtime_root["head_home"]))
-    head_db = runtime_root["head_home"] / "state.db"
-
-    assert chat_session_db_path() == head_db
-    before = _runtime_state_fingerprint()
-    assert before is not None
-    assert any(str(head_db) in str(part[0]) for part in before)
-
-    # A write to the profile database the process's HERMES_HOME points at must
-    # NOT move the fingerprint; a write to the head database must.
-    (runtime_root["other_home"] / "state.db").write_bytes(b"decoy")
-    assert _runtime_state_fingerprint() == before
-
-    head_db.write_bytes(b"chat")
-    assert _runtime_state_fingerprint() != before
 
 
 # ── D2: the continuity summary write ────────────────────────────────────────

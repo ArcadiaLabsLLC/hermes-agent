@@ -17,7 +17,6 @@ from typing import Any
 from agent_runtime.serve_process.constants import DRAIN_TIMEOUT_EXIT_CODE
 from agent_runtime.serve_process.end_reason import EndReason
 from agent_runtime.serve_process.frames import _SafeSink
-from agent_runtime.serve_process.manifest import _is_gateway
 
 __layer__ = "lanes"
 
@@ -120,13 +119,6 @@ class LauncherSupervision:
     def _op_launcher_beat(self, message: dict[str, Any], sink: Any, connection: Any) -> str | None:
         """``{"op":"launcher_beat",…}`` → ``launcher_beat_ok {seq, watching}``. Local transports only."""
 
-        if _is_gateway(connection):
-            sink.emit({
-                "event": "error",
-                "error": "op_not_available_on_gateway",
-                "detail": "launcher_beat supervises the local launcher; a paired device never sends it",
-            })
-            return None
         from agent_runtime.launcher_supervision import BeatRefused, parse_beat
 
         beat = parse_beat(message)
@@ -141,8 +133,6 @@ class LauncherSupervision:
     def _op_play_sessions_pending(self, message: dict[str, Any], sink: Any, connection: Any) -> str | None:
         """``{"op":"play_sessions_pending"}`` → ``play_sessions_pending_ok {sessions}`` (P1). Reading deletes nothing."""
 
-        if _refused_on_gateway("play_sessions_pending", sink, connection):
-            return None
         from agent_runtime.launcher_supervision import pending
 
         sink.emit({"id": message.get("id"), "event": "play_sessions_pending_ok", "sessions": pending()})
@@ -151,8 +141,6 @@ class LauncherSupervision:
     def _op_play_sessions_ack(self, message: dict[str, Any], sink: Any, connection: Any) -> str | None:
         """``{"op":"play_sessions_ack","session_ids":[…]}`` → ``play_sessions_ack_ok {ok}`` — the only delete (P1)."""
 
-        if _refused_on_gateway("play_sessions_ack", sink, connection):
-            return None
         ids = message.get("session_ids")
         if not isinstance(ids, list) or not all(isinstance(item, str) and item for item in ids):
             sink.emit({"id": message.get("id"), "event": "error", "error": "invalid_play_sessions_ack",
@@ -163,11 +151,3 @@ class LauncherSupervision:
         ack(ids)
         sink.emit({"id": message.get("id"), "event": "play_sessions_ack_ok", "ok": True})
         return None
-
-
-def _refused_on_gateway(op: str, sink: Any, connection: Any) -> bool:
-    if not _is_gateway(connection):
-        return False
-    sink.emit({"event": "error", "error": "op_not_available_on_gateway",
-               "detail": f"{op} hands back the local launcher's play records; a paired device never sends it"})
-    return True

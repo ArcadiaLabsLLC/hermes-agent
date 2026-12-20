@@ -1,4 +1,4 @@
-"""The frame lane's I/O primitives: the poll response cache, the request contextvars,
+"""The frame lane's I/O primitives: the request contextvars,
 the frame writer, the per-line stdout/stderr proxy, the safe sink and the deferred reply.
 """
 
@@ -11,17 +11,11 @@ import json
 import threading
 from typing import Any, TextIO
 
-from agent_runtime.serve_process.constants import (
-    _READ_CACHE_MAX_AGE_SECONDS,
-)
-
 __layer__ = "stores"
 
 __all__ = [
     "_FrameWriter",
     "_LineFrameProxy",
-    "_PollResponseCache",
-    "_PollResponseCacheEntry",
     "_SafeSink",
     "_emit_deferred_reply",
     "_request_id",
@@ -29,63 +23,6 @@ __all__ = [
     "current_serve_request_id",
 ]
 
-
-class _PollResponseCacheEntry:
-    __slots__ = ("built_monotonic", "code", "fingerprint", "lines")
-
-    def __init__(
-        self, fingerprint: tuple, lines: list[str], code: int, built_monotonic: float
-    ):
-        self.fingerprint = fingerprint
-        self.lines = lines
-        self.code = code
-        self.built_monotonic = built_monotonic
-
-
-class _PollResponseCache:
-    """Per-serve-loop stdout-payload replay cache for the read-only polls.
-
-    Keyed by :func:`_runtime_state_fingerprint` and bounded by
-    ``_READ_CACHE_MAX_AGE_SECONDS``. It caches RESPONSE BYTES — it is not the
-    serve core cache (``<store_root>/serve_read_model/``), which is why it is not
-    named for it. (It was not the retired ``agent_runtime/read_model.py`` either;
-    that module went at Stage 6, 2026-08-22.)
-    """
-
-    def __init__(self, max_age_seconds: float = _READ_CACHE_MAX_AGE_SECONDS):
-        self._entries: dict[str, _PollResponseCacheEntry] = {}
-        self._lock = threading.Lock()
-        self._max_age = max_age_seconds
-
-    def get(
-        self, key: str, fingerprint: tuple | None, now_monotonic: float
-    ) -> _PollResponseCacheEntry | None:
-        if fingerprint is None:
-            return None
-        with self._lock:
-            entry = self._entries.get(key)
-        if entry is None or entry.fingerprint != fingerprint:
-            return None
-        if now_monotonic - entry.built_monotonic > self._max_age:
-            return None
-        return entry
-
-    def put(
-        self,
-        key: str,
-        fingerprint: tuple | None,
-        lines: list[str],
-        code: int,
-        now_monotonic: float,
-    ) -> None:
-        # Only successful builds are worth replaying; a failed build must
-        # re-run so the error stays live, not fossilized.
-        if fingerprint is None or code != 0:
-            return
-        with self._lock:
-            self._entries[key] = _PollResponseCacheEntry(
-                fingerprint, lines, code, now_monotonic
-            )
 
 _request_id: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "harness_serve_request_id", default=None

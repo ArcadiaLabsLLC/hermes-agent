@@ -41,6 +41,7 @@ from tests.agent_runtime.test_serve_gateway_lane import (
     gateway_on,  # fixture
     running_serve,
 )
+from tests.agent_runtime.serve_hellos import pair_hello
 
 NAMESPACE = "acct-0123456789abcdef"
 BOUND = "personainst_qa"
@@ -129,7 +130,7 @@ def test_a_channel_code_redeemed_while_the_switch_is_off_leaves_no_live_row(gate
                                        cert_fingerprint=handle.fingerprint)
         connection.connect()
         try:
-            reply = connection.pair_hello(pairing_code=code.code, client="bot")
+            reply = pair_hello(connection, pairing_code=code.code, client="bot")
         finally:
             connection.close()
     assert reply["event"] == "hello_rejected" and reply["reason"] == "external_access_off", reply
@@ -148,7 +149,7 @@ def test_a_channel_code_redeemed_while_the_switch_is_on_learns_its_binding(gatew
                                        cert_fingerprint=handle.fingerprint)
         connection.connect()
         try:
-            reply = connection.pair_hello(pairing_code=code.code, client="bot")
+            reply = pair_hello(connection, pairing_code=code.code, client="bot")
         finally:
             connection.close()
     assert reply["event"] == "hello_ok", reply

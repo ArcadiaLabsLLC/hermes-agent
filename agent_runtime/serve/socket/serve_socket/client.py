@@ -223,38 +223,6 @@ class ServeSocketClient:
         )
         return self.read_frame()
 
-    def lane_hello(
-        self,
-        *,
-        computer_id: str,
-        token: str,
-        lane_id: str,
-        client: str,
-        client_build: str | None = None,
-        expect_hello_contract: int | None = HELLO_CONTRACT_VERSION,
-    ) -> dict[str, Any] | None:
-        """A granted computer's hello to a phone's engine, over a reverse lane already attached.
-
-        The device hello's shape, with the proof bound to the LANE ID the computer's own
-        Hermes reported when it attached (``serve_gateway_auth.reverse_lane_proof``): the
-        port this client dialled is the computer's own loopback, which the phone never sees.
-        """
-
-        from agent_runtime.devices import reverse_lane_proof
-
-        nonce = self._challenge_nonce(expect_hello_contract)
-        self.send(
-            {
-                "op": "hello",
-                "client": client,
-                "client_build": client_build,
-                "device_id": computer_id,
-                **hello_fields(),
-                "proof": reverse_lane_proof(token, nonce, lane_id=lane_id, device_id=computer_id),
-            }
-        )
-        return self.read_frame()
-
     def grant_hello(
         self,
         *,
@@ -367,7 +335,7 @@ class ServeSocketClient:
     ) -> dict[str, Any] | None:
         """Redeem a PEER code and become a paired install, in one round trip.
 
-        The ceremony's second half and the mirror of :meth:`pair_hello`. What is
+        The ceremony's second half and the mirror of a device's pairing-code hello. What is
         different is the direction the facts flow: a phone redeeming a device
         code tells the install nothing about itself worth storing, while a
         joining INSTALL must tell the other side who it is (``peer_install_id``),
@@ -453,41 +421,6 @@ class ServeSocketClient:
                 "server_hello carried no usable nonce", frame=greeting
             )
         return nonce
-
-    def pair_hello(
-        self,
-        *,
-        pairing_code: str,
-        client: str,
-        client_build: str | None = None,
-        expect_hello_contract: int | None = HELLO_CONTRACT_VERSION,
-    ) -> dict[str, Any] | None:
-        """Redeem a pairing code and become a device, in one round trip.
-
-        The only exchange in this lane where the client presents something it
-        was given out of band — eight characters off the operator's terminal —
-        and the only reply that carries a secret. A caller MUST store
-        ``hello_ok["paired"]["device_token"]``: the install keeps a digest of it
-        and cannot reissue it, so a client that drops the frame has paired a
-        device it can never be again.
-
-        No proof is computed and none is possible: the code IS the credential
-        for this one exchange. What protects it is the pinned TLS link it rides
-        (an impostor cannot receive it), its one-shot nature (redeemed, it is
-        deleted before the token is minted), and the store's lockout.
-        """
-
-        self._challenge(expect_hello_contract)
-        self.send(
-            {
-                "op": "hello",
-                "client": client,
-                "client_build": client_build,
-                "pairing_code": str(pairing_code).strip().upper(),
-                **hello_fields(),
-            }
-        )
-        return self.read_frame()
 
     def send(self, message: dict[str, Any]) -> None:
         if self._sock is None:

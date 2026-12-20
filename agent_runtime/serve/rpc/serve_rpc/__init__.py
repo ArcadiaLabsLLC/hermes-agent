@@ -45,7 +45,6 @@ imports no family. Stores written: none. Never imported from here: ``hermes_cli.
 
 from __future__ import annotations
 
-from agent_runtime.serve.authorization.decision import authorize_call
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve.rpc.serve_rpc import (
     protocol,
@@ -64,7 +63,6 @@ from agent_runtime.serve.rpc.serve_rpc.protocol import (
     RPC_REVISION,
     RpcContext,
     deferred_reply,
-    is_deferred,
     notification,
     ok,
 )
@@ -96,10 +94,8 @@ __all__ = [
     "_METHODS",
     "_METHOD_TIERS",
     "RpcContext",
-    "authorize_call",
     "deferred_reply",
     "handle_request",
-    "is_deferred",
     "is_rpc_frame",
     "manifest",
     "method",

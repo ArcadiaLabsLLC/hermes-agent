@@ -237,7 +237,7 @@ def test_a_chat_turn_through_the_pool_receipts_accept_to_anchor(monkeypatch, cap
         turn_claims=TurnClaims(),
         turn_requesters=TurnRequesters(),
         frames=SimpleNamespace(emit=frames.append), dispatch=dispatch,
-        serve_request_home=None, read_cache=None,
+        serve_request_home=None,
         stdout_proxy=SimpleNamespace(flush_request=lambda rid: None),
         stderr_proxy=SimpleNamespace(flush_request=lambda rid: None),
         _owner_of=lambda connection: "stdio",

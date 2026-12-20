@@ -65,6 +65,7 @@ from agent_runtime.peer_calls import authenticate_hello
 
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.peer_calls.test_reverse_lane import _Phone, _Pipe, _Sink, _phone_root, _rpc, phone
+from tests.agent_runtime.serve_hellos import lane_hello
 
 WAIT = 20.0
 ROOT_TOKEN = "computer-root-token-" + "b" * 40
@@ -478,7 +479,7 @@ def test_a_computers_eternia_uses_the_phones_engine_on_a_lane_of_the_call_the_ph
         try:
             attached = eternia.hello(token=ROOT_TOKEN, client="eternia-computer", call_attach=phone_install)
             assert attached["event"] == "call_attached" and attached["call"] == call.call_id, attached
-            hello_ok = eternia.lane_hello(computer_id=credential.computer_id, token=credential.token,
+            hello_ok = lane_hello(eternia, computer_id=credential.computer_id, token=credential.token,
                                           lane_id=attached["lane_id"], client="eternia-computer")
             assert hello_ok is not None and hello_ok.get("event") == "hello_ok", hello_ok
             assert hello_ok["transport"] == "gateway"

@@ -34,10 +34,10 @@ def _on_disk() -> list[str]:
     return sorted(path.stem for path in launcher_supervision_games_dir().glob("*.json"))
 
 
-def _op(op: str, message: dict, *, transport: str = "stdio") -> list[dict]:
+def _op(op: str, message: dict) -> list[dict]:
     frames: list[dict] = []
     handle_message.OP_HANDLERS[op](SimpleNamespace(), {"op": op, **message}, SimpleNamespace(emit=frames.append),
-                                   SimpleNamespace(transport=transport))
+                                   SimpleNamespace(transport="stdio"))
     return frames
 
 
@@ -85,11 +85,6 @@ def test_the_ops_answer_on_a_local_transport_and_are_never_a_devices():
         assert op in ops_manifest(transport="socket")["ops"]
         assert op not in ops_manifest(transport="gateway")["ops"]
     _record("s_a", received=NOW)
-
-    (refused,) = _op("play_sessions_ack", {"session_ids": ["s_a"]}, transport="gateway")
-    assert refused["error"] == "op_not_available_on_gateway" and _on_disk() == ["s_a"]
-    (refused,) = _op("play_sessions_pending", {}, transport="gateway")
-    assert refused["error"] == "op_not_available_on_gateway"
 
     (answer,) = _op("play_sessions_pending", {"id": "p1"})
     assert answer["event"] == "play_sessions_pending_ok" and answer["id"] == "p1"

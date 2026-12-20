@@ -22,13 +22,6 @@ __all__ = [
 ]
 
 #: Lives beside the other per-root runtime state, under ``<store_root>``.
-#:
-#: MUST NOT be added to any freshness fingerprint (serve's
-#: ``_FINGERPRINT_ROOT_FILES``/``_FINGERPRINT_STORE_DIRS``, or
-#: ``stream._scope_fingerprint``): the file APPEARS at first boot, which inside
-#: a fingerprint would cold the read-model cache exactly when a fresh runtime
-#: is warming up. Same rationale as ``dispatch_delivery.DRAIN_STATE_FILENAME``
-#: and the per-session turn store's documented exclusion.
 SERVE_AUTH_TOKEN_FILENAME = "serve_auth_token"
 
 

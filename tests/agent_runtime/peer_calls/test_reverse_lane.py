@@ -56,6 +56,7 @@ from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
 from agent_runtime.serve_process import serve_loop
 from tests._downstream.load_wait import wait_for
+from tests.agent_runtime.serve_hellos import lane_hello
 
 WAIT = 20.0
 ROOT_TOKEN = "computer-root-token-" + "a" * 40
@@ -247,7 +248,7 @@ def _driven(phone: _Phone, computer: _Computer, level: str = grants.GRANT_ACCOUN
     device, credential = _grant_and_dial(phone, computer, level)
     with computer.attach(device.device_id) as (client, attached):
         assert attached["event"] == "reverse_attached", attached
-        reply = client.lane_hello(computer_id=credential.computer_id, token=credential.token,
+        reply = lane_hello(client, computer_id=credential.computer_id, token=credential.token,
                                   lane_id=attached["lane_id"], client="eternia-computer")
         assert reply is not None and reply.get("event") == "hello_ok", reply
         yield client, reply, device, credential
@@ -479,7 +480,7 @@ def test_a_stored_look_or_chat_grant_reads_as_none_and_its_computers_hello_is_re
     assert grants.list_grants(_phone_root()) == []
     with computer.attach(device.device_id) as (client, attached):
         assert attached["event"] == "reverse_attached", attached
-        reply = client.lane_hello(computer_id=credential.computer_id, token=credential.token,
+        reply = lane_hello(client, computer_id=credential.computer_id, token=credential.token,
                                   lane_id=attached["lane_id"], client="eternia-computer")
         assert reply == {"event": "hello_rejected", "reason": "bad_proof"}, reply
     phone.rpc("runtime.gateway.reverse.hangup", {"computer_install_id": "computer-install"})

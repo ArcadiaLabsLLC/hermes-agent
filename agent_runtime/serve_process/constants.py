@@ -41,9 +41,6 @@ Protocol (NDJSON, one frame per line):
 - request:   ``{"id":"req-7","argv":["harness","status","--json"]}``
 - reply:     ``{"id":"req-7","event":"line","line":…}`` × N then
              ``{"id":"req-7","event":"exit","code":0}``
-             (a status/snapshot poll replayed from the poll response cache
-             adds ``"served_from_cache": true, "cache_age_ms": N`` to its exit
-             frame — additive; see _PollResponseCache below)
 - stderr:    ``{"id":<request id or null>,"event":"stderr","line":…}``
 - progress:  ``{"id":"req-7","event":"request_progress","state":"queued"|
              "running","waited_ms":N,"running_ms":N,"pending":M,
@@ -236,10 +233,6 @@ because the socket lane is injected and OFF unless ``_cmd_serve`` turns it on.
              ``handshake_throttled`` describe the SERVER's state and never do —
              charging them made a blocked window extend itself forever, so a
              client with the right credential could not recover.
-- subscribe: refused for every lane
-             (``{"event":"subscribe_denied","reason":"unsupported_lane"}``): the
-             whole-frame stream lane is retired and ``ops.subscribe_lanes`` is
-             empty. Pushes are the per-call feeds of the method lane.
 - connections: ``{"op":"connections"}`` → ``{"event":"socket_connections",…}``
              (count, and per client: name, build, connected_at,
              frames and bytes pushed). The same block rides the ``version``
@@ -310,8 +303,6 @@ __all__ = [
     "OPS_STDIO_ONLY",
     "READER_STOP",
     "SERVE_SCHEMA_VERSION",
-    "SUBSCRIBE_LANES",
-    "_CACHEABLE_ARGV",
     "_CHAT_TURN_COMMANDS",
     "_DRAIN_ABANDON_GRACE_SECONDS",
     "_DRAIN_DEADLINE_FLOOR_SECONDS",
@@ -320,11 +311,7 @@ __all__ = [
     "_DRAIN_POLL_INTERVAL_SECONDS",
     "_DRAIN_PROGRESS_INTERVAL_SECONDS",
     "_DRAIN_SOCKET_MINIMUM_DEADLINE_SECONDS",
-    "_FINGERPRINT_BOARD_CARD_CAP",
-    "_FINGERPRINT_ROOT_FILES",
-    "_FINGERPRINT_STORE_DIRS",
     "_LONG_RUN_COMMANDS",
-    "_READ_CACHE_MAX_AGE_SECONDS",
     "_SERVICE_PARK_POLL_SECONDS",
 ]
 
@@ -335,20 +322,14 @@ DEFAULT_POOL_SIZE = 4
 #
 # The METHOD lane has been discoverable since ``serve_rpc.manifest()`` started
 # riding ``ready``/``hello_ok``/``version`` under ``"rpc"``: a client reads the
-# greeting it already reads and learns which methods exist. The OP lane — the
-# ``{"op":…}`` verbs this file dispatches, ``subscribe`` among them — was NOT
-# discoverable at all, so a client could only learn whether this runtime carries
-# the push lane by sending a subscribe and interpreting whatever came back. That
-# is a probe, and a probe cannot distinguish "this runtime is too old" from "this
-# runtime refused THIS subscribe" (`unsupported_lane`, `draining`,
-# `already_subscribed` are all real answers a live lane gives).
+# greeting it already reads and learns which methods exist.
 #
 # So the ops advertise themselves, under ``"ops"``, beside ``"rpc"``, following
 # the method lane's discipline verbatim rather than minting a second scheme:
 #
 #   * a SET plus an integer. The set grows when an op is added — a client only
 #     ever sends an op it FOUND — and the integer moves only when an existing
-#     op's shape changes incompatibly. Adding ``subscribe`` to the advertisement
+#     op's shape changes incompatibly. Adding an op to the advertisement
 #     does not move ``SERVE_SCHEMA_VERSION``, ``RPC_CONTRACT_VERSION``, or this
 #     module's own integer, exactly as the eighth RPC method did not move the
 #     method lane's;
@@ -399,7 +380,6 @@ OPS_EVERY_TRANSPORT: Final[tuple[str, ...]] = (
     # Its MEMBERSHIP here is the launcher's gate for "this runtime pushes".
     "settle_ack",
     "stacks",
-    "subscribe",
     "version",
 )
 
@@ -455,11 +435,6 @@ OPS_GATEWAY_DENIED: tuple[str, ...] = (
     "connections", "drain", "drain_if_idle", "drain_for_restart", "launcher_beat", "play_sessions_ack", "play_sessions_pending",
     "settle_ack", "stacks")
 
-#: The push lanes ``{"op":"subscribe","lane":…}`` accepts: none. The whole-frame
-#: stream lane is retired (row
-#: RT-PKG-HERMES-STOPS-SENDING-THE-WHOLE-FRAME-ONCE-ETERNIA-READS-EVERYTHING-BY-CALL);
-#: every subscribe is refused ``unsupported_lane``.
-SUBSCRIBE_LANES: tuple[str, ...] = ()
 
 
 # ── Drain ────────────────────────────────────────────────────────────────────
@@ -552,81 +527,3 @@ _LONG_RUN_COMMANDS = (
     ("characters", "rows"),
     ("characters", "auto"),
 )
-
-# ── Poll response cache (follow-up slice 1 of the serve design doc) ──────────
-#
-# NOT the serve core cache (``<store_root>/serve_read_model/``). This is a
-# per-serve-loop replay cache for the stdout payload of the read-only poll
-# command.
-#
-# The disambiguation used to name a THIRD thing, ``agent_runtime/read_model.py``,
-# because "read model" meant three unrelated things in this repo. Stage 6
-# (2026-08-22) deleted that module, so two remain — and the one that still
-# collides is the DIRECTORY NAME below, which is the core cache's on-disk home
-# and has nothing to do with either cache's contents. That naming trap is the
-# reason this comment survives the module it used to warn about.
-#
-# The Launcher polls `harness status --json` on a fixed cadence; each build
-# recomputes the full projection (~1.7s warm) even when NOTHING changed. Serve is a warm process, so it
-# caches the exact stdout payload of these read-only requests keyed by a
-# runtime-state fingerprint (the sequence check) and replays it while the
-# fingerprint holds.
-#
-# The fingerprint stats the cheap change signals: events.jsonl (every store
-# mutation appends an event — the architecture's change feed), the turn store,
-# scope pointers, the live store directories (record add/rename
-# flips a directory's mtime), and the SessionDB files (chat writes; -wal /
-# -journal included because a SQLite WAL commit does not touch the main db's
-# mtime). Signals that live OUTSIDE the runtime root (git working trees for
-# dirty state, provider health) cannot flip the fingerprint, so a TTL bounds
-# their staleness: a cached payload older than _READ_CACHE_MAX_AGE_SECONDS is
-# rebuilt even on a fingerprint match.
-#
-# Visibility: a replayed response stamps `served_from_cache` + `cache_age_ms`
-# on its exit frame (additive), and the payload's own parity envelope keeps
-# the honest original `generated_at`.
-
-_CACHEABLE_ARGV: dict[tuple[str, ...], str] = {
-    ("harness", "status", "--json"): "status",
-}
-_READ_CACHE_MAX_AGE_SECONDS = 20.0
-
-_FINGERPRINT_ROOT_FILES = (
-    "events.jsonl",
-    "active_realm.json",
-    "active_workspace.json",
-)
-_FINGERPRINT_STORE_DIRS = (
-    "runs",
-    "incidents",
-    "agents",
-    # S57 dropped "repo_bundles" here with the store: this list exists to
-    # invalidate the poll response cache when a store directory changes, and no
-    # code path can write that tree any more (S52 took the last writer, S57 the
-    # module).
-    # Stat'ing it every poll was cost against a directory that cannot move. Same
-    # rule S56 applied to "worker_sessions".
-    # "runtime_instances" left by the same rule (DC-RUNTIME-INSTANCES-DIR-RESIDUE):
-    # writer-less since S53.
-    "persona_instances",
-    "workspaces",
-    "realms",
-    # DELIBERATELY ABSENT: "serve_instances". Its entries appear and vanish at
-    # every serve boot/exit, and the ``serve_auth_token`` file appears at first
-    # boot — inside a fingerprint either one would cold the poll response cache
-    # exactly when a fresh runtime is warming up, and make the stream emit
-    # ``state.reconciled`` on every restart. Same standing precedent as
-    # ``dispatch_delivery.DRAIN_STATE_FILENAME``; the rule is restated at both
-    # ``agent_runtime/serve/registry/instance_row.py`` and ``agent_runtime/serve/registry/serve_auth.py``.
-)
-
-# The ``running_work`` durable stores (``processes.json``, ``state.db``) are
-# fingerprinted too, but they live under the HERMES **home** rather than the
-# agent-runtime store root — on a profiled install those are genuinely
-# different directories — so they cannot ride the two tuples above. Their one
-# path authority is ``agent_runtime.running_work.running.ownership.running_work_store_paths``,
-# called from ``_runtime_state_fingerprint`` below; duplicating the names here
-# would stand up a second list free to drift from the projection's.
-
-
-_FINGERPRINT_BOARD_CARD_CAP = 600  # bounded per-board card stat; remainder is rare + also evented

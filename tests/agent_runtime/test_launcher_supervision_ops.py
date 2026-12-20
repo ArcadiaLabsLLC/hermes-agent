@@ -13,14 +13,12 @@ import subprocess
 import sys
 import threading
 import time
-from types import SimpleNamespace
 
 import pytest
 
 from agent_runtime.vocabulary import parent_watch
 from agent_runtime.launcher_supervision import LauncherWatchdog, parse_beat
 from agent_runtime.serve import read_serve_ended
-from agent_runtime.serve_process import handle_message
 from agent_runtime.serve_process.manifest import ops_manifest
 from tests.hermes_cli.test_harness_serve_parent_watch import WAIT, _owner, _serve, no_console_handler
 
@@ -41,16 +39,6 @@ def test_the_op_is_advertised_on_local_transports_and_never_to_a_device():
     assert "launcher_beat" in ops_manifest(transport="stdio")["ops"]  # positive control
     assert "launcher_beat" in ops_manifest(transport="socket")["ops"]
     assert "launcher_beat" not in ops_manifest(transport="gateway")["ops"]
-
-
-def test_a_device_sending_a_beat_is_refused_before_anything_is_watched():
-    frames: list[dict] = []
-    sink = SimpleNamespace(emit=frames.append)
-    session = SimpleNamespace(launcher_watchdog=None)
-    handler = handle_message.OP_HANDLERS["launcher_beat"]
-    handler(session, _beat_frame(os.getpid()), sink, SimpleNamespace(transport="gateway"))
-    assert [f["error"] for f in frames] == ["op_not_available_on_gateway"]
-    assert session.launcher_watchdog is None
 
 
 def test_a_beat_moves_the_watch_and_the_first_owner_exiting_then_changes_nothing(no_console_handler, monkeypatch):

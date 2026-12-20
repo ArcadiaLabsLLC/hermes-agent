@@ -347,7 +347,6 @@ def test_a_device_tier_turn_reports_which_lane_carries_its_start_and_reply(
     with running_serve(harness=serve_harness(build_parser), dispatch=None) as handle:
         with device_client(handle, credential) as (connection, hello):
             assert hello["event"] == "hello_ok"
-            assert "subscribe" in hello["ops"]["ops"]
 
             recorder = _Recorder(connection)
             recorder.start()

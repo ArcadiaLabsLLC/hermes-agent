@@ -47,7 +47,7 @@ def _session(dispatch, pool):
         pool=pool, turn_claims=TurnClaims(),
         turn_requesters=TurnRequesters(),
         frames=SimpleNamespace(emit=frames.append), dispatch=dispatch,
-        serve_request_home=None, read_cache=None,
+        serve_request_home=None,
         stdout_proxy=SimpleNamespace(
             flush_request=lambda rid: None,
             begin_capture=lambda rid, keep_last=None: None,

@@ -63,6 +63,7 @@ from tests.agent_runtime._serve_fixtures import (  # two_installs is a fixture
     two_installs,
 )
 from datetime import UTC
+from tests.agent_runtime.serve_hellos import pair_hello
 
 #: Suite-speed Stage 4A's class mark: this file boots real serve/gateway CHILD
 #: processes. It selects nothing and skips nothing; it lets the runner's tail
@@ -649,7 +650,7 @@ def test_introduce_on_b_join_on_a_and_the_device_half_redeems(two_installs):
     )
     try:
         connection.connect()
-        reply = connection.pair_hello(pairing_code=scanned["code"], client="the phone")
+        reply = pair_hello(connection, pairing_code=scanned["code"], client="the phone")
     finally:
         connection.close()
     assert reply["event"] == "hello_ok", reply

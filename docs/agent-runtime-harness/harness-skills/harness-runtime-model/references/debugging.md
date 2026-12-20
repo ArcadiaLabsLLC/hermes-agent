@@ -46,9 +46,7 @@ Divergence classes that have actually bitten (history + closeouts in
   folded into `MissionReadModel`) and falls back to one-shot `harness snapshot --json`.
   `stream` has no frame-count flag; `--resync` forces the first post-hydrate batch to a
   full core for a reconnecting client. Since the serve bridge shipped (2026-07-08) polls
-  run through one warm `hermes harness serve --ndjson` child with a 20s read-model cache —
-  a repeat poll is ~0.19s and byte-identical, stamped `served_from_cache` +
-  `cache_age_ms`. Post-turn lag until the forced refresh (`forceFresh`) lands is the
+  run through one warm `hermes harness serve --ndjson` child. Post-turn lag until the forced refresh (`forceFresh`) lands is the
   remaining class. Harness edits are live on the next snapshot (editable venv
   `X:\Eternia\.hermes\venvs\hermes-agent` serves the CHECKOUT — verify the branch);
   launcher Dart edits need a rebuild.

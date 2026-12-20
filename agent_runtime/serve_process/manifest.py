@@ -12,7 +12,6 @@ from agent_runtime.serve_process.constants import (
     OPS_CONTRACT_VERSION,
     OPS_GATEWAY_DENIED,
     OPS_STDIO_ONLY,
-    SUBSCRIBE_LANES,
 )
 
 __layer__ = "policy"
@@ -66,7 +65,6 @@ def ops_manifest(*, transport: str, service: bool = False) -> dict[str, Any]:
         "contract": OPS_CONTRACT_VERSION,
         "transport": transport,
         "ops": sorted(ops),
-        "subscribe_lanes": sorted(SUBSCRIBE_LANES),
         "service": bool(service),
     }
 

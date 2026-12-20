@@ -15,7 +15,6 @@ from typing import Any
 from agent_runtime.serve import claim_idle_drain, claim_restart_drain
 from agent_runtime.serve_process.constants import _DRAIN_DEADLINE_FLOOR_SECONDS, READER_STOP
 from agent_runtime.serve_process.drain import _drain_deadline_seconds, _DrainState
-from agent_runtime.serve_process.manifest import _is_gateway
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
@@ -54,29 +53,6 @@ class DrainOps:
         self, message: dict[str, Any], sink: Any, connection: Any, *, only_if_idle: bool,
         for_restart: bool = False,
     ) -> str | None:
-        if _is_gateway(connection):
-            # A paired device does not get to end a runtime other
-            # clients are using — not even at `console` tier, because
-            # `drain` is not a level mutation the tier speaks about: it
-            # is the lifecycle verb, and its effect is that this process
-            # stops and every other attached client is disconnected. A
-            # phone deciding that for the desktop it is a guest on is
-            # the wrong default, and "restart the runtime from my phone"
-            # is a verb somebody can add on purpose later. The refusal
-            # mirrors `shutdown`'s rather than inventing a shape, and
-            # `ops_manifest(transport="gateway")` already said so, so a
-            # well-behaved client never reaches this line.
-            sink.emit(
-                {
-                    "event": "error",
-                    "error": "op_not_available_on_gateway",
-                    "detail": (
-                        "drain ends this runtime for every attached "
-                        "client; it is the local console's verb"
-                    ),
-                }
-            )
-            return None
         if connection is not None and message.get("force") is not True:
             # The socket lane's second key. `shutdown` is refused there
             # outright because a client does not get to kill a service

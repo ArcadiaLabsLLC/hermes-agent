@@ -6,7 +6,6 @@ and ``dispatch`` with its three typed exits (RL-24).
 from __future__ import annotations
 
 import argparse
-import threading
 import time
 from dataclasses import dataclass
 from agent.interrupt_scope import InterruptScope
@@ -36,7 +35,6 @@ class _ArgvRequest:
     __slots__ = (
         "accepted",
         "argv",
-        "cancel_event",
         "from_gateway",
         "interrupt_scope",
         "is_chat_turn",
@@ -90,7 +88,6 @@ class _ArgvRequest:
         self.is_long_run = any(
             tuple(tail[: len(shape)]) == shape for shape in _LONG_RUN_COMMANDS
         )
-        self.cancel_event = threading.Event()
         self.interrupt_scope = InterruptScope()
         #: Which connection asked. ``stdio`` for the inherited pipe.
         self.owner = owner

@@ -83,7 +83,6 @@ class SocketConnection:
     #: describes, and a field that outlived the one-shot would be a stale answer
     #: waiting to be read.
     peer_secret_expires_at: str | None = None
-    subscribed: bool = False
     frames_out: int = 0
     bytes_out: int = 0
     closed: bool = False
@@ -138,7 +137,6 @@ class SocketConnection:
                 "client": self.client,
                 "client_build": self.client_build,
                 "authenticated": self.authenticated,
-                "subscribed": self.subscribed,
                 "connected_at": self.connected_at,
                 "frames_out": self.frames_out,
                 "bytes_out": self.bytes_out,

@@ -126,7 +126,6 @@ class SubscriptionLanes:
                 self.inflight_futures.pop(key, None)
             if request.accepted is not None:
                 request.accepted.release()
-            request.cancel_event.set()
             self._emit_safely(request.sink, {"id": request.rid, "event": "exit",
                                            "code": 130, "cancelled": True})
             count += 1

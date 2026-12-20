@@ -78,18 +78,6 @@ Contract
   typed ``state`` (``loaded`` / ``minted`` / ``error:<reason>``) is the
   observability, on the same "stated either way, never inferred from absence"
   rule the ``auth`` and ``socket`` blocks on ``ready`` already follow.
-
-Fingerprints
-------------
-
-``gateway/`` MUST NOT be added to serve's ``_FINGERPRINT_ROOT_FILES`` /
-``_FINGERPRINT_STORE_DIRS`` or to ``stream._scope_fingerprint``: the directory
-APPEARS at first boot, which inside a fingerprint would cold the read-model
-cache exactly while a fresh runtime warms up and make the stream emit
-``state.reconciled`` on every restart. Same standing precedent as
-``serve_instances/``, ``serve_auth_token`` and
-``dispatch_delivery.DRAIN_STATE_FILENAME``. Both lists are explicit
-allow-lists, so this is a rule to keep rather than a change to make.
 """
 
 from __future__ import annotations

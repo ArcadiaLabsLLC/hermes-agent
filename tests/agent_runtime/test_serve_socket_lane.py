@@ -1782,21 +1782,6 @@ def test_shutdown_is_refused_on_the_socket_because_drain_is_the_multi_client_ver
             assert _read_until(connection, "busy")["pending"] == 0
 
 
-# ── subscriptions ───────────────────────────────────────────────────────────
-
-
-def test_an_unsupported_lane_is_refused_by_name():
-    with running_serve() as handle:
-        with client(handle, name="a") as (connection, _reply):
-            connection.send({"op": "subscribe", "lane": "telemetry"})
-            denied = _read_until(connection, "subscribe_denied")
-            assert denied == {
-                "event": "subscribe_denied",
-                "lane": "telemetry",
-                "reason": "unsupported_lane",
-            }
-
-
 # ── observability ───────────────────────────────────────────────────────────
 
 
@@ -1812,7 +1797,6 @@ def test_the_version_reply_carries_the_connections_block_on_both_transports():
             assert rows[0]["client_build"] == "0" * 40
             assert rows[0]["frames_out"] >= 1
             assert rows[0]["bytes_out"] > 0
-            assert rows[0]["subscribed"] is False
 
             # The stdio lane's own version reply still says stdio.
             handle.pipe.send({"op": "version"})

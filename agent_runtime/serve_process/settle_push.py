@@ -15,7 +15,6 @@ import logging
 import threading
 from typing import Any
 
-from agent_runtime.serve_process.manifest import _is_gateway
 from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
@@ -245,15 +244,6 @@ class SettlePush:
     ) -> str | None:
         """``{"op":"settle_ack","settle_id":…}`` — retire a pushed settle. Idempotent."""
 
-        if _is_gateway(connection):
-            sink.emit(
-                {
-                    "event": "error",
-                    "error": "op_not_available_on_gateway",
-                    "detail": "settles are pushed to the local launcher; only it acks them",
-                }
-            )
-            return None
         from agent_runtime.chat_turn import ack_settle, resolve_settle_id
 
         settle_id = resolve_settle_id(

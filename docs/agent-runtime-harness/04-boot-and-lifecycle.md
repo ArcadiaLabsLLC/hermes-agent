@@ -886,8 +886,7 @@ everywhere (`messaging_enabled` false). Pinned by `tests/agent_runtime/messaging
     `WORKDIR_LOCK` is now only the operator workspace writers' lock that a run passes
     through at entry.
 11. **A frozen `snapshot.json` / `read_model.db` mtime says nothing about liveness** — a live
-    serve answers from in-memory lanes and a 20 s payload cache (`_CACHEABLE_ARGV`,
-    `_READ_CACHE_MAX_AGE_SECONDS = 20.0`, `serve.py`). Check frames, not mtimes.
+    serve answers from in-memory lanes. Check frames, not mtimes.
     Stronger since Stage 6 (2026-08-22): both files now have NO writer at all —
     the lane that produced them is retired — so a copy left on disk is a legacy
     artifact and its mtime is not merely uninformative, it is meaningless.

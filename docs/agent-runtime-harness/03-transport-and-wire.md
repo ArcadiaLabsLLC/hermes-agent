@@ -1192,8 +1192,7 @@ exactly as before.
 #### Fingerprint exclusion (load-bearing)
 
 ``serve_socket.lock`` and ``serve_socket.owner.json`` MUST NOT be added to any
-freshness fingerprint — not serve's ``_FINGERPRINT_ROOT_FILES`` /
-``_FINGERPRINT_STORE_DIRS``, not ``stream._scope_fingerprint``, and they MUST BE
+freshness fingerprint, and they MUST BE
 PRESENT in ``core_cache._EXCLUDED_STORE_ENTRIES``. They appear at
 the first socket boot and vanish on every clean exit, which inside a
 fingerprint would cold the read-model cache exactly when a fresh runtime is

@@ -155,6 +155,7 @@ __all__ = [
     "defer_or_refuse",
     "defer_read",
     "deferred_reply",
+    "handler_failed",
     "err",
     "is_deferred",
     "logger",
@@ -334,6 +335,17 @@ def is_deferred(frame: Any) -> bool:
     return frame is DEFERRED
 
 
+def handler_failed(rid: Any, method_name: str, exc: BaseException) -> dict:
+    """The one frame for a handler that raised, on the inline lane and the deferred one alike."""
+
+    from agent_runtime.chats import ConversationOwnerError
+
+    if isinstance(exc, ConversationOwnerError):
+        code = ERR_INVALID_PARAMS if exc.reason == "invalid_client_scope" else ERR_CONFLICT
+        return err(rid, code, "Invalid conversation owner.", {"reason": exc.reason})
+    return err(rid, ERR_HANDLER_FAILED, f"handler error: {exc}", {"reason": "handler_failed", "method": method_name})
+
+
 def deferred_reply(
     rid: Any, method_name: str, build: Callable[[], dict]
 ) -> Callable[[], dict]:
@@ -342,13 +354,11 @@ def deferred_reply(
     :func:`handle_request`'s try/except is the boundary that keeps a handler
     fault off the reader loop; a deferred handler runs after that boundary has
     returned, so it needs its own copy of it or a raise on a pool worker becomes
-    a client that waits forever for a reply nobody will ever write. Same code,
-    same ``reason``, same ``method`` — deliberately identical, because "the
-    handler blew up" must not read differently to a client depending on which
-    thread it blew up on.
+    a client that waits forever for a reply nobody will ever write. Both
+    boundaries answer through :func:`handler_failed`.
     """
 
-    from agent_runtime.chats import ConversationOwnerError, chat_principal_scope, current_chat_principal
+    from agent_runtime.chats import chat_principal_scope, current_chat_principal
 
     principal = current_chat_principal()
 
@@ -361,15 +371,8 @@ def deferred_reply(
                 if principal is not None:
                     principal.require_live()
                 return answer
-        except ConversationOwnerError as exc:
-            return err(rid, ERR_CONFLICT, "Invalid conversation owner.", {"reason": exc.reason})
         except Exception as exc:  # the boundary is the point
-            return err(
-                rid,
-                ERR_HANDLER_FAILED,
-                f"handler error: {exc}",
-                {"reason": "handler_failed", "method": method_name},
-            )
+            return handler_failed(rid, method_name, exc)
 
     #: Read by the shared lane's ``shared_lane_slow`` receipt (lane w1123k-chatissues).
     _run.method_name = method_name

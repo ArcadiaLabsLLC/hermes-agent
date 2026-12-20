@@ -326,11 +326,7 @@ def _attach_runtime_service_blocks(data: dict, *, prune_stale: bool) -> None:
 
     ``serve_instances`` is reported, never silently repaired: stale entries
     stay visible until ``--prune-stale`` deletes the provably-dead ones and
-    says exactly which. A plain ``harness status --json`` is cacheable inside
-    serve for up to 20s, so its instance list can be that stale (the exit
-    frame's ``served_from_cache`` discloses it); the ``--prune-stale`` argv
-    does not match the cacheable shape at all, so a prune is always freshly
-    computed and never itself cached.
+    says exactly which.
 
     Additive and fail-open: each block degrades to a typed error marker rather
     than raising, because a diagnostic that can fail the verb it instruments is

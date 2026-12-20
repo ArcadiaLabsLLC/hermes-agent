@@ -160,47 +160,6 @@ def test_directory_enumeration_matches_per_session_reads():
 # serve read-cache fingerprint (the split's one out-of-store dependency)
 
 
-def test_serve_fingerprint_flips_on_turn_flushes(isolate_agent_runtime_root):
-    """A streamed-turn flush rewrites ONE session file in place and emits no
-    EventLog event — the serve read-cache fingerprint must still flip, or a
-    cached snapshot serves stale turn elements (the monolith stat went dead
-    with the per-session split)."""
-
-    from agent_runtime.serve_process.boot import _runtime_state_fingerprint
-
-    persist_mission_chat_turn(
-        session_id="chat_fp_session",
-        client_message_id="msg_1",
-        turn_id="turn_1",
-        elements=[{"type": "text", "text": "first"}],
-        state="running",
-        write_ahead=True,
-    )
-    fp1 = _runtime_state_fingerprint()
-
-    # In-place rewrite of the SAME session file (an incremental stream flush).
-    persist_mission_chat_turn(
-        session_id="chat_fp_session",
-        client_message_id="msg_1",
-        turn_id="turn_1",
-        elements=[{"type": "text", "text": "first"}, {"type": "text", "text": "second"}],
-        state="running",
-    )
-    fp2 = _runtime_state_fingerprint()
-    assert fp1 != fp2
-
-    # A NEW session file must flip it too.
-    persist_mission_chat_turn(
-        session_id="chat_fp_other",
-        client_message_id="msg_2",
-        turn_id="turn_2",
-        elements=[{"type": "text", "text": "hello"}],
-        state="completed",
-    )
-    fp3 = _runtime_state_fingerprint()
-    assert fp2 != fp3
-
-
 def test_one_record_keeps_each_element_kinds_own_fields():
     """Positive control (layout sheet ``mission_chat_turns.md`` §7.1): a
     ``segment`` and a ``tool`` element in ONE fixture, each asserted on the
