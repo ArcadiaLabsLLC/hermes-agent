@@ -17,7 +17,7 @@ from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_ACTIVE_RUN, BUSY_ASSIGNMENT_IN_FLIGHT, BUSY_LIVE_BINDING, BUSY_NON_IDLE_STATE, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, instance_busy_reason, rebind_persona_profile, resolve_effective_binding
+from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_LIVE_BINDING, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, rebind_persona_profile, resolve_effective_binding
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -156,34 +156,6 @@ def test_binding_index_reports_the_config_store_disagreement(profiles, monkeypat
 # --------------------------------------------------------------------------- #
 # 2. busy classifier  [pure table]
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize(
-    "row,kwargs,expected",
-    [
-        ({"state": "idle"}, {}, None),
-        ({"state": "closed"}, {}, None),
-        # goal_id alone is NOT in-flight: a chat instance can carry a goal pointer
-        # while nothing executes.
-        ({"state": "idle", "goal_id": "goal_1"}, {}, None),
-        ({"state": "idle"}, {"live_binding": True}, BUSY_LIVE_BINDING),
-        ({"state": "idle", "active_run_id": "run_1"}, {}, BUSY_ACTIVE_RUN),
-        # S56 deleted BUSY_ACTIVE_WORKER with the worker-session store. The row
-        # still SENDS the field (a stale producer can) but it no longer makes an
-        # instance busy.
-        ({"state": "idle", "active_worker_session_id": "ws_1"}, {}, None),
-        ({"state": "idle", "current_assignment_id": "as_1"}, {}, BUSY_ASSIGNMENT_IN_FLIGHT),
-        # RT-TASK-BOUND-MISSION-LANES deleted BUSY_TASK_BOUND: ``current_task_id`` has no
-        # live writer, so a stored one no longer makes an instance busy.
-        ({"state": "idle", "current_task_id": "task_1"}, {}, None),
-        ({"state": "running"}, {}, BUSY_NON_IDLE_STATE),
-        ({"state": WorkerSessionState.WAITING_ON_TOOL}, {}, BUSY_NON_IDLE_STATE),
-        # A stale pointer must never outrank the store-verified liveness check.
-        ({"state": "idle", "current_task_id": "task_1"}, {"live_binding": True}, BUSY_LIVE_BINDING),
-    ],
-)
-def test_instance_busy_reason_table(row, kwargs, expected):
-    assert instance_busy_reason(row, **kwargs) == expected
-
-
 # --------------------------------------------------------------------------- #
 # 3. every placement follows its persona
 # --------------------------------------------------------------------------- #
@@ -215,33 +187,17 @@ def test_rebind_leaves_other_personas_instances_alone(profiles):
 # --------------------------------------------------------------------------- #
 # 4. busy refusal
 # --------------------------------------------------------------------------- #
-def test_rebind_refuses_while_an_instance_is_busy_and_writes_nothing(profiles):
+def test_rebind_refuses_while_a_turn_is_in_flight_and_writes_nothing(profiles, monkeypatch):
     _seed(_persona())
-    busy = PersonaInstanceStore().get("personainst_widget_agent_aaa")
-    busy.current_assignment_id = "assign_live"  # current_task_id is no busy signal since RT-TASK-BOUND-MISSION-LANES
-    PersonaInstanceStore().write(busy)
+    monkeypatch.setattr(PersonaInstanceStore, "turn_in_flight", lambda self, instance: instance.id.endswith("bbb"))
     before = _store_bytes()
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
         rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     assert excinfo.value.code == "instances_busy"
-    named = {item["persona_instance_id"] for item in excinfo.value.details["busy_instances"]}
-    assert named == {"personainst_widget_agent_aaa"}
-    assert "personainst_widget_agent_aaa" in str(excinfo.value)
-    # A busy row blocks the WHOLE operation.
-    assert _store_bytes() == before
-
-
-def test_rebind_refuses_on_a_live_run_binding(profiles, monkeypatch):
-    _seed(_persona())
-    monkeypatch.setattr(PersonaInstanceStore, "has_live_run", lambda self, instance: instance.id.endswith("bbb"))
-
-    with pytest.raises(PersonaProfileRebindError) as excinfo:
-        rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
-
-    assert excinfo.value.code == "instances_busy"
     assert excinfo.value.details["busy_instances"][0]["reason"] == BUSY_LIVE_BINDING
+    assert _store_bytes() == before  # a busy row blocks the whole operation
 
 
 # --------------------------------------------------------------------------- #

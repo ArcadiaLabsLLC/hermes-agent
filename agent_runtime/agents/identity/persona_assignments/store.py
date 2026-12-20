@@ -3,8 +3,8 @@ instance under ``persona_instances_dir()``).
 
 It keeps the record verbs: read a row (``get``), scan the roster (``scan_all`` / ``list_all``), write
 a row (``update`` / ``patch_fields`` / ``write``, the one locked writer), announce a change
-(``event``), set a character, mint a placed instance (``add_instance``) and ask whether a live run
-holds an instance (``has_live_run``). Every lane verb (chat binding, steering, replicate, repair,
+(``event``), set a character, mint a placed instance (``add_instance``) and ask whether a turn of
+an instance is in flight (``turn_in_flight``). Every lane verb (chat binding, steering, replicate, repair,
 profile writes, retire) is a function in its own module taking this writer as its first argument;
 inside this package the lanes call one another's functions.
 
@@ -31,7 +31,7 @@ from agent_runtime.agents.instance_write_spans import timed_span
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
-from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed, instance_may_have_changed
+from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, replicate, retire as retire_lane, retired_ids, steering
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
 from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, load_persona_instance_aliases
@@ -42,7 +42,7 @@ from agent_runtime.vocabulary import (
     persona_instance_id_for_placement,
 )
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token, to_jsonable
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, to_jsonable
 
 __layer__ = "stores"
 
@@ -55,15 +55,6 @@ __all__ = [
 # of the store went at RT-FULL-PERSONAASSIGNMENTSTORE, 2026-10-25). The spec's one production consumer was
 # ``create_or_resume``, whose one caller was the retired free-floating queue
 # verb chain.
-
-
-#: What decides whether an agent is working (``summary._persona_instance_is_active_lane``): a write
-#: that moves one of these may move the agent's working state.
-_WORKING_FIELDS = ("state", "current_task_id", "goal_id", "current_assignment_id", "active_run_id")
-
-
-def _working_fields(row: dict) -> tuple:
-    return tuple(row.get(name) if name == "state" else bool(row.get(name)) for name in _WORKING_FIELDS)
 
 
 #: The stored fields an agent list row shows its identity and place by: a write that moves one (or a
@@ -358,22 +349,12 @@ class PersonaInstanceStore:
     def list_all(self) -> list[PersonaInstance]:
         return self.scan_all().instances
 
-    def has_live_run(self, instance: PersonaInstance) -> bool:
-        """Whether a run this instance names is still active: the guard every retire, delete and repair asks."""
-        # S56 removed the worker arm: the store it read is gone and no instance
-        # can carry ``active_worker_session_id`` any more. The run arm is the
-        # whole check.
-        run_id = safe_optional_token(instance.active_run_id)
-        if run_id:
-            try:
-                from agent_runtime.store import ACTIVE_RUN_STATES, RunStore
+    @staticmethod
+    def turn_in_flight(instance: PersonaInstance) -> bool:
+        """Whether a chat turn of this agent is in flight: the guard every retire, delete, park and repair asks."""
+        from agent_runtime.agents.identity.persona_assignments.summary import instances_in_turn
 
-                run = RunStore().get(run_id)
-                if run.state in ACTIVE_RUN_STATES:
-                    return True
-            except Exception:
-                pass
-        return False
+        return instance.id in instances_in_turn()
 
     def write(self, instance: PersonaInstance, *, character_change: CharacterAssignmentChange | CharacterAssignmentReplication | None = None, repair_unreadable: bool = False, chat_default=None) -> PersonaInstance:
         if self.preparation_epoch is not None:
@@ -431,9 +412,6 @@ class PersonaInstanceStore:
             if resets:
                 written["chat_model_resets"] = resets
             atomic_json_write(path, written, indent=2, sort_keys=True)
-        if _working_fields(stored) != _working_fields(written):
-            # MUTATION: drop this and test_a_state_write_pushes_the_agents_change reddens.
-            instance_may_have_changed(instance.id)
         if not stored or _listing_fields(stored) != _listing_fields(written):
             # MUTATION: drop this and test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice reddens.
             instance_listing_changed(instance.id, (stored.get("workspace_id"), written.get("workspace_id")))

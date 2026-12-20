@@ -2250,7 +2250,7 @@
       "path": "agent_runtime/agents/identity/persona_assignments/replicate.py",
       "symbol": "retire_replica",
       "operator": "drop-the-live-binding-guard",
-      "find": "    if store.has_live_run(instance):\n        raise PersonaInstanceRetireError(\n            \"instance_active\",",
+      "find": "    if store.turn_in_flight(instance):\n        raise PersonaInstanceRetireError(\n            \"instance_active\",",
       "replace": "    if False:\n        raise PersonaInstanceRetireError(\n            \"instance_active\",",
       "test": [
         "{python}",

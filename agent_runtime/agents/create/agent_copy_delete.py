@@ -198,7 +198,7 @@ def _delete_plan(persona_id: str, inventory: DeleteInventory | None = None) -> _
             persona_id=persona_id, **hold,
         )
     store = PersonaInstanceStore()
-    busy = next((i for i in mine if store.has_live_run(i)), None)
+    busy = next((i for i in mine if store.turn_in_flight(i)), None)
     if busy is not None:
         raise AgentDeleteRefused(
             "instance_active", f"{persona.display_name} is working; stop its run first.",

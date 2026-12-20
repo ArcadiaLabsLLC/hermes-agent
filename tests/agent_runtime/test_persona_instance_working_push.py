@@ -134,38 +134,16 @@ def test_a_subscriber_hears_each_turn_start_and_end_once_and_another_workspace_h
     assert heard_elsewhere == []
 
 
-def test_waiting_for_a_person_stays_blocked_and_finished_work_is_complete(two_agents):
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.vocabulary import WorkerSessionState
-
-    store = PersonaInstanceStore()
-    seat = store.get(two_agents[0])
-    seat.state = WorkerSessionState.WAITING_ON_HUMAN
-    store.update(seat)
-    assert _statuses(seat.id) == ("blocked", "blocked")
-    seat.state = WorkerSessionState.COMPLETED
-    store.update(seat)
-    assert _statuses(seat.id) == ("completed", "completed")
-
-
-def test_a_state_write_pushes_the_agents_change(two_agents):
-    """Killing mutation: drop ``instance_may_have_changed`` from the store's write -> no frame, red."""
-    from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.vocabulary import WorkerSessionState
-
-    _talker, idler = two_agents
-    with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
-        watcher.send({"jsonrpc": "2.0", "id": "sub", "method": "runtime.persona.instance.subscribe",
-                      "params": {"workspace_id": WORKSPACE}})
-        _read_rpc(watcher, "sub")
-        store = PersonaInstanceStore()
-        instance = store.get(idler)
-        instance.state = WorkerSessionState.RUNNING
-        store.update(instance)
-        store.update(store.get(idler))  # an unchanged write pushes nothing
-        heard = _drain_until_reply(watcher, "after")
-
-    assert heard == [{"workspace_id": WORKSPACE, "persona_instance_id": idler, "state": "running", "working": True, "status": "running"}]
+def test_an_agent_mid_turn_is_not_retired(two_agents):
+    """Killing mutation: ``PersonaInstanceStore.turn_in_flight`` answers False -> the retire goes through, red."""
+    talker, _idler = two_agents
+    turn = _Turn(talker)
+    turn.start()
+    reply = serve_rpc.handle_request({"jsonrpc": "2.0", "id": "r", "method": "runtime.agent.retire",
+                                      "params": {"persona_instance_id": talker}})
+    assert reply["error"]["data"]["reason"] == "instance_active"
+    turn.end()
+    assert _result("runtime.agent.retire", {"persona_instance_id": talker})["persona_instance_id"] == talker
 
 
 def test_a_caller_with_no_push_channel_is_refused(two_agents):

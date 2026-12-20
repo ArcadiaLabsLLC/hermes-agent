@@ -95,7 +95,7 @@ def _reap_candidates(store, candidates, surviving_by_id, by_id, reap: _Reap, app
         instance = surviving_by_id.get(candidate["persona_instance_id"])
         if instance is None:
             continue
-        if store.has_live_run(instance):  # reconciler IS store maintenance
+        if store.turn_in_flight(instance):  # reconciler IS store maintenance
             reap.held.append({**candidate, "reason": HELD_REASON_ACTIVE})
             continue
         reap.pruned.append(dict(candidate))

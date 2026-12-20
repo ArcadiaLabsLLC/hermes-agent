@@ -52,7 +52,6 @@
   "agent_runtime/agents|characters/|profiles/": 5,
   "agent_runtime/agents|create/|characters/": 3,
   "agent_runtime/agents|create/|identity/": 60,
-  "agent_runtime/agents|create/|profiles/": 1,
   "agent_runtime/agents|identity/|characters/": 13,
   "agent_runtime/agents|identity/|create/": 37,
   "agent_runtime/agents|identity/|profiles/": 21,
