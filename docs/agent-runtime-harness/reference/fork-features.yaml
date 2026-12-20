@@ -99,6 +99,7 @@ order:
   - doctor
   - prompt-observability
   - serve
+  - public-access
   - peer-calls
   - install-and-update
   - plugin-doors
@@ -1395,6 +1396,21 @@ features:
         paths:
           - agent_runtime/serve/lifecycle/
 
+  - id: public-access
+    name: Public access
+    does: >-
+      What a turn started by someone other than you is held to: another install's agents or a channel bot
+      relaying a platform's people asks you before it manages your agents or reads the serve's secrets. Kept
+      apart from your own security (owner 2026-12-20), where this machine, your paired devices and your
+      account's computers are all you.
+    layer: L4
+    home: agent_runtime/public_access/
+    door: agent_runtime/public_access/__init__.py
+    truth: none
+    paths:
+      - agent_runtime/public_access/
+    rows:
+      - TASK-HERMES-PUBLIC-ACCESS
   - id: upstream-doors
     name: Doors onto upstream internals
     does: >-

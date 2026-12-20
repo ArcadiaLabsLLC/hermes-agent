@@ -12,6 +12,7 @@ from agent_runtime.vocabulary import (
     CALLER_PEER,
     CALLER_STDIO_OWNER,
     CALLER_UNKNOWN,
+    COMPUTER_GRANT_ACCOUNT,
     COMPUTER_GRANTS,
     DEVICE_KINDS,
     DEVICE_KIND_CHANNEL,
@@ -24,7 +25,7 @@ from agent_runtime.vocabulary import (
 
 __layer__ = "models"
 
-__all__ = ["CONSOLE_KINDS", "caller_for_connection", "is_machine_owner"]
+__all__ = ["CONSOLE_KINDS", "caller_for_connection", "is_machine_owner", "is_signed_in_user"]
 
 
 def caller_for_connection(connection: Any) -> RpcCaller:
@@ -156,3 +157,24 @@ def is_machine_owner(caller: RpcCaller | None) -> bool:
     computer on the reverse lane and an unplaced caller are not."""
 
     return caller is not None and caller.kind in CONSOLE_KINDS
+
+
+def is_signed_in_user(caller: RpcCaller | None) -> bool:
+    """Is *caller* you, the signed-in user: this machine's console, one of your paired devices, or a computer on
+    your account?
+
+    Owner 2026-12-20: your own signed-in devices count as you; account pairing only means every paired device is
+    yours. Wider than :func:`is_machine_owner`, which stays "this machine's own console" because its callers mean
+    exactly that (the device-local Eternia link, the console's provider and realm reads, the owner's push sink). A
+    ``channel`` (a bot relaying a platform's people), a peer install and an unplaced caller are not you: what they
+    are held to is the ``public_access`` feature's."""
+
+    if is_machine_owner(caller):
+        return True
+    if caller is None:
+        return False
+    # MUTATION: drop the device_kind check and test_a_channel_or_peer_turn_is_still_held sees a channel's turn
+    # run unasked.
+    if caller.kind == CALLER_DEVICE:
+        return caller.device_kind == DEVICE_KIND_DEVICE
+    return caller.kind == CALLER_COMPUTER and caller.computer_grant == COMPUTER_GRANT_ACCOUNT

@@ -2192,6 +2192,12 @@ sorts:
     why: "Used read-side modules with one job each: the event log's watermark (read by the office subscribe; moved from parity.py into the store by w1219ax-hmreach2, its two unread names deleted) and the append-time Mission Control event contract registry."
     by: sort sweep (w1127m-hmsort1)
   - paths:
+      - agent_runtime/public_access/__init__.py
+      - agent_runtime/public_access/turn_flags.py
+    kind: good
+    why: "Public access (owner 2026-12-20: public-facing callers are their own feature, apart from the signed-in user's security): the flags a peer's or a channel's turn hands to upstream's approval guard; new code, one job each."
+    by: lane w1220c-hmauthz
+  - paths:
       - agent_runtime/vocabulary/call_authority.py
       - agent_runtime/serve/authorization/__init__.py
       - agent_runtime/serve/authorization/authority.py
@@ -2200,7 +2206,6 @@ sorts:
       - agent_runtime/serve/authorization/method_tables.py
       - agent_runtime/serve/authorization/decision.py
       - agent_runtime/serve/authorization/turn_tokens.py
-      - agent_runtime/serve/authorization/remote_turn_flags.py
       - hermes_cli/harness_parts/cli_authority.py
     kind: good
     why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve/authorization; new code, one job each."

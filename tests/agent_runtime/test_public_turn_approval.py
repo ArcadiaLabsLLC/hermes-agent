@@ -1,6 +1,8 @@
-"""A remote requester's turn asks you before it manages agents or reads the serve's secrets, through upstream's guard.
+"""A public turn (a peer's, a channel's) asks you before it manages agents or reads the serve's secrets, through
+upstream's guard; your own turns, from this machine or any of your paired devices, are not held.
 
-Row ``RT-PKG-A-REMOTE-REQUESTERS-AGENT-MANAGEMENT-AND-SECRET-READS-ASK-YOU-FIRST``: driven through the real
+Row ``RT-PKG-A-REMOTE-REQUESTERS-AGENT-MANAGEMENT-AND-SECRET-READS-ASK-YOU-FIRST`` and the owner's 2026-12-20 ruling
+(your signed-in devices are you; public access is its own feature): driven through the real
 ``pre_tool_call`` chain (the eternia-harness plugin's hook in a plugin manager) into ``approval.gate``, with the CLI
 approval prompt standing in for you.
 """
@@ -14,9 +16,14 @@ import pytest
 
 import hermes_cli.plugins as plugins_mod
 from agent_runtime.serve import turn_requester_scope
-from agent_runtime.vocabulary import CALLER_PEER, LOCAL_CONSOLE, RpcCaller
+from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER, LOCAL_CONSOLE, RpcCaller
 
 _PEER = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="other")
+_CHANNEL = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="bot", device_tier="console",
+                     device_kind="channel", bound_instances=("personainst_qa",))
+_PHONE = RpcCaller(kind=CALLER_DEVICE, transport="gateway", device_id="phone", device_tier="console",
+                   device_kind="device")
+_ACCOUNT_COMPUTER = RpcCaller(kind=CALLER_COMPUTER, transport="reverse", computer_id="desk", computer_grant="account")
 _CREATE = "hermes harness persona instance create --persona qa --workspace seed"
 
 
@@ -64,15 +71,28 @@ def ask_you(monkeypatch):
     gate._session_approved.clear()
 
 
-def test_a_remote_turns_agent_create_and_secret_read_are_held_for_approval(ask_you):
-    # Mutation: return None instead of remote_turn_approval(...) at the end of the plugin's refuse_tool_call ->
-    # nothing is asked and every call runs -> red.
+@pytest.mark.parametrize("requester", [_PEER, _CHANNEL], ids=["peer", "channel"])
+def test_a_channel_or_peer_turn_is_still_held(ask_you, requester):
+    # Mutations: return None instead of remote_turn_approval(...) at the end of the plugin's refuse_tool_call ->
+    # nothing is asked, both red; drop the device_kind check in is_signed_in_user -> a channel reads as your own
+    # device and runs unasked, the channel case red.
     asked, _ = ask_you
-    with turn_requester_scope(_PEER):
+    with turn_requester_scope(requester):
         for tool, args in _flagged_calls():
             assert plugins_mod.resolve_pre_tool_block(tool, args) is None
     assert len(asked) == 3
     assert "change your agents" in asked[0] and "read the serve's secrets" in asked[1]
+
+
+@pytest.mark.parametrize("requester", [_PHONE, _ACCOUNT_COMPUTER], ids=["paired-device", "account-computer"])
+def test_a_paired_devices_turn_is_not_held(ask_you, requester):
+    # Mutation: is_machine_owner in place of is_signed_in_user in turn_flags._remote_requester -> your phone's and
+    # your account computer's turns are asked -> red.
+    asked, _ = ask_you
+    with turn_requester_scope(requester):
+        for tool, args in _flagged_calls():
+            assert plugins_mod.resolve_pre_tool_block(tool, args) is None
+    assert asked == []
 
 
 def test_a_denied_approval_refuses_the_call(ask_you):
@@ -87,7 +107,7 @@ def test_a_denied_approval_refuses_the_call(ask_you):
 
 
 def test_the_operators_own_turn_is_not_held(ask_you):
-    # Mutation: return the requester for the machine owner too in _remote_requester -> your own turn is asked -> red.
+    # Mutation: drop the is_machine_owner arm of is_signed_in_user -> your own console's turn is asked -> red.
     asked, _ = ask_you
     with turn_requester_scope(LOCAL_CONSOLE):
         for tool, args in _flagged_calls():

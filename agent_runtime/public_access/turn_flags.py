@@ -1,9 +1,10 @@
-"""A turn started by a remote requester asks you before it manages agents or reads the serve's secrets.
+"""A public turn asks you before it manages agents or reads the serve's secrets.
 
-Row ``RT-PKG-A-REMOTE-REQUESTERS-AGENT-MANAGEMENT-AND-SECRET-READS-ASK-YOU-FIRST`` (owner yes 2026-12-20). When the
-turn running on this thread was started by a caller that is not this machine's own console (a peer, a paired
-device: :func:`agent_runtime.serve.authorization.callers.is_machine_owner` says no for its requester), two kinds of
-tool call are handed to upstream's own approval guard instead of running at once:
+Row ``RT-PKG-A-REMOTE-REQUESTERS-AGENT-MANAGEMENT-AND-SECRET-READS-ASK-YOU-FIRST`` (owner yes 2026-12-20; owner
+2026-12-20 again: your own signed-in devices count as you, and public-facing callers are their own feature). When
+the turn running on this thread was started by someone who is not you (a peer install's agents, a channel bot:
+``agent_runtime.serve.is_signed_in_user`` says no for its requester), two kinds of tool call are handed to
+upstream's own approval guard instead of running at once:
 
 - a ``harness`` verb that manages agents: create, retire, delete and the edit verbs on personas and their instances,
   an agent's profile, a realm's agents;
@@ -11,14 +12,14 @@ tool call are handed to upstream's own approval guard instead of running at once
   ``.env``), from the shell or the file reader.
 
 :func:`remote_turn_approval` answers the eternia-harness plugin's ``pre_tool_call`` hook with upstream's ``approve``
-directive, so ``approval.gate.request_tool_approval`` asks the person (CLI prompt, gateway card), fails closed with
-nobody to ask, and refuses on a deny. Nothing here decides: it only flags. Turns you started yourself, and every
-turn outside a serve, are untouched.
+directive, so ``approval.gate.request_tool_approval`` asks you (CLI prompt, gateway card), fails closed with nobody
+to ask, and refuses on a deny. Nothing here decides: it only flags. Turns you started, from this machine or any of
+your paired devices, and every turn outside a serve, are untouched.
 
 **Limits, plainly.** This matches words, so an encoded or scripted command (``base64 -d | sh``, a Python one-liner
 that builds the path, a variable that holds it) can still get past it, as can upstream's own bypasses (yolo,
-``approvals.mode: off``, a standing "always" answer). The boundary that holds against an agent that sets out to get
-around it is a sandbox: row ``RT-PKG-A-REMOTE-REQUESTERS-TURN-RUNS-IN-A-SANDBOX-THAT-CANNOT-READ-THE-STORE``.
+``approvals.mode: off``, a standing "always" answer, which today covers every public requester at once). The rest of
+public-facing security is task ``TASK-HERMES-PUBLIC-ACCESS``.
 """
 
 from __future__ import annotations
@@ -66,7 +67,7 @@ def remote_turn_approval(tool_name: Any, args: Any) -> dict | None:
     requester = _remote_requester()
     if requester is None:
         return None
-    who = f"a turn {requester.kind} started"
+    who = "a turn a channel started" if requester.device_kind else f"a turn a {requester.kind} started"
     if tool_name == "terminal":
         command = args.get("command")
         if not isinstance(command, str) or not command.strip():
@@ -87,17 +88,12 @@ def _approve(rule_key: str, message: str) -> dict:
 
 
 def _remote_requester() -> Any:
-    from agent_runtime.chat_turn import bound_turn_authority
-    from agent_runtime.serve.authorization.callers import is_machine_owner
-    from agent_runtime.serve.authorization.turn_tokens import requester_for_token
+    from agent_runtime.serve import is_signed_in_user, turn_requester
 
-    token = bound_turn_authority()
-    if not token:
-        return None
-    requester = requester_for_token(token)
-    # MUTATION: return the requester for the machine owner too and
-    # test_the_operators_own_turn_is_not_held sees your own turn held for approval.
-    return None if requester is None or is_machine_owner(requester) else requester
+    requester = turn_requester()
+    # MUTATION: answer the requester for the signed-in user too (``is_machine_owner`` in place of
+    # ``is_signed_in_user``) and test_a_paired_devices_turn_is_not_held sees your phone's turn held for approval.
+    return None if requester is None or is_signed_in_user(requester) else requester
 
 
 def _words(segment: str) -> list[str]:

@@ -28,7 +28,7 @@ from agent_runtime.vocabulary import RpcCaller, register_process_state
 
 __layer__ = "lanes"
 
-__all__ = ["bound_cli_requester", "cli_requester_scope", "requester_for_token", "turn_requester_scope"]
+__all__ = ["bound_cli_requester", "cli_requester_scope", "requester_for_token", "turn_requester", "turn_requester_scope"]
 
 
 class _TurnRequesters:
@@ -75,6 +75,14 @@ def requester_for_token(token: object) -> RpcCaller | None:
         return None
     with _TURNS.lock:
         return _TURNS.by_token.get(token)
+
+
+def turn_requester() -> RpcCaller | None:
+    """Who started the serve-run turn on this thread; ``None`` outside one."""
+
+    from agent_runtime.chat_turn import bound_turn_authority
+
+    return requester_for_token(bound_turn_authority())
 
 
 @contextmanager

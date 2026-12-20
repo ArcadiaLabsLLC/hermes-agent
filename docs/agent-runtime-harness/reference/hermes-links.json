@@ -968,6 +968,14 @@
     "runtime.speech.synthesize.chunk"
    ]
   },
+  "public-access": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.public_access",
+   "door": "agent_runtime/public_access/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "upstream-doors": {
    "package": "agent_runtime",
    "module": "agent_runtime.upstream_doors",
