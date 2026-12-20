@@ -27,6 +27,7 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from agent_runtime.devices.gateway_access import REASON_ACCESS_OFF, drop_remote_callers
+from agent_runtime.serve import remote_connection
 from agent_runtime.serve import method_tier
 from tests._downstream.load_wait import wait_for
 
@@ -170,7 +171,7 @@ def test_turning_access_off_closes_an_open_device_subscription(tmp_path):
         assert (client.read_frame() or {}).get("event") == "hello_ok"
         assert len(computer.gateway.connections()) == 1
 
-        door = lambda reason: drop_remote_callers((computer.loopback, computer.gateway), reason=reason)
+        door = lambda reason: drop_remote_callers((computer.loopback, computer.gateway), reason=reason, remote=remote_connection)
         answer = _call("runtime.gateway.access.set", {"allow": False}, close_remote_callers=door)
         assert answer["result"] == {"access": False, "changed": True, "closed": 1}, answer
         wait_for(lambda: computer.gateway.connections() == [], WAIT, interval=0.02, what="the phone's connection closed")
@@ -226,5 +227,5 @@ def test_the_serve_sessions_door_closes_remote_callers_on_both_listeners():
         gateway_server = _Server(_Conn(**_PHONE_CONN), _Conn(peer_install_id="inst-far"))
 
     session = _Session()
-    assert drop_session_remote_callers(session, "access_changed") == 2
+    assert drop_session_remote_callers(session, "access_changed", remote=remote_connection) == 2
     assert session.gateway_server.open == [] and len(session.socket_server.open) == 1

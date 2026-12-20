@@ -10,8 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from typing import Any
 
-from agent_runtime.chat_tools import authorize_call
-from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
 from agent_runtime.work.boards.model import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
@@ -77,8 +76,8 @@ _OPS: dict[str, Callable[[Any, str, Mapping[str, Any]], dict[str, Any]]] = {
 BATCH_OPERATIONS = tuple(_OPS)
 
 
-def batch_request(operation: str, params: Mapping[str, Any], caller: Any, *, dispatcher: Any = None) -> dict[str, Any]:
-    """Authorize, resolve the workspace from ``owner``, run ``operation`` on ``dispatcher``; the reply body.
+def batch_request(operation: str, params: Mapping[str, Any], authority: Any, *, dispatcher: Any = None) -> dict[str, Any]:
+    """Authorize (*authority* is the serve's ``AuthorizedCaller``, asked here again), resolve the workspace from ``owner``, run ``operation`` on ``dispatcher``; the reply body.
 
     What ``runtime.batch.<operation>`` answers: the serve method checks nothing more, calls this and shapes a
     :class:`WorkRefused` into its error."""
@@ -88,8 +87,9 @@ def batch_request(operation: str, params: Mapping[str, Any], caller: Any, *, dis
     from agent_runtime.work.boards.model import WorkScope, text
     from agent_runtime.work.boards.service import git_shipped, workspace_ids
 
-    if not authorize_call(TIER_CONSOLE, caller, method="runtime.batch." + operation).ok:
+    if authority_refusal(authority, method="runtime.batch." + operation, tier=TIER_CONSOLE) is not None:
         raise WorkRefused(Reason.DENIED)
+    caller = authority.caller
     install = read_install_identity(store_root()).install_id
     if not install:
         raise WorkRefused(Reason.UNAVAILABLE)

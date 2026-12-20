@@ -133,7 +133,7 @@ from typing import TYPE_CHECKING, Any, Callable, Protocol
 if TYPE_CHECKING:
     from agent_runtime.chats import ChatPrincipal
 
-from agent_runtime.vocabulary import STDIO_OWNER, RpcCaller
+from agent_runtime.vocabulary import STDIO_OWNER, AuthorizedCaller, RpcCaller
 
 __layer__ = "models"
 
@@ -522,6 +522,10 @@ class RpcContext:
     transport: str = "stdio"
     emit: Callable[[dict], None] | None = None
     caller: RpcCaller = STDIO_OWNER
+    #: The serve's ``AuthorizedCaller`` for this request, set by ``handle_request`` after the policy allowed the
+    #: method (``agent_runtime.serve.authorization``); a guarded feature requires it. ``None`` on a context no
+    #: dispatch decided, which every guarded feature refuses.
+    authority: AuthorizedCaller | None = None
     phone_account_scope: Callable[[], str | None] | None = None
     computer_binding: ComputerProof | None = None
     principal: ChatPrincipal | None = None

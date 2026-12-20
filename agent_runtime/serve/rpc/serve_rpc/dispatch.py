@@ -9,11 +9,11 @@ import functools
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.chat_tools import authorize_call
 from agent_runtime.messaging import channel_target_refusal
 from agent_runtime.install_roots import execution_identity
 from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE, CALLER_PEER
 
+from agent_runtime.serve.authorization.authority import authorize
 from agent_runtime.serve.rpc.serve_rpc.protocol import (
     ERR_CONFLICT,
     ERR_HANDLER_FAILED,
@@ -153,7 +153,7 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
     # the method sometimes would be a gate whose answer depended on which arm
     # the caller happened to reach, which is the shape this module exists to
     # retire.
-    decision = authorize_call(method_tier(name), context.caller, method=name)
+    decision = authorize(method_tier(name), context.caller, method=name)
     if decision.ok:
         # A channel credential's instance binding and the external-access switch
         # (RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL / -SWITCH-GATE): the only rule that
@@ -172,6 +172,9 @@ def handle_request(req: Any, context: RpcContext | None = None) -> dict:
             decision.detail or f"{name} requires the {decision.tier} tier",
             decision.refusal_data(),
         )
+    # The policy's allow minted the authority a guarded feature requires (option A, ``serve.authorization``).
+    # MUTATION: leave it unset and test_a_dispatched_call_hands_its_feature_the_serves_authority reddens.
+    context = replace(context, authority=decision.authority)
     from agent_runtime.chats import ConversationOwnerError, chat_principal_scope
 
     try:

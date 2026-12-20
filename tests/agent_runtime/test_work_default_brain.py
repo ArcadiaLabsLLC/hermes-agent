@@ -2,6 +2,7 @@
 ``RT-WORK-DEFAULT-BRAIN-REALM``, and 2026-11-02, ``RT-WORK-WORKSPACE-BRAIN-KEPT``): every workspace gets
 one, and binding a repo slot with a brain keeps it — its rows stay, its board stays listed beside the
 repo board, and a slot-less ``start`` lands in the repo brain."""
+from tests.serve_authority import minted
 import json
 import subprocess
 from pathlib import Path
@@ -26,7 +27,7 @@ ID = ("-c", "user.name=Test Session", "-c", "user.email=session@test.invalid", "
 def _create(caps, ws):
     owner = next(o for o in caps["owners"] if o["workspace_id"] == ws)
     service.work_request("create_brain", {"install_id": caps["install_id"], "owner": owner["owner"],
-                                           "request_id": "setup"}, STDIO_OWNER)
+                                           "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
 
 
 def git(*args: str, cwd: Path) -> str:
@@ -66,7 +67,7 @@ def test_every_workspace_without_a_repo_brain_can_create_one_explicitly(work):
     surface = office_surface_path(other)
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
-    caps = service.work_request("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     assert caps["default_brain"][other] == {"state": "missing"}
     assert caps["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
     _create(caps, other)
@@ -88,7 +89,7 @@ def test_binding_a_repo_brain_keeps_the_workspace_brain_and_its_rows(work, tmp_p
     assert by_slot == {"hermes": ["RT-A"], "brain": [first, second]}
     assert next(row for row in rows_of(listed) if row["id"] == second)["taken"]["who"] == f"persona:{alice.id}"
     assert commits(origin) == 1 and board.default_board(work.ws) is not None
-    caps = service.work_request("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     assert caps["default_brain"][work.ws] == {"state": "present", "reason": "needs_git_account"}
 
 
@@ -111,7 +112,7 @@ def test_a_workspace_bound_to_a_repo_brain_first_still_gets_its_own(tmp_path):
     ensure_install_identity(roots.store_root())
     _, clone = repo_with_brain(tmp_path / "hermes")
     bind(ws, hermes=clone)
-    caps = service.work_request("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     assert caps["default_brain"][ws] == {"state": "missing"}
     _create(caps, ws)
     assert [b.slot for b in board.workspace_boards(ws)] == ["hermes", "brain"]

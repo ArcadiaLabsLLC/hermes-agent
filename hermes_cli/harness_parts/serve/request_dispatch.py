@@ -148,7 +148,7 @@ class RequestDispatch:
         # connection, which is what the closures they replaced captured.
         from agent_runtime.chat_tools import caller_for_connection
         from agent_runtime.devices import drop_session_remote_callers
-        from agent_runtime.serve import handle_request
+        from agent_runtime.serve import handle_request, remote_connection
         from agent_runtime.serve import RpcContext, is_deferred
         from hermes_cli.harness_parts.serve.operator_interrupt import interrupt_operator_turn
 
@@ -174,7 +174,7 @@ class RequestDispatch:
                 reverse_lanes=partial(getattr, self, "reverse_lanes", None),
                 disconnect=getattr(connection, "close", None),
                 gateway_listener=getattr(self, "gateway_listener", None),
-                close_remote_callers=partial(drop_session_remote_callers, self),
+                close_remote_callers=partial(drop_session_remote_callers, self, remote=remote_connection),
             ),
         )
         # The ONE frame this lane does not write: the handler took the

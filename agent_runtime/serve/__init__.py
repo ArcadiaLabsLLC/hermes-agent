@@ -6,6 +6,8 @@ The door of the fork feature ``serve``: upstream code and every other fork featu
 - ``registry/``: which serves run on this root, who started them, their secret and boot timeline.
 - ``socket/``: one durable socket per runtime root (``serve_socket/``), its subscriptions, request control and pushes: ``list_changes`` (``runtime.lists.changed``: tells a subscribed Eternia which list moved, so it re-reads only that list) and ``instance_push`` (``runtime.persona.instance.changed``: pushes an agent's working state to the connections watching its workspace).
 - ``rpc/``: the registry of named calls and one handler file per area (``serve_rpc/``), the fork's native-gateway modules (``gateway/``) and ``gateway_extensions``, the serve's wiring on upstream's ``tui_gateway`` server.
+- ``authorization/``: who may call what: ``authorize`` (the decision, and on an allow the one mint of the
+  ``AuthorizedCaller`` guarded features require) and ``remote_connection`` (is a live connection one of your devices).
 - ``lifecycle/``: reconciles one local runtime root and reports the authenticated boot or replaces it on request (``serve_lifecycle/``); decides whether the serve is busy or idle: the ``busy`` and ``request_progress`` frames (``serve_busy``) and what holds an idle or restart drain (``serve_idle``).
 
 The surface is served lazily (PEP 562, ``lazy_door``): the modules import upstream code and other features'
@@ -33,6 +35,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_runtime_chat_turn_audit": "agent_runtime.serve.rpc.serve_rpc.chat_verbs",
     "_runtime_client_capabilities": "agent_runtime.serve.rpc.serve_rpc.client",
     "_runtime_lens_seal": "agent_runtime.serve.rpc.serve_rpc.lens",
+    "authorize": "agent_runtime.serve.authorization.authority",
     "AuthenticatedRequestReader": "agent_runtime.serve.socket.serve_socket.chat_frames",
     "BOARD_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.board",
     "boot_starter_pid": "agent_runtime.serve.registry.serve_starter",
@@ -136,6 +139,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REJECT_REVERSE_LANE_REFUSED": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "REJECT_TOO_MANY_CONNECTIONS": "agent_runtime.serve.socket.serve_socket.vocabulary",
     "REJECT_TOO_MANY_PENDING": "agent_runtime.serve.socket.serve_socket.vocabulary",
+    "remote_connection": "agent_runtime.serve.authorization.connections",
     "relay_argv": "agent_runtime.serve.socket.serve_socket.cli_route",
     "RelayKind": "agent_runtime.serve.socket.serve_socket.cli_route",
     "release_all": "agent_runtime.serve.socket.serve_workspace_subscriptions",

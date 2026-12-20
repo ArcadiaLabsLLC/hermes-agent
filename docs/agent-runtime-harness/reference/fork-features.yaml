@@ -102,6 +102,7 @@ features:
           - agent_runtime/vocabulary/sync_take.py
           - agent_runtime/vocabulary/sync_text.py
           - agent_runtime/vocabulary/callers.py
+          - agent_runtime/vocabulary/call_authority.py
           # Redaction moved down from observability (RT-PKG-REDACTION-MOVES-INTO-THE-SHARED-VOCABULARY,
           # owner "Yes, both" 2026-12-11): it imports only upstream's public agent.redact, and the
           # upward edges into it turn around by moving the code down. The root config's redaction
@@ -1307,6 +1308,13 @@ features:
           its pushes and subscriptions.
         paths:
           - agent_runtime/serve/socket/
+      - id: serve.authorization
+        name: Who may call what
+        does: >-
+          Decides whether a caller may run a call and hands the features it guards the authority that proves it,
+          and tells which live connections are your devices.
+        paths:
+          - agent_runtime/serve/authorization/
       - id: serve.registry
         name: Which serves run
         does: Which serves run on this root, who started them, their secret and boot timeline.

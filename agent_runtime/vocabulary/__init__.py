@@ -5,6 +5,8 @@ the modules here import one another, never this door. Its modules, by part:
 
 Words
 - ``callers``: Who is calling: the caller words every RPC feature speaks.
+- ``call_authority``: The serve's answer to "may this caller run this call" (``CallAuthorization``) and the
+  ``AuthorizedCaller`` a guarded feature requires, which only the serve mints (``authority_refusal`` checks it).
 - ``address``: The one typed address: every segment carries its kind, so no bare id names anything (row
   ``RT-NAMING-ADDRESS-VALUE``).
 - ``errors``: The runtime's typed errors, each carrying the reason a reply names.
@@ -112,6 +114,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cached_by_mtime": "agent_runtime.vocabulary.file_memo",
     "cached_file_sha256": "agent_runtime.vocabulary.file_memo",
     "cached_yaml_file": "agent_runtime.vocabulary.file_memo",
+    "AUTHORITY_MODULE": "agent_runtime.vocabulary.call_authority",
+    "AuthorizedCaller": "agent_runtime.vocabulary.call_authority",
+    "authority_refusal": "agent_runtime.vocabulary.call_authority",
+    "CallAuthorization": "agent_runtime.vocabulary.call_authority",
+    "REASON_SCOPE_DENIED": "agent_runtime.vocabulary.call_authority",
+    "REASON_UNKNOWN_TIER": "agent_runtime.vocabulary.call_authority",
     "CALLER_COMPUTER": "agent_runtime.vocabulary.callers",
     "CALLER_DEVICE": "agent_runtime.vocabulary.callers",
     "CALLER_LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",

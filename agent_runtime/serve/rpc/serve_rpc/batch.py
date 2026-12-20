@@ -30,7 +30,7 @@ __all__ = ["register"]
 def _batch_reply(rid: Any, operation: str, params: Mapping[str, Any], context: Any) -> dict[str, Any]:
     door = context.batch_dispatcher
     try:
-        return ok(rid, batch_request(operation, params, context.caller, dispatcher=door() if door else None))
+        return ok(rid, batch_request(operation, params, context.authority, dispatcher=door() if door else None))
     except WorkRefused as refusal:
         return err(rid, 4090, "This batch request could not be accepted.",
                    {"reason": refusal.reason.value, "detail": refusal.detail})

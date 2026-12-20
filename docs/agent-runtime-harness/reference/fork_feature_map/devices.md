@@ -10,7 +10,7 @@ Lets your other devices and installs pair with this one, see what it lets them s
 - **peers** (Paired installs): What a paired install may see here and telling it what changed.
 - **media** (Media across devices): Chat media as handles, fetched and cached from a paired install.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 52 / 11,294; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 52 / 11,290; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.announce`: no Eternia caller
@@ -49,8 +49,8 @@ Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
 - Waited on by: harness-cli, peer-calls, running-work, serve.
-- Uses (links): vocabulary (38), store (27), install-roots (21), chats (12), agents (8), chat-turn (6), running-work (6), messaging (2), upstream-doors (2), workspaces (2), chat-tools (1).
-- Used by (links): serve (83), peer-calls (64), harness-cli (53), running-work (22), agents (11), chat-turn (7), chats (6), realms (4), chat-tools (3), console (2), work (2), lens (1), messaging (1), providers (1), workspaces (1).
+- Uses (links): vocabulary (38), store (27), install-roots (21), chats (12), agents (8), chat-turn (6), running-work (6), messaging (2), upstream-doors (2), workspaces (2).
+- Used by (links): serve (84), peer-calls (64), harness-cli (53), running-work (22), agents (11), chat-turn (7), chats (6), realms (4), chat-tools (3), console (2), work (2), lens (1), messaging (1), providers (1), workspaces (1).
 
 ### Upward edges it owns
 
@@ -63,7 +63,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/devices/__init__.py` |  | pairing | 218 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, chat-tools, chat-turn, chats, console, harness-cli, lens, messaging, peer-calls, providers, realms, running-work, serve, work, workspaces |  |
-| `agent_runtime/devices/gateway_access.py` | the "Allow access" fact, read at call time. | pairing | 95 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
+| `agent_runtime/devices/gateway_access.py` | the "Allow access" fact, read at call time. | pairing | 91 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_announce.py` | telling paired installs what changed here. | peers | 272 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
 | `agent_runtime/devices/gateway_capabilities.py` | what this build can do on the peer lane. | peers | 103 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_endpoints/__init__.py` |  | pairing | 94 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

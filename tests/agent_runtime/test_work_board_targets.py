@@ -1,4 +1,5 @@
 """The Work door re-resolves each authorized destination and supplies copy facts only."""
+from tests.serve_authority import minted
 import pytest
 
 from agent_runtime import chats
@@ -27,7 +28,7 @@ def test_target_binds_source_account_queue_and_instance(work, monkeypatch):
     monkeypatch.setattr(chats, "list_instance_conversations", lambda params: {"conversations": directory,
                                                                            "next_cursor": None})
     def page(**params):
-        return conversation_targets({**work.scope, "conversation": source, "limit": 1, **params}, STDIO_OWNER)
+        return conversation_targets({**work.scope, "conversation": source, "limit": 1, **params}, minted("runtime.operator.conversation.targets", caller=STDIO_OWNER))
 
     first = page()
     assert first["targets"][0]["kind"] == "this_chat"

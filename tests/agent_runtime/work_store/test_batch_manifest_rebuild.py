@@ -13,6 +13,7 @@ RT-BATCH-LANE-WORKTREES-AND-USAGE: drop ``worktrees`` from ``manifest._LANE_KEYS
 """
 
 from __future__ import annotations
+from tests.serve_authority import minted
 
 from pathlib import Path
 from types import SimpleNamespace
@@ -119,14 +120,14 @@ def test_the_manifest_lives_in_the_default_brain_through_the_writer():
     surface.parent.mkdir(parents=True, exist_ok=True)
     surface.write_text("{}", encoding="utf-8")
     ensure_install_identity(roots.store_root())
-    caps = service.work_request("capabilities", {}, STDIO_OWNER)
+    caps = service.work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     assert caps["default_brain"][ws]["state"] == "missing"
     owner = next(row["owner"] for row in caps["owners"] if row["workspace_id"] == ws)
-    service.work_request("create_brain", {"install_id": caps["install_id"], "owner": owner, "request_id": "setup"}, STDIO_OWNER)
+    service.work_request("create_brain", {"install_id": caps["install_id"], "owner": owner, "request_id": "setup"}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
     alice = mint_free_floating("alice")
     for i, title in enumerate(("Review", "Ship")):
         service.work_request("start", {"install_id": caps["install_id"], "owner": owner, "request_id": f"r{i}",
-                                  "title": title, "assignee": f"persona:{alice.id}"}, STDIO_OWNER)
+                                  "title": title, "assignee": f"persona:{alice.id}"}, minted("runtime.work.start", caller=STDIO_OWNER))
     executor, manifests = FakeExecutor(), BrainManifestStore()
     d = BatchDispatcher(source_for=BoardSource, manifests=manifests, executor=executor, machine=machine_id,
                         roster=lambda _ws: [Member(alice.id, alice.persona_id, alice.role)],

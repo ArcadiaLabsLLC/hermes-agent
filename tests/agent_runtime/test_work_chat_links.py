@@ -1,6 +1,7 @@
 """Conversation-scoped Work on the todo board: the operator conversation authority resolves every
 reference; an operator conversation's persona instance IS the assignee (plan
 ``work-on-markdown-2026-10-18.md`` §6.2, doc 03 § Conversation-scoped Work)."""
+from tests.serve_authority import minted
 import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
@@ -17,7 +18,7 @@ def test_a_retired_native_conversation_reference_is_refused(work):
     reference = {"kind": "native", "profile": "default", "profile_home": "/nowhere", "session_id": "chat-a"}
     for operation in ("context", "list"):
         with pytest.raises(WorkRefused) as refused:
-            service.work_request(operation, {**work.scope, "conversation": reference}, STDIO_OWNER)
+            service.work_request(operation, {**work.scope, "conversation": reference}, minted(f"runtime.work.{operation}", caller=STDIO_OWNER))
         assert refused.value.reason is Reason.INVALID
 
 
@@ -26,6 +27,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     and a ``kind: agent`` list from the chat answers that instance's own rows (RT-FU-AN-OPERATOR-CHATS-
     WORK-CONTEXT-OFFERS-THE-AGENT-IT-TALKS-TO). Mutation: key ``agent`` on ``WorkContext.profile`` in
     ``work.context.WorkContext.wire`` -> red (scopes ``["all"]``)."""
+    from agent_runtime import chats
     from agent_runtime.chats import operator_conversation
 
     alice = mint_placed_instance("alice", placement="agent_1", workspace_id=work.ws)
@@ -33,7 +35,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     reference = {"kind": "operator", "workspace_id": work.ws, "persona_id": alice.persona_id,
                  "persona_instance_id": alice.id, "session_id": "operator-session"}
     calls = []
-    monkeypatch.setattr(operator_conversation, "validate_operator_conversation", lambda value: calls.append(value))
+    monkeypatch.setattr(chats, "validate_operator_conversation", lambda value: calls.append(value))
     context = call(work, "context", conversation=reference)
     assert context["scopes"] == ["agent", "all"] and context["agent_profile"] is None
     assert context["assignee"] == f"persona:{alice.id}"
@@ -54,7 +56,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     def refuse(value):
         raise operator_conversation.OperatorConversationRefused("foreign_session")
 
-    monkeypatch.setattr(operator_conversation, "validate_operator_conversation", refuse)
+    monkeypatch.setattr(chats, "validate_operator_conversation", refuse)
     with pytest.raises(WorkRefused) as refused:
         call(work, "list", view="all", conversation=reference)
     assert refused.value.reason is Reason.OWNER_CHANGED
@@ -64,5 +66,5 @@ def test_context_and_view_cannot_silently_fall_back_to_all_work(work):
     for params in ({"view": "conversation"}, {"view": "unsupported"},
                    {"conversation": {"kind": "unknown"}}):
         with pytest.raises(WorkRefused) as refused:
-            service.work_request("list", {**work.scope, **params}, STDIO_OWNER)
+            service.work_request("list", {**work.scope, **params}, minted("runtime.work.list", caller=STDIO_OWNER))
         assert refused.value.reason is Reason.INVALID

@@ -19,7 +19,7 @@ Layer ``models``: every layer may read it (``harness_settings`` is ``models``).
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from agent_runtime.store import harness_setting
@@ -60,23 +60,19 @@ def is_remote_user(caller: Any) -> bool:
     return getattr(caller, "kind", None) in (CALLER_DEVICE, CALLER_PEER)
 
 
-def drop_remote_callers(servers: tuple[Any, ...], *, reason: str) -> int:
+def drop_remote_callers(servers: tuple[Any, ...], *, reason: str, remote: Callable[[Any], bool]) -> int:
     """Close every open device, peer and channel connection on *servers*; the count closed.
+
+    *remote* is the serve's ``remote_connection``: the serve identifies a connection, this feature never does.
 
     A parked or attached reverse lane is not in a listener's connection table (the hello hook TOOK its
     socket, ``serve_socket.handshake``), so it stays: a phone's line survives every change. Each closed
     caller says hello again and reads the new ``access`` answer, and its subscriptions die with it."""
 
-    return sum(server.drop_where(_remote_connection, reason=reason) for server in servers if server is not None)
+    return sum(server.drop_where(remote, reason=reason) for server in servers if server is not None)
 
 
-def _remote_connection(connection: Any) -> bool:
-    from agent_runtime.chat_tools import caller_for_connection
-
-    return is_remote_user(caller_for_connection(connection))
-
-
-def drop_session_remote_callers(session: Any, reason: str) -> int:
+def drop_session_remote_callers(session: Any, reason: str, *, remote: Callable[[Any], bool]) -> int:
     """:func:`drop_remote_callers` over a serve session's two listeners and its calls' lanes
     (``RpcContext.close_remote_callers``).
 
@@ -87,9 +83,9 @@ def drop_session_remote_callers(session: Any, reason: str) -> int:
 
     with session.lane_lock:
         servers = (getattr(session, "socket_server", None), getattr(session, "gateway_server", None))
-    dropped = drop_remote_callers(servers, reason=reason)
+    dropped = drop_remote_callers(servers, reason=reason, remote=remote)
     calls = getattr(getattr(session, "reverse_lanes", None), "calls", None)
     # MUTATION: skip the calls' lanes and test_an_access_change_closes_a_devices_lane_on_a_call keeps it open.
     if calls is not None:
-        dropped += calls.drop_lane_callers(_remote_connection, reason=reason)
+        dropped += calls.drop_lane_callers(remote, reason=reason)
     return dropped

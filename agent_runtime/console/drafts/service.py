@@ -15,8 +15,7 @@ from threading import Condition, Thread
 import time
 from uuid import uuid4
 
-from agent_runtime.chat_tools import authorize_call
-from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
 from agent_runtime.chats import validate_operator_conversation
 from agent_runtime.chats import suggestion_context
 from agent_runtime.console.drafts.turn_captures import predict_draft, watch_chats
@@ -429,7 +428,9 @@ class ConsoleSuggestions:
             self.notifications.put(sub, method, payload)
 
     def _deliver(self, sub, method, payload):
-        if not authorize_call(TIER_CONSOLE, sub.context.caller, method=method.removesuffix(".changed") + ".subscribe").ok:
+        # The subscribe call's own serve authority, asked again live at each delivery (Allow access off releases).
+        if authority_refusal(getattr(sub.context, "authority", None), method=method.removesuffix(".changed") + ".subscribe",
+                             tier=TIER_CONSOLE) is not None:
             self.release(sub.context.connection_key)
             return
         with self.condition:

@@ -1,4 +1,5 @@
 """Work Board RPC contracts at the Work facade, against real disposable git boards."""
+from tests.serve_authority import minted
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 import subprocess
@@ -13,7 +14,7 @@ from tests.agent_runtime.test_work_observation_read import _workspace
 
 def test_concurrent_personal_ensure_makes_one_board():
     _workspace()
-    caps = work_request("capabilities", {}, STDIO_OWNER)
+    caps = work_request("capabilities", {}, minted("runtime.work.capabilities", caller=STDIO_OWNER))
     owner = next(row["owner"] for row in caps["owners"] if row["kind"] == "personal")
     assert caps["personal_board"] == {"state": "missing"}
     assert not default_brain_dir("personal").exists()
@@ -22,7 +23,7 @@ def test_concurrent_personal_ensure_makes_one_board():
     def ensure(key):
         barrier.wait(timeout=10)
         return work_request("create_brain", {"kind": "personal", "install_id": caps["install_id"],
-                                             "owner": owner, "request_id": key}, STDIO_OWNER)
+                                             "owner": owner, "request_id": key}, minted("runtime.work.create_brain", caller=STDIO_OWNER))
 
     with ThreadPoolExecutor(2) as pool:
         results = list(pool.map(ensure, ("first", "second")))
@@ -30,7 +31,7 @@ def test_concurrent_personal_ensure_makes_one_board():
     assert sorted(row["created"] for row in results) == [False, True]
     assert results[0]["board"] == results[1]["board"]
     assert results[0]["board"]["slot"] == "brain"
-    assert work_request("capabilities", {"observe": True}, STDIO_OWNER)["personal_board"]["state"] == "present"
+    assert work_request("capabilities", {"observe": True}, minted("runtime.work.capabilities", caller=STDIO_OWNER))["personal_board"]["state"] == "present"
 
 
 def _tip(work):
