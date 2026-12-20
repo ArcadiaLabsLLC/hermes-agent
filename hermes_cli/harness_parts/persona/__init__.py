@@ -31,7 +31,7 @@ Lanes:
   door, print.
 - ``chat_coordinator``: the coordinator's scope and refusals for console verbs, and the ``mission-chat steer``
   and ``queue-skill`` verbs.
-- ``chat_tickets_commands``: the mission-chat repair verbs: clarify tickets, dispatch redeliver, turn resolve and
+- ``chat_tickets_commands``: the mission-chat repair verbs: dispatch redeliver, turn resolve and
   audit.
 - ``chat_serve_route``: ``mission-chat message`` from a shell hands the turn to the live serve, or runs it here
   inside a serve request.

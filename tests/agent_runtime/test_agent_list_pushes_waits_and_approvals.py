@@ -20,8 +20,9 @@ from __future__ import annotations
 import json
 from concurrent.futures import ThreadPoolExecutor
 
+from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.store import EventLog
-from agent_runtime.chats import PersonaChatClarifyTicketStore
+from tests.agent_runtime.test_operator_conversation_attachment import ask
 from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.running_work import EVENT_APPROVAL_RAISED, EVENT_APPROVAL_SETTLED
 from tests.agent_runtime.test_persona_chat_frame_bound import INSTANCE, _chats, _instance
@@ -47,8 +48,7 @@ def _rows(sessions) -> dict[str, dict]:
 
 def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtime_root):
     sessions = _chats(30)
-    store = PersonaChatClarifyTicketStore()
-    token = store.mint(chat_session_id="chat_003", question="Which branch?")
+    token = ask("chat_003", "Which branch?")
 
     rows = _rows(sessions)
 
@@ -56,7 +56,8 @@ def test_a_waiting_question_puts_its_token_on_its_chats_row(isolate_agent_runtim
     assert {session: row["clarify_token"] for session, row in rows.items() if session != "chat_003"} == {
         session: None for session in rows if session != "chat_003"}
 
-    store.settle(token, client_message_id="answer-1")
+    persist_mission_chat_turn(session_id="chat_003", client_message_id="answer-1", turn_id="answer-1",
+                              state="running", elements=[{"kind": "segment", "text": "main"}])
     rows = _rows(sessions)
     # Answered: the token clears, and the old chat is no longer pinned into the frame.
     assert "chat_003" not in rows

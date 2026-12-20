@@ -124,6 +124,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CHECKPOINT_TRIGGER_TOOL_GATE": "agent_runtime.chat_turn.engine.turn_budget",
     "CLARIFY_CHOICES_GUIDANCE": "agent_runtime.chat_turn.engine.prompt_guidance",
     "clarify_question_moved_past": "agent_runtime.chat_turn.engine.clarify_waiting",
+    "open_clarify_tickets": "agent_runtime.chat_turn.engine.clarify_waiting",
+    "dismiss_clarify_turn": "agent_runtime.chat_turn.engine.clarify_waiting",
     "classify_command": "agent_runtime.chat_turn.record.turn_outcome",
     "classify_persisted_turn_row": "agent_runtime.chat_turn.record.turn_visibility",
     "classify_turn_failure": "agent_runtime.chat_turn.engine.turn_failure_classification",

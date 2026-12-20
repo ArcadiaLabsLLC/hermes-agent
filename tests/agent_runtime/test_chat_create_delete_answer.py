@@ -16,7 +16,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import LOCAL_CONSOLE
-from agent_runtime.chats import PersonaChatClarifyTicketStore
+from tests.agent_runtime.test_operator_conversation_attachment import ask
 from tests.agent_runtime.test_clarify_dismiss import _dismiss
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, read_history
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
@@ -77,9 +77,8 @@ def test_the_account_list_says_which_chat_waits_on_your_answer(placed_agent):  #
     """KILLING MUTATION (seen red): ``_project_instance_history`` stamping ``clarify_token=None``."""
 
     asked, answered, quiet = (_create(placed_agent, key)["result"]["session_id"] for key in ("a", "b", "c"))
-    store = PersonaChatClarifyTicketStore()
-    tickets = {chat: store.mint(chat_session_id=chat, persona_instance_id=placed_agent["persona_instance_id"],
-                                persona_id=PERSONA, question="Which branch?") for chat in (asked, answered)}
+    tickets = {chat: ask(chat, "Which branch?", instance_id=placed_agent["persona_instance_id"])
+               for chat in (asked, answered)}
 
     def tokens() -> dict[str, str | None]:
         return {chat: _account_row(chat)[0]["clarify_token"] for chat in (asked, answered, quiet)}
@@ -88,7 +87,10 @@ def test_the_account_list_says_which_chat_waits_on_your_answer(placed_agent):  #
     # The same token the persona chat list's row carries for that chat.
     assert [chat["clarify_token"] for chat in _listed(placed_agent) if chat["session_id"] == asked] == [
         tickets[asked]]
-    store.settle(tickets[answered], client_message_id="answer-1")
+    from agent_runtime.chat_turn import persist_mission_chat_turn
+
+    persist_mission_chat_turn(session_id=answered, client_message_id="answer-1", turn_id="answer-1",
+                              state="running", elements=[{"kind": "segment", "text": "main"}])
     assert tokens() == {asked: tickets[asked], answered: None, quiet: None}
     assert _dismiss(asked, tickets[asked])["result"]["outcome"] == "dismissed"
     assert tokens() == {asked: None, answered: None, quiet: None}

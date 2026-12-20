@@ -23,7 +23,6 @@ from agent_runtime.chats import (
     persona_chat_history_summary,
 )
 from hermes_cli.harness_parts.persona import (
-    chat_tickets_commands,
     inspect_commands,
     instance_commands,
     lifecycle_commands,
@@ -574,18 +573,11 @@ def test_clarify_round_trip_stays_in_one_session_under_the_new_default(
     ) == dispatched["session_id"]
 
 
-def _mint_clarify_ticket(session_id: str, **overrides) -> str:
-    from agent_runtime.chats import PersonaChatClarifyTicketStore
+def _ask_in(session_id: str) -> str:
+    """The journal record of a turn that asked a question in *session_id*; its token."""
+    from tests.agent_runtime.test_operator_conversation_attachment import ask
 
-    token = PersonaChatClarifyTicketStore().mint(
-        chat_session_id=session_id,
-        persona_instance_id=_DEV_INSTANCE,
-        persona_id="dev",
-        asked_by_client_message_id="agent-relay-aaaaaaaaaaaa",
-        **overrides,
-    )
-    assert token
-    return token
+    return ask(session_id, "launcher or backend?", instance_id=_DEV_INSTANCE, token="agent-relay-aaaaaaaaaaaa")
 
 
 def test_clarify_token_binds_the_answer_when_the_parent_names_no_session(
@@ -606,7 +598,7 @@ def test_clarify_token_binds_the_answer_when_the_parent_names_no_session(
 
     dispatched = _send(capsys, _dispatch_args("fix the failing test", "cm-token-1"))
     token = dispatched["clarify_request"]["clarify_token"]
-    assert token.startswith("clarify-")
+    assert token == "cm-token-1"  # the asking turn's client_message_id
 
     answer = _send(
         capsys,
@@ -616,20 +608,16 @@ def test_clarify_token_binds_the_answer_when_the_parent_names_no_session(
     assert answer["session_id"] == dispatched["session_id"]
     assert answer["session_established"]["reason"] == "clarify_token"
     assert answer["session_established"]["fresh"] is False
-    assert answer["clarify_binding"]["bound_via"] == "clarify_token"
-    assert answer["clarify_binding"]["bound_session_id"] == dispatched["session_id"]
-    assert answer["clarify_binding"]["overrode_session_id"] is None
     # One thread for the whole exchange — no third thread behind the caller's back.
     assert _dev_chat_sessions(db) == [dispatched["session_id"]]
 
 
-def test_clarify_token_overrides_a_wrong_session_id_and_says_so(
+def test_clarify_token_overrides_a_wrong_session_id(
     monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home
 ):
     # A caller unreliable enough to need the token is exactly the caller who
     # will also attach a stale session id. Refusing that would defeat the
-    # design; landing it silently would hide a real disagreement. It lands, and
-    # the override is named.
+    # design; the token wins.
     _install_dispatch_handler_doubles(
         monkeypatch,
         clarify_request={"question": "launcher or backend?"},
@@ -652,16 +640,14 @@ def test_clarify_token_overrides_a_wrong_session_id_and_says_so(
 
     assert answer["session_id"] == asked["session_id"]
     assert answer["session_established"]["reason"] == "clarify_token"
-    assert answer["clarify_binding"]["overrode_session_id"] == stale["session_id"]
 
 
 def test_an_unknown_clarify_token_degrades_instead_of_refusing(
     monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home
 ):
-    # Tickets are swept on a TTL, so a token CAN legitimately outlive its
-    # record. Turning that into a hard failure would punish the parent that did
-    # exactly the right thing — so the turn falls through to normal precedence
-    # and reports why.
+    # A token can name a turn the journal no longer holds. Turning that into a
+    # hard failure would punish the parent that did exactly the right thing —
+    # so the turn falls through to normal precedence.
     _install_dispatch_handler_doubles(monkeypatch)
 
     answer = _send(
@@ -669,8 +655,6 @@ def test_an_unknown_clarify_token_degrades_instead_of_refusing(
         _dispatch_args("launcher", "cm-unknown-1", clarify_token="clarify-deadbeefdead"),
     )
 
-    assert answer["clarify_binding"]["state"] == "unknown_token"
-    assert answer["clarify_binding"]["bound_via"] == "none"
     assert answer["session_established"]["reason"] == "policy_new_per_dispatch"
 
 
@@ -702,7 +686,7 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
             }
         ),
     )
-    token = _mint_clarify_ticket(foreign)
+    token = _ask_in(foreign)
 
     refusal = _refused(
         capsys, _dispatch_args("launcher", "cm-foreign-1", clarify_token=token)
@@ -718,8 +702,8 @@ def test_a_clarify_token_cannot_smuggle_in_a_foreign_session(
 # This install is the FAR serve: a paired machine's turn asked a question here, #
 # and its answer arrives on ``peer.agent_chat.execute`` with the token.         #
 # Killing mutations (reds recorded in the commit body):                         #
-# * ``settle._settle_clarify`` drops ``requested_by`` -> the own-ticket case red;#
-# * ``chat_turn.peer_clarify_token`` takes any resolvable ticket -> the matrix's #
+# * ``auxiliary_result_metadata`` drops ``requested_by`` -> the own-ticket case red;#
+# * ``chat_turn.peer_clarify_token`` takes any resolvable question -> the matrix's #
 #   another-peer / operator / reseeded rows red;                                #
 # * ``lower_peer_chat`` drops ``--clarify-token`` -> own-ticket red. #
 # --------------------------------------------------------------------------- #
@@ -792,8 +776,6 @@ def test_a_far_question_answered_by_token_lands_in_its_own_thread(
     with chat_principal_scope(principals[0]):
         answer = _send(capsys, ArgvLane(serve_harness(build_parser)).parser().parse_args(spawned[0]))
     assert answer["session_id"] == asked["session_id"]
-    assert answer["clarify_binding"]["bound_via"] == "clarify_token"
-    assert answer["clarify_binding"]["bound_session_id"] == asked["session_id"]
 
 
 @pytest.mark.parametrize(
@@ -842,14 +824,13 @@ def test_a_token_with_no_authenticated_edge_runs_nothing(
     assert spawned == []
 
 
-def test_a_prompt_compliant_answer_still_settles_the_open_question(
+def test_a_prompt_compliant_answer_ends_the_waiting_question(
     monkeypatch, capsys, isolate_agent_runtime_root, dispatch_home
 ):
-    # A parent that answered correctly WITHOUT the token must not leave the
-    # ticket open forever: the adoption metric would then read pessimistically
-    # for every caller doing the right thing, which is the reading that would
-    # argue for building more machinery than this needs.
-    from agent_runtime.chats import PersonaChatClarifyTicketStore
+    # A parent that answered correctly WITHOUT the token is still an answer: the
+    # question waits only while it is its chat's newest turn, so nothing is left
+    # open for it to settle.
+    from agent_runtime.chat_turn import waiting_clarify_ticket
 
     _install_dispatch_handler_doubles(
         monkeypatch,
@@ -858,6 +839,7 @@ def test_a_prompt_compliant_answer_still_settles_the_open_question(
 
     asked = _send(capsys, _dispatch_args("fix the failing test", "cm-settle-1"))
     token = asked["clarify_request"]["clarify_token"]
+    assert waiting_clarify_ticket(asked["session_id"])["clarify_token"] == token
 
     answer = _send(
         capsys,
@@ -865,8 +847,8 @@ def test_a_prompt_compliant_answer_still_settles_the_open_question(
     )
 
     assert answer["session_established"]["reason"] == "explicit_session_id"
-    assert answer["clarify_binding"]["bound_via"] == "session_id"
-    assert PersonaChatClarifyTicketStore().resolve(token)["state"] == "answered"
+    # The double's model asks again on every turn: the question now waiting is the answering turn's, not the first.
+    assert waiting_clarify_ticket(asked["session_id"])["clarify_token"] == "cm-settle-2"
 
 
 def test_the_clarify_gate_off_restores_the_pre_token_lane(
@@ -878,9 +860,6 @@ def test_the_clarify_gate_off_restores_the_pre_token_lane(
     monkeypatch.setattr(
         chat_request, "mission_chat_clarify_token_binding", lambda cfg=None: False
     )
-    monkeypatch.setattr(
-        chat_tickets_commands, "mission_chat_clarify_token_binding", lambda cfg=None: False
-    )
     _install_dispatch_handler_doubles(
         monkeypatch,
         clarify_request={"question": "launcher or backend?"},
@@ -888,7 +867,6 @@ def test_the_clarify_gate_off_restores_the_pre_token_lane(
 
     asked = _send(capsys, _dispatch_args("fix the failing test", "cm-gate-1"))
     assert asked["clarify_request"] == {"question": "launcher or backend?"}
-    assert "clarify_binding" not in asked
 
 
 def test_fresh_dispatch_threads_are_named_after_the_task(

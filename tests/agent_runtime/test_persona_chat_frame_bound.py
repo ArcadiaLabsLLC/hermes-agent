@@ -97,13 +97,13 @@ def test_an_old_chat_with_a_turn_in_flight_stays_in_the_frame(isolate_agent_runt
 
 
 def test_an_old_chat_with_a_waiting_question_stays_in_the_frame(isolate_agent_runtime_root):
-    """MUTATION (red recorded 2026-11-22): make the open-ticket arm in ``live_chat_roots`` never
+    """MUTATION (red recorded 2026-11-22): make the open-question arm in ``live_chats`` never
     true -> ``chat_003`` is cut."""
 
-    from agent_runtime.chats import PersonaChatClarifyTicketStore
+    from tests.agent_runtime.test_operator_conversation_attachment import ask
 
     sessions = _chats(30)
-    assert PersonaChatClarifyTicketStore().mint(chat_session_id="chat_003", question="Which branch?")
+    ask("chat_003", "Which branch?")
 
     kept = _kept([_instance(INSTANCE, "chat_029")], sessions)
 

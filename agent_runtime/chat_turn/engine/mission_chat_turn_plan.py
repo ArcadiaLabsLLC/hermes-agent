@@ -54,8 +54,6 @@ class MissionChatTurnPlan:
     session_id: str
     client_message_id: str
     session_established: object
-    clarify_binding: object
-    stated_session_id: object
     requested_by_session: str
     turn_relay_chain: object
     relay_chain_in: object

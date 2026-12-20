@@ -323,7 +323,7 @@ def admit_turn_target(args) -> dict[str, Any]:
     names a session (or a clarify token) is bound on its pin when it has one; without a pin the
     session's owner decides, in the turn (a chained hop's authority stays the handler's).
     """
-    from .chat_request import _mission_chat_retired_target_refusal, _resolve_mission_chat_clarify_binding
+    from .chat_request import _clarify_token_chat, _mission_chat_retired_target_refusal
 
     probe = SimpleNamespace(**vars(args))
     cfg = load_agent_runtime_config()
@@ -333,9 +333,7 @@ def admit_turn_target(args) -> dict[str, Any]:
     store = PersonaInstanceStore()
     pin = caller_instance_pin(probe, target.normalized_persona)
     session_id, pin = _session_target(probe, pin, target.normalized_persona)
-    binding = _resolve_mission_chat_clarify_binding(probe, session_id=session_id)
-    if (binding or {}).get("bound_via") == "clarify_token":
-        session_id = safe_assignment_text(binding.get("bound_session_id"), limit=240) or session_id
+    session_id = _clarify_token_chat(probe) or session_id
     requested_by_session = safe_assignment_text(getattr(probe, "requested_by_session", None), limit=200)
     instance, refusal = resolve_turn_instance(
         instance_store=store, normalized_persona=target.normalized_persona,

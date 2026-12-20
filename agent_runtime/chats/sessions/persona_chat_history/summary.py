@@ -97,14 +97,13 @@ def live_chats() -> LiveChats:
     """Chats the bounded chat read keeps however old: a turn in flight, or a question waiting.
 
     A turn in flight: any journal record in an in-flight state (``inflight_chat_session_roots``).
-    A waiting question: an open clarify ticket whose question the agent has not moved past
-    (``clarify_waiting``); its token is kept by chat (the newest ticket's when a chat holds two,
-    as ``open_ticket_for_session`` picks). Each read fails open to "none" — a pin is a promotion,
+    A waiting question: a chat whose newest turn asked a question still open and not moved past
+    (``clarify_waiting``); its token, the asking turn's id, is kept by chat. Each read fails open to "none" — a pin is a promotion,
     never a gate.
     """
 
     roots: set[str] = set()
-    waiting: dict[str, tuple[float, str]] = {}
+    waiting: dict[str, str] = {}
     try:
         from agent_runtime.chat_turn import inflight_chat_session_roots
 
@@ -113,23 +112,15 @@ def live_chats() -> LiveChats:
     except Exception:
         pass
     try:
-        from agent_runtime.chat_turn import clarify_question_moved_past
-        from agent_runtime.chats.sessions.persona_chat_continuity.clarify_tickets import CLARIFY_TICKET_OPEN, PersonaChatClarifyTicketStore
+        from agent_runtime.chat_turn import open_clarify_tickets
 
-        records, _unreadable = PersonaChatClarifyTicketStore().scan_records()
-        for record in records:
-            session_id = safe_assignment_text(record.get("chat_session_id"), limit=240)
-            # MUTATION: drop the open-ticket arm (``if False``) and
-            # test_an_old_chat_with_a_waiting_question_stays_in_the_frame reddens.
-            if session_id and record.get("state") == CLARIFY_TICKET_OPEN and not clarify_question_moved_past(record):
-                roots.add(session_id)
-                token = str(record.get("clarify_token") or "")
-                created = float(record.get("created_at") or 0.0)
-                if token and (session_id not in waiting or created > waiting[session_id][0]):
-                    waiting[session_id] = (created, token)
+        # MUTATION: drop this loop and test_an_old_chat_with_a_waiting_question_stays_in_the_frame reddens.
+        for ticket in open_clarify_tickets():
+            roots.add(ticket["chat_session_id"])
+            waiting[ticket["chat_session_id"]] = ticket["clarify_token"]
     except Exception:
         pass
-    return LiveChats(frozenset(roots), {session: token for session, (_at, token) in waiting.items()})
+    return LiveChats(frozenset(roots), waiting)
 
 
 def persona_chat_history_summary(

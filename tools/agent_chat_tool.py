@@ -31,8 +31,8 @@ Clarify continuity (2026-07-27): a ``clarify_request`` carries a
 ``clarify_token``. Echoing it on the reply binds the answer to the thread the
 question was asked in — outranking policy AND a stale ``session_id`` — so the
 one exchange that MUST stay threaded no longer depends on a model reproducing an
-opaque session id. The token resolves in the handler (one ticket-store
-authority); this tool forwards it and reports the resulting ``clarify_binding``.
+opaque session id. The token (the asking turn's ``client_message_id``)
+resolves in the handler, which reads the asking turn's journal record; this tool forwards it.
 
 Scope contract (V2 — chained relays enabled 2026-07-08):
 - relays may chain (operator -> Alice -> Neko -> Dev). Depth and cycle

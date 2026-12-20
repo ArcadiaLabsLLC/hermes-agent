@@ -11,9 +11,6 @@ import time
 
 from agent_runtime.chats.sessions.conversation_owner import request_client_scope
 from agent_runtime.chats.sessions.mission_goals import MissionRefused, Root, installation, roots
-from agent_runtime.chats.sessions.persona_chat_continuity.clarify_tickets import (
-    CLARIFY_TICKET_OPEN, PersonaChatClarifyTicketStore,
-)
 from agent_runtime.vocabulary import ACTIVE_LANE_STATES, WorkerSessionState as State
 
 __layer__ = "lanes"
@@ -41,17 +38,15 @@ def _digest(*parts):
 
 
 def _waiting(sessions):
-    from agent_runtime.chat_turn import clarify_question_moved_past
+    from agent_runtime.chat_turn import open_clarify_tickets
     from agent_runtime.chats.sessions.session_controls import pending_session_approvals
 
-    tickets, unreadable = PersonaChatClarifyTicketStore().scan_records()
-    if unreadable:
-        raise MissionRefused()
+    try:
+        tickets = open_clarify_tickets(strict=True)  # an unreadable journal cannot certify no questions
+    except (OSError, ValueError):
+        raise MissionRefused() from None
     waiting = {sid for sid in sessions if pending_session_approvals(sid)}
-    for ticket in tickets:
-        sid = ticket.get("chat_session_id")
-        if sid in sessions and ticket.get("state") == CLARIFY_TICKET_OPEN and not clarify_question_moved_past(ticket):
-            waiting.add(sid)
+    waiting.update(ticket["chat_session_id"] for ticket in tickets if ticket["chat_session_id"] in sessions)
     return waiting
 
 

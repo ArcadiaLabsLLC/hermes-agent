@@ -237,7 +237,7 @@ class Send:
                 "persona_instance_id": target_instance_id,
                 "session_id": self.resolved_session_id,
                 # Clarify continuity: the handler resolves this token to the thread the
-                # question was asked in; forwarded verbatim (one ticket-store authority).
+                # question was asked in; forwarded verbatim (the handler resolves it from the journal).
                 "clarify_token": self.resolved_clarify_token,
                 # Forwarded UNCOERCED (None stays None) so the handler's policy resolver
                 # can tell "the caller said nothing" from "the caller said continue".

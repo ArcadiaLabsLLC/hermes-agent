@@ -25,6 +25,8 @@ from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_instance_history import OTHER, OWNER, create
 from tests.agent_runtime.test_serve_rpc_open_chat import PERSONA, placed_agent, qa_persona  # noqa: F401
+from agent_runtime.chats import dismiss_clarify_question
+from tests.agent_runtime.test_operator_conversation_attachment import ask
 
 pytestmark = pytest.mark.timeout(120)
 
@@ -217,8 +219,7 @@ def test_a_running_turn_reads_busy_on_both_chat_lists(placed_agent, resident_cha
     ``turn_ended``."""
 
     from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
-    from agent_runtime.chats import (PersonaChatClarifyTicketStore, initialize_persona_chat_runtime_registry,
-                                     reset_persona_chat_runtime_registry)
+    from agent_runtime.chats import initialize_persona_chat_runtime_registry, reset_persona_chat_runtime_registry
 
     instance = placed_agent["persona_instance_id"]
     chat = create(placed_agent, "running")
@@ -229,16 +230,16 @@ def test_a_running_turn_reads_busy_on_both_chat_lists(placed_agent, resident_cha
 
     initialize_persona_chat_runtime_registry(enabled=resident_chats)
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
-    tickets, turn = PersonaChatClarifyTicketStore(), ChatTurnPresence()
+    turn = ChatTurnPresence()
     try:
         turn.publish_started(session_id=chat, client_message_id="m1", turn_id="t1", persona_id=PERSONA,
                              persona_instance_id=instance)
         running = (row()["runtime_state"], _directory_runtime_state(chat))
         turn.publish_ended()
         idle = (row()["runtime_state"], _directory_runtime_state(chat))
-        token = tickets.mint(chat_session_id=chat, persona_instance_id=instance, question="Ship it?")
+        token = ask(chat, "Ship it?", instance_id=instance)
         waiting = row()["clarify_token"]
-        assert tickets.dismiss(token, chat_session_id=chat)[0] == "dismissed"
+        assert dismiss_clarify_question(session_id=chat, clarify_token=token)["outcome"] == "dismissed"
         heard, heard_by_stranger = watcher.wait_for(4), stranger.moves()
     finally:
         release_all("w")
@@ -299,7 +300,6 @@ def test_a_placed_agents_own_store_chat_tells_its_owner(placed_agent, tmp_path, 
 
     from agent_runtime.agents import PersonaInstanceStore
     from agent_runtime.chat_turn.engine.chat_turn_presence import ChatTurnPresence
-    from agent_runtime.chats import PersonaChatClarifyTicketStore
     from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
 
     base, own = tmp_path / "profiles" / "base", tmp_path / "profiles" / "agent-a"
@@ -316,13 +316,13 @@ def test_a_placed_agents_own_store_chat_tells_its_owner(placed_agent, tmp_path, 
 
     _quiet_follower()
     watcher, stranger = _Watcher("w", OWNER), _Watcher("s", OTHER)
-    tickets, turn = PersonaChatClarifyTicketStore(), ChatTurnPresence()
+    turn = ChatTurnPresence()
     try:
         turn.publish_started(session_id=chat, client_message_id="m1", turn_id="t1", persona_id=PERSONA,
                              persona_instance_id=instance)
         turn.publish_ended()
-        token = tickets.mint(chat_session_id=chat, persona_instance_id=instance, question="Ship it?")
-        assert tickets.dismiss(token, chat_session_id=chat)[0] == "dismissed"
+        token = ask(chat, "Ship it?", instance_id=instance)
+        assert dismiss_clarify_question(session_id=chat, clarify_token=token)["outcome"] == "dismissed"
         heard, heard_by_stranger = watcher.wait_for(4), stranger.moves()
     finally:
         release_all("w")

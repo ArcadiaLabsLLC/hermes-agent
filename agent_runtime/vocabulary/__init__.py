@@ -158,7 +158,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CardsUnreadable": "agent_runtime.vocabulary.errors",
     "CHAT_HEAD_KIND_PER_PROFILE": "agent_runtime.vocabulary.persona_records",
     "CHAT_HEAD_KIND_PROCESS": "agent_runtime.vocabulary.persona_records",
-    "CLARIFY_TICKET_RE": "agent_runtime.vocabulary.redaction",
+    "CLARIFY_TOKEN_RE": "agent_runtime.vocabulary.redaction",
     "classify_three_way_pull": "agent_runtime.vocabulary.sync_merge",
     "clear_file_memo": "agent_runtime.vocabulary.file_memo",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
