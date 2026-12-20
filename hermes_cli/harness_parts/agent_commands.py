@@ -140,12 +140,14 @@ def _cmd_agent_set_profile(args) -> int:
     """
 
     from agent_runtime.agents import PersonaProfileRebindError, rebind_persona_profile
+    from agent_runtime.realms import resolve_realm_sync_artifacts
 
     dry_run = bool(getattr(args, "dry_run", False))
     try:
         result = rebind_persona_profile(
             str(getattr(args, "persona_id", "") or ""),
             profile=str(getattr(args, "profile", "") or ""),
+            realm_artifacts=resolve_realm_sync_artifacts,
             dry_run=dry_run,
             actor=str(getattr(args, "requested_by", None) or "operator"),
         )

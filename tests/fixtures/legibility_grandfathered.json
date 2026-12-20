@@ -67,7 +67,7 @@
   },
   {
    "depth": 4,
-   "lines": 133,
+   "lines": 131,
    "unit": "agent_runtime/chat_turn/engine/chat_turn.py|_perform_chat_turn"
   },
   {
@@ -277,7 +277,7 @@
   },
   {
    "depth": 4,
-   "lines": 116,
+   "lines": 109,
    "unit": "agent_runtime/running_work/dispatch/delivery_directive.py|reap_orphan_worktrees"
   },
   {
@@ -397,7 +397,7 @@
   },
   {
    "depth": 1,
-   "lines": 121,
+   "lines": 118,
    "unit": "hermes_cli/harness_parts/status/read.py|_build_status_in_runtime_scope"
   },
   {

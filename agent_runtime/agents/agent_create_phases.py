@@ -57,10 +57,10 @@ from __future__ import annotations
 
 import logging
 import os
-import time
 from contextlib import contextmanager
-from contextvars import ContextVar
 from typing import Iterator
+
+from agent_runtime.agents.instance_write_spans import listening, timed_span
 
 __layer__ = "policy"
 
@@ -143,14 +143,9 @@ class CreateSubphases:
         return ",".join(f"{key}:{value}" for key, value in spans.items())
 
 
-_ACTIVE: ContextVar[CreateSubphases | None] = ContextVar(
-    "agent_create_subphases", default=None
-)
-
-
 @contextmanager
 def using_create_subphases(recorder: CreateSubphases) -> Iterator[CreateSubphases]:
-    """Make ``recorder`` the active one for the duration of the block.
+    """Make ``recorder`` hear the create's spans for the duration of the block.
 
     Takes the recorder rather than minting one so a mint whose spans are spread
     across two non-adjacent blocks — ``perform_agent_create`` bills
@@ -159,39 +154,28 @@ def using_create_subphases(recorder: CreateSubphases) -> Iterator[CreateSubphase
     hundred-odd lines of refusal handling between them in an indentation level
     that says nothing about what it contains.
 
-    Reset by token rather than by setting ``None`` back, so a nested activation
-    restores the enclosing recorder instead of silently disabling it.
+    The recorder listens on the instance writer's spans
+    (``agents.instance_write_spans``): the writer announces its blocks and
+    never imports this module. A nested activation restores the enclosing
+    recorder instead of silently disabling it.
     """
 
-    token = _ACTIVE.set(recorder)
-    try:
+    with listening(recorder.record):
         yield recorder
-    finally:
-        _ACTIVE.reset(token)
 
 
 @contextmanager
 def timed_create_subphase(key: str) -> Iterator[None]:
     """Bill the wrapped block to ``key`` — or do nothing at all.
 
-    The no-recorder arm returns before reading the clock, which is what makes
-    this safe to leave on ``persona_instance_summary``: a snapshot build calls
-    that function once per persona and must not pay for a create's instrument.
-
-    Billed in ``finally``, so a block that RAISED still reports the time it
-    burned. A create that failed inside the wire-row projection is exactly the
-    case where the split is worth having.
+    The no-recorder arm returns before reading the clock, so a lane outside a
+    create pays nothing. Billed in ``finally``, so a block that RAISED still
+    reports the time it burned. The same span the instance writer announces
+    (``instance_write_spans.timed_span``), for the create's own writes above it.
     """
 
-    recorder = _ACTIVE.get()
-    if recorder is None:
+    with timed_span(key):
         yield
-        return
-    started = time.monotonic()
-    try:
-        yield
-    finally:
-        recorder.record(key, int(max(0.0, time.monotonic() - started) * 1000))
 
 
 def log_create_subphases(

@@ -27,13 +27,14 @@ from utils import atomic_json_write
 from agent_runtime.agents.locations import persona_instances_dir, persona_instance_path
 from agent_runtime.agents.characters.character_assignment import CharacterAssignmentChange, CharacterAssignmentReplication, preserve_character_assignment
 from agent_runtime.store import agent_record_write_lock
-from agent_runtime.agents.agent_create_phases import timed_create_subphase
+from agent_runtime.agents.instance_write_spans import timed_span
 from agent_runtime.vocabulary import PersonaInstancesUnreadable
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed, instance_may_have_changed
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, replicate, retire as retire_lane, retired_ids, steering
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
+from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, load_persona_instance_aliases
 from agent_runtime.agents.identity.persona_assignments.identity import _normalize_instance_source_persona, canonical_persona_instance_id, persona_chat_session_id_for, persona_instance_id_for_placement
 from agent_runtime.agents.identity.persona_assignments.scan import PersonaInstanceScan, decode_stored_instance, read_instance_row
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token, to_jsonable
@@ -157,7 +158,7 @@ class PersonaInstanceStore:
     def _resolve_stored_instance_id(self, raw_id: str) -> str | None:
         """Resolve a caller-supplied id to the id of the row actually on disk.
 
-        Tolerates exactly the drift :mod:`persona_instance_identity` already
+        Tolerates exactly the drift :mod:`identity_lookup` already
         knows how to collapse: structural actor-token drift
         (``persona_personainst_x`` -> ``personainst_x`` /
         ``persona:<persona>`` -> canonical channel, via
@@ -178,8 +179,6 @@ class PersonaInstanceStore:
         structural = canonical_persona_instance_id(raw_id)
         _add(structural)
         try:
-            from agent_runtime.agents.identity.persona_instance_identity import load_persona_instance_aliases
-
             aliases = load_persona_instance_aliases()
         except Exception:
             aliases = {}
@@ -193,8 +192,6 @@ class PersonaInstanceStore:
         # its record still stored under an alias (RT-FU-EVERY-AGENT-CALL-NAMES-AN-AGENT-BY-THE-SAME-ID).
         # MUTATION: return ``None`` here and test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record
         # reddens.
-        from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id
-
         found = instance_for_id(raw_id, self.list_all())
         return None if found is None else found[1].id
 
@@ -276,7 +273,7 @@ class PersonaInstanceStore:
         # See ``create_operator_chat``: every refusal this bind can raise is
         # decidable without writing, so it is decided before the root is made
         # durable rather than after.
-        with timed_create_subphase("bindable_ms"):
+        with timed_span("bindable_ms"):
             self.assert_bindable(
                 persona_id=normalized_persona,
                 session_id=root,
@@ -395,9 +392,8 @@ class PersonaInstanceStore:
                 # A character-only edit never writes a stale chat/profile row.
                 instance = decode_stored_instance(stored)
             elif isinstance(character_change, CharacterAssignmentReplication) and stored:
-                from agent_runtime.realms import PERSONA_INSTANCE_TRAVEL_FIELDS
                 fresh = decode_stored_instance(stored)
-                for name in PERSONA_INSTANCE_TRAVEL_FIELDS - {"id", "persona_id", "steered_by"}:
+                for name in character_change.travel_fields - {"id", "persona_id", "steered_by"}:
                     setattr(fresh, name, getattr(instance, name))
                 fresh.updated_at = instance.updated_at
                 instance = fresh

@@ -10,7 +10,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.upstream_doors import agent_session_store, session_store, session_store_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chats import OperatorConversationRefused
-from agent_runtime.chats import operator_session_read, inspection_identity, inspection_persona
+from agent_runtime.chats import operator_session_read, inspection_identity
+from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.agents.profiles.profile_context import persona_profile_context
 from agent_runtime.agents.subagents.model import HISTORY_OPERATIONS, SETTINGS_OPERATIONS, SPAWNING_OPERATIONS, Refusal, SubagentError, public_capabilities, validate_request
@@ -76,7 +77,12 @@ def _delegated_from(row) -> str:
 
 
 def _subagent_profile_binding(instance):
-    persona = inspection_persona(instance, load_agent_runtime_config())
+    # The instance's persona from this feature's own roster; the console's inspection reads the same
+    # roster, and the agent code never reaches up into the console for it.
+    persona = next((row for row in ensure_persisted_personas(load_agent_runtime_config())
+                    if row.id == instance.persona_id), None)
+    if persona is None:
+        raise OperatorConversationRefused("agent_unavailable")
     binding = resolve_persona_profile(persona)
     if binding.readiness != "ready":
         raise OperatorConversationRefused("profile_unavailable")

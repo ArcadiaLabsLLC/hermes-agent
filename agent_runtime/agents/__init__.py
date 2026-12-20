@@ -20,8 +20,10 @@ only the names in ``__all__``; the modules here import one another, never this d
 
 Its top-level modules:
 
-- ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt (a leaf both the
-  identity and create parts time their writes with).
+- ``agent_create_phases``: sub-phase spans for one ``runtime.agent.create``, as a log receipt; it listens on the
+  instance writer's spans and the create part times its own writes with it.
+- ``instance_write_spans``: the timing spans the instance writer announces, heard only by a listener above it (a
+  leaf below both the identity part and the create receipt).
 - ``locations``: where the feature keeps its files under the store root: agent records, instance records and their
   archive, the alias registry, moved chats and the agent-create receipts.
 
@@ -72,7 +74,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_cmd_characters_base": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_cells": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_list": "agent_runtime.agents.characters.verbs.commands",
-    "_cmd_characters_payload_contract": "agent_runtime.agents.characters.verbs.commands",
+    "_cmd_characters_payload_contract": "agent_runtime.agents.characters.verbs.payload_contract",
     "_cmd_characters_recolour": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_reopen": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_sprite": "agent_runtime.agents.characters.verbs.commands",
@@ -237,7 +239,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "DRAFTSMAN_ENV": "agent_runtime.agents.characters.charsheet.fake_draftsman",
     "DraftsmanCannotRead": "agent_runtime.agents.characters.charsheet.fake_draftsman",
     "draw_glyph": "agent_runtime.agents.characters.charsheet.fake_draftsman",
-    "duplicate_persona_instance_groups": "agent_runtime.agents.identity.persona_instance_identity",
+    "duplicate_persona_instance_groups": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "effective_toolsets": "agent_runtime.agents.profiles.persona_profiles",
     "EffectiveBinding": "agent_runtime.agents.profiles.profile_binding_index",
     "EIGHT_WAY": "agent_runtime.agents.characters.charsheet.spec",
@@ -263,7 +265,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "HELD_REASON_RECENT": "agent_runtime.agents.identity.persona_instance_prune_rules",
     "honest_default_display_name": "agent_runtime.agents.create.agent_create.display_name",
     "host_ref": "agent_runtime.agents.subagents.spawning",
-    "identity_aliases_for_rows": "agent_runtime.agents.identity.persona_instance_identity",
+    "identity_aliases_for_rows": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "idle_instances": "agent_runtime.agents.create.agent_create.staff",
     "ImageRevisionStore": "agent_runtime.agents.characters.charsheet.revisions",
     "incompatible_skills": "agent_runtime.agents.create.persona_seed_defaults",
@@ -295,7 +297,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "lent_to": "agent_runtime.agents.subagents.skill_lends",
     "LIVE_OPERATIONS": "agent_runtime.agents.subagents.model",
     "load_chat_moves": "agent_runtime.agents.identity.persona_assignments.chat_moves",
-    "load_persona_instance_aliases": "agent_runtime.agents.identity.persona_instance_identity",
+    "load_persona_instance_aliases": "agent_runtime.agents.identity.persona_assignments.identity_lookup",
     "LOCK_FILENAME": "agent_runtime.agents.characters.charsheet.draft_lock",
     "MANIFEST_FILENAME": "agent_runtime.agents.characters.charsheet.draft.layout",
     "MAX_FRAMES_PER_ROW": "agent_runtime.agents.characters.charsheet.spec",

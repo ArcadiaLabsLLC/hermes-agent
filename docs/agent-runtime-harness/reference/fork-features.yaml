@@ -377,6 +377,7 @@ features:
           - agent_runtime/agents/__init__.py
           - agent_runtime/agents/locations.py
           - agent_runtime/agents/agent_create_phases.py
+          - agent_runtime/agents/instance_write_spans.py
           - agent_runtime/agents/identity/__init__.py
           - agent_runtime/agents/identity/agent_store.py
           - agent_runtime/agents/identity/actions.py

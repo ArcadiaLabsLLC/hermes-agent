@@ -1021,6 +1021,7 @@ sorts:
       - agent_runtime/agents/identity/persona_assignments/steering.py
       - agent_runtime/agents/identity/persona_assignments/summary.py
       - agent_runtime/agents/identity/persona_assignments/vocabulary.py
+      - agent_runtime/agents/instance_write_spans.py
       - agent_runtime/agents/identity/persona_instance_changes.py
       - agent_runtime/agents/identity/persona_lifecycle.py
       - agent_runtime/agents/profiles/persona_profiles.py

@@ -19,6 +19,7 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_ACTIVE_RUN, BUSY_ASSIGNMENT_IN_FLIGHT, BUSY_LIVE_BINDING, BUSY_NON_IDLE_STATE, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, instance_busy_reason, rebind_persona_profile, resolve_effective_binding
 from agent_runtime.vocabulary import WorkerSessionState
+from agent_runtime.realms import resolve_realm_sync_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
 from hermes_time import now
@@ -193,7 +194,7 @@ def test_a_rebind_moves_every_placement_of_the_persona_at_once(profiles):
     _seed(_persona())
     instance_files = {path.name: path.read_bytes() for path in persona_instances_dir().glob("*.json")}
 
-    rebind_persona_profile("widget", profile="beta")
+    rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     # MUTATION: answer ``profile_id`` from anything but the persona (a copy stamped at placement) and this reddens.
     rows = {row["persona_instance_id"]: row["profile_id"] for row in read_persona_instance_list()}
@@ -206,7 +207,7 @@ def test_rebind_leaves_other_personas_instances_alone(profiles):
     other = AgentStore().save(_persona(id="gadget", display_name="Gadget Agent"))
     mint_hidden_copy(store=PersonaInstanceStore(), persona=other)
 
-    rebind_persona_profile("widget", profile="beta")
+    rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     assert AgentStore().get("gadget").hermes_profile == "alpha"
 
@@ -222,7 +223,7 @@ def test_rebind_refuses_while_an_instance_is_busy_and_writes_nothing(profiles):
     before = _store_bytes()
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
-        rebind_persona_profile("widget", profile="beta")
+        rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     assert excinfo.value.code == "instances_busy"
     named = {item["persona_instance_id"] for item in excinfo.value.details["busy_instances"]}
@@ -237,7 +238,7 @@ def test_rebind_refuses_on_a_live_run_binding(profiles, monkeypatch):
     monkeypatch.setattr(PersonaInstanceStore, "has_live_run", lambda self, instance: instance.id.endswith("bbb"))
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
-        rebind_persona_profile("widget", profile="beta")
+        rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     assert excinfo.value.code == "instances_busy"
     assert excinfo.value.details["busy_instances"][0]["reason"] == BUSY_LIVE_BINDING
@@ -251,7 +252,7 @@ def test_dry_run_leaves_the_store_byte_identical_and_emits_nothing(profiles):
     before = _store_bytes()
     events_before = len(EventLog().tail(10_000))
 
-    result = rebind_persona_profile("widget", profile="beta", dry_run=True)
+    result = rebind_persona_profile("widget", profile="beta", dry_run=True, realm_artifacts=resolve_realm_sync_artifacts)
 
     assert result["dry_run"] is True
     assert result["changed"] is True
@@ -264,7 +265,7 @@ def test_dry_run_still_refuses_an_invalid_target(profiles):
     _seed(_persona())
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
-        rebind_persona_profile("widget", profile="nope", dry_run=True)
+        rebind_persona_profile("widget", profile="nope", dry_run=True, realm_artifacts=resolve_realm_sync_artifacts)
 
     assert excinfo.value.code == "profile_missing"
 
@@ -278,7 +279,7 @@ def test_rebind_emits_one_registered_event(profiles):
     assert REBIND_EVENT_TYPE in allowed_event_types()
     _seed(_persona())
 
-    rebind_persona_profile("widget", profile="beta", actor="tester")
+    rebind_persona_profile("widget", profile="beta", actor="tester", realm_artifacts=resolve_realm_sync_artifacts)
 
     events = [event for event in EventLog().tail(50) if event.type == REBIND_EVENT_TYPE]
     assert len(events) == 1
@@ -309,7 +310,7 @@ def test_preflight_refusals_are_typed(profiles, persona_id, profile, expected_co
     _seed(_persona())
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
-        rebind_persona_profile(persona_id, profile=profile)
+        rebind_persona_profile(persona_id, profile=profile, realm_artifacts=resolve_realm_sync_artifacts)
 
     assert excinfo.value.code == expected_code
     assert AgentStore().get("widget").hermes_profile == "alpha"
@@ -337,7 +338,7 @@ def test_profile_not_ready_is_refused(profiles, monkeypatch):
     monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", _not_ready)
 
     with pytest.raises(PersonaProfileRebindError) as excinfo:
-        rebind_persona_profile("widget", profile="beta")
+        rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     assert excinfo.value.code == "profile_not_ready"
     assert excinfo.value.details["readiness"] == "missing_profile"
@@ -349,7 +350,7 @@ def test_profile_not_ready_is_refused(profiles, monkeypatch):
 def test_binding_files_resolve_against_the_new_profile_home(profiles):
     persona = _seed(_persona())
 
-    result = rebind_persona_profile("widget", profile="beta", dry_run=True)
+    result = rebind_persona_profile("widget", profile="beta", dry_run=True, realm_artifacts=resolve_realm_sync_artifacts)
     files = result["binding_files"]
 
     assert files["hermes_profile"] == "beta"
@@ -386,14 +387,14 @@ def test_realm_artifact_delta_reports_the_paths_that_move(profiles):
     realm = RealmStore().create(name="Test Realm")
     WorkspaceStore().create(name="Team", agent_ids=["widget"], realm_id=realm.id)
 
-    preview = rebind_persona_profile("widget", profile="beta", dry_run=True)
+    preview = rebind_persona_profile("widget", profile="beta", dry_run=True, realm_artifacts=resolve_realm_sync_artifacts)
     projected = preview["realm_artifact_delta"]
     assert projected["measured"] is False
     projected_realm = next(row for row in projected["realms"] if row["realm_id"] == realm.id)
     assert projected_realm["disappears"] == _ALPHA_PATHS
     assert projected_realm["appears"] == _BETA_PATHS
 
-    applied = rebind_persona_profile("widget", profile="beta")["realm_artifact_delta"]
+    applied = rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)["realm_artifact_delta"]
     assert applied["measured"] is True
     measured_realm = next(row for row in applied["realms"] if row["realm_id"] == realm.id)
     # The MEASURED apply must land on exactly what the operator confirmed.
@@ -409,7 +410,7 @@ def test_projected_delta_drops_an_artifact_the_new_profile_cannot_back(profiles)
     realm = RealmStore().create(name="Test Realm")
     WorkspaceStore().create(name="Team", agent_ids=["widget"], realm_id=realm.id)
 
-    preview = rebind_persona_profile("widget", profile="beta", dry_run=True)
+    preview = rebind_persona_profile("widget", profile="beta", dry_run=True, realm_artifacts=resolve_realm_sync_artifacts)
     row = next(item for item in preview["realm_artifact_delta"]["realms"] if item["realm_id"] == realm.id)
 
     assert row["disappears"] == _ALPHA_PATHS
@@ -495,7 +496,7 @@ def test_a_no_op_rebind_writes_nothing_and_emits_nothing(profiles):
     before = _store_bytes()
     events_before = len(EventLog().tail(10_000))
 
-    result = rebind_persona_profile("widget", profile="beta")
+    result = rebind_persona_profile("widget", profile="beta", realm_artifacts=resolve_realm_sync_artifacts)
 
     assert result["ok"] is True
     assert result["changed"] is False

@@ -9,6 +9,7 @@ the ``agent set-profile`` confirmation's per-realm "disappears / appears" lists.
 from __future__ import annotations
 
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.install_roots import roots
@@ -47,18 +48,18 @@ def binding_files(persona: AgentPersona) -> dict[str, Any]:
     return files
 
 
-def persona_realm_artifacts(persona_id: str) -> list[dict[str, Any]]:
+def persona_realm_artifacts(persona_id: str, realm_artifacts: Callable[[str], Any]) -> list[dict[str, Any]]:
     """Per realm, the profile-file artifacts this persona currently publishes.
 
-    Read-only consumption of ``realm_sync.resolve_realm_sync_artifacts`` (the single
-    authority for "what does this realm publish"); a realm that fails to resolve is
+    Read-only consumption of ``realm_artifacts``, handed in by the caller: realm sync's
+    ``resolve_realm_sync_artifacts`` (the single authority for "what does this realm
+    publish"), which the agent code never imports; a realm that fails to resolve is
     reported with its error, never silently dropped. Selection is on the artifact's
     EXPLICIT ``persona_id`` attribution, never on a path substring: the publish grammar
     moved once (to ``store/profile_files/<profile>/<destination>``) and a substring
     match turned this confirmation blank on both the dry run and the apply.
     """
 
-    from agent_runtime.realms import resolve_realm_sync_artifacts
     from agent_runtime.store import RealmStore
 
     try:
@@ -67,7 +68,7 @@ def persona_realm_artifacts(persona_id: str) -> list[dict[str, Any]]:
         return [{"realm_id": None, "error": one_line_text(exc)}]
     realms: list[dict[str, Any]] = []
     for realm in catalog:
-        row = _realm_artifacts_row(realm, persona_id, resolve_realm_sync_artifacts)
+        row = _realm_artifacts_row(realm, persona_id, realm_artifacts)
         if row is not None:
             realms.append(row)
     return realms

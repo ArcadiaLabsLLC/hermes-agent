@@ -25,57 +25,34 @@ before the default scope is reconciled so both join it.
 
 from __future__ import annotations
 
-import os
-import tempfile
 from pathlib import Path
 
 from hermes_cli.profiles import get_profile_dir
-from hermes_cli.profiles_initialization import finish_profile_layout
 
-from agent_runtime.vocabulary import yaml_io
 from agent_runtime.agents.create.bundled_agents import shipped_agent
 from agent_runtime.agents.identity.roster import ensure_persisted_personas
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import agent_create_lock
 from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.agents.create.bundled_agents.sort_existing import SEED_MARKER, stage_shipped_profile
 from agent_runtime.agents.create.persona_seed_defaults import persona_profile_homes, seed_persona_profile
 from agent_runtime.agents.identity.agent_store import AgentStore
 
 __layer__ = "stores"
-__all__ = ["BASE_PERSONA_ID", "NEKO_PERSONA_ID", "NEKO_PROFILE", "seed_fresh_install_persona", "stage_shipped_profile"]
+__all__ = ["BASE_PERSONA_ID", "NEKO_PERSONA_ID", "NEKO_PROFILE", "seed_fresh_install_persona"]
 
 BASE_PERSONA_ID = "base"
 NEKO_PERSONA_ID = "neko_supervisor"
 NEKO_PROFILE = "neko"
 _SOUL_SOURCE = Path(__file__).resolve().parent / "seed_souls" / "neko.md"
-#: Written into the profile this seed stages, so a run interrupted between the
-#: profile publish and the record save finishes on the next init instead of
-#: refusing a profile it cannot tell from a user's own.
-_SEED_MARKER = ".eternia-seeded-persona"
 
 
 def _stage_neko_profile(home: Path) -> None:
     stage_shipped_profile(home, _SOUL_SOURCE.read_text(encoding="utf-8"), NEKO_PERSONA_ID)
 
 
-def stage_shipped_profile(home: Path, soul: str, persona_id: str) -> None:
-    """Publish a shipped agent's profile atomically: built in a sibling temp dir, then renamed."""
-
-    home.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=home.parent, prefix=f".{home.name}-") as temp:
-        stage = Path(temp) / "profile"
-        stage.mkdir()
-        (stage / "config.yaml").write_text(yaml_io.dump({}), encoding="utf-8")
-        finish_profile_layout(
-            stage, no_skills=False, clone_all=False, description=None,
-            soul=soul,
-        )
-        (stage / _SEED_MARKER).write_text(persona_id, encoding="utf-8")
-        os.rename(stage, home)
-
-
 def _seeded_by_us(home: Path) -> bool:
-    marker = home / _SEED_MARKER
+    marker = home / SEED_MARKER
     return (
         not home.is_symlink() and not marker.is_symlink() and marker.is_file()
         and marker.read_text(encoding="utf-8") == NEKO_PERSONA_ID

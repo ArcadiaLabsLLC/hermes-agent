@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any
 from hermes_time import now
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents.agent_create_phases import timed_create_subphase
+from agent_runtime.agents.instance_write_spans import timed_span
 from agent_runtime.vocabulary import InstanceMode, PersonaInstance, PROFILE_PERSONA_PREFIX, WorkerSessionState, holds_chat, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
@@ -66,7 +66,7 @@ def _durable_chat_root(
     from agent_runtime.chats import ensure_durable_persona_chat_root
 
     title = safe_assignment_text(display_name, limit=120)
-    with timed_create_subphase("chat_root_ms"):
+    with timed_span("chat_root_ms"):
         return ensure_durable_persona_chat_root(
             session_id,
             persona_id=persona_id,
@@ -313,14 +313,14 @@ def _commit_chat_opened(
         payload["chat_head_home"] = instance.chat_head_home
     if previous_chat_head and previous_chat_head != instance.chat_head_home:
         payload["previous_chat_head_home"] = previous_chat_head
-    with timed_create_subphase("instance_write_ms"):
+    with timed_span("instance_write_ms"):
         updated = store.update(instance)
     if created and InstanceKind.of(updated.id, updated.persona_id) is InstanceKind.PLACED:
         # Every placement announces the instance it made (owner RULED 2026-11-22); a profile's own channel is
         # not a placement.
         # MUTATION: drop this announce and test_a_bare_open_with_no_idle_instance_places_one_and_announces_it reddens.
         store.event("persona_instance.created", updated, {})
-    with timed_create_subphase("event_append_ms"):
+    with timed_span("event_append_ms"):
         store.event("persona_instance.chat_opened", updated, payload)
     return updated
 
