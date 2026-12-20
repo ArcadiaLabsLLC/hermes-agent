@@ -6,6 +6,10 @@ fork plugins' doors) cannot import its modules at load: that closes an import cy
 
 Layer ``models``, standard library only, so a door at any layer may bind it (it was in ``plugin_doors``, a
 ``wiring`` module, which made every lower door that used it an upward import).
+
+The module is not named ``lazy_door``: a package attribute that shares its submodule's name is rebound to
+that submodule whenever the submodule is imported again (a test that empties ``sys.modules`` and restores it,
+a reload), and every door then bound ``lazy_door`` to a module ("'module' object is not callable").
 """
 
 from __future__ import annotations
