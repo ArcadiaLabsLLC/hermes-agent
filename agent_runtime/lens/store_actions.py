@@ -30,12 +30,14 @@ import json
 import secrets
 import sqlite3
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .store import LensStore
 from .store_values import IN_WORKSPACE
 from .store_scope import workspace_param
 from .wire_value import bounded_int, canonical_digest, checked_object, digest_value, enum_value, opaque_id, optional
+
+if TYPE_CHECKING:
+    from .store import LensStore
 
 __layer__ = "stores"
 
@@ -87,9 +89,6 @@ def add_action_tables(conn: sqlite3.Connection) -> None:
     """The action-receipt table, on every store open (``LensStore._db``)."""
 
     conn.executescript(_TABLES)
-    from .undo import add_undo_tables
-
-    add_undo_tables(conn)
 
 
 def arguments_digest(arguments: Any) -> str:

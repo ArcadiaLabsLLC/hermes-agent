@@ -22,9 +22,12 @@ import logging
 import shutil
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
-from .store import LensStore
 from .store_values import to_ms
+
+if TYPE_CHECKING:
+    from .store import LensStore
 
 __layer__ = "stores"
 

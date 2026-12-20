@@ -21,10 +21,9 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, UTC
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .manifest import read_manifest
-from .store import LensStore
 from .store_values import to_ms
 from .wire_value import (
     WireError,
@@ -35,6 +34,9 @@ from .wire_value import (
     checked_object,
     require,
 )
+
+if TYPE_CHECKING:
+    from .store import LensStore
 
 __layer__ = "stores"
 

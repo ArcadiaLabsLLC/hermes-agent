@@ -80,6 +80,7 @@ def open_store_db(path: Path) -> Iterator[sqlite3.Connection]:
 
     from .budget import add_budget_tables
     from .store_actions import add_action_tables
+    from .undo import add_undo_tables
 
     with _lock_for(path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,6 +90,7 @@ def open_store_db(path: Path) -> Iterator[sqlite3.Connection]:
             conn.executescript(_SCHEMA)
             add_budget_tables(conn)
             add_action_tables(conn)
+            add_undo_tables(conn)
             install_visible_revisions(conn)
             with conn:
                 before = conn.total_changes

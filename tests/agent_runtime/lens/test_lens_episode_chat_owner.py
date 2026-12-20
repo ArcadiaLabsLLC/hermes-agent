@@ -247,7 +247,7 @@ def test_a_malformed_scope_is_refused_and_nothing_is_sealed():
 
 
 def test_a_scoped_reseal_never_moves_another_accounts_monitor():
-    from agent_runtime.lens.store_owner import monitor_client_scope
+    from agent_runtime.lens.episode_owners import monitor_client_scope
 
     _created()
     _seal({"monitor_id": "status", "client_scope": SCOPE})
@@ -261,7 +261,7 @@ def test_a_scoped_reseal_never_moves_another_accounts_monitor():
 
 
 def test_a_paired_device_is_held_to_its_pairing_scope():
-    from agent_runtime.lens.store_owner import monitor_client_scope
+    from agent_runtime.lens.episode_owners import monitor_client_scope
 
     _created()
     # Naming another account than the one its pairing bound: refused, nothing sealed.

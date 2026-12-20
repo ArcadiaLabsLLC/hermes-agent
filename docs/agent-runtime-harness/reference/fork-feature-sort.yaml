@@ -18,6 +18,11 @@ sorts:
     why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"
     by: lane w1220j-hmcuts
   - paths:
+      - agent_runtime/lens/episode_owners.py
+    kind: good
+    why: "w1220j-hmcuts, the lens store graph one way: the two reads that open the home's default store (monitor_client_scope, migrate_episode_chat_owners) moved out of store_owner, which the store builds on, so store_owner stops importing store back; the store's helpers name LensStore for annotations only, the undo table is added by store_schema beside the action table, and read_artifact takes its store"
+    by: lane w1220j-hmcuts
+  - paths:
       - agent_runtime/providers/provider_refusal.py
     kind: good
     why: "w1220j-hmcuts, the providers graph one way: ProviderRefused, the one refusal every provider verb and read raises, moved out of account so credential_source, default_model, packs, dependencies and agent_scope stop importing account back; provider_source_set moved into credential_source and the serve-start default-model reconcile up into account"

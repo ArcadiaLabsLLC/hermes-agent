@@ -437,11 +437,12 @@ def test_an_existing_report_md_is_kept_byte_for_byte(door):
 
 def test_a_reply_over_the_artifact_bound_is_cut_and_still_served():
     from agent_runtime.lens.artifacts import MAXIMUM_ARTIFACT_BYTES, read_artifact, write_reply_report
+    from agent_runtime.lens.store import LensStore
 
     reply = "é" * MAXIMUM_ARTIFACT_BYTES  # two bytes a character: twice the bound
 
     assert write_reply_report(EPISODE_A, reply) is True
-    served = read_artifact(EPISODE_A, "report.md")
+    served = read_artifact(EPISODE_A, "report.md", store=LensStore())
     assert served["size_bytes"] <= MAXIMUM_ARTIFACT_BYTES
     body, _, tail = served["content"].rstrip("\n").rpartition("\n")
     assert set(body) == {"é"}, "cut on a character boundary"

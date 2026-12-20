@@ -25,11 +25,13 @@ import base64
 import hashlib
 from enum import Enum
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .store import LensStore
 from .store_values import LensStoreError
 from .wire_value import LensRefusal, bounded_string, digest_value
+
+if TYPE_CHECKING:
+    from .store import LensStore
 
 __layer__ = "stores"
 
@@ -161,9 +163,8 @@ def resolve_inside(folder: Path, name: str) -> Path:
     return resolved
 
 
-def read_artifact(episode_id: str, name: str, *, store: LensStore | None = None) -> dict[str, Any]:
+def read_artifact(episode_id: str, name: str, *, store: LensStore) -> dict[str, Any]:
     """Authorize before even checking the folder. Only the operator may inspect orphaned files."""
-    store = store or LensStore()
     if store.principal.scope is not None:
         try:
             store.episode_by_id(episode_id)

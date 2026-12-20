@@ -10,9 +10,12 @@ lifecycle the store owns.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, UTC
+from typing import TYPE_CHECKING
 
-from .store import LensStore
 from .store_values import ReceiptOutcome, to_ms
+
+if TYPE_CHECKING:
+    from .store import LensStore
 
 __layer__ = "stores"
 

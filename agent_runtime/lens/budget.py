@@ -30,12 +30,14 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timedelta, UTC
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .settings import lens_setting, lens_setting_bounds
-from .store import LensStore
 from .store_values import to_ms
 from .wire_value import WireError, WireRefusal, bounded_int, checked_object, opaque_id
+
+if TYPE_CHECKING:
+    from .store import LensStore
 
 __layer__ = "stores"
 

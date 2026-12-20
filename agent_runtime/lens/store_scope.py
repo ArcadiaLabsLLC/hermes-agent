@@ -25,11 +25,13 @@ import json
 from dataclasses import replace
 from datetime import datetime
 from enum import Enum
-from typing import Any, Iterable
+from typing import TYPE_CHECKING, Any, Iterable
 
 from .episode import EPISODE_WRITE_ATTEMPTS, Decision, Episode, EpisodeState
-from .store import LensStore
 from .store_values import LensStoreError, MonitorState, StoreRefusal
+
+if TYPE_CHECKING:
+    from .store import LensStore
 
 __layer__ = "stores"
 

@@ -27,6 +27,8 @@ Contracts:
 Episodes:
 
 - ``episode``: an Episode per rule breach and the pure transition that opens, recovers, re-arms and settles it.
+- ``episode_owners``: one monitor's owner read from the home store, and the serve-start reconcile of pre-ownership
+  Episode chats.
 - ``evidence``: builds the bounded evidence window of typed observations an Episode's turn carries, refusing an
   oversize one whole.
 - ``schedules``: opens one ``schedule:run`` Episode per due slot of a monitor's sealed schedule.
@@ -171,7 +173,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "lens_recipes_root": "agent_runtime.lens.locations",
     "lens_revision": "agent_runtime.lens.revision",
     "LENS_TOOLSET": "agent_runtime.lens.tool",
-    "migrate_episode_chat_owners": "agent_runtime.lens.store_owner",
+    "migrate_episode_chat_owners": "agent_runtime.lens.episode_owners",
     "LensPrincipal": "agent_runtime.lens.store_owner",
     "LensOwnerError": "agent_runtime.lens.store_owner",
     "LensRefusal": "agent_runtime.lens.wire_value",
