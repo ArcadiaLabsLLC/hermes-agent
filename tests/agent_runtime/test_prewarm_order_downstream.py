@@ -219,6 +219,7 @@ def test_a_chat_turn_through_the_pool_receipts_accept_to_anchor(monkeypatch, cap
 
     from hermes_cli.harness_parts.serve.lanes import ArgvLanes
     from hermes_cli.harness_parts.serve.request_pool import TurnClaims
+    from agent_runtime.serve import TurnRequesters
 
     seen: dict[str, int] = {}
 
@@ -234,6 +235,7 @@ def test_a_chat_turn_through_the_pool_receipts_accept_to_anchor(monkeypatch, cap
         inflight_lock=threading.RLock(), inflight={}, inflight_futures={}, drain_state=None,
         pool=SimpleNamespace(submit_turn=lambda fn, request: submitted.append((fn, request))),
         turn_claims=TurnClaims(),
+        turn_requesters=TurnRequesters(),
         frames=SimpleNamespace(emit=frames.append), dispatch=dispatch,
         serve_request_home=None, read_cache=None,
         stdout_proxy=SimpleNamespace(flush_request=lambda rid: None),

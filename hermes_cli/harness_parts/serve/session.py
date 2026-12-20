@@ -74,6 +74,7 @@ from hermes_cli.harness_parts.serve.shell import ServeShell, default_shell
 from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
 from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id, suggestion_process_probe
 from agent_runtime.install_roots import namespace_stamp, runs_here
+from agent_runtime.serve import TurnRequesters
 
 __layer__ = "lanes"
 
@@ -168,6 +169,9 @@ class ServeSession(
         #: The argv lane over the harness tree this serve's entry handed in (``harness_parser``);
         #: ``dispatch`` replaces only its run step (a test's stand-in), never its parser.
         self.argv_lane = ArgvLane(harness_parser)
+        #: This serve's live turn tokens (``serve.authorization.turn_tokens``): a token minted here is unknown to
+        #: any other serve in the process, and goes with this session.
+        self.turn_requesters = TurnRequesters()
         self.dispatch = dispatch if dispatch is not None else self.argv_lane.dispatch
         self.fingerprint = fingerprint
         self.read_cache_max_age = read_cache_max_age
