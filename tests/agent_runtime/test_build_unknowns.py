@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.running_work import unknowns as u
+from agent_runtime.vocabulary import build_unknowns as u
 from agent_runtime.vocabulary import ProjectionAccountant
 
 

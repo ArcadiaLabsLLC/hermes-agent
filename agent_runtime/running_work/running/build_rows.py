@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePath
 from typing import Any
 
-from agent_runtime.running_work.running.builds.unknowns import UNKNOWN_SLOT_UNRESOLVED, UNKNOWN_STARTER_UNKNOWN, UnknownsIndex
+from agent_runtime.vocabulary import UNKNOWN_SLOT_UNRESOLVED, UNKNOWN_STARTER_UNKNOWN, UnknownsIndex
 from agent_runtime.running_work.running.builds.vocabulary import (
     ARTIFACT_KIND_OTHER,
     ARTIFACT_KINDS,

@@ -28,6 +28,8 @@ Words
   input/result blocks and changed paths, its shapes, and the producer, boundary and read-side caps.
 - ``model_choice``: Which model an agent runs on (``ModelChoice``, ``MODEL_SELECTION_KEYS``): the plain value one tier of the model cascade
   names (its profile, an instance override, the turn's folded answer).
+- ``build_unknowns``: The typed-unknown index: what hermes could not classify, with redacted evidence, bounded and
+  deduplicated, a record shape written on build rows, registry records, sources' sub-health and slot reports.
 - ``persona_identity``: Derives persona and instance ids, the canonical chat-session ids and which instance owns a
   chat session, without reading any store.
 - ``instance_kind``: What kind of seat an instance is (placed, a profile's own channel, the retired hidden copy), read
@@ -492,6 +494,20 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_chat_session_id_for": "agent_runtime.vocabulary.persona_identity",
     "persona_instance_id_for": "agent_runtime.vocabulary.persona_identity",
     "persona_instance_id_for_placement": "agent_runtime.vocabulary.persona_identity",
+    "UNKNOWN_ARTIFACT_UNLOCATED": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_CWD_UNREADABLE": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_ENV_UNOBSERVED": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_PATH_UNOBSERVED": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_PROCESS_UNIDENTIFIED": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_SLOT_PROBE_UNKNOWN": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_SLOT_UNBOUND_HERE": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_SLOT_UNRESOLVED": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_STAGE_LINE_UNRECOGNIZED": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_STARTER_UNKNOWN": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_WRAPPER_UNOBSERVED": "agent_runtime.vocabulary.build_unknowns",
+    "UNKNOWN_WRITER_UNIDENTIFIED": "agent_runtime.vocabulary.build_unknowns",
+    "UnknownsIndex": "agent_runtime.vocabulary.build_unknowns",
+    "redact_evidence": "agent_runtime.vocabulary.build_unknowns",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

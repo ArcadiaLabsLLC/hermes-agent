@@ -185,6 +185,9 @@ features:
           # kind of seat an instance is, read by workspaces' held-copy rule and every agents module.
           - agent_runtime/vocabulary/persona_identity.py
           - agent_runtime/vocabulary/instance_kind.py
+          # The typed-unknown index moved down from running work (coordinator ruling c2): a record shape written on
+          # rows, registry records and sources' sub-health, read by the workspaces probe, workspace-admin and realms.
+          - agent_runtime/vocabulary/build_unknowns.py
       - id: vocabulary.events
         name: The event log's words
         does: >-

@@ -6,8 +6,6 @@ nothing: every consumer names its module.
 
 Models:
 
-- ``unknowns``: records everything hermes could not classify about a build, with redacted evidence, in a bounded
-  deduplicated index.
 - ``vocabulary``: the build row's wire words (stage, source, liveness, outcome, controls), one tuple each, and the
   limits.
 - ``flutter_argv``: reads which ``flutter`` command a shell line runs, and in which folder.

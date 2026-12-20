@@ -1948,7 +1948,7 @@ sorts:
       - agent_runtime/running_work/running/builds/recognizer_flutter.py
       - agent_runtime/running_work/running/builds/registry.py
       - agent_runtime/running_work/running/sweep.py
-      - agent_runtime/running_work/running/builds/unknowns.py
+      - agent_runtime/vocabulary/build_unknowns.py
       - agent_runtime/running_work/running/builds/vocabulary.py
       - agent_runtime/running_work/running/cancel.py
       - agent_runtime/running_work/running/chat_turn_facts.py

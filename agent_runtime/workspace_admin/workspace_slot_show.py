@@ -39,7 +39,7 @@ def show(workspace_id: str, *, load: Any) -> dict[str, Any]:
 
     import time
 
-    from agent_runtime.running_work import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
+    from agent_runtime.vocabulary import UNKNOWN_SLOT_UNBOUND_HERE, UnknownsIndex
     document = load_document(workspace_id)
     here = {}
     for name, record in live_slots(document).items():

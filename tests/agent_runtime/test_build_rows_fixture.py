@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from agent_runtime.running_work import unknowns as u
+from agent_runtime.vocabulary import build_unknowns as u
 from agent_runtime.running_work.running.builds import vocabulary as v
 
 from tests.agent_runtime import _build_rows_fixture as fx

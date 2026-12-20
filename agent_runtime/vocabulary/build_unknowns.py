@@ -23,8 +23,8 @@ import hashlib
 from dataclasses import dataclass
 from typing import Any, Iterable
 
-from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.vocabulary import TEXT_SECRET_ASSIGNMENT_RE
+from agent_runtime.vocabulary.projection_accountant import ProjectionAccountant
+from agent_runtime.vocabulary.redaction import TEXT_SECRET_ASSIGNMENT_RE
 
 __layer__ = "models"
 
