@@ -19,7 +19,8 @@ call 1).
   is no write, so without it the stream never re-issues the ``running_work`` row.
 * **Boot** (:func:`boot_builds`): this process owns detection, exports
   ``HERMES_BUILD_REGISTRY_DIR`` into its own environment so every child it spawns can
-  announce, sweeps record files past ``expires_at`` + 24 h, and starts the tick thread.
+  announce, and sweeps record files past ``expires_at`` + 24 h. The tick thread is
+  :func:`start_build_tick`'s, held and stopped by the serve that starts it.
 """
 
 from __future__ import annotations
@@ -237,38 +238,44 @@ class BuildSweep:
             persona_id=(row.get("owner") or {}).get("persona_id"), payload=payload))
 
 
-_THREAD: threading.Thread | None = None
-_STOP = threading.Event()
-
-
 def boot_builds() -> dict[str, Any]:
-    """Serve boot: own detection, export the registry dir, gc old records, start the tick."""
+    """Serve boot: own detection, export the registry dir, gc old records. The tick is
+    :func:`start_build_tick`'s, started and stopped with the serve's other workers."""
 
     from agent_runtime.running_work.running.builds.detect import enable_detection
     from agent_runtime.running_work.running.builds.registry import gc_expired
 
-    global _THREAD
     enable_detection()
     directory = registry_home()
     removed: list[str] = []
     if directory is not None:
         os.environ[REGISTRY_DIR_ENV] = str(directory)
         removed = gc_expired(directory, grace_seconds=RECORD_GC_GRACE_SECONDS)
-    if _THREAD is None or not _THREAD.is_alive():
-        sweep = BuildSweep()
-        _THREAD = threading.Thread(target=_loop, args=(sweep,), name="build-sweep", daemon=True)
-        _THREAD.start()
     return {"registry_dir": str(directory) if directory else None, "gc_removed": len(removed)}
 
 
-def _loop(sweep: BuildSweep) -> None:
+def start_build_tick(*, stop_event: threading.Event, sweep: BuildSweep | None = None,
+                     interval_seconds: float = SWEEP_INTERVAL_SECONDS) -> threading.Thread:
+    """Run :class:`BuildSweep` on a daemon thread every *interval_seconds* until *stop_event* is set.
+
+    The caller holds the thread and owns the event: a serve passes its ``liveness_stop`` and joins the
+    thread at its end, so the tick never outlives the serve that started it (it used to be a module
+    slot with a stop nothing set, running on after the serve returned)."""
+
+    thread = threading.Thread(target=_loop, args=(sweep or BuildSweep(), stop_event, interval_seconds),
+                              name="build-sweep", daemon=True)
+    thread.start()
+    return thread
+
+
+def _loop(sweep: BuildSweep, stop_event: threading.Event, interval_seconds: float) -> None:
     from agent_runtime.running_work.running.builds.detect import warm_detection
 
     try:
         warm_detection()  # the scan's one-time imports, off the serve's boot path (RT-BUILD-SCAN-FIRST-PASS-OVER-BUDGET)
     except Exception:
         logger.warning("build_detect_warm_failed", exc_info=True)
-    while not _STOP.wait(SWEEP_INTERVAL_SECONDS):
+    while not stop_event.wait(interval_seconds):
         try:
             sweep.tick()
         except Exception:  # one bad tick must never take the serve process down

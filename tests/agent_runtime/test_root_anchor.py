@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import io
 import json
+import threading
 
 import pytest
 
@@ -677,30 +678,15 @@ def test_a_stale_lock_is_broken_rather_than_obeyed(head_env, monkeypatch):
 # ── serve wiring ─────────────────────────────────────────────────────────────
 
 
-@pytest.fixture(autouse=True)
-def _stop_the_build_sweep_a_serve_boot_started():
-    """A serve boot starts the process-wide ``build-sweep`` tick (``boot_builds``); serve shutdown
-    leaves it to the process's exit, so the test stops a sweep it started, by its own ``_STOP``."""
-    from agent_runtime.running_work import sweep
-
-    before = sweep._THREAD
-    yield
-    started = sweep._THREAD
-    if started is None or started is before:
-        return
-    sweep._STOP.set()
-    started.join(10)
-    if not started.is_alive():
-        sweep._STOP.clear()
-        sweep._THREAD = None
-
-
 def _serve_frames(root_anchor) -> list[dict]:
     from hermes_cli.harness_parts.serve import serve_loop
 
     out = io.StringIO()
     requests = iter([json.dumps({"op": "shutdown"}) + "\n"])
     assert serve_loop(requests, out, dispatch=lambda argv: 0, root_anchor=root_anchor) == 0
+    # The serve's build tick ends with the serve (MUTATION: start it on its own Event() in
+    # ``BackgroundWorkers._start_build_tick`` and this reddens).
+    assert not [t for t in threading.enumerate() if t.name == "build-sweep"], "the build tick outlived its serve"
     return [json.loads(line) for line in out.getvalue().splitlines() if line]
 
 

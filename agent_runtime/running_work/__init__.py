@@ -214,6 +214,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "SOURCE_UNAVAILABLE": "agent_runtime.running_work.running.vocabulary",
     "split_work_id": "agent_runtime.running_work.running.surface",
     "start_delivery_drain": "agent_runtime.running_work.dispatch.dispatch_delivery.drain",
+    "start_build_tick": "agent_runtime.running_work.running.builds.sweep",
     "STATE_CANCELLED": "agent_runtime.running_work.dispatch.dispatch_store.models",
     "STATE_COMPLETED": "agent_runtime.running_work.dispatch.dispatch_store.models",
     "STATE_DB_FILENAME": "agent_runtime.running_work.running.vocabulary",

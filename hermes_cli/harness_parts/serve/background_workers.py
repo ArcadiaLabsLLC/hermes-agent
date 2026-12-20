@@ -1,6 +1,6 @@
 """The workers a serve runs beside its request lanes, started after ``ready`` and joined at its end.
 
-The liveness pump and the settle pusher run on every serve. The owner workers (dispatch delivery,
+The liveness pump, the settle pusher and the build tick run on every serve. The owner workers (dispatch delivery,
 the realm re-key ticker, the Work engine, the busy-root send queue, the Lens poller, forge and
 ingress) run only on the serve that owns its store root: a second delivery drain over one store is
 two processes forging into one thread (2026-09-26: pid 22388, a non-owner stdio child, ran 5,401
@@ -57,6 +57,7 @@ class BackgroundWorkers:
         threading.Thread(target=self._liveness_pump, name="harness-serve-liveness", daemon=True).start()
         # Resumes any pending settle a previous serve left on disk; stops with the liveness pump.
         self._start_settle_pusher()
+        self._start_build_tick()
         if self._another_serve_owns_this_root():
             # Its completions are durable and the owner's drain delivers them. A lock that could not
             # be TAKEN for another reason (``error:*``) proves no owner exists, so that serve drains.
@@ -73,6 +74,18 @@ class BackgroundWorkers:
             # execution, and the room reports accepting=False if its own worker could not start.
             start_or_warn(self.discussion_owner.start, "discussion worker did not start")
         self._start_default_model_reconcile()
+
+    def _start_build_tick(self) -> None:
+        """The build tick (stall-fail, ``build.ended``), on every serve as the build scan is; stops with the
+        liveness pump and is joined at the serve's end, so it never outlives this serve."""
+
+        def _tick() -> Any:
+            from agent_runtime.running_work import start_build_tick
+
+            return start_build_tick(stop_event=self.liveness_stop)
+
+        self.build_tick_thread = start_or_warn(
+            _tick, "build tick did not start; stalled builds are not ended until the next serve")
 
     def _start_owner_workers(self) -> None:
         """The workers only the store's owner runs, in order (the Work engine before the queued-send
@@ -124,7 +137,8 @@ class BackgroundWorkers:
         if wake is not None:
             wake.set()
         threads = [getattr(self, name, None) for name in (
-            "settle_pusher_thread", "delivery_drain_thread", "default_model_reconcile_thread")]
+            "settle_pusher_thread", "delivery_drain_thread", "build_tick_thread",
+        "default_model_reconcile_thread")]
         runner = getattr(self, "queued_send_runner", None)
         if runner is not None:
             from agent_runtime.chat_turn import wake_queued_send_runner

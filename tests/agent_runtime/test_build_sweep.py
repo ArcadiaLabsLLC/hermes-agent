@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import sys
-import threading
 import types
 
 import pytest
@@ -132,8 +131,6 @@ def test_an_announced_request_mode_build_is_asked_to_stop(tmp_path, monkeypatch)
 def test_boot_exports_the_registry_dir_and_sweeps_expired_records(tmp_path, monkeypatch):
     directory = tmp_path / "builds"
     monkeypatch.setattr(sweep, "registry_home", lambda: directory)
-    monkeypatch.setattr(sweep, "_THREAD", threading.Thread(target=lambda: None))
-    monkeypatch.setattr(threading.Thread, "start", lambda self: None)
     monkeypatch.delenv(REGISTRY_DIR_ENV, raising=False)
     write_record(directory, new_record(job_id="old", started_at=1.0, expires_at=2.0))
     answer = sweep.boot_builds()
