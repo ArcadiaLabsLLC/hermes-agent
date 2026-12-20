@@ -215,7 +215,7 @@ def open_actor(execution: Any) -> Any:
 
 def _ensure_session_row(execution: Any, home: Path, tip: str) -> None:
     """The tip's row in its store: the gateway resumes only a stored session. An operator chat's root is
-    minted with its row (``persona_chat_continuity.mint_receipts``); a run on a session nothing minted
+    minted with its row (``chats.sessions.persona_chat_root_mint``); a run on a session nothing minted
     gets the row the agent would write at its first message. A stored mint placeholder prompt is cleared."""
 
     from persistence.conversation.sessions import NewSession

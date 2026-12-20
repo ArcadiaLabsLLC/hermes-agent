@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import iso_timestamp
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
-from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import (
     _get_session_row,

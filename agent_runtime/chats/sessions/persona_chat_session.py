@@ -22,8 +22,9 @@ from agent_runtime.chats.sessions.persona_chat_continuity.wire import (
     native_history_revision_of,
     native_history_revision_of_safe,
 )
-from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.chat_model_override import safe_chat_model_override_value
+from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
 
 __layer__ = "stores"
 __all__ = [
@@ -38,7 +39,6 @@ __all__ = [
     "persona_chat_native_read",
     "persona_chat_native_revision",
     "persona_chat_native_revision_of_read",
-    "persona_chat_native_tip",
     "persona_chat_session_owner",
     "recorded_chat_holder",
     "_resolve_chat_model_override",
@@ -619,14 +619,6 @@ def log_model_selection(*, verb: str, target: str | None, scope: str, chosen: st
                         outcome: str, saved: str | None) -> None:
     _logger.info(MODEL_SELECTION_RECEIPT, verb, target or "-", scope, chosen or "-",
                  outcome, saved or "-")
-
-
-def persona_chat_native_tip(session_db, root_session_id: str) -> str:
-    from agent_runtime.upstream_doors import is_session_store, session_store
-
-    if not is_session_store(session_db):
-        return root_session_id
-    return session_store(session_db).lineage.resolve_resume_target(root_session_id)
 
 
 def persona_chat_native_history(session_db, active_session_id: str) -> list[dict]:

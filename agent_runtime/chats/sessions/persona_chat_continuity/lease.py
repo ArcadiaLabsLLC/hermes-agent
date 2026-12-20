@@ -321,7 +321,7 @@ def close_cut_off_transcript(root_session_id: str, *, tool_result: str | None = 
 
         from agent_runtime.chats.sessions.chat_session_db import SessionDbAccess, open_chat_session_db
         from agent_runtime.chats.sessions.chat_session_scope import resolve_chat_session_scope
-        from agent_runtime.chats.sessions.persona_chat_session import persona_chat_native_tip
+        from agent_runtime.chats.sessions.session_store_reads import persona_chat_native_tip
 
         db = open_chat_session_db(resolve_chat_session_scope(session_id=root_session_id), access=SessionDbAccess.WRITE)
     except Exception:

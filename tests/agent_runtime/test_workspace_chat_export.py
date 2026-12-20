@@ -87,7 +87,9 @@ def test_a_shared_chat_exports_one_line_per_message_and_a_second_turn_appends_on
 def test_an_unshared_chat_exports_nothing(team, chat):
     assert export.export_session(team["ws"], "chat_1", chat) == {"workspace_id": team["ws"], "session_id": "chat_1",
                                                                 "exported": 0, "shared": False}
-    assert export.export_after_turn(chat, "chat_1") is None
+    from agent_runtime.chats import export_after_turn
+
+    assert export_after_turn(chat, "chat_1") is None
 
 
 def test_unshare_removes_the_folder_in_one_commit(team, chat):

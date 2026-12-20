@@ -26,13 +26,15 @@ Which store is the chat store:
 One chat's session and settings:
 
 - ``persona_chat_session.py``: reads a persona chat's session row: its owner, model override, the effective
-  model and reasoning for the next turn, and its native history tip.
+  model and reasoning for the next turn.
 - ``persona_chat_identity.py``: hashes a resident persona chat's identity fields (permissions, runtime) into
-  revisions that tell when its actor must be rebuilt.
+  revisions that tell when its actor must be rebuilt, and names the ``source`` tag of a persona-chat row.
 - ``persona_chat_durability.py``: makes sure a chat root's SessionDB row and ownership exist before its pointer
   is bound, and heals a minted stub prompt.
 - ``persona_chat_mints.py``: keeps the chat-root mint receipt: reserves a mint under its cross-process lock,
   validates its key and marks it bound.
+- ``persona_chat_root_mint.py``: mints a chat root once, idempotently, through recorded phases, and records its
+  dispatch lineage.
 - ``chat_model_override.py``: validates a requested chat model and builds its session override.
 - ``chat_standing_rule.py``: stores a chat's standing rule (owner-written guidance), reads it and binds it onto
   each turn's model requests.
@@ -71,7 +73,7 @@ Who may read a chat:
   and owner-checked write handles on it, refusing with ``OperatorConversationRefused``.
 - ``suggestion_context.py``: clips an operator chat's recent curated messages into the bounded context a
   next-message draft reads.
-- ``session_store_reads.py``: reads a chat's native session store: its holder, the resume tip and the message ids
+- ``session_store_reads.py``: reads a chat's native session store: its holder, the resume tip, a persona chat's native tip and the message ids
   a rewind archived.
 - ``conversation_access.py``: checks a console caller may read a peer chat through the native transcript
   reader.

@@ -66,7 +66,7 @@ from __future__ import annotations
 #: name off ``persona_chat_history``, and they keep resolving. Neither module
 #: imports the other transitively at module scope, so there is no cycle to
 #: dodge here.
-from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.chats.sessions.persona_chat_history.messages import persona_chat_session_messages
 from agent_runtime.chats.sessions.persona_chat_history.summary import persona_chat_frame_history, persona_chat_history_summary
 from agent_runtime.chats.sessions.persona_chat_history.trace import persona_chat_trace_summary, read_persona_chat_trace

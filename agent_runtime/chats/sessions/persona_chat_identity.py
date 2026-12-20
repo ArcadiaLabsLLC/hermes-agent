@@ -10,6 +10,9 @@ from agent_runtime.vocabulary import emit_json
 
 __layer__ = "policy"
 
+#: The ``source`` a persona-chat session row carries: the typed tag that makes a row a persona chat.
+PERSONA_CHAT_SESSION_SOURCE = "agent_runtime_persona_chat"
+
 
 def revision_hash(value: Any) -> str:
     return hashlib.sha256(emit_json(value).encode("utf-8")).hexdigest()
