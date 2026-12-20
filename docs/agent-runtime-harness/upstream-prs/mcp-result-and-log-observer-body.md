@@ -38,12 +38,11 @@ long-running job finishing, or relay server progress, cannot, short of editing `
 
 ## Downstream use
 
-The fork's wake route and progress relay (`agent_runtime.chat_tools.mcp_job_wake`, `agent_runtime.chat_tools.mcp_progress_relay`) would
+The fork's wake route (`agent_runtime.chat_tools.mcp_job_wake`) would
 register as plugin callbacks instead of being imported by core. Two files return to upstream bytes:
 `tools/mcp/handlers.py` and `tools/mcp/health.py` (their fork hunks are exactly the result and log
-calls). In `tools/mcp/transport.py` the message-handler tee goes; the stdio launch signature,
-the capability advertisement on session start (`advertise_job_wake`) and `instrument_session`
-(progress-reset-timeout) are session-lifecycle seams, not covered, so that file stays partly forked.
+calls). In `tools/mcp/transport.py` the stdio launch signature and
+the capability advertisement on session start (`advertise_job_wake`) are session-lifecycle seams, not covered, so that file stays partly forked.
 
 Not retired and not general hooks: `tools/mcp/common.py` (the `mcp.client` / `mcp.stdio_servers`
 config switches in `mcp_server_enabled`) and `tools/mcp/config.py` (`runtime_env`, per-server env
