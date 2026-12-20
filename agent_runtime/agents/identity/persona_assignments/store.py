@@ -96,6 +96,51 @@ def _listing_fields(row: dict) -> tuple:
     return tuple(row.get(name) for name in _LISTING_FIELDS)
 
 
+#: The clocked lanes of a row: each lane's fields and the clock that orders its writes. A whole-row
+#: writer holds a row for a while (a chat turn loads it at admission and writes it back at settle,
+#: minutes later; live 2026-10-01, ``personainst_dev_agent_8b319ebf``: a mid-turn ``set-model`` was
+#: silently reverted by the settle), so a lane is taken from the stored row whenever the copy's clock
+#: is missing or older. The model lane is ``update_profile``'s; the slot lane (build plan §3.3) is the
+#: slots setter's. Both travel with their clock (realm ``PERSONA_INSTANCE_ALLOWED_KEYS``).
+_CLOCKED_LANES: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("model", ("provider", "model", "api_mode", "reasoning_effort"), "model_override_issued_at"),
+    ("slots", ("assigned_slots", "primary_slot", "recall_shared_workspaces", "slot_context_files",
+               "slot_context_custom"), "slots_issued_at"),
+)
+
+
+def keep_newer_lanes(copy: PersonaInstance, stored: dict) -> None:
+    """THE stale-copy rule: run by ``_write`` under the record lock on the row it just read, for
+    every write. A lane whose stored clock is set and newer than the copy's (or the copy has none)
+    keeps the stored lane's fields and clock; an equal clock writes the copy's. One WARNING names
+    the lanes kept. An empty or undecodable stored row is no baseline."""
+
+    from agent_runtime.agents.identity.persona_assignments.profile import _as_utc
+
+    if not stored:
+        return
+    try:
+        held = decode_stored_instance(stored)
+    except Exception:  # undecodable: no baseline to defend
+        return
+    kept = []
+    for lane, fields, clock in _CLOCKED_LANES:
+        stored_clock, copy_clock = getattr(held, clock), getattr(copy, clock)
+        stale = stored_clock is not None and (copy_clock is None or _as_utc(copy_clock) < _as_utc(stored_clock))
+        if not stale:
+            continue
+        moved = [name for name in (*fields, clock) if getattr(copy, name) != getattr(held, name)]
+        for name in (*fields, clock):
+            setattr(copy, name, getattr(held, name))
+        if moved:
+            kept.append(f"{lane}({','.join(moved)}; stored {clock}={stored_clock} copy={copy_clock})")
+    if kept:
+        logging.getLogger(__name__).warning(
+            "persona_instance_stale_lane_kept instance=%s lanes=%s — a write held a copy older than "
+            "the stored lane; the stored lane was kept", copy.id, " ".join(kept),
+        )
+
+
 class PersonaInstanceStore:
     def __init__(self, event_log: EventLog | None = None, *, preparation_epoch=None, before_insert=None):
         self.event_log = event_log or EventLog()
@@ -183,37 +228,11 @@ class PersonaInstanceStore:
         found = instance_for_id(raw_id, self.list_all())
         return None if found is None else found[1].id
 
-    #: The instance model-override tier, in one place. ``update_profile`` stamps
-    #: all five together (``model_override_issued_at`` is the tier's CLOCK) and
-    #: emits ``persona_instance.profile_updated``; the realm replica door carries all five.
-    _MODEL_LANE_FIELDS: tuple[str, ...] = (
-        "provider",
-        "model",
-        "api_mode",
-        "reasoning_effort",
-        "model_override_issued_at",
-    )
-
     def update(self, instance: PersonaInstance) -> PersonaInstance:
-        """Write a whole row back — WITHOUT moving the model tier from under it.
-
-        ``update`` is a whole-row write, and its callers hold rows for a while:
-        the chat turn loaded the instance at admission and wrote it back at
-        settle, minutes later. A ``set-model`` landing in between (2026-10-01,
-        ``personainst_dev_agent_8b319ebf``: set at 19:43:01Z inside a turn that
-        started 19:40:41Z and settled 19:54:36Z) was silently reverted by that
-        settle — eventless, because ``update`` emits nothing — and every chat
-        after it ran the old model until the owner re-picked.
-
-        So the tier's clock decides: when the row ON DISK carries a newer
-        ``model_override_issued_at`` than the copy being written, the disk's
-        five fields win and the stale copy's are dropped with a WARNING. A copy
-        whose clock matches (or is newer) writes as before.
-        """
+        """Write a whole row back. A clocked lane the copy holds older than the
+        stored row is kept from the stored row (``keep_newer_lanes``, inside ``_write``)."""
 
         instance.updated_at = now()
-        self._reconcile_model_lane_with_disk(instance)
-        self._keep_newer_slot_assignment(instance)
         self._write(instance)
         return self.get(instance.id)
 
@@ -233,80 +252,6 @@ class PersonaInstanceStore:
                 raise AttributeError(f"PersonaInstance has no field {name!r}")
             setattr(instance, name, value)
         return self.update(instance)
-
-    #: The repo-slot assignment (build plan §3.3) and its clock, ``slots_issued_at``.
-    _SLOT_LANE_FIELDS: tuple[str, ...] = ("assigned_slots", "primary_slot", "slots_issued_at",
-                                          "recall_shared_workspaces", "slot_context_files",
-                                          "slot_context_custom")
-
-    def _keep_newer_slot_assignment(self, instance: PersonaInstance) -> None:
-        """A whole-row copy older than the stored slot assignment takes the stored one.
-
-        The model lane's rule for the model lane's reason: a chat turn writes back a
-        row it loaded at admission, and a ``slots.set`` landing mid-turn must not be
-        reverted by that settle.
-        """
-
-        from agent_runtime.agents.identity.persona_assignments.profile import _as_utc
-
-        try:
-            stored = decode_stored_instance(
-                json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8"))
-            )
-        except Exception:  # absent/unreadable: no baseline to defend
-            return
-        stored_clock, copy_clock = stored.slots_issued_at, instance.slots_issued_at
-        if stored_clock is not None and (copy_clock is None or _as_utc(copy_clock) < _as_utc(stored_clock)):
-            for name in self._SLOT_LANE_FIELDS:
-                setattr(instance, name, getattr(stored, name))
-
-    def _reconcile_model_lane_with_disk(self, instance: PersonaInstance) -> list[str]:
-        """Settle the model tier against the stored row; return the tier fields this write MOVES.
-
-        A stale copy (its clock older than the disk's) takes the disk's tier and
-        moves nothing. A missing or unreadable row is not a baseline: the write
-        proceeds as it always did and reports nothing moved.
-        """
-
-        from agent_runtime.agents.identity.persona_assignments.profile import _as_utc
-
-        try:
-            stored = from_jsonable(
-                PersonaInstance,
-                json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8")),
-            )
-        except Exception:  # absent/unreadable: no baseline to defend
-            return []
-        stored_clock = stored.model_override_issued_at
-        copy_clock = instance.model_override_issued_at
-        stale = stored_clock is not None and (
-            copy_clock is None or _as_utc(copy_clock) < _as_utc(stored_clock)
-        )
-        if stale:
-            dropped = [
-                name
-                for name in self._MODEL_LANE_FIELDS
-                if getattr(instance, name) != getattr(stored, name)
-            ]
-            for name in self._MODEL_LANE_FIELDS:
-                setattr(instance, name, getattr(stored, name))
-            if dropped:
-                logging.getLogger(__name__).warning(
-                    "persona_instance_stale_model_write_dropped instance=%s fields=%s "
-                    "stored_issued_at=%s copy_issued_at=%s — a whole-row write held a "
-                    "copy older than the stored model override; the stored override "
-                    "was kept",
-                    instance.id,
-                    ",".join(dropped),
-                    stored_clock,
-                    copy_clock,
-                )
-            return []
-        return [
-            name
-            for name in self._MODEL_LANE_FIELDS
-            if name != "model_override_issued_at" and getattr(instance, name) != getattr(stored, name)
-        ]
 
     #: The STORE fields ``open_chat`` may move, in one place, named.
     #:
@@ -562,6 +507,7 @@ class PersonaInstanceStore:
                     instance.character_assignment = CharacterAssignmentChange(
                         0, "inherit", None, "initial-persona-inheritance",
                     ).apply(None)
+            keep_newer_lanes(instance, stored)
             preserve_character_assignment(instance, stored, character_change)
             if self.before_insert is not None:
                 if stored or path.exists():
