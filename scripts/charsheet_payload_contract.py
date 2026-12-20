@@ -337,7 +337,7 @@ def _kind(
 
 
 def _sprite_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tuple[dict, dict]:
-    from .commands import _cmd_characters_sprite
+    from agent_runtime.agents.characters.verbs.commands import _cmd_characters_sprite
 
     documents = {
         mode: [
@@ -362,7 +362,7 @@ def _thumb_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tuple
     dump already says "present here, absent there", so the launcher's card reads
     one contract for both arms instead of guessing which keys survive on which.
     """
-    from .commands import _cmd_characters_thumb
+    from agent_runtime.agents.characters.verbs.commands import _cmd_characters_thumb
 
     documents = {
         "row": [
@@ -450,7 +450,7 @@ def _status_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tupl
     is silent about a key every composed character emits.
     """
     from agent_runtime.agents.characters.charsheet.draft.draft import CharacterDraft
-    from .commands import _cmd_characters_status
+    from agent_runtime.agents.characters.verbs.commands import _cmd_characters_status
 
     def emit() -> list[dict]:
         return [
@@ -488,7 +488,7 @@ def _list_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tuple[
     probed because the launcher's swatch strip owes the two different renders.
     """
     from agent_runtime.agents.characters.charsheet.draft.layout import characters_dir
-    from .commands import _cmd_characters_list
+    from agent_runtime.agents.characters.verbs.commands import _cmd_characters_list
 
     def emit() -> list[dict]:
         return [_emit(_cmd_characters_list), _emit(_cmd_characters_list)]
@@ -519,7 +519,7 @@ def _cells_kind(probes: list[dict], drafts: list[tuple[str, str, str]]) -> tuple
     """
     from agent_runtime.agents.characters.charsheet import draft as charsheet_draft
     from agent_runtime.agents.characters.charsheet.fake_draftsman import strip_image
-    from .commands import _cmd_characters_cells
+    from agent_runtime.agents.characters.verbs.commands import _cmd_characters_cells
 
     documents = []
     with tempfile.TemporaryDirectory(prefix="hermes-payload-contract-cells-") as tmp:

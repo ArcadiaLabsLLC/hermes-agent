@@ -69,7 +69,7 @@ def build_contract(root: Path, *, quiet: bool = False) -> dict[str, Any]:
     if str(root) not in sys.path:
         sys.path.insert(0, str(root))
 
-    from agent_runtime.agents import build_payload_contract
+    from scripts.charsheet_payload_contract import build_payload_contract
 
     document = build_payload_contract()
     if not quiet:

@@ -5,7 +5,7 @@ here import one another, never the door.
 
 Entry points: the harness CLI parser and the ``runtime.characters.*`` methods (through
 ``operation``) reach each ``_cmd_characters_*`` handler through the agents door;
-``payload_contract`` runs the read verbs against a throwaway library (no CLI verb: ``scripts/dump_payload_contract.py``).
+``scripts/charsheet_payload_contract.py`` runs the read verbs against a throwaway library (``scripts/dump_payload_contract.py``).
 
 Modules, by layer (lowest first; a module imports only its own layer or lower):
 
@@ -21,8 +21,6 @@ Lanes:
   add-state and sprite.
 - ``auto``: the one-shot autopilot that runs the pipeline steps in order and says what it skipped and what is next.
 - ``operation``: runs one ``characters`` verb in process as a typed call for the ``runtime.characters.*`` methods.
-- ``payload_contract``: walks every read verb against a throwaway library and reports the key set each payload
-  carries.
 
 Stores written: the charsheet draft library (through ``agent_runtime.agents.characters.charsheet.draft``).
 """

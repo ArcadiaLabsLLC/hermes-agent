@@ -77,7 +77,7 @@ def admitted_crossings(path: Path = FENCE_ADMITTED) -> dict[tuple[str, str], str
 HARNESS_MODULE = "hermes_cli.harness_parts.entry"
 #: downstream-god-file-refactor.md §0.4: the names production imports FROM the harness.
 #: §0.4 also listed ``_cmd_characters_{list,status,sprite,thumb}``; their one
-#: importer (``agent_runtime.agents.characters.verbs.payload_contract``) imports them from
+#: importer (``scripts.charsheet_payload_contract``) imports them from
 #: ``characters.verbs.commands`` since lane H2, so they left the list.
 HARNESS_ALLOWLIST = frozenset({"build_parser", "emit_harness_error"})
 

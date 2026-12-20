@@ -2,7 +2,7 @@
 
 The dump exists because the launcher/hermes character payload is a cross-repo
 contract with no shared schema, and three field moves have already landed blind
-(`agent_runtime/agents/characters/verbs/payload_contract.py` names them). Its whole value rests
+(`scripts/charsheet_payload_contract.py` names them). Its whole value rests
 on one property: the dump is DERIVED from the producers, so a key a producer
 grows or drops is in it the same day. A dump built from a hand-written list
 would pass every shape assertion below and be exactly as blind as the captured
@@ -23,7 +23,7 @@ import json
 import pytest
 
 from agent_runtime.vocabulary import emit_json
-from agent_runtime.agents.characters.verbs import payload_contract as contract
+from scripts import charsheet_payload_contract as contract
 
 
 @pytest.fixture(scope="module")
@@ -276,7 +276,7 @@ def _resolve_producer(producer: str) -> list[str]:
     from pathlib import Path
 
     path, _, names = producer.partition("::")
-    if not (Path(contract.__file__).resolve().parents[4] / path).is_file():
+    if not (Path(contract.__file__).resolve().parents[1] / path).is_file():
         return [f"{path} (no such file)"]
     module = importlib.import_module(path.removesuffix(".py").replace("/", "."))
     missing = []

@@ -61,7 +61,7 @@ IN_MODULE_SEAMS = (
     "agent_runtime/skills/root_registry.py::reset_skill_root_walks_for_tests",
     "agent_runtime/skills/root_registry.py::skill_root_rebuilds_this_thread",
     "agent_runtime/skills/root_registry.py::skill_root_walks_this_thread",
-    "agent_runtime/agents/characters/verbs/payload_contract.py::build_flag_inventory",
+    "scripts/charsheet_payload_contract.py::build_flag_inventory",
     "agent_runtime/observability/agent_init.py::tool_defs_cache_hits_this_thread",
 )
 
