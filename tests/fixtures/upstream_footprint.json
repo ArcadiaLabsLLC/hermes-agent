@@ -1,8 +1,8 @@
 {
-  "measured_at": "2026-12-19",
+  "measured_at": "2026-12-20",
   "base": "364f658202",
-  "files": 236,
-  "deleted_lines": 934,
+  "files": 235,
+  "deleted_lines": 887,
   "heavy": 2,
   "reasons": [
     {
@@ -1780,6 +1780,20 @@
       },
       "reason": "A shrink: the Console draft is upstream's next-prompt prediction now, so the fork's next-prompt copy and its THIRD_PARTY_LICENSES/next-prompt.txt notice are deleted and license-files is upstream's again.",
       "owner_ruling": "2026-12-19 \u00b7 owner \"1 a\" on the Console drafts question, row RT-PKG-FORK-JOBS-UPSTREAM-V1-NOW-DOES-ARE-BUILT-ON-UPSTREAMS"
+    },
+    {
+      "change": "FH-FOOTPRINT-UPSTREAM-TEST-FILES-GO-BACK-TO-UPSTREAM-BYTES (lane w1220r-hmfootprint): upstream's unused _dir_file_count is back in agent/checkpoints/manager.py and tests/agent/checkpoints/test_checkpoint_manager.py reads upstream's bytes",
+      "before": {
+        "files": 236,
+        "deleted_lines": 934,
+        "heavy": 2
+      },
+      "after": {
+        "files": 235,
+        "deleted_lines": 887,
+        "heavy": 2
+      },
+      "reason": "A shrink: the fork counts checkpoint candidates through the staging index, so it had deleted upstream's file-walk _dir_file_count (and its fnmatch import); upstream's own test imports that helper, which held the fork's checkpoint tests inside upstream's test file. The helper returns at upstream's bytes (unreached in production, kept so upstream edits to it merge cleanly), and the fork's seven checkpoint tests move to tests/agent/checkpoints/test_checkpoint_manager_downstream.py unchanged."
     }
   ]
 }
