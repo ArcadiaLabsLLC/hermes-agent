@@ -303,16 +303,15 @@ def available_profile_template_summaries() -> list[ProfileTemplateInfo]:
     roster of names alone is upstream's :func:`list_profile_names`.
     """
 
-    from hermes_cli.profiles import read_profile_meta
+    from hermes_cli.profiles import list_profile_names, read_profile_meta
     from hermes_constants import PROFILE_ID_RE
-
-    from agent_runtime.upstream_doors import iter_named_profile_dirs
 
     profiles: list[ProfileTemplateInfo] = []
     try:
         # A raw directory walk admits tombstones, ghost shells and crashed
         # empty-.env profiles as placeable Launcher personas.
-        entries = iter_named_profile_dirs()
+        root = _hc.get_default_hermes_root() / "profiles"
+        entries = [root / name for name in list_profile_names() if name != "default"]
     except Exception:
         return []
 
