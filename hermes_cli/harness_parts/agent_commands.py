@@ -140,7 +140,7 @@ def _cmd_agent_set_profile(args) -> int:
     """
 
     from agent_runtime.agents import PersonaProfileRebindError, rebind_persona_profile
-    from agent_runtime.realms import resolve_realm_sync_artifacts
+    from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 
     dry_run = bool(getattr(args, "dry_run", False))
     try:

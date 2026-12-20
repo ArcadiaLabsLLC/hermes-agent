@@ -124,9 +124,9 @@ def test_older_peer_cannot_drop_portrait_ownership(appearance):
 
 
 def test_realm_asset_roundtrip_uses_existing_file_owner_and_refuses_tampering(appearance, tmp_path):
-    from agent_runtime.realms.sync.realm_sync.persona_artifacts import _instance_portrait_artifacts
-    from agent_runtime.realms import project_persona_instances
-    from agent_runtime.realms import read_remote_profile_files
+    from agent_runtime.realm_sync.persona_artifacts import _instance_portrait_artifacts
+    from agent_runtime.realm_families.persona_instance_sync.projection import project_persona_instances
+    from agent_runtime.realm_families.profile_artifact_sync import read_remote_profile_files
     subject, _ = appearance
     write_agent_appearance(request(subject))
     sibling = {**subject, "id": "personainst_appearance_agent_bbccddee"}

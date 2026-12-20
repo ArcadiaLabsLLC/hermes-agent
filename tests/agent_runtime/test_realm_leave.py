@@ -17,8 +17,8 @@ from agent_runtime.realms.membership import realm_leave
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import BoardStore
 from agent_runtime.realm_kit import read_rekey_journal
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync
-from agent_runtime.realms.sync.realm_sync import realm_sync_status
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import realm_sync_status
 from agent_runtime.realm_kit import sync_repo_path
 from agent_runtime.realm_kit import (
     HOST_STATE_REASONS,

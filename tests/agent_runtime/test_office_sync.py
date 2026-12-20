@@ -11,21 +11,17 @@ import json as _json
 
 from utils import atomic_json_write
 
-from agent_runtime.realms import OfficeTakeSettle
+from agent_runtime.realm_sync import OfficeTakeSettle
 from agent_runtime.office import defaults as office_models
 from agent_runtime.office import office_actor_path, office_actors_dir, office_archived_actor_path, office_conflict_path
 from agent_runtime.vocabulary import OfficeActor, OfficeItem
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import (
-    apply_office_pull,
-    read_office_baseline,
-    update_office_baseline_after_sync,
-    write_office_baseline,
-)
-from agent_runtime.realms import resolve_realm_sync_artifacts
+from agent_runtime.realm_families.office_sync import apply_office_pull, update_office_baseline_after_sync
+from agent_runtime.realm_families import read_office_baseline, write_office_baseline
+from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import _destination_for_sync_path
-from agent_runtime.realms.sync.realm_sync.persona_artifacts import _office_wanted_persona_ids
-from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
+from agent_runtime.realm_sync.persona_artifacts import _office_wanted_persona_ids
+from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -571,7 +567,7 @@ def _office_relative_paths(realm_id: str) -> list[str]:
 
 
 def _resolve_office_refusals(realm_id: str) -> list[dict]:
-    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+    from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     return list(_resolve_artifacts_with_projection(realm_id).office_refused)
 
@@ -589,8 +585,8 @@ def test_a_workspace_with_an_unreadable_actor_file_refuses_realm_publish_typed()
     the recorder convicts it on both.
     """
 
-    from agent_runtime.realms.sync import office_sync
-    from agent_runtime.realms import SYNC_UNKNOWABLE
+    from agent_runtime.realm_families import office_sync
+    from agent_runtime.realm_families.office_sync import SYNC_UNKNOWABLE
 
     realm_id, ws = _make_realm_workspace()
     store = OfficeStore()
@@ -702,7 +698,7 @@ def test_a_workspace_with_an_unreadable_actor_file_converges_nothing_on_pull(tmp
     the file it could not read, and reports it as adopted — the counts red.
     """
 
-    from agent_runtime.realms import SYNC_UNKNOWABLE
+    from agent_runtime.realm_families.office_sync import SYNC_UNKNOWABLE
 
     realm_id, ws = _make_realm_workspace()
     store = OfficeStore()

@@ -20,7 +20,8 @@ from utils import atomic_json_write
 from agent_runtime.office import defaults as office_models
 from agent_runtime.install_roots import roots
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import read_office_baseline, update_office_baseline_after_sync
+from agent_runtime.realm_families import read_office_baseline
+from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
 from agent_runtime.realms import (
     OUTCOME_ALREADY_AT_VERSION,
     OUTCOME_KEPT_CREATED_AFTER,
@@ -28,10 +29,10 @@ from agent_runtime.realms import (
     revert_realm_sync_to_version,
 )
 from agent_runtime.realms import OUTCOME_RESTORED, OUTCOME_REVERTED, RevertAction
-from agent_runtime.realms import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED
+from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
-from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realms.sync.realm_sync.drift_counts import office_store_drift
+from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
+from agent_runtime.realm_sync.drift_counts import office_store_drift
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 

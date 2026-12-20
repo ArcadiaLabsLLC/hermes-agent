@@ -112,12 +112,12 @@ def test_only_the_phone_bundle_ships_the_pure_python_git():
 
     from scripts.bundle_profile_closure import Walk, module_index
 
-    index = {m: p for m, p in module_index().items() if m.startswith(("agent_runtime.realms.sync.realm_sync", "agent_runtime.realm_kit"))}
+    index = {m: p for m, p in module_index().items() if m.startswith(("agent_runtime.realm_sync", "agent_runtime.realm_kit"))}
     assert "agent_runtime.realm_kit.git_dulwich" in index  # positive control: the module exists
 
     def kept(profile: str) -> set[str]:
         manifest = load_profile(profile, validate=False)
-        return Walk(("agent_runtime.realms.sync.realm_sync", "agent_runtime.realm_kit"), manifest.switched_off_modules, index, {"agent_runtime"}).kept
+        return Walk(("agent_runtime.realm_sync", "agent_runtime.realm_kit"), manifest.switched_off_modules, index, {"agent_runtime"}).kept
 
     desktop = kept("bundled-desktop")
     assert "agent_runtime.realm_kit.git_binary" in desktop  # positive control: the walk reached the backends

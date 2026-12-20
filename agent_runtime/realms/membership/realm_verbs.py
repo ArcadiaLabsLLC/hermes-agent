@@ -68,20 +68,20 @@ def selection_mode(noun: str, switch_on: bool, items: list[str] | None, none: bo
 
 
 def realm_sync_status(realm_id: str, *, credential: Any = None) -> dict:
-    from agent_runtime.realms.sync.realm_sync import realm_sync_status as status
+    from agent_runtime.realm_sync import realm_sync_status as status
 
     return attach_root_observability(status(realm_id, credential=credential))
 
 
 def realm_sync_pull(realm_id: str, *, credential: Any = None, dry_run: bool = False) -> dict:
-    from agent_runtime.realms.sync.realm_sync import pull_realm_sync
+    from agent_runtime.realm_sync import pull_realm_sync
 
     return attach_root_observability(pull_realm_sync(realm_id, dry_run=dry_run, credential=credential))
 
 
 def realm_sync_publish(realm_id: str, *, credential: Any = None, dry_run: bool = False) -> dict:
     """Publish. The caller has already passed its door's ``--yes`` gate."""
-    from agent_runtime.realms.sync.realm_sync import publish_realm_sync
+    from agent_runtime.realm_sync import publish_realm_sync
 
     return attach_root_observability(publish_realm_sync(realm_id, dry_run=dry_run, credential=credential))
 
@@ -126,7 +126,7 @@ def realm_sync_revert(
 
 def realm_sync_subtree(realm_id: str):
     """The checked-out realm subtree the last pull put on disk (read-only)."""
-    from agent_runtime.realms.sync.realm_sync import _realm_subtree, sync_repo_path
+    from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
     from agent_runtime.store import RealmStore
 
     realm = RealmStore().get(realm_id)
@@ -135,7 +135,7 @@ def realm_sync_subtree(realm_id: str):
 
 def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = False) -> dict:
     """Resolve ONE hold (``realm_sync.holds.resolve_hold``, dispatched on the key) as the verb's envelope."""
-    from agent_runtime.realms.sync.realm_sync.holds import resolve_hold
+    from agent_runtime.realm_sync import resolve_hold
 
     kind, row = resolve_hold(realm_id, key=key, take=take, dry_run=dry_run)
     envelope = object_envelope(kind, {"id": row["key"], **row})
@@ -148,7 +148,7 @@ def realm_sync_resolve(realm_id: str, *, key: str, take: str, dry_run: bool = Fa
 
 
 def realm_agent_selection_envelope(realm_id: str) -> dict:
-    from agent_runtime.realms.sync.realm_sync import realm_agent_selection_state
+    from agent_runtime.realm_sync import realm_agent_selection_state
 
     return {"schema_version": 1, "id": realm_id, "kind": "realm_agent_selection",
             **realm_agent_selection_state(realm_id)}
@@ -326,7 +326,7 @@ def _older_than_binding(realm_id: str, reason: Any, occurred_at: Any) -> dict | 
         realm = RealmStore().get(realm_id)
     except NotFound:
         return None
-    from agent_runtime.realms.realm_scope import adoption_stamp
+    from agent_runtime.realm_sync import adoption_stamp
 
     _, bound_at = adoption_stamp(realm)
     if bound_at.tzinfo is None:

@@ -16,7 +16,7 @@ import json
 import pytest
 
 from agent_runtime.realm_kit import level_path
-from agent_runtime.realms import LevelStore
+from agent_runtime.realm_families import LevelStore
 from agent_runtime.store import WorkspaceStore
 
 from tests.agent_runtime._harness_cli import run_harness_in_process

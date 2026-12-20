@@ -20,9 +20,9 @@ import pytest
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import RealmSyncCredential
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realms.sync.realm_sync import realm_sync_status
+from agent_runtime.realm_sync import realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 HOST = "https://github.example/player/"
@@ -260,7 +260,7 @@ def test_no_read_pull_or_remote_set_of_a_local_realm_fills_its_empty_backup_repo
     KILLING MUTATION: drop ``push_into_empty=False`` from ``_adopt_local_remote`` -> a ``push`` is recorded and
     the personal repo is filled by the read, red."""
     from agent_runtime.realm_kit import git_program as sync_git
-    from agent_runtime.realms import set_realm_backup_remote
+    from agent_runtime.realm_sync import set_realm_backup_remote
 
     realm, credential = _local_realm()
     repo = _own_repo(realm)  # this machine's history, never published

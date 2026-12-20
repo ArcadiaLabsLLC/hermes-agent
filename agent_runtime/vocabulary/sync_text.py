@@ -8,7 +8,7 @@ vocabulary door, proven by the EOL suite (``tests/agent_runtime/test_realm_sync_
 
 Why it lives here: the skill feature's EOL-agnostic package hash
 (:func:`agent_runtime.skills.content_hash.skill_package_sync_hash`) needs the same rule without importing
-:mod:`agent_runtime.realms.sync.realm_sync`, and a second copy of it is exactly the defect that produced the phantom hold
+:mod:`agent_runtime.realm_sync`, and a second copy of it is exactly the defect that produced the phantom hold
 the note's §1 measured: a Windows editor wrote a package with CRLF, a realm's copy held the same content with
 LF, and two hashes of one package disagreed forever.
 """

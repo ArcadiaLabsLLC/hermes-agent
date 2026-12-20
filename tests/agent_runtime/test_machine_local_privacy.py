@@ -10,18 +10,16 @@ from agent_runtime.agents import PersonaInstanceStore, persona_instance_path, sc
 from agent_runtime.vocabulary import is_machine_local_instance
 from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import (
-    flow_graph_baseline_key,
+from agent_runtime.realm_families.flow_graph_sync import flow_graph_baseline_key
+from agent_runtime.realm_families import (
     instance_baseline_key,
-    project_persona_instances,
-    publish_realm_sync,
     read_office_baseline,
-    resolve_realm_sync_artifacts,
-    store_drift_items,
     write_flow_graph_baseline,
     write_office_baseline,
     write_persona_instance_baseline,
 )
+from agent_runtime.realm_sync import publish_realm_sync, resolve_realm_sync_artifacts, store_drift_items
+from agent_runtime.realm_families.persona_instance_sync.projection import project_persona_instances
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, yaml_io

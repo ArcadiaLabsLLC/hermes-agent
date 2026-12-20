@@ -15,7 +15,7 @@ import pytest
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import realm_sync_root
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import sync_repo_path
 from agent_runtime.realm_kit import RealmMembershipProvider
@@ -218,7 +218,7 @@ def test_no_read_or_pull_of_a_moved_realm_shares_the_members_unpublished_work(
     ``new`` is seeded by the read, red.
     KILLING MUTATION: drop the no-upstream arm of ``_git_state`` -> the moved clone reads ``in_sync`` and the
     unchanged Publish below pushes nothing, red."""
-    from agent_runtime.realms.sync.realm_sync import realm_sync_status
+    from agent_runtime.realm_sync import realm_sync_status
 
     from agent_runtime.realm_kit import git_program as sync_git
 

@@ -97,7 +97,7 @@ def test_a_local_credential_admits_only_its_own_server_less_realm(realm, realm_i
 
 def test_publish_never_posts_the_backend_notify_for_a_local_credential(monkeypatch, tmp_path):
     from agent_runtime.realm_kit import realm_membership as membership
-    from agent_runtime.realms.sync.realm_sync.publish import _notify_publish
+    from agent_runtime.realm_sync.publish import _notify_publish
 
     calls: list[str] = []
     monkeypatch.setattr(membership, "_request_json", lambda method, url, **_: calls.append(url) or (404, None))

@@ -25,8 +25,9 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.realms import apply_persona_instance_pull, instance_baseline_key, read_persona_instance_baseline
-from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
+from agent_runtime.realm_families import instance_baseline_key, read_persona_instance_baseline
+from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import (
     OUTCOME_ARCHIVED_LOCAL_ONLY,
     OUTCOME_BASELINE_DROPPED,
@@ -37,9 +38,9 @@ from agent_runtime.realms import (
     classify_revert,
     revert_realm_sync,
 )
-from agent_runtime.realms import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
+from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import SyncFamily
-from agent_runtime.realms.sync.realm_sync.drift import _persona_instance_store_drift_items
+from agent_runtime.realm_sync.drift import _persona_instance_store_drift_items
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -208,7 +209,7 @@ def test_an_unreadable_store_contributes_no_accounting_rather_than_removals():
 
 
 def test_the_counts_are_derived_from_the_rows(tmp_path):
-    from agent_runtime.realms.sync.realm_sync.drift_counts import drift_counts, PERSONA_INSTANCE_DRIFT_COUNTS
+    from agent_runtime.realm_sync.drift_counts import drift_counts, PERSONA_INSTANCE_DRIFT_COUNTS
 
     realm_id, ws = _realm_workspace()
     _local(ws)

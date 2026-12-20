@@ -1,6 +1,6 @@
 """``hermes harness realm``: realm rows, activation, and the realm-sync verbs.
 
-Separate because realm sync (``agent_runtime.realms.sync.realm_sync``) is its own lane with
+Separate because realm sync (``agent_runtime.realm_sync``) is its own lane with
 its own credential and selection envelopes.
 """
 
@@ -194,13 +194,13 @@ def _cmd_realm_sync_status(args) -> int:
 
 def _cmd_realm_sync_remote_set(args) -> int:
     """RT-HARNESS-REALM-SET-BACKUP-REMOTE: the same adoption a ``local:`` credential's git_url takes."""
-    from agent_runtime.realms import set_realm_backup_remote
+    from agent_runtime.realm_sync import set_realm_backup_remote
 
     return _emit_realm_remote(args, lambda: set_realm_backup_remote(args.realm_id, args.git_url))
 
 
 def _cmd_realm_sync_remote_clear(args) -> int:
-    from agent_runtime.realms import clear_realm_backup_remote
+    from agent_runtime.realm_sync import clear_realm_backup_remote
 
     return _emit_realm_remote(args, lambda: clear_realm_backup_remote(args.realm_id))
 
@@ -218,7 +218,7 @@ def _emit_realm_remote(args, verb) -> int:
 
 def _cmd_realm_sync_history(args) -> int:
     """H1: the realm's published versions from the local clone — read-only, no fetch, no credential."""
-    from agent_runtime.realms import realm_sync_history
+    from agent_runtime.realm_sync import realm_sync_history
 
     try:
         data = realm_sync_history(args.realm_id, limit=getattr(args, "limit", 50), cursor=args.cursor)
@@ -278,8 +278,8 @@ def _cmd_realm_sync_resolve(args) -> int:
     ``--yes``-gated, and ``--dry-run`` writes nothing.
     """
 
-    from agent_runtime.realms import ProfileArtifactResolveError
-    from agent_runtime.realms import RecordHoldResolveError
+    from agent_runtime.realm_families import ProfileArtifactResolveError
+    from agent_runtime.realm_sync import RecordHoldResolveError
 
     if not require_yes(args):
         return 8

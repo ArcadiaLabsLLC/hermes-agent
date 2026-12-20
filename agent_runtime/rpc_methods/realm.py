@@ -78,10 +78,10 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     """Run one verb and render its typed refusal; anything untyped propagates."""
     from agent_runtime.skills import SkillGrantRefused
     from agent_runtime.vocabulary import HarnessLockUnavailable, NotFound
-    from agent_runtime.realms import ProfileArtifactResolveError
+    from agent_runtime.realm_families import ProfileArtifactResolveError
     from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.realms import RealmSelectionInvalid
-    from agent_runtime.realms import RecordHoldResolveError
+    from agent_runtime.realm_sync import RecordHoldResolveError
 
     try:
         return ok(rid, call())

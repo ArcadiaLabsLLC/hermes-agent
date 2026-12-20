@@ -1324,7 +1324,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "individually dead: zero production references at the cut",
         "MEMBER_STATE_KINDS",
         "_LEGACY_SEGMENTS",
-        scope=("agent_runtime.realms.sync.profile_artifact_sync",),
+        scope=("agent_runtime.realm_families.profile_artifact_sync",),
     ),
     *rows(
         "s43",
@@ -1332,7 +1332,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         Form.ATTR,
         "individually dead: zero production references at the cut",
         "SYNC_STATES",
-        scope=("agent_runtime.realms.sync.realm_sync",),
+        scope=("agent_runtime.realm_sync",),
     ),
     *rows(
         "s43",
@@ -3092,7 +3092,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "would reinstate the two-walks-disagree defect",
         "_board_artifacts",
         "_office_artifacts",
-        scope=("agent_runtime.realms.sync.realm_sync",),
+        scope=("agent_runtime.realm_sync",),
     ),
     # -- S72 stage HB-2 — vocabularies that enforced nothing. -------------
     # Four roll-up constants (a frozenset / a tuple over constants that are
@@ -3892,7 +3892,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "the post-v0.21.6 census (queue-sweep L5.17): no reference anywhere out"
         "side its definition, re-verified by git grep -w at deletion (lane w1015e-fh-h)",
         "map_token_for_published_path",
-        scope=("agent_runtime.realms.sync.map_sync",),
+        scope=("agent_runtime.realm_families.map_sync",),
     ),
     *rows(
         "s-1015e-fh",
@@ -3992,7 +3992,7 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "plan l5-17-test-only-names bucket D: production code with no production "
         "caller, deleted with its tests (lane h5-deadcode)",
         "workspace_token_for_published_path",
-        scope=("agent_runtime.realms.sync.level_sync",),
+        scope=("agent_runtime.realm_families.level_sync",),
     ),
     *rows(
         "s-h5-deadcode",

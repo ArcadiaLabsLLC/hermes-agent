@@ -11,7 +11,7 @@ import json
 
 import pytest
 
-from agent_runtime.realms import OfficeTakeSettle
+from agent_runtime.realm_sync import OfficeTakeSettle
 from agent_runtime.vocabulary import sync_merge
 from agent_runtime.office import defaults as office_models
 from agent_runtime.store import workspace_path

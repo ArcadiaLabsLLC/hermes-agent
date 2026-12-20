@@ -14,7 +14,7 @@ import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_admin import remove_workspace
 from tests.agent_runtime.test_workspace_move_leaves_every_realm import _own_realm

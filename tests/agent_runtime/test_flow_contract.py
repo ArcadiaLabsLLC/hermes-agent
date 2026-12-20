@@ -3,7 +3,7 @@ import json
 
 from agent_runtime.agents import PersonaInstanceStore, persona_instances_dir
 from agent_runtime.flow_charts import FlowGraphStore
-from agent_runtime.realms import apply_flow_graph_pull
+from agent_runtime.realm_families.flow_graph_sync import apply_flow_graph_pull
 from agent_runtime.serve import release_all, serve_rpc
 from agent_runtime.store import EventLog
 from agent_runtime.workspaces import Access, AccessCheck

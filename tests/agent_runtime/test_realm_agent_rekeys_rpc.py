@@ -18,7 +18,7 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
 from agent_runtime.devices.serve_gateway_auth import mint_pairing_code, redeem_pairing_code
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import publish_realm_sync
+from agent_runtime.realm_sync import publish_realm_sync
 from agent_runtime.realm_kit import read_rekey_journal
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.realm_kit.rekey_journal import rekey_journal_path

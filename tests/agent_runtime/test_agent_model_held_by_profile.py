@@ -14,7 +14,9 @@ import pytest
 
 from agent_runtime.agents import AgentStore, persona_by_id
 from agent_runtime.chats import next_turn_model_selection
-from agent_runtime.realms import apply_persona_config_pull, load_raw_config, project_persona_definitions, raw_persona_overrides
+from agent_runtime.realm_families.persona_config_pull import apply_persona_config_pull
+from agent_runtime.realm_families.persona_config_local import load_raw_config, raw_persona_overrides
+from agent_runtime.realm_families.persona_config_projection import project_persona_definitions
 from agent_runtime.serve import serve_rpc
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.vocabulary import AgentPersona, yaml_io

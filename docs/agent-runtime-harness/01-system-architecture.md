@@ -571,7 +571,7 @@ door: `grep flow_graph` matched nothing in `realm_sync.py`,
 with a working agent and a blank chart. The operator ruled REPLICATE — *nodes,
 layout and non-owner edges travel in the same sync the steering already rides;
 authored work silently missing on a replica is worse than the sync cost* — and
-`agent_runtime/realms/sync/flow_graph_sync.py` is the fourth projection, built on the
+`agent_runtime/realm_families/flow_graph_sync.py` is the fourth projection, built on the
 instance family's pattern rather than beside it:
 
 - **What travels** is `nodes[]` (`id`, `x`, `y`, `agent` — the `x`/`y` ARE the
@@ -811,7 +811,7 @@ HOW MANY, and `None` (never `0`) when the skill did not resolve.
 | Trigger | Where | Covers |
 |---|---|---|
 | explicit CLI | `harness install-harness-skills` | manual only |
-| realm-sync pull | `agent_runtime/realms/sync/realm_sync/pull.py` `pull_realm_sync` (`install_results`) | realm members, on realm pull |
+| realm-sync pull | `agent_runtime/realm_sync/pull.py` `pull_realm_sync` (`install_results`) | realm members, on realm pull |
 | `git pull` | `.githooks/post-merge` → the verify script | a consumer's merge pull |
 | `harness serve` boot | `harness_parts/serve.py` `install_harness_skills_at_boot` | every boot, every pull shape |
 

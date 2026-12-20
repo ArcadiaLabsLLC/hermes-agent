@@ -28,8 +28,15 @@ from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentR
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.realms import apply_persona_instance_pull, instance_baseline_key, instance_conflict_path, persona_instance_def_hash, read_persona_instance_baseline, write_persona_instance_baseline
-from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
+from agent_runtime.realm_families import (
+    instance_baseline_key,
+    persona_instance_def_hash,
+    read_persona_instance_baseline,
+    write_persona_instance_baseline,
+)
+from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path
+from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
@@ -334,7 +341,7 @@ def test_a_fresh_replica_reads_zero_drift_immediately(tmp_path):
 
     # The local projection of what was actually minted hashes to the SAME value,
     # which is what "zero drift" means for this family.
-    from agent_runtime.realms import project_persona_instance
+    from agent_runtime.realm_families import project_persona_instance
 
     minted = PersonaInstanceStore().get(INSTANCE_ID)
     assert persona_instance_def_hash(project_persona_instance(minted)) == baseline[
@@ -693,7 +700,7 @@ def test_a_ledger_entry_taken_against_a_body_the_realm_has_since_moved_heals_not
     KILLING MUTATION: drop the ``remote_hash`` comparison and this reds.
     """
 
-    from agent_runtime.realms.sync.persona_instance_sync.pull import (
+    from agent_runtime.realm_families.persona_instance_sync.pull import (
         _healable_dropped_parents,
         _remote_body_without_edges,
     )
@@ -846,7 +853,7 @@ def test_a_body_spelled_with_this_editions_recall_key_replicates_with_zero_drift
     assert minted.recall_shared_workspaces is True
     # Zero drift: the baseline is the CANONICAL body's hash, which is what this edition projects.
     older = _body(workspace_id=ws, recall_shared_projects=True)
-    from agent_runtime.realms import project_persona_instance
+    from agent_runtime.realm_families import project_persona_instance
 
     assert read_persona_instance_baseline(realm_id)[instance_baseline_key(INSTANCE_ID)] == (
         persona_instance_def_hash(older)) == persona_instance_def_hash(project_persona_instance(minted))
@@ -883,7 +890,7 @@ def test_the_projection_publishes_the_workspace_key_and_an_s1_reader_hashes_it_u
     import hashlib
     import json
 
-    from agent_runtime.realms import project_persona_instances
+    from agent_runtime.realm_families.persona_instance_sync.projection import project_persona_instances
     from agent_runtime.realm_kit import PERSONA_INSTANCE_ALLOWED_KEYS
 
     realm_id, ws = _realm_workspace()

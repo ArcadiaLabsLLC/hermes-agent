@@ -387,7 +387,7 @@ def test_machine_roots_registry_is_hard_excluded_from_realm_sync():
 
 def test_realm_sync_refuses_a_publish_that_would_include_the_registry(tmp_path):
     from agent_runtime import realm_kit
-    from agent_runtime.realms.sync import realm_sync
+    from agent_runtime import realm_sync
 
     source = tmp_path / MACHINE_ROOTS_FILENAME
     source.write_text(json.dumps({"roots": {}}), encoding="utf-8")

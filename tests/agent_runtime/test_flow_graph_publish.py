@@ -19,13 +19,18 @@ from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import flow_graph_baseline_path
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
-from agent_runtime.realms import FLOW_GRAPH_PROJECTION_RELATIVE_PATH, flow_graph_baseline_key, flow_graph_def_hash, read_flow_graph_baseline, update_flow_graph_baseline_after_publish
-from agent_runtime.realms.sync.flow_graph_sync import PROJECTION_KIND
+from agent_runtime.realm_families.flow_graph_sync import (
+    FLOW_GRAPH_PROJECTION_RELATIVE_PATH,
+    flow_graph_baseline_key,
+    update_flow_graph_baseline_after_publish,
+)
+from agent_runtime.realm_families import flow_graph_def_hash, read_flow_graph_baseline
+from agent_runtime.realm_families.flow_graph_sync import PROJECTION_KIND
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import resolve_realm_sync_artifacts
-from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+from agent_runtime.realm_sync import resolve_realm_sync_artifacts
+from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection
 from agent_runtime.realm_kit import _destination_for_sync_path, _kind_for_sync_path
-from agent_runtime.realms.sync.realm_sync.persona_artifacts import _flow_graph_row
+from agent_runtime.realm_sync.persona_artifacts import _flow_graph_row
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"

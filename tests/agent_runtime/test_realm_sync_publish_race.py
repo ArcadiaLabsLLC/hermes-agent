@@ -16,11 +16,11 @@ import subprocess
 
 import pytest
 
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import git_plumbing as realm_git
 from agent_runtime.realm_kit import git_program
-from agent_runtime.realms.sync.realm_sync import publish as realm_publish
+from agent_runtime.realm_sync import publish as realm_publish
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
 
@@ -298,7 +298,7 @@ def test_a_committed_edit_meeting_a_teammates_delete_takes_the_team_copy(team, m
     ``DROPPED_LOCAL_CHANGES_KEY`` in ``pull._pull_realm_sync`` -> red at the dropped list."""
 
     from agent_runtime.office import OfficeStore
-    from agent_runtime.realms import DROPPED_LOCAL_CHANGES_KEY
+    from agent_runtime.realm_sync.pull import DROPPED_LOCAL_CHANGES_KEY
 
     shared, workspace = _shared_workspace(team, members=("bob", "carol"))
     team.be("bob")

@@ -9,7 +9,7 @@ from contextlib import contextmanager
 import pytest
 
 from agent_runtime.office import OfficeStore, office_conflict_path
-from agent_runtime.realms import apply_office_pull
+from agent_runtime.realm_families.office_sync import apply_office_pull
 from agent_runtime.serve import OFFICE_SUBSCRIPTIONS, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc.protocol import RpcContext
 from tests.agent_runtime.office_seed import seed_workspace_record

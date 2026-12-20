@@ -25,9 +25,10 @@ from agent_runtime.board import board_archived_card_path
 from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.board import BoardStore
 from agent_runtime.realm_kit import read_board_baseline
-from agent_runtime.realms import update_board_baseline_after_sync
+from agent_runtime.realm_families.board_sync import update_board_baseline_after_sync
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import read_office_baseline, update_office_baseline_after_sync
+from agent_runtime.realm_families import read_office_baseline
+from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
 from agent_runtime.realms import (
     FAMILIES,
     OUTCOME_ARCHIVED_LOCAL_ONLY,
@@ -43,10 +44,10 @@ from agent_runtime.realms import (
     parse_item_spec,
     revert_realm_sync,
 )
-from agent_runtime.realms import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
+from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
-from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realms.sync.realm_sync.drift_counts import board_store_drift, office_store_drift
+from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
+from agent_runtime.realm_sync.drift_counts import board_store_drift, office_store_drift
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import (
 
@@ -552,7 +553,7 @@ def test_status_carries_the_items_beside_the_unchanged_counts(tmp_path, monkeypa
     """The wire contract the launcher parses: ``store_drift.items`` is ADDITIVE
     and the four-key count shapes are untouched."""
 
-    from agent_runtime.realms.sync.realm_sync import status as realm_sync
+    from agent_runtime.realm_sync import status as realm_sync
 
     realm_id, ws, _ = _synced_office(tmp_path)
     OfficeStore().remove_actor(ws, "dev")
@@ -644,8 +645,8 @@ def _publish_canvas(realm_id: str, subtree):
     baseline — the two halves a real publish does, so the drift walk starts at
     zero the way it does after one."""
 
-    from agent_runtime.realms import update_flow_graph_baseline_after_publish
-    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+    from agent_runtime.realm_families.flow_graph_sync import update_flow_graph_baseline_after_publish
+    from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     projection = _resolve_artifacts_with_projection(realm_id).flow_graph_projection
     path = subtree / "store" / "flow_graphs.yaml"
@@ -682,7 +683,7 @@ def test_every_drift_family_the_walk_can_produce_has_a_revert_arm():
     """
 
     from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS, PROCESS_ORDER
-    from agent_runtime.realms.sync.realm_sync.drift_items import _BASELINE_KEY_OF
+    from agent_runtime.realm_sync.drift_items import _BASELINE_KEY_OF
     from agent_runtime.realm_kit import SyncFamily
 
     for family in SyncFamily:

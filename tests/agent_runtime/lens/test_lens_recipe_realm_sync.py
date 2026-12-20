@@ -127,12 +127,12 @@ class Team:
         realm_path(self.realm.id).write_text(json.dumps(record), encoding="utf-8")
 
     def publish(self) -> dict:
-        from agent_runtime.realms import publish_realm_sync
+        from agent_runtime.realm_sync import publish_realm_sync
 
         return publish_realm_sync(self.realm.id)
 
     def pull(self) -> dict:
-        from agent_runtime.realms import pull_realm_sync
+        from agent_runtime.realm_sync import pull_realm_sync
 
         return pull_realm_sync(self.realm.id)["lens_recipe_sync"]
 
@@ -165,7 +165,7 @@ def _poller(reads: list[str]) -> LensPoller:
 
 def test_a_recipe_shared_here_is_pulled_there_not_added_never_polled_and_its_withdrawal_follows(team):
     team.share()
-    from agent_runtime.realms.sync.realm_sync import realm_sync_status
+    from agent_runtime.realm_sync import realm_sync_status
 
     assert realm_sync_status(team.realm.id)["unpublished_changes"] is True
     published = team.publish()

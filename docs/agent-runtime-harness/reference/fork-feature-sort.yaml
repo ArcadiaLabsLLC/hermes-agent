@@ -170,15 +170,15 @@ sorts:
     by: w1217-missions-b11
   - paths:
       - agent_runtime/realms/membership/realm_params.py
-      - agent_runtime/realms/realm_scope.py
+      - agent_runtime/realm_sync/realm_scope.py
       - agent_runtime/realms/membership/realm_selection.py
       - agent_runtime/realms/membership/realm_sharing.py
       - agent_runtime/realms/membership/requests.py
       - agent_runtime/realm_kit/guards.py
-      - agent_runtime/realms/sync/realm_sync/holds.py
-      - agent_runtime/realms/sync/realm_sync/journal.py
-      - agent_runtime/realms/sync/realm_sync/preview.py
-      - agent_runtime/realms/sync/realm_sync/pull_receipt.py
+      - agent_runtime/realm_sync/holds.py
+      - agent_runtime/realm_sync/journal.py
+      - agent_runtime/realm_sync/preview.py
+      - agent_runtime/realm_sync/pull_receipt.py
     kind: good
     why: The Realms facade checks installation and membership, delegates roster and skill authority, and
       keeps reviewed sync inputs, private previews, held rows and pull outcomes with their owning operations.
@@ -1833,21 +1833,21 @@ sorts:
       - agent_runtime/realms/revert/realm_revert_level.py
       - agent_runtime/realms/revert/realm_revert_version.py
       - agent_runtime/realms/revert/realm_revert_writes.py
-      - agent_runtime/realms/sync/flow_graph_sync.py
-      - agent_runtime/realms/sync/level_sync.py
-      - agent_runtime/realms/sync/map_sync.py
-      - agent_runtime/realms/sync/persona_instance_sync/__init__.py
+      - agent_runtime/realm_families/flow_graph_sync.py
+      - agent_runtime/realm_families/level_sync.py
+      - agent_runtime/realm_families/map_sync.py
+      - agent_runtime/realm_families/persona_instance_sync/__init__.py
       - agent_runtime/realm_kit/persona_instance_contract.py
-      - agent_runtime/realms/sync/persona_instance_sync/projection.py
-      - agent_runtime/realms/sync/persona_instance_sync/pull.py
-      - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
-      - agent_runtime/realms/sync/realm_sync/__init__.py
-      - agent_runtime/realms/sync/realm_sync/adoption.py
-      - agent_runtime/realms/sync/realm_sync/artifacts.py
+      - agent_runtime/realm_families/persona_instance_sync/projection.py
+      - agent_runtime/realm_families/persona_instance_sync/pull.py
+      - agent_runtime/realm_families/persona_instance_sync/sidecars.py
+      - agent_runtime/realm_sync/__init__.py
+      - agent_runtime/realm_sync/adoption.py
+      - agent_runtime/realm_sync/artifacts.py
       - agent_runtime/realm_kit/document_family.py
-      - agent_runtime/realms/sync/realm_sync/drift.py
-      - agent_runtime/realms/sync/realm_sync/drift_counts.py
-      - agent_runtime/realms/sync/realm_sync/drift_items.py
+      - agent_runtime/realm_sync/drift.py
+      - agent_runtime/realm_sync/drift_counts.py
+      - agent_runtime/realm_sync/drift_items.py
       - agent_runtime/realm_kit/families.py
       - agent_runtime/realm_kit/git_binary.py
       - agent_runtime/realm_kit/git_dulwich.py
@@ -1858,28 +1858,28 @@ sorts:
       - agent_runtime/realm_kit/git_dulwich_words.py
       - agent_runtime/realm_kit/git_dulwich_worktree.py
       - agent_runtime/realm_kit/git_port.py
-      - agent_runtime/realms/sync/realm_sync/history.py
+      - agent_runtime/realm_sync/history.py
       - agent_runtime/realm_kit/host_refusal.py
-      - agent_runtime/realms/sync/realm_sync/ledgers.py
-      - agent_runtime/realms/sync/realm_sync/lens_recipe_drift.py
-      - agent_runtime/realms/sync/realm_sync/level_drift.py
+      - agent_runtime/realm_sync/ledgers.py
+      - agent_runtime/realm_sync/lens_recipe_drift.py
+      - agent_runtime/realm_sync/level_drift.py
       - agent_runtime/realm_kit/merge_theirs.py
       - agent_runtime/realm_kit/models.py
       - agent_runtime/realm_kit/path_diff.py
-      - agent_runtime/realms/sync/realm_sync/persona_artifacts.py
-      - agent_runtime/realms/sync/realm_sync/publish.py
-      - agent_runtime/realms/sync/realm_sync/publish_keep.py
-      - agent_runtime/realms/sync/realm_sync/publish_scans.py
-      - agent_runtime/realms/sync/realm_sync/record_merge.py
-      - agent_runtime/realms/sync/realm_sync/remote.py
+      - agent_runtime/realm_sync/persona_artifacts.py
+      - agent_runtime/realm_sync/publish.py
+      - agent_runtime/realm_sync/publish_keep.py
+      - agent_runtime/realm_sync/publish_scans.py
+      - agent_runtime/realm_sync/record_merge.py
+      - agent_runtime/realm_sync/remote.py
       - agent_runtime/realm_kit/revocation.py
-      - agent_runtime/realms/sync/realm_sync/settle.py
-      - agent_runtime/realms/sync/realm_sync/sidecar.py
-      - agent_runtime/realms/sync/realm_sync/status.py
-      - agent_runtime/realms/sync/realm_sync/workspace_changes.py
+      - agent_runtime/realm_sync/settle.py
+      - agent_runtime/realm_sync/sidecar.py
+      - agent_runtime/realm_sync/status.py
+      - agent_runtime/realm_sync/workspace_changes.py
       - agent_runtime/realm_kit/sync_admission.py
-      - agent_runtime/realms/sync/baseline_holds.py
-      - agent_runtime/realms/sync/workspace_slots_sync.py
+      - agent_runtime/realm_families/baseline_holds.py
+      - agent_runtime/realm_families/workspace_slots_sync.py
       - agent_runtime/vocabulary/sync_take.py
       - agent_runtime/vocabulary/sync_text.py
     kind: good
@@ -2785,25 +2785,25 @@ sorts:
       state_patches.
     by: lane w1127m-hmdoors-agents-5, 2026-12-11
   - paths:
-      - agent_runtime/realms/sync/board_sync.py
-      - agent_runtime/realms/sync/flow_graph_sync.py
-      - agent_runtime/realms/sync/office_sync.py
-      - agent_runtime/realms/sync/persona_config_local.py
-      - agent_runtime/realms/sync/persona_config_projection.py
-      - agent_runtime/realms/sync/persona_config_pull.py
-      - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
-      - agent_runtime/realms/sync/profile_artifact_sync.py
+      - agent_runtime/realm_families/board_sync.py
+      - agent_runtime/realm_families/flow_graph_sync.py
+      - agent_runtime/realm_families/office_sync.py
+      - agent_runtime/realm_families/persona_config_local.py
+      - agent_runtime/realm_families/persona_config_projection.py
+      - agent_runtime/realm_families/persona_config_pull.py
+      - agent_runtime/realm_families/persona_instance_sync/sidecars.py
+      - agent_runtime/realm_families/profile_artifact_sync.py
       - agent_runtime/realm_kit/git_authorization.py
       - agent_runtime/realm_kit/git_plumbing.py
       - agent_runtime/realm_kit/git_program.py
       - agent_runtime/realm_kit/review_pin.py
       - agent_runtime/realm_kit/locations.py
       - agent_runtime/realm_kit/git_redaction.py
-      - agent_runtime/realms/sync/realm_sync/pull.py
-      - agent_runtime/realms/sync/realm_sync/pull_accounting.py
-      - agent_runtime/realms/sync/realm_sync/pull_overwrite.py
-      - agent_runtime/realms/sync/realm_sync/secret_scan.py
-      - agent_runtime/realms/sync/realm_sync/sync_repo.py
+      - agent_runtime/realm_sync/pull.py
+      - agent_runtime/realm_sync/pull_accounting.py
+      - agent_runtime/realm_sync/pull_overwrite.py
+      - agent_runtime/realm_sync/secret_scan.py
+      - agent_runtime/realm_sync/sync_repo.py
     kind: good
     why: "Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): each realm family reads and writes its baseline through the store's read_sync_baseline/write_sync_baseline and parks conflicts through park_conflict_sidecar; board, office, flow-graph, persona-config and profile-file pulls apply one PullAction table of small handlers; profile files settle to a typed step per file and lost the old profiles/ layout; realm_sync's git is split into authorization, the sync repo, plumbing and redaction (the retired shared-clone migration deleted), and its pull into the applier order, the generic overwrite, the secret scan and the pull accounting."
     by: lane w1127m-hmdoors-realms
@@ -2812,7 +2812,7 @@ sorts:
       - agent_runtime/realms/publishing/__init__.py
       - agent_runtime/realms/rekey/__init__.py
       - agent_runtime/realms/revert/__init__.py
-      - agent_runtime/realms/sync/__init__.py
+      - agent_runtime/realm_families/__init__.py
     kind: good
     why: "Each realms part's package: a docstring naming its modules, no behaviour."
     by: lane w1127m-hmdoors-realms

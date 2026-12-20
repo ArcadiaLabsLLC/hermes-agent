@@ -21,12 +21,17 @@ from agent_runtime.realm_kit import persona_instance_baseline_path
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.office import office_actor_path
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import instance_baseline_key, persona_instance_def_hash, read_persona_instance_baseline, update_persona_instance_baseline_after_publish
-from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.realms import resolve_realm_sync_artifacts
-from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+from agent_runtime.realm_families import (
+    instance_baseline_key,
+    persona_instance_def_hash,
+    read_persona_instance_baseline,
+)
+from agent_runtime.realm_families.persona_instance_sync.sidecars import update_persona_instance_baseline_after_publish
+from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_sync import resolve_realm_sync_artifacts
+from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection
 from agent_runtime.realm_kit import _kind_for_sync_path
-from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
+from agent_runtime.realm_sync.publish_scans import _office_publish_scan
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"
@@ -259,7 +264,7 @@ def test_a_machine_local_row_is_never_published_even_when_a_desk_names_it():
     # The office walk already leaves the desk's machine-local instance out (``publish_scans``) ...
     assert resolved.instance_projection.instances == {}
     # ... and the projection refuses it on its own too, should a caller hand it the id.
-    from agent_runtime.realms import project_persona_instances
+    from agent_runtime.realm_families.persona_instance_sync.projection import project_persona_instances
 
     assert project_persona_instances(["personainst_dev"], records={row.id: row}).skipped_local == ["personainst_dev"]
     assert _published_instance_document(realm_id) is None
@@ -279,7 +284,7 @@ def test_the_publish_row_accounts_for_fields_withheld_from_a_complete_roster():
     OfficeStore().upsert_actor(ws, _payload("dev"))
     _mint_instance()
     resolved = _resolve_artifacts_with_projection(realm_id)
-    from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_instance_row
+    from agent_runtime.realm_sync.persona_artifacts import _persona_instance_row
 
     row = _persona_instance_row(resolved.instance_projection, resolved.instance_rows_unreadable)
     assert row["instances"] == [INSTANCE_ID]
@@ -343,9 +348,9 @@ def test_a_publish_that_removes_an_agent_drops_it_from_the_baseline():
     ``update_persona_instance_baseline_after_publish`` (``baseline = read_persona_instance_baseline(realm_id)``)
     — the removed agent's key survives and ``instances_removed`` stays 1."""
 
-    from agent_runtime.realms import write_persona_instance_baseline
-    from agent_runtime.realms import publish_realm_sync
-    from agent_runtime.realms.sync.realm_sync import realm_sync_status
+    from agent_runtime.realm_families import write_persona_instance_baseline
+    from agent_runtime.realm_sync import publish_realm_sync
+    from agent_runtime.realm_sync import realm_sync_status
 
     other_id = "personainst_qa_agent_1b2c3d4e"
     realm_id, ws = _make_realm_workspace()

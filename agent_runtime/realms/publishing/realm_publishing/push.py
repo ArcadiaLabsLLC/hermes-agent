@@ -57,8 +57,8 @@ from agent_runtime.realm_kit import is_secretish_path
 from agent_runtime.realm_kit import _sync_git_stdout, _push_was_rejected, run_sync_git
 from agent_runtime.realm_kit import _redact_text, scrub_config_values
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realms.sync.realm_sync.secret_scan import file_contains_secret_assignment
-from agent_runtime.realms.sync.realm_sync.publish import PUBLISHER_TRAILER
+from agent_runtime.realm_sync import file_contains_secret_assignment
+from agent_runtime.realm_sync import PUBLISHER_TRAILER
 
 __layer__ = "lanes"
 __all__ = [

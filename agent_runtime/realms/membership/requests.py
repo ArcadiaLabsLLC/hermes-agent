@@ -7,15 +7,15 @@ from agent_runtime.store import realm_write_lock
 from agent_runtime.realm_kit import _authorize
 from agent_runtime.realm_kit import record_baseline_path
 from agent_runtime.realm_kit import compare, digest, pinned, seal, tips, tree_digest
-from agent_runtime.realms.sync.realm_sync.history import realm_sync_history, require_history_version
-from agent_runtime.realms.sync.realm_sync.holds import live_holds, offer, resolve
+from agent_runtime.realm_sync import realm_sync_history, require_history_version
+from agent_runtime.realm_sync import live_holds, offer, resolve
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull
+from agent_runtime.realm_sync import last_pull
 from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
 from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
 from .realm_params import REALM_FIELDS
-from agent_runtime.realms.realm_scope import checked_scope, check_install, invalid, realm_detail, text
+from agent_runtime.realm_sync import checked_scope, check_install, invalid, realm_detail, text
 from .realm_selection import publish_offer, select, show
 
 __layer__ = "lanes"
@@ -24,7 +24,7 @@ __layer__ = "lanes"
 def sync_revision(realm, scope, artifacts=None):
     """The reviewed revision of a realm's sync state: both git tips, the index, the artifacts' bytes, the realm's
     subtree and record baselines and the adopted head, sealed with this install's comparison key."""
-    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+    from agent_runtime.realm_sync import _resolve_artifacts_with_projection
 
     repo = sync_repo_path(realm)
     if artifacts is None:
@@ -71,7 +71,7 @@ def _revert(scope, p):
         require_history_version(realm, p["to"])
     elif "all" in p:
         from agent_runtime.realm_kit import _reset_clone_to_team_copy
-        from agent_runtime.realms.sync.realm_sync.preview import reset_preview
+        from agent_runtime.realm_sync import reset_preview
         from agent_runtime.realm_kit import _safe_display_path
 
         live = sync_repo_path(realm)
@@ -175,7 +175,7 @@ def local_review(name, realm_id, *, workspace_id=None, credential=None, authorit
     from agent_runtime.install_roots import roots
     from agent_runtime.store import RealmStore
     from agent_runtime.vocabulary import STDIO_OWNER
-    from agent_runtime.realms.realm_scope import binding
+    from agent_runtime.realm_sync import binding
 
     installation = ensure_install_identity(roots.store_root()).install_id
     revision = binding(RealmStore().get(realm_id), installation)["binding_revision"]

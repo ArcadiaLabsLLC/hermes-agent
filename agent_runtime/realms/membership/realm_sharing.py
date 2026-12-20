@@ -7,10 +7,10 @@ from agent_runtime.realms.membership.skill_share import realm_folder_skills, sha
 from agent_runtime.store import WorkspaceStore, workspace_path
 from agent_runtime.vocabulary import SkillPointerError, parse_skill_pointer, skill_pointer_row
 from agent_runtime.realm_kit import compare, digest, seal, tips, tree_digest
-from agent_runtime.realms.sync.realm_sync.journal import transaction
+from agent_runtime.realm_sync import transaction
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import sync_repo_path
-from agent_runtime.realms.realm_scope import invalid, text
+from agent_runtime.realm_sync import invalid, text
 from .realm_selection import require_publish
 
 __layer__ = "lanes"
@@ -36,7 +36,7 @@ def _references(realm, pointer):
 
 
 def skills(name, scope, p, credential):
-    from agent_runtime.realms.sync.realm_sync import realm_has_clone
+    from agent_runtime.realm_kit import realm_has_clone
     realm = scope.realm
     if name == "skills.list":
         return scope.result() | dict(realm_id=realm.id, cloned=realm_has_clone(realm),

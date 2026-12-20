@@ -18,7 +18,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.board import BoardStore
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore
 

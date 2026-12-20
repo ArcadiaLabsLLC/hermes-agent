@@ -19,10 +19,10 @@ import pytest
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realms.sync.realm_sync import pull as pull_module
-from agent_runtime.realms import PullApplier
+from agent_runtime.realm_sync import pull as pull_module
+from agent_runtime.realm_sync.pull import PullApplier
 from agent_runtime.workspaces import live_slots, load_document
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _git, _shared_workspace, _Team
 

@@ -83,7 +83,7 @@ def _runtime_map_list(rid: Any, params: dict, context: RpcContext | None = None)
     could not place, and that caller is not entitled to the inventory.
     """
 
-    from agent_runtime.realms import MapStore, map_document_row
+    from agent_runtime.realm_families import MapStore, map_document_row
 
     store = MapStore()
     rows = [map_document_row(token, store.read(token), full=False) for token in store.list_map_tokens()]
@@ -115,7 +115,7 @@ def _runtime_map_get(rid: Any, params: dict, context: RpcContext | None = None) 
     sync merges on, which cannot answer "did my document survive the round trip".
     """
 
-    from agent_runtime.realms import MapStore, map_document_row
+    from agent_runtime.realm_families import MapStore, map_document_row
 
     map_id, refusal = _map_id_or_error(rid, params)
     if refusal is not None:
@@ -163,7 +163,7 @@ def _runtime_map_set(rid: Any, params: dict, context: RpcContext | None = None) 
     catalogue into a git repo, where the cost is permanent.
     """
 
-    from agent_runtime.realms import MapDocumentError, MapNameTaken, MapStore, map_document_row
+    from agent_runtime.realm_families import MapDocumentError, MapNameTaken, MapStore, map_document_row
     from agent_runtime.realm_kit import DocumentShaMismatch
 
     map_id, refusal = _map_id_or_error(rid, params)
@@ -256,7 +256,7 @@ def _runtime_map_clear(rid: Any, params: dict, context: RpcContext | None = None
     reported defect.
     """
 
-    from agent_runtime.realms import MapStore
+    from agent_runtime.realm_families import MapStore
     from agent_runtime.realm_kit import DocumentShaMismatch
 
     map_id, refusal = _map_id_or_error(rid, params)

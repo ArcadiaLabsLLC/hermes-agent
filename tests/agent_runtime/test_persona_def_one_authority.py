@@ -20,8 +20,11 @@ import pytest
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.realms import apply_persona_config_pull, load_raw_config, persona_def_hash, project_persona_definitions, read_persona_config_baseline, write_persona_config_baseline
-from agent_runtime.realms.sync.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_families.persona_config_pull import apply_persona_config_pull
+from agent_runtime.realm_families.persona_config_local import load_raw_config
+from agent_runtime.realm_families import persona_def_hash, read_persona_config_baseline, write_persona_config_baseline
+from agent_runtime.realm_families.persona_config_projection import project_persona_definitions
+from agent_runtime.realm_families.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
 from hermes_constants import get_config_path
@@ -101,8 +104,8 @@ def _publish_to_subtree(subtree, personas: dict) -> None:
 
 
 def _persona_rows(realm_id: str):
-    from agent_runtime.realms import store_drift_items
-    from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
+    from agent_runtime.realm_sync import store_drift_items
+    from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
 
     workspaces = _workspaces_for_realm(RealmStore().get(realm_id))
     return [item for item in store_drift_items(realm_id, workspaces) if item.family == FAMILY]
@@ -111,8 +114,8 @@ def _persona_rows(realm_id: str):
 def _record_publish(realm_id: str) -> None:
     """The publish's own baseline receipt, over the publish's own resolution."""
 
-    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
-    from agent_runtime.realms.sync.realm_sync.publish import _record_persona_config_baseline
+    from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection
+    from agent_runtime.realm_sync.publish import _record_persona_config_baseline
 
     _record_persona_config_baseline(RealmStore().get(realm_id), _resolve_artifacts_with_projection(realm_id))
 
@@ -175,7 +178,7 @@ def test_a_local_record_edit_is_a_persona_definition_drift_row(tmp_path):
 
 
 def test_status_counts_the_persona_family_and_lights_unpublished(tmp_path, monkeypatch):
-    from agent_runtime.realms.sync.realm_sync import status as realm_sync
+    from agent_runtime.realm_sync import status as realm_sync
 
     _member_config()
     _store_dev("sol")

@@ -15,17 +15,17 @@ minted and the realm's steering, and the drift walk, the publish projection and 
 from __future__ import annotations
 
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.realms import (
-    apply_persona_instance_pull,
+from agent_runtime.realm_families.persona_instance_sync.pull import apply_persona_instance_pull
+from agent_runtime.realm_families import (
     instance_baseline_key,
     persona_instance_def_hash,
     read_dropped_steering_ledger,
     read_persona_instance_baseline,
-    write_dropped_steering_ledger,
     write_persona_instance_baseline,
 )
+from agent_runtime.realm_families.persona_instance_sync.sidecars import write_dropped_steering_ledger
 from agent_runtime.realms import revert_realm_sync
-from agent_runtime.realms import DRIFT_KIND_CHANGED
+from agent_runtime.realm_sync import DRIFT_KIND_CHANGED
 from agent_runtime.realm_kit import SyncFamily
 from tests.agent_runtime.test_persona_instance_drift import (
     INSTANCE_ID,
@@ -54,7 +54,7 @@ def _baseline(realm_id: str) -> str | None:
 
 
 def _local_hash() -> str:
-    from agent_runtime.realms import project_persona_instance
+    from agent_runtime.realm_families import project_persona_instance
 
     return persona_instance_def_hash(project_persona_instance(PersonaInstanceStore().get(INSTANCE_ID)))
 
@@ -151,7 +151,7 @@ def test_the_members_publish_carries_the_realms_steering_back_out(tmp_path):
     Mutation: in ``artifacts._persona_instance_projection`` drop the ``body_as_pulled`` read -> the projected
     body is the edge-less one, red."""
     from agent_runtime.agents import scan_instance_visibility
-    from agent_runtime.realms.sync.realm_sync.artifacts import _persona_instance_projection
+    from agent_runtime.realm_sync.artifacts import _persona_instance_projection
 
     realm_id, _ws, subtree, remote = _member_with_a_steered_replica(tmp_path)
     apply_persona_instance_pull(realm_id, subtree)

@@ -20,8 +20,8 @@ from pathlib import Path
 import pytest
 
 from agent_runtime import realm_kit
-from agent_runtime.realms.sync import realm_sync
-from agent_runtime.realms.sync.profile_artifact_sync import resolve_profile_artifact
+from agent_runtime import realm_sync
+from agent_runtime.realm_families.profile_artifact_sync import resolve_profile_artifact
 from agent_runtime.realm_kit import (
     board_baseline_path,
     office_baseline_path,
@@ -30,11 +30,8 @@ from agent_runtime.realm_kit import (
 )
 from agent_runtime.store import realms_dir, workspaces_dir
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
-from agent_runtime.realms import (
-    ProfileArtifactResolveError,
-    apply_profile_artifact_pull,
-    read_remote_profile_files,
-)
+from agent_runtime.realm_families import ProfileArtifactResolveError
+from agent_runtime.realm_families.profile_artifact_sync import apply_profile_artifact_pull, read_remote_profile_files
 from agent_runtime.realm_kit import (
     CORE_CONTEXT_FILENAMES,
     MEMORY_DESTINATION,
@@ -140,7 +137,7 @@ def test_publish_and_pull_agree_on_every_destination(homes, tmp_path, monkeypatc
     from types import SimpleNamespace
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_artifacts
+    from agent_runtime.realm_sync.persona_artifacts import _persona_artifacts
 
     home = homes / "alice"
     for rel in ("SOUL.md", "memories/MEMORY.md", "AGENTS.md"):
@@ -391,7 +388,7 @@ def test_publish_tail_is_the_destination_so_a_prompt_round_trips(homes, tmp_path
     from types import SimpleNamespace
 
     from agent_runtime.vocabulary import AgentPersona
-    from agent_runtime.realms.sync.realm_sync.persona_artifacts import _persona_artifacts
+    from agent_runtime.realm_sync.persona_artifacts import _persona_artifacts
 
     publisher_home = homes / "alice"
     soul = publisher_home / "SOUL.md"
@@ -637,8 +634,8 @@ def test_baseline_is_not_a_published_artifact(homes, tmp_path, isolate_agent_run
     ship. None of them is in it."""
 
     write_sync_baseline(profile_artifact_baseline_path(REALM), {entity_key("alice", MEMORY_DESTINATION): "abc"})
-    from agent_runtime.realms import write_office_baseline
-    from agent_runtime.realms import write_persona_config_baseline
+    from agent_runtime.realm_families import write_office_baseline
+    from agent_runtime.realm_families import write_persona_config_baseline
 
     write_sync_baseline(board_baseline_path(REALM), {"b:board": "abc"})
     write_office_baseline(REALM, {"w:office": "abc"})

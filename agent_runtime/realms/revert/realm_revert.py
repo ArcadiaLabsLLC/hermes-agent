@@ -75,17 +75,11 @@ from agent_runtime.realms.revert.realm_revert_families import (
     parse_item_spec,
 )
 from agent_runtime.realms.revert.realm_revert_writes import _current_content_hash
-from agent_runtime.realms.sync.realm_sync import (
-    StoreDriftItem,
-    _append_realm_sync_event,
-    _realm_subtree,
-    sync_repo_path,
-    _workspaces_for_realm,
-    store_drift_items,
-)
+from agent_runtime.realm_sync import StoreDriftItem, _append_realm_sync_event, _workspaces_for_realm, store_drift_items
+from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
 from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
 from agent_runtime.realm_kit import _reset_clone_to_team_copy, sync_git
-from agent_runtime.realms.sync.realm_sync.drift_counts import store_drift_family_counts
+from agent_runtime.realm_sync import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore
 
@@ -106,14 +100,11 @@ def _baseline_io() -> dict[str, tuple[Any, Any]]:
 
     from agent_runtime.realm_kit import read_board_baseline
     from agent_runtime.store import write_sync_baseline
-    from agent_runtime.realms.sync.flow_graph_sync import read_flow_graph_baseline, write_flow_graph_baseline
-    from agent_runtime.realms.sync.office_sync import read_office_baseline, write_office_baseline
-    from agent_runtime.realms.sync.persona_config_pull import read_persona_config_baseline, write_persona_config_baseline
-    from agent_runtime.realms.sync.persona_instance_sync import (
-        read_persona_instance_baseline,
-        write_persona_instance_baseline,
-    )
-    from agent_runtime.realms.sync.level_sync import read_level_baseline, write_level_baseline
+    from agent_runtime.realm_families import read_flow_graph_baseline, write_flow_graph_baseline
+    from agent_runtime.realm_families import read_office_baseline, write_office_baseline
+    from agent_runtime.realm_families import read_persona_config_baseline, write_persona_config_baseline
+    from agent_runtime.realm_families import read_persona_instance_baseline, write_persona_instance_baseline
+    from agent_runtime.realm_families import read_level_baseline, write_level_baseline
     from agent_runtime.lens import LENS_RECIPE_FAMILY
     from agent_runtime.realm_kit import read_document_baseline, write_document_baseline
 
@@ -291,7 +282,7 @@ def revert_realm_sync(
         # (RT-REALM-ADOPTING-THE-TEAMS-COPY-SETTLES-EVERY-BASELINE) — a drawing whose desk left this realm's
         # shipped desks stops reading "no longer published" the moment Revert says it restored it.
         # MUTATION: drop this call and test_reverting_a_drawing_whose_desk_left_leaves_nothing_to_publish reddens.
-        from agent_runtime.realms.sync.realm_sync.settle import settle_flow_graph_scope_for_realm
+        from agent_runtime.realm_sync import settle_flow_graph_scope_for_realm
 
         settle_flow_graph_scope_for_realm(realm)
         if applied or clone_reset:

@@ -57,7 +57,7 @@ from agent_runtime.realms.revert.realm_revert_decision import (
     RevertRow,
 )
 from agent_runtime.realms.revert.realm_revert_families import PROCESS_ORDER, Upstream
-from agent_runtime.realms.sync.realm_sync import (
+from agent_runtime.realm_sync import (
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
@@ -67,10 +67,10 @@ from agent_runtime.realms.sync.realm_sync import (
     store_drift_items,
 )
 from agent_runtime.realm_kit import RealmSyncError, _safe_display_path
-from agent_runtime.realms.sync.realm_sync.drift_items import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
+from agent_runtime.realm_sync import DRIFT_KEY_BOARD_DEF, DRIFT_KEY_OFFICE_SURFACE
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import sync_git
-from agent_runtime.realms.sync.realm_sync.drift_counts import store_drift_family_counts
+from agent_runtime.realm_sync import store_drift_family_counts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore
 
@@ -174,9 +174,9 @@ def _upstream_moved_rows(realm, workspaces, current: Upstream, version: Upstream
     see them — and they are exactly what "go back to X" has to move."""
 
     from agent_runtime.flow_charts import owner_instance_id_of
-    from agent_runtime.realms.sync.flow_graph_sync import read_remote_flow_graphs
-    from agent_runtime.realms.sync.persona_config_pull import read_remote_persona_defs
-    from agent_runtime.realms.sync.persona_instance_sync import read_remote_persona_instances
+    from agent_runtime.realm_families import read_remote_flow_graphs
+    from agent_runtime.realm_families import read_remote_persona_defs
+    from agent_runtime.realm_families import read_remote_persona_instances
     from agent_runtime.skills import iter_skill_packages, skill_package_sync_hash
 
     rows: list[StoreDriftItem] = []
@@ -224,7 +224,7 @@ def _level_moved_rows(realm_id: str, current_subtree: Path, version_subtree: Pat
     that will not read on either side still pairs, so ``_restore_one`` refuses it
     as unreadable rather than treating it as absent."""
 
-    from agent_runtime.realms.sync.level_sync import level_document_hash, read_remote_levels
+    from agent_runtime.realm_families import level_document_hash, read_remote_levels
 
     def _hashes(subtree: Path) -> dict[str, str]:
         levels, refused = read_remote_levels(subtree)

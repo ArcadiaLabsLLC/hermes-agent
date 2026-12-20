@@ -19,8 +19,8 @@ from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.office import OfficeStore
-from agent_runtime.realms import resolve_realm_sync_artifacts
-from agent_runtime.realms.sync.realm_sync.pull_accounting import _apply_workspace_tombstones
+from agent_runtime.realm_sync import resolve_realm_sync_artifacts
+from agent_runtime.realm_sync.pull_accounting import _apply_workspace_tombstones
 from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_admin import remove_workspace

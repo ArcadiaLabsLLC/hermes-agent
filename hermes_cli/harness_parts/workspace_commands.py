@@ -15,7 +15,7 @@ from agent_runtime.vocabulary import list_flag_or_empty
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import NotFound, WorkspaceDeleteBlocked
-from agent_runtime.realms import sync_artifacts_for_workspace_agent
+from agent_runtime.realm_sync import sync_artifacts_for_workspace_agent
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.workspace_admin import activate_workspace, workspace_row as _scope_workspace_row
 from agent_runtime.store import WorkspaceStore

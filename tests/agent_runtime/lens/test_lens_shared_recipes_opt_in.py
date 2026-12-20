@@ -15,8 +15,8 @@ the one state the poller reads (``LensPoller._enabled``) — is the operator's
   operator's RPC and the store itself, and no sync / remote / template module imports Lens but
   realm sync's five shelf carriers, through ``lens.recipe_shelf`` alone (row
   ``RT-LENS-RECIPE-REALM-SYNC-FAMILY``) — killed by adding
-  ``from agent_runtime.lens.store import LensStore`` to ``agent_runtime/realms/sync/office_sync.py`` or to
-  ``agent_runtime/realms/sync/realm_sync/pull.py``.
+  ``from agent_runtime.lens.store import LensStore`` to ``agent_runtime/realm_families/office_sync.py`` or to
+  ``agent_runtime/realm_sync/pull.py``.
 """
 
 from __future__ import annotations
@@ -95,12 +95,12 @@ def test_only_the_operator_rpc_and_the_store_move_a_monitors_state():
 #: each reaches Lens through ``lens.recipe_shelf`` and nothing else, and the shelf never imports
 #: ``lens.store`` (``test_lens_recipe_shelf.py``), so nothing synced can create, seal or enable.
 SHELF_CARRIERS = {
-    "agent_runtime/realms/sync/realm_sync/drift_items.py",
-    "agent_runtime/realms/sync/realm_sync/lens_recipe_drift.py",
-    "agent_runtime/realms/sync/realm_sync/publish.py",
-    "agent_runtime/realms/sync/realm_sync/publish_scans.py",
-    "agent_runtime/realms/sync/realm_sync/pull.py",
-    "agent_runtime/realms/sync/realm_sync/status.py",
+    "agent_runtime/realm_sync/drift_items.py",
+    "agent_runtime/realm_sync/lens_recipe_drift.py",
+    "agent_runtime/realm_sync/publish.py",
+    "agent_runtime/realm_sync/publish_scans.py",
+    "agent_runtime/realm_sync/pull.py",
+    "agent_runtime/realm_sync/status.py",
 }
 RECIPE_SHELF = "agent_runtime.lens.recipe_shelf"
 
@@ -146,7 +146,7 @@ def test_no_sync_remote_or_template_module_reaches_lens_but_through_the_recipe_s
         for node in ast.walk(ast.parse(text)):
             for module in _lens_module(name, node):
                 reaching.setdefault(name, set()).add(module)
-    assert {"agent_runtime/realms/sync/office_sync.py", "agent_runtime/workspaces/slots/git_remote_adopt.py",
+    assert {"agent_runtime/realm_families/office_sync.py", "agent_runtime/workspaces/slots/git_remote_adopt.py",
             "agent_runtime/workspace_admin/workspace_template.py"} <= checked  # the scan is not empty by accident
     assert set(reaching) == SHELF_CARRIERS, reaching
     assert all(modules == {RECIPE_SHELF} for modules in reaching.values()), reaching

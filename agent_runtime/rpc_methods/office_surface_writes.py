@@ -196,7 +196,7 @@ def _runtime_office_resolve_conflict(
     """
 
     from agent_runtime.office import ConflictReviewChanged, OfficeStore
-    from agent_runtime.realms import OfficeTakeSettle
+    from agent_runtime.realm_sync import OfficeTakeSettle
 
     workspace_id = _workspace_id_param(params)
     if workspace_id is None:

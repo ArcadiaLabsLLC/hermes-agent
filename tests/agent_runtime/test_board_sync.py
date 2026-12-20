@@ -13,14 +13,14 @@ import pytest
 from agent_runtime.board import defaults as board_models
 from agent_runtime.board import board_archived_card_path, board_conflict_path
 from agent_runtime.board import BoardStore
-from agent_runtime.realms import apply_board_pull, update_board_baseline_after_sync
+from agent_runtime.realm_families.board_sync import apply_board_pull, update_board_baseline_after_sync
 from agent_runtime.realm_kit import read_board_baseline
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
-from agent_runtime.realms import resolve_realm_sync_artifacts
+from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realms.sync.realm_sync.drift_counts import any_store_drift, board_store_drift
-from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
+from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
+from agent_runtime.realm_sync.drift_counts import any_store_drift, board_store_drift
+from agent_runtime.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import RealmStore, WorkspaceStore
 from utils import atomic_json_write

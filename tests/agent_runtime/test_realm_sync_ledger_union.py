@@ -26,12 +26,12 @@ from pathlib import Path
 
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.store import realm_path
-from agent_runtime.realms import (
+from agent_runtime.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
-    pull_realm_sync,
 )
-from agent_runtime.realms.sync.realm_sync.ledgers import _merge_state_register
+from agent_runtime.realm_sync import pull_realm_sync
+from agent_runtime.realm_sync.ledgers import _merge_state_register
 from agent_runtime.store.ledgers import ledger_time as _ledger_time
 from agent_runtime.store import (
     RealmStore,

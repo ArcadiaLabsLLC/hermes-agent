@@ -29,16 +29,11 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import level_path
-from agent_runtime.realms import (
-    LevelStore,
-    level_baseline_key,
-    level_document_hash,
-    read_level_baseline,
-    write_level_baseline,
-)
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
+from agent_runtime.realm_families import LevelStore, level_document_hash, read_level_baseline, write_level_baseline
+from agent_runtime.realm_families.level_sync import level_baseline_key
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import _destination_for_sync_path, _kind_for_sync_path
-from agent_runtime.realms.sync.realm_sync import realm_sync_status
+from agent_runtime.realm_sync import realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 

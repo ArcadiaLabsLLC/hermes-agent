@@ -507,7 +507,7 @@ def test_only_a_verified_owner_refresh_stamps_an_existing_grant(isolate_agent_ru
     owner = journal.RekeyOwner("installation", "console")
     realm = adopt_realms(_credential(), owner=owner)[0]
     from agent_runtime.realm_kit.realm_locations import realm_binding_path
-    from agent_runtime.realms.realm_scope import adoption_stamp
+    from agent_runtime.realm_sync.realm_scope import adoption_stamp
 
     path = realm_binding_path(realm.id)
     old = dict(realm_id=realm.id, server_id=realm.server_id, owner=journal.rekey_owner(realm))

@@ -67,7 +67,7 @@ def realm_folder_skills(realm_id: str) -> list[dict[str, Any]]:
     ``changed`` (the realm's clone holds an uncommitted change to it, which the next publish commits). An unknown
     realm is ``realm_not_found``; a realm this machine holds no clone of has no folder skills."""
     # Realm sync's door, read at call time: realm sync imports this feature, so never at import.
-    from agent_runtime.realms.sync.realm_sync.drift import skill_store_drift_items
+    from agent_runtime.realm_sync import skill_store_drift_items
     from agent_runtime.realm_kit import is_skill_folder_junk, realm_has_clone, realm_skills_dir
 
     realm = _realm_or_refused(realm_id)

@@ -28,16 +28,11 @@ from agent_runtime.realms.revert.realm_revert_writes import (
     _refuse_flow_graph,
     instance_baseline_after_revert,
 )
-from agent_runtime.realms.sync.realm_sync import (
-    DRIFT_KIND_ADDED,
-    DRIFT_KIND_CHANGED,
-    DRIFT_KIND_REMOVED,
-    StoreDriftItem,
-)
+from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, StoreDriftItem
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import sync_git
-from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import (
+from agent_runtime.realm_sync import (
     apply_lens_recipe,
     lens_recipe_content_hash,
     read_lens_recipe_upstream,
@@ -91,7 +86,7 @@ class Upstream:
         self._lens_recipes: tuple[dict[str, bytes], set[str]] | None = None
 
     def _office(self, workspace_id: str):
-        from agent_runtime.realms.sync.office_sync import _read_remote_office
+        from agent_runtime.realm_families import _read_remote_office
 
         if workspace_id not in self._offices:
             office_dir = self._subtree / "store" / "office" / roots.safe_path_token(workspace_id)
@@ -99,7 +94,7 @@ class Upstream:
         return self._offices[workspace_id]
 
     def _board(self, board_id: str):
-        from agent_runtime.realms.sync.board_sync import _read_remote_board
+        from agent_runtime.realm_families import _read_remote_board
 
         if board_id not in self._boards:
             board_dir = self._subtree / "store" / "boards" / roots.safe_path_token(board_id)
@@ -115,7 +110,7 @@ class Upstream:
         parse, every instance is unreadable and none is absent — and absence is
         what drives the archive arm below."""
 
-        from agent_runtime.realms.sync.persona_instance_sync import read_remote_persona_instances
+        from agent_runtime.realm_families import read_remote_persona_instances
 
         if self._instances is None:
             bodies, source = read_remote_persona_instances(self._subtree)
@@ -136,7 +131,7 @@ class Upstream:
         every drawing" would archive the operator's canvases on a version skew.
         """
 
-        from agent_runtime.realms.sync.flow_graph_sync import read_remote_flow_graphs
+        from agent_runtime.realm_families import read_remote_flow_graphs
 
         if self._flow_graphs is None:
             self._flow_graphs = read_remote_flow_graphs(self._subtree)
@@ -153,8 +148,8 @@ class Upstream:
         never absent — reading the reader's empty answer as absence would drop
         the baseline on a read failure."""
 
-        from agent_runtime.realms.sync.persona_config_projection import PROJECTION_RELATIVE_PATH
-        from agent_runtime.realms.sync.persona_config_pull import read_remote_persona_defs
+        from agent_runtime.realm_families import PROJECTION_RELATIVE_PATH
+        from agent_runtime.realm_families import read_remote_persona_defs
 
         if self._persona_defs is None:
             defs, _dropped, source = read_remote_persona_defs(self._subtree)
@@ -220,7 +215,7 @@ class Upstream:
 
 
 def _refuse_persona_instance_door(item_key: str, entity):
-    from agent_runtime.realms.sync.persona_instance_sync import refuse_persona_instance
+    from agent_runtime.realm_families import refuse_persona_instance
 
     return refuse_persona_instance(item_key, entity)
 
@@ -245,7 +240,7 @@ def _skill_door(_item_key: str, _entity):
 def _refuse_persona_def_door(item_key: str, entity):
     # The pull's own per-definition door, for the canvas family's reason: the
     # same bytes must be admissible through a pull and a revert alike.
-    from agent_runtime.realms.sync.persona_config_pull import persona_def_admission_refusal
+    from agent_runtime.realm_families import persona_def_admission_refusal
 
     return persona_def_admission_refusal(item_key, entity)
 

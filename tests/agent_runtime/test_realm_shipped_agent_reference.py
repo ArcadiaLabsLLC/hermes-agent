@@ -21,9 +21,9 @@ from agent_runtime.install_roots import roots as install_roots_paths
 from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.agents import REFERENCE_BODY, WITHHELD_REASON
 from agent_runtime.vocabulary import AgentPersona
-from agent_runtime.realms import apply_persona_config_pull
-from agent_runtime.realms.sync.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.realms import apply_profile_artifact_pull
+from agent_runtime.realm_families.persona_config_pull import apply_persona_config_pull
+from agent_runtime.realm_families.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_families.profile_artifact_sync import apply_profile_artifact_pull
 from agent_runtime.realm_kit import published_relative_path
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
@@ -85,7 +85,7 @@ def publisher(tmp_path):
 
 
 def test_publish_sends_reference_only(publisher):
-    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+    from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     resolved = _resolve_artifacts_with_projection(publisher)
 
@@ -209,7 +209,7 @@ def _older_build_republishes_neko(team: Path) -> None:
     subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, capture_output=True)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "older build"],
                    check=True, capture_output=True)
-    from agent_runtime.realms import record_adopted_head
+    from agent_runtime.realm_sync.adoption import record_adopted_head
 
     record_adopted_head(repo)
 
@@ -225,7 +225,7 @@ def test_a_shipped_agents_older_files_in_the_team_copy_are_not_changes_to_push(t
     Mutation: drop the shipped-path test in ``publish_set_changes._counts`` -> the status after the
     older build's publish lists ``store/profile_files/neko/SOUL.md`` and ``…/memories/MEMORY.md``,
     red."""
-    from agent_runtime.realms import publish_realm_sync
+    from agent_runtime.realm_sync import publish_realm_sync
 
     _install_with_shipped_agents()
     _profile("rook", "Rook's SOUL.")

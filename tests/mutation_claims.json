@@ -834,7 +834,7 @@
     },
     {
       "id": "c2-a-failed-archive-wears-the-success-word",
-      "path": "agent_runtime/realms/sync/office_sync.py",
+      "path": "agent_runtime/realm_families/office_sync.py",
       "symbol": "OfficeArchiveOutcome.failed",
       "operator": "collapse-outcome-vocabulary",
       "find": "            outcome=f\"archive_failed:{type(exc).__name__}\",",
@@ -849,7 +849,7 @@
     },
     {
       "id": "c2-pull-pops-the-baseline-for-a-delete-that-failed",
-      "path": "agent_runtime/realms/sync/office_sync.py",
+      "path": "agent_runtime/realm_families/office_sync.py",
       "symbol": "_actor_archive_local",
       "operator": "pop-baseline-on-failed-archive",
       "find": "        summary.archive_outcomes.append(\n            OfficeArchiveOutcome.failed(workspace_id, actor_key, exc).as_dict()\n        )\n        return",
@@ -864,7 +864,7 @@
     },
     {
       "id": "c2-a-successful-archive-goes-unnamed",
-      "path": "agent_runtime/realms/sync/office_sync.py",
+      "path": "agent_runtime/realm_families/office_sync.py",
       "symbol": "_actor_archive_local",
       "operator": "drop-success-outcome-row",
       "find": "    summary.archive_outcomes.append(\n        OfficeArchiveOutcome.archived(workspace_id, actor_key).as_dict()\n    )",
@@ -879,7 +879,7 @@
     },
     {
       "id": "c3-publish-re-walks-the-directory-instead-of-the-scan",
-      "path": "agent_runtime/realms/sync/realm_sync/publish_scans.py",
+      "path": "agent_runtime/realm_sync/publish_scans.py",
       "symbol": "_office_publish_scan",
       "operator": "restore-second-authority-glob",
       "find": "            actor_path = office_actor_path(workspace_token, actor.actor_key)",
@@ -1587,7 +1587,7 @@
     },
     {
       "id": "ax6-an-unkeyed-remote-payload-leaves-no-trace",
-      "path": "agent_runtime/realms/sync/office_sync.py",
+      "path": "agent_runtime/realm_families/office_sync.py",
       "symbol": "_read_remote_office",
       "operator": "count-only-parse-failures",
       "find": "        unreadable=scan.unreadable + unkeyed,",
@@ -1647,7 +1647,7 @@
     },
     {
       "id": "s4-the-tombstone-union-keeps-the-local-only-entry",
-      "path": "agent_runtime/realms/sync/realm_sync/ledgers.py",
+      "path": "agent_runtime/realm_sync/ledgers.py",
       "symbol": "_merge_state_register",
       "operator": "adopt-incoming-instead-of-union",
       "find": "    for rows in (local, incoming):\n",
@@ -1662,7 +1662,7 @@
     },
     {
       "id": "s4-the-merge-ranks-by-the-later-of-the-two-stamps",
-      "path": "agent_runtime/realms/sync/realm_sync/ledgers.py",
+      "path": "agent_runtime/realm_sync/ledgers.py",
       "symbol": "_tombstone_transition_at",
       "operator": "rank-by-the-delete-stamp-only",
       "find": "        for stamp in (_ledger_time(row.get(\"restored_at\")), _ledger_time(row.get(\"deleted_at\")))\n",
@@ -1677,7 +1677,7 @@
     },
     {
       "id": "s4-an-equal-stamp-tie-resolves-to-the-delete",
-      "path": "agent_runtime/realms/sync/realm_sync/ledgers.py",
+      "path": "agent_runtime/realm_sync/ledgers.py",
       "symbol": "_newer_tombstone_row",
       "operator": "resolve-the-tie-to-the-local-side",
       "find": "    if candidate_blocks and not held_blocks:\n        return candidate\n    return held",
@@ -1692,7 +1692,7 @@
     },
     {
       "id": "s4-the-workspace-ledger-is-unioned-not-adopted",
-      "path": "agent_runtime/realms/sync/realm_sync/ledgers.py",
+      "path": "agent_runtime/realm_sync/ledgers.py",
       "symbol": "merge_deleted_workspace_ledgers",
       "operator": "adopt-incoming-instead-of-union",
       "find": "    for rows in (local, incoming):\n",
@@ -1707,7 +1707,7 @@
     },
     {
       "id": "s4-the-ledger-union-is-not-gated-on-server-id",
-      "path": "agent_runtime/realms/sync/realm_sync/pull_overwrite.py",
+      "path": "agent_runtime/realm_sync/pull_overwrite.py",
       "symbol": "_pulled_artifact_bytes",
       "operator": "re-gate-the-union-behind-a-server-binding",
       "find": "    if artifact.kind != SyncFamily.REALM:\n        return data\n",
@@ -1932,7 +1932,7 @@
     },
     {
       "id": "ir-h1-door-admits-a-canonical-row-from-a-peer",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/projection.py",
       "symbol": "refuse_persona_instance",
       "operator": "drop-the-canonical-channel-refusal",
       "find": "    if InstanceKind.of(instance_id, persona_id) is not InstanceKind.PLACED:\n",
@@ -1947,7 +1947,7 @@
     },
     {
       "id": "ir-h1-door-admits-session-and-run-state",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/projection.py",
       "symbol": "refuse_persona_instance",
       "operator": "empty-the-unexpected-key-rule",
       "find": "    unexpected = sorted(str(key) for key in body if str(key) not in PERSONA_INSTANCE_ALLOWED_KEYS)\n",
@@ -1962,7 +1962,7 @@
     },
     {
       "id": "ir-h1-id-safety-stops-asking-the-real-sanitizer",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/projection.py",
       "symbol": "valid_persona_instance_id",
       "operator": "drop-the-safe-path-token-round-trip",
       "find": "    if roots.safe_path_token(text) != text:\n        return False\n",
@@ -1977,7 +1977,7 @@
     },
     {
       "id": "ir-h1-portability-walk-exempts-the-authored-name",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/projection.py",
       "symbol": "refuse_persona_instance",
       "operator": "restore-the-shared-prose-key-default",
       "find": "        prose_keys=frozenset(),\n    )\n    if refusal is not None:\n        return refusal",
@@ -1992,7 +1992,7 @@
     },
     {
       "id": "ir-h1-publish-projects-a-machine-shaped-body",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/projection.py",
       "symbol": "project_persona_instances",
       "operator": "drop-the-publish-side-portability-scan",
       "find": "        offenders = find_nonportable_values(body, prefix=f\"instances.{instance_id}\")\n",
@@ -2007,7 +2007,7 @@
     },
     {
       "id": "ir-h2-instance-ids-re-walk-the-directory-instead-of-the-scan",
-      "path": "agent_runtime/realms/sync/realm_sync/publish_scans.py",
+      "path": "agent_runtime/realm_sync/publish_scans.py",
       "symbol": "_office_publish_scan",
       "operator": "restore-second-authority-glob-for-instances",
       "find": "            if actor.persona_instance_id and actor.persona_instance_id not in instance_ids:\n                instance_ids.append(actor.persona_instance_id)\n",
@@ -2022,7 +2022,7 @@
     },
     {
       "id": "ir-h2-projection-stops-pruning-to-the-referenced-set",
-      "path": "agent_runtime/realms/sync/realm_sync/artifacts.py",
+      "path": "agent_runtime/realm_sync/artifacts.py",
       "symbol": "_resolve_artifacts_with_projection",
       "operator": "publish-every-local-instance",
       "find": "    instance_projection = _persona_instance_projection(office_scan.instance_ids, realm_id, visibility)\n",
@@ -2037,7 +2037,7 @@
     },
     {
       "id": "ir-h2-publish-baseline-is-never-recorded",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/sidecars.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/sidecars.py",
       "symbol": "update_persona_instance_baseline_after_publish",
       "operator": "skip-the-baseline-write",
       "find": "    for instance_id, body_hash in projection.hashes().items():\n        baseline[instance_baseline_key(instance_id)] = body_hash\n",
@@ -2067,7 +2067,7 @@
     },
     {
       "id": "ir-h3-baseline-re-derived-from-the-local-write",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "PullPass._row_write",
       "operator": "align-the-baseline-to-local-instead-of-remote",
       "find": "        # THE baseline-alignment property",
@@ -2082,7 +2082,7 @@
     },
     {
       "id": "ir-h3-a-short-remote-answer-deletes-the-replica",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "PullPass._row_context",
       "operator": "treat-upstream-absent-as-a-delete",
       "find": "            if local_hash is not None:\n                self.summary.upstream_absent.append(instance_id)\n            else:\n                self.baseline.pop(key, None)\n            return None",
@@ -2097,7 +2097,7 @@
     },
     {
       "id": "ir-h3-hold-clobbers-the-locally-edited-replica",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "PullPass._row_hold",
       "operator": "adopt-on-conflict",
       "find": "        self.summary.held.append(row.instance_id)\n",
@@ -2142,7 +2142,7 @@
     },
     {
       "id": "ir-h3-steering-collapses-to-a-single-phase",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "PullPass.phase_two",
       "operator": "never-run-phase-two",
       "find": "        for instance_id, remote_body in self.written:\n",
@@ -2172,7 +2172,7 @@
     },
     {
       "id": "ir-h3-an-unreadable-projection-reads-as-absence",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/sidecars.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/sidecars.py",
       "symbol": "read_remote_persona_instances",
       "operator": "fold-a-parse-error-into-absence",
       "find": "        return {}, \"unreadable\"",
@@ -2187,7 +2187,7 @@
     },
     {
       "id": "ir-h3-an-unreadable-local-row-is-minted-over",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "_local_projection_hash",
       "operator": "fold-a-local-parse-error-into-absence",
       "find": "        if path.exists():\n            return None, None, \"local_row_unreadable\"",
@@ -2202,7 +2202,7 @@
     },
     {
       "id": "ir-h4-adopted-rows-enter-the-drift-walk",
-      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "path": "agent_runtime/realm_sync/drift.py",
       "symbol": "_persona_instance_store_drift_items",
       "operator": "include-private-rows-in-drift",
       "find": "        if visibility.is_local(instance.id):\n            continue",
@@ -2232,7 +2232,7 @@
     },
     {
       "id": "ir-h4-a-removed-desk-leaves-its-agent-behind",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "_retire_replicas_for_removed_desks",
       "operator": "never-retire-the-replica",
       "find": "        try:\n            store.retire_replica(actor_key, reason=\"remote_removed\", realm_id=realm_id)",
@@ -2262,7 +2262,7 @@
     },
     {
       "id": "ir-h4-a-failed-archive-comes-back-as-something-to-publish",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "_retire_replicas_for_removed_desks",
       "operator": "drop-the-baseline-of-a-held-retire",
       "find": "            summary.retire_held.append({\"key\": actor_key, \"code\": str(code)})",
@@ -2277,7 +2277,7 @@
     },
     {
       "id": "ir-h4-the-next-pull-revives-a-deleted-desks-agent",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "PullPass.phase_one",
       "operator": "drop-the-resurrection-guard",
       "find": "        self.archived_keys = _locally_archived_actor_keys() | set(self.summary.retired)",
@@ -3210,7 +3210,7 @@
     },
     {
       "id": "sh-status-swallows-the-denial-it-degraded-on",
-      "path": "agent_runtime/realms/sync/realm_sync/status.py",
+      "path": "agent_runtime/realm_sync/status.py",
       "symbol": "_status_repo",
       "operator": "report-the-degraded-read-as-a-verified-one",
       "find": "        remote_check = {\"checked\": False, \"error\": auth_error.code}",
@@ -3225,7 +3225,7 @@
     },
     {
       "id": "sh-status-degrades-with-no-local-repo-to-degrade-to",
-      "path": "agent_runtime/realms/sync/realm_sync/status.py",
+      "path": "agent_runtime/realm_sync/status.py",
       "symbol": "_status_repo",
       "operator": "drop-the-floor-of-the-degrade",
       "find": "        if not (repo / \".git\").exists():\n            raise auth_error",
@@ -3255,7 +3255,7 @@
     },
     {
       "id": "sh-board-pull-card-arm-writes-past-the-store",
-      "path": "agent_runtime/realms/sync/board_sync.py",
+      "path": "agent_runtime/realm_families/board_sync.py",
       "symbol": "_card_write_remote",
       "operator": "restore-the-raw-atomic-write",
       "find": "    row.store.adopt_remote_card(remote_card, board_id=row.board_id)",
@@ -3270,7 +3270,7 @@
     },
     {
       "id": "sh-board-pull-def-arm-writes-past-the-store",
-      "path": "agent_runtime/realms/sync/board_sync.py",
+      "path": "agent_runtime/realm_families/board_sync.py",
       "symbol": "apply_board_pull",
       "operator": "restore-the-raw-atomic-write",
       "find": "            store.adopt_remote_board(remote_board)",
@@ -3585,7 +3585,7 @@
     },
     {
       "id": "ir-heal-a-dropped-edge-never-re-enters-phase-two",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "PullPass._row_keep_or_heal",
       "operator": "never-heal-a-kept-local-row",
       "find": "        if healable:\n            self.heal_pending[row.instance_id] = healable\n",
@@ -3600,7 +3600,7 @@
     },
     {
       "id": "ir-heal-clobbers-an-authored-re-steer",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "_healable_dropped_parents",
       "operator": "heal-on-the-ledger-alone",
       "find": "    expected = persona_instance_def_hash(_remote_body_without_edges(remote_body, parents))\n    return parents if expected == local_hash else []",
@@ -3615,7 +3615,7 @@
     },
     {
       "id": "ir-heal-ignores-that-the-realm-moved-the-body",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "_healable_dropped_parents",
       "operator": "drop-the-remote-hash-guard",
       "find": "    if entry.get(\"remote_hash\") != remote_hash:\n        return []\n",
@@ -3630,7 +3630,7 @@
     },
     {
       "id": "ir-heal-records-drops-no-parent-can-repair",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "_record_still_absent",
       "operator": "record-every-drop-not-just-parent-absent",
       "find": "        {str(row.get(\"parent\") or \"\") for row in dropped if row.get(\"reason\") == \"parent_absent\"} - {\"\"}",
@@ -3645,7 +3645,7 @@
     },
     {
       "id": "ir-heal-ledger-cleared-by-an-older-peer",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "apply_persona_instance_pull",
       "operator": "clear-the-ledger-on-an-absent-projection",
       "find": "    if source is None or source == \"unreadable\":\n",
@@ -3660,7 +3660,7 @@
     },
     {
       "id": "ir-heal-reports-a-healed-row-as-still-local",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/pull.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/pull.py",
       "symbol": "PullPass._settle_heal",
       "operator": "account-a-heal-as-kept-local",
       "find": "            # ``adopted`` and not ``converged``: a travelling field DID move\n            # forward onto an existing row, and ``converged`` promises no write.\n            self.summary.adopted.append(instance_id)",
@@ -5226,7 +5226,7 @@
     },
     {
       "id": "held-local-desk-publish",
-      "path": "agent_runtime/realms/sync/realm_sync/publish_scans.py",
+      "path": "agent_runtime/realm_sync/publish_scans.py",
       "symbol": "_office_publish_scan",
       "operator": "desk-publish",
       "find": "if not shared_actor(actor, visibility):",
@@ -5241,7 +5241,7 @@
     },
     {
       "id": "held-local-desk-drift",
-      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "path": "agent_runtime/realm_sync/drift.py",
       "symbol": "office_store_drift_items",
       "operator": "desk-drift",
       "find": "if not shared_actor(actor, visibility):",
@@ -5256,7 +5256,7 @@
     },
     {
       "id": "held-local-private-ledger",
-      "path": "agent_runtime/realms/sync/office_sync.py",
+      "path": "agent_runtime/realm_families/office_sync.py",
       "symbol": "shared_surface",
       "operator": "private-ledger",
       "find": "if not visibility.is_local(key)]",
@@ -5271,7 +5271,7 @@
     },
     {
       "id": "held-local-steering",
-      "path": "agent_runtime/realms/sync/persona_instance_sync/projection.py",
+      "path": "agent_runtime/realm_families/persona_instance_sync/projection.py",
       "symbol": "shared_instance_body",
       "operator": "steering",
       "find": "if key not in local_ids]",
@@ -5286,7 +5286,7 @@
     },
     {
       "id": "held-local-old-instance-baseline",
-      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "path": "agent_runtime/realm_sync/drift.py",
       "symbol": "_persona_instance_store_drift_items",
       "operator": "old-instance-baseline",
       "find": "baselined_ids - current_ids - visibility.local_ids",
@@ -5301,7 +5301,7 @@
     },
     {
       "id": "held-local-old-office-baseline",
-      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "path": "agent_runtime/realm_sync/drift.py",
       "symbol": "office_store_drift_items",
       "operator": "old-office-baseline",
       "find": "baseline_actor_keys - current_actor_keys - visibility.local_ids",
@@ -5316,7 +5316,7 @@
     },
     {
       "id": "held-local-old-graph-baseline",
-      "path": "agent_runtime/realms/sync/realm_sync/drift.py",
+      "path": "agent_runtime/realm_sync/drift.py",
       "symbol": "_flow_graph_store_drift_items",
       "operator": "old-graph-baseline",
       "find": "if not visibility.is_local(owner_instance_id_of(graph_id)):",
@@ -5331,7 +5331,7 @@
     },
     {
       "id": "held-local-public-control",
-      "path": "agent_runtime/realms/sync/realm_sync/publish_scans.py",
+      "path": "agent_runtime/realm_sync/publish_scans.py",
       "symbol": "_office_publish_scan",
       "operator": "public-control",
       "find": "if not shared_actor(actor, visibility):",
@@ -5361,7 +5361,7 @@
     },
     {
       "id": "held-local-private-node",
-      "path": "agent_runtime/realms/sync/realm_sync/artifacts.py",
+      "path": "agent_runtime/realm_sync/artifacts.py",
       "symbol": "_flow_graph_projection",
       "operator": "private-node",
       "find": "if hidden:",
@@ -5376,7 +5376,7 @@
     },
     {
       "id": "held-local-publish-baseline",
-      "path": "agent_runtime/realms/sync/realm_sync/publish.py",
+      "path": "agent_runtime/realm_sync/publish.py",
       "symbol": "_record_office_baseline",
       "operator": "publish-baseline",
       "find": "resolved.office_hashes, summary",
@@ -5991,7 +5991,7 @@
     },
     {
       "id": "flow-r18-unlock-adoption",
-      "path": "agent_runtime/realms/sync/flow_graph_sync.py",
+      "path": "agent_runtime/realm_families/flow_graph_sync.py",
       "symbol": "apply_flow_graph_pull",
       "operator": "unlock-adoption",
       "find": "with store.locked(graph_id):",
@@ -6006,7 +6006,7 @@
     },
     {
       "id": "flow-r18-overwrite-local-edit",
-      "path": "agent_runtime/realms/sync/flow_graph_sync.py",
+      "path": "agent_runtime/realm_families/flow_graph_sync.py",
       "symbol": "apply_flow_graph_pull",
       "operator": "overwrite-local-edit",
       "find": "local_hash = _local_canvas_hash(store, graph_id)",

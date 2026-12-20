@@ -105,6 +105,8 @@ order:
   - workspace-admin
   - messaging
   - phone
+  - realm-families
+  - realm-sync
   - realms
   - doctor
   - prompt-observability
@@ -424,6 +426,7 @@ features:
           - agent_runtime/agents/identity/roster_reach.py
           - agent_runtime/agents/identity/harness_query/
           - agent_runtime/agents/identity/agent_tree.py
+          - agent_runtime/agents/identity/agent_file_handles.py
       - id: agents.profiles
         name: Agent profiles
         does: >-
@@ -935,11 +938,40 @@ features:
     paths:
       - agent_runtime/realm_kit/
 
-  - id: realms
-    name: Realms and sync
+  - id: realm-families
+    name: How each synced family travels
     does: >-
-      Keeps a realm's shared copy in step across your machines: adopting, leaving and sharing (skills
-      included), pulling and merging each kind of thing, reverting, re-keying a realm that went local, and
+      Each synced family's projection, pull and baseline: the board, the office, flow charts, levels, maps,
+      persona config and instances, profile artifacts and workspace slots.
+    layer: L2
+    home: agent_runtime/realm_families/
+    door: agent_runtime/realm_families/__init__.py
+    truth: backend
+    extraction: RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES]
+    paths:
+      - agent_runtime/realm_families/
+
+  - id: realm-sync
+    name: Keeping a realm's clone and your stores in step
+    does: >-
+      Keeps a realm's clone and your stores in step: the repository, publish, pull, drift, status, history,
+      settling a held conflict, and the checked scope every realm request runs in.
+    layer: L2
+    home: agent_runtime/realm_sync/
+    door: agent_runtime/realm_sync/__init__.py
+    truth: backend
+    extraction: RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES
+    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES, RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES]
+    commands:
+      - harness realm sync *
+    paths:
+      - agent_runtime/realm_sync/
+
+  - id: realms
+    name: Sharing a realm
+    does: >-
+      Your realms as things you act on: adopt, leave, share (skills included), requests, re-key, revert and
       publishing.
     layer: L2
     home: agent_runtime/realms/
@@ -952,7 +984,7 @@ features:
         name: Realm membership
         does: >-
           Adopting the realms the backend grants you, leaving one, which agents and skills a realm shares, and
-          the checked entry every realm request goes through.
+          the reviewed requests every realm verb goes through.
         calls:
           - runtime.realm.*
         commands:
@@ -960,14 +992,6 @@ features:
         paths:
           - agent_runtime/realms/__init__.py
           - agent_runtime/realms/membership/
-          - agent_runtime/realms/realm_scope.py
-      - id: realms.sync
-        name: Pulling and merging
-        does: The three-way pull and merge of each synced family, with loud conflicts.
-        commands:
-          - harness realm sync *
-        paths:
-          - agent_runtime/realms/sync/
       - id: realms.rekey
         name: Re-keying a realm
         calls:

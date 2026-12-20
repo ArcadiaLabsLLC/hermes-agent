@@ -25,8 +25,8 @@ from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.agents import REFERENCE_BODY
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.realms import apply_persona_config_pull
-from agent_runtime.realms.sync.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_families.persona_config_pull import apply_persona_config_pull
+from agent_runtime.realm_families.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.agents import load_persona_instance_aliases
 from agent_runtime.agents import reconcile_profile_personas
 from agent_runtime.agents import AgentStore

@@ -35,15 +35,13 @@ from agent_runtime.realm_kit import (
     REFUSAL_UNEXPECTED_KEY,
     cleared_travel_value,
 )
-from agent_runtime.realms import (
-    persona_instance_def_hash,
-    project_persona_instance,
+from agent_runtime.realm_families import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
+from agent_runtime.realm_families.persona_instance_sync.projection import (
     project_persona_instances,
     read_projection_document,
-    refuse_persona_instance,
     valid_persona_instance_id,
 )
-from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
+from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.vocabulary import WorkerSessionState
 
 
@@ -509,7 +507,7 @@ def test_the_wire_value_of_every_shape_and_the_refusal_of_an_exotic_one():
     §6.2): each registered shape travels as its own shape, and an exotic value is
     DROPPED with accounting rather than stringified."""
 
-    from agent_runtime.realms.sync.persona_instance_sync.projection import _wire_value
+    from agent_runtime.realm_families.persona_instance_sync.projection import _wire_value
 
     issued = datetime(2026, 8, 31, 12, 0, 0, tzinfo=UTC)
     assert _wire_value(issued) == "2026-08-31T12:00:00.000000Z"

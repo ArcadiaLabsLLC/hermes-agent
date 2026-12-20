@@ -313,8 +313,8 @@ groups:
     job: Say, per sync family, its baseline key, drift walk, revert arm and baseline read/write.
     keeps: agent_runtime/realm_kit/families.py (the SyncFamily table, widened to carry all four)
     goes:
-      - "agent_runtime/realms/sync/realm_sync/drift_items.py: _BASELINE_KEY_OF"
-      - "agent_runtime/realms/sync/realm_sync/drift.py: DRIFT_WALKS"
+      - "agent_runtime/realm_sync/drift_items.py: _BASELINE_KEY_OF"
+      - "agent_runtime/realm_sync/drift.py: DRIFT_WALKS"
       - "agent_runtime/realms/revert/realm_revert_families.py: FAMILY_ARMS"
       - "agent_runtime/realms/revert/realm_revert.py: _baseline_io"
     rec: >-
@@ -325,7 +325,7 @@ groups:
     side: fork
     sort: overlap
     job: Read a realm's upstream at a commit and decide a remote persona definition is unreadable.
-    keeps: agent_runtime/realm_kit/git_plumbing.py; agent_runtime/realms/sync/persona_config_pull.py (read_remote_persona_defs)
+    keeps: agent_runtime/realm_kit/git_plumbing.py; agent_runtime/realm_families/persona_config_pull.py (read_remote_persona_defs)
     goes: []
     rec: >-
       Upstream._skill already reads through git_plumbing's tree_paths, as history and drift do: no twin.
@@ -357,7 +357,7 @@ groups:
     side: fork
     sort: overlap
     job: Record when this machine last took a realm pull.
-    keeps: agent_runtime/realms/sync/realm_sync/pull_receipt.py (the receipt's at)
+    keeps: agent_runtime/realm_sync/pull_receipt.py (the receipt's at)
     goes: []
     rec: >-
       Done (lane w1219aw-hmjobmap): pull.py stops writing last_pull.txt; status and the sidecar read

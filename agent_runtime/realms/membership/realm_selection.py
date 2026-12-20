@@ -5,9 +5,9 @@ from agent_runtime.agents import AgentEditRefused, definition_review
 from agent_runtime.store import realm_path
 from agent_runtime.realm_kit import _authorize
 from agent_runtime.realm_kit import compare, digest, seal
-from agent_runtime.realms.sync.realm_sync.holds import offer
+from agent_runtime.realm_sync import offer
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realms.realm_scope import invalid
+from agent_runtime.realm_sync import invalid
 from .realm_verbs import realm_agents_show, realm_agents_set
 
 __layer__ = "lanes"
@@ -42,8 +42,8 @@ def _definition(key, catalog, authority):
 
 def show(scope, credential, authority):
     try:
-        from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-        from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
+        from agent_runtime.realm_sync import _workspaces_for_realm
+        from agent_runtime.realm_sync import _office_publish_scan
         from agent_runtime.agents import PersonaInstanceStore
 
         if PersonaInstanceStore().scan_all().unreadable or _office_publish_scan(_workspaces_for_realm(scope.realm)).refused:

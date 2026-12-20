@@ -22,12 +22,12 @@ from agent_runtime.chat_turn import turn_activity
 from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.realms import instance_conflict_path
+from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path
 from agent_runtime.realms import OWED_HANDLERS
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekeyed_from
 from agent_runtime.realm_kit import parked_agents_dir
 from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
-from agent_runtime.realms import pull_realm_sync
+from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_kit import RealmRevokedReason, read_realm_shared_from, write_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore
 from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _git, _left_realm, _session_ids, _titles
@@ -247,7 +247,7 @@ def test_the_fresh_pull_takes_what_the_team_changed_in_a_shared_catalogue_and_ke
     conflicts, the team's newer map never arrives, red; keep the baselines at the re-key instead of the leave
     (read the live folder after the local-era sync) -> not reachable here without a local-era map publish:
     pinned by the order in ``owe_rekey`` only."""
-    from agent_runtime.realms import MapStore
+    from agent_runtime.realm_families import MapStore
     from tests.agent_runtime import test_realm_rekey_census as census
 
     publish = census.publish_realm_sync
@@ -329,11 +329,11 @@ class _Maps:
     key = "map_sync"
 
     def write(self, name, text):
-        from agent_runtime.realms import MapStore
+        from agent_runtime.realm_families import MapStore
         MapStore().write(f"map_{name}", _map(text))
 
     def read(self, name):
-        from agent_runtime.realms import MapStore
+        from agent_runtime.realm_families import MapStore
         return json.loads(MapStore().read(f"map_{name}"))["name"]
 
     def team_write(self, subtree, name, text):

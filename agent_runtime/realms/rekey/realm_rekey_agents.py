@@ -96,7 +96,7 @@ def step_agents(root: Path, mapping: Any) -> None:
     team's rows are out of ``persona_instances/`` the generic steps can treat that folder as the local copy's.
     Re-run after a kill it mints only what is missing and parks only what is still in place."""
     from agent_runtime.agents import PersonaInstanceRetireError, PersonaInstanceStore
-    from agent_runtime.realms.sync.persona_instance_sync.projection import project_persona_instance
+    from agent_runtime.realm_families import project_persona_instance
 
     store = PersonaInstanceStore()
     parked_dir = parked_agents_dir(mapping.realm_old)

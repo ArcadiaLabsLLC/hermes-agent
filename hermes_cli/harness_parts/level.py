@@ -35,7 +35,7 @@ __all__ = [
 
 
 def _level_store():
-    from agent_runtime.realms import LevelStore
+    from agent_runtime.realm_families import LevelStore
 
     return LevelStore()
 
@@ -53,7 +53,7 @@ def _level_row(workspace_id: str, token: str, raw: bytes | None, *, full: bool) 
     would key on two spellings. One builder, so it cannot.
     """
 
-    from agent_runtime.realms import level_document_row
+    from agent_runtime.realm_families import level_document_row
 
     row = level_document_row(workspace_id, raw, full=full)
     row["workspace_token"] = token or row["workspace_token"]

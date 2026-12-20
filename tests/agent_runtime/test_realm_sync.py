@@ -19,11 +19,11 @@ from agent_runtime.store import realm_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
-from agent_runtime.realms import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
+from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import _sync_git_stdout
-from agent_runtime.realms.sync.realm_sync import realm_sync_status
+from agent_runtime.realm_sync import realm_sync_status
 from agent_runtime.skills import HARNESS_SKILLS, harness_skill_hash_mismatches, install_harness_skills
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -607,7 +607,7 @@ def test_workspace_add_agent_names_the_agents_realm_sync_artifacts(isolate_agent
     """
 
     from agent_runtime.realm_kit import RealmSyncArtifact
-    from agent_runtime.realms.sync.realm_sync import artifacts as realm_sync_artifacts
+    from agent_runtime.realm_sync import artifacts as realm_sync_artifacts
 
     source = tmp_path / "doc.json"
     source.write_text("{}", encoding="utf-8")
@@ -638,9 +638,9 @@ def test_workspace_agent_artifacts_prefer_explicit_attribution_over_the_path(
     destination-shaped path where the persona token never appears, so only its
     ``persona_id`` can name it. Another persona's attributed file stays out."""
 
-    from agent_runtime.realms import sync_artifacts_for_workspace_agent
+    from agent_runtime.realm_sync import sync_artifacts_for_workspace_agent
     from agent_runtime.realm_kit import RealmSyncArtifact
-    from agent_runtime.realms.sync.realm_sync import artifacts as realm_sync_artifacts
+    from agent_runtime.realm_sync import artifacts as realm_sync_artifacts
 
     realm, _repo = _realm_with_repo(tmp_path)
     workspace = WorkspaceStore().create(name="Bound", realm_id=realm.id)
@@ -726,7 +726,7 @@ def _resolved_persona_packages(realm_id: str) -> set[str]:
     and quietly turn these assertions vacuous.
     """
 
-    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+    from agent_runtime.realm_sync.artifacts import _resolve_artifacts_with_projection
 
     resolved = _resolve_artifacts_with_projection(realm_id)
     return set(resolved.projection.personas) | {
@@ -973,7 +973,7 @@ def test_status_surfaces_store_drift_and_unpublished_changes(
 ):
     from agent_runtime.board import defaults as board_models
     from agent_runtime.board import BoardStore
-    from agent_runtime.realms import update_board_baseline_after_sync
+    from agent_runtime.realm_families.board_sync import update_board_baseline_after_sync
 
     realm, _repo = _realm_with_repo(tmp_path)
     ws = WorkspaceStore().create(name="Board WS", realm_id=realm.id)
@@ -1133,7 +1133,7 @@ def test_junk_in_a_realm_skills_folder_is_never_published_nor_drift(isolate_agen
     """A realm skill folder's dot-prefixed and excluded names (``__pycache__``, ``node_modules``, ``.DS_Store`` …)
     stay out of the publish's commit and out of git's status. KILLING MUTATION: skip
     ``_ensure_skill_folder_excludes`` in ``_ensure_sync_repo`` -> the junk is committed and the drift lists it, red."""
-    from agent_runtime.realms import skill_store_drift_items
+    from agent_runtime.realm_sync import skill_store_drift_items
 
     realm, repo = _realm_with_remote(tmp_path)
     WorkspaceStore().create(name="WS", realm_id=realm.id)
