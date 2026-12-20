@@ -1160,9 +1160,9 @@ reads one file, and the two stop being free to drift.
 
 **Two ways an actor list can be short, and the row says both.**
 `actors_truncated` is the cut WE chose; `actors_unreadable` is files the platform
-would not open. Both are REQUIRED keyword arguments of `office_summary_row`
-(`office/rows.py::office_summary_row`), so a caller holding a bare list has to say `0` out loud
-rather than get it by default.
+would not open. Both are counted once, by the office's one projection
+(`office/projection.py::project_office`), against the scan's own length, and every reader
+(`runtime.office.get`, its subscribe baseline, `hermes harness office`) re-keys that one object.
 
 **`conflict_guessed_keys` rides the row beside `conflict_actor_keys`** and names
 the subset the scan had to GUESS from a filename. A sidecar that will not decode

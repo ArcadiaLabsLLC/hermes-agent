@@ -22,7 +22,7 @@ Extraction: done (`RT-PKG-THE-SHARED-WORDS-AND-PLUMBING-LIVE-IN-ONE-FOLDER-BEHIN
 - Waits on: upstream-doors.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, doctor, harness-cli, install-and-update, install-roots, launcher-supervision, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, speech, store, work, workspaces.
 - Uses (links): upstream-doors (1).
-- Used by (links): agents (223), serve (183), chat-turn (178), chats (174), realms (136), harness-cli (107), store (77), chat-tools (66), running-work (62), office (53), board (46), devices (38), install-roots (37), work (34), skills (30), prompt-observability (28), workspaces (27), providers (18), console (10), messaging (10), peer-calls (10), lens (9), observability (9), discussions (7), launcher-supervision (6), mcp (6), install-and-update (2), doctor (1), phone (1), plugin-doors (1), speech (1).
+- Used by (links): agents (223), serve (182), chat-turn (178), chats (174), realms (136), harness-cli (107), store (77), chat-tools (66), running-work (62), office (55), board (46), devices (38), install-roots (37), work (34), skills (30), prompt-observability (28), workspaces (27), providers (18), console (10), messaging (10), peer-calls (10), lens (9), observability (9), discussions (7), launcher-supervision (6), mcp (6), install-and-update (2), doctor (1), phone (1), plugin-doors (1), speech (1).
 
 ### Upward edges it owns
 

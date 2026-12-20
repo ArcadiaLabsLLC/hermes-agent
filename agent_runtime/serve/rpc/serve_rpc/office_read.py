@@ -1,5 +1,5 @@
 """``runtime.office.get`` / ``subscribe`` / ``unsubscribe`` — the office READ
-verbs, the projection they share, and ``log_office_write`` (the one log line
+verbs over the office's one projection (``office.project_office``), and ``log_office_write`` (the one log line
 every office write emits).
 """
 
@@ -24,7 +24,6 @@ from agent_runtime.serve.rpc.serve_rpc.params import workspace_id_required, unkn
 __layer__ = "lanes"
 
 __all__ = [
-    "_office_projection",
     "_runtime_office_get",
     "_runtime_office_subscribe",
     "_runtime_office_unsubscribe",
@@ -137,8 +136,10 @@ def _office_refused(rid: Any, params: dict, context: RpcContext | None, workspac
 def _office_answer(rid: Any, params: dict, context: RpcContext | None, workspace_id: str) -> dict:
     if (refused := _office_refused(rid, params, context, workspace_id)) is not None:
         return refused
+    from agent_runtime.office import OfficeStore, project_office
+
     with office_lock(workspace_id):
-        projection = _office_projection(workspace_id)
+        projection = project_office(OfficeStore(), workspace_id)
     if projection is None:
         # NOT an empty projection. `office show` answers an unauthored office
         # with an honest empty because a CLI reader is a human who can see the
@@ -146,72 +147,7 @@ def _office_answer(rid: Any, params: dict, context: RpcContext | None, workspace
         # workspace has no office yet" from "you asked for a workspace that
         # does not exist", and would render a blank canvas for a typo.
         return unknown_workspace(rid, workspace_id)
-    return ok(rid, projection)
-
-
-def _office_projection(workspace_id: str) -> dict | None:
-    """The canvas projection for one workspace, or None when it does not exist.
-
-    Extracted so ``runtime.office.subscribe``'s BASELINE is not a second
-    derivation of the same thing. The caller holds the workspace's office lock.
-    A subscribe whose baseline could disagree
-    with a ``get`` would put the client back in the state this whole lane
-    exists to end — two readers of one truth, differing silently.
-    """
-
-    from agent_runtime.office import office_item_wire_row
-    from agent_runtime.office import OfficeStore
-    from agent_runtime.vocabulary import to_jsonable
-    from agent_runtime.office import MAX_OFFICE_ACTORS_PROJECTED
-
-    store = OfficeStore()
-    if not store.surface_exists(workspace_id):
-        return None
-
-    surface = store.get_surface(workspace_id)
-    # The cut below is measured against the scan's OWN length, and
-    # ``scan.unreadable`` rides the projection beside it: a list that had already
-    # dropped its unreadable files made that subtraction answer 0 — a projection
-    # shortened by the platform, describing itself as complete.
-    scan = store.scan_actors(workspace_id)
-    conflicts = store.scan_conflicts(workspace_id)
-    actors = scan.actors
-    projected = actors[:MAX_OFFICE_ACTORS_PROJECTED]
-
-    # The item shape lives in ``office_models`` and NOT here (plan S2). It is the
-    # shape ``runtime.agent.create``'s ack now returns inside ``result.actor``,
-    # and ``agent_create`` cannot import this module — that dependency is
-    # inverted on purpose. Two copies of these keys is the
-    # silent-disagreement shape ``_office_projection`` itself was extracted to
-    # end, one level down.
-    items = [
-        office_item_wire_row(actor, item)
-        for actor in projected
-        for item in actor.items
-    ]
-
-    return {
-        "workspace_id": surface.workspace_id,
-        "folders": list(surface.folders),
-        "revision": surface.revision,
-        "updated_at": to_jsonable(surface.updated_at),
-        "items": items,
-        "conflict_actor_keys": conflicts.keys,
-        "conflict_review_versions": conflicts.review_versions,
-        "conflict_guessed_keys": conflicts.guessed_keys,
-        "conflict_kinds": {key: str(kind) for key, kind in conflicts.kinds.items()},
-        # Accounted, never silent. Zero on every real workspace today; a cut
-        # that read as a smaller office would be indistinguishable from actors
-        # having been removed.
-        "actors_truncated": max(0, len(actors) - len(projected)),
-        # The OTHER way this projection can be short, and the one it used to
-        # hide completely: files that exist and would not decode. Its sibling
-        # above counts a cut WE chose; this one counts rows the platform took.
-        # Additive — an old launcher ignores the key — and it rides the shared
-        # ``_office_projection``, so the subscribe baseline and ``get`` cannot
-        # disagree about how complete the office they just handed over was.
-        "actors_unreadable": scan.unreadable,
-    }
+    return ok(rid, projection.wire())
 
 
 @method("runtime.office.subscribe", tier=TIER_READ)
@@ -282,8 +218,10 @@ def _office_watch(rid: Any, params: dict, context: RpcContext, workspace_id: str
                 "prior_subscription_released": False,
             },
         )
+    from agent_runtime.office import OfficeStore, project_office
+
     with office_lock(workspace_id):
-        projection = _office_projection(workspace_id)
+        projection = project_office(OfficeStore(), workspace_id)
         watermark = events_watermark()
     if projection is None:
         if not replaced:
@@ -292,7 +230,7 @@ def _office_watch(rid: Any, params: dict, context: RpcContext, workspace_id: str
     return ok(
         rid,
         {
-            **projection,
+            **projection.wire(),
             "watermark": {"event_offset": _event_offset_of(watermark)},
             "fold_entities": fold_entities,
             "replaced": replaced,

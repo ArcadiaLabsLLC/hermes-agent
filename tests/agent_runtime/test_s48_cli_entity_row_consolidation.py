@@ -21,7 +21,7 @@ symbol / derivation                        why it is gone
 ========================================= ==================================
 `office.py::_office_item_row`              re-declared, key for key, the
                                            scene-item block
-                                           `office_actor_summary_row`
+                                           `office_actor_row`
                                            already projects
 `harness.py` binding                       last reader was `_realm_row`'s
 `read_realm_sync_sidecar`                  duplicate sidecar read; the
@@ -49,7 +49,8 @@ take more:
   the Stage-42 serialization authority for this lane, so `--output table`
   renders exactly as before.
 
-The two new snapshot seams (`board_summary_row`, `office_summary_row`) are
+The two new snapshot seams (`board_summary_row`, `office_summary_row`, since 2026-12-20 the office's one
+projection `project_office`) are
 extractions of `_boards_summary` / `_offices_summary` loop bodies, not new
 lanes; the tests below assert the loops still route through them, so the
 extraction cannot fork into the very thing it retired.
@@ -211,12 +212,8 @@ RETIRED_DERIVATIONS = {
         "actor.updated_by",
         "_office_item_row",
     ),
-    "_office_surface_row": (
-        "surface.folders",
-        "surface.archived_actor_keys",
-        "surface.revision",
-        "surface.workspace_id",
-    ),
+    # The office's one projection reads the actors and conflicts and makes the cut (RT-PKG-THE-OFFICE-HAS-ONE-SURFACE-PROJECTION).
+    "_office_surface_row": ("scan_actors", "scan_conflicts"),
 }
 
 #: row projection -> the builder it must call. A removal gate alone would pass
@@ -226,8 +223,8 @@ REQUIRED_DELEGATIONS = {
     "_realm_row": "realm_summary",
     "board_row": "board_summary_row",
     "card_row": "board_card_row",
-    "_office_actor_row": "office_actor_summary_row",
-    "_office_surface_row": "office_summary_row",
+    "_office_actor_row": "office_actor_row",
+    "_office_surface_row": "project_office",
 }
 
 
@@ -299,9 +296,13 @@ def test_the_cli_only_fields_are_the_declared_set():
         },
         "card_row": {"card.updated_at", "card.created_at"},
         "_office_actor_row": {"actor.updated_at", "actor.created_at", "actor.workspace_id", "actor.state"},
+        # The projection carries the surface model; the row re-keys its fields.
         "_office_surface_row": {
             "surface.updated_at",
-            "actor.actor_key",  # routing: re-pair each projected actor row
+            "surface.workspace_id",
+            "surface.folders",
+            "surface.revision",
+            "surface.archived_actor_keys",
         },
     }
     for name, fields in expected.items():

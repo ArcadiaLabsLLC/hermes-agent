@@ -2781,7 +2781,7 @@ sorts:
     why: "w1219am-hmowners: a god class with about 40 lane functions bound on as attributes reaching its private writer, two near-duplicate stale-copy clock rules, a legacy task_bound decode, and instance modes as raw strings with startswith(\"profile_\") standing in for a typed instance kind"
     by: lane w1219am-hmowners
   - paths:
-      - agent_runtime/office/rows.py
-    kind: needs rewrite
-    why: "w1219am-hmowners: a second office surface projection beside the serve's _office_projection (both carry the actor bound and truncation accounting); its one caller, the CLI, re-keys the row, so one projection should serve both"
-    by: lane w1219am-hmowners
+      - agent_runtime/office/projection.py
+    kind: good
+    why: "Rebuilt 2026-12-20 from rows.py and the serve's _office_projection (RT-PKG-THE-OFFICE-HAS-ONE-SURFACE-PROJECTION): project_office reads a surface once, makes the actor cut and counts it and the unreadable files; runtime.office.get and its subscribe baseline answer its wire(), the CLI re-keys it."
+    by: lane w1220d-hmrewrite
