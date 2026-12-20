@@ -22,7 +22,7 @@ Models:
 - ``json_document``: reads and writes a versioned store file shaped ``{schema_version, <collection>: {}}`` and its
   sync baseline.
 - ``read_only_snapshot``: opens a WAL store read-only when this process cannot write its directory.
-- ``parse_cache``: the process-wide parse cache for hot file loads, keyed by file mtime.
+- ``parse_cache``: the cross-process disk tier under the file memo (vocabulary's ``file_memo``), and its flush.
 - ``harness_settings``: the one reader of the harness's own config keys, under the plugin manifest.
 
 Policy:
@@ -120,9 +120,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "batch_landing_lock": "agent_runtime.store.locks",
     "binding": "agent_runtime.store.host_store.binding",
     "board_lock": "agent_runtime.store.locks",
-    "cached_by_mtime": "agent_runtime.store.parse_cache",
-    "cached_file_sha256": "agent_runtime.store.parse_cache",
-    "cached_yaml_file": "agent_runtime.store.parse_cache",
     "CachedEventLog": "agent_runtime.store.cached_event_log",
     "CORRELATION_ID_KEY": "agent_runtime.store.correlation_ids",
     "CORRELATION_ID_MAX_LEN": "agent_runtime.store.correlation_ids",

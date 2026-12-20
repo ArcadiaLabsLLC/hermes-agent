@@ -511,8 +511,13 @@ sorts:
   - paths:
       - agent_runtime/store/parse_cache.py
     kind: good
-    why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: the memos are keyed by each file's own identity, each disk tier keeps every store root's file apart, and the exit flush is the process's one atexit hook"
+    why: "process state declared (or keyed per store root) by w1127m-hmdoors-store: each disk tier keeps every store root's file apart, and the exit flush is the process's one atexit hook; the per-process memo moved down to vocabulary's file_memo (w1220a-hmcycles)"
     by: lane w1127m-hmdoors-store
+  - paths:
+      - agent_runtime/vocabulary/file_memo.py
+    kind: good
+    why: "The per-process memo for hot file loads, moved down from the store's parse_cache so the install root's resolution reads its config without the store (RT-PKG-THE-INSTALL-ROOT-RESOLUTION-NO-LONGER-REACHES-INTO-THE-STORE); its two memos are declared process state, keyed by each file's own identity."
+    by: lane w1220a-hmcycles
   - paths:
       - agent_runtime/chat_turn/engine/default_scope.py
     kind: good

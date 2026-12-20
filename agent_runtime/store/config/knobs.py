@@ -174,7 +174,7 @@ def mission_chat_lean_operative_rules() -> bool:
     """
 
     try:
-        from agent_runtime.store.parse_cache import cached_yaml_file
+        from agent_runtime.vocabulary import cached_yaml_file
 
         node: Any = cached_yaml_file(harness_root_config_path(), default=None)
         for key in LEAN_OPERATIVE_RULES_KEY:
@@ -355,7 +355,7 @@ def scheduler_max_parallel(default: int) -> int:
     """
 
     try:
-        from agent_runtime.store.parse_cache import cached_yaml_file
+        from agent_runtime.vocabulary import cached_yaml_file
 
         node: Any = cached_yaml_file(harness_root_config_path(), default=None)
         for key in SCHEDULER_MAX_PARALLEL_KEY:

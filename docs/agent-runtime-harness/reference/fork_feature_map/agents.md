@@ -119,7 +119,7 @@ Extraction: done (`RT-PKG-YOUR-AGENTS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`)
 
 - Waits on: board, chat-tools, install-roots, mcp, observability, providers, skills, store, upstream-doors, vocabulary.
 - Waited on by: chat-turn, chats, discussions, doctor, harness-cli, messaging, plugin-doors, prompt-observability, realms, running-work, serve.
-- Uses (links): vocabulary (220), store (90), chats (59), install-roots (47), chat-turn (35), chat-tools (32), upstream-doors (29), skills (24), office (19), providers (16), devices (11), realms (9), board (8), mcp (7), workspaces (7), observability (3), discussions (1).
+- Uses (links): vocabulary (223), store (87), chats (59), install-roots (47), chat-turn (35), chat-tools (32), upstream-doors (29), skills (24), office (19), providers (16), devices (11), realms (9), board (8), mcp (7), workspaces (7), observability (3), discussions (1).
 - Used by (links): chats (117), serve (70), chat-turn (65), harness-cli (65), realms (65), running-work (34), chat-tools (24), prompt-observability (10), devices (8), work (8), discussions (6), mcp (6), providers (6), console (5), office (5), doctor (4), messaging (4), workspaces (4), board (2), lens (2), skills (2), plugin-doors (1).
 
 ### Upward edges it owns

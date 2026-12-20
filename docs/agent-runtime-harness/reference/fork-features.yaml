@@ -139,10 +139,11 @@ features:
           - agent_runtime/vocabulary/event_model.py
       - id: vocabulary.process
         name: Process helpers
-        does: Clocks, file locks, git and child-process pipes, the watch on a parent process and the requests a process sends its client, each with one owner.
+        does: Clocks, file locks, the memo for hot file loads, git and child-process pipes, the watch on a parent process and the requests a process sends its client, each with one owner.
         paths:
           - agent_runtime/vocabulary/clock.py
           - agent_runtime/vocabulary/file_locks.py
+          - agent_runtime/vocabulary/file_memo.py
           - agent_runtime/vocabulary/git_cmd.py
           - agent_runtime/vocabulary/uv_retry.py
           - agent_runtime/vocabulary/host_tools.py

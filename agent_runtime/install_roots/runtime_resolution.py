@@ -7,9 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from collections.abc import Mapping
 
-from agent_runtime.store import cached_yaml_file
 from agent_runtime.vocabulary import (  # the root is read through the module, so the test seal can point it at the sandbox
     ProbeIsolationViolation,
+    cached_yaml_file,
     host_tools,
 )
 

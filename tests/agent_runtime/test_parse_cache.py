@@ -1,11 +1,11 @@
 import hashlib
 
-from agent_runtime.store import parse_cache
-from agent_runtime.store import cached_by_mtime, cached_file_sha256, cached_yaml_file, clear_parse_cache
+from agent_runtime.store import clear_parse_cache, parse_cache
+from agent_runtime.vocabulary import cached_by_mtime, cached_file_sha256, cached_yaml_file, file_memo
 
 
 def test_cached_yaml_file_parses_and_memoizes_by_mtime(tmp_path, monkeypatch):
-    monkeypatch.setattr(parse_cache, "RACY_STAMP_NS", 0)  # a file written a moment ago; the window is proved below
+    monkeypatch.setattr(file_memo, "RACY_STAMP_NS", 0)  # a file written a moment ago; the window is proved below
     clear_parse_cache()
     path = tmp_path / "config.yaml"
     path.write_text("agent_runtime:\n  store_root: /some/where\n", encoding="utf-8")
@@ -52,8 +52,8 @@ _T = 1_800_000_000_000_000_000
 
 
 def _pinned(monkeypatch, path, *, now_ns):
-    monkeypatch.setattr(parse_cache, "_stamp", lambda p: (str(p), 1, 2, _T, _T, 9))
-    monkeypatch.setattr(parse_cache, "_now_ns", lambda: now_ns)
+    monkeypatch.setattr(file_memo, "_stamp", lambda p: (str(p), 1, 2, _T, _T, 9))
+    monkeypatch.setattr(file_memo, "_now_ns", lambda: now_ns)
     clear_parse_cache()
     path.write_text("knob: 1\n", encoding="utf-8")
     assert cached_yaml_file(path) == {"knob": 1}
@@ -67,12 +67,12 @@ def test_a_same_tick_rewrite_is_read_not_served_from_the_memo(tmp_path, monkeypa
 
 def test_a_stamp_older_than_the_window_is_memoized(tmp_path, monkeypatch):
     # The positive control: past the window the stamp is trusted (a rewrite would carry a newer one).
-    assert _pinned(monkeypatch, tmp_path / "config.yaml", now_ns=_T + parse_cache.RACY_STAMP_NS) == {"knob": 1}
+    assert _pinned(monkeypatch, tmp_path / "config.yaml", now_ns=_T + file_memo.RACY_STAMP_NS) == {"knob": 1}
 
 
 def test_a_racy_hash_is_not_memoized(tmp_path, monkeypatch):
-    monkeypatch.setattr(parse_cache, "_stamp", lambda p: (str(p), 1, 2, _T, _T, 5))
-    monkeypatch.setattr(parse_cache, "_now_ns", lambda: _T + 1_000_000)
+    monkeypatch.setattr(file_memo, "_stamp", lambda p: (str(p), 1, 2, _T, _T, 5))
+    monkeypatch.setattr(file_memo, "_now_ns", lambda: _T + 1_000_000)
     clear_parse_cache()
     path = tmp_path / "blob.bin"
     path.write_bytes(b"first")
@@ -89,7 +89,7 @@ def test_two_store_roots_in_one_process_each_keep_their_own_disk_file(tmp_path, 
     switch) -> root A's load never reaches A's file."""
     import json
 
-    monkeypatch.setattr(parse_cache, "RACY_STAMP_NS", 0)
+    monkeypatch.setattr(file_memo, "RACY_STAMP_NS", 0)
     clear_parse_cache()
     roots = {name: tmp_path / f"agent-runtime-probe-{name}" for name in ("a", "b")}
     for root in roots.values():

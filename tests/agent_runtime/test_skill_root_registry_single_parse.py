@@ -3,7 +3,7 @@
 ``root_registry.skill_root_registry`` used to parse every manifest with
 ``skill_utils.parse_frontmatter(manifest.read_text())`` directly, while the
 compatibility pass read the same files through ``cached_skill_frontmatter``
-(``parse_cache.cached_by_mtime``). Two parsers of one file: every manifest was
+(``file_memo.cached_by_mtime``). Two parsers of one file: every manifest was
 parsed twice in a cold build (2,004 parses, ~4.8 s on the operator's store,
 plan ``design-sweep-d1-2026-10-10.md`` § D1.05).
 
@@ -27,11 +27,11 @@ from agent_runtime.skills import root_registry
 @pytest.fixture(autouse=True)
 def _fresh_stamps_memoize(monkeypatch):
     """These rows pin how often a file is parsed, on files written a moment ago: the racy-stamp
-    window (``parse_cache.RACY_STAMP_NS``, RT-PARSE-CACHE-SAME-TICK-REWRITE) is closed for them;
+    window (``file_memo.RACY_STAMP_NS``, RT-PARSE-CACHE-SAME-TICK-REWRITE) is closed for them;
     ``test_parse_cache`` proves the window itself."""
-    from agent_runtime.store import parse_cache as _parse_cache
+    from agent_runtime.vocabulary import file_memo as _file_memo
 
-    monkeypatch.setattr(_parse_cache, "RACY_STAMP_NS", 0)
+    monkeypatch.setattr(_file_memo, "RACY_STAMP_NS", 0)
 
 
 _MANIFESTS = 40

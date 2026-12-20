@@ -64,7 +64,7 @@ def _resolve_default_authority(
 
 
 def load_agent_runtime_config(config_path: Path | None = None) -> AgentRuntimeConfig:
-    from agent_runtime.store.parse_cache import cached_yaml_file
+    from agent_runtime.vocabulary import cached_yaml_file
 
     config_path = config_path or get_config_path()
     # mtime-cached parse: this is called many times per snapshot build (and across
@@ -139,7 +139,7 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
     ``persona_pins[].persona_id`` is the key AS PERSISTED. Where that key has a
     historical spelling, ``persona_id_alias`` carries it (``None`` otherwise).
     """
-    from agent_runtime.store.parse_cache import cached_yaml_file
+    from agent_runtime.vocabulary import cached_yaml_file
 
     config_path = config_path or get_config_path()
     loaded = cached_yaml_file(config_path, default=None)
@@ -317,9 +317,7 @@ def scan_misplaced_root_only_keys(config_paths: list[Path] | None = None) -> dic
       which is the "a gate that is always red is not a gate" failure.
     """
 
-    from agent_runtime.store.parse_cache import (
-        cached_yaml_file,
-    )
+    from agent_runtime.vocabulary import cached_yaml_file
 
     # ``config_paths`` names the configs to examine (default: every profile's); the
     # agent-declaration issue adds the active home's, and the root itself is never

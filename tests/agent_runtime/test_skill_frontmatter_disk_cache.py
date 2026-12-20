@@ -1,6 +1,6 @@
 """D1.05 CF-2 — a new process reads the skill frontmatter an earlier process parsed.
 
-The frontmatter memo (``parse_cache.cached_by_mtime``) is per process, so every
+The frontmatter memo (``file_memo.cached_by_mtime``) is per process, so every
 serve boot and every CLI child parsed every SKILL.md again (~2,000 parses,
 ~4.8 s on the operator's store). ``parse_cache.DiskTier`` persists the parsed
 frontmatter at ``<store_root>/derived_cache/skill_frontmatter.json``, validated
@@ -40,11 +40,11 @@ _MANIFESTS = 40
 @pytest.fixture(autouse=True)
 def _fresh_stamps_memoize(monkeypatch):
     """These rows pin how often a file is parsed, on files written a moment ago: the racy-stamp
-    window (``parse_cache.RACY_STAMP_NS``, RT-PARSE-CACHE-SAME-TICK-REWRITE) is closed for them;
+    window (``file_memo.RACY_STAMP_NS``, RT-PARSE-CACHE-SAME-TICK-REWRITE) is closed for them;
     ``test_parse_cache`` proves the window itself."""
-    from agent_runtime.store import parse_cache as _parse_cache
+    from agent_runtime.vocabulary import file_memo as _file_memo
 
-    monkeypatch.setattr(_parse_cache, "RACY_STAMP_NS", 0)
+    monkeypatch.setattr(_file_memo, "RACY_STAMP_NS", 0)
 
 
 _REPO = Path(__file__).resolve().parents[2]
