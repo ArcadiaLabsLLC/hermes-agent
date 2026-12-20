@@ -6,7 +6,8 @@ from agent_runtime.vocabulary import NotFound
 from agent_runtime.work.boards.assignee import _assignee_token
 from agent_runtime.work.boards.context import resolve
 from agent_runtime.work.boards.links import account, authorize
-from agent_runtime.work.boards.model import KIND_PERSONAL, binding, fingerprint, text
+from agent_runtime.work.boards.model import KIND_PERSONAL, binding, text
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.sync import observed
 from agent_runtime.work.boards.work_store import board as storage
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused

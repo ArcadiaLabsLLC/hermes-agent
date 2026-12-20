@@ -117,6 +117,7 @@ def _write_binding(workspace_id: str, record: dict[str, Any]) -> None:
     temp = path.with_name(f".{path.name}.tmp")
     temp.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     os.replace(temp, path)
-    from agent_runtime.work.boards.work_store.brain_paths import changed
+    from agent_runtime.store import announce_store_change
+    from agent_runtime.work.boards.work_store.models import DEFAULT_BRAIN_BOUND
 
-    changed("default_brain.binding")
+    announce_store_change(DEFAULT_BRAIN_BOUND)

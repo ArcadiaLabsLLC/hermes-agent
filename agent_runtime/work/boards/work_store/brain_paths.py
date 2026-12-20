@@ -25,7 +25,9 @@ Three brains, one shape (``{path, brain_dir, behind}``):
 creation, a realm pull) and the serve calls once at boot before any heavy boot work. It never raises into its caller;
 an unchanged list is not rewritten (``written_at`` aside). The workspace store and the workspaces feature sit below
 this one, so they do not call it: the store announces each write as a store event and the workspaces feature
-announces its slot writes and a workspace's removal (``workspaces.BRAIN_PATH_INPUTS``, handed in), and
+announces its slot writes and a workspace's removal (``workspaces.BRAIN_PATH_INPUTS``, handed in); the
+default-brain binding and a local brain's first worktree, below this module in Work's own store, announce theirs
+(``models.BRAIN_PATH_WRITES``), and
 :func:`register_brain_paths_listener` (run in every harness process by ``install_harness_globals``: the serve, a
 ``hermes harness`` verb, a plugin load) hears ``workspace.created``, ``workspace.updated``, ``workspace.archived`` and
 those and calls :func:`changed`. Listeners live per
@@ -46,6 +48,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
+from agent_runtime.work.boards.work_store.models import BRAIN_PATH_WRITES
 
 __layer__ = "stores"
 __all__ = [
@@ -231,4 +234,4 @@ def register_brain_paths_listener(inputs: frozenset[str]) -> None:
 
     from agent_runtime.store import add_store_event_listener
 
-    add_store_event_listener(_BrainPathsListener(WORKSPACE_WRITES | frozenset(inputs)))
+    add_store_event_listener(_BrainPathsListener(WORKSPACE_WRITES | BRAIN_PATH_WRITES | frozenset(inputs)))

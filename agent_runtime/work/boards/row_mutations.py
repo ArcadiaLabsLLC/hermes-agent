@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from agent_runtime.work.boards.assignee import _instance_exists
-from agent_runtime.work.boards.model import fingerprint, text
+from agent_runtime.work.boards.model import text
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.row_facts import RowIndex
 from agent_runtime.work.boards.row_policy import ref_wire
 from agent_runtime.work.boards.wire import _now, _task, project

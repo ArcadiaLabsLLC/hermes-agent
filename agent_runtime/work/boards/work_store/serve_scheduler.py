@@ -137,18 +137,6 @@ def _in_flight() -> int:
     return len(send_queue.entries_from(ORIGIN_KEY))
 
 
-def _workspace_automation(workspace_id: str) -> str:
-    """The workspace's ``batch_automation``: the frontmatter of the default brain's ``batches/settings.md``
-    (B2 owns the field, ``batch.manifest.automation_of`` reads it); ``off`` when it has none."""
-
-    try:
-        from agent_runtime.work.boards.batch.manifest import BrainManifestStore, automation_of
-
-        return automation_of(BrainManifestStore().settings(workspace_id)).value
-    except Exception:
-        return "off"
-
-
 def _stamp(when: datetime) -> str:
     return when.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
@@ -182,19 +170,6 @@ def _per_fire(record: ScheduleRecord) -> Action:
     return RunAssignment(replace(action.assignment, request_id=request_id))
 
 
-def _bind_task(action: RunTask) -> RunTask:
-    """Pin a board ID once, never on a tick or an idempotent join."""
-    from agent_runtime.work.boards.sync import _view_board, synced
-    from agent_runtime.work.boards.work_store.board import RowTargets, board_rows
-
-    view = synced(action.workspace_id, slot=action.slot)
-    board = _view_board(view, action.slot)
-    row = RowTargets(board_rows(board)).resolve(action.slot, action.task_id)
-    if row is None:
-        raise WorkRefused(Reason.ROW_GONE, f"{action.slot}/{action.task_id}")
-    return replace(action, note=row.ref.note)
-
-
 class ServeTickScheduler:
     """The ``Scheduler`` contract over ``store/schedules/``, fired by :meth:`tick`."""
 
@@ -208,7 +183,8 @@ class ServeTickScheduler:
         can_dispatch: Callable[[], bool] = lambda: True,
         root_idle: Callable[[str], bool] = _root_idle,
         in_flight: Callable[[], int] = _in_flight,
-        automation: Callable[[str], str] = _workspace_automation,
+        automation: Callable[[str], str] = lambda _workspace_id: "off",
+        bind_task: Callable[[RunTask], RunTask] | None = None,
         machine: Callable[[], str] = this_machine,
         max_parallel: int | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
@@ -220,7 +196,11 @@ class ServeTickScheduler:
         self._can_dispatch = can_dispatch
         self._root_idle = root_idle
         self._in_flight = in_flight
+        # The workspace's batch automation and a task's board pin come from the wiring
+        # (``boards.serve_hooks.scheduler_hooks``): read off the batch manifest and the board sync, neither of
+        # which this store imports. Handed none, no batch starts on a fire and a task with no note is refused.
         self._automation = automation
+        self._bind_task = bind_task
         self._machine = machine
         self._max_parallel = None if max_parallel is None else max(0, int(max_parallel))
         self._clock = clock
@@ -248,7 +228,9 @@ class ServeTickScheduler:
             # MUTATION: drop ``or replaced`` and test_serve_tick_scheduler's "replace overwrites" reddens.
             if existing is None or replaced:
                 if isinstance(action, RunTask) and action.note is None:
-                    action = _bind_task(action)
+                    if self._bind_task is None:
+                        raise WorkRefused(Reason.SLOT_UNBOUND, f"no board sync pins {action.slot}/{action.task_id} here")
+                    action = self._bind_task(action)
                 now = self._clock()
                 if not replaced:
                     schedule_store.remove(key)  # a result file a removed schedule's late settle left behind

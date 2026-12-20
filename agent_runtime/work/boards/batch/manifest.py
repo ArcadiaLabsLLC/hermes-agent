@@ -58,6 +58,7 @@ __all__ = [
     "manifest_board",
     "manifest_path",
     "parse",
+    "workspace_automation",
 ]
 
 BATCHES_DIR = "50 — Agent Handoffs/batches"
@@ -147,6 +148,17 @@ def automation_of(text: str | None) -> Automation:
 
     value = frontmatter(text or "").get("batch_automation", "")
     return Automation(value) if value in Automation._value2member_map_ else Automation.OFF
+
+
+def workspace_automation(workspace_id: str) -> str:
+    """The workspace's ``batch_automation``: the frontmatter of the default brain's ``batches/settings.md``
+    (B2 owns the field); ``off`` when it has none or its brain cannot be read. The serve's scheduler is
+    handed this (``serve_hooks.scheduler_hooks``)."""
+
+    try:
+        return automation_of(BrainManifestStore().settings(workspace_id)).value
+    except Exception:
+        return "off"
 
 
 # ── the fold ───────────────────────────────────────────────────────────────

@@ -31,7 +31,7 @@ from agent_runtime.vocabulary import ORIGIN_PUSH_URL, VERIFY_HEAD
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "stores"
-__all__ = ["STALE_LOCK_SECONDS", "GitRun", "WorktreeKeeper", "checkout_token", "drop_worktrees", "remove_worktree", "work_worktree_for"]
+__all__ = ["STALE_LOCK_SECONDS", "GitRun", "WorktreeKeeper", "checkout_token", "drop_worktrees", "git_shipped", "remove_worktree", "work_worktree_for"]
 
 _CREDENTIAL = re.compile(r"://[^/@\s]+@")
 
@@ -246,9 +246,10 @@ class WorktreeKeeper:
         self._must(["sparse-checkout", "set", "--no-cone", f"/{self.brain_root}/"], Reason.WORKTREE_FAILED,
                    repo=self.worktree)
         if self.board.local and self.board.is_default:
-            from agent_runtime.work.boards.work_store.brain_paths import changed
+            from agent_runtime.store import announce_store_change
+            from agent_runtime.work.boards.work_store.models import LOCAL_BRAIN_CREATED
 
-            changed("local_work_brain_created")
+            announce_store_change(LOCAL_BRAIN_CREATED)
 
     @property
     def _remote_branch(self) -> str:
@@ -390,3 +391,11 @@ class WorktreeKeeper:
             self._fetch(clone, stale_ok=stale_ok)
             self._reset()
             return self.worktree
+
+
+def git_shipped():
+    """Whether the git program's runner runs here: the phone ships ``agent_runtime.vocabulary.git_cmd`` pinned but its
+    profile switches it off (``module_presence.runs_here``)."""
+    from agent_runtime.install_roots import runs_here
+
+    return runs_here("agent_runtime.vocabulary.git_cmd")

@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 from agent_runtime.work.boards.batch.machine import BatchState, LaneState, offer_wire
-from agent_runtime.work.boards.model import WorkScope, fingerprint, text
+from agent_runtime.work.boards.model import WorkScope, text
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.row_policy import ref_wire
 from agent_runtime.work.boards.work_store.executor import RunStatus
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused

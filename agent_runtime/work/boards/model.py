@@ -9,14 +9,13 @@ can see; never an owner, never storage). A refusal is the work store's ``Reason`
 """
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass
 
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
 __layer__ = "models"
-__all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS", "WorkScope", "fingerprint", "text"]
+__all__ = ["BOARD_KINDS", "KIND_AGENT", "KIND_PERSONAL", "KIND_WORKSPACE", "OPERATIONS", "READ_METHOD_PARAMS", "WorkScope", "text"]
 
 #: The keys the three READ methods honour, published in the rpc manifest's ``params`` block so a passive
 #: reader sees ``observe`` in the greeting before its first call (RT-WORK-OBSERVE-MANIFEST-PARAMS: an older
@@ -75,10 +74,6 @@ def text(value, *, maximum=256, multiline=False):
             or "\0" in value or (not multiline and any(ord(c) < 32 for c in value))):
         raise WorkRefused(Reason.INVALID)
     return value
-
-
-def fingerprint(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 @dataclass(frozen=True)

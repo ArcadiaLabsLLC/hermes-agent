@@ -142,7 +142,7 @@ def pull_checkout(path: Path, *, reviewed=None) -> dict[str, Any]:
     if fetched is None or fetched.returncode != 0:
         raise WorkRefused(Reason.FETCH_FAILED, str(upstream.stdout).strip())
     if reviewed is not None:
-        from agent_runtime.work.boards.model import fingerprint
+        from agent_runtime.work.boards.work_store.models import fingerprint
 
         principal, slot, expected = reviewed
         state = checkout_evidence(repo)
@@ -481,7 +481,7 @@ class RemoteCheck:
         The phone ships ``agent_runtime.vocabulary.git_cmd`` (pinned: kept code imports it) but switches it off and has
         no git program: its projects clone through dulwich (``realm_sync.git_backend``), so every check would
         fail (RT-FU-A-PHONE-NEVER-ASKS-THE-GIT-PROGRAM-TO-CHECK-A-PROJECT-BRAINS-REMOTE). The Work tick asks
-        the same profile (``work_store/engine.py::_default_workspaces``)."""
+        the same profile (``boards/serve_hooks.py::engine_hooks``)."""
 
         from agent_runtime.install_roots import runs_here
 

@@ -31,10 +31,11 @@ REFUSAL_CODES: dict[Reason, int] = {Reason.INVALID: ERR_INVALID_PARAMS, Reason.S
 
 
 def _schedule_reply(rid: Any, op: str, params: dict) -> dict:
-    from agent_runtime.work import execute
+    from agent_runtime.work import ServeTickScheduler, execute, scheduler_hooks
 
     try:
-        return ok(rid, execute(op, params, armed_by="operator"))
+        # The arm checks the workspace's batch automation and pins a task's note: hooks the boards hand in.
+        return ok(rid, execute(op, params, armed_by="operator", scheduler=ServeTickScheduler(**scheduler_hooks())))
     except WorkRefused as refusal:
         return err(rid, REFUSAL_CODES.get(refusal.reason, ERR_CONFLICT), "This schedule request could not be accepted.",
                    {"reason": refusal.reason.value, "detail": refusal.detail})

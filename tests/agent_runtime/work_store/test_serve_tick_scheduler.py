@@ -248,11 +248,13 @@ def test_a_colon_key_is_a_safe_file_name():
 _SETTINGS_START = "---\ntype: batch_settings\nbatch_automation: start\n---\n"
 
 
-def test_the_default_automation_reads_the_batch_settings_note(monkeypatch):
-    from agent_runtime.work import BrainManifestStore
+def test_the_serve_hooks_read_the_batch_settings_note(monkeypatch):
+    """Mutation: drop ``automation`` from ``serve_hooks.scheduler_hooks`` -> refused ``automation_off`` (red
+    recorded 2026-12-20, w1220m-hmrealms2: the scheduler built with no hooks)."""
+    from agent_runtime.work import BrainManifestStore, scheduler_hooks
 
     monkeypatch.setattr(BrainManifestStore, "settings", lambda self, workspace_id: _SETTINGS_START)
-    scheduler, _ = _scheduler()
+    scheduler, _ = _scheduler(**scheduler_hooks())
     armed = scheduler.arm("batch", Trigger.at_utc(T0), StartBatch("ws-1", "BATCH-ABCDEF"))
     assert armed.key == "batch"
 

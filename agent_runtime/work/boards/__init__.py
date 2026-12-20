@@ -16,7 +16,7 @@ batch dispatcher that runs ready rows.
   history); columns are views, never status words.
 - ``row_mutations``: re-checks a reviewed row has not changed, then prepares the exact writer steps for an edit or a
   card dropped into another column.
-- ``wire``: a row's and a board's wire shape, with the row's status word, brief text and note facts.
+- ``wire``: a row's and a board's wire shape, with the row's status word and note facts.
 - ``assignee``: resolves who a row names and who writes it (the operator or a paired device), and checks a named
   agent instance exists.
 - ``targets``: lists the agents and queues a row may be sent to from the account's chat directory, and resolves the
@@ -27,6 +27,8 @@ batch dispatcher that runs ready rows.
   personal or workspace board.
 - ``run_targets``: matches running Work attempts to their live chat turns in running work, with cancel and restart
   offers.
+- ``serve_hooks``: what the serve hands the Work engine and the scheduler from the boards above their store: the
+  board sync, the workspaces a tick runs, a task's board pin and the batch automation.
 - ``work_store/``: the workspace todo boards themselves — the brain queue notes of every repo the workspace binds.
 - ``batch/``: the batch dispatcher — ready todo rows planned into thick lanes, run, landed once.
 

@@ -145,14 +145,14 @@ def start_serve_work_engine(session: Any) -> Any:
     The executor and engine start on every install: they carry chat goals too (a direct turn's goal
     settle, a judge ``wait``'s wake on the engine tick) and a phone keeps those. Each step over a module a
     bundle profile switches off asks ``module_presence.runs_here``. On a phone, the engine's Work tick
-    lists no workspace (``work_store/engine.py::_default_workspaces``), and the batch hooks, the brains'
+    is handed no board sync (``work.boards.serve_hooks.engine_hooks``), and the batch hooks, the brains'
     remote check and the messaging bridge are not built
     (RT-FU-A-PHONE-RUNS-A-FEATURE-ONLY-WHEN-ITS-PROFILE-SWITCHES-IT-ON). Returns the engine.
     """
 
     from agent_runtime.chat_tools import shipped
     from agent_runtime.install_roots import batch_dispatcher_runs_here, runs_here
-    from agent_runtime.work import WorkEngine, home_scope, start_work_engine
+    from agent_runtime.work import WorkEngine, engine_hooks, home_scope, start_work_engine
     from agent_runtime.work import PersonaTurnExecutor
 
     home = getattr(session, "serve_request_home", None)
@@ -162,7 +162,7 @@ def start_serve_work_engine(session: Any) -> Any:
         # test_phone_bundle_turn_closure's work-engine case reddens; to a presence probe of the dispatcher's
         # modules and test_feature_gates_ask_the_profile's serve-start case reddens.
         hooks = _batch_hooks(session) if batch_dispatcher_runs_here() else {}
-        session.work_engine = WorkEngine(executor=session.work_executor, **hooks)
+        session.work_engine = WorkEngine(executor=session.work_executor, **engine_hooks(), **hooks)
     start_work_engine(stop_event=session.liveness_stop, engine=session.work_engine, home=home,
                       on_tick=session.work_executor.wake_parked)
     start_serve_scheduler(session)
@@ -187,7 +187,7 @@ def start_serve_scheduler(session: Any) -> Any:
     """
 
     from agent_runtime.work import home_scope
-    from agent_runtime.work import ServeTickScheduler, start_schedule_ticker
+    from agent_runtime.work import ServeTickScheduler, scheduler_hooks, start_schedule_ticker
 
     home = getattr(session, "serve_request_home", None)
     with home_scope(home):
@@ -195,7 +195,8 @@ def start_serve_scheduler(session: Any) -> Any:
                                                start_batch=_start_batch_door(session),
                                                start_assignment=getattr(getattr(session, "work_engine", None), "adopt", None),
                                                start_task=getattr(getattr(session, "work_engine", None), "adopt_task", None),
-                                               can_dispatch=lambda: session.drain_state is None)
+                                               can_dispatch=lambda: session.drain_state is None,
+                                               **scheduler_hooks())
     start_schedule_ticker(stop_event=session.liveness_stop, scheduler=session.scheduler, home=home)
     return session.scheduler
 

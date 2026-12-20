@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date
 
-from agent_runtime.work.boards.model import fingerprint
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.grammar import Op, Row, Status, STARTABLE, asks_owner
 from agent_runtime.work.boards.work_store.models import OPERATOR
 from agent_runtime.work.boards.work_store.reasons import Reason

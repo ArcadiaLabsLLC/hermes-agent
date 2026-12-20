@@ -55,7 +55,7 @@ def _budget(workspace_id: str) -> Budget:
 
 
 def _workspace_ids() -> list[str]:
-    from agent_runtime.work.boards.service import workspace_ids
+    from agent_runtime.work.boards.work_store.board import workspace_ids
 
     return workspace_ids()
 

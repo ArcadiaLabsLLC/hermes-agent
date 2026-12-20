@@ -17,7 +17,8 @@ from agent_runtime.work.boards.work_store.grammar import BODY_REQUIRED, STATUS, 
 from agent_runtime.work.boards.work_store.sibling_queues import sibling_rows
 from agent_runtime.work.boards.work_store.tasks import new_task_slug, taken_slugs, task_title_refusal
 from agent_runtime.work.boards.work_store.writer import Writer, RowOp
-from agent_runtime.work.boards.model import fingerprint, text
+from agent_runtime.work.boards.model import text
+from agent_runtime.work.boards.work_store.models import fingerprint
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 from agent_runtime.work.boards.assignee import _assignee_token, _instance_exists, _writer_who, resolve_assignee
 from agent_runtime.work.boards.row_mutations import drop, intent, reviewed
