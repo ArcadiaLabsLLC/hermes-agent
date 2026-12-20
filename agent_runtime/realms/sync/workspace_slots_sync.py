@@ -496,7 +496,7 @@ def apply_workspace_slots_pull(realm_id: str, subtree: Path, *, now: float | Non
 def _drop_newly_removed(workspace_id: str, before: dict[str, Any], after: dict[str, Any]) -> None:
     """A peer's tombstone that won the merge leaves every local assignment too (§3.3)."""
 
-    from agent_runtime.workspaces import drop_removed_slots
+    from agent_runtime.agents import drop_removed_slots
 
     was_live = {name for name, slot in (before.get("slots") or {}).items() if not (slot or {}).get("removed_at")}
     now_removed = {name for name, slot in (after.get("slots") or {}).items() if (slot or {}).get("removed_at")}

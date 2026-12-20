@@ -23,7 +23,8 @@ from agent_runtime.board import default_board_id
 from agent_runtime.board import BoardStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realms import instance_conflict_path
-from agent_runtime.realms import OWED_HANDLERS, RekeyState, read_rekey_journal, rekeyed_from
+from agent_runtime.realms import OWED_HANDLERS
+from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekeyed_from
 from agent_runtime.realm_kit import parked_agents_dir
 from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
 from agent_runtime.realms import pull_realm_sync

@@ -34,7 +34,7 @@ from typing import Any, Callable
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import REKEY_JOURNAL_DIRNAME
-from agent_runtime.realms.rekey.realm_rekey_journal import RekeyState, read_rekey_journal
+from agent_runtime.realm_kit import RekeyState, read_rekey_journal
 
 __layer__ = "lanes"
 __all__ = [

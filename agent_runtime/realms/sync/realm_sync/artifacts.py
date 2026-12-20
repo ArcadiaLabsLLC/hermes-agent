@@ -24,7 +24,7 @@ from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.realm_kit import RealmSyncArtifact
 from agent_runtime.realm_kit import SyncFamily, _is_hard_excluded_path
-from agent_runtime.realms.sync.realm_sync.sync_repo import is_skill_folder_junk
+from agent_runtime.realm_kit import is_skill_folder_junk
 from agent_runtime.realms.sync.realm_sync.ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
 from agent_runtime.realms.sync.realm_sync.publish_scans import (
     _board_publish_scan,
@@ -494,7 +494,7 @@ def team_held_workspace_ids(team_record: Path) -> set[str] | None:
 def _team_held_workspace_ids(realm: Realm) -> set[str] | None:
     """:func:`team_held_workspace_ids` of this machine's sync clone (as last pulled or published)."""
 
-    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
+    from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
 
     subtree = _realm_subtree(sync_repo_path(realm), realm.id)
     return team_held_workspace_ids(subtree / "store" / "realms" / f"{roots.safe_path_token(realm.id)}.json")

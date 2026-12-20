@@ -18,7 +18,7 @@ import pytest
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.board import BoardStore
-from agent_runtime.realms import read_board_baseline
+from agent_runtime.realm_kit import read_board_baseline
 from agent_runtime.realms.sync.board_sync import _board_key, _card_key
 from agent_runtime.realms import flow_graph_baseline_key
 from agent_runtime.realms.sync.office_sync import _actor_key, _surface_key

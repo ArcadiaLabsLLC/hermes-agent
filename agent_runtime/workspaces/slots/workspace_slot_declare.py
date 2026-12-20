@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.workspaces.slots.persona_slots import drop_removed_slots
+from agent_runtime.agents import drop_removed_slots
 from agent_runtime.workspaces.slots.workspace_slot_machine import machine_id
 from agent_runtime.workspaces.slots.workspace_slots import (
     _fresh_document,

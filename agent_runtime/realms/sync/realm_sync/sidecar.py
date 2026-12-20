@@ -1,7 +1,7 @@
 """The files the sync verbs leave behind: the status sidecar, the manifest, timestamps, events.
 
-``read_realm_sync_sidecar`` is the only realm-sync surface ``build_snapshot`` may
-touch; everything here is a best-effort receipt that never fails a sync verb.
+Everything here is a best-effort receipt that never fails a sync verb. Reading the sidecar back is realm-kit's
+(``sync_state.read_realm_sync_sidecar``, the only realm-sync surface ``build_snapshot`` may touch).
 """
 
 from __future__ import annotations
@@ -15,14 +15,14 @@ from typing import Any
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.install_roots import roots
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, Realm
 from agent_runtime.realm_kit import REALM_MANIFEST_FILENAME
 from agent_runtime.realm_kit import RealmSyncArtifact, _safe_display_path
 from agent_runtime.vocabulary import canonicalize_text_bytes
 from agent_runtime.realm_kit import _sync_state
-from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
+from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
+from agent_runtime.realm_kit import _realm_subtree
 from agent_runtime.realms.sync.realm_sync.artifacts import (
     _distinct_skill_package_count,
     realm_agent_selection_state,
@@ -48,8 +48,6 @@ __all__ = [
     "_write_sync_metadata",
     "_write_sync_sidecar",
     "_write_timestamp",
-    "read_realm_sync_sidecar",
-    "realm_sync_sidecar_path",
 ]
 
 
@@ -76,53 +74,6 @@ def _append_realm_sync_event(event_type: str, realm: Realm, *, changed: bool, ar
         )
     except Exception:  # evidence channel, not the mutation
         pass
-
-
-def realm_sync_sidecar_path(realm_id: str) -> Path:
-    return roots.store_root() / "realm_sync_state" / f"{roots.safe_path_token(realm_id)}.json"
-
-
-def read_realm_sync_sidecar(realm_id: str) -> dict[str, Any] | None:
-    """Read the cached sync state written by the sync verbs.
-
-    Pure file read — this is the ONLY realm-sync surface ``build_snapshot`` may
-    touch (Decision 7: zero git calls / artifact resolution in the snapshot).
-    Returns ``None`` when no sidecar exists (launcher renders "not checked").
-    """
-    from agent_runtime.realm_kit import read_realm_revocation
-
-    revoked = read_realm_revocation(realm_id)
-    try:
-        raw = json.loads(realm_sync_sidecar_path(realm_id).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        raw = None
-    if not isinstance(raw, dict):
-        if revoked is None:
-            return None
-        raw = {}  # never checked, but revoked: the mark still reaches the snapshot
-    return {
-        # ``realm_revoked`` mark (``revocation.py``): {reason, revoked_at,
-        # host_state} or None. Install-local; the launcher stops the realm's poll.
-        "revoked": revoked,
-        "state": raw.get("state"),
-        "ahead": raw.get("ahead"),
-        "behind": raw.get("behind"),
-        "skills_published": raw.get("skills_published") or 0,
-        "agent_publish_mode": raw.get("agent_publish_mode") or "workspace",
-        "agent_selection": raw.get("agent_selection") or [],
-        "agents_published": raw.get("agents_published") or 0,
-        "conflicts": raw.get("conflicts") or [],
-        "last_pull": raw.get("last_pull"),
-        "last_publish": raw.get("last_publish"),
-        "artifacts": raw.get("artifacts"),
-        "checked_at": raw.get("checked_at"),
-        "workspace_statuses": raw.get("workspace_statuses") or [],
-        # Additive + absent-tolerant: a sidecar written before publish named its skips reports none.
-        "skipped_workspaces": raw.get("skipped_workspaces") or [],
-        # Additive + absent-tolerant: a sidecar written before the profile-file
-        # lane existed simply reports no holds.
-        "profile_artifacts_held": raw.get("profile_artifacts_held") or [],
-    }
 
 
 def build_realm_publish_states() -> list[dict[str, Any]]:

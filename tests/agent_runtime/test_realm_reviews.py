@@ -102,7 +102,8 @@ def test_dry_run_isolates_live_git_and_skill(tmp_path):
 
 def test_unpublished_workspace_agrees_with_status_and_cache(tmp_path):
     from agent_runtime.store import RealmStore, WorkspaceStore
-    from agent_runtime.realms import read_realm_sync_sidecar, publish_realm_sync
+    from agent_runtime.realm_kit import read_realm_sync_sidecar
+    from agent_runtime.realms import publish_realm_sync
 
     realm, repo = _realm_with_remote(tmp_path)
     realm = RealmStore().bind_server(realm.id, "srv_team")

@@ -24,7 +24,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.board import board_archived_card_path
 from agent_runtime.office import office_archived_actor_path, office_surface_path
 from agent_runtime.board import BoardStore
-from agent_runtime.realms import read_board_baseline, update_board_baseline_after_sync
+from agent_runtime.realm_kit import read_board_baseline
+from agent_runtime.realms import update_board_baseline_after_sync
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import read_office_baseline, update_office_baseline_after_sync
 from agent_runtime.realms import (

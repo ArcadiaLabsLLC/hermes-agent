@@ -231,7 +231,7 @@ _ASSIGNMENT_CODES = {
 
 def _assignment(handler):
     def run(rid, params, context=None):
-        from agent_runtime.workspaces import SlotAssignmentRefused
+        from agent_runtime.agents import SlotAssignmentRefused
 
         try:
             return ok(rid, handler(params or {}))
@@ -244,7 +244,7 @@ def _assignment(handler):
 @method("runtime.persona.instance.slots.show", tier=TIER_CONSOLE)
 @_assignment
 def _instance_slots_show(params):
-    from agent_runtime.workspaces import show_instance_slots
+    from agent_runtime.agents import show_instance_slots
 
     return show_instance_slots(str(params.get("persona_instance_id") or ""))
 
@@ -252,7 +252,7 @@ def _instance_slots_show(params):
 @method("runtime.persona.instance.slots.set", tier=TIER_CONSOLE)
 @_assignment
 def _instance_slots_set(params):
-    from agent_runtime.workspaces import set_instance_slots
+    from agent_runtime.agents import set_instance_slots
 
     return set_instance_slots(str(params.get("persona_instance_id") or ""), params.get("slots"), params.get("primary"),
                               issued_at=str(params.get("issued_at") or ""),
@@ -264,7 +264,7 @@ def _instance_slots_set(params):
 def _instance_recall_set(params):
     """Turn this agent's recall across its workspace's shared chat store on or off (default off)."""
 
-    from agent_runtime.workspaces import set_instance_recall
+    from agent_runtime.agents import set_instance_recall
 
     return set_instance_recall(str(params.get("persona_instance_id") or ""), params.get("enabled"),
                                issued_at=str(params.get("issued_at") or ""))

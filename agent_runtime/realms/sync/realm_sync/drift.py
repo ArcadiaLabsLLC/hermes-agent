@@ -81,7 +81,7 @@ def skill_store_drift_items(realm_id: str) -> list[StoreDriftItem]:
     """
 
     from agent_runtime.realm_kit import sync_git
-    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
+    from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
 
     realm = RealmStore().get(realm_id)
     repo = sync_repo_path(realm)
@@ -348,7 +348,7 @@ def board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[
 
     from agent_runtime.board import defaults as board_models
     from agent_runtime.board import BoardStore
-    from agent_runtime.realms.sync.board_sync import read_board_baseline
+    from agent_runtime.realm_kit import read_board_baseline
 
     workspace_ids = {ws.id for ws in workspaces}
     baseline = read_board_baseline(realm_id)

@@ -36,7 +36,8 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.realm_kit import parked_agents_dir
 from agent_runtime.realms import restore_parked_agents
-from agent_runtime.realms import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
+from agent_runtime.realms import PlaceClass, leftover_ids, owe_rekey, place_class, rekey_realm
+from agent_runtime.realm_kit import RekeyState
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import read_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore

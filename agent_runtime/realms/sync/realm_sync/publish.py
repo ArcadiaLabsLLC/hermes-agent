@@ -22,7 +22,8 @@ from agent_runtime.vocabulary import canonicalize_text_bytes
 from agent_runtime.realm_kit import host_refusal_reported
 from agent_runtime.realm_kit import _authorize
 from agent_runtime.realm_kit import _git_state, _has_remote, _refresh_remote_tracking, sync_git
-from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo, _realm_subtree
+from agent_runtime.realms.sync.realm_sync.sync_repo import _ensure_sync_repo
+from agent_runtime.realm_kit import _realm_subtree
 from agent_runtime.realm_kit import PushOutcome
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import (
     _assert_no_raw_profile_config,
@@ -141,7 +142,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
     # MUTATION: drop this scan and test_publish_secret_candidate_hard_fails reddens.
     _assert_no_secret_artifacts(skill_folder_artifacts(subtree))
     if dry_run:
-        from .sync_repo import sync_repo_path
+        from agent_runtime.realm_kit import sync_repo_path
         result = _sync_result(realm, "publish", "dry_run", artifacts, repo=sync_repo_path(realm), git=git, changed=False)
         result.update(_publish_accounting(resolved))
         return result

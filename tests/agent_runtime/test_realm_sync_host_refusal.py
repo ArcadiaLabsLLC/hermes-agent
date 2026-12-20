@@ -21,9 +21,9 @@ from agent_runtime.realm_kit import RealmSyncCredential
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
-from agent_runtime.realms import sync_repo_path
+from agent_runtime.realm_kit import sync_repo_path
 from agent_runtime.realm_kit import read_realm_revocation
-from agent_runtime.realms import read_realm_sync_sidecar
+from agent_runtime.realm_kit import read_realm_sync_sidecar
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")

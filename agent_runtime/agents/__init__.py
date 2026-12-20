@@ -507,6 +507,11 @@ _LAZY_EXPORTS: dict[str, str] = {
     "withheld_row": "agent_runtime.agents.create.bundled_agents.realm",
     "write_settings": "agent_runtime.agents.subagents.settings",
     "WRITES": "agent_runtime.agents.subagents.model",
+    "SlotAssignmentRefused": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
+    "drop_removed_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
+    "set_instance_recall": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
+    "set_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
+    "show_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

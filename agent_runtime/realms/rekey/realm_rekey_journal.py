@@ -1,7 +1,9 @@
-"""The realm re-key's journal, read side (``realm_rekey/<old realm id>.json``).
+"""The realm re-key's journal, read side (``realm_rekey/<old realm id>.json``): who owns a re-key and how each of its
+agents was re-keyed.
 
-Apart from ``agent_runtime.realms.rekey.realm_rekey`` (which writes it) so that the snapshot's realm row can read
-:func:`rekeyed_from` without importing the operation (RT-REKEY-ID-MAP-FOR-ETERNIA).
+Apart from ``agent_runtime.realms.rekey.realm_rekey`` (which writes it). The journal's plain reads (its state, its
+path, its body and :func:`rekeyed_from`) are realm-kit's ``rekey_journal``, so the workspace rows read them without
+importing the operation (RT-REKEY-ID-MAP-FOR-ETERNIA).
 """
 from __future__ import annotations
 
@@ -9,10 +11,10 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_kit import REKEY_JOURNAL_DIRNAME, realm_binding_path
+from agent_runtime.realm_kit import realm_binding_path
+from agent_runtime.realm_kit import RekeyState, rekey_journal_path
 from agent_runtime.store import RealmStore, WorkspaceStore, workspace_realm_assign_lock
 from agent_runtime.vocabulary import NotFound, PersonaInstance, Realm, looks_like_persona_instance_id, read_json
 from utils import atomic_json_write
@@ -22,55 +24,13 @@ __all__ = [
     "AgentRekey",
     "RekeyOutcome",
     "RekeyOwner",
-    "RekeyState",
     "bind_rekey_owner",
     "confirm_adoption",
     "clear_rekey_owner",
-    "read_rekey_journal",
-    "rekey_journal_path",
     "rekey_owner",
-    "rekeyed_from",
     "require_rekey_access",
     "resolve_agent_rekeys",
 ]
-
-class RekeyState(str, Enum):
-    OWED = "owed"
-    RUNNING = "running"
-    DONE = "done"
-
-
-def rekey_journal_path(realm_id: str) -> Path:
-    return roots.store_root() / REKEY_JOURNAL_DIRNAME / f"{roots.safe_path_token(realm_id)}.json"
-
-
-def read_rekey_journal(realm_id: str) -> dict[str, Any] | None:
-    try:
-        return read_json(rekey_journal_path(realm_id))
-    except (OSError, ValueError):
-        return None
-
-
-def rekeyed_from(realm_id: str) -> dict[str, Any] | None:
-    """``{realm_id, workspaces, agents, at}`` for a realm that is the local copy a finished re-key made — the
-    ids it had while it was the team's, old -> new, and when it took its own (from that moment it has its own
-    agents) — else ``None``. A read of the journals, which are filed under the OLD realm id."""
-    directory = roots.store_root() / REKEY_JOURNAL_DIRNAME
-    for path in sorted(directory.glob("*.json")) if directory.is_dir() else []:
-        try:
-            journal = read_json(path)
-            found = journal["map"]
-        except (OSError, ValueError, KeyError, TypeError):
-            continue
-        if not isinstance(found, dict) or not isinstance(found.get("agents", {}), dict):
-            continue
-        if not isinstance(found.get("workspaces", {}), dict) or not isinstance(found.get("realm_old"), str):
-            continue
-        if journal.get("state") == RekeyState.DONE.value and found.get("realm_new") == realm_id:
-            return {"realm_id": found["realm_old"], "workspaces": dict(found.get("workspaces") or {}),
-                    "agents": dict(found.get("agents") or {}), "at": journal.get("done_at")}
-    return None
-
 
 @dataclass(frozen=True, slots=True)
 class RekeyOwner:

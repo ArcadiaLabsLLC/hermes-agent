@@ -278,7 +278,7 @@ def _leave(realm_id: str, reason: Any, server_name: str | None) -> dict:
     """The member-access arm of ``realm_mark_revoked``: make the realm local, then try its re-key now."""
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.realms.membership.realm_leave import make_realm_local
-    from agent_runtime.realms.rekey.realm_rekey_journal import RekeyState, read_rekey_journal
+    from agent_runtime.realm_kit import RekeyState, read_rekey_journal
     from agent_runtime.realms.rekey.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
     from agent_runtime.realm_kit import read_realm_shared_from
 

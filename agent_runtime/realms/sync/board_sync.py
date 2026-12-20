@@ -23,7 +23,8 @@ from agent_runtime.realm_kit import board_baseline_path
 from agent_runtime.realms.sync.baseline_holds import held_baseline_entries
 from agent_runtime.board import board_conflict_path
 from agent_runtime.board import BoardStore
-from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
+from agent_runtime.store import EventLog, park_conflict_sidecar, write_sync_baseline
+from agent_runtime.realm_kit import read_board_baseline
 from agent_runtime.vocabulary import Board, BoardCard
 from agent_runtime.vocabulary import PullAction, PullDecision, classify_three_way_pull
 from agent_runtime.vocabulary import from_jsonable, read_json, to_jsonable
@@ -33,16 +34,11 @@ __layer__ = "stores"
 __all__ = [
     "BoardPullSummary",
     "apply_board_pull",
-    "read_board_baseline",
     "update_board_baseline_after_sync",
 ]
 
 
 # --- baseline sidecar (never synced, never published) --------------------
-
-
-def read_board_baseline(realm_id: str) -> dict[str, str]:
-    return read_sync_baseline(board_baseline_path(realm_id))
 
 
 def _card_key(board_id: str, card_id: str) -> str:

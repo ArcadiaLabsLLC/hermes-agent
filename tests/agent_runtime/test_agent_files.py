@@ -33,7 +33,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.workspaces import set_instance_slots
+from agent_runtime.agents import set_instance_slots
 from agent_runtime.serve import RpcContext
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore

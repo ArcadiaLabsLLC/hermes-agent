@@ -56,9 +56,8 @@ from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, 
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
 from agent_runtime.board import default_board_id
 from agent_runtime.store import workspace_realm_assign_lock
-from agent_runtime.realms.rekey.realm_rekey_journal import (
-    RekeyState, clear_rekey_owner, read_rekey_journal, rekey_journal_path, rekey_owner, rekeyed_from,
-)
+from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
+from agent_runtime.realms.rekey.realm_rekey_journal import clear_rekey_owner, rekey_owner
 from agent_runtime.realms.rekey.realm_rekey_text import rewrite_json, token_pattern
 from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
 from agent_runtime.realms.rekey.realm_rekey_outside import step_outside

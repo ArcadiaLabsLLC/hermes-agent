@@ -12,7 +12,7 @@ import pytest
 from tests.serve_authority import minted
 
 from agent_runtime.install_roots import get_shared_skills_dir
-from agent_runtime.realms import realm_skills_dir
+from agent_runtime.realm_kit import realm_skills_dir
 from agent_runtime.skills import resolve_skill, skill_pointer_scope, skill_pointers, skill_search_roots
 from agent_runtime.store import RealmStore
 

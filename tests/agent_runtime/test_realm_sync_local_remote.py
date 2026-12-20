@@ -233,7 +233,7 @@ def test_a_status_answer_carries_the_check_time_its_sidecar_holds(isolate_agent_
     """RT-REALM-SYNC-STATUS-CARRIES-CHECKED-AT (seen live, w1112b-realmbak: Eternia's sheet
     read "Not checked yet" right after Check now). *Killing mutation:* drop the answer's
     ``"checked_at": checked_at`` in ``realm_sync/status.py`` — the answer carries none."""
-    from agent_runtime.realms import read_realm_sync_sidecar
+    from agent_runtime.realm_kit import read_realm_sync_sidecar
 
     realm, credential = _local_realm()
 

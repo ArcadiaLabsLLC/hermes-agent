@@ -16,7 +16,8 @@ pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 from agent_runtime.realms.rekey import realm_rekey_triggers as triggers
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import workdir
-from agent_runtime.realms import RekeyState, owe_rekey, read_rekey_journal
+from agent_runtime.realm_kit import RekeyState, read_rekey_journal
+from agent_runtime.realms import owe_rekey
 from agent_runtime.realms import RekeyBusy, RekeyTrigger
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.store import RealmStore, WorkspaceStore

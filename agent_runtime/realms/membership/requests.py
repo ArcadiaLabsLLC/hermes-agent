@@ -12,7 +12,7 @@ from agent_runtime.realms.sync.realm_sync.holds import live_holds, offer, resolv
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull
 from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
-from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
+from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
 from .realm_params import REALM_FIELDS
 from agent_runtime.realms.realm_scope import checked_scope, check_install, invalid, realm_detail, text

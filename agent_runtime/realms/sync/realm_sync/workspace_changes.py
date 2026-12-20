@@ -33,7 +33,7 @@ from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.vocabulary import read_json
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
+from agent_runtime.realm_kit import _realm_subtree
 from agent_runtime.vocabulary import canonicalize_text_bytes
 
 __layer__ = "stores"

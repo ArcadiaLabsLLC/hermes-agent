@@ -51,7 +51,7 @@ from agent_runtime.realm_kit import (
     read_realm_shared_from,
     write_realm_shared_from,
 )
-from agent_runtime.realms.sync.realm_sync.sidecar import realm_sync_sidecar_path
+from agent_runtime.realm_kit import realm_sync_sidecar_path
 from agent_runtime.store import RealmStore
 from agent_runtime.store import emit_store_event
 

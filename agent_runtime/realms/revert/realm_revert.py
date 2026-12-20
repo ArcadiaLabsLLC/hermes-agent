@@ -104,7 +104,7 @@ __all__ = [
 def _baseline_io() -> dict[str, tuple[Any, Any]]:
     """``{baseline: (read, write)}`` in the order a pass writes them back."""
 
-    from agent_runtime.realms.sync.board_sync import read_board_baseline
+    from agent_runtime.realm_kit import read_board_baseline
     from agent_runtime.store import write_sync_baseline
     from agent_runtime.realms.sync.flow_graph_sync import read_flow_graph_baseline, write_flow_graph_baseline
     from agent_runtime.realms.sync.office_sync import read_office_baseline, write_office_baseline

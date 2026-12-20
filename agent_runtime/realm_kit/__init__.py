@@ -12,6 +12,11 @@ first:
   sidecars, the sync and publishing clones, the level and map stores, the re-key journal, the adoption binding and
   the parked agents.
 - ``sync_admission``: what may travel through a realm: the one per-entity admission guard every pull applier runs.
+- ``realm_clone``: where a realm's synced clone is on this machine and its skills folder, as other features read it.
+- ``sync_state``: the sync state a realm leaves here, as other features read it: the status sidecar and the board's
+  last-synced baseline.
+- ``rekey_journal``: a realm re-key's journal as other features read it: its state and path, its body, and which
+  realm a finished re-key made local.
 - ``realm_held``: who archived each key of a resurrection-guard ledger, this machine or the realm.
 - ``models``: realm sync's error type, the artifact record, the membership boundary, secret and state path sets and
   the LF pin.
@@ -228,6 +233,19 @@ _LAZY_EXPORTS: dict[str, str] = {
     "record_conflicts_root": "agent_runtime.realm_kit.realm_locations",
     "refuse_entity": "agent_runtime.realm_kit.sync_admission",
     "refuse_package": "agent_runtime.realm_kit.sync_admission",
+    "RekeyState": "agent_runtime.realm_kit.rekey_journal",
+    "_realm_subtree": "agent_runtime.realm_kit.realm_clone",
+    "_review_checkout": "agent_runtime.realm_kit.realm_clone",
+    "is_skill_folder_junk": "agent_runtime.realm_kit.realm_clone",
+    "read_board_baseline": "agent_runtime.realm_kit.sync_state",
+    "read_realm_sync_sidecar": "agent_runtime.realm_kit.sync_state",
+    "read_rekey_journal": "agent_runtime.realm_kit.rekey_journal",
+    "realm_has_clone": "agent_runtime.realm_kit.realm_clone",
+    "realm_skills_dir": "agent_runtime.realm_kit.realm_clone",
+    "realm_sync_sidecar_path": "agent_runtime.realm_kit.sync_state",
+    "rekey_journal_path": "agent_runtime.realm_kit.rekey_journal",
+    "rekeyed_from": "agent_runtime.realm_kit.rekey_journal",
+    "sync_repo_path": "agent_runtime.realm_kit.realm_clone",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

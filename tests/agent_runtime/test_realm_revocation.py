@@ -17,7 +17,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import _authorize
 from agent_runtime.realm_kit import RealmRevokedReason, mark_realm_revoked, read_realm_revocation, realm_revocation_path
-from agent_runtime.realms import read_realm_sync_sidecar
+from agent_runtime.realm_kit import read_realm_sync_sidecar
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.store import RealmStore
 

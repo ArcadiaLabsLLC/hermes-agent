@@ -17,7 +17,7 @@ from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError
-from agent_runtime.realms import sync_repo_path
+from agent_runtime.realm_kit import sync_repo_path
 from agent_runtime.realm_kit import RealmMembershipProvider
 from agent_runtime.store import RealmStore, WorkspaceStore
 

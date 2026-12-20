@@ -77,7 +77,7 @@ from agent_runtime.realms.sync.realm_sync.ledgers import (
     merge_deleted_workspace_ledgers,
     merge_workspace_lift_ledgers,
 )
-from agent_runtime.realms.sync.realm_sync.sync_repo import (
+from agent_runtime.realm_kit import (
     _realm_subtree,
     is_skill_folder_junk,
     realm_has_clone,
@@ -127,12 +127,8 @@ from agent_runtime.realms.sync.realm_sync.drift_counts import (
     drift_counts,
     office_store_drift,
 )
-from agent_runtime.realms.sync.realm_sync.sidecar import (
-    _append_realm_sync_event,
-    build_realm_publish_states,
-    read_realm_sync_sidecar,
-    realm_sync_sidecar_path,
-)
+from agent_runtime.realms.sync.realm_sync.sidecar import _append_realm_sync_event, build_realm_publish_states
+from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
 from agent_runtime.realms.sync.realm_sync.secret_scan import _assert_no_secret_artifacts
 from agent_runtime.realms.sync.realm_sync.pull_accounting import _apply_workspace_tombstones
 from agent_runtime.realms.sync.realm_sync.pull import (

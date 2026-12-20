@@ -19,13 +19,8 @@ from agent_runtime.store import realm_path
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.store import EventLog
-from agent_runtime.realms import (
-    publish_realm_sync,
-    pull_realm_sync,
-    read_realm_sync_sidecar,
-    realm_sync_sidecar_path,
-    resolve_realm_sync_artifacts,
-)
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
+from agent_runtime.realm_kit import read_realm_sync_sidecar, realm_sync_sidecar_path
 from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realm_kit import _sync_git_stdout
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
@@ -1185,7 +1180,7 @@ def test_a_skill_a_teammate_changed_is_changed_in_the_realm_folder_after_the_pul
 
 def _publish_profile_file(repo: Path, realm_id: str, profile: str, dest_rel: str, body: str) -> None:
     from agent_runtime.realm_kit import PROFILE_FILES_ROOT
-    from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree
+    from agent_runtime.realm_kit.realm_clone import _realm_subtree
 
     path = _realm_subtree(repo, realm_id).joinpath(*PROFILE_FILES_ROOT.split("/"), profile, *dest_rel.split("/"))
     path.parent.mkdir(parents=True, exist_ok=True)

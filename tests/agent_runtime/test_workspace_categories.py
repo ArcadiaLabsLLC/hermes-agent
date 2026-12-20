@@ -9,7 +9,8 @@ from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.prompt_observability import load_workspace_agents_context
-from agent_runtime.workspaces import CategoryContext, load_category_context, set_instance_slots
+from agent_runtime.workspaces import CategoryContext, load_category_context
+from agent_runtime.agents import set_instance_slots
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import declared_boards, preferred

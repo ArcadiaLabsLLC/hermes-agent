@@ -13,7 +13,7 @@ from agent_runtime.vocabulary import NotFound
 from . import record_merge as records
 from agent_runtime.realm_kit import compare, digest, seal
 from agent_runtime.realm_kit import RealmSyncError
-from .sync_repo import _realm_subtree, sync_repo_path
+from agent_runtime.realm_kit import _realm_subtree, sync_repo_path
 
 __layer__ = "lanes"
 
