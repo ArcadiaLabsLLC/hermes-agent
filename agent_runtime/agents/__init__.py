@@ -12,8 +12,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``identity/``: who each agent is: the templates, the instances and their aliases, which agent is working, who
   asked for a change, the agent record's store, the persona roster read and the persona patch.
 - ``profiles/``: each agent's Hermes profile and what it allows: the persona binding, profile resolution and
-  context, the agent's model its profile holds, artwork, readiness, discovery, the safe settings summary and the
-  file handles named to a driving device.
+  context, the agent's model its profile holds, artwork, readiness, discovery and the safe settings summary.
+- ``files/``: an agent's files as one tree and the files named to a device driving it.
 - ``subagents/``: the child agents a running agent starts and the skills lent to them: the wire model, the native
   registry boundary, host observation, operator resolution, the bounded transcript projection, the shared history
   read service and the profile's delegation defaults.
@@ -138,7 +138,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "AGENT_CREATE_REFUSED_REASON": "agent_runtime.agents.create.agent_create.outcome",
     "agent_create_reservations": "agent_runtime.agents.create.agent_create_reservations",
     "agent_duplicate": "agent_runtime.agents.create.agent_duplicate",
-    "agent_file_handles": "agent_runtime.agents.identity.agent_file_handles",
+    "agent_file_handles": "agent_runtime.agents.files.agent_file_handles",
     "AGENT_PLACE_METHOD_PARAMS": "agent_runtime.agents.create.agent_create.request",
     "agent_portrait_asset_path": "agent_runtime.agents.profiles.profile_avatar",
     "agent_retire": "agent_runtime.agents.create.agent_retire",
@@ -150,7 +150,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "persona_profile_tier": "agent_runtime.agents.profiles.profile_model",
     "persisted_agent_models": "agent_runtime.agents.profiles.profile_model",
     "set_persona_profile_model": "agent_runtime.agents.profiles.profile_model",
-    "agent_written_files": "agent_runtime.agents.identity.agent_file_handles",
+    "agent_written_files": "agent_runtime.agents.files.agent_file_handles",
     "AgentCreateOutcome": "agent_runtime.agents.create.agent_create.outcome",
     "AgentCreateReservationError": "agent_runtime.agents.create.agent_create_reservations",
     "AgentDeleteRefused": "agent_runtime.agents.create.agent_copy_delete",
@@ -499,9 +499,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "set_instance_recall": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "set_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
     "show_instance_slots": "agent_runtime.agents.identity.persona_assignments.slot_assignment",
-    "AgentNotFound": "agent_runtime.agents.identity.agent_tree",
-    "_admissible": "agent_runtime.agents.identity.agent_tree",
-    "agent_tree": "agent_runtime.agents.identity.agent_tree",
+    "AgentNotFound": "agent_runtime.agents.files.agent_tree",
+    "_admissible": "agent_runtime.agents.files.agent_tree",
+    "agent_tree": "agent_runtime.agents.files.agent_tree",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

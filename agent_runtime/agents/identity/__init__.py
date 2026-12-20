@@ -32,10 +32,6 @@
 - ``agent_store.py``: reads an agent record, laying a shipped agent's definition over it, and is its one writer.
 - ``roster.py``: reads the persona roster: the persisted persona store merged over the config records, and each
   persona's skill sources.
-- ``agent_tree.py``: an agent's files as one confined tree: its assigned slots bound here as roots, with ``tree``,
-  ``read`` and ``grep`` over them for remote readers (``runtime.agent.files.*``), on the project-files reader.
-- ``agent_file_handles.py``: which files an agent wrote this engine names to a device driving it: diffs and context
-  files, admitted through the agent's tree.
 - ``docs/``: the design notes for the persona-instance orphan prune and for retired-id reuse.
 
 Outside code imports ``agent_runtime.agents``, never this folder.

@@ -425,8 +425,7 @@ features:
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
           - agent_runtime/agents/identity/harness_query/
-          - agent_runtime/agents/identity/agent_tree.py
-          - agent_runtime/agents/identity/agent_file_handles.py
+          - agent_runtime/agents/files/
       - id: agents.profiles
         name: Agent profiles
         does: >-
