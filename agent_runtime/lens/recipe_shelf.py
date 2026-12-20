@@ -52,7 +52,11 @@ from enum import Enum
 from typing import Any, Callable, NamedTuple
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import lens_recipe_baseline_path, lens_recipe_conflicts_root, lens_recipe_conflict_path
+from agent_runtime.lens.locations import (
+    lens_recipe_baseline_path,
+    lens_recipe_conflicts_root,
+    lens_recipe_conflict_path,
+)
 from agent_runtime.lens.locations import LENS_RECIPES_DIRNAME, lens_recipes_root, lens_recipe_path
 from agent_runtime.realm_kit import (
     REFUSAL_MISSING_VERSION,

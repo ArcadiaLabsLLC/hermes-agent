@@ -12,7 +12,7 @@ import json
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import prefab_conflict_path
+from agent_runtime.office import prefab_conflict_path
 from agent_runtime.office import prefab_path
 from agent_runtime.office import PrefabStore, apply_prefab_pull, prefab_document_hash, prefab_token, read_prefab_baseline, update_prefab_baseline_after_publish
 from agent_runtime.realms.sync.realm_sync.publish_scans import _prefab_publish_scan

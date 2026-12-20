@@ -6,7 +6,8 @@ only the names in ``__all__``; the modules here import one another, never this d
 - ``models``: the store's value types and caps: the actor-scan result, the typed per-actor outcome, the conflict scan.
 - ``normalize``: write-time normalization of office payloads: actor refs, folders, display names, item positions.
 - ``noop``: the office no-op rule: a content-equal write writes nothing.
-- ``locations``: where the office keeps its files under the store root (surfaces, actors, archive, conflicts).
+- ``locations``: where the office keeps its files under the store root (surfaces, actors, archive, conflicts) and the
+  prefab shelf's sync baseline and conflict copies under realm sync's tree.
 - ``defaults``: pure helpers for the Mission Office domain: the default surface factory, the content hash, constants.
 - ``layout_policy``: where a placement goes when nobody pointed at the floor.
 - ``files``: the one place a surface, a live actor or an archived actor is written to disk, and ``read_actor_dir``.
@@ -121,6 +122,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "prefab_document_hash": "agent_runtime.office.prefabs",
     "prefab_document_row": "agent_runtime.office.prefabs",
     "PREFAB_FAMILY": "agent_runtime.office.prefabs",
+    "prefab_baseline_path": "agent_runtime.office.locations",
+    "prefab_conflict_path": "agent_runtime.office.locations",
+    "prefab_conflicts_root": "agent_runtime.office.locations",
     "prefab_path": "agent_runtime.office.locations",
     "prefab_shelves_root": "agent_runtime.office.locations",
     "prefab_token": "agent_runtime.office.prefabs",

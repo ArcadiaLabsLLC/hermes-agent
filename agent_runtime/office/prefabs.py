@@ -28,7 +28,7 @@ import hashlib
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import prefab_baseline_path, prefab_conflicts_root, prefab_conflict_path
+from agent_runtime.office.locations import prefab_baseline_path, prefab_conflicts_root, prefab_conflict_path
 from agent_runtime.office.locations import prefab_shelves_root, prefabs_root, prefab_path
 from agent_runtime.realm_kit import (
     DocumentError,

@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 
 from hermes_time import now
 
-from agent_runtime.realms import realm_held
+from agent_runtime.realm_kit import realm_held
 from agent_runtime.office.locations import office_actor_path, office_dir, office_realm_held_path
 from agent_runtime.vocabulary import ActorsUnreadable, NotFound
 from agent_runtime.store import office_lock
