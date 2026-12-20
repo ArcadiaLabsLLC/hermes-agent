@@ -20,10 +20,8 @@ if TYPE_CHECKING:
 
 __layer__ = "models"
 __all__ = [
-    "discussion_bounded_int",
     "discussion_bounded_task_delta",
     "discussion_build_prompt",
-    "discussion_identifier",
     "discussion_make_task_plan",
     "discussion_terminal_event_kinds",
     "discussion_thread_messages",
@@ -70,7 +68,10 @@ def hosted_room_table_exists(conn: sqlite3.Connection, name: str) -> bool:
 
 def hosted_room_synchronous(conn: sqlite3.Connection, level: str, *, db_label: str) -> None:
     """Set ``conn``'s ``PRAGMA synchronous`` to ``level``, never below FULL on macOS (``sqlite_support._apply_synchronous_pragma``,
-    the setter the room store's own ``_connect_shared`` uses)."""
+    the setter the room store's own ``_connect_shared`` uses).
+
+    Kept over the public ``sqlite_support.apply_database_pragmas``: that sets every ``database:`` pragma from
+    ``config.yaml`` and the configured level, while the caller sets the one level its store asks for."""
     from sqlite_support import _apply_synchronous_pragma
 
     _apply_synchronous_pragma(conn, level, db_label=db_label)
@@ -124,13 +125,6 @@ def hosted_room_positive_int(value: Any, label: str) -> int:
 
 # The Discussion policy's private planner pieces (``gateway.hosted_room_discussion``).
 
-def discussion_identifier(value: Any, *, label: str) -> str:
-    """A checked Discussion identifier (``_identifier``)."""
-    from gateway import hosted_room_discussion
-
-    return hosted_room_discussion._identifier(value, label=label)
-
-
 def discussion_terminal_event_kinds() -> Any:
     """The room event kinds that end a Discussion (``_TERMINAL_EVENT_KINDS``)."""
     from gateway import hosted_room_discussion
@@ -171,10 +165,3 @@ def discussion_turn_id_match(turn_id: str) -> Any:
     from gateway import hosted_room_discussion
 
     return hosted_room_discussion._TURN_ID_RE.fullmatch(turn_id)
-
-
-def discussion_bounded_int(value: int, *, message: str) -> int:
-    """A checked bounded integer (``_bounded_int``)."""
-    from gateway import hosted_room_discussion
-
-    return hosted_room_discussion._bounded_int(value, message=message)

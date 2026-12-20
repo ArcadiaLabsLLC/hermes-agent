@@ -200,7 +200,11 @@ def session_turn_lease_key(session_db: object, conn: object, session_id: str) ->
 
 
 def session_db_list_row(row: object) -> dict:
-    """Apply the SQLite list projection to a row selected by the history query."""
+    """Apply the SQLite list projection to a row selected by the history query.
+
+    Kept, with :func:`session_list_columns_sql`, over the public ``SQLiteSessionRepository.list_row`` /
+    ``last_active``: those read one session each and ``list_row`` answers the picker columns only, while
+    ``history_rows._session_rows_by_id`` reads every wanted row with the list's full projection in one query."""
     from persistence.sqlite.conversation._store.sessions import _list_row
 
     return _list_row(row)
