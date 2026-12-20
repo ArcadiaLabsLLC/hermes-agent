@@ -1,4 +1,5 @@
 """Known provider setup failures remain visible after Console remount."""
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
 from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
@@ -32,7 +33,8 @@ def test_provider_http_refusal_does_not_claim_setup_was_unavailable():
 
 
 def test_uncertain_execution_does_not_project_a_setup_refusal():
-    assert _terminal_turn_marker_rows(session_id="base", assistant_client_message_ids=set(), records=[{"state": "executing", "client_message_id": "unknown"}]) == []
+    with persona_chat_root_lease("base"):  # a live turn holds the root lease for its whole run
+        assert _terminal_turn_marker_rows(session_id="base", assistant_client_message_ids=set(), records=[{"state": "executing", "client_message_id": "unknown"}]) == []
 
 
 def test_llama_off_refusal_marker_says_turn_llama_on_and_load_the_model():

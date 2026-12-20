@@ -9,6 +9,7 @@ the projection already holds them all. Plan
 
 from __future__ import annotations
 
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chats.console.operator_channels.history_messages import _conversation_history_message
@@ -156,7 +157,9 @@ def test_no_positive_action_without_evidence_or_media(isolate_agent_runtime_root
     _seed_turn("media", "budget_exhausted", pending_user_files=["not-stored.txt"])
     _seed_turn("busy", "executing")
     rows = [_operator("busy", "wait"), _reply("absent", "orphan")]
-    reasons = {r["client_message_id"]: r["retry_offer"]["reason"] for r in _page(rows)["messages"]}
+    with persona_chat_root_lease(SESSION):  # a live turn holds the root lease for its whole run
+        page = _page(rows)
+    reasons = {r["client_message_id"]: r["retry_offer"]["reason"] for r in page["messages"]}
     assert reasons == {"media": "attachment_missing", "absent": "evidence_missing", "busy": "in_flight"}
 
 

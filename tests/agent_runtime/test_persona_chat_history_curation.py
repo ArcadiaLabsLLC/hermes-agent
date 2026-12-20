@@ -14,6 +14,7 @@ from datetime import datetime, timezone, UTC
 
 from hermes_time import now
 
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.vocabulary import ProjectionAccountant
@@ -997,7 +998,8 @@ def test_interrupted_turn_synthesis_skips_completed_running_and_answered(isolate
         ]
     )
 
-    rows, _, _unread = _safe_recent_messages(db, session_id="s1")
+    with persona_chat_root_lease("s1"):  # a live turn holds the root lease for its whole run
+        rows, _, _unread = _safe_recent_messages(db, session_id="s1")
 
     assert [row["role"] for row in rows] == ["agent"]
     assert all("turn-interrupted" not in row["id"] for row in rows)

@@ -17,6 +17,7 @@ regression wearing a fix's clothes.
 
 from tests._downstream.state_db_scope import message_repository
 
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import TERMINAL_TURN_STATES, MissionChatTurnPersistOutcome, mission_chat_turn_record, persist_mission_chat_turn, transition_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import (
@@ -223,12 +224,13 @@ def test_inflight_turn_synthesizes_no_marker(isolate_agent_runtime_root):
         write_ahead=True,
     )
 
-    assert (
-        _terminal_turn_marker_rows(
-            session_id="s-live", assistant_client_message_ids=set()
+    with persona_chat_root_lease("s-live"):  # a live turn holds the root lease for its whole run
+        assert (
+            _terminal_turn_marker_rows(
+                session_id="s-live", assistant_client_message_ids=set()
+            )
+            == []
         )
-        == []
-    )
 
 
 # ── conversation layer: projection + tool settlement ─────────────────────────
