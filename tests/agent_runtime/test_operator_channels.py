@@ -507,6 +507,18 @@ def test_operator_channel_projects_canonical_goal_conversation_and_filters_telem
                         "ts": ts.isoformat(),
                     },
                     {
+                        "event": "assignment_created",
+                        "persona_id": "dev",
+                        "persona_instance_id": "personainst_dev",
+                        "assignment_id": "assign_dev",
+                        "stage_id": "implement",
+                        "title": "Implement",
+                        "message": "Inspect the canonical conversation and attach proof without product edits.",
+                        "proof_targets": ["python -m pytest tests/agent_runtime -q"],
+                        "allowed_decisions": ["scope_route", "hand_off"],
+                        "ts": ts.isoformat(),
+                    },
+                    {
                         "event": "progress",
                         "summary": "Provider Call completed in 27400ms.",
                         "status": "running",
@@ -548,25 +560,34 @@ def test_operator_channel_projects_canonical_goal_conversation_and_filters_telem
     # S47 removed the synthetic leading ``goal_input`` message: it could only be
     # minted from a resolved task, and no caller could supply one. The projected
     # rows are now exactly the real source rows.
+    # The subagent prompt is typed (RT-PKG-A-CHATS-TURN-STEPS-ARE-WORDED-BY-ETERNIA-FROM-A-TYPED-STEP-KIND):
+    # its kind and its assignment's fields, no title or sentence of Hermes's making; Eternia words it. Its
+    # repeated trace entry is shown once.
     assert [message["kind"] for message in conversation["messages"]] == [
-        "handoff",
+        "subagent_prompt",
         "handoff",
     ]
-    assert conversation["messages"][0]["display_title"] == "Subagent prompt"
-    assert "Prompted dev." in conversation["messages"][0]["display_text"]
-    assert "Inspect the canonical conversation" in conversation["messages"][0]["display_text"]
-    assert conversation["messages"][0]["target_persona_id"] == "dev"
+    prompt = conversation["messages"][0]
+    assert prompt["assignment"] == {
+        "stage_title": "Implement",
+        "prompt": "Inspect the canonical conversation and attach proof without product edits.",
+        "proof_targets": ["python -m pytest tests/agent_runtime -q"],
+        "allowed_decisions": ["scope_route", "hand_off"],
+    }
+    assert prompt["target_persona_id"] == "dev"
+    assert not any("display_title" in message for message in conversation["messages"])
+    assert "display_text" not in prompt
     assert "Provider Call completed" not in "\n".join(
-        message["display_text"] for message in conversation["messages"]
+        message.get("display_text", "") for message in conversation["messages"]
     )
     assert "Agent thinking process updated" not in "\n".join(
-        message["display_text"] for message in conversation["messages"]
+        message.get("display_text", "") for message in conversation["messages"]
     )
     assert "Decision Apply invalid" not in "\n".join(
-        message["display_text"] for message in conversation["messages"]
+        message.get("display_text", "") for message in conversation["messages"]
     )
     assert "Agent decision process summarized" not in "\n".join(
-        message["display_text"] for message in conversation["messages"]
+        message.get("display_text", "") for message in conversation["messages"]
     )
 
 
@@ -663,14 +684,11 @@ def test_operator_channel_relationships_follow_custom_instance_graph_without_tra
         warning["code"] == "duplicate_instances_same_channel"
         for warning in root["warnings"]
     )
-    root_texts = "\n".join(
-        message["display_text"] for message in root["conversation"]["messages"]
-    )
-    child_texts = "\n".join(
-        message["display_text"] for message in child["conversation"]["messages"]
-    )
-    assert "Implement the scoped work" not in root_texts
-    assert "Implement the scoped work" in child_texts
+    def prompts(channel):
+        return [m.get("assignment", {}).get("prompt") for m in channel["conversation"]["messages"]]
+
+    assert "Implement the scoped work and attach proof." not in prompts(root)
+    assert "Implement the scoped work and attach proof." in prompts(child)
     assert root["conversation"]["root_thread_id"] == root["channel_id"]
     assert root["conversation"]["parent_thread_id"] is None
     assert child["conversation"]["root_thread_id"] == root["channel_id"]
@@ -875,7 +893,7 @@ def test_goal_conversation_projects_per_step_thinking_between_tool_calls():
     assert "File verified; now running the echo proof." in texts
     assert texts.count("Reviewed the Petdex widget tree before patching (run_a).") == 1
     for message in thinking:
-        assert message["display_title"] == "Thinking"
+        assert "display_title" not in message
     # Timeline order: first per-step thinking precedes the tool call, the
     # second follows it.
     kinds_in_order = [
@@ -1954,7 +1972,7 @@ def test_a_progress_row_renders_its_trace_status_as_handoff_final_or_update():
 
     Every other case here reaches ``handoff`` and ``agent_update``; none reached
     ``final``, so a table that lost or swapped its FINAL row stayed green. One
-    progress row per status class, and the kind (and its title) each renders as.
+    progress row per status class, and the kind each renders as, with no title of Hermes's making.
     """
 
     from agent_runtime.chats.console.operator_channels.trace_messages import _conversation_trace_message
@@ -1967,9 +1985,9 @@ def test_a_progress_row_renders_its_trace_status_as_handoff_final_or_update():
             persona_id="dev",
             persona_instance_id="personainst_dev",
         )
-        return message["kind"], message["display_title"]
+        return message["kind"], message.get("display_title")
 
-    assert kind_of("completed") == ("final", "Final update")
-    assert kind_of("approved") == ("final", "Final update")
-    assert kind_of("ready_for_qa") == ("handoff", "Handoff")
-    assert kind_of("running") == ("agent_update", "Agent update")
+    assert kind_of("completed") == ("final", None)
+    assert kind_of("approved") == ("final", None)
+    assert kind_of("ready_for_qa") == ("handoff", None)
+    assert kind_of("running") == ("agent_update", None)

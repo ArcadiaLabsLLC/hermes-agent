@@ -110,7 +110,6 @@ from agent_runtime.chats.console.operator_channels.trace_messages import (
     __layer__,
     _conversation_assignment_message,
     _conversation_kind_from_status,
-    _conversation_title_for_kind,
     _conversation_tool_call_messages,
     _conversation_trace_message,
     _merge_tool_detail,

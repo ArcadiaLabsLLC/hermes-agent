@@ -3,6 +3,12 @@
 The trace is a projection of already-saved, already-redacted ``run.tool.*`` / ``run.progress`` events: it adds
 rows beside the curated agent and operator messages, never replaces them, and carries summaries and changed-file
 labels, never raw diffs or secrets.
+
+Each row says WHAT the step is (its typed ``kind`` and ``status``, a tool call's ``tool``, a subagent prompt's
+``assignment``) and carries the agent's own words (``display_text``: its reasoning or summary); it sends no title
+or sentence of Hermes's making. Eternia words each kind (row
+``RT-PKG-A-CHATS-TURN-STEPS-ARE-WORDED-BY-ETERNIA-FROM-A-TYPED-STEP-KIND``, Eternia
+``MC-FU-A-TURNS-STEPS-ARE-WORDED-FROM-THE-STEP-KIND-HERMES-SENDS``).
 """
 
 from __future__ import annotations
@@ -26,6 +32,10 @@ from agent_runtime.chats.console.operator_channels.vocabulary import (
 )
 
 __layer__ = "policy"
+
+#: The kind of a row that carries the prompt one agent gave another (its ``assignment``: stage title, prompt, proof
+#: targets, allowed decisions), apart from a progress ``handoff``.
+SUBAGENT_PROMPT_KIND = "subagent_prompt"
 
 
 def _conversation_trace_message(
@@ -68,7 +78,6 @@ def _conversation_trace_message(
             "role": "agent",
             "kind": "thinking_summary",
             "status": safe_assignment_token(entry.get("status")) or "running",
-            "display_title": "Thinking",
             "display_text": reasoning,
             "redaction_status": "safe",
             "refs": refs,
@@ -114,7 +123,6 @@ def _conversation_trace_message(
         "role": role,
         "kind": kind,
         "status": status,
-        "display_title": _conversation_title_for_kind(kind),
         "display_text": summary,
         "redaction_status": "safe",
         "refs": refs,
@@ -137,17 +145,17 @@ def _conversation_assignment_message(
     message = _safe_conversation_text(entry.get("message"), limit=1200)
     if not title and not message:
         return None
-    parts = [f"Prompted {target_persona_id}."]
+    assignment: dict[str, Any] = {}
     if title:
-        parts.append(f"Stage: {title}")
+        assignment["stage_title"] = title
     if message:
-        parts.append(f"Prompt: {message}")
+        assignment["prompt"] = message
     proof_targets = _safe_conversation_list(entry.get("proof_targets"), limit=160)
     if proof_targets:
-        parts.append("Proof expected: " + "; ".join(proof_targets))
+        assignment["proof_targets"] = proof_targets
     allowed_decisions = _safe_conversation_list(entry.get("allowed_decisions"), limit=80)
     if allowed_decisions:
-        parts.append("Allowed decisions: " + ", ".join(allowed_decisions))
+        assignment["allowed_decisions"] = allowed_decisions
     refs: dict[str, Any] = {"source": "persona_assignment"}
     event = safe_assignment_token(entry.get("event"))
     if event:
@@ -165,12 +173,12 @@ def _conversation_assignment_message(
         "target_persona_id": target_persona_id,
         "target_persona_instance_id": safe_assignment_text(entry.get("persona_instance_id"), limit=160),
         "role": "agent",
-        "kind": "handoff",
+        # MUTATION: send "handoff" here and test_operator_channel_projects_canonical_goal_conversation_and_filters_telemetry reddens.
+        "kind": SUBAGENT_PROMPT_KIND,
         "status": "delivered",
-        "display_title": "Subagent prompt",
-        "display_text": "\n".join(parts),
         "redaction_status": "safe",
         "refs": refs,
+        "assignment": assignment,
     }
 
 
@@ -318,12 +326,12 @@ def _tool_call_message(
         "role": "agent",
         "kind": "tool_call",
         "status": status,
-        "display_title": f"Tool · {tool_name}",
-        "display_text": summary or f"Tool {tool_name}",
         "redaction_status": "safe",
         "refs": refs,
         "tool": tool,
     }
+    if summary:
+        message["display_text"] = summary
     if turn_id:
         message["turn_id"] = turn_id
         # C8 ordering key: turn-anchored content without an emitter seq sits in
@@ -392,12 +400,3 @@ TRACE_STATUS_KINDS: tuple[tuple[frozenset[str], str], ...] = (
 
 def _conversation_kind_from_status(status: str) -> str:
     return next((kind for statuses, kind in TRACE_STATUS_KINDS if status in statuses), "agent_update")
-
-
-def _conversation_title_for_kind(kind: str) -> str:
-    return {
-        "handoff": "Handoff",
-        "proof": "Proof update",
-        "blocker": "Blocked",
-        "final": "Final update",
-    }.get(kind, "Agent update")
