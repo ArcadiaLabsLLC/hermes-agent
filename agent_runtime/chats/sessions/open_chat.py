@@ -30,7 +30,7 @@ from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_sc
 from agent_runtime.chats.sessions.chat_session_policy import is_canonical_session_persistence
 from agent_runtime.chats.sessions.chat_session_writer import with_chat_session_writer_owner
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, require_session_owner
-from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import mint_chat_root
+from agent_runtime.chats.sessions.persona_chat_root_mint import mint_chat_root
 from agent_runtime.chats.sessions.persona_chat_durability import (
     PersonaChatPersistenceError,
     default_persona_session_db,

@@ -18,6 +18,16 @@ sorts:
     why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"
     by: lane w1220j-hmcuts
   - paths:
+      - agent_runtime/chats/sessions/persona_chat_root_mint.py
+    kind: good
+    why: "w1220j-hmcuts, the chats sessions graph one way: the chat-root mint moved out of the persona_chat_continuity primitives (which persona_chat_session and persona_chat_durability build on) up beside them, since it builds on durability, the session's model config and the standing rule; PERSONA_CHAT_SESSION_SOURCE moved down to persona_chat_identity and persona_chat_native_tip into session_store_reads"
+    by: lane w1220j-hmcuts
+  - paths:
+      - agent_runtime/chats/workspace_shared/workspace_chat_turn_end.py
+    kind: good
+    why: "w1220j-hmcuts, workspace-shared chats one way: the turn-end hook (export the turn, then fold each home from its remote) moved above both the export and the fold, so the export stops reaching up into the fold"
+    by: lane w1220j-hmcuts
+  - paths:
       - agent_runtime/lens/episode_owners.py
     kind: good
     why: "w1220j-hmcuts, the lens store graph one way: the two reads that open the home's default store (monitor_client_scope, migrate_episode_chat_owners) moved out of store_owner, which the store builds on, so store_owner stops importing store back; the store's helpers name LensStore for annotations only, the undo table is added by store_schema beside the action table, and read_artifact takes its store"
@@ -1191,7 +1201,6 @@ sorts:
       - agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py
       - agent_runtime/chats/sessions/persona_chat_continuity/content.py
       - agent_runtime/chats/sessions/persona_chat_continuity/lease.py
-      - agent_runtime/chats/sessions/persona_chat_continuity/mint_receipts.py
       - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
       - agent_runtime/chats/sessions/persona_chat_history/__init__.py
       - agent_runtime/chats/sessions/persona_chat_history/chat_list.py

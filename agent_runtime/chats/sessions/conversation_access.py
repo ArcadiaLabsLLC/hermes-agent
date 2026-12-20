@@ -41,7 +41,7 @@ def peer_chat_selection(target: str, peer_install_id: str) -> str | None:
     """The newest independent root this peer created on this target. Never consult the shared pointer."""
     from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
     from agent_runtime.chats.sessions.chat_session_db import chat_session_db_read_scope
-    from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+    from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
     from agent_runtime.upstream_doors import session_db_read_all
     from agent_runtime.vocabulary import PERSONA_INSTANCE_ID_PREFIX
 

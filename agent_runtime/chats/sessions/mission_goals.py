@@ -9,7 +9,7 @@ from typing import Any
 from agent_runtime.agents import ExactInstances, PersonaInstanceStore, install_id
 from agent_runtime.chats.sessions import chat_heads, chat_session_db
 from agent_runtime.chats.sessions.conversation_owner import owner_admits, session_client_scope
-from agent_runtime.chats.sessions.persona_chat_continuity import PERSONA_CHAT_SESSION_SOURCE
+from agent_runtime.chats.sessions.persona_chat_identity import PERSONA_CHAT_SESSION_SOURCE
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.upstream_doors import session_db_read_all
 from agent_runtime.chats.sessions.persona_chat_session import recorded_chat_holder

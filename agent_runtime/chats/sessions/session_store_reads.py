@@ -29,6 +29,16 @@ def resume_tip(store, session_id: str) -> str:
     return resolve_resume_session_id(store_holder(store), session_id)
 
 
+def persona_chat_native_tip(session_db, root_session_id: str) -> str:
+    """The session a persona chat's next turn lands on: the root's resume target through its lineage
+    (the root itself on a fake or absent store)."""
+    from agent_runtime.upstream_doors import session_store
+
+    if not is_session_store(session_db):
+        return root_session_id
+    return session_store(session_db).lineage.resolve_resume_target(root_session_id)
+
+
 def archived_history_message_ids(store, session_id: str) -> list[str]:
     """Only identity columns for rewind archives; never reload message bodies."""
     holder = store_holder(store)

@@ -2,7 +2,8 @@
 
 This module intentionally contains no CLI presentation logic.  Direct CLI
 commands and long-lived ``harness serve`` processes share these exact lease,
-mint-receipt, safe-history, and resident-actor primitives.
+safe-history, and resident-actor primitives (the chat-root mint, which builds on
+them, is ``chats.sessions.persona_chat_root_mint``).
 
 Package map (lane B3, sheet ``god-file-layout-sheets/persona_chat_continuity.md``
 §1). Entry points are what the outside calls; everything else is reached only
@@ -21,8 +22,6 @@ Stores:
 
 - ``lease``: holds the chat-root lease (the one busy check for a chat), the scopes a running turn holds, and
   repairs turns cut off mid-run.
-- ``mint_receipts``: mints a chat root once, idempotently, through recorded phases, and records its dispatch
-  lineage.
 - ``clarify_tickets``: binds an agent's clarify question to its chat so the answer reaches the thread it was asked
   in.
 - ``clarify_index``: keeps the per-session index of open clarify tickets beside the tickets (lookup, add, drop,
@@ -33,7 +32,6 @@ Stores:
     entry point                                          opens
     persona_chat_root_lease / repair_orphaned_chat_turns lease
     chat_root_is_busy / chat_root_lease_holder           lease
-    mint_chat_root                                       mint_receipts (Mint)
     safe_native_history / native_wire_row                wire -> bounds
     bound_composed_user_content                          bounds
     PersonaChatClarifyTicketStore.*                      clarify_tickets -> clarify_index
@@ -47,7 +45,7 @@ a patch on this package's attribute reaches no caller.
 
 from __future__ import annotations
 
-from agent_runtime.chats.sessions.persona_chat_continuity import bounds, clarify_index, clarify_tickets, lease, mint_receipts, runtime_registry, wire
+from agent_runtime.chats.sessions.persona_chat_continuity import bounds, clarify_index, clarify_tickets, lease, runtime_registry, wire
 from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     BOUND_ACTION_DROPPED,
     BOUND_ACTION_TRUNCATED,
@@ -81,7 +79,6 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     repair_orphaned_chat_turns,
     tool_execution_scope,
 )
-from agent_runtime.chats.sessions.persona_chat_continuity.mint_receipts import PERSONA_CHAT_SESSION_SOURCE, ChatRootMint, MintedChatRoot, mint_chat_root
 from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import (
     RESIDENT_SIGNATURE_DIFF_RECEIPT,
     RUNTIME_STATES,
@@ -120,7 +117,6 @@ __all__ = [
     "CLARIFY_TICKET_TTL_SECONDS",
     "CLARIFY_TOKEN_PREFIX",
     "CONTENT_BOUND_PARTS",
-    "PERSONA_CHAT_SESSION_SOURCE",
     "RESIDENT_SIGNATURE_DIFF_RECEIPT",
     "RUNTIME_STATES",
     "WIRE_BOUNDARY",
@@ -132,8 +128,6 @@ __all__ = [
     "BoundedUserContent",
     "ClarifyTicketIndex",
     "ContentBoundNote",
-    "ChatRootMint",
-    "MintedChatRoot",
     "PersonaChatBusyError",
     "PersonaChatClarifyTicketStore",
     "PersonaChatRuntimeRegistry",
@@ -149,8 +143,6 @@ __all__ = [
     "current_tool_execution_scope",
     "initialize_persona_chat_runtime_registry",
     "lease",
-    "mint_chat_root",
-    "mint_receipts",
     "native_history_revision",
     "native_lineage_summary",
     "native_wire_row",

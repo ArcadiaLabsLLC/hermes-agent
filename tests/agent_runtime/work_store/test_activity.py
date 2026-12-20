@@ -156,10 +156,10 @@ def test_a_turn_end_stamps_the_instances_workspace_and_a_workspaceless_turn_stam
     drop ``record_chat_turn`` from ``export_after_turn`` -> red."""
     from types import SimpleNamespace
 
-    from agent_runtime.chats import workspace_chat_export
+    from agent_runtime.chats import export_after_turn
     from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run
 
-    assert workspace_chat_export.export_after_turn(None, "chat_free") is None
+    assert export_after_turn(None, "chat_free") is None
     assert read_activity(WS)["last_activity_at"] is None
     monkeypatch.setattr(run, "persist_tool_turn_actual", lambda *args, **kwargs: None)
     # The turn's prompt-observability writers come in with its resolvers.
