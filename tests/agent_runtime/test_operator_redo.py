@@ -4,7 +4,7 @@ from persistence.conversation.messages import NewMessage
 from contextlib import closing
 import pytest
 
-from agent_runtime.chats import history_controls
+from agent_runtime.chats.sessions import session_store_reads
 from tests._downstream.state_db_scope import open_test_store
 from agent.checkpoints.manager import CheckpointManager
 from tests.agent_runtime.test_operator_turn_undo import setup_turn, messages
@@ -48,7 +48,7 @@ def test_intervening_changes_refuse_before_writing(tmp_path, monkeypatch, change
             if change == "new_turn":
                 db.messages.append(target["session_id"], NewMessage(role="user", content="another question"))
             else:
-                history_controls.store_holder(db)._execute_write(lambda conn: conn.execute(
+                session_store_reads.store_holder(db)._execute_write(lambda conn: conn.execute(
                     "UPDATE messages SET content = 'modified archive' WHERE session_id = ? AND active = 0",
                     (target["session_id"],)))
     before = messages(tmp_path, target)

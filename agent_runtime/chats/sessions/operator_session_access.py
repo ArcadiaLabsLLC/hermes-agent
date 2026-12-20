@@ -1,0 +1,97 @@
+"""Which operator chat a console call addresses, and the checked read and write handles on it.
+
+Resolves an explicit console reference (install, agent, instance, session, workspace) without selecting, minting or
+rebinding (``exact_operator_target``), opens the addressed chat's session for reading (``operator_session_read``) or
+its session db for an owner-checked write (``operator_session_writer``), and refuses with
+``OperatorConversationRefused``. The console, history and agents read the same answer.
+"""
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from typing import Any
+
+from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.install_roots import roots
+from agent_runtime.devices import read_install_identity
+from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
+from agent_runtime.workspaces import effective_workspace_id
+from agent_runtime.running_work import session_belongs_to_chat_lane
+from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token
+from agent_runtime.chats.sessions import chat_session_db
+from agent_runtime.chats.sessions.conversation_owner import (
+    ConversationOwnerError, request_client_scope, require_session_owner,
+)
+from agent_runtime.chats.sessions.persona_chat_history.messages import (
+    ChatSessionReadRefused, ExistingChatSession, existing_chat_session,
+)
+
+__layer__ = "lanes"
+
+
+class OperatorConversationRefused(ValueError):
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def exact_operator_target(params: dict[str, Any]):
+    """Resolve an explicit reference without selecting, minting or rebinding."""
+    try:
+        request_client_scope(params)
+    except ConversationOwnerError as exc:
+        raise OperatorConversationRefused(exc.reason) from exc
+    keys = ("install_id", "persona_id", "persona_instance_id", "session_id")
+    if any(not isinstance(params.get(key), str) or not params[key].strip() for key in keys):
+        raise OperatorConversationRefused("conversation_identity_required")
+    for key in ("workspace_id", "persona_instance_id"):
+        if key == "workspace_id" and params.get(key) is None:
+            continue
+        if safe_assignment_token(params[key]) != params[key]:
+            raise OperatorConversationRefused("conversation_identity_invalid")
+    if read_install_identity(roots.store_root()).install_id != params["install_id"]:
+        raise OperatorConversationRefused("installation_changed")
+    store = PersonaInstanceStore()
+    instance = store.get(params["persona_instance_id"])
+    if instance.id != params["persona_instance_id"] or instance.persona_id != params["persona_id"]:
+        raise OperatorConversationRefused("agent_changed")
+    if effective_workspace_id(instance, active_workspace_id=None) != params.get("workspace_id"):
+        raise OperatorConversationRefused("workspace_changed")
+    if store.retired_instance_archive_path(instance.id, persona_id=instance.persona_id) is not None:
+        raise OperatorConversationRefused("agent_retired")
+    default = resolve_default_chat_session_id_for_instance(
+        store, persona_id=instance.persona_id, persona_instance_id=instance.id)
+    if not session_belongs_to_chat_lane(params["session_id"], handle=instance.id, default_session=default):
+        raise OperatorConversationRefused("foreign_session")
+    return instance
+
+
+@contextmanager
+def operator_session_read(params: dict[str, Any]) -> Iterator[tuple[PersonaInstance, ExistingChatSession]]:
+    instance = exact_operator_target(params)
+    try:
+        with existing_chat_session(session_id=params["session_id"],
+                                   client_scope=params.get("client_scope")) as session:
+            yield instance, session
+    except ChatSessionReadRefused as exc:
+        raise OperatorConversationRefused(exc.envelope["error_kind"]) from exc
+
+
+def inspection_identity(params: dict[str, Any], owner: str | None) -> dict[str, Any]:
+    return {**{key: params.get(key) for key in (
+        "install_id", "workspace_id", "persona_id", "persona_instance_id", "session_id")},
+        "client_scope": owner}
+
+
+@contextmanager
+def operator_session_writer(params):
+    """The owner-checked write handle on the addressed chat's session db: the one writer every operator
+    history, undo and model-selection write takes."""
+    with operator_session_read(params) as (_, session):
+        scope = session.scope
+    db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
+    if db is None:
+        raise OperatorConversationRefused("session_db_unavailable")
+    with closing(db):
+        require_session_owner(session_record_row(db, params["session_id"]), params.get("client_scope"))
+        yield db

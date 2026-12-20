@@ -6,6 +6,7 @@ from agent_runtime.upstream_doors import session_record_row
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 from types import SimpleNamespace
+from typing import Any
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.chat_model_override import requested_chat_model_override
@@ -16,7 +17,7 @@ from agent_runtime.chats.sessions.conversation_owner import require_session_owne
 from agent_runtime.providers import credential_pool_snapshot
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, operator_session_writer
 from agent_runtime.chats.console.operator_session_inspection import (
     inspection_persona, inspect_operator_settings, operator_session_read,
 )
@@ -31,6 +32,7 @@ from agent_runtime.agents import persona_profile_context, resolve_persona_profil
 from agent_runtime.chats.sessions.session_model_catalog import (
     choices, session_model_facts, inventory_provider, model_key, provider_id,
 )
+from agent_runtime.chats.sessions.home_next_chat import rewarm_if_ready
 from agent_runtime.chats.sessions.chat_activity import ChatActivity, reserve_chat_read_revision, tell_chat_activity
 
 __layer__ = "lanes"
@@ -348,9 +350,7 @@ def _select_chat_effort(params: dict, effort: str) -> dict:
             _require_idle(params["session_id"])
             _check_chat_effort(params, effort)
             # The owner-checked session-db writer has ONE authority (rule 15).
-            from agent_runtime.chats.history.operator_undo import _undo_store_writer
-
-            with _undo_store_writer(params) as db:
+            with operator_session_writer(params) as db:
                 _persist_chat_model_override(session_db=db, session_id=params["session_id"],
                                              override=_with_chat_effort(db, params["session_id"], effort or None))
     except PersonaChatBusyError as exc:
@@ -454,9 +454,7 @@ def _save_member_default(db, session_id, config, instance, selection, claim):
 def _select_member_override(params, config, selection, effort, claim):
     from uuid import uuid4
     session_id = params["session_id"]
-    from agent_runtime.chats.history.operator_undo import _undo_store_writer
-
-    with _undo_store_writer(params) as db:
+    with operator_session_writer(params) as db:
         if chat_session_model_config(db, session_id) != config:
             raise OperatorConversationRefused("conversation_busy")
         if effort is not None:
@@ -482,3 +480,12 @@ def _member_effort(params, config, effort):
         capabilities = next((item["reasoning_capabilities"] for item in facts["models"]
                              if item["id"] == params["model_id"]), {})
         _validate_effort(capabilities, retained, strict=True)
+
+
+def select_model_and_rewarm(request: dict, *, launcher_link: Any = None) -> dict:
+    """``runtime.operator.conversation.model.select``: pick the conversation's model, then rewarm Home's
+    ready chat when it is the one picked on (the pick changes the agent its first message runs)."""
+
+    facts = select_operator_model(request)
+    rewarm_if_ready(request.get("session_id"), launcher_link=launcher_link)
+    return facts

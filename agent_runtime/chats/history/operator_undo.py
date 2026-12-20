@@ -7,35 +7,22 @@ never claims the filesystem and SQLite form a single atomic transaction.
 from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_record_row
-from contextlib import closing, contextmanager
-from enum import StrEnum
 import json
 
 from agent.checkpoints.pruning import CheckpointStoreBusy
 
-from agent_runtime.chats.sessions import chat_session_db
-from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation
-from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key, workspace_writer
+from agent_runtime.chats.history.operator_redo import (
+    prepare_redo_source, preview_operator_redo, restore_redo_history, settle_redo_retention,
+)
+from agent_runtime.chats.history.undo_record import UndoDirection, UndoState, undo_key
 from agent_runtime.chats.history.operator_history import _receipt_key, _digest, _apply_native, history_write_scope
-from agent_runtime.chats.console.operator_session_inspection import operator_session_read, inspection_identity
+from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, inspection_identity, operator_session_writer
 from agent_runtime.chats.history.operator_turn_changes import preview_operator_undo
 from agent_runtime.chats.history.history_cancellation import require_not_cancelled
 
 __layer__ = "lanes"
-
-
-class UndoState(StrEnum):
-    PREPARED = "prepared"
-    PARTIAL = "partial"
-    COMPLETED = "completed"
-    ROLLED_BACK = "rolled_back"
-
-
-class UndoDirection(StrEnum):
-    UNDO = "undo"
-    REDO = "redo"
 
 
 _TERMINAL_STATES = frozenset({UndoState.COMPLETED, UndoState.ROLLED_BACK})
@@ -54,7 +41,6 @@ def _transition(db, params, record, state: UndoState, *, reason=None):
     if state not in _TRANSITIONS[previous]:
         raise ValueError(f"Invalid Undo transition: {previous} -> {state}")
     record.update(state=state, reason=reason)
-    from agent_runtime.chats.history.operator_redo import settle_redo_retention
     if state in _TERMINAL_STATES:
         settle_redo_retention(db, params, record)
     _save(db, params, record)
@@ -62,24 +48,8 @@ def _transition(db, params, record, state: UndoState, *, reason=None):
         clear_history_operation(params["session_id"], params["operation_id"])
 
 
-@contextmanager
-def _undo_store_writer(params):
-    with operator_session_read(params) as (_, session):
-        scope = session.scope
-    db = chat_session_db.open_chat_session_db(scope, access=chat_session_db.SessionDbAccess.WRITE)
-    if db is None:
-        raise OperatorConversationRefused("session_db_unavailable")
-    with closing(db):
-        require_session_owner(session_record_row(db, params["session_id"]), params.get("client_scope"))
-        yield db
-
-
-def _key(params):
-    return _receipt_key(params).replace("operator_history:", "operator_undo:", 1)
-
-
 def _save(db, params, record):
-    db.state_meta.set(_key(params), json.dumps(record))
+    db.state_meta.set(undo_key(params), json.dumps(record))
 
 
 def _result(params, record):
@@ -96,7 +66,6 @@ def _rewind(db, params, record):
         record["history"] = json.loads(receipt)["result"]
         return
     if record.get("direction") == UndoDirection.REDO:
-        from agent_runtime.chats.history.operator_redo import restore_redo_history
         restore_redo_history(db, params, record)
         return
     plan = record["plan"]["history"]
@@ -118,12 +87,6 @@ def _finish(db, params, record):
     return _result(params, record)
 
 
-def _release_backup(params, record):
-    if (record.get("files") or {}).get("recovery_checkpoint"):
-        with _checkpoint_session({**params, "workspace_path": record["plan"]["workspace_path"]}, receipt_only=True) as (identity, manager, workdir, _):
-            manager.release_restore_checkpoints(_operation_key(identity, workdir, params["operation_id"]))
-
-
 def _restore_files(params, plan):
     restore = plan["restore"]
     with _checkpoint_session(params) as (identity, manager, workdir, _):
@@ -135,19 +98,6 @@ def _restore_files(params, plan):
             **({"recovery_operation_id": restore["recovery_operation_id"]} if "recovery_operation_id" in restore else {}))
 
 
-@contextmanager
-def _workspace_writer():
-    from agent_runtime.chat_turn import WORKDIR_LOCK, agent_runs_in_flight
-    if not WORKDIR_LOCK.acquire(blocking=False):
-        raise OperatorConversationRefused("workspace_busy")
-    try:
-        if agent_runs_in_flight():
-            raise OperatorConversationRefused("workspace_busy")
-        yield
-    finally:
-        WORKDIR_LOCK.release()
-
-
 def apply_operator_undo(params):
     return _apply_command(params, UndoDirection.UNDO)
 
@@ -157,11 +107,10 @@ def apply_operator_redo(params):
 
 
 def _apply_command(params, direction):
-    from agent_runtime.chats.history.operator_redo import preview_operator_redo, prepare_redo_source
     digest = _digest(params)
-    with _undo_store_writer(params) as db, _workspace_writer(), history_write_scope(params):
+    with operator_session_writer(params) as db, workspace_writer(), history_write_scope(params):
         require_not_cancelled(db, _receipt_key(params))
-        raw = db.state_meta.get(_key(params))
+        raw = db.state_meta.get(undo_key(params))
         if raw:
             record = json.loads(raw)
             if record["request_digest"] != digest or record.get("direction", UndoDirection.UNDO) != direction:
@@ -223,8 +172,8 @@ def _reconcile(db, params, record):
 
 
 def operator_undo_status(params):
-    with _undo_store_writer(params) as db:
-        raw = db.state_meta.get(_key(params))
+    with operator_session_writer(params) as db:
+        raw = db.state_meta.get(undo_key(params))
         if not raw:
             return {**inspection_identity(params, params.get("client_scope")), "operation_id": params["operation_id"], "result": None}
         with history_write_scope(params):
@@ -236,8 +185,8 @@ def recover_operator_undo(params):
     direction = params.get("direction")
     if direction not in {"finish", "rollback"}:
         raise OperatorConversationRefused("invalid_recovery_direction")
-    with _undo_store_writer(params) as db, _workspace_writer(), history_write_scope(params):
-        raw = db.state_meta.get(_key(params))
+    with operator_session_writer(params) as db, workspace_writer(), history_write_scope(params):
+        raw = db.state_meta.get(undo_key(params))
         if not raw:
             raise OperatorConversationRefused("restore_receipt_unavailable")
         record = json.loads(raw)

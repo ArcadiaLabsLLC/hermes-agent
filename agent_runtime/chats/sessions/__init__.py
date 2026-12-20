@@ -67,6 +67,10 @@ Who may read a chat:
 
 - ``conversation_owner.py``: records and checks a chat's opaque client owner in native session metadata, and
   the current chat principal.
+- ``operator_session_access.py``: resolves which operator chat a console call addresses and opens the checked read
+  and owner-checked write handles on it, refusing with ``OperatorConversationRefused``.
+- ``session_store_reads.py``: reads a chat's native session store: its holder, the resume tip and the message ids
+  a rewind archived.
 - ``conversation_access.py``: checks a console caller may read a peer chat through the native transcript
   reader.
 - ``chat_owners.py``: picks which of a set of chats an account may read, by each chat's recorded owner.

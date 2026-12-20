@@ -9,14 +9,14 @@ import json
 from pathlib import Path
 import re
 
-from agent_runtime.chats.history import history_controls
+from agent_runtime.chats.sessions.session_store_reads import resume_tip
 from agent_runtime.install_roots import roots
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.chats.history.checkpoint_config import checkpoint_configuration
 from agent_runtime.vocabulary import apply_instance_model_overrides
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
+from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chats.history.operator_history import history_write_scope
-from agent_runtime.chats.console.operator_session_inspection import inspection_persona, inspection_identity, operator_session_read
+from agent_runtime.chats.console.operator_session_inspection import inspection_persona
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 from agent_runtime.chats.history.history_recovery import fence_history_operation, clear_history_operation, pending_history_operation
 from agent_runtime.chats.history.checkpoint_reviewed_restore import restore_revision
@@ -37,7 +37,7 @@ def _checkpoint_session(params, *, receipt_only=False):
         binding = resolve_persona_profile(persona)
         if binding.readiness != "ready":
             raise OperatorConversationRefused("profile_unavailable")
-        tip = history_controls.resume_tip(session.db, params["session_id"])
+        tip = resume_tip(session.db, params["session_id"])
         current = session_record_row(session.db, tip) or session.row
         identity = inspection_identity(params, session.owner)
         with persona_profile_context(binding, runtime_root=roots.store_root()), chat_root_session_key_scope(params["session_id"]):
@@ -139,11 +139,10 @@ def operator_checkpoint_status(params):
 
 
 def recover_operator_checkpoint(params):
-    from agent_runtime.chats.history.operator_undo import _workspace_writer
     direction = params.get("direction")
     if direction not in {"finish", "rollback"}:
         raise OperatorConversationRefused("invalid_recovery_direction")
-    with _checkpoint_session(params, receipt_only=True) as (identity, manager, workdir, _), _workspace_writer(), history_write_scope(params):
+    with _checkpoint_session(params, receipt_only=True) as (identity, manager, workdir, _), workspace_writer(), history_write_scope(params):
         key = _operation_key(identity, workdir, params.get("operation_id"))
         result = manager.resume_restore(key, revision=params.get("recovery_revision"), rollback=direction == "rollback")
         if result.get("recovery_stale"):
@@ -153,3 +152,17 @@ def recover_operator_checkpoint(params):
             manager.release_restore_checkpoints(key)
         return {**identity, "workspace_path": workdir, "operation_id": params["operation_id"], **result,
                 "recovery_revision": restore_revision(result)}
+
+
+@contextmanager
+def workspace_writer():
+    """Hold the shared workdir lock for a file restore, refused while an agent run is in flight."""
+    from agent_runtime.chat_turn import WORKDIR_LOCK, agent_runs_in_flight
+    if not WORKDIR_LOCK.acquire(blocking=False):
+        raise OperatorConversationRefused("workspace_busy")
+    try:
+        if agent_runs_in_flight():
+            raise OperatorConversationRefused("workspace_busy")
+        yield
+    finally:
+        WORKDIR_LOCK.release()

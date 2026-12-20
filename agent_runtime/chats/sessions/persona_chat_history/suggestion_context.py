@@ -17,7 +17,7 @@ import time
 
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import TURN_STATE_PROJECTED, INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
-from agent_runtime.chats.console.operator_session_inspection import operator_session_read, inspection_identity
+from agent_runtime.chats.sessions.operator_session_access import operator_session_read, inspection_identity
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id, MessageRole
 from agent_runtime.running_work import parse_relay_sender_marker, parse_harness_delivery_marker, parse_lens_episode_marker

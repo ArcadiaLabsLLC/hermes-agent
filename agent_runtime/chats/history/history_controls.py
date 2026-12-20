@@ -17,10 +17,11 @@ import json
 import time
 
 from agent_runtime.upstream_doors import (
-    is_session_store, session_active_transcript_counts, session_check_transcript_write_guards,
+    session_active_transcript_counts, session_check_transcript_write_guards,
     session_clone_message_rows, session_db_resume_lineage_ids, session_dedupe_display_generations,
-    session_fetch_conversation_rows, session_rows_to_conversation, session_store_holder,
+    session_fetch_conversation_rows, session_rows_to_conversation,
 )
+from agent_runtime.chats.sessions.session_store_reads import store_holder
 
 __layer__ = "stores"
 
@@ -29,16 +30,6 @@ class HistoryControlError(ValueError):
     def __init__(self, reason: str):
         super().__init__(reason)
         self.reason = reason
-
-
-def store_holder(store):
-    """The SQLite holder behind ``store`` (``upstream_doors.session_store_holder``)."""
-    return session_store_holder(store)
-
-
-def is_store(store) -> bool:
-    """Whether a holder is reachable behind ``store`` (a fake or absent store is not)."""
-    return is_session_store(store)
 
 
 def _encode(row) -> dict:
@@ -112,13 +103,6 @@ def write_history_receipt(conn, receipt: tuple[str, str] | None) -> None:
         if existing is not None:
             raise HistoryControlError("operation_already_applied")
         conn.execute("INSERT INTO state_meta(key, value) VALUES (?, ?)", (key, value))
-
-
-def resume_tip(store, session_id: str) -> str:
-    """The compression tip a resume of ``session_id`` lands on."""
-    from persistence.sqlite.conversation._store.messages import resolve_resume_session_id
-
-    return resolve_resume_session_id(store_holder(store), session_id)
 
 
 def update_session_meta(store, key: str, update) -> str:
@@ -261,18 +245,6 @@ def rewind_user_turn(store, session_id: str, user_ordinal: int, *,
         if type(exc) is RuntimeError and str(exc) in _PIN_REFUSALS:
             raise HistoryControlError("history_changed") from exc
         raise
-
-
-def archived_history_message_ids(store, session_id: str) -> list[str]:
-    """Only identity columns for rewind archives; never reload message bodies."""
-    holder = store_holder(store)
-    lineage = session_db_resume_lineage_ids(store, session_id)
-    with holder._read_ctx() as conn:
-        return [row[0] for row in conn.execute(
-            "SELECT platform_message_id FROM messages WHERE session_id IN ("
-            + ", ".join("?" for _ in lineage)
-            + ") AND active = 0 AND COALESCE(compacted, 0) = 0 AND platform_message_id IS NOT NULL",
-            tuple(lineage))]
 
 
 def history_control_revision(store, session_id: str) -> str:

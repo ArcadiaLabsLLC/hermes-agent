@@ -3,59 +3,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.install_roots import roots
-from agent_runtime.devices import read_install_identity
-from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.chats.sessions.persona_chat_history.messages import existing_persona_chat_messages
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chat_turn import INFLIGHT_TURN_STATES, SETTLING_TURN_STATES
 from agent_runtime.chat_turn import waiting_clarify_question, waiting_clarify_ticket
-from agent_runtime.workspaces import effective_workspace_id
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chat_turn import execution_status, operator_execution_reservation
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-from agent_runtime.running_work import session_belongs_to_chat_lane
-from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
+from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, exact_operator_target
 
 __layer__ = "lanes"
-
-
-class OperatorConversationRefused(ValueError):
-    def __init__(self, reason: str):
-        super().__init__(reason)
-        self.reason = reason
-
-
-def exact_operator_target(params: dict[str, Any]):
-    """Resolve an explicit reference without selecting, minting or rebinding."""
-    try:
-        request_client_scope(params)
-    except ConversationOwnerError as exc:
-        raise OperatorConversationRefused(exc.reason) from exc
-    keys = ("install_id", "persona_id", "persona_instance_id", "session_id")
-    if any(not isinstance(params.get(key), str) or not params[key].strip() for key in keys):
-        raise OperatorConversationRefused("conversation_identity_required")
-    for key in ("workspace_id", "persona_instance_id"):
-        if key == "workspace_id" and params.get(key) is None:
-            continue
-        if safe_assignment_token(params[key]) != params[key]:
-            raise OperatorConversationRefused("conversation_identity_invalid")
-    if read_install_identity(roots.store_root()).install_id != params["install_id"]:
-        raise OperatorConversationRefused("installation_changed")
-    store = PersonaInstanceStore()
-    instance = store.get(params["persona_instance_id"])
-    if instance.id != params["persona_instance_id"] or instance.persona_id != params["persona_id"]:
-        raise OperatorConversationRefused("agent_changed")
-    if effective_workspace_id(instance, active_workspace_id=None) != params.get("workspace_id"):
-        raise OperatorConversationRefused("workspace_changed")
-    if store.retired_instance_archive_path(instance.id, persona_id=instance.persona_id) is not None:
-        raise OperatorConversationRefused("agent_retired")
-    default = resolve_default_chat_session_id_for_instance(
-        store, persona_id=instance.persona_id, persona_instance_id=instance.id)
-    if not session_belongs_to_chat_lane(params["session_id"], handle=instance.id, default_session=default):
-        raise OperatorConversationRefused("foreign_session")
-    return instance
 
 
 def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = False) -> dict[str, Any]:

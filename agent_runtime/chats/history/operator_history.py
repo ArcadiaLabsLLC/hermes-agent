@@ -13,13 +13,13 @@ import uuid
 
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.history import history_controls
+from agent_runtime.chats.sessions.session_store_reads import resume_tip
 from agent_runtime.chat_turn import unsettled_chat_receipts
 from agent_runtime.chats.sessions.conversation_owner import require_session_owner
 from agent_runtime.chats.sessions.chat_standing_rule import STANDING_RULE_CONFIG_KEY
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.store import chat_history_admission_lock, chat_history_mutation_lock
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
-from agent_runtime.chats.console.operator_session_inspection import inspection_identity, operator_session_read
+from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chat_turn import waiting_clarify_ticket
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease
 from agent_runtime.chat_turn import mission_chat_turn_records
@@ -125,7 +125,7 @@ def _target(db, session_id, row_id=None, client_message_id=None, *, after_reply=
     from agent_runtime.chats.sessions.persona_chat_history.text import _safe_display_body_text, _INTERNAL_SCAFFOLDING_MARKERS
     from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
-    tip = history_controls.resume_tip(db, session_id)
+    tip = resume_tip(db, session_id)
     # A branch copies the whole visible history across native compressed ancestry
     # (branch-across-compressed-ancestry plan): it addresses and pins the lineage's
     # DISPLAY rows. Rewind stays on the tip's live rows, as it always has.

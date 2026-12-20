@@ -1,7 +1,7 @@
 """The console part of the chats feature: the Agent Console's view of each agent's chat.
 
 - ``operator_channels/``: the Agent Console's chat channel: listing, summaries, conversation, history messages, instances and turn interleaving.
-- ``operator_conversation.py``: resolves and validates the exact operator chat a console call addresses, and
+- ``operator_conversation.py``: validates the exact operator chat a console call addresses (resolved by sessions' ``operator_session_access``) and
   reads its conversation and status from the existing stores.
 - ``operator_session_controls.py``: reads and sets a conversation's execution settings for its exact owner, and
   lists and answers its pending approvals.

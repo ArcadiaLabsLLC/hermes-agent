@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from agent_runtime.install_roots import roots
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused, exact_operator_target
+from agent_runtime.chats.sessions.operator_session_access import (
+    OperatorConversationRefused, exact_operator_target, inspection_identity, operator_session_read,
+)
 from agent_runtime.chats.sessions.chat_activity import reserve_chat_read_revision
 from agent_runtime.chats.sessions.conversation_owner import ConversationOwnerError, request_client_scope
 from agent_runtime.chats.sessions.chat_standing_rule import chat_standing_rule
@@ -13,7 +15,7 @@ from agent_runtime.devices import read_install_identity
 from agent_runtime.running_work import collect_pending_approvals
 from agent_runtime.workspaces import effective_workspace_id
 from agent_runtime.chats.console.operator_session_inspection import (
-    inspection_identity, inspect_operator_settings, operator_session_read, inspection_persona,
+    inspect_operator_settings, inspection_persona,
 )
 from agent_runtime.chats.console.operator_session_models import _require_idle
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import PersonaChatBusyError, persona_chat_root_lease

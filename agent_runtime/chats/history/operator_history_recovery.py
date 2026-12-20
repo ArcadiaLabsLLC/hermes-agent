@@ -1,8 +1,8 @@
 """Discover an unfinished command by durable session, without client storage."""
 from agent_runtime.chats.history.history_recovery import pending_history_record, clear_history_operation
 from agent_runtime.chats.history.operator_history import history_write_scope
-from agent_runtime.chats.console.operator_session_inspection import operator_session_read, inspection_identity
-from agent_runtime.chats.history.operator_undo import UndoDirection
+from agent_runtime.chats.sessions.operator_session_access import inspection_identity, operator_session_read, operator_session_writer
+from agent_runtime.chats.history.undo_record import UndoDirection, undo_key
 
 __layer__ = "lanes"
 
@@ -17,10 +17,10 @@ def operator_history_pending(params):
     scoped = {**params, "operation_id": pending["operation_id"]}
     with history_write_scope(scoped):
         if pending["action"] in UndoDirection:
-            from agent_runtime.chats.history.operator_undo import _undo_store_writer, _key, _reconcile
+            from agent_runtime.chats.history.operator_undo import _reconcile
             import json
-            with _undo_store_writer(scoped) as db:
-                raw = db.state_meta.get(_key(scoped))
+            with operator_session_writer(scoped) as db:
+                raw = db.state_meta.get(undo_key(scoped))
                 result = _reconcile(db, scoped, json.loads(raw)) if raw else None
         else:
             from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
@@ -41,16 +41,15 @@ def cancel_unapplied_history(params):
     If any apply receipt exists, including a partial one, recovery still owns
     it. A delayed original request must observe the tombstone before writing.
     """
-    from agent_runtime.chats.history.operator_undo import _undo_store_writer, _key
     from agent_runtime.chats.history.operator_history import _receipt_key, HistoryAction
     from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
     from agent_runtime.chats.history.history_cancellation import cancellation_key
-    from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
+    from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused
     action = params.get("action")
     if action not in {*HistoryAction, *UndoDirection, "restore"}:
         raise OperatorConversationRefused("invalid_history_action")
-    with _undo_store_writer(params) as db, history_write_scope(params):
-        applied = db.state_meta.get(_receipt_key(params)) or db.state_meta.get(_key(params))
+    with operator_session_writer(params) as db, history_write_scope(params):
+        applied = db.state_meta.get(_receipt_key(params)) or db.state_meta.get(undo_key(params))
         if action == "restore":
             with _checkpoint_session(params, receipt_only=True) as (identity, manager, workdir, _):
                 applied = applied or manager.restore_receipt(_operation_key(identity, workdir, params["operation_id"]))

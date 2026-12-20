@@ -12,6 +12,8 @@
   is available and restores the history.
 - ``operator_turn_changes.py``: turn-attributed changes and an exact, read-only combined undo preview.
 - ``operator_undo.py``: one recoverable command coordinating native file restore and chat rewind.
+- ``undo_record.py``: the undo record's states and directions, the key it is kept under and the release of its
+  recovery checkpoint, read by undo and redo.
 - ``turn_checkpoints.py``: durable operator-turn provenance for native workspace checkpoints.
 
 Outside code imports ``agent_runtime.chats``, never this folder.

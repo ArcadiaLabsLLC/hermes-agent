@@ -101,11 +101,11 @@ def _curation_memo_key(session_db: Any, session_id: str, raw_messages: Any, *, p
     feed("redaction", redaction_observe_enabled())
     feed("llama", runs_here("agent_runtime.providers.local_llama"))
     sources: list[str] = []
-    from agent_runtime.chats.history import history_controls
-    if history_controls.is_store(session_db):
-        tip = history_controls.resume_tip(session_db, session_id)
+    from agent_runtime.chats.sessions import session_store_reads
+    if session_store_reads.is_store(session_db):
+        tip = session_store_reads.resume_tip(session_db, session_id)
         feed("tip", tip)
-        feed("archived", sorted(str(value) for value in history_controls.archived_history_message_ids(session_db, tip)))
+        feed("archived", sorted(str(value) for value in session_store_reads.archived_history_message_ids(session_db, tip)))
         sources = history_source_sessions(session_db, session_id)
     for source in [session_key, *sources]:
         # MUTATION: drop this feed and test_a_turns_new_element_shows_through_the_curation_memo_mid_turn reddens.

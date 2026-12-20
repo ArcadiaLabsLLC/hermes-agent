@@ -3,8 +3,6 @@ from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_record_row
 
-from contextlib import contextmanager
-from collections.abc import Iterator
 from typing import Any
 
 from agent_runtime.install_roots import roots
@@ -12,10 +10,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.store import AgentRuntimeConfig
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused, exact_operator_target
-from agent_runtime.chats.sessions.persona_chat_history.messages import (
-    ChatSessionReadRefused, ExistingChatSession, existing_chat_session,
-)
+from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, inspection_identity, operator_session_read
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _lineage_aggregate, _token_usage_fields
 from agent_runtime.chats.sessions.persona_chat_session import (
     persona_chat_native_history, persona_chat_native_tip, next_turn_model_selection,
@@ -23,23 +18,6 @@ from agent_runtime.chats.sessions.persona_chat_session import (
 from agent_runtime.agents import persona_profile_context, resolve_persona_profile
 
 __layer__ = "lanes"
-
-
-@contextmanager
-def operator_session_read(params: dict[str, Any]) -> Iterator[tuple[PersonaInstance, ExistingChatSession]]:
-    instance = exact_operator_target(params)
-    try:
-        with existing_chat_session(session_id=params["session_id"],
-                                   client_scope=params.get("client_scope")) as session:
-            yield instance, session
-    except ChatSessionReadRefused as exc:
-        raise OperatorConversationRefused(exc.envelope["error_kind"]) from exc
-
-
-def inspection_identity(params: dict[str, Any], owner: str | None) -> dict[str, Any]:
-    return {**{key: params.get(key) for key in (
-        "install_id", "workspace_id", "persona_id", "persona_instance_id", "session_id")},
-        "client_scope": owner}
 
 
 def inspect_operator_settings(params: dict[str, Any]) -> dict[str, Any]:

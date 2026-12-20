@@ -28,7 +28,6 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     WORK-CONTEXT-OFFERS-THE-AGENT-IT-TALKS-TO). Mutation: key ``agent`` on ``WorkContext.profile`` in
     ``work.context.WorkContext.wire`` -> red (scopes ``["all"]``)."""
     from agent_runtime import chats
-    from agent_runtime.chats import operator_conversation
 
     alice = mint_placed_instance("alice", placement="agent_1", workspace_id=work.ws)
     bob = mint_placed_instance("bob", placement="agent_1", workspace_id=work.ws)
@@ -54,7 +53,7 @@ def test_operator_reference_names_its_instance_as_the_assignee(work, monkeypatch
     assert [row["id"] for owner in agent["owners"] for row in rows_of(owner)] == [started["id"]]
 
     def refuse(value):
-        raise operator_conversation.OperatorConversationRefused("foreign_session")
+        raise chats.OperatorConversationRefused("foreign_session")
 
     monkeypatch.setattr(chats, "validate_operator_conversation", refuse)
     with pytest.raises(WorkRefused) as refused:

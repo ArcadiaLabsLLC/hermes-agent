@@ -103,7 +103,7 @@ def _agent_workdir(workdir: Path | None):
 # it once at entry (:func:`_workspace_turnstile`) and holds :func:`root_run_lock`
 # instead. Its remaining holders are the operator workspace writers
 # (``operator_checkpoints.restore_operator_checkpoint``,
-# ``operator_undo._workspace_writer``): they take it non-blocking, refuse while
+# ``operator_checkpoints.workspace_writer``): they take it non-blocking, refuse while
 # ``agent_runs_in_flight()`` is non-zero, and while they hold it no run body starts.
 WORKDIR_LOCK = RLock()
 

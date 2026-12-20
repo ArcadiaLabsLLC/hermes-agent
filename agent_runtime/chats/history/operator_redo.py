@@ -11,11 +11,12 @@ import json
 import time
 
 from agent_runtime.chats.history import history_controls
+from agent_runtime.chats.sessions.session_store_reads import resume_tip
 from agent_runtime.chats.history.history_controls import HistoryControlError
 from agent_runtime.chats.history.operator_checkpoints import _checkpoint_session, _operation_key
-from agent_runtime.chats.console.operator_conversation import OperatorConversationRefused
 from agent_runtime.chats.history.operator_history import _digest, _receipt_key, require_history_idle
-from agent_runtime.chats.console.operator_session_inspection import inspection_identity, operator_session_read
+from agent_runtime.chats.history.undo_record import UndoDirection, UndoState, release_undo_backup, undo_key
+from agent_runtime.chats.sessions.operator_session_access import OperatorConversationRefused, inspection_identity, operator_session_read
 
 __layer__ = "lanes"
 
@@ -36,29 +37,27 @@ def prepare_redo_source(db, params, record):
 
 
 def replace_redo_source(db, params):
-    from agent_runtime.chats.history.operator_undo import _key, _release_backup
     previous = db.state_meta.get(_latest_key(params))
     if previous and previous != params["operation_id"]:
         scoped = {**params, "operation_id": previous}
-        raw = db.state_meta.get(_key(scoped))
+        raw = db.state_meta.get(undo_key(scoped))
         if raw:
-            _release_backup(scoped, json.loads(raw))
+            release_undo_backup(scoped, json.loads(raw))
     db.state_meta.set(_latest_key(params), params["operation_id"])
 
 
 def settle_redo_retention(db, params, record):
     """Called by the single coordinator transition, including crash recovery."""
-    from agent_runtime.chats.history.operator_undo import _key, _release_backup, UndoDirection, UndoState
     completed = record["state"] == UndoState.COMPLETED
     if record.get("direction", UndoDirection.UNDO) == UndoDirection.REDO:
         if completed:
             source = {**params, "operation_id": record["plan"]["undo_operation_id"]}
-            raw = db.state_meta.get(_key(source))
+            raw = db.state_meta.get(undo_key(source))
             if raw:
-                _release_backup(source, json.loads(raw))
+                release_undo_backup(source, json.loads(raw))
             if db.state_meta.get(_latest_key(params)) == source["operation_id"]:
                 db.state_meta.set(_latest_key(params), "")
-        _release_backup(params, record)
+        release_undo_backup(params, record)
         return
     source = record.get("redo_source")
     if completed and source is not None and not source.get("published"):
@@ -67,7 +66,7 @@ def settle_redo_retention(db, params, record):
     if (not completed or source is None
             or db.state_meta.get(_latest_key(params)) != params["operation_id"]
             or source["expires_at"] <= time.time()):
-        _release_backup(params, record)
+        release_undo_backup(params, record)
         return
     if (record.get("files") or {}).get("recovery_checkpoint"):
         with _checkpoint_session({**params, "workspace_path": record["plan"]["workspace_path"]}, receipt_only=True) as (identity, manager, workdir, _):
@@ -76,11 +75,10 @@ def settle_redo_retention(db, params, record):
 
 
 def _completed_redo_source(db, params):
-    from agent_runtime.chats.history.operator_undo import _key, UndoState
     operation = db.state_meta.get(_latest_key(params))
     if not operation:
         raise OperatorConversationRefused("redo_unavailable")
-    raw = db.state_meta.get(_key({**params, "operation_id": operation}))
+    raw = db.state_meta.get(undo_key({**params, "operation_id": operation}))
     record = json.loads(raw) if raw else {}
     if record.get("state") != UndoState.COMPLETED or not record.get("redo_source"):
         raise OperatorConversationRefused("redo_unavailable")
@@ -91,7 +89,7 @@ def _completed_redo_source(db, params):
 
 def _eligible_redo_history_revision(db, params, record):
     history, snapshot = record["plan"]["history"], record["redo_source"]["snapshot"]
-    if history_controls.resume_tip(db, params["session_id"]) != history["tip"]:
+    if resume_tip(db, params["session_id"]) != history["tip"]:
         raise OperatorConversationRefused("history_changed")
     try:
         if record["mode"] == "files":

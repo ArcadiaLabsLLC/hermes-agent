@@ -5,7 +5,7 @@ from agent_runtime.upstream_doors import session_record_row
 
 import json
 
-from agent_runtime.chats.history import history_controls
+from agent_runtime.chats.sessions import session_store_reads
 from agent_runtime.chat_turn import mission_chat_turn_records
 from agent_runtime.chats.sessions.persona_chat_history.vocabulary import logical_persona_chat_client_message_id
 
@@ -15,11 +15,11 @@ __layer__ = "stores"
 def history_turn_records(db, session_id, raw_messages, *, origin_for=None):
     visible = {_logical(row) for row in raw_messages if isinstance(row, dict)} - {None}
     records = mission_chat_turn_records(session_id=session_id, **({"origin_for": origin_for} if origin_for else {}))
-    if not history_controls.is_store(db):
+    if not session_store_reads.is_store(db):
         return records
-    tip = history_controls.resume_tip(db, session_id)
+    tip = session_store_reads.resume_tip(db, session_id)
     archived = {logical_persona_chat_client_message_id(value)
-                for value in history_controls.archived_history_message_ids(db, tip)} - visible - {None}
+                for value in session_store_reads.archived_history_message_ids(db, tip)} - visible - {None}
     own = [row for row in records if row.get("client_message_id") not in archived]
     inherited = []
     for source in history_source_sessions(db, session_id):
