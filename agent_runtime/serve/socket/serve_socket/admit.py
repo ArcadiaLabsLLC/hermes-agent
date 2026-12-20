@@ -16,6 +16,7 @@ never read off the peer's frame.
 from __future__ import annotations
 
 import socket
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -55,19 +56,12 @@ __all__ = [
     "HandoffHook",
 ]
 
-#: ONE ``conn-N`` count per process, shared by every admitter (the loopback and gateway
-#: listeners and each reverse lane, which is rebuilt after it closes). A per-instance count
-#: minted ``conn-1`` on two doors at once, and a rebuilt reverse lane for the same computer
-#: restarted at ``conn-1`` (RT-FU-A-PHONE-AND-THE-LOCAL-APP-ON-THE-SAME-CONNECTION-NUMBER-GET-EACH-OTHERS-ANSWERS).
-_CONNECTION_COUNT_LOCK = threading.Lock()
-_connection_count = 0
-
-
 def _mint_connection_key() -> str:
-    global _connection_count
-    with _CONNECTION_COUNT_LOCK:
-        _connection_count += 1
-        return f"conn-{_connection_count}"
+    """A ``conn-N`` key no other connection holds, with no count to share: ``N`` is 63 random bits, so the
+    loopback and gateway listeners, each reverse lane (rebuilt after it closes) and every serve in the process
+    mint apart without one process-wide counter (a per-instance count minted ``conn-1`` on two doors at once,
+    RT-FU-A-PHONE-AND-THE-LOCAL-APP-ON-THE-SAME-CONNECTION-NUMBER-GET-EACH-OTHERS-ANSWERS)."""
+    return f"conn-{secrets.randbits(63)}"
 
 
 #: After a hello authenticated, before the connection joins the table: a hook that may
