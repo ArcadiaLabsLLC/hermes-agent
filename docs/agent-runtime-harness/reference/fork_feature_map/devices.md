@@ -10,7 +10,7 @@ Lets your other devices and installs pair with this one, see what it lets them s
 - **peers** (Paired installs): What a paired install may see here and telling it what changed.
 - **media** (Media across devices): Chat media scopes over content handles, fetched and cached from a paired install.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 45 / 10,222; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 45 / 10,224; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `peer.announce`: no Eternia caller
@@ -45,11 +45,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 10 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-media, chats, install-roots, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: console, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-process.
-- Uses (links): vocabulary (43), chat-media (34), install-roots (25), store (19), chats (12), agents (8), upstream-doors (2), workspaces (2).
+- Uses (links): vocabulary (45), chat-media (34), install-roots (25), store (19), chats (12), agents (6), upstream-doors (2), workspaces (2).
 - Used by (links): peer-calls (62), harness-cli (39), rpc-methods (38), serve (28), running-work (21), serve-process (8), console (2).
 
 ### Upward edges it owns
@@ -99,7 +99,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/devices/media_handles/save.py` | saving a person's edit to a context file back by the handle it was read at. | media | 87 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
 | `agent_runtime/devices/media_handles/scope.py` | deriving the scope, resolving a handle against it, reading the bytes. | media | 315 | good | move whole | Chat media as content handles, one job per module (grammar, artifacts, declarations, digests, mint, log scan, remote rows, scope); the digest memo is one declared object and no name is forwarded. |  |  |
 | `agent_runtime/devices/media_proxy.py` | fetching one artifact's bytes from a paired install, verified. | media | 291 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
-| `agent_runtime/devices/peer_directory.py` | what a paired install may look at here (the roster, one thread's tail). | peers | 463 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
+| `agent_runtime/devices/peer_directory.py` | what a paired install may look at here (the roster, one thread's tail). | peers | 465 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
 | `agent_runtime/devices/serve_gateway_auth/__init__.py` |  | pairing | 236 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/serve_gateway_auth/devices.py` | The paired-device rows: lists, looks up, verifies a hello's proof, notes seen, revokes and prunes devices. | pairing | 243 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/serve_gateway_auth/pairing.py` | The device pairing ceremony: mints a pairing code and redeems it for a device credential. | pairing | 358 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

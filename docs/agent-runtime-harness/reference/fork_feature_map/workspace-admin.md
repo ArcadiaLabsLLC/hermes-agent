@@ -50,12 +50,12 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-END-THE-LOWER-FEATURES-STOP-REACHING-UP-AND-MOVE-TO-THEIR-FINAL-HOMES`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, board, chat-turn, chats, install-roots, office, realm-kit, running-work, store, vocabulary, work, workspaces.
-- Waited on by: harness-cli, realms, serve.
-- Uses (links): store (24), workspaces (19), vocabulary (17), board (4), realm-kit (4), agents (3), chat-turn (3), office (3), work (3), chats (2), running-work (2), install-roots (1).
-- Used by (links): serve (27), harness-cli (26), realms (3).
+- Waits on: agents, board, chat-turn, chats, install-roots, office, realm-kit, store, vocabulary, work, workspaces.
+- Waited on by: harness-cli, realm-sync, realms, rpc-methods.
+- Uses (links): store (24), vocabulary (19), workspaces (19), board (4), realm-kit (4), agents (3), chat-turn (3), office (3), work (3), chats (2), install-roots (1).
+- Used by (links): rpc-methods (27), harness-cli (26), realm-sync (2), realms (1).
 
 ### Upward edges it owns
 
@@ -67,7 +67,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/workspace_admin/__init__.py` |  |  | 72 | good | move whole | w1220za-hmcutc3, the lower features stop reaching up: the realm reads lower features make (where a realm's clone is, the sync sidecar and board baseline, the re-key journal) split down into realm-kit; an instance's slot assignment, a write on the agents' own store, splits into agents; a workspace's slot show (which reads its shared chats) splits into workspace-admin; and the two new features' doors; each one job, read in full | harness-cli, realms, serve |  |
+| `agent_runtime/workspace_admin/__init__.py` |  |  | 72 | good | move whole | w1220za-hmcutc3, the lower features stop reaching up: the realm reads lower features make (where a realm's clone is, the sync sidecar and board baseline, the re-key journal) split down into realm-kit; an instance's slot assignment, a write on the agents' own store, splits into agents; a workspace's slot show (which reads its shared chats) splits into workspace-admin; and the two new features' doors; each one job, read in full | harness-cli, realm-sync, realms, rpc-methods |  |
 | `agent_runtime/workspace_admin/default_realm.py` | the account's default realm: which realm a new workspace lands in, and setting it. |  | 75 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/workspace_admin/realm_manage.py` | creating a realm, putting one away and bringing it back. |  | 148 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/workspace_admin/scope_activation.py` | parking the two scope pointers (the active realm and workspace). |  | 426 | good | move whole | Rebuilt: the RPC-shaped shim (perform_scope_activation and its outcome/refusal types, which imported serve_rpc's error codes upward) is deleted; the scope verbs' RPC methods check, call activate_workspace / activate_realm and shape the row. |  |  |

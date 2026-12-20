@@ -491,6 +491,31 @@
    "commands": [],
    "pushes": []
   },
+  "realm-families": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_families",
+   "door": "agent_runtime/realm_families/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
+  "realm-sync": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_sync",
+   "door": "agent_runtime/realm_sync/__init__.py",
+   "calls": [],
+   "commands": [
+    "harness realm sync held",
+    "harness realm sync history",
+    "harness realm sync publish",
+    "harness realm sync pull",
+    "harness realm sync remote clear",
+    "harness realm sync remote set",
+    "harness realm sync resolve",
+    "harness realm sync status"
+   ],
+   "pushes": []
+  },
   "realms": {
    "package": "agent_runtime",
    "module": "agent_runtime.realms",
@@ -515,15 +540,7 @@
     "harness realm agents set",
     "harness realm agents show",
     "harness realm bind-server",
-    "harness realm sync held",
-    "harness realm sync history",
-    "harness realm sync publish",
-    "harness realm sync pull",
-    "harness realm sync remote clear",
-    "harness realm sync remote set",
-    "harness realm sync resolve",
-    "harness realm sync revert",
-    "harness realm sync status"
+    "harness realm sync revert"
    ],
    "pushes": []
   },

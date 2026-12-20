@@ -23,9 +23,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 Extraction: done; wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
-- Waits on: agents, chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary, workspaces.
+- Waits on: agents, chat-turn, chats, console, install-roots, realm-sync, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: harness-cli, rpc-methods, serve-process.
-- Uses (links): vocabulary (29), skills (25), agents (9), chat-turn (8), upstream-doors (6), chats (5), install-roots (4), store (3), console (2), realms (2), workspaces (1).
+- Uses (links): vocabulary (29), skills (25), agents (9), chat-turn (8), upstream-doors (6), chats (5), install-roots (4), store (3), console (2), realm-sync (2), workspaces (1).
 - Used by (links): rpc-methods (15), harness-cli (5), serve-process (2).
 
 ### Upward edges it owns
