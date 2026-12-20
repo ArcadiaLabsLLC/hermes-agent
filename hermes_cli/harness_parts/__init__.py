@@ -26,7 +26,6 @@ Verb families (one module each):
 - ``board``: ``harness board``: lists, shows, creates and edits Mission Boards and their cards through the
   board store.
 - ``builds_commands``: ``harness builds``: prints the path of the announced-build registry file.
-- ``doctor_commands``: ``harness doctor``: reports the harness's health problems and, when asked, repairs them.
 - ``flow_commands``: ``harness flow set``, ``show`` and ``list``: stores Eternia's agent-map document and
   re-steers the existing instances it names.
 - ``gateway_identity_commands``: ``harness gateway id`` and ``rename``: shows and renames this install's

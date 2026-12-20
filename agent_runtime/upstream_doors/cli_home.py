@@ -30,7 +30,7 @@ __all__ = [
 
 
 def doctor_section(title: str) -> None:
-    """``hermes_cli.doctor_report._section`` — read by ``doctor_extensions``."""
+    """``hermes_cli.doctor_report._section`` — read by ``hermes_cli.fork_install.gateway_launcher_check``."""
     from hermes_cli.doctor_report import _section
 
     _section(title)

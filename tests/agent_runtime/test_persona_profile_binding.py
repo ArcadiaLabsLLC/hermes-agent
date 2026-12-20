@@ -410,29 +410,6 @@ def test_agent_list_row_without_a_binding_index_still_reports_the_binding(profil
     assert "binding_diverged" not in row
 
 
-def test_doctor_surfaces_the_divergence_without_repairing_it(profiles, monkeypatch):
-    from agent_runtime.doctor import _persona_binding_report
-
-    _seed(_persona(hermes_profile="beta"))
-    patch_where_bound(
-        monkeypatch,
-        runtime_config,
-        "persona_records_from_config",
-        lambda cfg=None: [_persona(hermes_profile="alpha")],
-    )
-
-    report = _persona_binding_report()
-
-    assert report["ok"] is True
-    assert report["resolved_by"] == "store_wins"
-    assert report["diverged_count"] == 1
-    assert report["diverged"][0]["persona_id"] == "widget"
-    assert report["diverged"][0]["config_profile"] == "alpha"
-    assert report["diverged"][0]["store_profile"] == "beta"
-    # Detect and label only — doctor must never silently pick a side.
-    assert AgentStore().get("widget").hermes_profile == "beta"
-
-
 def test_binding_index_covers_store_only_personas(profiles):
     _seed(_persona())
 

@@ -32,7 +32,6 @@ Roots and homes
 - ``persona_profile``: which profile home a persona runs in, and the secrets an unscoped read in a run resolves from.
 - ``profile_identity``: the serve profile beside the CLI's sticky profile.
 - ``home_env_freshness``: keeps a long-lived serve's environment in step with the bound home's ``.env``.
-- ``worktree_age``: the worktree-age floor ``harness doctor`` sweeps with.
 
 Namespaces
 - ``namespace_layout``: where a namespace lives: its id rules, its layout beside the base root, the active record and
@@ -105,7 +104,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cli_sticky_profile_name": "agent_runtime.install_roots.profile_identity",
     "CODE_TREE_TIMEOUT_SECONDS": "agent_runtime.install_roots.build_identity",
     "CodeTree": "agent_runtime.install_roots.build_identity",
-    "DEFAULT_WORKTREE_MIN_AGE_SECONDS": "agent_runtime.install_roots.worktree_age",
     "DESKTOP_PROFILE": "agent_runtime.install_roots.installed_profile",
     "FEATURE": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "FORCED_TREE_DIR": "agent_runtime.install_roots.bundle_profiles.forced_tree",

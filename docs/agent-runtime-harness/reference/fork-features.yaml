@@ -108,7 +108,6 @@ order:
   - realm-families
   - realm-sync
   - realms
-  - doctor
   - prompt-observability
   - serve
   - rpc-methods
@@ -139,7 +138,7 @@ order:
 #   speech turn-context operator-turn turn-engine dispatch dispatch-delivery running-work
 #   agent-lifecycle chat-start chat-views chat-verbs chat-undo discussions launcher-supervision lens work
 #   shared-chats course row-turns work-batches work-schedules workspace-admin messaging phone realm-families
-#   realm-sync realm-rekey realm-revert realm-publishing realms doctor prompt-observability serve rpc-methods
+#   realm-sync realm-rekey realm-revert realm-publishing realms prompt-observability serve rpc-methods
 #   public-access peer-calls command-start hermes-install hermes-update serve-process plugin-doors harness-cli
 #   test-quality
 
@@ -304,7 +303,6 @@ features:
           - agent_runtime/install_roots/profile_identity.py
           - agent_runtime/install_roots/persona_profile.py
           - agent_runtime/install_roots/home_env_freshness.py
-          - agent_runtime/install_roots/worktree_age.py
       - id: install-roots.namespaces
         name: Namespaces
         does: >-
@@ -844,7 +842,6 @@ features:
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
     #   agent_runtime/chat_turn/engine/mission_chat_persona.py -> agents
     #   agent_runtime/chat_turn/engine/provider_refusal_verdict.py -> providers
-    #   agent_runtime/chat_turn/engine/repo_context.py -> doctor
     #   agent_runtime/chat_turn/engine/voice_call_rules.py -> speech
     #   agent_runtime/chat_turn/warmup/plugin_uses.py -> chat-tools
     #   agent_runtime/chat_turn/warmup/readiness_demand.py -> agents
@@ -1689,7 +1686,6 @@ features:
       - RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE
     # Files the design sends to another current feature; the map keeps them here until the landing
     # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
-    #   agent_runtime/running_work/dispatch/delivery_directive.py -> doctor
     #   agent_runtime/running_work/running/vocabulary.py -> vocabulary
     parts:
       # Final feature dispatch (L2): home agent_runtime/dispatch/, door agent_runtime/dispatch/__init__.py with its
@@ -2086,23 +2082,6 @@ features:
         paths:
           - agent_runtime/console/drafts/
 
-  - id: doctor
-    name: The harness doctor
-    does: >-
-      The diagnostics census of this install, its probes and runner, and the downstream
-      checks `hermes doctor` shows; it reads agents, the office, running work and messaging,
-      and only the doctor commands use it.
-    layer: L3
-    home: agent_runtime/doctor/
-    door: agent_runtime/doctor/__init__.py
-    truth: none
-    extraction: RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS
-    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
-    commands:
-      - harness doctor
-    paths:
-      - agent_runtime/doctor/
-
   - id: launcher-supervision
     name: Hermes supervises Eternia
     does: >-
@@ -2354,6 +2333,7 @@ features:
           - hermes_cli/fork_install/base_profile_config.py
           - hermes_cli/fork_install/default_extras.py
           - hermes_cli/fork_install/downstream_cli.py
+          - hermes_cli/fork_install/gateway_launcher_check.py
           - hermes_cli/fork_install/gateway_windows_launcher.py
           - hermes_cli/fork_install/install_method.py
           - hermes_cli/fork_install/kept_launcher_refresh.py

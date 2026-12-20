@@ -52,12 +52,12 @@ def start_time_calls(monkeypatch):
 
 def test_the_harness_command_line_is_built_with_no_plugin_load_and_no_start_time_work(
         plugin_loads, start_time_calls, monkeypatch):
-    monkeypatch.setattr(sys, "argv", ["hermes", "harness", "doctor"])
+    monkeypatch.setattr(sys, "argv", ["hermes", "harness", "health"])
     parser, subparsers = main_mod._build_cli_parser()
 
-    args = main_mod._parse_cli_args(parser, subparsers, ["harness", "doctor"])
+    args = main_mod._parse_cli_args(parser, subparsers, ["harness", "health"])
 
-    assert args.harness_command == "doctor" and getattr(args.func, "__harness_entry__", False)
+    assert args.harness_command == "health" and getattr(args.func, "__harness_entry__", False)
     assert plugin_loads == [] and start_time_calls == []
     # Positive control: `postinstall`, the same plugin's row WITHOUT `setup:`, does load it to attach, and
     # that load runs no start-time setup either: only the verb's entry does.

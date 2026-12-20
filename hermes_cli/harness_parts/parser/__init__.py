@@ -8,7 +8,7 @@ the tests).
 Modules (all wiring; each holds one ``add_<family>(subs)`` per family and binds
 its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler):
 
-- ``machine``: adds the machine-level verbs: init, roots, gateway, status, providers, usage, doctor,
+- ``machine``: adds the machine-level verbs: init, roots, gateway, status, providers, usage,
   health, verify, config, observe, contracts, worktree, install-harness-skills, serve (with its lazy
   trampolines), work and builds.
 - ``scope``: adds the workspace and realm verbs, with realm sync and the realm skill and agent selections.
@@ -42,7 +42,6 @@ from .machine import (
     add_builds,
     add_config,
     add_contracts,
-    add_doctor,
     add_gateway,
     add_health,
     add_init,
@@ -97,7 +96,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_status,
     add_providers,
     add_usage,
-    add_doctor,
     add_health,
     add_verify,
     add_config,

@@ -95,11 +95,11 @@ def _parse_under(argv, monkeypatch):
 
 
 def test_hermes_harness_verb_never_runs_plugin_discovery(monkeypatch):
-    calls, parser, subparsers = _parse_under(["harness", "doctor"], monkeypatch)
+    calls, parser, subparsers = _parse_under(["harness", "health"], monkeypatch)
 
     assert calls == []
-    args = main_mod._parse_cli_args(parser, subparsers, ["harness", "doctor"])
-    assert args.command == "harness" and args.harness_command == "doctor"
+    args = main_mod._parse_cli_args(parser, subparsers, ["harness", "health"])
+    assert args.command == "harness" and args.harness_command == "health"
     assert getattr(args.func, "__harness_entry__", False), args.func
 
     # Positive control: an undeclared, non-built-in first token DOES reach discovery
@@ -195,7 +195,7 @@ def test_a_built_in_verb_skips_the_declared_scan(monkeypatch):
     assert scans == [] and "harness" not in subparsers.choices
 
     # Positive control: the same build for a declared verb does scan and attach it.
-    _calls, _parser, subparsers = _parse_under(["harness", "doctor"], monkeypatch)
+    _calls, _parser, subparsers = _parse_under(["harness", "health"], monkeypatch)
     assert scans == [1] and "harness" in subparsers.choices
 
 

@@ -332,7 +332,7 @@ def test_the_scan_sees_the_known_adopters():
     silently passes every future verb."""
 
     handlers = _handlers()
-    for name in ("_cmd_status", "_cmd_agent_list", "_cmd_doctor", "_cmd_persona_chat_history"):
+    for name in ("_cmd_status", "_cmd_agent_list", "_cmd_persona_chat_history"):
         assert handlers.get(name, {}).get("attaches"), (
             f"{name!r} should be detected as attaching the resolution block — "
             "either it regressed or the scan's attach predicate broke"

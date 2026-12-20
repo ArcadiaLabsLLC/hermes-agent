@@ -938,22 +938,6 @@
       ]
     },
     {
-      "id": "a4-doctor-prescribes-retire-for-an-orphan-retire-cannot-reach",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "CENSUS_REMEDIATION",
-      "operator": "drop-pulled-orphan-repair",
-      "find": "    \"re-creating its agent still clears it, and the retire's replay \"\n    \"sweeps live placements — or evict the desk from this install with \"\n    \"`harness office actor-remove --workspace <ws> --actor <key> \"\n    \"--local-only`; one reading instance_retired is cleared the same \"\n    \"two ways; one reading instance_unknown — a realm-pulled placement \"\n    \"this install never held, whose instance stayed on the peer — has \"\n    \"nothing to retire and is cleared with actor-remove --local-only \"\n    \"or `runtime.office.remove` alone (drop --local-only only if you \"\n    \"mean to delete the placement realm-wide, which is what the \"\n    \"launcher's own delete does); an unplaced row holding a workspace is \"",
-      "replace": "    \"re-creating its agent still clears it; an unplaced row holding a workspace is \"",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_the_orphan_remediation_names_the_verb_that_works_for_a_pulled_orphan",
-        "--timeout=180"
-      ]
-    },
-    {
       "id": "hh7-an-absent-package-goes-back-to-being-skipped",
       "path": "agent_runtime/skills/install.py",
       "symbol": "harness_skill_hash_states",
@@ -1079,165 +1063,6 @@
       ]
     },
     {
-      "id": "ax7-the-doctor-goes-back-to-prescribing-the-tombstoning-form",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "CENSUS_REMEDIATION",
-      "operator": "drop-the-diagnostic-qualifier",
-      "find": "    \"nothing to retire and is cleared with actor-remove --local-only \"\n    \"or `runtime.office.remove` alone (drop --local-only only if you \"\n    \"mean to delete the placement realm-wide, which is what the \"\n    \"launcher's own delete does); an unplaced row holding a workspace is \"",
-      "replace": "    \"nothing to retire and is cleared with actor-remove \"\n    \"or `runtime.office.remove` alone; an unplaced row holding a workspace is \"",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_the_orphan_remediation_names_the_verb_that_works_for_a_pulled_orphan"
-      ]
-    },
-    {
-      "id": "hh1-doctor-counts-are-none-when-a-section-was-not-examined",
-      "path": "agent_runtime/doctor/run.py",
-      "symbol": "_finding_counts",
-      "operator": "count-an-unobserved-class-as-zero",
-      "find": "            finding_counts[count_name] = (\n                None\n                if unexamined_section\n                else len(reports[section.name].get(list_key) or [])\n            )",
-      "replace": "            finding_counts[count_name] = len(reports[section.name].get(list_key) or [])",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_an_unexamined_section_counts_none_from_the_same_table_row",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh1-a-section-publishes-every-payload-key-its-row-declares",
-      "path": "agent_runtime/doctor/run.py",
-      "symbol": "_publish_reports",
-      "operator": "publish-only-the-first-declared-key",
-      "find": "        for destination, key in section.publish:\n            _publish_at(payload, destination, report if key is None else report.get(key))",
-      "replace": "        for destination, key in section.publish[:1]:\n            _publish_at(payload, destination, report if key is None else report.get(key))",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_a_section_may_publish_two_payload_keys_from_one_probe",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh1-the-cli-detail-roster-derives-from-the-section-table",
-      "path": "hermes_cli/harness_parts/doctor_commands.py",
-      "symbol": "_cmd_doctor",
-      "operator": "re-type-the-detail-roster-by-hand",
-      "find": "        detail_sources = doctor_detail_sources(hygiene)",
-      "replace": "        detail_sources = {\n            \"orphan_worktrees\": hygiene.get(\"findings\", {}).get(\"orphan_worktrees\"),\n        }",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_harness_cli.py::test_the_doctor_detail_line_derives_from_the_section_table",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh8-the-census-opens-actor-items-for-duplicate-holders",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "_census_sweeps",
-      "operator": "drop-the-duplicate-placement-sweep",
-      "find": "        duplicates.extend(ws_duplicates)\n",
-      "replace": "        ws_duplicates = []\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_two_live_actors_holding_one_desk_id_are_seen",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh8-a-same-instance-duplicate-moves-the-verdict",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "_census_health",
-      "operator": "demote-the-same-instance-duplicate-to-a-notice",
-      "find": "    if orphan_actors or same_instance_duplicates:",
-      "replace": "    if orphan_actors:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_a_same_instance_duplicate_is_a_defect",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh8-the-duplicate-classifier-asks-the-unbound-arm-first",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "_duplicate_placement_reason",
-      "operator": "swap-the-unbound-and-same-instance-arms",
-      "find": "    if any(not binding for binding in bindings):\n        return DUPLICATE_PLACEMENT_UNBOUND_HOLDER\n    if len(set(bindings)) == 1:\n        return DUPLICATE_PLACEMENT_SAME_INSTANCE",
-      "replace": "    if len(set(bindings)) == 1:\n        return DUPLICATE_PLACEMENT_SAME_INSTANCE\n    if any(not binding for binding in bindings):\n        return DUPLICATE_PLACEMENT_UNBOUND_HOLDER",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_the_duplicate_reason_classifier_is_total_over_its_bindings",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh11-the-census-canonicalizes-the-actor-side-of-the-join",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "_census_live_actor_bindings",
-      "operator": "read-the-actor-binding-raw",
-      "find": "        (actor, _census_instance_key(actor.persona_instance_id, persona_id=actor.persona_id))",
-      "replace": "        (actor, str(actor.persona_instance_id or \"\").strip())",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_a_pulled_actor_with_a_legacy_id_spelling_is_not_an_orphan",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh11-a-short-office-scan-forces-the-census-unknown",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "_census_world",
-      "operator": "drop-the-office-side-unreadable-arm",
-      "find": "        if scan.unreadable:\n            unreadable.append(f\"office:{workspace_id}:{scan.unreadable}\")\n",
-      "replace": "",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_an_unreadable_office_actor_file_is_named_in_the_unreadable_list",
-        "--timeout=180"
-      ]
-    },
-    {
-      "id": "hh11-the-cli-prints-no-census-block-for-an-unobserved-census",
-      "path": "hermes_cli/harness_parts/doctor_commands.py",
-      "symbol": "_cmd_doctor",
-      "operator": "render-the-census-block-unconditionally",
-      "find": "        if census.get(\"observed\"):",
-      "replace": "        if True:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/hermes_cli/test_harness_cli.py::test_harness_doctor_human_branch_says_nothing_about_an_unexamined_census",
-        "--timeout=180"
-      ]
-    },
-    {
       "id": "hh2-the-one-reply-builder-stops-observing-the-revision",
       "path": "agent_runtime/agents/create/agent_create/phases.py",
       "symbol": "_reply",
@@ -1295,21 +1120,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_agent_retire_service.py::test_the_receipt_is_not_read_as_a_retirement_tombstone"
-      ]
-    },
-    {
-      "id": "hh4-the-orphan-reason-stops-reading-the-receipt",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "_orphan_actor_reason",
-      "operator": "drop-receipt-evidence",
-      "find": "    failures = (receipt or {}).get(\"office_archive_failures\") or []",
-      "replace": "    failures = []",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_the_census_names_a_retire_that_left_its_desk_standing"
       ]
     },
     {
@@ -3791,22 +3601,6 @@
         "pytest",
         "-q",
         "tests/agent_runtime/test_tool_visibility_import_deferral.py::test_the_registered_toolset_names_cost_no_availability_probe"
-      ]
-    },
-    {
-      "id": "w5-the-join-sweep-claims-a-class-keyed-actor",
-      "path": "agent_runtime/doctor/census.py",
-      "symbol": "_census_join_workspace",
-      "operator": "drop-class-keyed-skip",
-      "find": "        if not instance_id:\n",
-      "replace": "        if False:\n",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_harness_doctor.py::test_the_join_sweep_reads_a_receipt_only_for_an_orphan",
-        "--timeout=180"
       ]
     },
     {
