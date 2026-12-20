@@ -503,6 +503,26 @@ _WINDOWS_ONLY = {
     "tests/tools/test_spill_safety.py::test_refuses_dangling_symlink": (
         _posix_xfail("a dangling symlink write raises on POSIX; Windows creates the target"),
     ),
+    # Upstream test files back at upstream's bytes (FH-FOOTPRINT-UPSTREAM-TEST-FILES-GO-BACK-TO-UPSTREAM-BYTES):
+    # POSIX-shaped bodies; the fork's Windows-safe versions run from the named *_downstream.py siblings.
+    "tests/tui_gateway/test_serve_exit_flush.py::test_ignored_sigint_leaves_terminal_commands_runnable": (
+        _posix_only("os.kill(pid, SIGINT) is TerminateProcess on Windows and ends pytest; fork copy in "
+                    "tests/tui_gateway/test_serve_exit_flush_downstream.py"),
+    ),
+    "tests/tui_gateway/test_serve_exit_flush.py::test_shutdown_mid_tool_kills_the_command_and_keeps_its_result": (
+        _posix_only("waits for a `sleep` binary; fork copy in tests/tui_gateway/test_serve_exit_flush_downstream.py"),
+    ),
+    "tests/hermes_cli/test_win_pty_bridge.py::TestWinPtyBridgeEnv::test_cwd_is_respected": (
+        _posix_only("expects an unwrapped path; ConPTY hard-wraps at 80 columns; fork copy in "
+                    "tests/hermes_cli/test_win_pty_bridge_downstream.py"),
+    ),
+    "tests/hermes_cli/test_backup.py::TestProfileRestoration::test_import_skips_profile_dirs_without_config": (
+        _posix_only("expects a suffixless wrapper; Windows writes valid.bat; fork copy in "
+                    "tests/hermes_cli/test_backup_downstream.py"),
+    ),
+    "tests/hermes_cli/test_backup.py::TestQuickSnapshotProjectsKanban::test_board_db_copied_wal_safely": (
+        _posix_only("matches a /-separated suffix; fork copy in tests/hermes_cli/test_backup_downstream.py"),
+    ),
 } if _WIN else {}
 
 #: The table: every part above, merged in order (a later part's key wins), read-only.

@@ -1,8 +1,8 @@
 {
   "measured_at": "2026-12-20",
   "base": "364f658202",
-  "files": 236,
-  "deleted_lines": 888,
+  "files": 223,
+  "deleted_lines": 823,
   "heavy": 2,
   "reasons": [
     {
@@ -1794,6 +1794,21 @@
         "heavy": 2
       },
       "reason": "A shrink: the fork counts checkpoint candidates through the staging index, so it had deleted upstream's file-walk _dir_file_count (and its fnmatch import); upstream's own test imports that helper, which held the fork's checkpoint tests inside upstream's test file. The helper returns at upstream's bytes (unreached in production, kept so upstream edits to it merge cleanly), and the fork's seven checkpoint tests move to tests/agent/checkpoints/test_checkpoint_manager_downstream.py unchanged. Measured on rebase over e4e0857975, which edited upstream's tests/gateway/test_resume_omit_messages.py (+3/-1) without a fixture move (main read 237/935 against a 236/934 fixture): the numbers here are the tree's, 236/888, and that file is the next slice of this row.",
+      "owner_ruling": "2026-12-20 \u00b7 owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
+    },
+    {
+      "change": "FH-FOOTPRINT-UPSTREAM-TEST-FILES-GO-BACK-TO-UPSTREAM-BYTES (lane w1220r-hmfootprint): thirteen upstream test files back at upstream's bytes",
+      "before": {
+        "files": 236,
+        "deleted_lines": 888,
+        "heavy": 2
+      },
+      "after": {
+        "files": 223,
+        "deleted_lines": 823,
+        "heavy": 2
+      },
+      "reason": "A shrink: the fork's tests in upstream test files move to *_downstream.py siblings; an upstream test the fork's code makes false takes a strict _fork_replaces row, a POSIX-shaped one a Windows-only skip naming its fork copy, and the runner tests' fork line (copying scripts/_fork_runner.py) becomes a fork_files_travel companion of scripts/run_tests_parallel.py. The resume test e4e0857975 edited takes the host_disk_room mark. Left in tests/: conftest.py, _fixtures/env_filter.py, _fixtures/live_system_guard.py and fixtures/resolution_allowlist.json (no fork seam; ledger reasons unchanged).",
       "owner_ruling": "2026-12-20 \u00b7 owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
     }
   ]

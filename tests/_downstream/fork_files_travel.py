@@ -12,7 +12,8 @@ The fork's lines in those copied files reach fork-owned files the list never nam
   so does a copied ``pm/`` (its ``environment.py`` fork line imports ``agent_runtime.vocabulary``
   since f47c28079a);
 - ``scripts/run_tests.sh`` sources the fork's ``scripts/_fork_test_env.sh``, which sources
-  ``scripts/_managed_node_path.sh``; both travel with it.
+  ``scripts/_managed_node_path.sh``; both travel with it;
+- ``scripts/run_tests_parallel.py`` imports the fork's ``scripts/_fork_runner.py``, which travels with it.
 
 For a marked test (applied by id from ``tests/_downstream/id_markers/fork_marks.py``) a copy the
 test module (or a support module the mark's args name) makes whose source is exactly one of those
@@ -39,6 +40,7 @@ COMPANIONS: dict[str, tuple[str, ...]] = {
     "hermes_cli": ("agent_runtime",),
     "pm": ("agent_runtime",),
     "scripts/run_tests.sh": ("scripts/_fork_test_env.sh", "scripts/_managed_node_path.sh"),
+    "scripts/run_tests_parallel.py": ("scripts/_fork_runner.py",),
 }
 
 _IGNORE = shutil.ignore_patterns("__pycache__", "*.pyc")
