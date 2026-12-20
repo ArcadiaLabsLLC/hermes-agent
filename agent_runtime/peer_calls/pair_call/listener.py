@@ -105,7 +105,7 @@ class GrantListener:
                 return dict(self._block)
         self.close("relisten")
         from agent_runtime.devices import ensure_certificate, server_ssl_context
-        from agent_runtime.serve import ServeSocketServer
+        from agent_runtime.serve import ServeSocketServer, caller_may_send_pictures
 
         certificate = ensure_certificate(self._store_root)
         if not certificate.ok:
@@ -113,7 +113,7 @@ class GrantListener:
             return {"outcome": f"error:{certificate.state}", "host": host, "port": port}
         try:
             server = ServeSocketServer(
-                self._store_root, boot_id=self._boot_id, dispatch_line=_never_served,
+                self._store_root, boot_id=self._boot_id, dispatch_line=_never_served, may_send_pictures=caller_may_send_pictures,
                 hello_payload=lambda message, connection: {"event": "hello_ok"},
                 token_provider=lambda: None, authenticator=grant_listener_authenticator(
                     self._store_root, phone_account_scope=self._phone_account_scope),

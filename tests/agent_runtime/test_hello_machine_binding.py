@@ -177,7 +177,7 @@ class _Server:
             self.owners.append(_callers.caller_for_connection(connection).route_owner())
             self.seen.set()
 
-        self.server = ServeSocketServer(root, boot_id="b", dispatch_line=dispatch,
+        self.server = ServeSocketServer(root, boot_id="b", dispatch_line=dispatch, may_send_pictures=lambda c: False,
                                         hello_payload=lambda message, c: {"event": "hello_ok"},
                                         token_provider=lambda: "root-token-" + "a" * 40,
                                         authenticator=authenticator, host="127.0.0.1",

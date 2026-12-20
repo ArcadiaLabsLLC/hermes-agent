@@ -59,9 +59,9 @@ def test_unset_with_both_stored_names_the_key_turns_spend_and_the_benched_accoun
 
 
 def test_account_chosen_names_the_grant_and_the_benched_key(card):
-    from agent_runtime.providers import account as provider_account
+    from agent_runtime import providers
 
-    provider_account.provider_source_set("anthropic", "account")
+    providers.provider_source_set("anthropic", "account")
     status = card()
     assert (status["source"], status["effective_source"], status["chosen_source"]) == (
         "hermes_pkce", "account", "account")

@@ -330,10 +330,11 @@ def test_an_injected_table_never_warms_and_the_serve_sweep_warms_before_its_firs
     detect.scan(now=1.0, census=_census(tmp_path, "launcher"), owned=set(), table=[], clock=lambda: 0.0)
     assert calls == []
     stop = threading.Event()
-    stop.set()
-    monkeypatch.setattr(sweep, "_STOP", stop)
-    sweep._loop(type("S", (), {"tick": lambda _self: calls.append("tick")})())
-    assert calls == ["warm"]
+    stop.set()  # the serve already stopping: the tick thread warms, then ends without a tick
+    thread = sweep.start_build_tick(stop_event=stop, sweep=type("S", (), {"tick": lambda _self: calls.append("tick")})(),
+                                    interval_seconds=0.01)
+    thread.join(timeout=5)
+    assert not thread.is_alive() and calls == ["warm"]
 
 
 def test_the_real_warm_up_runs_and_a_second_one_is_cheap():

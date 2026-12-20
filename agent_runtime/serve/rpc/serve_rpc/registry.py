@@ -31,6 +31,7 @@ __all__ = [
     "method_names",
     "method_takes_client_scope",
     "method_tier",
+    "caller_may_send_pictures",
     "method_tiers",
 ]
 
@@ -191,6 +192,18 @@ def method_tier(name: str) -> str:
     """
 
     return _METHOD_TIERS.get(name, TIER_CONSOLE)
+
+
+def caller_may_send_pictures(connection) -> bool:
+    """Whether the caller behind a socket connection may call ``runtime.chat.message`` (so send its pictures): the
+    socket admitter is handed this and reads it before it accepts an enlarged chat line."""
+
+    from agent_runtime.serve.authorization.callers import caller_for_connection
+    from agent_runtime.serve.authorization.decision import authorize_call
+    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
+
+    return authorize_call(method_tier(CHAT_MESSAGE_METHOD), caller_for_connection(connection),
+                          method=CHAT_MESSAGE_METHOD).ok
 
 
 def method_takes_client_scope(name: str) -> bool:

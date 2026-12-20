@@ -44,6 +44,7 @@ from agent_runtime.serve import (
     ServeHelloProtocolError,
     ServeSocketClient,
     ServeSocketServer,
+    caller_may_send_pictures,
     SocketOwnerLock,
     hello_proof,
     read_socket_owner,
@@ -138,6 +139,7 @@ def bare_server(**kwargs):
     server = ServeSocketServer(
         _store_root(),
         boot_id=kwargs.pop("boot_id", "test-boot"),
+        may_send_pictures=kwargs.pop("may_send_pictures", caller_may_send_pictures),
         dispatch_line=kwargs.pop(
             "dispatch_line",
             lambda line, connection: connection.emit({"event": "echo", "line": line}),

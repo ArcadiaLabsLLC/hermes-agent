@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable, Iterator
 
-from agent_runtime.providers.account import ProviderRefused
+from agent_runtime.providers.provider_refusal import ProviderRefused
 
 __layer__ = "stores"
 

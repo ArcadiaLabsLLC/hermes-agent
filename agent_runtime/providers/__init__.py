@@ -46,7 +46,8 @@ Credentials and pools:
 - ``credentials``: reads provider secrets, config and credential files from the explicitly bound credential owner,
   and refuses writes it does not own.
 - ``credential_source``: which stored credential a provider's turns spend (``providers.<id>.credential_source``),
-  and the refusal when that one is unusable.
+  and the refusal when that one is unusable; it also sets which one a provider spends (``provider_source_set``).
+- ``provider_refusal``: the providers feature's one refusal (``ProviderRefused``), a closed reason every verb raises.
 - ``anthropic_source``: tells Anthropic's two credential families (API key, account sign-in) apart: which is stored
   and which a turn spends.
 - ``pool_rotation``: the typed credential-pool rotation cursor each provider resumes from, over the raw state
@@ -166,7 +167,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PoolRotationMixin": "agent_runtime.providers.pool_rotation",
     "ProviderDependencyError": "agent_runtime.providers.dependency_error",
     "ProviderHTTPError": "agent_runtime.providers.sdk_free.client",
-    "ProviderRefused": "agent_runtime.providers.account",
+    "ProviderRefused": "agent_runtime.providers.provider_refusal",
     "ProviderSignIns": "agent_runtime.providers.signin",
     "ReasoningCapabilities": "agent_runtime.providers.reasoning",
     "runtime_package_scope": "agent_runtime.providers.dependencies",
@@ -251,14 +252,14 @@ _LAZY_EXPORTS: dict[str, str] = {
     "provider_sdks_enabled": "agent_runtime.providers.sdk_free.client",
     "provider_secret": "agent_runtime.providers.credentials",
     "provider_signout": "agent_runtime.providers.account",
-    "provider_source_set": "agent_runtime.providers.account",
+    "provider_source_set": "agent_runtime.providers.credential_source",
     "provider_usage": "agent_runtime.providers.usage_lanes.fetch",
     "read_declared_efforts": "agent_runtime.providers.reasoning",
     "read_model_route": "agent_runtime.providers.model_route",
     "read_runtime_default_model": "agent_runtime.providers.default_model",
     "reasoning_catalog_read": "agent_runtime.providers.reasoning_control_catalog",
     "reasoning_capabilities": "agent_runtime.providers.reasoning",
-    "reconcile_default_model_at_start": "agent_runtime.providers.default_model",
+    "reconcile_default_model_at_start": "agent_runtime.providers.account",
     "record_control_catalog": "agent_runtime.providers.reasoning_control_catalog",
     "record_provider_refusal": "agent_runtime.providers.refusal_pool",
     "refresh_idle_connection": "agent_runtime.providers.idle_connection",

@@ -39,16 +39,6 @@ def _data_lengths(parts: list, count: int, field: str):
             yield len(part[field])
 
 
-def _caller_can_send_pictures(connection) -> bool:
-    from agent_runtime.serve.authorization.callers import caller_for_connection
-    from agent_runtime.serve.authorization.decision import authorize_call
-    from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-    from agent_runtime.serve.rpc.serve_rpc.registry import method_tier
-
-    return authorize_call(method_tier(CHAT_MESSAGE_METHOD), caller_for_connection(connection),
-                          method=CHAT_MESSAGE_METHOD).ok
-
-
 def _attachment_credit(message) -> int:
     from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
 
@@ -69,9 +59,12 @@ def _attachment_credit(message) -> int:
 class AuthenticatedRequestReader(_LineReader):
     """Read an enlarged line only after hello; the RPC still validates every attachment."""
 
-    def __init__(self, sock, *, connection, initial=b""):
+    def __init__(self, sock, *, connection, may_send_pictures, initial=b""):
         super().__init__(sock, max_line_bytes=_MAX_CHAT_FRAME, initial=initial)
         self._connection = connection
+        #: Whether this connection's caller may send a chat message (so pictures): the serve's method lane
+        #: answers it and the admitter hands it in, so the socket reads no RPC tier itself.
+        self._may_send_pictures = may_send_pictures
         self._expires = None
         self._has_slot = False
 
@@ -80,7 +73,7 @@ class AuthenticatedRequestReader(_LineReader):
         if size <= MAX_LINE_BYTES:
             return
         if self._expires is None:
-            if not _caller_can_send_pictures(self._connection):
+            if not self._may_send_pictures(self._connection):
                 raise _LineTooLong()
             self._expires = time.monotonic() + _LARGE_READ_SECONDS
         remaining = self._expires - time.monotonic()

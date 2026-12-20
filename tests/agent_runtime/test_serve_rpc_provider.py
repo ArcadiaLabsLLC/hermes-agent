@@ -597,7 +597,7 @@ def test_configure_writes_auth_mode_and_selects_the_provider_on_the_bound_home(m
     home.mkdir()
     (home / "config.yaml").write_text(
         "# keep me\nmodel:\n  default: gpt-5.5\n  provider: openrouter\n", encoding="utf-8")
-    monkeypatch.setattr(provider_account, "_configure_home", lambda: home)
+    monkeypatch.setattr(provider_account, "provider_config_home", lambda: home)
 
     result = _result(_configure({"provider": "azure-foundry", "auth_mode": "entra_id",
                                  "base_url": "https://x.services.ai.azure.com/models/"}))
@@ -617,7 +617,7 @@ def test_configure_writes_auth_mode_and_selects_the_provider_on_the_bound_home(m
 def test_configure_refuses_an_undeclared_provider_or_mode_and_writes_nothing(monkeypatch, tmp_path):
     from agent_runtime.providers import account as provider_account
 
-    monkeypatch.setattr(provider_account, "_configure_home", lambda: tmp_path)
+    monkeypatch.setattr(provider_account, "provider_config_home", lambda: tmp_path)
     cases = [({"provider": "openrouter", "auth_mode": "api_key"}, "auth_mode_unsupported"),
              ({"provider": "azure-foundry", "auth_mode": "password"}, "auth_mode_unknown"),
              ({"provider": "azure-foundry"}, "auth_mode_required"),

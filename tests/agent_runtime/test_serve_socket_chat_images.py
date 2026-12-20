@@ -106,12 +106,12 @@ def test_absolute_attachment_deadline_survives_idle_reads_and_releases_capacity(
     slots = threading.BoundedSemaphore(1)
     monkeypatch.setattr(chat_frames, "_LARGE_READS", slots)
     partial = b'{"params":{"images":[{"data_b64":"' + b"A" * MAX_LINE_BYTES
-    reader = chat_frames.AuthenticatedRequestReader(Paused(), connection=None, initial=partial)
+    reader = chat_frames.AuthenticatedRequestReader(Paused(), connection=None, may_send_pictures=lambda connection: True, initial=partial)
     try:
         with pytest.raises(socket.timeout):
             reader.read_line(deadline_seconds=None)
         assert not slots.acquire(blocking=False)
-        small = chat_frames.AuthenticatedRequestReader(Paused(), connection=None, initial=b'{"op":"ping"}\n')
+        small = chat_frames.AuthenticatedRequestReader(Paused(), connection=None, may_send_pictures=lambda connection: True, initial=b'{"op":"ping"}\n')
         assert small.read_line(deadline_seconds=None) == '{"op":"ping"}'
         now[0] += 2.0
         with pytest.raises(chat_frames.AttachmentReadTimeout):
@@ -123,13 +123,14 @@ def test_absolute_attachment_deadline_survives_idle_reads_and_releases_capacity(
 
 
 def test_ordinary_budget_credits_only_the_declared_attachment_data():
-    from agent_runtime.serve import AuthenticatedRequestReader
+    from agent_runtime.serve import AuthenticatedRequestReader, caller_may_send_pictures
     from agent_runtime.serve import MAX_LINE_BYTES
     from agent_runtime.serve import _LineTooLong, parse_request_line
 
     def read(data, sock, connection=None):
         wire = json.dumps(data).encode()
-        reader = AuthenticatedRequestReader(sock, connection=connection, initial=wire + b"\n")
+        reader = AuthenticatedRequestReader(sock, connection=connection, may_send_pictures=caller_may_send_pictures,
+                                            initial=wire + b"\n")
         try:
             return reader.read_line(deadline_seconds=None)
         finally:
@@ -181,7 +182,7 @@ def test_a_disconnected_or_stopped_reader_returns_its_large_frame_slot(monkeypat
             raise ConnectionAbortedError()
 
     partial = b'{"params":{"images":[{"data_b64":"' + b"A" * MAX_LINE_BYTES
-    reader = chat_frames.AuthenticatedRequestReader(Interrupted(), connection=None, initial=partial)
+    reader = chat_frames.AuthenticatedRequestReader(Interrupted(), connection=None, may_send_pictures=lambda connection: True, initial=partial)
     read_loop(server, SimpleNamespace(closed=False), reader)
     assert reasons == (["client_disconnect"] if stop_during_read else ["read_error:ConnectionAbortedError"])
     assert slots.acquire(blocking=False)

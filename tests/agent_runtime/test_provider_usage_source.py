@@ -52,9 +52,9 @@ def bearers(tmp_path, monkeypatch):
 
 
 def _choose(source: str) -> None:
-    from agent_runtime.providers import account as provider_account
+    from agent_runtime import providers
 
-    provider_account.provider_source_set("anthropic", source)
+    providers.provider_source_set("anthropic", source)
 
 
 def _no_secret(value) -> None:
