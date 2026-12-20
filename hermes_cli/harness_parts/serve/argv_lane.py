@@ -211,7 +211,7 @@ class ArgvLane:
     """One serve's argv lane: the harness parser tree its entry handed in, and ``dispatch``.
 
     The entry that starts the serve owns the tree: the desktop ``serve`` trampoline hands in the
-    whole ``hermes harness`` tree (``parser.machine._cmd_serve_trampoline`` → ``_cmd_serve``), the
+    whole ``hermes harness`` tree (``serve_verbs._cmd_serve_trampoline`` → ``_cmd_serve``), the
     phone's :class:`~hermes_cli.harness_parts.serve.in_memory.EmbeddedServe` the two chat-turn verbs
     (``chat_turn_argv.build_turn_parser``). So this package never imports the parser package (which
     imports every verb family), and two serves in one process each parse with their own tree.

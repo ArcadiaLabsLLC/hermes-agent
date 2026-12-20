@@ -13,6 +13,21 @@
 
 sorts:
   - paths:
+      - hermes_cli/harness_parts/serve_verbs.py
+    kind: good
+    why: "w1220s-hmleftovers, the command tree imports no handler back: the serve verbs' three handlers left parser/machine.py, so the parser names them by module path like every other verb and the serve verb hands the argv lane the tree without the parser importing its own package"
+    by: lane w1220s-hmleftovers
+  - paths:
+      - agent_runtime/vocabulary/operator_view.py
+    kind: good
+    why: "w1220s-hmleftovers, read in full: the one text rule and caps for what the operator's tool view shows (command, output, input, result, paths), built on vocabulary.redaction; one job, idempotent, no state, every operator path calls it"
+    by: lane w1220s-hmleftovers
+  - paths:
+      - agent_runtime/install_roots/namespace_seed/readers.py
+    kind: good
+    why: "w1220s-hmleftovers, read in full: the two domain readers the namespace seed is handed by its caller (placed instance ids, the shipped agent), so install-roots reads no agent or office code; one frozen dataclass, one job"
+    by: lane w1220s-hmleftovers
+  - paths:
       - agent_runtime/chat_tools/permission_default.py
     kind: good
     why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"

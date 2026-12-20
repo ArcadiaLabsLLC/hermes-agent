@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from hermes_cli.harness_parts import entry as harness
 from hermes_cli.harness_parts import start_time_setup
-from hermes_cli.harness_parts.parser import machine
+from hermes_cli.harness_parts import serve_verbs
 
 
 def test_the_early_start_runs_before_the_start_time_setup(monkeypatch):
@@ -34,7 +34,7 @@ def test_the_serve_verb_declares_its_build_stamp_prefetch_as_its_early_start(mon
 
     monkeypatch.setattr(build_stamp_module, "prefetch_build_stamp", lambda: started.append(True))
 
-    early = machine._cmd_serve_trampoline.__harness_early_start__
+    early = serve_verbs._cmd_serve_trampoline.__harness_early_start__
     early(SimpleNamespace(ndjson=False))
     assert started == []
     early(SimpleNamespace(ndjson=True))

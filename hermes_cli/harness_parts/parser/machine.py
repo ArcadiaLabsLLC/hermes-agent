@@ -26,11 +26,10 @@ builds_commands = lazy_module("hermes_cli.harness_parts.builds_commands")
 observe_commands = lazy_module("hermes_cli.harness_parts.observe_commands")
 work_commands = lazy_module("hermes_cli.harness_parts.work_commands")
 settle_commands = lazy_module("hermes_cli.harness_parts.serve.settle_commands")
+serve_verbs = lazy_module("hermes_cli.harness_parts.serve_verbs")
 
 __layer__ = "wiring"
 __all__ = [
-    "_cmd_serve_connect",
-    "_cmd_serve_trampoline",
     "add_builds",
     "add_config",
     "add_contracts",
@@ -483,7 +482,7 @@ def add_serve(subs) -> None:
             "`parent_exited`. Omitted: nothing is watched."
         ),
     )
-    serve.set_defaults(func=_cmd_serve_trampoline)
+    serve.set_defaults(func=serve_verbs._cmd_serve_trampoline)
     # Sub-verbs under `serve`. The subparser is NOT required, so a bare
     # `harness serve --ndjson` keeps parsing exactly as it always has and still
     # dispatches to `_cmd_serve`.
@@ -497,7 +496,7 @@ def add_serve(subs) -> None:
     serve_connect.add_argument("--deadline-seconds", type=float, default=None, help="Drain deadline handed to the service (the service floors it at its own minimum, 30s by default, and caps it at 3600s)")
     serve_connect.add_argument("--client", default=None, help="Client name recorded on the connection and in the service's logs (default: harness-serve-connect)")
     serve_connect.add_argument("--timeout", type=float, default=10.0, help="Socket connect/read timeout in seconds")
-    serve_connect.set_defaults(func=_cmd_serve_connect)
+    serve_connect.set_defaults(func=serve_verbs._cmd_serve_connect)
     recover = serve_subs.add_parser("recover", help="Reconcile and discover this runtime; optionally restart or stop it")
     recover.add_argument("--restart", action="store_true", help="Drain and replace the current local service")
     recover.add_argument("--stop", action="store_true", help="Drain the current local service and confirm it exited")
@@ -507,7 +506,7 @@ def add_serve(subs) -> None:
     recover.add_argument("--parent-pid", type=int, help="Owner for an owner-bound replacement")
     recover.add_argument("--timeout", type=float, default=90.0, help="Recovery deadline in seconds")
     recover.add_argument("--json", action="store_true", help="Emit a machine-readable result")
-    recover.set_defaults(func=_cmd_serve_recover)
+    recover.set_defaults(func=serve_verbs._cmd_serve_recover)
     # D2.05: the settle-push outbox's argv fallback; runtime.settles.list /
     # .rearm are the method lane.
     serve_settles = serve_subs.add_parser(
@@ -582,51 +581,6 @@ def add_work(subs) -> None:
         work_cancel, controls=frozenset({"dry_run", "yes"})
     )
     work_cancel.set_defaults(func=work_commands._cmd_work_cancel)
-
-
-def _serve_early_start(args) -> None:
-    """Start the ready frame's build stamp (git work) before the harness entry's start-time setup.
-
-    RT-HARNESS-SERVE-COLD-BOOT moved it off the boot's critical path onto a thread started here in
-    the trampoline; RT-FU-A-COLD-HARNESS-SERVE-REGISTERS-SECONDS-SOONER starts that thread from the
-    harness entry instead (``__harness_early_start__``), ahead of the start-time setup and the serve
-    package's imports — ~0.4 s sooner on a cold Windows boot, where the stamp's git was what the
-    boot waited on.
-    """
-
-    if getattr(args, "ndjson", False):
-        from agent_runtime.install_roots import prefetch_build_stamp
-
-        prefetch_build_stamp()
-
-
-def _cmd_serve_trampoline(args) -> int:
-    # Already started by the harness entry; a caller that skipped the entry starts it here.
-    _serve_early_start(args)
-    # Lazy: serve is the process's main loop, owns the sys.stdout/sys.stderr
-    # swaps, and every other verb would pay its import weight.
-    from hermes_cli.harness_parts.serve.commands import _cmd_serve as _run_serve
-
-    # The argv lane parses with the harness tree; the part may not import it.
-    # Lazy: the parser package imports this module to build PARSER_FAMILIES.
-    from hermes_cli.harness_parts.parser import build_parser
-
-    return _run_serve(args, harness_parser=build_parser)
-
-
-_cmd_serve_trampoline.__harness_early_start__ = _serve_early_start
-
-
-def _cmd_serve_connect(args) -> int:
-    from hermes_cli.harness_parts.serve.commands import _cmd_serve_connect as _run_connect
-
-    return _run_connect(args)
-
-
-def _cmd_serve_recover(args) -> int:
-    from hermes_cli.harness_parts.serve.recover_command import run_recovery
-
-    return run_recovery(args)
 
 
 def add_builds(subs) -> None:
