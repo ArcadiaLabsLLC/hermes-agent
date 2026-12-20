@@ -155,12 +155,15 @@ __all__ = [
     "defer_or_refuse",
     "defer_read",
     "deferred_reply",
+    "failed_frame",
     "handler_failed",
     "err",
     "is_deferred",
     "logger",
     "notification",
     "ok",
+    "reason_code",
+    "refused_frame",
 ]
 
 
@@ -333,6 +336,33 @@ def is_deferred(frame: Any) -> bool:
     """True for the one object :data:`DEFERRED` is."""
 
     return frame is DEFERRED
+
+
+#: A feature refusal's family word (its ``code``) is its wire code; any other word is a failure.
+_FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "not_found": ERR_NOT_FOUND, "conflict": ERR_CONFLICT}
+
+
+def reason_code(reason: str) -> int:
+    """A refusal reason's wire code, read off its spelling: ``invalid_*`` is a bad request (-32602),
+    ``*_not_found`` a missing thing (4001), any other reason a state of the home (4090)."""
+
+    return (ERR_INVALID_PARAMS if reason.startswith("invalid_") else ERR_NOT_FOUND if reason.endswith("_not_found")
+            else ERR_CONFLICT)
+
+
+def refused_frame(rid: Any, method_name: str, refusal: Any, message: str = "") -> dict:
+    """A feature's typed refusal (``reason``, a family word ``code``, ``data``) as one error frame."""
+
+    return err(rid, _FAMILY_CODES.get(getattr(refusal, "code", None), ERR_HANDLER_FAILED),
+               message or f"{method_name} refused: {refusal.reason}",
+               {"reason": refusal.reason, **(getattr(refusal, "data", None) or {})})
+
+
+def failed_frame(rid: Any, method_name: str, exc: BaseException) -> dict:
+    """A handler's failure by its class name only: a store path or a key can ride the message."""
+
+    return err(rid, ERR_HANDLER_FAILED, f"{method_name} failed",
+               {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__})
 
 
 def handler_failed(rid: Any, method_name: str, exc: BaseException) -> dict:

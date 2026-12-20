@@ -33,6 +33,7 @@ from agent_runtime.serve import (
     defer_or_inline,
     defer_read,
     err,
+    failed_frame,
     ok,
 )
 from agent_runtime.serve import method
@@ -78,12 +79,7 @@ def _default_model_answer(rid: Any, provider: str | None, model: str | None, req
             {"reason": refusal.reason, **refusal.data},
         )
     except Exception as exc:  # class name only, never the message
-        return err(
-            rid,
-            ERR_HANDLER_FAILED,
-            f"{METHOD_NAME} failed",
-            {"reason": "handler_failed", "method": METHOD_NAME, "error_class": type(exc).__name__},
-        )
+        return failed_frame(rid, METHOD_NAME, exc)
     return ok(rid, {"contract": DEFAULT_MODEL_CONTRACT, **result})
 
 
@@ -110,12 +106,7 @@ def _runtime_default_model_get(rid: Any, params: dict, context: RpcContext | Non
         try:
             block = read_runtime_default_model()
         except Exception as exc:  # class name only, never the message (a config path rides it)
-            return err(
-                rid,
-                ERR_HANDLER_FAILED,
-                f"{READ_METHOD_NAME} failed",
-                {"reason": "handler_failed", "method": READ_METHOD_NAME, "error_class": type(exc).__name__},
-            )
+            return failed_frame(rid, READ_METHOD_NAME, exc)
         return ok(rid, {"contract": DEFAULT_MODEL_CONTRACT, **block})
 
     return defer_read(rid, READ_METHOD_NAME, context, answer)

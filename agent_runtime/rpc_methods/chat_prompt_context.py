@@ -29,6 +29,7 @@ from agent_runtime.serve import (
     RpcContext,
     defer_read,
     err,
+    failed_frame,
     ok,
 )
 from agent_runtime.serve import method
@@ -98,9 +99,7 @@ def chat_prompt_context(rid: Any, params: dict, context: RpcContext | None = Non
         try:
             row = load_chat_latest_context_row(persona_instance_id, session_id)
         except Exception as exc:  # class name only, never the message (a store path rides it)
-            return err(rid, ERR_HANDLER_FAILED, f"{CHAT_PROMPT_CONTEXT_METHOD} failed",
-                       {"reason": "handler_failed", "method": CHAT_PROMPT_CONTEXT_METHOD,
-                        "error_class": type(exc).__name__})
+            return failed_frame(rid, CHAT_PROMPT_CONTEXT_METHOD, exc)
         if row is not None and not artifact_reader(params, context).admits(row.get("session_id")):
             row = None
         row = capture_answer(row, revision, persona_instance_id=persona_instance_id, session_id=session_id)

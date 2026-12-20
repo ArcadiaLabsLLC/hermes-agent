@@ -28,7 +28,9 @@ from agent_runtime.serve import (
     RpcContext,
     defer_or_inline,
     err,
+    failed_frame,
     ok,
+    refused_frame,
 )
 from agent_runtime.serve import _text_param
 from agent_runtime.serve import method
@@ -83,9 +85,6 @@ _CONFLICT_REASONS = frozenset({"source_absent", "agent_profile_unavailable", "en
                                "credential_scope_mismatch", "credential_ambiguous", "credential_locked",
                                "credential_shared", "no_credential"})
 
-_FAMILY_CODES = {"invalid_params": ERR_INVALID_PARAMS, "conflict": ERR_CONFLICT, "not_found": ERR_NOT_FOUND}
-
-
 def _refused(rid: Any, method_name: str, reason: str, code: int, message: str = "", **data: Any) -> dict:
     return err(rid, code, message or f"{method_name} refused: {reason}", {"reason": reason, **data})
 
@@ -101,8 +100,7 @@ def _failed(rid: Any, method_name: str, exc: BaseException) -> dict:
 
     frames = "".join(traceback.format_list(traceback.extract_tb(exc.__traceback__)))
     logger.error("provider_handler_failed method=%s error_class=%s\n%s", method_name, type(exc).__name__, frames)
-    return err(rid, ERR_HANDLER_FAILED, f"{method_name} failed",
-               {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__})
+    return failed_frame(rid, method_name, exc)
 
 
 def _stamp(result: dict) -> dict:
@@ -133,7 +131,7 @@ def _answer(rid: Any, method_name: str, work: Callable[[], dict]) -> dict:
             result = work()
         return ok(rid, _stamp(result))
     except SignInRefused as refusal:
-        return _refused(rid, method_name, refusal.reason, _FAMILY_CODES[refusal.code], **refusal.data)
+        return refused_frame(rid, method_name, refusal)
     except ProviderRefused as refusal:
         code = (ERR_INVALID_PARAMS if refusal.reason in _INVALID_PARAM_REASONS
                 else ERR_NOT_FOUND if refusal.reason in _NOT_FOUND_REASONS

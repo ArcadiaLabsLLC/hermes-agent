@@ -161,12 +161,12 @@ from collections.abc import Callable
 from typing import Any
 
 from agent_runtime.serve import (
-    ERR_HANDLER_FAILED,
     ERR_INVALID_PARAMS,
     ERR_NOT_FOUND,
     RpcContext,
     defer_read,
     err,
+    failed_frame,
     ok,
 )
 from agent_runtime.rpc_methods.account_fence import refusal
@@ -206,12 +206,7 @@ def list_read(rid: Any, params: dict, context: RpcContext | None, method_name: s
         except Refused as refused:
             return refused.frame
         except Exception as exc:  # class name only, never the message (a store path rides it)
-            return err(
-                rid,
-                ERR_HANDLER_FAILED,
-                f"{method_name} failed",
-                {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__},
-            )
+            return failed_frame(rid, method_name, exc)
         return ok(rid, to_jsonable(result))
 
     return defer_read(rid, method_name, context, answer)
@@ -279,8 +274,7 @@ def scoped_list_read(rid: Any, context: RpcContext | None, method_name: str, key
         except Refused as refused:
             return refused.frame
         except Exception as exc:  # class name only, never the message (a store path rides it)
-            return err(rid, ERR_HANDLER_FAILED, f"{method_name} failed",
-                       {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__})
+            return failed_frame(rid, method_name, exc)
         if result is None:
             return _not_found(rid, key, value)
         return ok(rid, to_jsonable(result))
@@ -363,12 +357,7 @@ def detail_read(rid: Any, context: RpcContext | None, method_name: str, field: s
         except Refused as refused:
             return refused.frame
         except Exception as exc:  # class name only, never the message (a store path rides it)
-            return err(
-                rid,
-                ERR_HANDLER_FAILED,
-                f"{method_name} failed",
-                {"reason": "handler_failed", "method": method_name, "error_class": type(exc).__name__},
-            )
+            return failed_frame(rid, method_name, exc)
         if row is None:
             # MUTATION: answer ``{field: None}`` here and test_an_unknown_id_is_not_found reddens.
             return _not_found(rid, key, value)

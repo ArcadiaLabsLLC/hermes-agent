@@ -17,6 +17,7 @@ from agent_runtime.serve import (
     RpcContext,
     err,
     ok,
+    reason_code,
 )
 from agent_runtime.serve import method
 from agent_runtime.serve import (
@@ -189,13 +190,10 @@ def _runtime_gateway_peers_roster(
     return ok(rid, reply)
 
 
-_LISTEN_CODES = {"invalid_request": ERR_INVALID_PARAMS}
-
-
 def _setting_refused(rid: Any, exc: Any, message: str) -> dict:
     """A refused listen or access write as its error frame: ``invalid_request`` -32602, the rest 4090."""
     data = {"reason": exc.reason.value, **({"field": exc.field} if exc.field else {})}
-    return err(rid, _LISTEN_CODES.get(exc.reason.value, ERR_CONFLICT), message, data)
+    return err(rid, reason_code(exc.reason.value), message, data)
 
 
 def _no_owner(rid):
