@@ -236,11 +236,6 @@
    "unit": "agent_runtime/providers/visibility.py|build_provider_visibility"
   },
   {
-   "depth": 2,
-   "lines": 102,
-   "unit": "agent_runtime/realms/membership/realm_adopt.py|_upsert_realm"
-  },
-  {
    "depth": 3,
    "lines": 105,
    "unit": "agent_runtime/realm_families/flow_graph_sync.py|apply_flow_graph_pull"
@@ -259,6 +254,11 @@
    "depth": 1,
    "lines": 133,
    "unit": "agent_runtime/realm_sync/status.py|realm_sync_status"
+  },
+  {
+   "depth": 2,
+   "lines": 102,
+   "unit": "agent_runtime/realms/membership/realm_adopt.py|_upsert_realm"
   },
   {
    "depth": 1,

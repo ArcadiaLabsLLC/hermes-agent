@@ -47,13 +47,8 @@ def agent_chat_threads(*, persona_id=None, machine=None, requested_by_session=No
         persona_id = routed.name
 
     from agent_runtime.workspaces import workspace_scope
-    from agent_runtime.agents import (
-        PersonaInstanceStore,
-        resolve_default_chat_session_id_for_instance,
-        sender_scope_workspace_id,
-    )
-    from agent_runtime.vocabulary import canonical_persona_instance_id
-    from agent_runtime.vocabulary import safe_assignment_text
+    from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
+    from agent_runtime.vocabulary import canonical_persona_instance_id, safe_assignment_text
     from agent_runtime.chats import persona_chat_history_summary
     from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
@@ -169,13 +164,8 @@ def resolve_chat_lane_target(persona_id, *, requested_by_session=None, verb="age
     """
 
     from agent_runtime.workspaces import workspace_scope
-    from agent_runtime.agents import (
-        PersonaInstanceStore,
-        resolve_default_chat_session_id_for_instance,
-        sender_scope_workspace_id,
-    )
-    from agent_runtime.vocabulary import canonical_chat_instance_id
-    from agent_runtime.vocabulary import safe_assignment_text
+    from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance, sender_scope_workspace_id
+    from agent_runtime.vocabulary import canonical_chat_instance_id, safe_assignment_text
     from agent_runtime.chat_turn import resolve_mission_chat_persona_id
 
     target = str(persona_id or "").strip()
