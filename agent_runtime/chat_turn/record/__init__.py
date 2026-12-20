@@ -1,5 +1,6 @@
 """What a turn left behind: what it cost, produced, changed and showed, and where its context came from. Its modules:
 
+- ``turn_token_budget``: A token and provider-call ceiling for ONE turn, checked between provider calls.
 - ``patch_diff_artifacts``: Local diff artifacts for patch tool calls.
 - ``summary_call_usage``: The iteration-summary call's usage, read at the HTTP client the fork already hooks.
 - ``tool_turn_history``: The last few tool turns' model input per persona chat, kept on disk so a later turn can read them back.

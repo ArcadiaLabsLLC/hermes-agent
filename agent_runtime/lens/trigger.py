@@ -62,7 +62,7 @@ rest), and BEFORE any turn runs, so a second admission — another tick, a resta
 a reentrant pass — finds the receipt and forges nothing.
 
 **Token budget** (RT-LENS-INVESTIGATE-TOKEN-BUDGET, design ``planned/lens-act-and-safe-investigate.md``
-§3): the turn runs with a :class:`~agent_runtime.chat_turn.engine.turn_token_budget.TurnTokenBudget` armed for its
+§3): the turn runs with a :class:`~agent_runtime.chat_turn.record.turn_token_budget.TurnTokenBudget` armed for its
 client message id — the Episode's token and call limits (``lens/budget.py``), never more tokens than
 the monitor and all Lens have left today. At 80 % the model is told to write what it has; when the
 next call would pass a limit the turn lands (receipt ``budget_spent``). What it spent is the

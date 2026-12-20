@@ -26,7 +26,7 @@ import time
 
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.chat_turn import overlapping_constructions
-from agent_runtime.chat_turn.warmup.chat_actor_construction_spans import ConstructionSpan
+from agent_runtime.chat_turn.engine.chat_actor_construction_spans import ConstructionSpan
 
 
 def test_a_construction_still_running_counts_as_overlapping():

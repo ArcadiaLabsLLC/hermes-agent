@@ -683,10 +683,10 @@ def test_every_owned_member_has_a_producer_in_the_cli_lane():
     # The CLI lane's verbs that moved to ONE implementation in
     # ``agent_runtime/chats/live_log/chat_verbs`` (5167db9ce9) produce there; the argv door
     # only prints. ``turn_resolve`` is where CHAT_TURN_RESOLUTION_MISMATCH lives.
-    chat_verbs = Path(__file__).resolve().parents[2] / "agent_runtime" / "chats" / "live_log" / "chat_verbs"
-    trees = [_persona_commands_tree()] + [
-        ast.parse(path.read_text(encoding="utf-8")) for path in sorted(chat_verbs.glob("*.py"))
-    ]
+    # The open-chat sequence moved down into ``chats/sessions/open_chat.py`` (w1220j-hmcuts).
+    chats = Path(__file__).resolve().parents[2] / "agent_runtime" / "chats"
+    sources = sorted((chats / "live_log" / "chat_verbs").glob("*.py")) + [chats / "sessions" / "open_chat.py"]
+    trees = [_persona_commands_tree()] + [ast.parse(path.read_text(encoding="utf-8")) for path in sources]
     spelled = {
         node.attr
         for tree in trees

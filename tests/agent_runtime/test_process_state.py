@@ -59,7 +59,7 @@ def _dirty_and_read(module_name: str):
             lambda: module.initialize_persona_chat_runtime_registry(enabled=True),
             lambda: module.persona_chat_runtime_registry() is None,
         )
-    if module_name == "agent_runtime.chat_turn.warmup.idle_turn_keeper":
+    if module_name == "agent_runtime.chat_turn.engine.idle_turn_keeper":
         return lambda: module.register_refresh("leak", lambda: None), lambda: not module._KEEPER.refreshes
     if module_name == "agent_runtime.chat_tools.chat_lane_bundle":
         return lambda: module._memo.__setitem__(("leak", "leak"), None), lambda: not module._memo
@@ -79,7 +79,7 @@ def _dirty_and_read(module_name: str):
 OWNERS = (
     "agent_runtime.running_work.running.builds.detect",
     "agent_runtime.chat_tools.chat_lane_bundle",
-    "agent_runtime.chat_turn.warmup.idle_turn_keeper",
+    "agent_runtime.chat_turn.engine.idle_turn_keeper",
     "agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry",
     "agent_runtime.prompt_observability.skills_resolver",
     "agent_runtime.agents.profiles.profile_persona_discovery",

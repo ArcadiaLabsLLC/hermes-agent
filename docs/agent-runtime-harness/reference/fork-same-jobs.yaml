@@ -543,7 +543,7 @@ groups:
     side: fork
     sort: overlap
     job: Bound one turn's provider tokens and calls with an 80% warning.
-    keeps: agent_runtime/chat_turn/engine/turn_token_budget.py (TurnTokenBudget, checked between calls)
+    keeps: agent_runtime/chat_turn/record/turn_token_budget.py (TurnTokenBudget, checked between calls)
     goes:
       - "agent_runtime/chat_turn/engine/profile_runner/budget.py: _enforce_result_budgets' api-call and token arms and _emit_budget_pressure_warning (trips after the money is spent and loses the reply)"
     rec: Arm TurnTokenBudget from the persona's max_* fields.

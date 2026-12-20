@@ -33,7 +33,8 @@ from tests._downstream.split_package_source import patch_where_bound
 from agent_runtime.prompt_observability import chat_turn_resolvers
 
 from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm_module
-from agent_runtime.chat_turn.warmup import chat_actor_boot_pass, chat_actor_construction_spans, chat_actor_first_turn_request
+from agent_runtime.chat_turn.engine import chat_actor_construction_spans
+from agent_runtime.chat_turn.warmup import chat_actor_boot_pass, chat_actor_first_turn_request
 from agent_runtime.store import config as runtime_config
 from agent_runtime.chats import persona_chat_continuity
 from agent_runtime.chat_turn import profile_runner

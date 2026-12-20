@@ -157,7 +157,7 @@ def test_stale_prewarm_is_discarded_before_the_first_turn():
     from agent.system_prompt import _skills_prompt
     from agent_runtime.chat_turn.engine.operator_turn_policy import prepare_persona_skill_prompt
     from agent_runtime.skills import persona_skills_prompt
-    from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import (
+    from agent_runtime.chat_turn.engine.prewarmed_system_prompt import (
         stash_prewarmed_system_prompt, take_prewarmed_system_prompt,
     )
     from agent_runtime.skills import bind_persona_skill_selection, skill_pointer_scope, skill_pointers

@@ -1,6 +1,12 @@
 """The turn itself: accepts a message, runs the turn once, queues sends while a chat is busy, steers, stops and
 budgets it, and pushes when it settles. Its modules:
 
+- ``chat_actor_construction_spans``: The construction ledger: this process's chat-actor construction spans, read
+  against a turn's window.
+- ``first_turn_warmup``: Pay a chat actor's first-turn-only costs on the prewarm thread.
+- ``idle_turn_keeper``: h-idle-turn: the first turn after an idle pause reads warm memos and rides a warm socket
+  (2026-10-07).
+- ``prewarmed_system_prompt``: The system prompt a chat-actor prewarm builds, and the first turn that adopts it.
 - ``agent_commit_attribution``: Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT-
   ATTRIBUTION).
 - ``background_completion``: Background-process completion policy the eternia-harness plugin applies at spawn.
@@ -141,7 +147,6 @@ budgets it, and pushes when it settles. Its modules:
 - ``turn_secrets``: Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
 - ``turn_stop``: Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY-
   RUNNING-REPLY-THROUGH-ONE-SEAM``).
-- ``turn_token_budget``: A token and provider-call ceiling for ONE turn, checked between provider calls.
 - ``user_row_marker``: Stage a turn's user message so the row the runtime writes for it carries the turn's marker.
 - ``voice_call_rules``: Hermes's voice-call rules for a client that owns its own microphone (RT-FU-ETERNIAS-AGENT-
   CALL-CAN-USE-HERMES-OWN-INTERRUPT-RULES).

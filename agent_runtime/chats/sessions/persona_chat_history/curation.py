@@ -125,7 +125,7 @@ _ITERATION_LIMIT_NOTICE = MappingProxyType({
 
 
 #: The journal's ``budget_trigger`` values that say the turn's wall-budget CHECKPOINT engaged — and with
-#: it ``turn_budget.drain_iteration_budget``, which is what makes upstream ask for the iteration-limit
+#: it ``turn_token_budget.drain_iteration_budget``, which is what makes upstream ask for the iteration-limit
 #: summary (``settle._budget_metadata``; ``wall_budget_checkpoint`` is its fallback spelling).
 _CHECKPOINT_TRIGGERS = frozenset({CHECKPOINT_TRIGGER_TIMER, CHECKPOINT_TRIGGER_TOOL_GATE, "wall_budget_checkpoint"})
 

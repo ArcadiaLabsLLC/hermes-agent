@@ -18,7 +18,7 @@ landing instead of a trip. This module is that bound:
 * while the landing reply still fits under a limit (it would be the last call allowed, or one
   more working call plus the landing — each about the size of the last call — would pass the
   token limit) the turn LANDS: the same steer, then the agent's iteration budget is drained
-  (``turn_budget.drain_iteration_budget``, the wall checkpoint's own mechanism), so no further
+  (:func:`drain_iteration_budget`, the wall checkpoint's own mechanism too), so no further
   tool round starts and upstream's finalizer takes one toolless call — the landing reply, which
   is the report.
 
@@ -40,7 +40,7 @@ from typing import Any
 
 __layer__ = "policy"
 
-__all__ = ["NUDGE_RATIO", "TurnTokenBudget", "armed_turn_budget", "on_provider_call", "usage_tokens"]
+__all__ = ["NUDGE_RATIO", "TurnTokenBudget", "armed_turn_budget", "drain_iteration_budget", "on_provider_call", "usage_tokens"]
 
 logger = logging.getLogger(__name__)
 
@@ -110,8 +110,6 @@ class TurnTokenBudget:
             used, limit = self._headline()
         if stop is not None:
             _steer(agent, LANDING_TEXT.format(used=used, limit=limit), title="Token budget spent")
-            from agent_runtime.chat_turn.engine.turn_budget import drain_iteration_budget
-
             drain_iteration_budget(agent)
         elif nudge:
             _steer(agent, NUDGE_TEXT.format(used=used, limit=limit), title="Token budget checkpoint")
@@ -187,3 +185,31 @@ def _steer(agent: Any, text: str, *, title: str) -> None:
         steer(runtime_notice(text, title=title, code=RUNTIME_NOTICE_TOKEN_BUDGET))
     except Exception:
         logger.debug("turn token budget steer failed", exc_info=True)
+
+
+def drain_iteration_budget(agent: Any, *, limit: int = 10_000) -> int:
+    """Consume an agent's remaining loop iterations so it launches no new work.
+
+    This is how the graceful checkpoint stops the tool-calling loop WITHOUT the
+    mid-flight kill: the upstream loop exits at its next iteration boundary and
+    its finalizer then takes exactly one toolless "summarise" call — the final
+    checkpoint reply. The in-flight tool batch is deliberately allowed to finish;
+    aborting a running tool is precisely the mid-kill this replaces.
+
+    Uses only the documented ``IterationBudget.consume()`` API (no upstream
+    edit, no private attribute). Returns how many iterations were reclaimed.
+    """
+
+    budget = getattr(agent, "iteration_budget", None)
+    consume = getattr(budget, "consume", None)
+    if not callable(consume):
+        return 0
+    drained = 0
+    while drained < limit:
+        try:
+            if not consume():
+                break
+        except Exception:
+            break
+        drained += 1
+    return drained

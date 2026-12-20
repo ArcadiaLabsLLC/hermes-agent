@@ -500,7 +500,7 @@ sorts:
   - paths:
       - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
       - agent_runtime/chat_turn/warmup/chat_actor_boot_pass.py
-      - agent_runtime/chat_turn/warmup/chat_actor_construction_spans.py
+      - agent_runtime/chat_turn/engine/chat_actor_construction_spans.py
       - agent_runtime/chat_turn/warmup/chat_actor_first_turn_request.py
       - agent_runtime/chat_turn/warmup/chat_actor_prewarm_outcomes.py
     kind: good
@@ -1303,7 +1303,7 @@ sorts:
     why: "process state declared by w1127m-hmdoors-chat-turn: the per-chat turns, stop handles and pending stops live in one _LiveTurnRegistry owner with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/chat_turn/warmup/idle_turn_keeper.py
+      - agent_runtime/chat_turn/engine/idle_turn_keeper.py
     kind: good
     why: "process state declared by w1127m-hmdoors-chat-turn: windows, refreshes, thread and the live/resident checks live in one _IdleKeeper owner with one registered reset"
     by: lane w1127m-hmdoors-chat-turn
@@ -1336,7 +1336,7 @@ sorts:
       - agent_runtime/chat_turn/engine/chat_turn_settles.py
       - agent_runtime/chat_turn/engine/clarify_waiting.py
       - agent_runtime/chat_turn/engine/first_send_start.py
-      - agent_runtime/chat_turn/warmup/first_turn_warmup.py
+      - agent_runtime/chat_turn/engine/first_turn_warmup.py
       - agent_runtime/chat_turn/warmup/launcher_link_prewarm.py
       - agent_runtime/chat_turn/engine/mission_chat_clarify.py
       - agent_runtime/chat_turn/engine/mission_chat_persona.py
@@ -1360,7 +1360,7 @@ sorts:
       - agent_runtime/chat_turn/warmup/plugin_uses.json
       - agent_runtime/chat_turn/warmup/plugin_uses.py
       - agent_runtime/chat_turn/engine/preparation_reads.py
-      - agent_runtime/chat_turn/warmup/prewarmed_system_prompt.py
+      - agent_runtime/chat_turn/engine/prewarmed_system_prompt.py
       - agent_runtime/chat_turn/engine/profile_runner/__init__.py
       - agent_runtime/chat_turn/engine/profile_runner/budget.py
       - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
@@ -1394,7 +1394,7 @@ sorts:
       - agent_runtime/chat_turn/record/turn_outcome_hook.py
       - agent_runtime/chat_turn/engine/turn_secrets.py
       - agent_runtime/chat_turn/engine/turn_stop.py
-      - agent_runtime/chat_turn/engine/turn_token_budget.py
+      - agent_runtime/chat_turn/record/turn_token_budget.py
       - agent_runtime/chat_turn/record/turn_usage.py
       - agent_runtime/chat_turn/record/turn_visibility.py
       - agent_runtime/chat_turn/record/usage_ledger.py

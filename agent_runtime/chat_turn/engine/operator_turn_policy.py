@@ -29,12 +29,12 @@ from contextlib import ExitStack
 import time
 from typing import Any
 
-import agent_runtime.chat_turn.warmup.idle_turn_keeper as idle_turn_keeper
+import agent_runtime.chat_turn.engine.idle_turn_keeper as idle_turn_keeper
 import agent_runtime.chat_turn.engine.live_turns as live_turns
-from agent_runtime.chat_turn.warmup.first_turn_warmup import warm_first_turn_paths
+from agent_runtime.chat_turn.engine.first_turn_warmup import warm_first_turn_paths
 import agent_runtime.chat_turn.engine.operator_turn_runtime as operator_turn_runtime
 from agent_runtime.chat_turn.engine.operator_turn_runtime import _FIRST_TURN_STORE_STEPS, _blocked_tool_names_for_run, _notify_agent_ready
-from agent_runtime.chat_turn.warmup.prewarmed_system_prompt import refresh_stale_skill_prompt, stash_prewarmed_system_prompt
+from agent_runtime.chat_turn.engine.prewarmed_system_prompt import refresh_stale_skill_prompt, stash_prewarmed_system_prompt
 from agent_runtime.skills import bind_persona_skill_selection, persona_skills_prompt
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.providers import refuse_an_unusable_chosen_credential

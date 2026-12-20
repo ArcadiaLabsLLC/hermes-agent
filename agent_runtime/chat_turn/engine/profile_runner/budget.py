@@ -12,6 +12,7 @@ from typing import Any, Callable
 import agent_runtime.chat_turn.engine.turn_budget as turn_budget
 from agent_runtime.chat_turn.engine.run_budget import UNIT_CALLS, UNIT_TOKENS, RunBudgetEnforcement, RunBudgetKind, RunBudgetLedger, RunBudgetTripReason
 from agent_runtime.chat_turn.engine.turn_budget import TurnWallBudget
+from agent_runtime.chat_turn.record.turn_token_budget import drain_iteration_budget
 
 from agent_runtime.vocabulary import positive_int
 from agent_runtime.chat_turn.engine.profile_runner.errors import RunBudgetExceeded
@@ -122,7 +123,7 @@ class WallBudgetCheckpoint:
                 steer(runtime_notice(nudge, title="Time budget checkpoint", code=RUNTIME_NOTICE_WALL_CHECKPOINT))
             except Exception:
                 pass
-        drained = turn_budget.drain_iteration_budget(agent)
+        drained = drain_iteration_budget(agent)
         with self._lock:
             self._iterations_drained = drained
         # Accounting only — the wall bound LANDS the turn, and recording that

@@ -17,7 +17,7 @@ from tests.agent.test_system_prompt_restore import _make_agent
 
 
 class TestPrewarmedPromptSeam:
-    """``agent_runtime.chat_turn.warmup.prewarmed_system_prompt``'s stash, consumed by the one
+    """``agent_runtime.chat_turn.engine.prewarmed_system_prompt``'s stash, consumed by the one
     guarded block before the first-turn build. Killing mutation: delete that
     block (always build) -> ``test_a_matching_stash_is_adopted`` reds."""
 

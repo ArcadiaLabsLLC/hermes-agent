@@ -293,34 +293,6 @@ def synthesize_checkpoint_summary(
     return head + body + tail
 
 
-def drain_iteration_budget(agent: Any, *, limit: int = 10_000) -> int:
-    """Consume an agent's remaining loop iterations so it launches no new work.
-
-    This is how the graceful checkpoint stops the tool-calling loop WITHOUT the
-    mid-flight kill: the upstream loop exits at its next iteration boundary and
-    its finalizer then takes exactly one toolless "summarise" call — the final
-    checkpoint reply. The in-flight tool batch is deliberately allowed to finish;
-    aborting a running tool is precisely the mid-kill this replaces.
-
-    Uses only the documented ``IterationBudget.consume()`` API (no upstream
-    edit, no private attribute). Returns how many iterations were reclaimed.
-    """
-
-    budget = getattr(agent, "iteration_budget", None)
-    consume = getattr(budget, "consume", None)
-    if not callable(consume):
-        return 0
-    drained = 0
-    while drained < limit:
-        try:
-            if not consume():
-                break
-        except Exception:
-            break
-        drained += 1
-    return drained
-
-
 def _positive_seconds(value: Any) -> float | None:
     if isinstance(value, bool):
         return None
@@ -341,7 +313,6 @@ __all__ = [
     "TurnWallBudget",
     "checkpoint_nudge_text",
     "checkpoint_reserve_seconds",
-    "drain_iteration_budget",
     "render_turn_budget_line",
     "resolve_turn_wall_budget",
     "synthesize_checkpoint_summary",

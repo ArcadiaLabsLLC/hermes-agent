@@ -1,7 +1,7 @@
 """h-idle-turn: the first turn after an idle pause costs what a warm turn costs.
 
 Live 2026-10-07 00:44-00:45 the first turn after 35 s / 2.5 min idle sent in 1139 / 1729 ms on a
-NEW connection, the next one 481 ms on a pooled one (``agent_runtime.chat_turn.warmup.idle_turn_keeper``). This
+NEW connection, the next one 481 ms on a pooled one (``agent_runtime.chat_turn.engine.idle_turn_keeper``). This
 drives the turn-cost guard's serve path (``test_turn_cost_guard_downstream``: the real argv lanes,
 handlers and ``AIAgent`` against a keep-alive loopback Responses server, the chat-open prewarm):
 three warm turns, then an idle pause past every TTL memo the turn window reads and past the

@@ -295,7 +295,7 @@ def _accessible_skills_context(
 # h-idle-turn: a refresh started at a read INSIDE a turn's anchor -> request_sent window ran beside
 # that turn (the first turn after an idle pause: the walk held the GIL through turn_context_built).
 # Such a read queues the refresh to the turn's request_sent instead, and between turns the idle
-# keeper (``agent_runtime.chat_turn.warmup.idle_turn_keeper``) re-walks the memo before it lapses.
+# keeper (``agent_runtime.chat_turn.engine.idle_turn_keeper``) re-walks the memo before it lapses.
 _SKILL_CATALOG_TTL_SECONDS = 15.0
 
 

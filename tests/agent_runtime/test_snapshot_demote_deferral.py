@@ -133,7 +133,7 @@ def test_prewarm_overlapped_counts_a_construction_whose_span_intersects():
     has to exist first.
     """
 
-    from agent_runtime.chat_turn.warmup import chat_actor_construction_spans
+    from agent_runtime.chat_turn.engine import chat_actor_construction_spans
 
     chat_actor_construction_spans.reset_construction_spans_for_tests()
     try:
@@ -160,7 +160,8 @@ def test_a_prewarm_that_stood_DOWN_recorded_no_construction(monkeypatch):
     """
 
     from agent_runtime.chat_turn import persona_chat_actor_prewarm as prewarm
-    from agent_runtime.chat_turn.warmup import chat_actor_construction_spans, chat_actor_prewarm_outcomes
+    from agent_runtime.chat_turn.engine import chat_actor_construction_spans
+    from agent_runtime.chat_turn.warmup import chat_actor_prewarm_outcomes
     from agent_runtime.chats import persona_chat_continuity
 
     # The registry must be ON or the function answers ``registry_off`` before it ever

@@ -150,7 +150,7 @@ import time
 from typing import Any
 
 from agent_runtime.chats import with_chat_session_writer_owner
-from agent_runtime.chat_turn.warmup.chat_actor_construction_spans import ConstructionSpan
+from agent_runtime.chat_turn.engine.chat_actor_construction_spans import ConstructionSpan
 from agent_runtime.chat_turn.warmup.chat_actor_first_turn_request import PrewarmRefused, prepare_first_turn_request
 from agent_runtime.chat_turn.warmup.chat_actor_prewarm_outcomes import (
     OUTCOME_ALREADY_RESIDENT,
