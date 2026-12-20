@@ -177,10 +177,6 @@ def _admit_prompt_turn(
                 # the session already held stays for close's own handoff (_settle_isolated_turn_before_close).
                 _release_active_session_slot(session)
             return None
-        if (session.get("native_execution") or {}).get("cancel_requested"):
-            session["running"] = False
-            _emit("message.complete", sid, {"text": "", "status": "interrupted"})
-            return None
         images = list(session.get("attached_images", []) if image_paths is None else image_paths)
         if image_paths is None:
             # Queued audio/video ride with the images; _route_turn_images splits them by kind.
@@ -853,16 +849,14 @@ def _invoke_agent(
         _emit_delta(delta)
 
     def _emit_delta(delta):
-        from agent_runtime.chat_turn import checkpoint_guard
-        with checkpoint_guard(session):
-            with session["history_lock"]:
-                _append_inflight_delta(session, delta)
-            payload = {"text": delta}
-            if streamer and (r := streamer.feed(delta)) is not None:
-                payload["rendered"] = r
-            if st.tts_queue is not None and isinstance(delta, str):
-                st.tts_queue.put(delta)
-            _emit("message.delta", sid, payload)
+        with session["history_lock"]:
+            _append_inflight_delta(session, delta)
+        payload = {"text": delta}
+        if streamer and (r := streamer.feed(delta)) is not None:
+            payload["rendered"] = r
+        if st.tts_queue is not None and isinstance(delta, str):
+            st.tts_queue.put(delta)
+        _emit("message.delta", sid, payload)
 
     # Interim assistant text (commentary beside tool calls, pre-nudge final answer) is sealed
     # by the desktop as its own segment instead of being lost to message.complete.
@@ -1292,8 +1286,7 @@ def _run_prompt_submit(
         st = _TurnRun(
             session["agent"], session.pop("one_turn_model_restore", None), terminal_callback,
             receipt_committed=terminal_callback is None)
-        st.marker_key = _record_turn_marker(session, text,
-            auto_continue=terminal_callback is None and not session.get("native_execution"),
+        st.marker_key = _record_turn_marker(session, text, auto_continue=terminal_callback is None,
             notification_category=(display_metadata or {}).get("notification_category"))
         goal_followup = None
         try:
@@ -1309,16 +1302,14 @@ def _run_prompt_submit(
             _invoke_agent(
                 sid, session, st, prompt, run_message, streamer, images, display_kind,
                 display_metadata, turn_author, text)
-            from agent_runtime.chat_turn import checkpoint_guard
-            with checkpoint_guard(session):
-                status_note = _absorb_turn_result(
-                    sid, session, st, text, display_kind, display_metadata)
-                payload, raw, status = _complete_turn_payload(session, st, status_note, cols)
-                if status == "complete":
-                    # Before message.complete: the desktop re-reads the sign-in offer on that event.
-                    from tui_gateway.free_tier_task_done import note_task_done
-                    note_task_done(session, st.result, st.agent, display_kind)
-                _emit("message.complete", sid, payload)
+            status_note = _absorb_turn_result(
+                sid, session, st, text, display_kind, display_metadata)
+            payload, raw, status = _complete_turn_payload(session, st, status_note, cols)
+            if status == "complete":
+                # Before message.complete: the desktop re-reads the sign-in offer on that event.
+                from tui_gateway.free_tier_task_done import note_task_done
+                note_task_done(session, st.result, st.agent, display_kind)
+            _emit("message.complete", sid, payload)
             goal_followup = _goal_followup_after_turn(sid, session, st.result, status, raw)
             if status == "complete":
                 _after_complete_turn(sid, session, st, raw)
@@ -1326,9 +1317,7 @@ def _run_prompt_submit(
             # structured control snapshot now so the Desktop card never paints the pre-judge turn count.
             _publish_session_control_snapshot(sid, session, only_if_present=True)
         except Exception as e:
-            from agent_runtime.chat_turn import checkpoint_guard
-            with checkpoint_guard(session):
-                _recover_turn_exception(sid, session, st, e)
+            _recover_turn_exception(sid, session, st, e)
         finally:
             _release_turn_scopes(sid, session, st)
             try:  # a raising settle step must not skip the trim / HERMES_HOME reset

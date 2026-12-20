@@ -5,8 +5,7 @@ engine every chat with an agent runs on, desktop and phone alike. Driven directl
 gateway's clients drive it: real agents, a loopback provider — and no child process at all.
 
 Proven: A/B/A turns complete with each profile's own credentials, skills and history (profile isolation),
-retirement leaves no execution possible, and a reopen recovers the transcript without running a turn
-(recovery); the process never gained a child.
+and retirement leaves no execution possible; the process never gained a child.
 
 Killing mutations (applied, red recorded, reverted — see the commit message):
 
@@ -79,7 +78,7 @@ def _profiles(port: int, shared: bool) -> dict[str, Path]:
 
 
 @pytest.mark.parametrize("shared", [False, True], ids=["private-provider", "shared-provider"])
-def test_a_b_a_turns_sessions_and_recovery_with_no_child_process(tmp_path, shared):
+def test_a_b_a_turns_and_sessions_with_no_child_process(tmp_path, shared):
     Provider.requests = []
     provider = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
     threading.Thread(target=provider.serve_forever, daemon=True).start()
@@ -97,9 +96,8 @@ def test_a_b_a_turns_sessions_and_recovery_with_no_child_process(tmp_path, share
             if profile not in engines:
                 engines[profile] = EngineSession(homes[profile], cwd=str(tmp_path), auth_home=owner if shared else None)
             engine = engines[profile]
-            execution = f"turn-{number}"
-            engine.submit(f"Reply to marker-{profile}-{number}", execution)
-            done = until(lambda: engine.completion(execution), lambda payload: payload is not None)
+            after = engine.submit(f"Reply to marker-{profile}-{number}")
+            done = until(lambda: engine.completion(after), lambda payload: payload is not None)
             assert done["text"] == "Local native answer"
             catalog = engine.peer.call("eternia.skills.list", {"session_id": engine.sid, "skill_id": None})["data"]
             assert {row["id"] for row in catalog["skills"]} >= {f"review-{profile}"}
@@ -119,17 +117,11 @@ def test_a_b_a_turns_sessions_and_recovery_with_no_child_process(tmp_path, share
         assert all(engine.sid in server._sessions for engine in engines.values())
         assert {c.pid for c in psutil.Process().children(recursive=True)} <= children_before
 
-        stored = engines["a"].stored
         for engine in engines.values():
             engine.close()
         assert all(engine.sid not in server._sessions for engine in engines.values())
         assert all(not peer.execution_possible for peer in peers)
         assert not any(execution_possible(*peer.process_identity) for peer in peers)
-        before = len(Provider.requests)
-        engines = {"a": EngineSession(homes["a"], resume=stored, auth_home=owner if shared else None)}
-        recovered = "".join(engines["a"].history(engines["a"].recover()["history"]))
-        assert "marker-a-0" in recovered and "marker-a-2" in recovered and "marker-b-" not in recovered
-        assert len(Provider.requests) == before, "reopening must never execute a turn"
     finally:
         for engine in engines.values():
             engine.close()

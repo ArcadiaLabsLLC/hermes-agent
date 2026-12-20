@@ -27,8 +27,7 @@ Its modules, by upstream area:
 - ``credentials``: the Anthropic token ladder, account usage, the auth store, and credential health labels.
 - ``sign_in``: the providers' OAuth sign-in flows and the auth store they write.
 - ``transcription``: local Whisper's confident-segment join.
-- ``tui_sessions``: the TUI gateway's session store handle, turn interrupt, history projection, event replay ring and
-  notification park.
+- ``tui_sessions``: the TUI gateway's notification park.
 - ``hosted_rooms``: Group Chat's room file transaction, row and authority checks, room argument checks and the
   Discussion policy's private planner pieces.
 - ``pet_art``: blank frames, the pet atlas's cell fit, residue rule and strip frame geometry, and the pet prompt's spacing math and chroma key.
@@ -50,7 +49,6 @@ __layer__ = "models"
 _LAZY_EXPORTS: dict[str, str] = {
     "PendingSteer": "agent_runtime.upstream_doors.steering",
     "RUNTIME_NOTE_ENVELOPE": "agent_runtime.upstream_doors.steering",
-    "TuiReplayRing": "agent_runtime.upstream_doors.tui_sessions",
     "account_identity_id": "agent_runtime.upstream_doors.credentials",
     "session_record_row": "agent_runtime.upstream_doors.sessions",
     "transcript_rows": "agent_runtime.upstream_doors.sessions",
@@ -215,10 +213,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "terminate_host_pid": "agent_runtime.upstream_doors.tool_guards",
     "tool_registry_generation": "agent_runtime.upstream_doors.tool_guards",
     "tui_claim_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
-    "tui_history_to_messages": "agent_runtime.upstream_doors.tui_sessions",
-    "tui_interrupt_session_turn": "agent_runtime.upstream_doors.tui_sessions",
-    "tui_replay_ring": "agent_runtime.upstream_doors.tui_sessions",
-    "tui_session_db": "agent_runtime.upstream_doors.tui_sessions",
     "tui_unhold_parked_notifications": "agent_runtime.upstream_doors.tui_sessions",
     "unpublish_module": "agent_runtime.upstream_doors.module_publish",
     "update_backup_outcome": "agent_runtime.upstream_doors.install_and_update",

@@ -25,7 +25,7 @@ Keeps saved chats: which state.db holds each one, opening and writing it, who ow
 - **chat-undo** (Undo on an operator chat): Undoes, redoes or rewinds an operator chat, restoring its file checkpoint.
 - **shared-chats** (Chats shared into a workspace): Commits a chat's turns into its workspace's git slot so the workspace can recall them.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 132 / 27,121; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 132 / 27,119; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.channel.message`: no Eternia caller
@@ -119,8 +119,8 @@ Extraction: done (`RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave
 
 - Waits on: agents, chat-media, chat-tools, install-roots, observability, providers, skills, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, console, devices, discussions, harness-cli, lens, messaging, prompt-observability, realm-sync, rpc-methods, running-work, serve, serve-process, work, workspace-admin.
-- Uses (links): vocabulary (187), chat-turn (124), upstream-doors (99), agents (94), install-roots (46), store (29), chat-tools (25), workspaces (23), providers (19), running-work (17), skills (9), work (7), observability (6), chat-media (2), console (2).
-- Used by (links): chat-turn (156), rpc-methods (114), agents (58), harness-cli (28), discussions (25), serve (24), devices (12), work (12), running-work (11), serve-process (10), prompt-observability (5), chat-tools (4), lens (3), messaging (3), workspace-admin (2), console (1), realm-sync (1).
+- Uses (links): vocabulary (187), chat-turn (123), upstream-doors (99), agents (94), install-roots (46), store (29), chat-tools (25), workspaces (23), providers (19), running-work (17), skills (9), work (7), observability (6), chat-media (2), console (2).
+- Used by (links): chat-turn (153), rpc-methods (114), agents (58), harness-cli (28), discussions (25), serve (24), devices (12), work (12), running-work (11), serve-process (10), prompt-observability (5), chat-tools (4), lens (3), messaging (3), workspace-admin (2), console (1), realm-sync (1).
 
 ### Upward edges it owns
 
@@ -198,7 +198,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chats/sessions/conversation_access.py` | checks a console caller may read a peer chat through the native transcript reader. | chat-history | 69 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/conversation_owner.py` | records and checks a chat's opaque client owner in native session metadata, and the current chat principal. | sessions | 187 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/conversations/__init__.py` |  | sessions | 18 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
-| `agent_runtime/chats/sessions/conversations/in_process_peer.py` | runs the native gateway (``tui_gateway``) inside this process behind the same peer seam. | operator-turn | 355 | good | move whole | The native gateway run in this process behind the peer seam; its install flag and open peers live in one _InProcessGateway owner (its contract_seam read waits on RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT). |  |  |
+| `agent_runtime/chats/sessions/conversations/in_process_peer.py` | runs the native gateway (``tui_gateway``) inside this process behind the same peer seam. | operator-turn | 353 | good | move whole | The native gateway run in this process behind the peer seam; its install flag and open peers live in one _InProcessGateway owner (its contract_seam read waits on RT-PKG-THE-GATEWAY-CONTRACT-SWITCH-SITS-BELOW-THE-FEATURES-THAT-READ-IT). |  |  |
 | `agent_runtime/chats/sessions/conversations/model.py` | the conversation's typed records: its scope, route, turn state and receipts, owner and caller checks, and refusals. | sessions | 101 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/conversations/native_peer.py` | the RPC half a worker peer shares (bounded frames, pending calls, replies, events). | operator-turn | 99 | good | move whole | Reached, one job each behind its door, no copy and no design fault found (chat_live_log, chat_verbs, operator_channels, persona_chat_continuity and the rest of the chat stores and verbs). |  |  |
 | `agent_runtime/chats/sessions/conversations/process_evidence.py` | tells whether a worker process is still the one that took a turn (pid plus start time), so pid reuse never reads as work. | operator-turn | 72 | good | move whole | In-process worker evidence lives in one _InProcessWorkers owner, one per process (this pid and a generation). |  |  |

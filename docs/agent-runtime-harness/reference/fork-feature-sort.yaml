@@ -2108,12 +2108,6 @@ sorts:
     by: modules lane (w1219ak-hmdomain2)
   # devices
   - paths:
-      - agent_runtime/chat_turn/engine/gateway/recovery_history.py
-      - agent_runtime/chat_turn/engine/gateway/session_execution.py
-    kind: good
-    why: "The upward edges are gone: the gateway modules read upstream's private tui_gateway names only through agent_runtime/upstream_doors (S5, FH-UP rows) (w1127m-hmdoors-chat-turn)."
-    by: lane w1127m-hmdoors-chat-turn
-  - paths:
       - agent_runtime/serve/rpc/gateway/rendered_contracts.py
     kind: good
     why: "Rebuilt 2026-12-13 (lane w1127m-hmdoors-serve): importing it does no work; freeze() takes the one catalog copy at the end of the contracts package and module __getattr__ serves its four tables."
@@ -2139,14 +2133,8 @@ sorts:
       - agent_runtime/install_roots/contract_catalog.py
       - agent_runtime/install_roots/contract_catalog_data.py
       - agent_runtime/install_roots/contract_seam.py
-      - agent_runtime/chat_turn/engine/gateway/contracts_recovery.py
-      - agent_runtime/chat_turn/engine/gateway/execution_result.py
-      - agent_runtime/chat_turn/engine/gateway/inflight_recovery.py
-      - agent_runtime/chat_turn/engine/gateway/recovery_history_delivery.py
       - agent_runtime/chat_turn/engine/gateway/session_attachments.py
       - agent_runtime/chat_turn/engine/gateway/session_info_scope.py
-      - agent_runtime/chat_turn/engine/gateway/session_recovery.py
-      - agent_runtime/chat_turn/engine/gateway/session_retirement.py
       - agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py
       - agent_runtime/devices/gateway_access.py
       - agent_runtime/devices/gateway_capabilities.py

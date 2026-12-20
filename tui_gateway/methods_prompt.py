@@ -662,8 +662,6 @@ def _persist_session_row_for_submit(rid, session, text=None, display_kind=None):
                 if db is not None:
                     _reopen_if_finalized(db, str(session.get("session_key") or ""))
             _persist_submit_user_row(session, text, display_kind)
-            from agent_runtime.chat_turn import submitted
-            submitted(session)
             return None
     except Exception as exc:
         failure = describe_storage_failure(exc)
@@ -683,11 +681,6 @@ def _persist_session_row_for_submit(rid, session, text=None, display_kind=None):
     # No turn thread will start, so neither resume nor the busy queue may see
     # this rejected prompt as live. Release the slot a turn would normally own.
     with session["history_lock"]:
-        try:
-            from agent_runtime.chat_turn import rejected
-            rejected(session)
-        except Exception:
-            logger.warning("Could not persist rejected execution outcome", exc_info=True)
         session["running"] = False
         session["last_active"] = time.time()
         session.pop("_hosted_room_task", None)
@@ -721,10 +714,6 @@ def _run_after_agent_ready(
         if session.get("_turn_cancel_requested") or not session.get("running"):
             session["running"] = False
             _clear_inflight_turn(session)
-            if session.get("native_execution"):
-                _emit("message.complete", sid, {"text": "", "usage": {},
-                    "status": "interrupted" if session.get("_turn_cancel_requested") else "error"})
-                return
             # Without this emit the turn vanishes silently after {"status": "streaming"}.
             _emit("error", sid, {"message": (
                 "Turn cancelled before the agent was ready"
@@ -819,8 +808,6 @@ def _lock_in_submit_turn(
     with _session_turn_admission(session) as admitted:
         if not admitted:
             return _err(rid, 5035, "backend is retiring; reconnect to continue"), fields
-        if params.get("execution_id") and session.get("running"):
-            return _err(rid, 4091, "session is busy"), fields
         # The ownership check above ran before this lock: the idle reaper (which releases under it) may have
         # freed the lease since, and another surface claimed and extended the transcript. Re-claim here,
         # before the cut and the turn's writes; a refusal (an ActiveSessionRefusal str) writes nothing.
@@ -843,11 +830,6 @@ def _lock_in_submit_turn(
                 rid, sid, session, params, requested_rebind_ids)
             if err is not None:
                 return err, {}
-        from agent_runtime.chat_turn import admit
-        try:
-            admit(session, params.get("execution_id"))
-        except (ValueError, RuntimeError) as exc:
-            return _err(rid, 4091, str(exc)), {}
         session["running"] = True
         session.pop("_notif_turn_claim", None)  # a stale dispatcher claim never releases this turn
         session["_turn_cancel_requested"] = False
@@ -1006,10 +988,6 @@ def _(rid, params: dict) -> dict:
         if not isolated_response.get("error"):
             # The truncation already happened inline above (memory + DB).
             isolated_response["result"].update(survivor_fields)
-            return isolated_response
-        if execution_id := params.get("execution_id"):
-            from agent_runtime.chat_turn import uncertain
-            uncertain(session, execution_id)
             return isolated_response
         # An ordinal/id alone is not consent. A client that carries a leftover ordinal into an ORDINARY
         # submit sends a request that is indistinguishable, field by field, from a real rewind — same

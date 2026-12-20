@@ -272,10 +272,6 @@ class HostSupervisor:
         try:
             self._send_frame(payload)
         except Exception as exc:
-            # A partial write may have dispatched native work. Keep its completion
-            # waiter; only a child outcome or confirmed child exit can settle it.
-            if frame.get("native_execution"):
-                raise
             with self._lock:
                 self._pending_turns.pop(request_id, None)
             if on_complete is not None:
@@ -284,12 +280,10 @@ class HostSupervisor:
             raise
         return request_id
 
-    def interrupt(self, sid: str, *, request_id: str | None = None,
-                  expected_execution_id: str | None = None) -> None:
+    def interrupt(self, sid: str, *, request_id: str | None = None) -> None:
         self.start()
         self._send_frame(
-            {"type": "interrupt", "sid": sid, "request_id": request_id or uuid.uuid4().hex,
-             **({"expected_execution_id": expected_execution_id} if expected_execution_id else {})})
+            {"type": "interrupt", "sid": sid, "request_id": request_id or uuid.uuid4().hex})
 
     def has_pending_turn(self, sid: str) -> bool:
         """True when a host completion callback is still registered for ``sid``.

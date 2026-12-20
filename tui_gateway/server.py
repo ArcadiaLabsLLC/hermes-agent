@@ -211,9 +211,8 @@ _LONG_HANDLERS = frozenset({
     "subagent.list", "subagent.tail",
     "onboarding.start", "onboarding.state", "onboarding.set_run", "subagent.roster",
     "command.dispatch",  # /goal draft invokes the auxiliary model; never block the RPC reader
-    # Recovery, retirement and answers can await the compute owner. Stop must remain readable.
-    "session.recover", "session.recovery.history", "session.recovery.inflight",
-    "session.events.since", "session.retire", "request.answer",
+    # Replay reads and answers can await the compute owner. Stop must remain readable.
+    "session.events.since", "request.answer",
     "shared_metrics.set",  # consent reconcile waits on the metrics store's write lock
 })
 
@@ -566,11 +565,6 @@ def _default_session_cwd() -> str:
 
 
 def write_json(obj: dict) -> bool:
-    from agent_runtime.chat_turn import publish
-    return publish(_sessions, obj, _write_json_frame)
-
-
-def _write_json_frame(obj: dict) -> bool:
     """Emit one JSON frame via the most-specific transport: (1) event frames with a session id → that
     session's transport (async events reach the owner even from threads with no contextvar binding);
     (2) the context-bound transport (:func:`dispatch`); (3) module stdio (tests monkey-patch ``_real_stdout``).

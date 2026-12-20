@@ -278,12 +278,10 @@ class InProcessPeer(PeerCore):
             self._transport.write(response)
 
     def _dispatch_scoped(self, request: dict):
-        from agent_runtime.chat_turn import serving_worker
         from agent_runtime.install_roots import reset_hermes_auth_home_override, set_hermes_auth_home_override
         token = set_hermes_auth_home_override(self.auth_home)
         try:
-            with serving_worker(repr(self.process_identity[1])):
-                return self._dispatch(request, self._transport)
+            return self._dispatch(request, self._transport)
         finally:
             reset_hermes_auth_home_override(token)
 

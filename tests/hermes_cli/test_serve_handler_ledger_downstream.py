@@ -1,9 +1,8 @@
 """Fork half of ``tests/hermes_cli/test_serve_handler_ledger.py`` (v0.23.1 release merge).
 
 Upstream's ledger (``tests/hermes_cli/serve_handler_ledger.json``) stays at upstream's bytes so the
-fork carries no edit in it; the fork's serve exposes more JSON-RPC verbs (``eternia.*``,
-``session.recover`` / ``session.recovery.*`` / ``session.retire``), so the ledger the generator
-renders for THIS tree lives in the fork-owned ``serve_handler_ledger_downstream.json``. Upstream's
+fork carries no edit in it; the fork's serve exposes more JSON-RPC verbs (``eternia.*``
+and the rest), so the ledger the generator renders for THIS tree lives in the fork-owned ``serve_handler_ledger_downstream.json``. Upstream's
 whole-ledger node is a ``_fork_replaces`` row; this file asserts the same contract on the fork's copy.
 Regenerate it with: ``python scripts/gen_serve_handler_ledger.py`` then move the written file here
 (or ``scripts/gen_serve_handler_ledger.py --check`` against a temporary OUT).

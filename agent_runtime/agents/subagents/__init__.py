@@ -9,7 +9,8 @@ No spawner, scheduler or new durable store.
   keeping a second child registry.
 - ``native``: the isolated bridge to upstream's child registry: lists a parent's visible children, their roster,
   tail and owner checks.
-- ``compute``: forwards child observation and control to the existing compute supervisor without starting a host.
+- ``compute``: forwards child observation and control to the existing compute supervisor without starting a host,
+  and answers the compute-host child's ``observe`` frame.
 - ``operator``: reads a conversation's children through the exact operator conversation and its recorded session DB,
   including their skills.
 - ``output``: lets through only complete public event lines from a child's bounded live log.

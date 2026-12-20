@@ -28,7 +28,7 @@ from agent.deadline import poll_until
 from hermes_cli.config_backend import ConfigBackendUnavailable
 from tui_gateway.host_supervisor import MUTATOR_ROUTE_TABLE, _build_sha
 from agent_runtime.chats import session_construction
-from agent_runtime.chat_turn import control, host_interrupted, host_turn_adopted, host_turn_persisted
+from agent_runtime.chat_turn import control
 
 
 def now_ns() -> int:
@@ -197,8 +197,6 @@ class ComputeHost:
             if session is None:
                 self._reply("interrupt.ack", sid, request_id, applied=False)
                 return
-            if host_interrupted(self, sid, session, request_id, frame):
-                return
             # In the child the shared helper interrupts the local agent and releases this
             # process's pending clarify Event (the parent only has a metadata mirror).
             server._interrupt_session_turn(sid, session)
@@ -233,7 +231,7 @@ class ComputeHost:
         self._guarded(frame, "respond.error", body)
 
     def _handle_observe(self, frame: dict[str, Any]) -> None:
-        from agent_runtime.chat_turn import handle_observe
+        from agent_runtime.agents import handle_observe
         handle_observe(self, frame)
 
     def _run_real_turn(self, frame: dict[str, Any]) -> None:
@@ -262,16 +260,11 @@ class ComputeHost:
                 if session.get("running"):
                     self._reply("turn.error", sid, request_id, message="session busy")
                     return
-                if not host_turn_adopted(self, server._emit, sid, request_id, session, frame):
-                    return
                 session.update(running=True, _turn_cancel_requested=False, last_active=time.time())
                 session.pop("_notif_turn_claim", None)
                 server._start_inflight_turn(session, inflight)
                 turn_started_at = time.time()
             self._reply("turn.started", sid, request_id, started_ns=now_ns())
-            if not host_turn_persisted(self, server._emit, server._persist_session_row_for_submit,
-                                       sid, request_id, session, frame, text):
-                return
             with contextlib.suppress(Exception):
                 server._ensure_session_db_row(session)
                 # #85303: the parent's prompt.submit reopened this row before dispatching here (or

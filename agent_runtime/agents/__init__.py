@@ -192,6 +192,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "Composer": "agent_runtime.agents.characters.charsheet.draft.compose",
     "CONFLICT_REASONS": "agent_runtime.agents.create.agent_retire",
     "control_ack": "agent_runtime.agents.subagents.compute",
+    "handle_observe": "agent_runtime.agents.subagents.compute",
     "coordinator_scope": "agent_runtime.agents.create.agent_create.staff",
     "create_agent_template": "agent_runtime.agents.identity.persona_assignments.independent",
     "create_independent_agent": "agent_runtime.agents.identity.persona_assignments.independent",

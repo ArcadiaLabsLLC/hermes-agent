@@ -219,20 +219,17 @@ def _transport_is_dead(transport) -> bool:
     return getattr(transport, "_closed", None) is True
 
 
-def _session_is_lru_evictable(sid: str, session: dict, *, require_dead_transport: bool = True) -> bool:
+def _session_is_lru_evictable(sid: str, session: dict) -> bool:
     """Shared hard exemptions for both reapers (the LRU cap applies them WITHOUT the age gate: eligible the moment
     it loses its client): never evict a session mid-turn, awaiting input, still building, owning live delegated
     work, or on a live transport. Lazy watch sessions never start a build, so their unset agent_ready must not
     make them immortal."""
-    from agent_runtime.chat_turn import holds_session
-    if holds_session(session):
-        return False
     if session.get("running") or _session_pending_kind(sid) or _session_has_active_delegations(sid, session):
         return False
     ready = session.get("agent_ready")
     if ready is not None and not ready.is_set() and not session.get("lazy"):
         return False
-    return not require_dead_transport or _transport_is_dead(session.get("transport"))
+    return _transport_is_dead(session.get("transport"))
 
 
 def _sessions_quiescent(exclude: str | None = None) -> bool:
@@ -272,11 +269,6 @@ def _reap_idle_sessions() -> None:
         _flush_dirty_sessions()
     except Exception:
         logger.debug("periodic incremental session flush failed", exc_info=True)
-    try:
-        from agent_runtime.chat_turn import prune_history
-        prune_history()
-    except Exception:
-        logger.debug("history delivery cleanup failed", exc_info=True)
     with _sessions_lock:
         victims = [sid for sid, s in _sessions.items() if _session_is_evictable(sid, s, now)]
     for sid in victims:

@@ -93,7 +93,6 @@ def _compute_host_turn_frame(
         "attached_media": attached_media,
         "auth_user_id": _session_auth_user_id(session),
         "queued_prompt_generation": queued_prompt_generation,
-        "native_execution": session.get("native_execution"),
         # #101416: vouch that this process already holds the registry lease for this session, so
         # the child adopts it as an inert token instead of re-claiming and being fenced out by
         # our own entry ("Session ... already has a live owner"). No lease held = no vouch, and
@@ -367,8 +366,6 @@ def _submit_prompt_to_compute_host(
     with session["history_lock"]:
         session["_compute_host_turn_id"] = turn_id
         session.pop("_compute_host_activity_ns", None)
-        if frame.get("native_execution"):
-            session["_compute_host_active"] = True
 
     def _complete(done: dict) -> None:
         # submit_turn reports a synchronous pipe failure via the callback before re-raising;
@@ -384,7 +381,7 @@ def _submit_prompt_to_compute_host(
         _get_compute_host_supervisor(cfg).submit_turn(frame, on_complete=_complete)
     except Exception as exc:
         with session["history_lock"]:
-            if not frame.get("native_execution") and session.get("_compute_host_turn_id") == turn_id:
+            if session.get("_compute_host_turn_id") == turn_id:
                 session.pop("_compute_host_turn_id", None)
                 session.pop("_compute_host_activity_ns", None)
         return _err(rid, 5019, f"compute-host dispatch failed: {exc}")

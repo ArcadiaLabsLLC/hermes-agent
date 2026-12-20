@@ -639,7 +639,6 @@ method("session.compress", params=SessionCompressParams, result=SessionCompressR
 
 class SessionInterruptParams(SessionParams):
     expected_hosted_task_id: str | None = None  # only interrupt if this hosted task is the running one
-    expected_execution_id: str | None = None
     #: The caller pauses the turn and continues it itself (a hidden ``prompt.submit``): its ``message.complete``
     #: says ``paused``. A plain interrupt (the user's Stop) for the same turn wins.
     resume: bool | None = None
@@ -765,7 +764,6 @@ method("terminal.resize", params=TerminalResizeParams, result=TerminalResizeResu
 
 class SessionEventsSinceParams(SessionParams):
     last_seen: int | None = None
-    include_events: bool = True
     # Accepted and ignored. Legacy seqs are per process, and the client compares the answer's
     # ``epoch`` with the process epoch from ``gateway.ready``. Clients that still send that
     # process epoch here must replay; any other unknown key stays refused.

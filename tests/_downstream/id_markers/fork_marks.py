@@ -607,7 +607,7 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
     # whole-ledger equality lives on the fork-owned copy and upstream's file keeps its bytes.
     "tests/hermes_cli/test_serve_handler_ledger.py::test_committed_ledger_lists_every_live_handler": (
         _fork_replaces(
-            "agent_runtime gateway verbs (eternia.*, session.recover/recovery/retire)",
+            "agent_runtime gateway verbs (eternia.*)",
             "tests/hermes_cli/test_serve_handler_ledger_downstream.py",
         ),
     ),
@@ -727,17 +727,6 @@ _EVERY_HOST: dict[str, tuple[pytest.MarkDecorator, ...]] = {
         _fork_replaces(
             "eternia-harness pre_tool_call hook refuse_tool_call (plugins/eternia-harness)",
             "tests/gateway/test_session_policy_downstream.py",
-        ),
-    ),
-    # Same branch: upstream's test drives a completion into a CLOSING session and expects the
-    # claim to reach _run_prompt_submit (whose admission refuses and refunds). The fork fences a
-    # closing session at the claim itself (d5aae459f2d); dropping the fence reds
-    # test_retirement_releases_replay_not_transcript_or_execution_evidence, so it is kept.
-    "tests/tui_gateway/test_notification_admission_refusal.py::"
-    "test_refused_notification_retains_result_without_spending_attempts[completion]": (
-        _fork_replaces(
-            "tui_gateway.session_lifecycle._session_turn_admission closing fence (d5aae459f2d)",
-            "tests/tui_gateway/test_native_session_retirement.py",
         ),
     ),
     # Same branch: a real daemon + CLI subprocess turn against a fake provider; 50 s alone on

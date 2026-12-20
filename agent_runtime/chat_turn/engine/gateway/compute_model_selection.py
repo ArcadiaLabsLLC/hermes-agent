@@ -1,6 +1,11 @@
 """Apply idle model changes in the existing compute owner and return its receipt."""
 __layer__ = "lanes"
-from agent_runtime.chat_turn.engine.gateway.session_execution import control
+import threading
+
+
+def control(session: dict):
+    """A per-session lock fencing an idle model change against a compute-host turn start."""
+    return session.setdefault("execution_control_lock", threading.RLock())
 
 
 def apply(server, frame: dict, session: dict) -> dict:

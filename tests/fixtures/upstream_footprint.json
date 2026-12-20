@@ -1,9 +1,9 @@
 {
   "measured_at": "2026-12-20",
   "base": "364f658202",
-  "files": 223,
-  "deleted_lines": 823,
-  "heavy": 2,
+  "files": 221,
+  "deleted_lines": 792,
+  "heavy": 1,
   "reasons": [
     {
       "change": "RT-REMOVE-H-TURN1-A5 (lane w1025b-h-misc): the h-turn1 A5 request-build stamps removed (live read 2026-10-25: first-turn laps 9 ms, equal to warm turns)",

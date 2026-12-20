@@ -10,7 +10,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 # v0.23.6 (2026-12-03 release merge) adds upstream's ``store_handles`` and ``methods_tools_processes``.
 # v1.0.7 (2026-12-19 release merge) adds upstream's ``methods_voice_listener``.
-ORDER = ['session_registry', 'agent_factory', 'slash_worker_client', 'store_handles', 'session_transports', 'session_reaper', 'session_lifecycle', 'session_workdir', 'compute_host_bridge', 'model_switch', 'session_compression', 'change_watcher', 'tool_progress', 'session_notifications', 'prompt_attachments', 'session_history', 'agent_callbacks', 'session_auto_continue', 'plugin_inject', 'rpc_dispatch', 'methods_complete_helpers', 'methods_slash', 'methods_voice', 'methods_voice_listener', 'methods_browser', 'methods_session', 'methods_prompt', 'methods_config', 'methods_config_set', 'methods_complete', 'methods_tools', 'methods_tools_plugin_servers', 'methods_tools_processes', 'methods_profiles', 'methods_images', 'methods_bot_relay', 'prompt_turn', 'billing_view', 'methods_projects', 'methods_session_foreign', 'methods_session_control', 'methods_subagents', 'methods_vault', 'methods_free_tier', 'methods_connectors', 'methods_connectors_account', 'methods_display', 'methods_display_watch', 'methods_onboarding', 'methods_i18n', 'methods_machine', 'methods_shared_metrics', 'methods_plugin_catalog', 'session_recovery', 'session_retirement', 'ssh_remote_cwd', 'session_info_scope']
+ORDER = ['session_registry', 'agent_factory', 'slash_worker_client', 'store_handles', 'session_transports', 'session_reaper', 'session_lifecycle', 'session_workdir', 'compute_host_bridge', 'model_switch', 'session_compression', 'change_watcher', 'tool_progress', 'session_notifications', 'prompt_attachments', 'session_history', 'agent_callbacks', 'session_auto_continue', 'plugin_inject', 'rpc_dispatch', 'methods_complete_helpers', 'methods_slash', 'methods_voice', 'methods_voice_listener', 'methods_browser', 'methods_session', 'methods_prompt', 'methods_config', 'methods_config_set', 'methods_complete', 'methods_tools', 'methods_tools_plugin_servers', 'methods_tools_processes', 'methods_profiles', 'methods_images', 'methods_bot_relay', 'prompt_turn', 'billing_view', 'methods_projects', 'methods_session_foreign', 'methods_session_control', 'methods_subagents', 'methods_vault', 'methods_free_tier', 'methods_connectors', 'methods_connectors_account', 'methods_display', 'methods_display_watch', 'methods_onboarding', 'methods_i18n', 'methods_machine', 'methods_shared_metrics', 'methods_plugin_catalog', 'ssh_remote_cwd', 'session_info_scope']
 
 
 def registration(monkeypatch, failure=None):
@@ -56,7 +56,7 @@ def test_registration_order_and_server_aliases_are_preserved(monkeypatch):
     assert server.calls == ORDER
     assert callable(server._methods["eternia.subagents.list"])
     assert server._CONNECTOR_RPC_METHODS == frozenset({"connectors.fixture"})
-    for name in ("methods_connectors", "methods_connectors_account", "session_recovery", "session_retirement"):
+    for name in ("methods_connectors", "methods_connectors_account"):
         assert hasattr(server, "_" + name)
 
 
@@ -76,15 +76,9 @@ def test_connector_internal_import_failure_retains_existing_optional_semantics(m
     assert server._CONNECTOR_RPC_METHODS == frozenset()
 
 
-def test_live_handlers_keep_server_namespace_and_native_owner_handles():
+def test_live_handlers_keep_server_namespace():
     from tui_gateway import server
     assert server._methods["pdf.attach"].__globals__ is vars(server)
-    assert server._session_recovery.__name__ == "agent_runtime.chat_turn.engine.gateway.session_recovery"
-    assert server._session_retirement.__name__ == "agent_runtime.chat_turn.engine.gateway.session_retirement"
-    for name in ("session.recover", "session.recovery.history", "session.recovery.inflight", "session.retire"):
-        assert callable(server._methods[name])
-    response = server._methods["session.retire"]("job2", {"session_id": "job2-missing"})
-    assert response["id"] == "job2" and response["result"] == {"status": "retired"}
 
 
 def test_gateway_helper_remains_fork_owned():

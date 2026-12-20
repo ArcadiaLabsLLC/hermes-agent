@@ -19,7 +19,7 @@ def _session_turn_admission(session: dict):
     from agent_runtime.chat_turn import control
 
     with retirement.work() as admitted, control(session), session["history_lock"]:
-        yield admitted and not session.get("_closing")
+        yield admitted
 
 
 def _start_session_work(target, *, name: str, session: dict | None = None):
@@ -731,8 +731,6 @@ def _teardown_popped_session(session: dict | None, *, end_reason: str = "tui_clo
         # finally: a raising finalize (callers log and move on) must still free the ring.
         from tui_gateway.event_replay import forget_session
         forget_session(session.get("_sid") or "")
-    from agent_runtime.chat_turn import discard_history
-    discard_history(session)
     return True
 
 
@@ -867,7 +865,6 @@ def _ws_session_is_orphaned(session: dict | None) -> bool:
 
 def _interrupt_session_turn(
     sid: str, session: dict, *, request_id: str | None = None, orphan: bool = False,
-    expected_execution_id: str | None = None,
 ) -> bool:
     """Apply the shared ``session.interrupt`` contract to one claimed session; returns whether the compute-host control
     channel was used. The WS orphan reaper reuses this so a dead client gets the same partial-history/queue semantics.
@@ -885,8 +882,7 @@ def _interrupt_session_turn(
         # The host owns the live turn (parent `running` can lag a blocked tool), so let it decide. Gate on
         # `_compute_host_active`: HostSupervisor.interrupt() calls start(), so a lazy session would spawn a child to interrupt.
         if should_interrupt or session.get("_compute_host_active"):
-            _get_compute_host_supervisor().interrupt(sid, request_id=request_id,
-                **({"expected_execution_id": expected_execution_id} if expected_execution_id else {}))
+            _get_compute_host_supervisor().interrupt(sid, request_id=request_id)
     else:
         run_thread_alive = (rt := session.get("_run_thread")) is not None and rt.is_alive()
     with session["history_lock"]:

@@ -1,8 +1,8 @@
 """A function-local import of a FORK module inside an UPSTREAM file must resolve.
 
 The fork's seams into upstream files are mostly deferred imports (e.g.
-``from agent_runtime.chat_turn import admit`` inside a handler of
-``tui_gateway/methods_prompt.py``). ``test_function_local_imports_resolve`` walks fork
+``from agent_runtime.chat_turn import control`` inside
+``tui_gateway/session_lifecycle.py``). ``test_function_local_imports_resolve`` walks fork
 production files only, and a deferred import is invisible to ruff and to import-time
 loading, so a fork rename or move left these sites unproved until the call fired.
 
@@ -123,19 +123,19 @@ def _unresolved(sites) -> list[str]:
 def test_every_seam_local_import_resolves():
     sites = _sites(_upstream_files())
     assert any(
-        p == "tui_gateway/methods_prompt.py" and t == "agent_runtime.chat_turn" for p, _, t, _ in sites
-    ), "the walk missed the methods_prompt seam — the enumeration is broken"
+        p == "tui_gateway/session_lifecycle.py" and t == "agent_runtime.chat_turn" for p, _, t, _ in sites
+    ), "the walk missed the session_lifecycle seam — the enumeration is broken"
     broken = _unresolved(sites)
     assert broken == [], "function-local fork imports in upstream files that do not resolve:\n" + "\n".join(broken)
 
 
 def test_the_gate_reds_a_missing_name_and_a_missing_module():
-    real = ("tui_gateway/methods_prompt.py", 1, "agent_runtime.chat_turn", "admit")
-    renamed = ("tui_gateway/methods_prompt.py", 1, "agent_runtime.chat_turn", "admit_missing")
-    gone = ("tui_gateway/methods_prompt.py", 1, "agent_runtime.serve.rpc.gateway.no_such_module", "admit")
+    real = ("tui_gateway/session_lifecycle.py", 1, "agent_runtime.chat_turn", "control")
+    renamed = ("tui_gateway/session_lifecycle.py", 1, "agent_runtime.chat_turn", "control_missing")
+    gone = ("tui_gateway/session_lifecycle.py", 1, "agent_runtime.serve.rpc.gateway.no_such_module", "control")
     assert _unresolved([real]) == []
     assert _unresolved([renamed]) == [
-        "tui_gateway/methods_prompt.py:1: from agent_runtime.chat_turn import admit_missing"
+        "tui_gateway/session_lifecycle.py:1: from agent_runtime.chat_turn import control_missing"
     ]
     assert _is_fork(gone[2])
     assert len(_unresolved([gone])) == 1
@@ -144,12 +144,12 @@ def test_the_gate_reds_a_missing_name_and_a_missing_module():
 def test_the_walk_sees_deferred_imports_only():
     tree = ast.parse(
         "import agent_runtime\n"
-        "def f():\n    if True:\n        from agent_runtime.serve.rpc.gateway import session_execution\n"
-        "        import agent_runtime.chat_turn.engine.gateway.session_execution as s\n"
+        "def f():\n    if True:\n        from agent_runtime.serve.rpc.gateway import compute_model_selection\n"
+        "        import agent_runtime.chat_turn.engine.gateway.compute_model_selection as s\n"
     )
     found = sorted(_local_imports("tui_gateway/methods_prompt.py", tree))
     assert found == [
-        (4, "agent_runtime.serve.rpc.gateway", "session_execution"),
-        (5, "agent_runtime.chat_turn.engine.gateway.session_execution", None),
+        (4, "agent_runtime.serve.rpc.gateway", "compute_model_selection"),
+        (5, "agent_runtime.chat_turn.engine.gateway.compute_model_selection", None),
     ]
     assert not _is_fork("json") and not _is_fork("hermes_cli.config")

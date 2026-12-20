@@ -798,8 +798,7 @@ def _submit_row_owner_key(staged: dict, session: dict) -> str:
 
 
 def _write_submit_user_row(session: dict, text: Any, display_kind: str | None,
-                           accept_metadata: dict | None = None, *,
-                           display_metadata: dict | None = None) -> dict | None:
+                           accept_metadata: dict | None = None) -> dict | None:
     """Write the submitted user turn to the transcript and RETURN the durable dict (stamped
     ``_DB_PERSISTED_MARKER``/``_row_id``) WITHOUT slotting it on the session. The write half of
     :func:`_persist_submit_user_row`, shared by the busy-queue accept (which attaches the dict to
@@ -816,12 +815,10 @@ def _write_submit_user_row(session: dict, text: Any, display_kind: str | None,
     from agent.message_metadata import stamp_message_timestamp, stamp_message_uid
     from persistence.conversation.messages import NewMessage
     staged = stamp_message_timestamp({"role": "user", "content": text})
-    if display_metadata:
-        staged["display_metadata"] = display_metadata
     if display_kind:
         staged["display_kind"] = display_kind
     if accept_metadata:
-        staged["display_metadata"] = {**staged.get("display_metadata", {}), **accept_metadata}
+        staged["display_metadata"] = {**accept_metadata}
     with _session_db(session) as db, _persistence_for(db) as persistence:
         if persistence is None:
             return None
@@ -851,9 +848,7 @@ def _persist_submit_user_row(session: dict, text: Any, display_kind: str | None,
     the turn's crash persist then writes the row as before. ``accept_metadata`` marks a row that
     belongs to a still-QUEUED envelope (#125577); a dispatching turn's row is never marked."""
     session.pop("_submit_user_row", None)  # a failed/unsupported write must not acknowledge an older send
-    execution = session.get("native_execution")
-    metadata = {"execution_id": execution["id"]} if execution else None
-    if (staged := _write_submit_user_row(session, text, display_kind, accept_metadata, display_metadata=metadata)) is not None:
+    if (staged := _write_submit_user_row(session, text, display_kind, accept_metadata)) is not None:
         session["_submit_user_row"] = staged
 
 

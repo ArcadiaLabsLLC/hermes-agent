@@ -136,7 +136,7 @@ order:
 #   mcp skills skill-review chats chat-wire local-llm local-inference providers chat-turn live-turn
 #   dispatch-records agents subagents board builds chat-tools long-tool-calls characters chat-heads
 #   workspace-checkpoints chat-history chat-live-log chat-settings chat-mint chat-goals chat-lists devices console
-#   speech turn-context session-recovery operator-turn turn-engine dispatch dispatch-delivery running-work
+#   speech turn-context operator-turn turn-engine dispatch dispatch-delivery running-work
 #   agent-lifecycle chat-start chat-views chat-verbs chat-undo discussions launcher-supervision lens work
 #   shared-chats course row-turns work-batches work-schedules workspace-admin messaging phone realm-families
 #   realm-sync realm-rekey realm-revert realm-publishing realms doctor prompt-observability serve rpc-methods
@@ -930,23 +930,6 @@ features:
           - agent_runtime/chat_turn/engine/prompt_guidance.py
           - agent_runtime/chat_turn/engine/surface_prompt_note.py
           - agent_runtime/chat_turn/engine/volatile_tail.py
-      # Final feature session-recovery (L2): home agent_runtime/session_recovery/, door
-      # agent_runtime/session_recovery/__init__.py with its door classes; slot: directly below operator-turn
-      # (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chat-turn.session-recovery
-        name: Recovering a gateway session
-        does: >-
-          Tells a client how to recover a gateway session after a drop or a crash: whether a turn ran, where to replay
-          from, what history to deliver.
-        paths:
-          - agent_runtime/chat_turn/engine/gateway/contracts_recovery.py
-          - agent_runtime/chat_turn/engine/gateway/execution_result.py
-          - agent_runtime/chat_turn/engine/gateway/inflight_recovery.py
-          - agent_runtime/chat_turn/engine/gateway/recovery_history.py
-          - agent_runtime/chat_turn/engine/gateway/recovery_history_delivery.py
-          - agent_runtime/chat_turn/engine/gateway/session_execution.py
-          - agent_runtime/chat_turn/engine/gateway/session_recovery.py
-          - agent_runtime/chat_turn/engine/gateway/session_retirement.py
       # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
       # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
       # accepted). Its files have not moved yet.

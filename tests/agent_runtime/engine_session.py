@@ -1,10 +1,8 @@
 """One session on the in-process engine (``conversations.in_process_peer``), driven over the gateway's own methods.
 
 The engine every chat with an agent runs on since RT-ONE-TURN-ENGINE-FOR-OPERATOR-CHAT-AND-INTELLIGENCE-CHAT.
-The retired profile-scoped conversation service used to be these tests' harness; what they pin — recovery,
-questions, Stop, profile isolation — is the gateway's, so they drive the gateway directly, as its clients do:
-``session.create`` / ``session.resume``, ``prompt.submit``, ``session.recover``, ``request.answer``,
-``session.interrupt``, ``session.recovery.history`` / ``.inflight``.
+What its tests pin (profile isolation, a worker's close) is the gateway's, so they drive the gateway directly, as
+its clients do: ``session.create``, ``prompt.submit`` and the ``message.complete`` event.
 """
 from __future__ import annotations
 
@@ -29,62 +27,30 @@ def _model_target(home: Path) -> dict:
 
 
 class EngineSession:
-    def __init__(self, home: Path, *, cwd: str | None = None, resume: str | None = None, auth_home=None):
+    def __init__(self, home: Path, *, cwd: str | None = None, auth_home=None):
         self.frames: list[dict] = []
         self.lost = threading.Event()
         self.peer = start_in_process_worker(Path(home), receive=self.frames.append, lost=self.lost.set,
                                             auth_home=auth_home)
         try:
-            if resume is None:
-                opened = self.peer.call("session.create", {"cwd": cwd, "source": SOURCE, **_model_target(home)})
-                self.stored = opened.get("stored_session_id") or opened.get("session_key")
-            else:
-                opened = self.peer.call("session.resume", {"session_id": resume, "observe_only": True,
-                                                           "omit_messages": True, "source": SOURCE})
-                self.stored = resume
+            opened = self.peer.call("session.create", {"cwd": cwd, "source": SOURCE, **_model_target(home)})
             self.sid = opened["session_id"]
         except Exception:
             self.peer.close()
             raise
 
-    def submit(self, text: str, execution_id: str) -> None:
-        reply = self.peer.call("prompt.submit", {"session_id": self.sid, "text": text, "reject_if_busy": True,
-                                                 "execution_id": execution_id})
+    def submit(self, text: str) -> int:
+        """Start a turn; returns the frame index its ``message.complete`` is read after."""
+        start = len(self.frames)
+        reply = self.peer.call("prompt.submit", {"session_id": self.sid, "text": text})
         assert reply.get("status") == "streaming", reply
+        return start
 
-    def recover(self, execution_id: str | None = None) -> dict:
-        return self.peer.call("session.recover", {"session_id": self.sid,
-                                                  **({"execution_id": execution_id} if execution_id else {})})
-
-    def answer(self, request_id: str, result: dict) -> dict:
-        return self.peer.call("request.answer", {"session_id": self.sid, "id": request_id, "result": result})
-
-    def stop(self, execution_id: str) -> dict:
-        return self.peer.call("session.interrupt", {"session_id": self.sid, "expected_execution_id": execution_id})
-
-    def inflight(self, **params) -> dict:
-        return self.peer.call("session.recovery.inflight", {"session_id": self.sid, **params})
-
-    def history(self, position: dict) -> list[str]:
-        """Every stored message of the session, reassembled from its bounded pages."""
-        index, offset, rows = 0, 0, {}
-        while True:
-            page = self.peer.call("session.recovery.history", {"session_id": self.sid, "position": position,
-                                                                "message_index": index, "offset": offset})
-            for chunk in page["chunks"]:
-                prior = rows.get(chunk["index"], "")
-                assert len(prior) == chunk["offset"]
-                rows[chunk["index"]] = prior + chunk["data"]
-            index, offset = page["message_index"], page["offset"]
-            if not page["more"]:
-                return [rows[key] for key in sorted(rows)]
-
-    def completion(self, execution_id: str) -> dict | None:
-        """The ``message.complete`` payload the engine emitted for ``execution_id``, if it has."""
-        for frame in list(self.frames):
+    def completion(self, after: int) -> dict | None:
+        """The first ``message.complete`` payload the engine emitted after frame ``after``, if it has."""
+        for frame in list(self.frames)[after:]:
             params = frame.get("params") or {}
-            if (frame.get("method") == "event" and params.get("type") == "message.complete"
-                    and params.get("execution_id") == execution_id):
+            if frame.get("method") == "event" and params.get("type") == "message.complete":
                 return params.get("payload") or {}
         return None
 
