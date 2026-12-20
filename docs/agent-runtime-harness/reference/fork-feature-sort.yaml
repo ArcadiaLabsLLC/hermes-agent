@@ -18,6 +18,11 @@ sorts:
     why: "w1220j-hmcuts, chat-tools one way: the runtime-wide default permission mode and its config faults moved out of tool_permissions (which reads tool_visibility) so the visibility preview reads the default without importing tool_permissions back; one job"
     by: lane w1220j-hmcuts
   - paths:
+      - agent_runtime/chat_turn/engine/persona_prewarm_hook.py
+    kind: good
+    why: "w1220j-hmcuts, chat-turn engine and warmup one way: the persona prewarm a send asks for (first message readies the agent, a first send reports its prewarm) is a hook the serve installs at start-up, so the engine stops importing warmup"
+    by: lane w1220j-hmcuts
+  - paths:
       - agent_runtime/serve/rpc/serve_rpc/method_manifest.py
       - agent_runtime/serve/rpc/serve_rpc/caller_scope.py
       - agent_runtime/serve/rpc/serve_rpc/chat_refusals.py

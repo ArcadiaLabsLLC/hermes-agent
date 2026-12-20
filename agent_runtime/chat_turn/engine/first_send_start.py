@@ -187,12 +187,12 @@ def _readiness(persona_id: str) -> dict[str, Any]:
 
 def _prewarm(persona_id: str) -> str | None:
     try:
-        from agent_runtime.chat_turn.warmup.persona_prewarm import request_persona_prewarm
+        from agent_runtime.chat_turn.engine.persona_prewarm_hook import request_send_prewarm
 
-        outcome = request_persona_prewarm({"persona_id": persona_id})
+        outcome = request_send_prewarm(persona_id)
     except Exception:
         return None
-    return (outcome.result or {}).get("state")
+    return None if outcome is None else (outcome.result or {}).get("state")
 
 
 def _fence_keys(start: StartRequest, frozen: dict[str, Any] | None) -> set[tuple[str, str, str]]:

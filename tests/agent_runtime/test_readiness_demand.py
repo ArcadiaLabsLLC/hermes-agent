@@ -75,11 +75,18 @@ def test_a_prewarm_readies_the_agent_for_every_later_build(three_agents, monkeyp
 
 
 def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
+    import io
+    import json
+
     from agent_runtime.chat_turn import chat_turn
     from agent_runtime.chat_turn import persona_prewarm
     from agent_runtime.serve.rpc.serve_rpc import chat
+    from hermes_cli.harness_parts.serve import serve_loop
 
     monkeypatch.setattr(persona_prewarm._PREWARMS.worker, "start", lambda: False)
+    # The serve wires the send's prewarm as it starts its workers. MUTATION: drop
+    # ``install_persona_prewarm`` from ``_start_background_workers`` and "base" is never readied, red.
+    assert serve_loop(iter([json.dumps({"op": "shutdown"}) + "\n"]), io.StringIO(), pool_size=1) == 0
     monkeypatch.setattr(
         chat_turn, "_perform_chat_turn",
         lambda params, **_: SimpleNamespace(refusal=None, result={"accepted": True}),

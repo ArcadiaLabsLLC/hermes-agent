@@ -197,6 +197,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "inside_admitted_turn": "agent_runtime.chat_turn.engine.turn_activity",
     "INSTANCE_CREATE_VERB": "agent_runtime.chat_turn.engine.mission_chat_door",
     "InstanceReadEpoch": "agent_runtime.chat_turn.engine.preparation_reads",
+    "install_persona_prewarm": "agent_runtime.chat_turn.engine.persona_prewarm_hook",
     "INTENT_HINT_DEFAULT": "agent_runtime.chat_turn.engine.chat_turn",
     "interrupt_tool_call": "agent_runtime.chat_turn.engine.live_turns",
     "interrupt_turn": "agent_runtime.chat_turn.engine.live_turns",

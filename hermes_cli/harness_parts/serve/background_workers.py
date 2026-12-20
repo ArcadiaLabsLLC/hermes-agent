@@ -53,6 +53,11 @@ class BackgroundWorkers:
     """The worker half of :class:`~hermes_cli.harness_parts.serve.session.ServeSession`."""
 
     def _start_background_workers(self) -> None:
+        from agent_runtime.chat_turn import install_persona_prewarm, request_persona_prewarm
+
+        # A send's prewarm (an agent's first message readies it) is the warmup's, wired here, not imported by
+        # the engine.
+        install_persona_prewarm(request_persona_prewarm)
         self.liveness_stop = threading.Event()
         threading.Thread(target=self._liveness_pump, name="harness-serve-liveness", daemon=True).start()
         # Resumes any pending settle a previous serve left on disk; stops with the liveness pump.

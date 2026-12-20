@@ -508,12 +508,12 @@ def _ready_on_first_message(send: ChatMessageSend) -> None:
     drop ``promote_on_send`` and test_home_ready_chat_taken_at_accept reddens.
     """
 
-    from agent_runtime.chat_turn.warmup.persona_prewarm import request_persona_prewarm
+    from agent_runtime.chat_turn.engine.persona_prewarm_hook import request_send_prewarm
     from agent_runtime.chats import promote_on_send
 
     promote_on_send(send.session_id or None)
     try:
-        request_persona_prewarm({"persona_id": send.persona_id})
+        request_send_prewarm(send.persona_id)
     except Exception:
         logger.debug("ready-on-first-message skipped", exc_info=True)
 
