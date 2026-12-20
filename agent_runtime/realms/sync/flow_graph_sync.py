@@ -40,6 +40,7 @@ silence the replication row exists to close, so ``dropped_keys`` naming
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
@@ -571,16 +572,36 @@ def apply_flow_graph_pull(
     return summary
 
 
+def settle_flow_graph_scope(realm_id: str, owner_ids: Iterable[str]) -> list[str]:
+    """Drop every drawing baseline entry whose owner desk is outside the walk's scope (``owner_ids``: the desks
+    this realm ships, :func:`.realm_sync.drift.flow_graph_walk_scope`). The walk reads such an entry as "drawing
+    no longer published" whether or not the realm still carries the drawing — a teammate's desk removal, taken
+    by a pull or a take-theirs, left exactly that (RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-DESK-REMOVED-BY-HAND-
+    OFFERS-ITS-DRAWING, folded into D11). The drawing file is never touched. Returns the released graph ids."""
+
+    scope = set(owner_ids)
+    baseline = read_flow_graph_baseline(realm_id)
+    prefix = flow_graph_baseline_key("")
+    released = sorted(
+        key[len(prefix):]
+        for key in baseline
+        if key.startswith(prefix) and owner_instance_id_of(key[len(prefix):]) not in scope
+    )
+    if released:
+        for graph_id in released:
+            del baseline[flow_graph_baseline_key(graph_id)]
+        write_flow_graph_baseline(realm_id, baseline)
+    return released
+
+
 def _release_out_of_scope_baselines(realm_id: str, remote, published_owner_ids) -> list[str]:
-    """The flow-graph arm of ``realm_sync.settle`` at the pull: drop every baseline entry whose owner desk this
-    machine does not ship (``published_owner_ids``). Returns the released graph ids the realm no longer carries
+    """The flow-graph arm of the settle at the pull (:func:`settle_flow_graph_scope`): drop every baseline entry
+    whose owner desk this machine does not ship (``published_owner_ids``). Returns the released graph ids the realm no longer carries
     (the pull names those ``upstream_absent``); the ones it still carries are released silently — the drawing
     stays in the store, outside the walk's scope. ``None`` releases nothing."""
 
     if published_owner_ids is None:
         return []
-    from agent_runtime.realms.sync.realm_sync.settle import settle_flow_graph_scope
-
     return [graph_id for graph_id in settle_flow_graph_scope(realm_id, published_owner_ids) if graph_id not in remote]
 
 

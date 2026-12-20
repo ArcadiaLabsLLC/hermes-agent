@@ -175,7 +175,7 @@ def _persona_definition_store_drift_items(
 def flow_graph_walk_scope(workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None) -> set[str]:
     """The drawing walk's scope: the owner desks this realm ships (the publish's own office scan). One owner —
     the walk below and the settle that prunes baseline entries outside it
-    (``realm_sync.settle.settle_flow_graph_scope``) read it here."""
+    (``flow_graph_sync.settle_flow_graph_scope``) read it here."""
 
     return set(_office_publish_scan(workspaces, visibility=visibility).instance_ids)
 

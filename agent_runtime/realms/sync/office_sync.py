@@ -27,6 +27,7 @@ from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.office import defaults as office_models
 from agent_runtime.realms.locations import office_baseline_path
+from agent_runtime.realms.sync.baseline_holds import held_baseline_entries
 from agent_runtime.office import office_conflict_path
 from agent_runtime.store import EventLog, read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import OfficeActor, OfficeSurface
@@ -242,8 +243,7 @@ def record_office_hashes(
     baseline = {key: value for key, value in before.items() if not key.startswith(prefixes)}
     baseline.update(hashes)
     # A desk a pull HELD keeps the entry it had: the publish carried the team's copy of it, not this store's
-    # (``realm_sync.publish_keep``, TASK-REALM-DELETE-MEETS-AN-EDIT).
-    from agent_runtime.realms.sync.realm_sync.publish_keep import held_baseline_entries
+    # (``baseline_holds``, TASK-REALM-DELETE-MEETS-AN-EDIT).
 
     recorded = set(summary.recorded)
 
@@ -431,9 +431,19 @@ def _reconcile_surface(
     # that union as an "office layout changed" nobody made.
     # MUTATION: stamp ``remote_hash`` again and test_a_pull_that_keeps_my_own_tombstone_leaves_no_office_layout_change
     # reddens.
-    from agent_runtime.realms.sync.realm_sync.settle import settle_office_surface
-
     settle_office_surface(baseline, written)
+
+
+def settle_office_surface(baseline: dict[str, str], written: OfficeSurface) -> None:
+    """The pull's surface arm: the hash of the surface AS WRITTEN. ``adopt_remote_surface`` unions this
+    machine's own tombstones into the team's ledger; stamping the REMOTE hash left that union reading as an
+    "office layout changed" nobody made (RT-REALM-PULL-OF-A-NET-ZERO-DESK-DELETE-LEAVES-OFFICE-LAYOUT-CHANGED,
+    folded into D11)."""
+
+    from agent_runtime.agents import scan_instance_visibility
+
+    surface = shared_surface(written, scan_instance_visibility())
+    baseline[_surface_key(written.workspace_id)] = office_models.office_content_hash(surface)
 
 
 def _reconcile_actors(

@@ -20,6 +20,7 @@ from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.board import defaults as board_models
 from agent_runtime.realms.locations import board_baseline_path
+from agent_runtime.realms.sync.baseline_holds import held_baseline_entries
 from agent_runtime.board import board_conflict_path
 from agent_runtime.board import BoardStore
 from agent_runtime.store import EventLog, park_conflict_sidecar, read_sync_baseline, write_sync_baseline
@@ -73,8 +74,7 @@ def update_board_baseline_after_sync(realm_id: str, board_ids: list[str]) -> Non
         for card in store.list_cards(board_id):
             baseline[_card_key(board_id, card.card_id)] = board_models.board_content_hash(card)
     # A card a pull HELD keeps the entry it had: the publish carried the team's copy of it, not this store's
-    # (``realm_sync.publish_keep``, TASK-REALM-DELETE-MEETS-AN-EDIT).
-    from agent_runtime.realms.sync.realm_sync.publish_keep import held_baseline_entries
+    # (``baseline_holds``, TASK-REALM-DELETE-MEETS-AN-EDIT).
 
     def _held(key: str) -> bool:
         board_id, _, card_id = key.partition(":card:")

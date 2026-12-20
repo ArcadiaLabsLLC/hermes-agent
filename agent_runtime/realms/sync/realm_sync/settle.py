@@ -8,11 +8,13 @@ entry whose owner left the walk's scope. Four cases had each written their basel
 disagreed with the walk: the remote hash for a body written differently (the surface's tombstone union), no
 entry at all (take-remote before cae912bae4), and an entry outside the walk's scope (a drawing whose desk left).
 
-The arms, one per family that needs one:
+The arms, one per family that needs one (the ones a family's own pull runs live in that family's module, so
+the families never import back up into ``realm_sync``):
 
 * office actor — :func:`settle_office_actor` (the take-remote resolve; cae912bae4's per-desk settle, moved here);
-* office surface — :func:`settle_office_surface` (the pull's surface arm);
-* flow graph — :func:`settle_flow_graph_scope` (the pull, take-remote and revert: the walk's scope);
+* office surface — ``office_sync.settle_office_surface`` (the pull's surface arm);
+* flow graph — ``flow_graph_sync.settle_flow_graph_scope`` (the pull, take-remote and revert: the walk's scope),
+  run here over a workspace's or realm's walk scope;
 * persona instance — none here: the walk reads the pull's dropped-steering ledger
   (``persona_instance_sync.pull.body_as_pulled``, 308a54da63), and the revert takes the realm's hash
   (``realm_revert_writes.instance_baseline_after_revert``).
@@ -23,20 +25,16 @@ and subtracting the tombstone union inside the walk (two hash definitions).
 
 from __future__ import annotations
 
-from collections.abc import Iterable
-
 from agent_runtime.office import defaults as office_models
-from agent_runtime.vocabulary import OfficeActor, OfficeSurface
+from agent_runtime.vocabulary import OfficeActor
 
 __layer__ = "stores"
 
 __all__ = [
     "OfficeTakeSettle",
-    "settle_flow_graph_scope",
     "settle_flow_graph_scope_for_realm",
     "settle_flow_graph_scope_for_workspace",
     "settle_office_actor",
-    "settle_office_surface",
 ]
 
 
@@ -71,49 +69,9 @@ def settle_office_actor(workspace_id: str, actor_key: str, actor: OfficeActor | 
     return realm_id
 
 
-def settle_office_surface(baseline: dict[str, str], written: OfficeSurface) -> None:
-    """The pull's surface arm: the hash of the surface AS WRITTEN. ``adopt_remote_surface`` unions this
-    machine's own tombstones into the team's ledger; stamping the REMOTE hash left that union reading as an
-    "office layout changed" nobody made (RT-REALM-PULL-OF-A-NET-ZERO-DESK-DELETE-LEAVES-OFFICE-LAYOUT-CHANGED,
-    folded into D11)."""
-
-    from agent_runtime.realms.sync.office_sync import _surface_key
-
-    from agent_runtime.agents import scan_instance_visibility
-    from agent_runtime.realms.sync.office_sync import shared_surface
-
-    surface = shared_surface(written, scan_instance_visibility())
-    baseline[_surface_key(written.workspace_id)] = office_models.office_content_hash(surface)
-
-
-def settle_flow_graph_scope(realm_id: str, owner_ids: Iterable[str]) -> list[str]:
-    """Drop every drawing baseline entry whose owner desk is outside the walk's scope (``owner_ids``: the desks
-    this realm ships, :func:`.drift.flow_graph_walk_scope`). The walk reads such an entry as "drawing no longer
-    published" whether or not the realm still carries the drawing — a teammate's desk removal, taken by a pull
-    or a take-theirs, left exactly that (RT-REALM-TAKING-THE-TEAMS-COPY-OF-A-DESK-REMOVED-BY-HAND-OFFERS-ITS-
-    DRAWING, folded into D11). The drawing file is never touched. Returns the released graph ids."""
-
-    from agent_runtime.board import owner_instance_id_of
-    from agent_runtime.realms.sync.flow_graph_sync import flow_graph_baseline_key, read_flow_graph_baseline, write_flow_graph_baseline
-
-    scope = set(owner_ids)
-    baseline = read_flow_graph_baseline(realm_id)
-    prefix = flow_graph_baseline_key("")
-    released = sorted(
-        key[len(prefix):]
-        for key in baseline
-        if key.startswith(prefix) and owner_instance_id_of(key[len(prefix):]) not in scope
-    )
-    if released:
-        for graph_id in released:
-            del baseline[flow_graph_baseline_key(graph_id)]
-        write_flow_graph_baseline(realm_id, baseline)
-    return released
-
-
 def settle_flow_graph_scope_for_workspace(workspace_id: str) -> list[str]:
-    """:func:`settle_flow_graph_scope` for the realm a workspace is published into (the take-remote resolve
-    holds only a workspace). No realm, nothing to settle."""
+    """:func:`flow_graph_sync.settle_flow_graph_scope` for the realm a workspace is published into (the take-remote
+    resolve holds only a workspace). No realm, nothing to settle."""
 
     from agent_runtime.vocabulary import NotFound
     from agent_runtime.store import RealmStore, WorkspaceStore
@@ -129,8 +87,9 @@ def settle_flow_graph_scope_for_workspace(workspace_id: str) -> list[str]:
 
 
 def settle_flow_graph_scope_for_realm(realm) -> list[str]:
-    """:func:`settle_flow_graph_scope` over the walk's own scope for this realm."""
+    """:func:`flow_graph_sync.settle_flow_graph_scope` over the walk's own scope for this realm."""
 
+    from agent_runtime.realms.sync.flow_graph_sync import settle_flow_graph_scope
     from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
     from agent_runtime.realms.sync.realm_sync.drift import flow_graph_walk_scope
 
