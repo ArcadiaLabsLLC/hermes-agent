@@ -34,12 +34,13 @@ def open_reverse_lanes(session: Any) -> Any:
     from agent_runtime.peer_calls import ReverseLanes, lane_authenticator
 
     def admitter() -> Any:
-        from agent_runtime.serve import ConnectionAdmitter
+        from agent_runtime.serve import ConnectionAdmitter, caller_may_send_pictures
 
         return ConnectionAdmitter(
             store_root,
             boot_id=session.boot_id,
             dispatch_line=session._handle_socket_line,
+            may_send_pictures=caller_may_send_pictures,
             hello_payload=session._hello_ok_frame,
             # No root token on a lane: the grant's lane proof is the only credential.
             token_provider=lambda: None,
@@ -52,7 +53,7 @@ def open_reverse_lanes(session: Any) -> Any:
 
     def call_admitter() -> Any:
         from agent_runtime.peer_calls import call_lane_authenticator
-        from agent_runtime.serve import ConnectionAdmitter
+        from agent_runtime.serve import ConnectionAdmitter, caller_may_send_pictures
 
         # A lane of a call (``agent_runtime.peer_calls.pair_call``): its caller proves its own credential, bound to
         # the call and lane ids; served like the gateway lane, every remote-door refusal included.
@@ -60,6 +61,7 @@ def open_reverse_lanes(session: Any) -> Any:
             store_root,
             boot_id=session.boot_id,
             dispatch_line=session._handle_socket_line,
+            may_send_pictures=caller_may_send_pictures,
             hello_payload=session._hello_ok_frame,
             token_provider=lambda: None,
             authenticator=call_lane_authenticator(store_root, phone_account_scope=account),

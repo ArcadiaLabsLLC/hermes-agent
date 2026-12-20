@@ -102,6 +102,7 @@ class ConnectionAdmitter:
         *,
         boot_id: str,
         dispatch_line: Callable[[str, SocketConnection], Any],
+        may_send_pictures: Callable[[SocketConnection], bool],
         hello_payload: Callable[[dict[str, Any], SocketConnection], dict[str, Any]],
         token_provider: Callable[[], str | None],
         on_disconnect: Callable[[SocketConnection], None] | None = None,
@@ -124,6 +125,9 @@ class ConnectionAdmitter:
         self._store_root = Path(store_root)
         self._boot_id = str(boot_id)
         self._dispatch_line = dispatch_line
+        #: The method lane's answer to "may this caller send pictures" (``caller_may_send_pictures``), read before an
+        #: enlarged chat line is accepted.
+        self._may_send_pictures = may_send_pictures
         self._hello_payload = hello_payload
         #: Returns THIS root's shared secret, or None. Called once per
         #: handshake and never retained: the server needs the key to recompute
@@ -433,7 +437,8 @@ class ConnectionAdmitter:
             return
         from agent_runtime.serve.socket.serve_socket.chat_frames import AuthenticatedRequestReader
 
-        requests = AuthenticatedRequestReader(sock, connection=connection, initial=reader.take_buffered())
+        requests = AuthenticatedRequestReader(sock, connection=connection, may_send_pictures=self._may_send_pictures,
+                                              initial=reader.take_buffered())
         read_loop(self, connection, requests)
 
     # ── connection teardown ─────────────────────────────────────────────────

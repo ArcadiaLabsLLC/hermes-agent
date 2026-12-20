@@ -59,6 +59,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CANONICAL_METHODS": "agent_runtime.serve.rpc.gateway.rendered_contracts",
     "CHAT_VERB_METHOD_PARAMS": "agent_runtime.serve.rpc.serve_rpc.twin_params",
     "ConnectionAdmitter": "agent_runtime.serve.socket.serve_socket.admit",
+    "caller_may_send_pictures": "agent_runtime.serve.rpc.serve_rpc.registry",
     "CORRELATION_ID_INVALID_REASON": "agent_runtime.serve.rpc.serve_rpc.params",
     "current_origin": "agent_runtime.serve.rpc.serve_rpc.request_origin",
     "defer_or_inline": "agent_runtime.serve.rpc.serve_rpc.protocol",

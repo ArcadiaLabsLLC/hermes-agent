@@ -133,7 +133,7 @@ class SocketBoot:
         from agent_runtime.install_roots import runs_here
         from agent_runtime.serve import read_token as _read_serve_token
         from agent_runtime.serve import SOCKET_HOST
-        from agent_runtime.serve import ServeSocketServer
+        from agent_runtime.serve import ServeSocketServer, caller_may_send_pictures
 
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
@@ -155,6 +155,7 @@ class SocketBoot:
             # after ``start_accepting`` — the same reason the closures these
             # replaced were safe to hand over late-bound.
             dispatch_line=self._handle_socket_line,
+            may_send_pictures=caller_may_send_pictures,
             hello_payload=self._hello_ok_frame,
             # THIS root's secret, read per handshake and used as an
             # HMAC key over a per-connection nonce. It is the key
@@ -229,6 +230,7 @@ class SocketBoot:
         from agent_runtime.serve import (
             ServeSocketServer,
             call_door_path,
+            caller_may_send_pictures,
             refuse_door_line,
         )
 
@@ -244,6 +246,7 @@ class SocketBoot:
             path=door,
             boot_id=self.boot_id,
             dispatch_line=refuse_door_line,
+            may_send_pictures=caller_may_send_pictures,
             hello_payload=self._hello_ok_frame,
             token_provider=lambda: _read_serve_token(store_root_path),
             frame_contract=SERVE_SCHEMA_VERSION,
@@ -324,7 +327,7 @@ class SocketBoot:
 
         from agent_runtime.devices import with_capabilities
         from agent_runtime.peer_calls import authenticate_hello
-        from agent_runtime.serve import GatewayListener
+        from agent_runtime.serve import GatewayListener, caller_may_send_pictures
         from hermes_cli.harness_parts.serve import gateway_listener
         from hermes_cli.harness_parts.serve.reverse_lanes import reverse_handoff
 
@@ -339,6 +342,7 @@ class SocketBoot:
             self.store_root_path, boot_id=self.boot_id, install=self.install_block,
             publish=lambda entry: publish({**self._socket_identity, "gateway": entry}),
             dispatch_line=self._handle_socket_line, hello_payload=self._hello_ok_frame,
+            may_send_pictures=caller_may_send_pictures,
             on_disconnect=self._on_connection_closed, log=self._service_log,
             frame_contract=SERVE_SCHEMA_VERSION, handoff=reverse_handoff(self),
             authenticator=partial(authenticate_hello, self.store_root_path),

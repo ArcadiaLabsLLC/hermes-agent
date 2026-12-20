@@ -261,8 +261,6 @@
   "agent_runtime/serve/rpc/serve_rpc|registry.py|read_frames.py": 1,
   "agent_runtime/serve/rpc/serve_rpc|registry.py|workspace_slots.py": 1,
   "agent_runtime/serve/rpc/serve_rpc|workspace_slots.py|registry.py": 1,
-  "agent_runtime/serve|rpc/|socket/": 17,
-  "agent_runtime/serve|socket/|rpc/": 1,
   "agent_runtime/skills|pointers.py|resolution.py": 3,
   "agent_runtime/skills|resolution.py|pointers.py": 2,
   "agent_runtime/skills|review_changes.py|review_gate.py": 1,

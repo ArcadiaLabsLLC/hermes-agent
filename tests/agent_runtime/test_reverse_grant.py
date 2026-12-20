@@ -78,7 +78,7 @@ class _Computer:
         self.lanes = ReverseLanes(root)
         hook = lambda admitter, connection, reader, message: handoff(
             self.lanes, admitter, connection, reader, message)
-        common = dict(boot_id="computer-boot", dispatch_line=self._dispatch,
+        common = dict(boot_id="computer-boot", dispatch_line=self._dispatch, may_send_pictures=lambda c: False,
                       hello_payload=lambda message, c: {"event": "hello_ok", "transport": c.transport,
                                                         "install": install_address()},
                       handoff=hook, reject_penalty_seconds=0.0)

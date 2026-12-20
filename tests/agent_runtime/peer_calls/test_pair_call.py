@@ -104,7 +104,7 @@ class _Engine:
 
         def lane_admitter() -> ConnectionAdmitter:
             return ConnectionAdmitter(
-                root, boot_id=f"{name}-lanes", dispatch_line=dispatch,
+                root, boot_id=f"{name}-lanes", dispatch_line=dispatch, may_send_pictures=lambda c: False,
                 hello_payload=lambda message, c: {"event": "hello_ok", "transport": c.transport,
                                                   "install": install_address()},
                 token_provider=lambda: None, authenticator=call_lane_authenticator(root, phone_account_scope=lambda: "d" * 64),
@@ -115,7 +115,7 @@ class _Engine:
         hook = lambda admitter, connection, reader, message: handoff(
             self.lanes, admitter, connection, reader, message)
         self.gateway = ServeSocketServer(
-            root, boot_id=f"{name}-boot", dispatch_line=lambda line, c: None,
+            root, boot_id=f"{name}-boot", dispatch_line=lambda line, c: None, may_send_pictures=lambda c: False,
             hello_payload=lambda message, c: {"event": "hello_ok", "install": install_address()},
             token_provider=lambda: None, authenticator=partial(authenticate_hello, root),
             ssl_context=server_ssl_context(root), host="127.0.0.1", transport_name="gateway",
@@ -124,7 +124,7 @@ class _Engine:
         self.gateway.start_accepting()
         #: The machine owner's own lane (its Eternia attaches here with ``call_attach``).
         self.loopback = ServeSocketServer(
-            root, boot_id=f"{name}-boot", dispatch_line=lambda line, c: None,
+            root, boot_id=f"{name}-boot", dispatch_line=lambda line, c: None, may_send_pictures=lambda c: False,
             hello_payload=lambda message, c: {"event": "hello_ok"}, token_provider=lambda: ROOT_TOKEN,
             host="127.0.0.1", handoff=hook, reject_penalty_seconds=0.0)
         self.loopback_port = self.loopback.bind()

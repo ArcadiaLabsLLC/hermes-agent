@@ -210,6 +210,7 @@ def test_two_admitters_never_mint_the_same_connection_key(monkeypatch, tmp_path)
             tmp_path,
             boot_id="boot-test",
             dispatch_line=lambda line, connection: None,
+            may_send_pictures=lambda connection: False,
             hello_payload=lambda hello, connection: {},
             token_provider=lambda: None,
             transport_name=name,
