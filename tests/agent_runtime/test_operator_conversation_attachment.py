@@ -6,6 +6,7 @@ from persistence.conversation.messages import NewMessage
 from contextlib import closing
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import ensure_install_identity
@@ -53,7 +54,8 @@ def test_attach_reuses_history_questions_and_send_owner_across_profiles(tmp_path
         persona_instance_id=a["persona_instance_id"], persona_id="builder")
     persist_mission_chat_turn(session_id=a["session_id"], client_message_id="old-turn",
         turn_id="old-turn", state="running", elements=[{"kind": "segment", "text": "Partial"}])
-    attached = call("read", a)
+    with persona_chat_root_lease(a["session_id"]):  # a live turn holds the root lease for its whole run
+        attached = call("read", a)
     assert "result" in attached, attached
     read = attached["result"]
     assert read["clarify_token"] == ticket
