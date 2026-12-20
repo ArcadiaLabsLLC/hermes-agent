@@ -18,10 +18,10 @@ from agent_runtime.install_roots import roots
 from agent_runtime.workspaces import workspace_slots_path
 from agent_runtime.chats import workspace_chat_store_path
 from agent_runtime.serve import LOCAL_CONSOLE_METHODS
-from agent_runtime.chats import ChatHome, share_workspace_chat
+from agent_runtime.chats import ChatHome, register_chats_unshared_listener, share_workspace_chat
 from agent_runtime.chats import shared_store_reader
 from agent_runtime.store import WorkspaceStore
-from agent_runtime.workspaces import bind, load_document
+from agent_runtime.workspaces import CHATS_UNSHARED, bind, load_document
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 from agent_runtime.realms import apply_workspace_slots_pull, merge_documents
 
@@ -198,7 +198,10 @@ def chat(tmp_path):
     db.close()
 
 
-def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(shared_workspace, chat):
+def test_a_chat_shared_into_the_workspace_folds_into_the_workspaces_own_store(shared_workspace, chat, monkeypatch):
+    # The unshare reaches the shared chats through the store listener, as in every harness process.
+    monkeypatch.setattr("agent_runtime.store.store_events._LISTENERS", [])
+    register_chats_unshared_listener(CHATS_UNSHARED)
     ws = shared_workspace
     home = ChatHome.workspace(ws)
     first = share_workspace_chat(home, "chat_1", True, session_db=chat)
