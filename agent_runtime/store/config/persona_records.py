@@ -97,8 +97,6 @@ def _records_from_config(cfg: AgentRuntimeConfig):
         persona_id = str(pid or "").strip()
         if not persona_id or not isinstance(overrides, dict):
             continue
-        # The legacy key is never read below; a refusal is a typed issue row
-        # (``persona_profiles.legacy_persona_toolsets_issues``), never a raise out of this read.
         if persona_id not in personas:
             role = str(overrides.get("role") or PROFILE_ROLE_SENTINEL)
             personas[persona_id] = _persona_from_overrides(persona_id, role, overrides)
@@ -129,13 +127,6 @@ def _records_from_config(cfg: AgentRuntimeConfig):
         if "required_mcp_servers" in overrides:
             p.required_mcp_servers = _string_list(overrides["required_mcp_servers"])
     return list(personas.values())
-
-
-LEGACY_PERSONA_TOOLSETS_KEY = "toolsets"
-
-
-def _legacy_key(persona_id: str) -> str:
-    return f"agent_runtime.personas.{persona_id}.{LEGACY_PERSONA_TOOLSETS_KEY}"
 
 
 def merge_persisted_personas(stored, cfg: AgentRuntimeConfig):

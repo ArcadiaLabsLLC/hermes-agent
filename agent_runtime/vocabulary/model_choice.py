@@ -6,7 +6,11 @@ from dataclasses import dataclass
 
 __layer__ = "models"
 
-__all__ = ["ModelChoice"]
+__all__ = ["MODEL_SELECTION_KEYS", "ModelChoice"]
+
+#: The ``model:`` block keys that make one model pick: which model, through which provider and endpoint, spoken
+#: how. Never a credential key: a copy carries these, "use the default" clears them.
+MODEL_SELECTION_KEYS: tuple[str, ...] = ("default", "provider", "base_url", "api_mode")
 
 
 @dataclass(frozen=True, slots=True)

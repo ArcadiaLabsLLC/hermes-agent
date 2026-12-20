@@ -7,6 +7,7 @@ from typing import Any
 
 from hermes_cli.auth import AuthError
 from agent_runtime.providers import probe_runtime_provider
+from agent_runtime.vocabulary import register_process_state
 
 from agent_runtime.agents.profiles.readiness_words import (
     READINESS_AUTH_ATTENTION,
@@ -80,12 +81,23 @@ class _ProviderIssueEntry:
     issue: ReadinessIssue | None
 
 
-_provider_issue_memo: dict[tuple[str, str, str, str], _ProviderIssueEntry] = {}
+class _ProviderIssueMemo:
+    """The process's provider verdicts by (profile home, auth home, provider, model)."""
+
+    def __init__(self) -> None:
+        self.entries: dict[tuple[str, str, str, str], _ProviderIssueEntry] = {}
+
+    def reset(self) -> None:
+        self.entries.clear()
+
+
+_PROVIDER_ISSUES = _ProviderIssueMemo()
+register_process_state(__name__, _PROVIDER_ISSUES.reset, holds=("_PROVIDER_ISSUES",))
 
 
 def _provider_issue_cache_clear() -> None:
     """Test hook — drop the provider readiness TTL memo."""
-    _provider_issue_memo.clear()
+    _PROVIDER_ISSUES.reset()
 
 
 def _is_local_llama(provider) -> bool:
@@ -149,11 +161,11 @@ def _memoised_provider_issue(provider, model) -> ReadinessIssue | None:
     key = _provider_issue_key(provider, model)
     fn = _runtime_provider_resolver()
     now = time.monotonic()
-    entry = _provider_issue_memo.get(key)
+    entry = _PROVIDER_ISSUES.entries.get(key)
     if entry is not None and entry.fn is fn and now - entry.at < _PROVIDER_ISSUE_TTL_SECONDS:
         return entry.issue
     issue = _compute_provider_issue(fn, provider, model)
-    _provider_issue_memo[key] = _ProviderIssueEntry(at=now, fn=fn, issue=issue)
+    _PROVIDER_ISSUES.entries[key] = _ProviderIssueEntry(at=now, fn=fn, issue=issue)
     return issue
 
 
@@ -171,7 +183,7 @@ def cached_provider_readiness(persona) -> dict[str, str | None]:
 
     choice = persona_profile_model(persona)
     provider, model = choice.provider, choice.model
-    entry = _provider_issue_memo.get(_provider_issue_key(provider, model)) if provider or model else None
+    entry = _PROVIDER_ISSUES.entries.get(_provider_issue_key(provider, model)) if provider or model else None
     if entry is None or time.monotonic() - entry.at >= _PROVIDER_ISSUE_TTL_SECONDS:
         return {"provider": "unknown", "reason": None}
     if entry.issue is None:

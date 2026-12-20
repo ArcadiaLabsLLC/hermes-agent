@@ -20,15 +20,26 @@ Stores written: none.
 
 from __future__ import annotations
 
-from agent_runtime.agents.identity.harness_query.core import LIVE_RUNTIME_STATES, QA_PERSONA_ID, QUESTIONS, answer, observer, resolve_instance
+from agent_runtime.vocabulary import lazy_door
 
 __layer__ = "lanes"
 
-__all__ = [
-    "LIVE_RUNTIME_STATES",
-    "QA_PERSONA_ID",
-    "QUESTIONS",
-    "answer",
-    "observer",
-    "resolve_instance",
-]
+_CORE = "agent_runtime.agents.identity.harness_query.core"
+
+#: The door's names, each served from ``core`` (their one owner) on first read.
+_LAZY_EXPORTS: dict[str, str] = {
+    "LIVE_RUNTIME_STATES": _CORE,
+    "QA_PERSONA_ID": _CORE,
+    "QUESTIONS": _CORE,
+    "answer": _CORE,
+    "observer": _CORE,
+    "resolve_instance": _CORE,
+}
+
+__all__ = sorted(_LAZY_EXPORTS)
+
+__getattr__ = lazy_door(__name__, _LAZY_EXPORTS)
+
+
+def __dir__() -> list[str]:
+    return __all__

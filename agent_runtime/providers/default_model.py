@@ -44,7 +44,7 @@ from hermes_time import now
 
 from agent_runtime.store import EventLog
 from agent_runtime.providers.account import ProviderRefused
-from agent_runtime.vocabulary import Event
+from agent_runtime.vocabulary import Event, MODEL_SELECTION_KEYS
 
 __layer__ = "stores"
 
@@ -261,7 +261,7 @@ def set_runtime_default_model(
 AGENT_MODEL_ISSUED_AT_SETTING = "agent_model_issued_at"
 
 #: The ``model:`` keys "use the default" clears: the pick, and the endpoint and wire protocol that belong to it.
-_CLEARED_MODEL_KEYS = ("default", "provider", "api_mode", "base_url")
+_CLEARED_MODEL_KEYS = MODEL_SELECTION_KEYS
 
 
 def _stored_issued_at(cfg: dict) -> datetime | None:

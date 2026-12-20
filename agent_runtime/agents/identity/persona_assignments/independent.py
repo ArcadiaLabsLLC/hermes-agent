@@ -21,7 +21,7 @@ from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import agent_create_lock, agent_record_write_lock
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, apply_instance_model_overrides
 from agent_runtime.chats import PersonaChatPersistenceError
-from agent_runtime.vocabulary import is_secret_field_name
+from agent_runtime.vocabulary import MODEL_SELECTION_KEYS, is_secret_field_name
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents.identity.agent_store import AgentStore
 from agent_runtime.realms import content_refusal, payload_refusal
@@ -55,7 +55,7 @@ def _text_from(path: Path | None, roots: tuple[Path, ...]) -> str | None:
 #: The source's ``model:`` keys a copy carries: which model, through which provider
 #: and endpoint, spoken how. Never ``api_key`` (nor ``api``, which the runtime also
 #: reads as a key): the copy's turns borrow the head's sign-in, as the source's do.
-_CARRIED_MODEL_KEYS = ("default", "provider", "base_url", "api_mode")
+_CARRIED_MODEL_KEYS = MODEL_SELECTION_KEYS
 #: The fields of a named custom endpoint (``providers.<key>`` or a legacy
 #: ``custom_providers`` item) a copy carries. An allowlist: ``api_key``,
 #: ``key_env``, ``key_cmd``, ``extra_headers`` and ``extra_body`` can hold or fetch

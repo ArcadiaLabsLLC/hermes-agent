@@ -292,7 +292,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "is_runtime_persona": "agent_runtime.agents.identity.persona_lifecycle",
     "is_shipped_id": "agent_runtime.agents.create.bundled_agents.realm",
     "is_shipped_profile_path": "agent_runtime.agents.create.bundled_agents.realm",
-    "legacy_persona_toolsets_issues": "agent_runtime.agents.profiles.persona_profiles",
     "lent_to": "agent_runtime.agents.subagents.skill_lends",
     "LIVE_OPERATIONS": "agent_runtime.agents.subagents.model",
     "load_chat_moves": "agent_runtime.agents.identity.persona_assignments.chat_moves",

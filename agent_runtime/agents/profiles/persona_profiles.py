@@ -89,7 +89,6 @@ def declared_lane_toolsets(persona: AgentPersona) -> ToolsetDeclaration:
             DeclarationIssue(DeclarationIssueKind.UNKNOWN_TOOLSET, name, config_path)
             for name in unknown
         )
-        issues += _legacy_persona_toolsets_issues(persona)
         issues += _root_only_knob_issues(persona)
         return ToolsetDeclaration(
             toolsets=toolsets,
@@ -166,36 +165,6 @@ def declared_lane_toolsets(persona: AgentPersona) -> ToolsetDeclaration:
 _UNREAD = object()
 
 
-def legacy_persona_toolsets_issues(
-    personas: Mapping[str, Any] | None,
-    *,
-    persona_id: str | None = None,
-    config_path: str | None = None,
-) -> tuple[DeclarationIssue, ...]:
-    """The refusal of ``agent_runtime.personas.<id>.toolsets`` (ruling R2, 2026-10-08).
-
-    The key admitted nothing since S0a A1 and ``AgentPersona.toolsets`` is gone.
-    Ignoring it silently would let an operator keep editing a list that does
-    nothing, so each carrier is one typed ``persona_toolsets_key_refused`` issue
-    — the row ``tool-diff`` and the HUD already print. It is NOT a raise: the
-    config read feeds the snapshot producer, and a raise there took the live
-    serve's producer down on every rebuild (2026-10-09). ``persona_id`` narrows
-    the scan to one persona."""
-
-    from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY, _legacy_key
-
-    issues: list[DeclarationIssue] = []
-    for pid, overrides in (personas or {}).items():
-        key = str(pid or "").strip()
-        if not key or (persona_id is not None and key != persona_id):
-            continue
-        if isinstance(overrides, dict) and LEGACY_PERSONA_TOOLSETS_KEY in overrides:
-            issues.append(
-                DeclarationIssue(DeclarationIssueKind.LEGACY_PERSONA_TOOLSETS_KEY, _legacy_key(key), config_path)
-            )
-    return tuple(issues)
-
-
 def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
     """One ``root_only_knob_in_profile_config`` issue per profile-config copy of a root-only knob.
 
@@ -204,7 +173,7 @@ def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
     config, never the root itself. A per-agent key (``personas.<id>.…``) is this agent's
     only under its id or an alias of it; a harness-wide key (``mission_chat.…``) is every
     agent's, since every lane runs by the root value. Raises like any read — the caller
-    (``persona_profiles``) turns a fault into no rows, as it does for the twin above.
+    (``persona_profiles``) turns a fault into no rows.
     """
 
     from hermes_constants import get_config_path
@@ -235,33 +204,9 @@ def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
     return tuple(issues)
 
 
-def _legacy_persona_toolsets_issues(persona: AgentPersona) -> tuple[DeclarationIssue, ...]:
-    """The ruling-R2 refusal row when the config the catalog reads carries
-    ``agent_runtime.personas.<id>.toolsets`` — the row ``tool-diff`` and the HUD
-    print. Best-effort: a read fault here is the catalog's to report, not this one's."""
-
-    try:
-        from hermes_constants import get_config_path
-
-        from agent_runtime.vocabulary import cached_yaml_file
-
-        path = get_config_path()
-        loaded = cached_yaml_file(path, default=None)
-        runtime = loaded.get("agent_runtime") if isinstance(loaded, dict) else None
-        personas = runtime.get("personas") if isinstance(runtime, dict) else None
-        if not isinstance(personas, dict):
-            return ()
-        return legacy_persona_toolsets_issues(
-            personas, persona_id=str(getattr(persona, "id", "") or ""), config_path=str(path)
-        )
-    except Exception as exc:  # a declaration read must never break a turn
-        _LOGGER.debug("legacy persona toolsets scan skipped: %s", type(exc).__name__)
-        return ()
-
-
 def _root_only_knob_issues(persona: AgentPersona) -> tuple[DeclarationIssue, ...]:
     """The rows naming each profile-config copy of a ROOT-only knob for this agent
-    (:func:`root_only_knob_issues`). Best-effort like its twin above:
+    (:func:`root_only_knob_issues`). Best-effort:
     a read fault yields no rows, never a raise out of the declaration."""
 
     try:

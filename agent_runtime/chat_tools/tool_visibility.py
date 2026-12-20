@@ -358,7 +358,7 @@ _BY_DESIGN_CODES = frozenset({
 _DEGRADED_CODES = frozenset({
     "mcp_read_only_subset_unknown", "mcp_admission_lane_busy", "mcp_admission_timeout",
     "mcp_admission_teardown_failed", "mission_chat_workdir_unresolved",
-    "config_read_failed", "unknown_toolset", "persona_toolsets_key_refused", "root_only_knob_in_profile_config",
+    "config_read_failed", "unknown_toolset", "root_only_knob_in_profile_config",
 }) | machine_root_issue_codes()
 
 

@@ -14,7 +14,6 @@ from agent_runtime.realms.sync.persona_config_projection import (
     PERSONA_ID_RE,
     PROJECTION_KIND,
     PROJECTION_RELATIVE_PATH,
-    RETIRED_PERSONA_CONFIG_KEYS,
     PersonaConfigProjection,
     allowlist_persona_def,
     local_persona_bodies,
@@ -146,7 +145,7 @@ def adopt_persona_def(
     wanted = {
         key: value
         for key, value in current.items()
-        if str(key) not in only and str(key) not in RETIRED_PERSONA_CONFIG_KEYS
+        if str(key) not in only
     }
     wanted.update({key: remote_body[key] for key in sorted(only) if key in remote_body})
     if wanted != current and (wanted or local_raw is not None):
@@ -306,7 +305,6 @@ def merge_persona_def(local_raw: Any, remote_body: dict[str, Any]) -> dict[str, 
         for key, value in (local_raw or {}).items()
         if isinstance(local_raw, dict)
         and str(key) not in PERSONA_DEF_ALLOWED_KEYS
-        and str(key) not in RETIRED_PERSONA_CONFIG_KEYS
     }
     if isinstance(local_raw, dict) and local_raw.get("character_assignment") is not None and remote_body.get("character_assignment") is None:
         # A pre-capability publisher has no assignment opinion.

@@ -68,7 +68,6 @@ from agent_runtime.vocabulary import canonical_json_sha256, yaml_io
 
 from agent_runtime.agents import shipped_agent
 from agent_runtime.agents import reference_body
-from agent_runtime.store import LEGACY_PERSONA_TOOLSETS_KEY
 
 __layer__ = "stores"
 
@@ -81,7 +80,6 @@ __all__ = [
     "PROJECTION_RELATIVE_PATH",
     "PROJECTION_SCHEMA_VERSION",
     "RECORD_STRUCTURAL_FIELDS",
-    "RETIRED_PERSONA_CONFIG_KEYS",
     "PersonaConfigProjection",
     "allowlist_persona_def",
     "local_persona_bodies",
@@ -117,11 +115,6 @@ PROJECTION_RELATIVE_PATH = "store/personas.yaml"
 #:   is picked there. Neither published nor adopted (ingest re-projects here).
 #: - anything unknown — new keys are opt-in, never opt-out. Unknown keys are
 #:   ACCOUNTED (``PersonaConfigProjection.dropped_keys``), never silently eaten.
-#: Keys a write-back never carries forward from the member's own config: ruling R2
-#: (2026-10-08) refuses ``agent_runtime.personas.<id>.toolsets``, so an adopt that
-#: preserved it would re-write a key the startup migration strips.
-RETIRED_PERSONA_CONFIG_KEYS: frozenset[str] = frozenset({LEGACY_PERSONA_TOOLSETS_KEY})
-
 PERSONA_DEF_ALLOWED_KEYS: frozenset[str] = frozenset(
     {
         # A copy names the agent it was made from (``agent_duplicate``); it
