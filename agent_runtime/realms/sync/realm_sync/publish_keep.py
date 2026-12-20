@@ -15,13 +15,12 @@ changed, and shipped over what the member had not yet chosen:
   conflict sidecar, the member's to resolve (``office_store.conflicts``, ``board_sync``). Publishing the local
   copy over the hold re-added a desk a teammate deleted before the member chose anything. Until they do, the
   publish carries the team's copy of it (the team's bytes, or its absence), and the baseline keeps the entry it
-  had (``held_baseline_entries``), so the next pull still sees the two-sided change.
+  had (``baseline_holds.held_baseline_entries``), so the next pull still sees the two-sided change.
 """
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
@@ -31,7 +30,7 @@ from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import RealmSyncArtifact
 
 __layer__ = "stores"
-__all__ = ["held_baseline_entries", "held_document_paths", "keep_team_copies"]
+__all__ = ["held_document_paths", "keep_team_copies"]
 
 #: The published families whose documents the content compare decides, and where each holds its rows.
 _HOLDING_FAMILIES = (("office", "actors", SyncFamily.OFFICE_ACTOR), ("boards", "cards", SyncFamily.BOARD_CARD))
@@ -51,24 +50,6 @@ def held_document_paths() -> frozenset[str]:
             if not sidecar.name.endswith(".resolved.json"):
                 held.add(f"store/{family}/{sidecar.parent.parent.name}/{rows}/{sidecar.name}")
     return frozenset(held)
-
-
-def held_baseline_entries(keys: Iterable[str], is_held, old: dict[str, str], new: dict[str, str]) -> dict[str, str]:
-    """``new`` with each HELD key's entry put back as ``old`` had it (dropped where ``old`` had none).
-
-    ``is_held(key)`` answers for one baseline key. A publish records the store's hashes as the baseline; for a
-    held row that would claim the member's unchosen copy is what the realm has, and the next pull would then
-    read the team's delete as one the member agreed to. MUTATION: return ``new`` unchanged and
-    test_a_held_desk_is_not_published_until_the_member_chooses reddens at its second pull."""
-
-    for key in keys:
-        if not is_held(key):
-            continue
-        if key in old:
-            new[key] = old[key]
-        else:
-            new.pop(key, None)
-    return new
 
 
 def _drift_key(artifact: RealmSyncArtifact) -> tuple[str, str, str] | None:

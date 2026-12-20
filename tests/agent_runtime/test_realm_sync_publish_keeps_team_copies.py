@@ -96,7 +96,7 @@ def test_a_held_desk_is_not_published_until_the_member_chooses(team):
     pull still holds it (the baseline kept its entry); Bob then takes the team's copy.
 
     Mutations: append the held artifact in ``publish_keep.keep_team_copies`` -> red at the team's desks;
-    ``publish_keep.held_baseline_entries`` returns ``new`` unchanged -> red at the second pull (the desk is
+    ``baseline_holds.held_baseline_entries`` returns ``new`` unchanged -> red at the second pull (the desk is
     archived without Bob choosing); drop the held test in ``drift.office_store_drift_items`` -> red at the
     status's actor rows."""
 

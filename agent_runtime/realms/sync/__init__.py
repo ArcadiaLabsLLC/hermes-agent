@@ -3,6 +3,7 @@
 - ``realm_sync/``: the realm git clone, the pull, publish and status verbs, and the drift rows (an inner package with its own map).
 - ``persona_instance_sync/``: the portable persona-instance projection a realm carries, its pull and its sidecars (an inner package).
 - ``sync_admission.py``: the one per-entity admission guard for realm-sync pull appliers.
+- ``baseline_holds.py``: the held rule of a sync baseline: a row a pull held keeps the baseline entry it had.
 - ``board_sync.py``: the Mission Board family, per-card last-writer-wins with loud conflicts.
 - ``office_sync.py``: the Mission Office family, a per-actor three-way baseline merge with loud conflicts.
 - ``level_sync.py``: a workspace's level as a synced family.

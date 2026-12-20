@@ -1792,6 +1792,7 @@ sorts:
       - agent_runtime/realms/sync/realm_sync/status.py
       - agent_runtime/realms/sync/realm_sync/workspace_changes.py
       - agent_runtime/realms/sync/sync_admission.py
+      - agent_runtime/realms/sync/baseline_holds.py
       - agent_runtime/realms/sync/workspace_slots_sync.py
       - agent_runtime/vocabulary/sync_take.py
       - agent_runtime/vocabulary/sync_text.py
