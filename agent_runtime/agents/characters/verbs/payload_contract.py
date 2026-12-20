@@ -80,6 +80,7 @@ import json
 import os
 import tempfile
 from pathlib import Path
+from collections.abc import Iterator
 from typing import Any, Callable
 
 __layer__ = "lanes"  # beside the characters CLI commands it drives to build each payload
@@ -107,47 +108,42 @@ _LIBRARY_ENV = "HERMES_SHARED_CHARACTERS"
 DYNAMIC_KEY = "{}"
 
 
-def _walk(
-    value: Any,
-    path: str,
-    paths: set[str],
-    children: dict[str, set[str]],
-    collapse: frozenset[str] = frozenset(),
-) -> None:
-    """Collect every dotted key path in *value*, plus each map's own key set.
+def _nodes(value: Any, collapse: frozenset[str], path: str = "", keyed: bool = False) -> Iterator[tuple[str, Any, bool]]:
+    """THE walk: ``(contract path, value, keyed)`` for *value* and every node under it, depth first.
 
-    A list contributes its ELEMENT shape under ``[]`` -- a payload's list is
-    homogeneous by construction, and recording an index would pin the probe's
-    row count. *children* records, per path, the keys the map at that path
-    carried; comparing those across probes is what tells a record apart from a
-    map whose KEYS are data.
-
-    *collapse* names the paths already MEASURED to be keyed by data, and every
-    key of such a map contributes under :data:`DYNAMIC_KEY` instead of its own
-    name -- the same trick as ``[]``, one level up. That is what lets the
-    contract describe what is UNDER a data-keyed map (a QA item's whole status
-    record) without pinning one probe's row vocabulary. It is a second pass by
-    necessity: which maps those are is not known until the probes disagree.
+    A list contributes its ELEMENT shape under ``[]`` -- a payload's list is homogeneous by construction, and
+    recording an index would pin the probe's row count. *collapse* names the paths already MEASURED to be keyed
+    by data: every key of such a map contributes under :data:`DYNAMIC_KEY` instead of its own name -- the same
+    trick as ``[]``, one level up. That is what lets the contract describe what is UNDER a data-keyed map (a QA
+    item's whole status record) without pinning one probe's row vocabulary; which maps those are is not known
+    until the probes disagree, so a reader walks twice. *keyed* is True for a node reached through a map key,
+    the nodes that are contract paths of their own. The key set (:func:`_shape_of`) and the flag inventory
+    (:func:`build_flag_inventory`) both read this one walk.
     """
+    yield path, value, keyed
     if isinstance(value, dict):
-        children.setdefault(path, set()).update(str(key) for key in value)
         dynamic = path in collapse
-        for key in value:
+        for key, child in value.items():
             segment = DYNAMIC_KEY if dynamic else str(key)
-            child = f"{path}.{segment}" if path else segment
-            paths.add(child)
-            _walk(value[key], child, paths, children, collapse)
+            yield from _nodes(child, collapse, f"{path}.{segment}" if path else segment, True)
     elif isinstance(value, list):
         for item in value:
-            _walk(item, f"{path}[]", paths, children, collapse)
+            yield from _nodes(item, collapse, f"{path}[]")
 
 
 def _shape_of(
     document: Any, collapse: frozenset[str] = frozenset()
 ) -> tuple[set[str], dict[str, set[str]]]:
+    """``(every dotted key path, each map's own key set by path)``; comparing the key sets across probes is what
+    tells a record apart from a map whose KEYS are data."""
     paths: set[str] = set()
     children: dict[str, set[str]] = {}
-    _walk(document, "", paths, children, collapse)
+    for path, node, keyed in _nodes(document, collapse):
+        if keyed:
+            # MUTATION: add every node's path here and test_the_committed_dump_matches_the_live_producers reddens.
+            paths.add(path)
+        if isinstance(node, dict):
+            children.setdefault(path, set()).update(str(key) for key in node)
     return paths, children
 
 
@@ -618,20 +614,6 @@ def build_payload_contract() -> dict:
 # ── the flag inventory ─────────────────────────────────────────────────────
 
 
-def _boolean_paths(value: Any, path: str, collapse: frozenset[str], found: set[str]) -> None:
-    """Collect the contract path of every BOOLEAN leaf, dynamic keys collapsed."""
-    if isinstance(value, dict):
-        dynamic = path in collapse
-        for key, child in value.items():
-            segment = DYNAMIC_KEY if dynamic else str(key)
-            _boolean_paths(child, f"{path}.{segment}" if path else segment, collapse, found)
-    elif isinstance(value, list):
-        for item in value:
-            _boolean_paths(item, f"{path}[]", collapse, found)
-    elif isinstance(value, bool):
-        found.add(path)
-
-
 def build_flag_inventory() -> dict[str, list[str]]:
     """``{kind: [boolean key path, ...]}`` -- every FLAG the read payloads carry.
 
@@ -654,7 +636,8 @@ def build_flag_inventory() -> dict[str, list[str]]:
         for docs in documents.values():
             dynamic = _agreed_shape(docs)[1]
             for document in docs:
-                _boolean_paths(document, "", frozenset(dynamic), found)
+                found.update(path for path, node, _keyed in _nodes(document, frozenset(dynamic))
+                             if isinstance(node, bool))
         return sorted(found)
 
     return _probe(flags)
