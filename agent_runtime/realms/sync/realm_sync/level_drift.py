@@ -8,8 +8,7 @@ revert lane cannot address is an exit that does not exist. The top-level
 ``levels`` status row stays beside it for one release (ruling 2), so an older
 launcher keeps its count.
 
-Separate from ``drift.py`` only for size; ``drift.DRIFT_WALKS`` and
-``drift_items._BASELINE_KEY_OF`` register it, and nothing else reads it.
+Separate from ``drift.py`` only for size; ``drift.DRIFT_WALKS`` registers it, and nothing else reads it.
 """
 
 from __future__ import annotations
@@ -24,11 +23,6 @@ if TYPE_CHECKING:
     from agent_runtime.realms.sync.realm_sync.drift_items import StoreDriftItem
 
 __layer__ = "stores"
-
-def level_drift_key(item: StoreDriftItem) -> str:
-    from agent_runtime.realms.sync.level_sync import level_baseline_key
-
-    return level_baseline_key(item.item_key)
 
 
 def level_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:

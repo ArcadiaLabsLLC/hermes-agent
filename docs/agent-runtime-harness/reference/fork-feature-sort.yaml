@@ -1742,6 +1742,7 @@ sorts:
       - agent_runtime/realms/rekey/realm_rekey_git.py
       - agent_runtime/realms/rekey/realm_rekey_journal.py
       - agent_runtime/realms/rekey/realm_rekey_outside.py
+      - agent_runtime/realms/rekey/realm_rekey_text.py
       - agent_runtime/realms/revert/realm_revert_level.py
       - agent_runtime/realms/revert/realm_revert_version.py
       - agent_runtime/realms/revert/realm_revert_writes.py

@@ -59,6 +59,7 @@ from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey_journal import (
     JOURNAL_DIRNAME, RekeyState, clear_rekey_owner, read_rekey_journal, rekey_journal_path, rekey_owner, rekeyed_from,
 )
+from agent_runtime.realms.rekey.realm_rekey_text import rewrite_json, token_pattern
 from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
 from agent_runtime.realms.rekey.realm_rekey_outside import step_outside
 from agent_runtime.realms.rekey.realm_rekey_agents import PARKED_DIRNAME, agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
@@ -81,15 +82,11 @@ __all__ = [
     "rekey_realm",
     "rekeyed_from",
     "restore_team_catalogues",
-    "rewrite_json",
-    "rewrite_text",
     "team_catalogues_dir",
-    "token_pattern",
 ]
 
 #: The level document's one embedded id: its store address (``EterniaLauncher`` ``level_ref.dart``).
 SCENE_ID_PREFIX = "ws-"
-_PIECES = re.compile(r"([/\\:])")
 _MINTED_SUFFIX = re.compile(r"_[0-9a-f]{6}$")
 _MINTED_CARD = re.compile(r"^card_[0-9a-f]{32}$")
 #: The drift baselines of the families that are this INSTALL's, not a realm's (``PlaceClass.INSTALL``: maps,
@@ -302,26 +299,6 @@ def owe_rekey(realm_id: str, *, reason: str) -> dict[str, Any]:
         })
 
 
-def rewrite_text(value: str, forms: dict[str, str]) -> str:
-    if value in forms:
-        return forms[value]
-    if not _PIECES.search(value):
-        return value
-    return "".join(forms.get(piece, piece) for piece in _PIECES.split(value))
-
-
-def rewrite_json(value: Any, forms: dict[str, str]) -> Any:
-    rewrite = _JSON_REWRITERS.get(type(value))
-    return rewrite(value, forms) if rewrite else value
-
-
-_JSON_REWRITERS = {
-    str: rewrite_text,
-    list: lambda value, forms: [rewrite_json(item, forms) for item in value],
-    dict: lambda value, forms: {rewrite_text(key, forms): rewrite_json(item, forms) for key, item in value.items()},
-}
-
-
 def _git_tree_roots(root: Path) -> set[Path]:
     """Every git working tree under the store root (a default brain, a lane worktree, a sync clone)."""
     return {marker.parent for top in (WORK_DIRNAME, REALM_SYNC_DIRNAME) for marker in (root / top).rglob(".git")}
@@ -470,11 +447,6 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
             "workspaces": told.get("workspaces"), "agents": told.get("agents"),
         }, domain="store")
         return journal
-
-
-def token_pattern(ids: Any) -> re.Pattern[str]:
-    """Matches any of ``ids`` as a whole token in free text: never inside a longer id."""
-    return re.compile(r"(?<![A-Za-z0-9_-])(" + "|".join(sorted(map(re.escape, ids), key=len, reverse=True)) + r")(?![A-Za-z0-9_-])")
 
 
 def _sqlite_text(path: Path) -> str:
