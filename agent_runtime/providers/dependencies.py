@@ -157,7 +157,7 @@ def _extra_requirements(extra: str) -> list[str]:
 
 
 def _refused(reason: str, **data: Any) -> Exception:
-    from agent_runtime.providers.account import ProviderRefused
+    from agent_runtime.providers.provider_refusal import ProviderRefused
 
     return ProviderRefused(reason, **data)
 

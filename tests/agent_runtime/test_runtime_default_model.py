@@ -144,6 +144,7 @@ def test_envelope_reports_the_cli_sticky_profile_beside_the_serve_profile(monkey
 # ── a sign-in gives an install with no default model one (RT-FU-A-PHONE-SIGNED-IN-TO-ONE-PROVIDER-…) ──
 
 from agent_runtime.providers import default_model as rdm
+from agent_runtime.providers import account as provider_account
 
 
 @pytest.fixture
@@ -239,7 +240,7 @@ def test_an_install_signed_in_before_the_seed_existed_gets_the_default_at_serve_
     _write_config({})
     signed_in["in"] = {"openai-codex"}
 
-    answer = rdm.reconcile_default_model_at_start()
+    answer = provider_account.reconcile_default_model_at_start()
 
     assert answer is not None and answer["changed"] is True
     assert recommended == ["openai-codex"]
@@ -259,7 +260,7 @@ def test_the_reconcile_keeps_an_existing_default_and_reads_no_sign_in(accepted_s
     _write_config(config)
     signed_in["in"] = {"openai-codex"}
 
-    assert rdm.reconcile_default_model_at_start() is None
+    assert provider_account.reconcile_default_model_at_start() is None
     assert signed_in["probed"] == [] and accepted_switch == [] and recommended == [] and _events() == []
     assert load_agent_runtime_config().default_model in {"kept-model", "pinned"}
 
@@ -270,7 +271,7 @@ def test_the_reconcile_does_nothing_with_no_signed_in_provider(accepted_switch, 
     _write_config({})
     signed_in["table"] = ("openai-codex",)
 
-    assert rdm.reconcile_default_model_at_start() is None
+    assert provider_account.reconcile_default_model_at_start() is None
     assert signed_in["probed"] == ["openai-codex"]
     assert accepted_switch == [] and recommended == [] and _events() == []
 
@@ -281,7 +282,7 @@ def test_the_reconcile_does_not_choose_between_two_signed_in_providers(accepted_
     _write_config({})
     signed_in["in"] = {"openai-codex", "nous"}
 
-    assert rdm.reconcile_default_model_at_start() is None
+    assert provider_account.reconcile_default_model_at_start() is None
     assert accepted_switch == [] and recommended == [] and _events() == []
 
 
@@ -291,8 +292,8 @@ def test_the_reconcile_never_raises(monkeypatch):
     def unreadable_status():
         raise OSError("status")
 
-    monkeypatch.setattr(rdm, "_signed_in_providers", unreadable_status)
-    assert rdm.reconcile_default_model_at_start() is None
+    monkeypatch.setattr(provider_account, "_signed_in_providers", unreadable_status)
+    assert provider_account.reconcile_default_model_at_start() is None
 
 
 # ── runtime.default_model.get ────────────────────────────────────────────────

@@ -690,6 +690,7 @@ features:
           - agent_runtime/providers/configuration.py
           - agent_runtime/providers/credential_source.py
           - agent_runtime/providers/credentials.py
+          - agent_runtime/providers/provider_refusal.py
           - agent_runtime/providers/dependencies.py
           - agent_runtime/providers/venv_integrity.py
           - agent_runtime/providers/runtime_environment.py

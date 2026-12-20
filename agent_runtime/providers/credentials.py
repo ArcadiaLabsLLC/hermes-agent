@@ -99,3 +99,11 @@ def authentication_owner_stamps() -> tuple:
         except FileNotFoundError:
             stamps.append((str(path), None, None, None))
     return tuple(stamps)
+
+
+def provider_config_home():
+    """The provider home a configure or a credential-source choice writes ``config.yaml`` in: the bound provider
+    home, else this profile's."""
+    from hermes_constants import get_hermes_home
+
+    return bound_provider_home() or get_hermes_home().resolve()

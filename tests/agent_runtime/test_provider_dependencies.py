@@ -10,7 +10,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.providers import dependencies as deps
-from agent_runtime.providers.account import ProviderRefused
+from agent_runtime.providers import ProviderRefused
 import agent_runtime.providers.runtime_environment as runtime_environment
 
 
