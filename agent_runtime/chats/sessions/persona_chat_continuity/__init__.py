@@ -30,7 +30,7 @@ Stores:
   observations.
 
     entry point                                          opens
-    persona_chat_root_lease / repair_orphaned_chat_turns lease
+    persona_chat_root_lease                              lease
     chat_root_is_busy / chat_root_lease_holder           lease
     safe_native_history / native_wire_row                wire -> bounds
     bound_composed_user_content                          bounds
@@ -76,7 +76,6 @@ from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     chat_root_session_key_scope,
     current_tool_execution_scope,
     persona_chat_root_lease,
-    repair_orphaned_chat_turns,
     tool_execution_scope,
 )
 from agent_runtime.chats.sessions.persona_chat_continuity.runtime_registry import (
@@ -149,7 +148,6 @@ __all__ = [
     "persona_chat_root_lease",
     "persona_chat_runtime_registry",
     "record_wire_boundary_drift",
-    "repair_orphaned_chat_turns",
     "runtime_registry",
     "safe_native_history",
     "safe_native_message",

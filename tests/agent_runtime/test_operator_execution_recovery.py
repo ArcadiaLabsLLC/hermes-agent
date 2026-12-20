@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent.interrupt_scope import track_in_interrupt_scope
+from agent_runtime.chats import persona_chat_root_lease
 from agent_runtime.chat_turn import read_chat_turn_receipt
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.chat_turn import transition_mission_chat_turn
@@ -42,7 +43,8 @@ def test_resolved_console_send_stops_without_tools_and_keeps_admission_identity(
                                   "persona_instance_id": target["persona_instance_id"]})
         agent = SimpleNamespace(hard_interrupt=lambda reason, **kw: stopped.append(reason))
         # The handler's own stop handle (chat_turn_setup._within_admitted_turn) — this fake stands in for it.
-        with _handler(target, "resolved-send"), track_in_interrupt_scope(agent):
+        # A live turn holds the chat-root lease for its whole run; this fake stands in for it.
+        with persona_chat_root_lease(target["session_id"]), _handler(target, "resolved-send"), track_in_interrupt_scope(agent):
             response = lane.rpc(STOP, {**target, "turn_request_id": "resolved-send"})
             responses.append(response)
             if "result" not in response:

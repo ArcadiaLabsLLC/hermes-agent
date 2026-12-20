@@ -1,42 +1,19 @@
-"""Bounded JSON-RPC peer for a runtime-owned native conversation worker.
+"""The RPC half a native conversation worker peer shares: bounded frames, pending calls, replies and events.
 
-Requests, server questions and events share one reader. No feature owns this
-pipe, and disconnecting a Launcher connection never closes it.
+:class:`PeerCore` is what :class:`~.in_process_peer.InProcessPeer` builds on; no subprocess peer remains.
 """
 from __future__ import annotations
 
 import json
-import logging
-import subprocess
 import threading
 import uuid
 from collections.abc import Callable
 from concurrent.futures import Future, TimeoutError
 
-from agent_runtime.chats.sessions.conversations import process_index
 from agent_runtime.chats.sessions.conversations.model import ConversationError, ConversationRefusal
 
 __layer__ = "lanes"
 MAX_FRAME_BYTES = 8 * 1024 * 1024
-_log = logging.getLogger(__name__)
-
-
-def _frames(stream):
-    while raw := stream.readline(MAX_FRAME_BYTES + 1):
-        if len(raw) > MAX_FRAME_BYTES:
-            # Replay's gap watermark redirects omitted events to native recovery.
-            while raw and not raw.endswith(b"\n"):
-                raw = stream.readline(64 * 1024)
-            _log.warning("Oversized native frame omitted; recover through the native checkpoint")
-            continue
-        if not raw.endswith(b"\n"):
-            return
-        try:
-            frame = json.loads(raw)
-        except (ValueError, UnicodeDecodeError):
-            continue  # Startup diagnostics are not protocol frames.
-        if isinstance(frame, dict):
-            yield frame
 
 
 def encode_frame(frame: dict) -> bytes:
@@ -120,127 +97,3 @@ class PeerCore:
             if not request.done():
                 request.set_exception(ConversationError(ConversationRefusal.WORKER_LOST))
         self.lost()
-
-
-class NativePeer(PeerCore):
-    def __init__(self, process: subprocess.Popen, *, receive: Callable[[dict], None],
-                 lost: Callable[[], None], containment=None, worker_purpose: str | None = None):
-        try:
-            import psutil
-        except ImportError as exc:  # the phone omits psutil, and starts no worker process to identify
-            raise RuntimeError("a native conversation peer needs psutil to stamp its worker process") from exc
-
-        super().__init__(receive=receive, lost=lost)
-        self.process = process
-        self.containment = containment
-        self.launcher_identity = (process.pid, psutil.Process(process.pid).create_time())
-        # A hard serve exit can leave the worker tree running: the Launcher's
-        # sweep must name it (D1.09). The peer owns the entries it recorded;
-        # each is forgotten in ``_dispose``.
-        self._index_entries = [process_index.record_child(process.pid)]
-        self._worker_identity: tuple[int, float] | None = None
-        self._worker_purpose = worker_purpose
-        self._close_lock = threading.Lock()
-        self._disposed = False
-        self._reader = threading.Thread(target=self._read, daemon=True,
-                                        name="native-conversation-reader")
-        self._reader.start()
-
-    @property
-    def process_identity(self) -> tuple[int, float]:
-        if self._worker_identity is None:
-            raise ConversationError(ConversationRefusal.WORKER_LOST)
-        return self._worker_identity
-
-    def bind_worker_identity(self, params: dict) -> None:
-        from agent_runtime.chats.sessions.conversations.process_evidence import observe_process_tree
-
-        pid, created = params.get("worker_pid"), params.get("worker_created")
-        if type(pid) is not int or pid <= 0 or type(created) not in (int, float) or created <= 0:
-            raise ConversationError(ConversationRefusal.WORKER_LOST)
-        identity = (pid, float(created))
-        tree = observe_process_tree(self.launcher_identity)
-        if identity not in tree.identities:
-            raise ConversationError(ConversationRefusal.WORKER_LOST)
-        if purpose := getattr(self, "_worker_purpose", None):
-            from hermes_cli.process_identity import register_child
-
-            register_child(pid, purpose)
-        self._index_entries.append(process_index.record_child(pid))
-        self._worker_identity = identity
-        _log.info("native_worker execution_pid=%s launcher_pid=%s owned_processes=%s rss_bytes=%s tree_status=%s",
-                  pid, self.launcher_identity[0], len(tree.identities), tree.rss_bytes, tree.status.value)
-
-    def _route(self, frame: dict) -> None:
-        from agent_runtime.chats.sessions.conversations.process_evidence import WORKER_READY_METHOD
-
-        if frame.get("method") == WORKER_READY_METHOD:
-            self.bind_worker_identity(frame.get("params") or {})
-            return
-        super()._route(frame)
-
-    @property
-    def alive(self) -> bool:
-        with self._lock:
-            return not self._closed and self.process.poll() is None
-
-    @property
-    def execution_possible(self) -> bool:
-        from agent_runtime.chats.sessions.conversations.process_evidence import execution_possible
-
-        if self._worker_identity is not None:
-            return execution_possible(*self._worker_identity)
-        return self.process.poll() is None
-
-    def _send(self, frame: dict, encoded: bytes) -> None:
-        try:
-            self.process.stdin.write(encoded)
-            self.process.stdin.flush()
-        except (BrokenPipeError, OSError, ValueError) as exc:
-            raise ConversationError(ConversationRefusal.WORKER_LOST) from exc
-
-    def _read(self) -> None:
-        try:
-            for frame in _frames(self.process.stdout):
-                self._route(frame)
-        finally:
-            self._ended()
-
-    def close(self) -> None:
-        """Explicit service shutdown only; never invoked for view/socket loss."""
-        with self._close_lock:
-            if self._disposed:
-                return
-            self._dispose()
-            self._disposed = True
-
-    def _dispose(self) -> None:
-        closer = threading.Thread(target=self._close_input, daemon=True,
-                                  name="native-conversation-close")
-        closer.start()
-        try:
-            try:
-                self.process.wait(timeout=8)
-            except subprocess.TimeoutExpired:
-                self.process.terminate()
-                try:
-                    self.process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    self.process.kill()
-                    self.process.wait(timeout=5)
-        finally:
-            if self.containment is not None:
-                self.containment.close()
-            for entry in self._index_entries:
-                process_index.forget_child(entry)
-        closer.join(timeout=1)
-        if threading.current_thread() is not self._reader:
-            self._reader.join(timeout=2)
-        self.process.stdout.close()
-
-    def _close_input(self) -> None:
-        with self._write_lock:
-            try:
-                self.process.stdin.close()
-            except (BrokenPipeError, OSError, ValueError):
-                pass

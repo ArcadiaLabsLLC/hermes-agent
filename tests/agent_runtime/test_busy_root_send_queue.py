@@ -671,6 +671,32 @@ def test_on_settle_is_called_once_after_a_terminal_settle_and_not_for_queued(iso
     assert chat_root_send_queue.find(root, "cm-hook-2") is None
 
 
+def test_a_queued_turn_that_raises_settles_on_the_first_raise(isolate_agent_runtime_root):
+    """RT-SM-A-QUEUED-TURN-THAT-RAISES-SETTLES-ON-THE-FIRST-RAISE: a raising turn is run once, settles
+    ``chat_turn_may_have_run`` with its error, tells ``on_settle`` once and leaves the queue. Killing mutation
+    (run 2026-12-20): re-queue the entry in ``_run_entry``'s raise arm -> this test red (the entry stays, no settle)."""
+
+    root = "persona_chat_root_raises"
+    chat_root_send_queue.enqueue(root, "cm-raises", {})
+    runs: list[str] = []
+    told: list[tuple[str, int]] = []
+
+    def run_turn(args, request):
+        runs.append(args.client_message_id)
+        raise RuntimeError("the turn broke")
+
+    policy = RunnerPolicy(root_is_idle=lambda _root: True, run_turn=run_turn,
+                          on_settle=lambda entry, code, _payload: told.append((entry.client_message_id, code)))
+    run_queued_sends_once(policy)
+    run_queued_sends_once(policy)
+    assert runs == ["cm-raises"], "a raising turn is run once, never again"
+    assert told == [("cm-raises", 2)]
+    assert chat_root_send_queue.find(root, "cm-raises") is None
+    settled = chat_turn_settles.read_settle(chat_turn_settles.settle_id_for(root, "cm-raises"))
+    assert settled.frame()["refusal_class"] == "chat_turn_may_have_run"
+    assert "RuntimeError" in settled.frame()["summary"]
+
+
 def test_a_queued_turn_refused_before_sending_settles_with_its_refusal_block(isolate_agent_runtime_root):
     """RT-FU-A-TURN-SETTLE-CARRIES-THE-PROVIDERS-REFUSAL: the queued writer (``chat_root_send_runner``) reads the
     same terminal payload, so its settle carries the block too. Killing mutation (run 2026-11-21): ``_outcome_from``

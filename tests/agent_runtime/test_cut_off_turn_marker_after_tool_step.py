@@ -1,10 +1,10 @@
 """A turn cut off after it had started working still says so when the chat is reloaded.
 
-RT-CRASHED-TURN-WAITS-FOR-NEXT-SEND. The serve-boot sweep (``repair_orphaned_chat_turns``)
-already flips a crashed turn's record to ``interrupted`` before the first hydrate. What hid
+RT-CRASHED-TURN-WAITS-FOR-NEXT-SEND. A crashed turn's record reads as ``interrupted`` from the first
+hydrate (its lease is free; the next turn writes the flip). What hid
 the report was the history projection: ANY stored assistant row of the turn suppressed its
 terminal marker, and a turn that reached one tool call has such a row (the tool request).
-So the crashed turn the sweep had just marked reloaded as the operator's message and nothing
+So the crashed turn reloaded as the operator's message and nothing
 else. Only the turn's reply row may stand in for the marker.
 """
 

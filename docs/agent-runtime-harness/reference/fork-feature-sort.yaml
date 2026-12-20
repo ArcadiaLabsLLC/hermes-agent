@@ -1108,11 +1108,6 @@ sorts:
     why: 'Opens or mints an agent chat and answers a typed refusal kind; the serve_rpc methods pick the code.'
     by: lane w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/sessions/conversations/process_index.py
-    kind: good
-    why: 'Indexes conversation worker processes; imports no serve registry or socket (premise re-checked by w1127m-hmdoors-chats-2).'
-    by: lane w1127m-hmdoors-chats-2
-  - paths:
       - agent_runtime/chats/console/operator_session_models.py
     kind: good
     why: 'A console chat''s model choices, and the requested chat model override rule the CLI imports from the door.'

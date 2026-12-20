@@ -23,7 +23,9 @@ def read_operator_conversation(params: dict[str, Any], *, can_interrupt: bool = 
     if not history.get("ok"):
         raise OperatorConversationRefused(str(history.get("error_kind") or "history_unavailable"))
     origin_for = _reader(params, history)
-    turns = mission_chat_turn_records(session_id=session)
+    from agent_runtime.chats.sessions.persona_chat_history.markers import dead_turns_read_as_interrupted
+
+    turns = dead_turns_read_as_interrupted(session, mission_chat_turn_records(session_id=session))
     active = [turn for turn in turns if turn["state"] in INFLIGHT_TURN_STATES | SETTLING_TURN_STATES]
     ticket = waiting_clarify_ticket(session)
     requested = params.get("turn_request_id")

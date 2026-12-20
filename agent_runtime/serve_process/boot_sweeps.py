@@ -3,7 +3,8 @@
 Serve boot is the moment a launcher restart replaces a dead runtime, and the first hydrate is only
 asked for after ``ready``: so whatever a dead process left frozen (an in-flight turn, a ``running``
 dispatch, a long call, an owed re-key) is settled here, before the socket accepts and before the
-read model is first built, and no client of this serve sees the old state.
+read model is first built, and no client of this serve sees the old state. A dead turn's journal
+record is the exception: the chat reads it as interrupted, and its next turn writes it.
 """
 
 from __future__ import annotations
@@ -28,13 +29,15 @@ def _default_scope_created() -> bool:
     return bool(scope.created_realm or scope.created_workspace)
 
 
-def _repair_orphaned_turns() -> list[str]:
-    """Records a dead executor left in flight (lease provably free) project as ``turn_interrupted``
-    in the first hydrate instead of a console stuck "running". Bounded (≤50 session files)."""
+def _repair_orphaned_receipts() -> list[str]:
+    """An accept receipt a dead owner left ``accepted`` is settled (the receipt half of the old orphaned-turn
+    sweep, ``chat_turn_reservations``; its own row decides it). A dead turn's journal record is not repaired
+    here: the chat reads it as interrupted and its next turn flips it
+    (RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP)."""
 
-    from agent_runtime.chats import repair_orphaned_chat_turns
+    from agent_runtime.chat_turn import repair_orphaned_chat_receipts
 
-    return repair_orphaned_chat_turns()
+    return repair_orphaned_chat_receipts()
 
 
 def _requeue_dead_turn_steers() -> None:
@@ -87,7 +90,7 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
 
     scope_created = best_effort(_default_scope_created, fallback=False)
     mark("default_scope_ms")
-    repaired = best_effort(_repair_orphaned_turns, fallback=[])
+    best_effort(_repair_orphaned_receipts, fallback=[])
     best_effort(_requeue_dead_turn_steers)
     mark("orphaned_turn_sweep_ms")
     dispatches_restored = best_effort(_restore_undelivered_dispatches, fallback=0)
@@ -113,8 +116,9 @@ def run_boot_sweeps(mark: Callable[[str], None]) -> dict[str, Any]:
     earned: dict[str, Any] = {}
     if scope_created:
         earned["default_scope_created"] = True
-    if repaired:
-        earned["orphaned_turns_repaired"] = len(repaired)
+    # No boot sweep repairs a dead turn any more, so the count Eternia reads is always 0; the key stays until
+    # Eternia drops it.
+    earned["orphaned_turns_repaired"] = 0
     if dispatches_restored:
         earned["dispatches_restored"] = dispatches_restored
     if long_calls_lost:
