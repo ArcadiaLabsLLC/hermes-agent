@@ -386,6 +386,15 @@ _DOWNSTREAM_BEHAVIORAL_VARS = frozenset({
     # left ``https://a.example/v1`` here for every later test in the process (L7.19, 7 reds in
     # test_anon_auth_core.py / test_anon_failure_modes.py). Unset is what CI has.
     "NOUS_INFERENCE_BASE_URL",
+    # A turn's session id and turn authority (RT-PKG-THREE-HERMES-TESTS-RED-ON-CLEAN-MAIN-CHECK-TODAYS-CODE-AGAIN's
+    # sequel, lane w1220t-hmreds3): upstream's ``gateway/session_context.py::set_current_session_id`` writes
+    # HERMES_SESSION_ID into os.environ past monkeypatch whenever a test builds an agent or compresses, and the
+    # pooled reset only clears the ContextVars, so ``get_session_env`` falls through to the leaked value. The
+    # harness CLI then reads every later in-process command as a turn's shell and refuses it ``scope_denied``
+    # (``hermes_cli/harness_parts/cli_authority.py::cli_authority``): persona set-context, the coordinator's
+    # create and the realm agents CLI went red only in big batches. Unset is what CI has.
+    "HERMES_SESSION_ID",
+    "HERMES_SESSION_TURN_AUTHORITY",
 })
 
 
@@ -394,6 +403,11 @@ def _downstream_behavioral_vars_scrubbed(monkeypatch):
     """Delete the fork's behavioural HERMES_* vars (see the set above)."""
     for name in _DOWNSTREAM_BEHAVIORAL_VARS:
         monkeypatch.delenv(name, raising=False)
+    # The same leak's ContextVar half: an earlier test in this file that bound a session leaves it bound for
+    # the next (the pooled reset clears the vars once per file). Unbound is what a fresh process has.
+    session_context = sys.modules.get("gateway.session_context")
+    if session_context is not None:
+        session_context.reset_session_vars()
 
 
 # ── The tree-wide no-undo tripwire (ML-14 / C21, EG-0.1) ───────────────────

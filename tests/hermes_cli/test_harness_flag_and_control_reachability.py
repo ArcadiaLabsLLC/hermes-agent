@@ -18,7 +18,7 @@ never calls `_add_stage42_global_args`, so it is not a stage42 verb, so its own
 `--all-persona-profiles`, self-described in its help text as a "Compatibility
 flag", whose dest no handler read. It was advertised for as long as it existed
 and did nothing. This gate reads **every** `add_argument` on **every**
-subparser in `harness.py`, stage42 or not.
+subparser in the parser package (`harness_parts/parser/`), stage42 or not.
 
 LEVEL 2 — the control token (`test_every_stage42_control_token_has_a_caller`)
 =============================================================================
@@ -73,15 +73,13 @@ import pytest
 pytestmark = pytest.mark.gate
 
 HARNESS_ROOT = pathlib.Path(__file__).resolve().parents[2] / "hermes_cli"
-HARNESS = HARNESS_ROOT / "harness.py"
 #: The parser tree lives in its own package since lane H2 (every ``add_argument``).
 PARSER = HARNESS_ROOT / "harness_parts" / "parser"
 
-#: Where a handler can legitimately read `args.<dest>`: the parser file, the
-#: shared support module, and the command parts — modules and packages alike
+#: Where a handler can legitimately read `args.<dest>`: the command parts, the entry
+#: (``harness_parts/entry.py`` since 5477381e7a) included — modules and packages alike
 #: (``harness_parts/serve/`` is a package since lane H4).
 _LANE = [
-    HARNESS,
     *sorted((HARNESS_ROOT / "harness_parts").rglob("*.py")),
 ]
 

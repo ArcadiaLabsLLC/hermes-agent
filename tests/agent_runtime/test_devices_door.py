@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime import devices
+from agent_runtime import chat_media, devices
 from agent_runtime.serve import serve_rpc
 from agent_runtime.vocabulary import CALLER_PEER, STDIO_OWNER, TRANSPORT_GATEWAY, RpcCaller
 
@@ -30,7 +30,7 @@ def test_a_path_shaped_handle_is_refused_before_this_install_scans_its_disk(meth
         {"jsonrpc": "2.0", "id": "m1", "method": method, "params": {"handle": "/etc/passwd"}},
         serve_rpc.RpcContext(caller=caller, transport=TRANSPORT_GATEWAY),
     )
-    assert reply["error"]["data"] == {"reason": devices.REASON_HANDLE_INVALID}
+    assert reply["error"]["data"] == {"reason": chat_media.REASON_HANDLE_INVALID}
 
 
 def test_every_name_the_door_offers_resolves_from_its_module():
