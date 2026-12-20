@@ -60,7 +60,7 @@ def agent_tool_detail(agent: Any) -> dict[str, Any]:
 
 
 def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
-                                   client_scope: str | None = None, caller=None, skill_resolver=None) -> dict[str, Any] | None:
+                                   client_scope: str | None = None, authority=None, skill_resolver=None) -> dict[str, Any] | None:
     """One agent's detail, rebuilt read-only.
 
     Resolves ``entity_id`` as an agent's canonical id or an alias of it first
@@ -116,7 +116,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
         instance = None
         result = {**agent_tool_detail(persona), **directory_fields(persona, scan.instances),
                   "settings": agent_settings_summary(persona)}
-    index = action_inventory(caller, client_scope, scan)
+    index = action_inventory(authority, client_scope, scan)
     if persona is not None and is_runtime_persona(persona):
         runtime = [agent for agent in agents if is_runtime_persona(agent)]
         _, readiness = persona_readiness(runtime, skill_resolver=skill_resolver, only_persona_id=persona.id)
@@ -127,7 +127,7 @@ def persona_instance_detail_for_id(entity_id: str, *, event_log: Any = None,
             target = target_for(persona, record, installation=index.installation)
             subject = Subject(persona, record, target)
             facts = index.facts(persona, record, kind=subject.kind)
-            return subject.profile(caller, client_scope, facts=facts)["revision"]
+            return subject.profile(authority, client_scope, facts=facts)["revision"]
 
         result["revision"] = revision(None)
         if instance is not None:

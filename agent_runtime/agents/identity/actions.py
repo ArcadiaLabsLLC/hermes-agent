@@ -18,16 +18,15 @@ from agent_runtime.agents.identity.roster_reach import unreachable_reason
 from agent_runtime.agents.identity.targets import ExactInstances, TargetRefused, install_id, target_for
 from agent_runtime.agents.locations import agent_path
 from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
-from agent_runtime.chat_tools import SERVICE_DEFAULT_CALLER, authorize_call
 from agent_runtime.chats import current_chat_principal, readable_chat_ids
 from agent_runtime.store import RealmStore, WorkspaceStore, load_agent_runtime_config, persona_records_from_config
 from agent_runtime.vocabulary import (
-    AgentPersona, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, PersonaInstance, TIER_CONSOLE,
+    AgentPersona, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, PersonaInstance, TIER_CONSOLE, authority_refusal,
 )
 
 __layer__ = "lanes"
-__all__ = ["action_inventory", "agent_action_facts", "authorize_action_ids", "authorize_agent_action",
-           "enrich_agent_read", "project_agent_read"]
+__all__ = ["action_inventory", "action_target_refusal", "agent_action_facts", "authorize_action_ids",
+           "authorize_agent_action", "enrich_agent_read", "project_agent_read"]
 _LOG = logging.getLogger(__name__)
 
 
@@ -56,9 +55,11 @@ def _unavailable(reason: str) -> dict:
     return {"actions": {key.value: _action_offer(reason) for key in _Action}, "impact": unknown_impact()}
 
 
-def _principal_refusal(action: _Action, caller: Any, client_scope: str | None) -> str | None:
-    permission = authorize_call(TIER_CONSOLE, caller, method=_METHOD[action])
-    if not permission.ok:
+def _principal_refusal(action: _Action, authority: Any, client_scope: str | None) -> str | None:
+    """*authority* is the serve's ``AuthorizedCaller``, asked again for the action's own method; none offers nothing."""
+    # MUTATION: skip the authority check and test_a_missing_authority_offers_no_agent_action sees offers allowed.
+    permission = authority_refusal(authority, method=_METHOD[action], tier=TIER_CONSOLE)
+    if permission is not None:
         return permission.reason
     principal = current_chat_principal()
     if principal is not None:
@@ -110,7 +111,7 @@ def _deletion_reason(persona: AgentPersona, inventory: DeleteInventory | None) -
 
 
 class _ActionRead:
-    def __init__(self, *, caller: Any, client_scope: str | None, scan=None):
+    def __init__(self, *, authority: Any, client_scope: str | None, scan=None):
         self.installation = install_id()
         cfg = load_agent_runtime_config()
         roster = ensure_persisted_personas(cfg)
@@ -119,8 +120,9 @@ class _ActionRead:
         self.persona_profiles = persona_profiles(roster)
         self.exact = ExactInstances(scan=self.scan, profiles=self.persona_profiles)
         self.inventory = None
-        self.permissions = {key: _principal_refusal(key, caller, client_scope) for key in _Action}
-        trusted = getattr(caller, "kind", None) in {CALLER_STDIO_OWNER, CALLER_LOCAL_CONSOLE}
+        self.permissions = {key: _principal_refusal(key, authority, client_scope) for key in _Action}
+        trusted = (authority_refusal(authority, method=_METHOD[_Action.EDIT], tier=TIER_CONSOLE) is None
+                   and authority.caller.kind in {CALLER_STDIO_OWNER, CALLER_LOCAL_CONSOLE})
         self.disclose = trusted and client_scope is None
         self.readable = readable_chat_ids((i.default_chat_session_id for i in self.scan.instances),
                                          client_scope=client_scope)
@@ -241,25 +243,33 @@ def _omission_counts(reasons: Counter, *, complete: bool) -> dict:
 
 
 def agent_action_facts(persona: AgentPersona, instance: PersonaInstance | None = None, *,
-                       caller: Any, client_scope: str | None = None, kind: str | None = None) -> dict:
+                       authority: Any, client_scope: str | None = None, kind: str | None = None) -> dict:
     """The same rules that decorate lists, evaluated afresh for a single review."""
     try:
-        return _ActionRead(caller=caller, client_scope=client_scope).facts(persona, instance, kind=kind)
+        return _ActionRead(authority=authority, client_scope=client_scope).facts(persona, instance, kind=kind)
     except Exception:
         _LOG.warning("Agent action facts unavailable", exc_info=True)
         return _unavailable("authority_unavailable")
 
 
 def authorize_agent_action(action: str, persona: AgentPersona, instance: PersonaInstance | None = None, *,
-                           caller: Any, client_scope: str | None = None, new_session: bool = False,
+                           authority: Any, client_scope: str | None = None, new_session: bool = False,
                            session_id: str | None = None) -> str | None:
     """Return the refusal reason at the mutation boundary. Never accept a caller-supplied offer."""
     key = _Action(action)
-    refusal = _principal_refusal(key, caller, client_scope)
+    refusal = _principal_refusal(key, authority, client_scope)
     if refusal:
         return refusal
+    return _target_reason(key, persona, instance, authority=authority, client_scope=client_scope,
+                          new_session=new_session, session_id=session_id)
+
+
+def _target_reason(key: _Action, persona: AgentPersona, instance: PersonaInstance | None, *, authority: Any,
+                   client_scope: str | None, new_session: bool, session_id: str | None) -> str | None:
+    """The target half of an action's check: its subject, profile and chat, after the permission half."""
+
     def review_reason() -> str | None:
-        facts = agent_action_facts(persona, instance, caller=caller, client_scope=client_scope)
+        facts = agent_action_facts(persona, instance, authority=authority, client_scope=client_scope)
         return facts["actions"][key]["reason"]
 
     def profile_reason() -> str | None:
@@ -290,9 +300,29 @@ def authorize_agent_action(action: str, persona: AgentPersona, instance: Persona
 
 
 def authorize_action_ids(action: str, persona_id: str, instance_id: str | None = None, *,
-                         caller: Any = None, client_scope: str | None = None, new_session: bool = False,
+                         authority: Any, client_scope: str | None = None, new_session: bool = False,
                          session_id: str | None = None) -> str | None:
-    """Require the exact stored source for an addressed action, including the persona binding."""
+    """Require the exact stored source for an addressed action, including the persona binding, and the serve's
+    *authority* for the action's own method."""
+    return _addressed_reason(action, persona_id, instance_id, authority=authority, client_scope=client_scope,
+                             new_session=new_session, session_id=session_id, permission=True)
+
+
+def action_target_refusal(action: str, persona_id: str, instance_id: str | None = None, *,
+                          client_scope: str | None = None) -> str | None:
+    """The target half of a place, copy or open, for a STEP of an already-decided call that carries no authority
+    (plan ``call-authorization-option-a.md``, "Runtime steps that are not calls"): the first send's seat and
+    staffing. Edit and delete read offers that need an authority, so they are refused here."""
+
+    if _Action(action) in (_Action.EDIT, _Action.DELETE):
+        raise ValueError(f"{action} is a call, never a step")
+    return _addressed_reason(action, persona_id, instance_id, authority=None, client_scope=client_scope,
+                             new_session=False, session_id=None, permission=False)
+
+
+def _addressed_reason(action: str, persona_id: str, instance_id: str | None, *, authority: Any,
+                      client_scope: str | None, new_session: bool, session_id: str | None,
+                      permission: bool) -> str | None:
     try:
         roster = {p.id: p for p in ensure_persisted_personas()}
         persona, reason = _agent_action_subject(persona_id, roster)
@@ -303,9 +333,11 @@ def authorize_action_ids(action: str, persona_id: str, instance_id: str | None =
             canonical, instance = ExactInstances().resolve(instance_id)
             if canonical != instance_id or instance.id != canonical:
                 return "target_mismatch"
-        return authorize_agent_action(action, persona, instance,
-                                      caller=SERVICE_DEFAULT_CALLER if caller is None else caller,
-                                      client_scope=client_scope, new_session=new_session, session_id=session_id)
+        if permission:
+            return authorize_agent_action(action, persona, instance, authority=authority, client_scope=client_scope,
+                                          new_session=new_session, session_id=session_id)
+        return _target_reason(_Action(action), persona, instance, authority=authority,
+                              client_scope=client_scope, new_session=new_session, session_id=session_id)
     except TargetRefused as exc:
         return exc.reason
     except Exception:
@@ -313,18 +345,18 @@ def authorize_action_ids(action: str, persona_id: str, instance_id: str | None =
         return "authority_unavailable"
 
 
-def action_inventory(caller, client_scope, scan=None):
-    """Bind offers and revisions to the roster used for this answer."""
+def action_inventory(authority, client_scope, scan=None):
+    """Bind offers and revisions to the roster used for this answer; *authority* is the serve's ``AuthorizedCaller``."""
     try:
-        return _ActionRead(caller=caller, client_scope=client_scope, scan=scan)
+        return _ActionRead(authority=authority, client_scope=client_scope, scan=scan)
     except Exception:
         _LOG.warning("Agent inventory unavailable", exc_info=True)
         return None
 
 
-def enrich_agent_read(result: dict, *, caller: Any, client_scope: str | None = None,
+def enrich_agent_read(result: dict, *, authority: Any, client_scope: str | None = None,
                       workspace_id: str | None = None, realm_id: str | None = None) -> dict:
-    return project_agent_read(result, action_inventory(caller, client_scope), client_scope, workspace_id, realm_id)
+    return project_agent_read(result, action_inventory(authority, client_scope), client_scope, workspace_id, realm_id)
 
 
 def project_agent_read(result, index, client_scope, workspace_id=None, realm_id=None):

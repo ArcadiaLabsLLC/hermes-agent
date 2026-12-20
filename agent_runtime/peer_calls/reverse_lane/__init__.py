@@ -15,7 +15,7 @@ Modules, lowest layer first:
 - ``dialer``: the phone's outbound loop to one granted computer: dial, park, wait, serve, redial.
 - ``offer``: the phone grants a paired computer and offers it the credential over its pinned connection.
 
-What the computer's caller may do on the phone is ``call_authorization``'s computer arm:
+What the computer's caller may do on the phone is ``serve.authorization``'s computer arm:
 an allowlist per grant level, never a device tier.
 """
 

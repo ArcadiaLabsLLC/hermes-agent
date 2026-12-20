@@ -27,7 +27,7 @@ from agent_runtime.agents.identity.persona_assignments.independent import planne
 from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 from agent_runtime.agents.locations import identity_data_path, persona_instance_path
 from agent_runtime.store import agent_create_lock, agent_record_write_lock, office_lock
-from agent_runtime.vocabulary import NotFound, STDIO_OWNER, to_jsonable
+from agent_runtime.vocabulary import NotFound, to_jsonable
 
 __layer__ = "stores"
 
@@ -38,7 +38,7 @@ def _hash(value: Any) -> str:
 
 def _intent(attempt, method: str, caller) -> str:
     request = attempt.request
-    principal = caller if caller is not None else STDIO_OWNER
+    principal = caller
     return _hash([
         method, attempt.requested_by, request.install_id, request.client_scope,
         [getattr(principal, name, None) for name in (

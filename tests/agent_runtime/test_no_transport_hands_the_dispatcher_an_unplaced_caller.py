@@ -5,7 +5,7 @@ The premise ``authorize_call``'s refusal of an ``unknown`` caller rests on (herm
 used to answer ``unknown`` too, and closing it is free only if no live connection arrives as one.
 Pinned over the REAL ``serve_loop`` on every lane a request reaches it by — stdio, the loopback
 socket and the gateway listener — with the transport's one identity door
-(``call_authorization.caller_for_connection``, which ``handle_message`` asks per frame) recorded,
+(``serve.authorization.caller_for_connection``, which ``handle_message`` asks per frame) recorded,
 and every way a hello can fail tried on the way: a frame before any hello, a wrong install token,
 the install token on the gateway lane, an unpaired device. A rejected connection never joins the
 connection table, so it never reaches the dispatcher at all.
@@ -21,7 +21,7 @@ import time
 
 import pytest
 
-from agent_runtime.chat_tools import call_authorization
+from agent_runtime.serve.authorization import callers as call_authorization
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, CALLER_STDIO_OWNER, CALLER_UNKNOWN
 from agent_runtime.serve import ServeSocketClient
 

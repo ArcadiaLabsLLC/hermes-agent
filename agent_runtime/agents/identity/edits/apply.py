@@ -98,18 +98,18 @@ class _Section:
 
 
 _SECTIONS = {
-    Edit.PROFILE: _Section(lambda body, subject, caller: _persona_update(subject, body)),
-    Edit.INSTANCE: _Section(lambda body, subject, caller: _apply_settings(Edit.INSTANCE, body), _seat_subject),
-    Edit.CONTEXT: _Section(lambda body, subject, caller: _apply_settings(Edit.CONTEXT, body)),
-    Edit.SKILLS: _Section(lambda body, subject, caller: _apply_settings(Edit.SKILLS, body)),
-    Edit.CHARACTER: _Section(lambda body, subject, caller: write_character_assignment(body), _art_subject),
-    Edit.RESTORE: _Section(lambda body, subject, caller: restore_character_assignment(body), _art_subject),
-    Edit.APPEARANCE: _Section(lambda body, subject, caller: write_agent_appearance(body), _art_subject),
-    Edit.AVATAR: _Section(lambda body, subject, caller: replace_profile_avatar(body), _avatar_subject),
-    Edit.DUPLICATE: _Section(lambda body, subject, caller: duplicate_agent(
+    Edit.PROFILE: _Section(lambda body, subject, authority: _persona_update(subject, body)),
+    Edit.INSTANCE: _Section(lambda body, subject, authority: _apply_settings(Edit.INSTANCE, body), _seat_subject),
+    Edit.CONTEXT: _Section(lambda body, subject, authority: _apply_settings(Edit.CONTEXT, body)),
+    Edit.SKILLS: _Section(lambda body, subject, authority: _apply_settings(Edit.SKILLS, body)),
+    Edit.CHARACTER: _Section(lambda body, subject, authority: write_character_assignment(body), _art_subject),
+    Edit.RESTORE: _Section(lambda body, subject, authority: restore_character_assignment(body), _art_subject),
+    Edit.APPEARANCE: _Section(lambda body, subject, authority: write_agent_appearance(body), _art_subject),
+    Edit.AVATAR: _Section(lambda body, subject, authority: replace_profile_avatar(body), _avatar_subject),
+    Edit.DUPLICATE: _Section(lambda body, subject, authority: duplicate_agent(
         body["persona_id"], body["name"], instance_id=body.get("instance_id")).to_wire(), _duplicate_subject),
-    Edit.DELETE: _Section(lambda body, subject, caller: delete_agent_copy(
-        body["persona_id"], correlation_id=body.get("correlation_id"), requested_by=request_actor(caller=caller))),
+    Edit.DELETE: _Section(lambda body, subject, authority: delete_agent_copy(
+        body["persona_id"], correlation_id=body.get("correlation_id"), requested_by=request_actor(caller=authority.caller))),
 }
 
 
@@ -117,10 +117,10 @@ def _profile_owners(token):
     return [p.id for p in ensure_persisted_personas() if p.hermes_profile == token]
 
 
-def _section_reply(result, target, fields, receipt, caller, scope, *, replay=False, copied=False):
+def _section_reply(result, target, fields, receipt, authority, scope, *, replay=False, copied=False):
     try:
         subject = Subject.from_wire(target)
-        profile = subject.profile(caller, scope)
+        profile = subject.profile(authority, scope)
     except Exception as exc:
         raise AgentEditRefused("post_save_unavailable", -32000, committed=True, target=target) from exc
     copy = {key: target[key] for key in ("persona_id", "profile_id", "persona_instance_id")} if copied else None
@@ -139,7 +139,7 @@ def _section_reply(result, target, fields, receipt, caller, scope, *, replay=Fal
                                   "idempotent_replay": replay, "copy": copy}}
 
 
-def _replay_section(receipt, caller, scope):
+def _replay_section(receipt, authority, scope):
     row = receipt.state
     if row["phase"] != "done":
         raise AgentEditRefused("recovery_required", -32000, phase=row["phase"], rolled_back=False,
@@ -150,14 +150,14 @@ def _replay_section(receipt, caller, scope):
     if row.get("avatar"):
         from agent_runtime.agents.profiles.profile_avatar import profile_avatar_for_token
         result = profile_avatar_for_token(row["target"]["profile_id"])
-    return _section_reply(result, row["target"], row["fields"], receipt, caller, scope, replay=True, copied=row["copied"])
+    return _section_reply(result, row["target"], row["fields"], receipt, authority, scope, replay=True, copied=row["copied"])
 
 
-def apply_agent_edit(method, params, *, caller=None):
+def apply_agent_edit(method, params, *, authority):
     method = Edit(method)
     if method not in _SECTIONS:
         raise AgentEditRefused("invalid_params", -32602)
-    scope = require_access(method, caller, params)
+    scope = require_access(method, authority, params)
     body = {k: v for k, v in params.items() if k not in {"review", "client_scope"}}
     review = params.get("review")
     expected = None
@@ -174,13 +174,13 @@ def apply_agent_edit(method, params, *, caller=None):
         receipt = ticket = None
         if review is not None:
             require_shape(review, ("request_id", "choice", "token"), ("request_id", "choice", "token"))
-            receipt = EditReceipt(review["request_id"], principal(caller, scope), method, params)
+            receipt = EditReceipt(review["request_id"], principal(authority, scope), method, params)
             if receipt.state:
-                return _replay_section(receipt, caller, scope)
+                return _replay_section(receipt, authority, scope)
             ticket = verified(review)
-            if ticket["actor"] != principal(caller, scope):
+            if ticket["actor"] != principal(authority, scope):
                 raise AgentEditRefused("scope_denied")
-        return _commit_section(method, body, review, ticket, receipt, caller, scope, expected)
+        return _commit_section(method, body, review, ticket, receipt, authority, scope, expected)
 
 
 def _check_revision(expected, current):
@@ -188,31 +188,31 @@ def _check_revision(expected, current):
         raise AgentEditRefused("stale_revision", current_revision=current)
 
 
-def _commit_section(method, body, review, ticket, receipt, caller, scope, expected):
+def _commit_section(method, body, review, ticket, receipt, authority, scope, expected):
     try:
         subject = Subject.from_wire(ticket["target"]) if ticket else _SECTIONS[method].resolve(body)
     except AgentEditRefused as exc:
         if method == Edit.DELETE and exc.reason == "persona_not_found" and ticket is None:
             require_shape(body, ("persona_id", "correlation_id"))
-            return _SECTIONS[method].save(body, None, caller)
+            return _SECTIONS[method].save(body, None, authority)
         raise
     if method == Edit.DELETE:
         from agent_runtime.agents.create.agent_copy_delete import _delete_plan
         _delete_plan(subject.persona.id)
     # identity-edits serializes the whole operation. Settings can be no-ops,
     # and a reviewed copy must compare its source before creating anything.
-    before = subject.profile(caller, scope)
+    before = subject.profile(authority, scope)
     copied = bool(ticket and ticket["copy"])
     if ticket or method in SETTINGS:
         _check_revision(expected, before["revision"])
-    fields = check_review(method, body, subject, before, caller, scope, review, ticket=ticket)
+    fields = check_review(method, body, subject, before, authority, scope, review, ticket=ticket)
     if method == Edit.PROFILE and expected is None and ticket is None:
         raise AgentEditRefused("invalid_params", -32602, field="expected_revision")
     if copied:
-        subject = copy_target(subject, ticket["copy"], receipt, caller, scope)
+        subject = copy_target(subject, ticket["copy"], receipt, authority, scope)
         body = retarget(method, body, subject, receipt.request_id)
-        before = subject.profile(caller, scope)
-        check_review(method, body, subject, before, caller, scope, None)
+        before = subject.profile(authority, scope)
+        check_review(method, body, subject, before, authority, scope, None)
 
     def admit_write():
         # For a profile save this runs inside agent_record_write_lock, after
@@ -226,23 +226,23 @@ def _commit_section(method, body, review, ticket, receipt, caller, scope, expect
     if not guarded:
         admit_write()
     try:
-        principal(caller, scope)
+        principal(authority, scope)
         with guard_preimage(subject.images, before_write=admit_write if guarded else None):
-            result = _SECTIONS[method].save(body, subject, caller)
+            result = _SECTIONS[method].save(body, subject, authority)
     except Exception as exc:
         if guarded and expected is not None and isinstance(exc, AgentEditRefused) and exc.reason == "review_stale":
             # An independent store write raced the editor. Read the replacement
             # only after leaving the record lock (the projection reads offices).
-            current = Subject.from_wire(subject.target).profile(caller, scope)
+            current = Subject.from_wire(subject.target).profile(authority, scope)
             raise AgentEditRefused("stale_revision", current_revision=current["revision"]) from exc
         if copied:
             raise AgentEditRefused(getattr(exc, "reason", "recovery_required"), phase="apply",
                                    target=subject.target, rolled_back=False) from exc
         raise
-    return _settle_section(method, subject, fields, result, receipt, caller, scope, copied)
+    return _settle_section(method, subject, fields, result, receipt, authority, scope, copied)
 
 
-def _settle_section(method, subject, fields, result, receipt, caller, scope, copied):
+def _settle_section(method, subject, fields, result, receipt, authority, scope, copied):
     if method == Edit.DELETE:
         if receipt:
             receipt.save("done", deleted=True, result=result)
@@ -258,7 +258,7 @@ def _settle_section(method, subject, fields, result, receipt, caller, scope, cop
         saved = {k: v for k, v in result.items() if k != "data_base64"}
         receipt.save("done", target=subject.target, fields=sorted(fields), copied=copied, result=saved,
                      avatar=method == Edit.AVATAR)
-    return _section_reply(result, subject.target, fields, receipt, caller, scope, copied=copied)
+    return _section_reply(result, subject.target, fields, receipt, authority, scope, copied=copied)
 
 
 def _definition_tokens(path):
@@ -276,7 +276,7 @@ def _definition_tokens(path):
     return tokens | shipped, shipped
 
 
-def authorize_definition_file(path: Path, params: dict, *, caller, commit, replay):
+def authorize_definition_file(path: Path, params: dict, *, authority, commit, replay):
     """Media owns file I/O and invokes this boundary inside its real-path and revision lock."""
     tokens, shipped = _definition_tokens(path)
     review = params.get("review")
@@ -285,7 +285,7 @@ def authorize_definition_file(path: Path, params: dict, *, caller, commit, repla
             raise AgentEditRefused("target_mismatch")
         commit()
         return None
-    scope = require_access(Edit.FILE, caller, params)
+    scope = require_access(Edit.FILE, authority, params)
     if review is None and shipped:
         raise AgentEditRefused("review_required")
     with agent_create_lock("identity-edits"):
@@ -293,11 +293,11 @@ def authorize_definition_file(path: Path, params: dict, *, caller, commit, repla
         receipt = ticket = None
         if review is not None:
             require_shape(review, ("token", "request_id", "choice"), ("token", "request_id", "choice"))
-            receipt = EditReceipt(review["request_id"], principal(caller, scope), Edit.FILE, params)
+            receipt = EditReceipt(review["request_id"], principal(authority, scope), Edit.FILE, params)
             if receipt.state:
                 if receipt.state.get("target", {}).get("persona_id") not in owners:
                     raise AgentEditRefused("target_mismatch")
-                return _replay_section(receipt, caller, scope)["identity"]
+                return _replay_section(receipt, authority, scope)["identity"]
             ticket = verified(review)
             subject = Subject.from_wire(ticket["target"])
             if subject.persona.id not in owners or subject.target["profile_id"] not in tokens:
@@ -311,11 +311,11 @@ def authorize_definition_file(path: Path, params: dict, *, caller, commit, repla
         if replay:
             raise AgentEditRefused("review_stale")
         body = {k: v for k, v in params.items() if k not in {"review", "client_scope"}}
-        check_review(Edit.FILE, body, subject, subject.profile(caller, scope), caller, scope, review, ticket=ticket)
+        check_review(Edit.FILE, body, subject, subject.profile(authority, scope), authority, scope, review, ticket=ticket)
         if receipt:
             receipt.save("applying", target=subject.target)
-        principal(caller, scope)
+        principal(authority, scope)
         commit()
         if receipt:
             receipt.save("done", result={}, target=subject.target, fields=["soul"], copied=False)
-        return _section_reply({}, subject.target, {"soul"}, receipt, caller, scope)["identity"]
+        return _section_reply({}, subject.target, {"soul"}, receipt, authority, scope)["identity"]

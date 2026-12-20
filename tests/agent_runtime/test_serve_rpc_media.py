@@ -321,7 +321,7 @@ def test_a_peer_is_refused_and_the_allowlist_was_not_touched_to_arrange_it(metho
     Stage 6's iterated registry test asserts the rule; this asserts the frame a
     cross-install caller actually receives."""
 
-    from agent_runtime.chat_tools import PEER_METHOD_ALLOWLIST
+    from agent_runtime.serve import PEER_METHOD_ALLOWLIST
 
     assert method not in PEER_METHOD_ALLOWLIST
 

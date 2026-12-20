@@ -47,7 +47,7 @@ def artifact_reader(params: dict, context: RpcContext | None):
     The reader's two facts: ``operator`` is the connection's alone (this computer's own console or pipe,
     ``is_machine_owner``), whether or not it names an account, and never a paired device's or a computer's;
     ``scope`` is the account it names, so its chats and an account-owned workspace still answer by account."""
-    from agent_runtime.chat_tools import is_machine_owner
+    from agent_runtime.serve.authorization.callers import is_machine_owner
     from agent_runtime.chats import ArtifactReader, ConversationOwnerError, request_client_scope
     from agent_runtime.vocabulary import CALLER_COMPUTER, CALLER_DEVICE
 

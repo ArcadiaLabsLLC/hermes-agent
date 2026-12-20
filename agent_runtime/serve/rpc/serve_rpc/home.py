@@ -33,7 +33,7 @@ def _runtime_home_next_chat_ensure(rid: Any, params: dict, context: RpcContext |
     link = launcher_link_of(context.launcher_request if context is not None else None)
     token = bind_launcher_link(link)
     try:
-        return ok(rid, ensure_ready_chat(dict(params or {}), caller=context.caller if context is not None else None,
+        return ok(rid, ensure_ready_chat(dict(params or {}), authority=context.authority if context is not None else None,
                                          launcher_link=link))
     except HomeNextChatRefused as exc:
         return err(rid, ERR_INVALID_PARAMS, "Home's ready chat was refused.", {"reason": str(exc)})

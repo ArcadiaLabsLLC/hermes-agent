@@ -7,7 +7,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from agent_runtime.chat_tools import authorize_call
+from agent_runtime.serve.authorization.decision import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 
 from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
@@ -415,7 +415,7 @@ def _context_file_write_answer(rid, params, context):
     try:
         saved = save_context_file(raw, text, resource_id=params.get("resource_id"), reader=reader,
                                   context_frames=lambda: _context_frames(reader), params=params, authorize=authorize_definition_file,
-                                  caller=getattr(context, "caller", None))
+                                  authority=getattr(context, "authority", None))
     except AgentEditRefused as exc:
         return err(rid, exc.code, "Agent definition change refused.", exc.data)
     if isinstance(saved, ContextFileRefusal):

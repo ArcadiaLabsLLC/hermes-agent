@@ -18,6 +18,7 @@ __all__ = [
 def command_edit_result(method: str, params: dict) -> dict:
     """CLI flags use the same admission and exact subject checks as RPC."""
     from agent_runtime.agents import AgentEditRefused, apply_agent_edit
+    from hermes_cli.harness_parts.cli_authority import cli_authority
 
     from agent_runtime.devices import ensure_install_identity
     from agent_runtime.install_roots import roots
@@ -26,7 +27,8 @@ def command_edit_result(method: str, params: dict) -> dict:
     # installation identity before admission. The authority re-reads it.
     ensure_install_identity(roots.store_root())
     try:
-        return apply_agent_edit(method, {key: value for key, value in params.items() if value is not None})
+        return apply_agent_edit(method, {key: value for key, value in params.items() if value is not None},
+                                authority=cli_authority(method).authority)
     except AgentEditRefused as exc:
         return {"ok": False, "error_code": exc.reason, "error": str(exc), **exc.data}
     except ValueError as exc:

@@ -14,7 +14,7 @@ levels left with their per-verb reach.
 
 Killing mutations (each named at its line):
 
-* ``call_authorization._computer_arm``: answer the account level refused, and the account test sees
+* ``serve.authorization.decision._computer_arm``: answer the account level refused, and the account test sees
   Skills and the level read refused;
 * ``vocabulary.COMPUTER_GRANTS``: add ``look`` back, and the retired-level test sees a lane
   stamped from a stored look grant admitted;
@@ -35,7 +35,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_tools import call_authorization as ca
+from agent_runtime import vocabulary as _vocabulary
+from agent_runtime.serve.authorization import callers as _callers, method_tables as _tables
 from agent_runtime import vocabulary
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
@@ -254,7 +255,7 @@ def _driven(phone: _Phone, computer: _Computer, level: str = grants.GRANT_ACCOUN
 
 def _scope_denied(frame: dict) -> bool:
     error = frame.get("error") or {}
-    return "result" not in frame and (error.get("data") or {}).get("reason") == ca.REASON_SCOPE_DENIED
+    return "result" not in frame and (error.get("data") or {}).get("reason") == _vocabulary.REASON_SCOPE_DENIED
 
 
 # ── the route ────────────────────────────────────────────────────────────────
@@ -381,12 +382,12 @@ def test_an_account_computer_reaches_console_verbs_over_the_lane_and_never_a_loc
     Its own pairing, dials and lanes on the phone (``LOCAL_CONSOLE_METHODS``) are refused, the secure store
     and a namespace switch are on no wire, and the remote door's ops refusals hold.
 
-    MUTATION (``call_authorization._computer_arm``): answer the account level refused, and Skills and the
+    MUTATION (``serve.authorization.decision._computer_arm``): answer the account level refused, and Skills and the
     level read are refused here.
     """
 
     with _driven(phone, computer) as (client, *_):
-        for name in sorted(ca.LOCAL_CONSOLE_METHODS):
+        for name in sorted(_tables.LOCAL_CONSOLE_METHODS):
             frame = _rpc(client, name)
             assert _scope_denied(frame), (name, frame)
         for name in ("runtime.skills.catalog", "runtime.level.get", "runtime.provider.key.set"):
@@ -559,11 +560,11 @@ class _Conn:
 
 
 def test_a_lane_connection_is_a_computer_caller_and_two_stamps_are_nobody():
-    caller = ca.caller_for_connection(_Conn(computer_id="cmp-1", computer_grant="account"))
+    caller = _callers.caller_for_connection(_Conn(computer_id="cmp-1", computer_grant="account"))
     assert caller.kind == vocabulary.CALLER_COMPUTER and caller.computer_grant == "account"
     both = _Conn(computer_id="cmp-1", computer_grant="account", device_id="dev-1", device_tier="console")
-    assert ca.caller_for_connection(both).kind == vocabulary.CALLER_UNKNOWN
+    assert _callers.caller_for_connection(both).kind == vocabulary.CALLER_UNKNOWN
     # A grant word this build does not hold, the retired levels included, is nobody.
     for word in ("console", "look", "chat"):
-        assert ca.caller_for_connection(_Conn(computer_id="cmp-1", computer_grant=word)).kind == vocabulary.CALLER_UNKNOWN, word
-    assert ca.caller_for_connection(_Conn()).kind == vocabulary.CALLER_UNKNOWN  # gateway with no stamp
+        assert _callers.caller_for_connection(_Conn(computer_id="cmp-1", computer_grant=word)).kind == vocabulary.CALLER_UNKNOWN, word
+    assert _callers.caller_for_connection(_Conn()).kind == vocabulary.CALLER_UNKNOWN  # gateway with no stamp

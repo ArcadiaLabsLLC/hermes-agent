@@ -239,10 +239,11 @@ class _Batch:
         return {"status": _Status.RESOLVED, "reason": None, "target": subject, "instance": row, "parents": parents}
 
 
-def resolve_agent_targets(params: dict, *, caller=None, check: Any = None) -> dict:
+def resolve_agent_targets(params: dict, *, authority: Any, check: Any = None) -> dict:
     """One ordered result for every exact target, including redacted negative answers. With *check* (the asking
-    reader's ``workspaces.AccessCheck``), an agent it may not read is ``instance_not_found``."""
-    from agent_runtime.chat_tools import service_backstop
+    reader's ``workspaces.AccessCheck``), an agent it may not read is ``instance_not_found``. *authority* is the
+    serve's ``AuthorizedCaller``, asked again at read tier."""
+    from agent_runtime.vocabulary import authority_refusal
     from agent_runtime.chats import ConversationOwnerError, current_chat_principal, request_client_scope
 
     targets = params.get("targets")
@@ -256,7 +257,7 @@ def resolve_agent_targets(params: dict, *, caller=None, check: Any = None) -> di
     try:
         if principal is not None:
             principal.require_live()
-        if service_backstop(caller, method="runtime.persona.instance.resolve", tier=TIER_READ) is not None:
+        if authority_refusal(authority, method="runtime.persona.instance.resolve", tier=TIER_READ) is not None:
             raise TargetRefused(_Status.DENIED, "scope_denied")
         installation = install_id()
         if not installation:

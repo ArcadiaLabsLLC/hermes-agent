@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.serve_authority import minted
+
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from hermes_constants import get_hermes_home
@@ -870,13 +872,13 @@ def test_agent_selection_rejects_malformed_ids_without_partial_write(
 
 def _selection_args(realm):
     from agent_runtime.realms import local_review
-    observed = local_review("agents.show", realm.id)
+    observed = local_review("agents.show", realm.id, authority=minted("runtime.realm.agents.show"))
     return ["realm", "agents", "set", realm.id, "--expected-selection-revision", observed["selection_revision"]]
 
 
 def _refs(realm, missing=False):
     from agent_runtime.realms import local_review
-    observed = local_review("agents.show", realm.id)
+    observed = local_review("agents.show", realm.id, authority=minted("runtime.realm.agents.show"))
     qa = next(d for d in observed["definitions"] if d["persona_id"] == "qa")
     refs = [dict(subject=qa["subject"], expected_profile_revision=qa["profile_revision"])]
     if missing:

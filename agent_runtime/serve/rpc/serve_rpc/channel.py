@@ -82,7 +82,7 @@ def _runtime_channel_message(rid: Any, params: dict, context: RpcContext | None 
         return _refuse(rid, ERR_HANDLER_FAILED, "channel_instance_not_bound",
                        "this channel credential is bound to no persona instance")
     instance_id = _channel_param(params, "persona_instance_id", 200) or caller.bound_instances[0]
-    opened = _open_conversation(rid, caller, instance_id, channel_key)
+    opened = _open_conversation(rid, caller, context.authority, instance_id, channel_key)
     if "error" in opened:
         return opened
     session = opened["result"]
@@ -129,7 +129,7 @@ def caller_client_scope(params: dict, caller: Any) -> str | None:
     return checked_client_scope(params, _device_identity(caller.device_id)[1], device=True)
 
 
-def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str) -> dict:
+def _open_conversation(rid: Any, caller: Any, authority: Any, instance_id: str, channel_key: str) -> dict:
     """Mint-or-replay the (device, channel_key) root through the chats door's channel open."""
 
     from agent_runtime.messaging import channel_session_key
@@ -137,7 +137,7 @@ def _open_conversation(rid: Any, caller: Any, instance_id: str, channel_key: str
 
     name, client_scope = _device_identity(caller.device_id)
     try:
-        outcome = open_channel_chat(caller=caller, instance_id=instance_id, channel_key=channel_key,
+        outcome = open_channel_chat(authority=authority, instance_id=instance_id, channel_key=channel_key,
                                     idempotency_key=channel_session_key(caller.device_id, channel_key),
                                     source=f"channel:{name}", client_scope=client_scope)
     except ChannelChatInstanceMissing:

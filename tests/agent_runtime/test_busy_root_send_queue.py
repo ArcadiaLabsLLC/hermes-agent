@@ -305,7 +305,7 @@ class _Connection:
     def owner(self) -> str:
         """The routing key the serve files this connection under (``RpcCaller.route_owner``)."""
 
-        from agent_runtime.chat_tools import caller_for_connection
+        from agent_runtime.serve import caller_for_connection
 
         return caller_for_connection(self).route_owner()
 

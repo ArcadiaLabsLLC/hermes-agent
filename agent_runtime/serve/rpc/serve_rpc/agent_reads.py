@@ -61,7 +61,7 @@ def _runtime_persona_instance_list(rid: Any, params: dict, context: RpcContext |
             fence(rid, check.workspace(workspace_id), "workspace_id", workspace_id)
         rows = read_persona_instance_list(workspace_id=workspace_id, realm_id=realm_id, client_scope=asker,
                                           admits=None if check.reader.unbounded else check.readable().admits)
-        return enrich_agent_read({"persona_instances": rows}, caller=getattr(context, "caller", None),
+        return enrich_agent_read({"persona_instances": rows}, authority=getattr(context, "authority", None),
                                  client_scope=asker, workspace_id=workspace_id, realm_id=realm_id)
 
     if realm_id is None:
@@ -106,7 +106,7 @@ def _runtime_persona_instance_subscribe(rid: Any, params: dict, context: RpcCont
             raise Refused(frame)
         rows = read_persona_instance_list(workspace_id=workspace_id, client_scope=asker)
         return enrich_agent_read({"subscribed": True, "workspace_id": workspace_id, "persona_instances": rows},
-                                 caller=context.caller, client_scope=asker, workspace_id=workspace_id)
+                                 authority=context.authority, client_scope=asker, workspace_id=workspace_id)
 
     return list_read(rid, {}, context, method_name, read)
 
@@ -123,7 +123,7 @@ def _runtime_persona_list(rid: Any, params: dict, context: RpcContext | None = N
 
         return readable_placements(read_persona_list_with_new_profiles(
             skill_resolver=_SkillObservabilityResolver(root_registries=None),
-            caller=getattr(context, "caller", None), client_scope=asker), access_check(params, context))
+            authority=getattr(context, "authority", None), client_scope=asker), access_check(params, context))
 
     good, asker = client_scope_param(params)
     if not good:
@@ -144,7 +144,7 @@ def _runtime_persona_get(rid: Any, params: dict, context: RpcContext | None = No
         try:
             return readable_placements(read_persona_template(
                 persona_id, skill_resolver=_SkillObservabilityResolver(root_registries=None),
-                caller=getattr(context, "caller", None), client_scope=asker), access_check(params, context))
+                authority=getattr(context, "authority", None), client_scope=asker), access_check(params, context))
         except WorkspaceAccessUnknown as unknown:
             fence(rid, Access.UNKNOWN, "workspace_id", str(unknown))
 
@@ -177,7 +177,7 @@ def _runtime_persona_instance_resolve(rid: Any, params: dict, context: RpcContex
             try:
                 with runtime_resolution_scope():
                     check = access_check(params, context)
-                    result = resolve_agent_targets(params, caller=context.caller if context else None,
+                    result = resolve_agent_targets(params, authority=context.authority if context else None,
                                                    check=None if check.reader.unbounded else check)
             except ValueError:
                 return bad_param(rid, "targets")

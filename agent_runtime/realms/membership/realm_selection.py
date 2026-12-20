@@ -30,17 +30,17 @@ def require_publish(realm, credential):
         raise
 
 
-def _definition(key, catalog, caller):
+def _definition(key, catalog, authority):
     if key in catalog:
         try:
-            target, revision = definition_review(key, caller=caller)
+            target, revision = definition_review(key, authority=authority)
             return dict(persona_id=key, subject=target, profile_revision=revision, select=offer())
         except AgentEditRefused:
             pass
     return dict(persona_id=key, subject=None, profile_revision=None, select=offer("not_found"))
 
 
-def show(scope, credential, caller):
+def show(scope, credential, authority):
     try:
         from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
         from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
@@ -51,7 +51,7 @@ def show(scope, credential, caller):
         row = realm_agents_show(scope.realm.id)
         catalog = set(row["catalog"])
         ids = sorted(catalog.union(row["missing"], row["selection"]))
-        definitions = [_definition(key, catalog, caller) for key in ids]
+        definitions = [_definition(key, catalog, authority) for key in ids]
         projection = {k: row[k] for k in ("mode", "selection", "catalog", "required")}
         revision = seal("selection", scope.key, digest(realm_path(scope.realm.id)), projection,
                         [d["subject"] for d in definitions])
@@ -80,9 +80,9 @@ def _reference(ref, definitions, current):
     return key
 
 
-def select(scope, p, credential, caller):
+def select(scope, p, credential, authority):
     require_publish(scope.realm, credential)
-    current = show(scope, credential, caller)
+    current = show(scope, credential, authority)
     compare(p.get("expected_selection_revision"), current["selection_revision"])
     choices = p.keys() & {"agents", "workspace", "none"}
     if len(choices) != 1 or any(p[k] is not True for k in choices - {"agents"}):
@@ -102,7 +102,7 @@ def select(scope, p, credential, caller):
     dry = p["dry_run"]
     if changed and not dry:
         realm_agents_set(scope.realm.id, **options)
-        current = show(scope, credential, caller)
+        current = show(scope, credential, authority)
     elif dry:
         current.update(proposed)
     return dict(current, dry_run=dry, saved=not dry, changed=changed)

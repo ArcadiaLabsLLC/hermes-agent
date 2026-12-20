@@ -145,18 +145,18 @@ def ready_chat(params: dict) -> dict:
         return _shape(_live_record(scope))
 
 
-def _open_chat(params: dict, *, caller: Any) -> dict:
+def _open_chat(params: dict, *, authority: Any) -> dict:
     from agent_runtime.chats.sessions.persona_open_chat import perform_persona_instance_open_chat
 
     # An absent key, never a None one: open-chat refuses an ``install_id`` that is present but empty.
     params = {key: value for key, value in params.items() if value is not None}
-    outcome = perform_persona_instance_open_chat(params, caller=caller, select_session=False)
+    outcome = perform_persona_instance_open_chat(params, authority=authority, select_session=False)
     if outcome.refusal is not None:
         raise HomeNextChatRefused(str((outcome.refusal.data or {}).get("reason") or outcome.refusal.message))
     return dict(outcome.result or {})
 
 
-def _mint_ready_chat(params: dict, persona_id: str, scope: str, *, caller: Any) -> dict:
+def _mint_ready_chat(params: dict, persona_id: str, scope: str, *, authority: Any) -> dict:
     opened = _open_chat({
         "persona_id": persona_id,
         "persona_instance_id": _text(params, "persona_instance_id"),
@@ -165,7 +165,7 @@ def _mint_ready_chat(params: dict, persona_id: str, scope: str, *, caller: Any) 
         "requested_by": _text(params, "requested_by") or "home",
         "new_session": True,
         "idempotency_key": f"home-ready-{uuid.uuid4().hex}",
-    }, caller=caller)
+    }, authority=authority)
     session_id = opened.get("session_id")
     if not session_id:
         raise HomeNextChatRefused("ready_chat_not_minted")
@@ -205,7 +205,7 @@ def _retire(record: dict) -> str:
     return "kept_hidden"
 
 
-def ensure_ready_chat(params: dict, *, caller: Any = None, launcher_link: Any = None) -> dict:
+def ensure_ready_chat(params: dict, *, authority: Any = None, launcher_link: Any = None) -> dict:
     """``runtime.home.next_chat.ensure``: the account's ONE ready chat, for ``persona_id``."""
 
     from agent_runtime.chat_turn import request_chat_actor_prewarm
@@ -223,7 +223,7 @@ def ensure_ready_chat(params: dict, *, caller: Any = None, launcher_link: Any = 
                 moved = _open_chat({"persona_id": persona_id, "persona_instance_id": instance_id,
                                     "session_id": record["session_id"],
                                     "client_scope": scope, "install_id": _text(params, "install_id")},
-                                   caller=caller)
+                                   authority=authority)
                 record = {**record, "persona_instance_id": moved.get("persona_instance_id") or instance_id}
                 repointed = True
                 _receipt("ensure", scope, record, "moved")
@@ -231,7 +231,7 @@ def ensure_ready_chat(params: dict, *, caller: Any = None, launcher_link: Any = 
             if record is not None:
                 _receipt("retire", scope, record, _retire(record))
                 repointed = True
-            record = _mint_ready_chat(params, persona_id, scope, caller=caller)
+            record = _mint_ready_chat(params, persona_id, scope, authority=authority)
             created = True
             _receipt("ensure", scope, record, "minted")
         _write_record(scope, record)

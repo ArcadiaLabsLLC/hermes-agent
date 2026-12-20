@@ -4,7 +4,7 @@ Where ``serve_auth.py`` mints ONE secret per runtime root — "whoever holds thi
 is the machine owner" — this module mints one per paired DEVICE, so that
 "whoever holds this" finally has a name, a tier, and a revocation. That is the
 whole of the gateway plan's Stage 1 credential half and of the authorization
-chokepoint's Stage A5: the front-door gate (``call_authorization.py``) already
+chokepoint's Stage A5: the front-door gate (``serve/authorization/``) already
 asks "may this caller run this tier?"; until now the socket lane had one answer
 for every peer because it had one secret.
 

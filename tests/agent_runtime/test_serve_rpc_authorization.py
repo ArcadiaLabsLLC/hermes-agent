@@ -34,7 +34,7 @@ perform_agent_create = authorized_verb(perform_agent_create, "runtime.agent.crea
 from agent_runtime.agents import perform_agent_retire
 from tests.serve_authority import authorized_verb
 perform_agent_retire = authorized_verb(perform_agent_retire, "runtime.agent.retire")
-from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
+from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED, REASON_UNKNOWN_TIER
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
@@ -351,7 +351,7 @@ def test_the_service_refuses_a_caller_below_console_with_no_dispatcher_involved(
     ``persona_instance_id`` — a refusal, but the wrong one, and a test asserting
     only "it refused" would pass on it.
 
-    KILLING MUTATION: delete the ``service_backstop`` call from either service
+    KILLING MUTATION: delete the authority check from either service
     and its parameter reds on the reason.
     """
 
@@ -361,29 +361,6 @@ def test_the_service_refuses_a_caller_below_console_with_no_dispatcher_involved(
     assert outcome.refusal.data["reason"] == REASON_SCOPE_DENIED
     assert outcome.refusal.data["tier"] == TIER_CONSOLE
     assert outcome.refusal.data["caller"] == CALLER_UNKNOWN  # no authority was minted, so the refusal cannot name the caller
-
-
-def test_the_backstop_grandfathers_a_call_that_named_no_caller():
-    """Omitting ``caller`` is the local console — a VALUE, not an absent check.
-
-    ~60 existing call sites are operators at this install's own shell or tests
-    standing in for them, and Ruling A's sentencing on option (c) named
-    rewriting all of them as the reason it was not taken. So the default is
-    spelled, and the answer to "what authority did this run under" is always a
-    caller kind rather than a shrug.
-
-    KILLING MUTATION: default to ``UNKNOWN_CALLER`` (``authorize_call``'s own
-    reading of ``None``) and every existing caller of both verbs is refused —
-    which is what makes this the load-bearing asymmetry between the two
-    functions rather than an inconsistency.
-    """
-
-    from agent_runtime.chat_tools import SERVICE_DEFAULT_CALLER, service_backstop
-
-    assert SERVICE_DEFAULT_CALLER.kind == CALLER_LOCAL_CONSOLE
-    assert service_backstop(None, method="runtime.agent.retire") is None
-    assert service_backstop(LOCAL_CONSOLE, method="runtime.agent.retire") is None
-    assert service_backstop(STDIO_OWNER, method="runtime.agent.create") is None
 
 
 def test_the_backstop_reads_the_caller_and_never_the_request(

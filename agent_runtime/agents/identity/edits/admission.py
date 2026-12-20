@@ -12,9 +12,9 @@ from agent_runtime.agents.identity.edits.profile import Subject
 from agent_runtime.agents.identity.edits.receipts import issue, principal, verified
 from agent_runtime.agents.identity.persona_assignments.identity import is_reserved_channel
 from agent_runtime.agents.profiles.profile_avatar import portrait_png
-from agent_runtime.chat_tools import service_backstop
 from agent_runtime.chats import request_client_scope
 from agent_runtime.store import WorkspaceStore
+from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
 
 __layer__ = "lanes"
 _PREVIEW = "runtime.agent.edit.preview"
@@ -22,11 +22,14 @@ _ACTIONS = {Edit.DUPLICATE: "copy", Edit.DELETE: "delete", Edit.PLACE: "place"}
 _COPYABLE = {Edit.PROFILE, Edit.INSTANCE, Edit.SKILLS, Edit.CONTEXT, Edit.CHARACTER, Edit.APPEARANCE}
 
 
-def require_access(method, caller, params):
-    if service_backstop(caller, method=method) is not None:
+def require_access(method, authority, params):
+    """*authority* is the serve's ``AuthorizedCaller``, asked again for *method*; the request's client scope after."""
+    # MUTATION: skip this check and test_a_guarded_agent_verb_refuses_a_call_with_no_serve_authority sees an edit
+    # preview answered with no authority.
+    if authority_refusal(authority, method=method, tier=TIER_CONSOLE) is not None:
         raise AgentEditRefused("scope_denied")
     scope = request_client_scope(params)
-    principal(caller, scope)
+    principal(authority, scope)
     return scope
 
 
@@ -237,11 +240,11 @@ def _placement_revision(subject, params, profile):
                         subject.shipped.version if subject.shipped else None, workspace.id, workspace.realm_id])
 
 
-def preview_agent_edit(params, *, caller=None):
+def preview_agent_edit(params, *, authority):
     require_shape(params, EDIT_METHOD_PARAMS[_PREVIEW], ("subject",))
-    scope = require_access(_PREVIEW, caller, params)
+    scope = require_access(_PREVIEW, authority, params)
     subject = Subject.from_wire(params["subject"])
-    profile = subject.profile(caller, scope)
+    profile = subject.profile(authority, scope)
     answer = {"target": subject.target, "profile": profile, "impact": profile["impact"],
               "decision": "allow", "reason": None, "choices": [], "warnings": [],
               "review_token": None, "expires_at": None}
@@ -255,7 +258,7 @@ def preview_agent_edit(params, *, caller=None):
         method = Edit(intent["method"])
     except ValueError as exc:
         raise AgentEditRefused("invalid_params", -32602, field="method") from exc
-    require_access(method, caller, params)
+    require_access(method, authority, params)
     if params.get("expected_profile_revision") != profile["revision"]:
         raise AgentEditRefused("stale_profile_revision")
     fields = validate_intent(method, intent["params"], subject, profile, scope=scope)
@@ -269,13 +272,13 @@ def preview_agent_edit(params, *, caller=None):
     if status == "copy_required" and plan is None:
         return answer
     placement = _placement_revision(subject, intent["params"], profile) if method == Edit.PLACE else None
-    token, expires = issue({"placement": placement, "actor": principal(caller, scope), "target": subject.target,
+    token, expires = issue({"placement": placement, "actor": principal(authority, scope), "target": subject.target,
                             "revision": profile["revision"], "intent": fingerprint(intent),
                             "choices": ["independent_copy" if plan else "as_asked"], "copy": plan})
     return {**answer, "review_token": token, "expires_at": expires}
 
 
-def check_review(method, params, subject, profile, caller, scope, review, *, ticket=None, resume=False):
+def check_review(method, params, subject, profile, authority, scope, review, *, ticket=None, resume=False):
     fields = validate_intent(method, params, subject, profile, scope=scope)
     status, reason, choices, _ = decision(method, subject, profile, fields)
     if status == "refuse":
@@ -285,7 +288,7 @@ def check_review(method, params, subject, profile, caller, scope, review, *, tic
             raise AgentEditRefused("review_required", decision=status, warning=reason)
         return fields
     ticket = ticket or verified(review)
-    if ticket["actor"] != principal(caller, scope) or ticket["target"] != subject.target:
+    if ticket["actor"] != principal(authority, scope) or ticket["target"] != subject.target:
         raise AgentEditRefused("target_mismatch")
     if ticket["intent"] != fingerprint({"method": method, "params": params}):
         raise AgentEditRefused("review_invalid")
@@ -298,10 +301,17 @@ def check_review(method, params, subject, profile, caller, scope, review, *, tic
     return fields
 
 
-def authorize_placement(params, *, caller=None, resume=False, live_only=False):
-    from agent_runtime.agents.identity.actions import authorize_action_ids
-    scope = require_access(Edit.PLACE, caller, params)
-    reason = authorize_action_ids("place", params["persona_id"], caller=caller, client_scope=scope)
+def authorize_placement(params, *, authority, resume=False, live_only=False, step=False):
+    """The place admission. *step* is a place that is a step of an already-decided call (``place_agent_seat``):
+    no call check, the target checks only, with *authority* (the outer call's, or none for a runtime step) kept
+    for the review's actor."""
+    from agent_runtime.agents.identity.actions import action_target_refusal, authorize_action_ids
+    if step:
+        scope = request_client_scope(params)
+        reason = action_target_refusal("place", params["persona_id"], client_scope=scope)
+    else:
+        scope = require_access(Edit.PLACE, authority, params)
+        reason = authorize_action_ids("place", params["persona_id"], authority=authority, client_scope=scope)
     if reason:
         raise AgentEditRefused(reason)
     if live_only:
@@ -312,4 +322,4 @@ def authorize_placement(params, *, caller=None, resume=False, live_only=False):
             return
     subject = Subject.load(params["persona_id"])
     body = {k: v for k, v in params.items() if k not in {"review", "client_scope"}}
-    check_review(Edit.PLACE, body, subject, subject.profile(caller, scope), caller, scope, params.get("review"), resume=resume)
+    check_review(Edit.PLACE, body, subject, subject.profile(authority, scope), authority, scope, params.get("review"), resume=resume)

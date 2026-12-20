@@ -121,12 +121,12 @@ class Subject:
                            "reset_on_update": bool(self.shipped and field in _RESET[self.kind])}
         return rows
 
-    def profile(self, caller, scope, *, facts=None):
+    def profile(self, authority, scope, *, facts=None):
+        """The profile as *authority* (the serve's ``AuthorizedCaller``) is offered it."""
         from agent_runtime.agents.identity.actions import agent_action_facts
         from agent_runtime.chats import visible_goal_ids
-        from agent_runtime.vocabulary import STDIO_OWNER
         if facts is None:
-            facts = agent_action_facts(self.persona, self.instance, caller=caller or STDIO_OWNER,
+            facts = agent_action_facts(self.persona, self.instance, authority=authority,
                                        client_scope=scope, kind=self.kind)
         persona, seat = self.persona, self.instance
         overrides = seat.skill_overrides if seat else None
@@ -165,7 +165,7 @@ def _avatar(token):
     return handle_for_bytes(result[0]) if isinstance(result, tuple) else None
 
 
-def definition_review(persona_id, *, caller=None):
-    """Identity owns both the public definition target and its current edit revision."""
+def definition_review(persona_id, *, authority):
+    """Identity owns both the public definition target and its current edit revision, as *authority* sees it."""
     subject = Subject.load(persona_id)
-    return subject.target, subject.profile(caller, None)["revision"]
+    return subject.target, subject.profile(authority, None)["revision"]

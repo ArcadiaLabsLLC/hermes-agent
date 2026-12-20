@@ -1386,11 +1386,6 @@ sorts:
     by: sort sweep (w1127m-hmsort1)
   # chat-tools
   - paths:
-      - agent_runtime/chat_tools/call_authorization.py
-    kind: needs rewrite
-    why: "The authorization arms (caller_for_connection, the method allowlists, authorize_call, service_backstop) under a layer named models; its caller words went to agent_runtime/vocabulary/callers.py (w1127m-hmdoors-chat-tools-5). The arms move to the serve once their callers stop reaching up (RT-PKG-CALL-AUTHORIZATION-MOVES-TO-THE-SERVE)."
-    by: design sweep (w1127m-hmsort1)
-  - paths:
       - agent_runtime/vocabulary/__init__.py
       - agent_runtime/vocabulary/callers.py
     kind: good
@@ -2173,6 +2168,10 @@ sorts:
       - agent_runtime/serve/authorization/__init__.py
       - agent_runtime/serve/authorization/authority.py
       - agent_runtime/serve/authorization/connections.py
+      - agent_runtime/serve/authorization/callers.py
+      - agent_runtime/serve/authorization/method_tables.py
+      - agent_runtime/serve/authorization/decision.py
+      - hermes_cli/harness_parts/cli_authority.py
     kind: good
     why: "Call authorization option A (docs/agent-runtime-harness/planned/call-authorization-option-a.md): the answer shape and the AuthorizedCaller a guarded feature requires at L0, the serve's one mint and its connection check in serve/authorization; new code, one job each."
     by: lane w1220c-hmauthz

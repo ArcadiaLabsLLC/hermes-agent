@@ -367,9 +367,11 @@ _realm_agent_selection_envelope = realm_verbs.realm_agent_selection_envelope
 
 def _cmd_realm_agents_show(args) -> int:
     from agent_runtime.realms import local_review
+    from hermes_cli.harness_parts.cli_authority import cli_authority
 
     try:
-        result = local_review("agents.show", args.realm_id, credential=_realm_sync_credential(args))
+        result = local_review("agents.show", args.realm_id, credential=_realm_sync_credential(args),
+                              authority=cli_authority("runtime.realm.agents.show").authority)
     except RealmSyncError as exc:
         return emit_harness_error(exc, args=args)
     emit_envelope(attach_root_observability(result), args=args, default_output="json")
@@ -379,12 +381,14 @@ def _cmd_realm_agents_show(args) -> int:
 def _cmd_realm_agents_set(args) -> int:
     import json
     from agent_runtime.realms import local_review
+    from hermes_cli.harness_parts.cli_authority import cli_authority
 
     try:
         options = {key: True for key, flag in (("none", args.publish_none), ("workspace", args.publish_workspace)) if flag}
         if args.agents is not None:
             options["agents"] = json.loads(args.agents)
         envelope = local_review("agents.set", args.realm_id, credential=_realm_sync_credential(args),
+                                authority=cli_authority("runtime.realm.agents.set").authority,
                                 expected_selection_revision=args.expected_selection_revision,
                                 dry_run=args.dry_run, **options)
     except RealmSyncError as exc:

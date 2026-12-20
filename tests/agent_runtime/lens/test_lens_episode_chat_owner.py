@@ -10,6 +10,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.serve_authority import minted
+
 from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
 
 from agent_runtime import chats
@@ -206,7 +208,8 @@ def test_boot_repairs_only_corroborated_legacy_episode_chats(placed_agent, owner
         # The old non-selecting mint, carrying a borrowed chat owner and no monitor stamp.
         params = {"persona_id": PERSONA, **placed_agent, "idempotency_key": key, "new_session": True,
                   "client_scope": OTHER, "lens_monitor_id": "injected"}
-        outcome = chats.perform_persona_instance_open_chat(params, select_session=False)
+        outcome = chats.perform_persona_instance_open_chat(
+            params, select_session=False, authority=minted("runtime.persona.instance.open_chat"))
         assert outcome.refusal is None
         return outcome.result["session_id"]
 

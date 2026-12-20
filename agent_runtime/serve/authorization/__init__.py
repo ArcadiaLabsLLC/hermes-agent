@@ -6,6 +6,10 @@ at the CLI entry).
 
 - ``authority``: ``authorize``, the decision plus the one mint of an ``AuthorizedCaller`` on an allow; the serve's
   dispatch and the CLI entry call it, and guarded features take the token it mints.
+- ``callers``: who a live connection is (``caller_for_connection``, the one place a connection becomes an
+  ``RpcCaller``) and whether a caller is this machine's owner (``is_machine_owner``).
+- ``method_tables``: the peer, channel, Allow-access-off and console-only method tables.
+- ``decision``: ``authorize_call``, the policy's arms and ``paired_device_answers``; the token's ``permits`` re-asks it.
 - ``connections``: ``remote_connection``, whether a live connection is one of your devices or installs, handed to
   the devices feature's drop functions so it never identifies a connection itself.
 

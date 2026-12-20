@@ -22,9 +22,9 @@ unchanged.
 
 **What is NOT here.** Authorization. The method lane's tier is declared at the
 registration (``serve_rpc.method(..., tier=TIER_CONSOLE)``) and evaluated at the
-chokepoint (``call_authorization.authorize_call``) before dispatch, which is
+chokepoint (``serve.authorization.authorize_call``) before dispatch, which is
 where Ruling A put it. A service-level second check is deliberately absent:
-:func:`service_backstop` exists for the two verbs that mutate a LEVEL, and a
+the serve's authority (option A) is asked again by the verbs that mutate a LEVEL, and a
 scope pointer is not one — it is a two-scalar preference this install's own
 operator sets, and the argv door reaches these functions with no caller object
 at all.

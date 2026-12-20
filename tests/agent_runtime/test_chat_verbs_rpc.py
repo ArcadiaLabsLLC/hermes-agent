@@ -19,7 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
+from agent_runtime.serve import LOCAL_CONSOLE_METHODS
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import queue_skill as queue_skill_verb
 from agent_runtime.chats import turn_resolve as turn_resolve_verb

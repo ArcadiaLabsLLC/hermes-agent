@@ -33,7 +33,7 @@ __all__ = [
 #  1. the local switch's ACCEPT stops being a process spawn and becomes a socket
 #     round trip on a lane the launcher already holds open;
 #  2. the pointer gets a SERVER-SIDE enforcement point. `local_console` is the
-#     tier, and the device arm of ``call_authorization.authorize_call`` is an
+#     tier, and the device arm of ``serve.authorization.authorize_call`` is an
 #     EQUALITY against the word a device's own pairing record holds — so a
 #     device paired at ``read`` is refused, a device paired at ``console`` is
 #     refused too (its word is ``console`` and this verb wants the machine
@@ -44,7 +44,7 @@ __all__ = [
 #
 # **WHERE the enforcement is, and why not here.** These handlers contain no
 # authorization code at all: the restriction is one membership set at the
-# chokepoint (``call_authorization.LOCAL_CONSOLE_METHODS``), evaluated by
+# chokepoint (``serve.authorization.LOCAL_CONSOLE_METHODS``), evaluated by
 # ``authorize_call`` before dispatch, which is where Ruling A put the decision
 # and where every other caller-kind rule already lives. A handler-local check
 # would be a second policy in the dispatcher's own file, and the module's
@@ -55,7 +55,7 @@ __all__ = [
 # the device arm's tier EQUALITY alone refuses a device caller. It refuses a
 # ``read`` device and not a ``console`` one — R11 explicitly contemplates paired
 # console devices — so R-B needed a kind test beside the strength test. That
-# argument is written out at :data:`call_authorization.LOCAL_CONSOLE_METHODS`.
+# argument is written out at ``serve.authorization.LOCAL_CONSOLE_METHODS`.
 #
 # NOT on ``PEER_METHOD_ALLOWLIST``, and deliberately with no edit: that set
 # admits nothing it does not name, and ``test_peer_authorization`` iterates the

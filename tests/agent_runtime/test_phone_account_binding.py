@@ -5,7 +5,7 @@ import json
 
 import pytest
 
-from agent_runtime.chat_tools import caller_for_connection
+from agent_runtime.serve import caller_for_connection
 from agent_runtime.chat_turn import read_chat_turn_receipt
 from agent_runtime.chats import current_chat_principal
 from agent_runtime.devices import ensure_install_identity

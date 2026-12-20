@@ -171,7 +171,7 @@ def profile_placements(listed: Iterable[str], instances: Iterable[PersonaInstanc
     return by_profile, unlisted
 
 
-def read_persona_list(*, skill_resolver: Any, caller=None, client_scope=None) -> dict[str, Any]:
+def read_persona_list(*, skill_resolver: Any, authority=None, client_scope=None) -> dict[str, Any]:
     """``{agents, available_personas}``, lean: each template's :data:`PERSONA_LIST_FIELDS` (a runtime
     persona's :data:`ORIGIN_FIELDS` from ``directory_fields``, as ``persona.get`` has them).
 
@@ -215,20 +215,20 @@ def read_persona_list(*, skill_resolver: Any, caller=None, client_scope=None) ->
         ],
         "unlisted_instances": unlisted,
     }
-    return project_agent_read(result, action_inventory(caller, client_scope, scan), client_scope)
+    return project_agent_read(result, action_inventory(authority, client_scope, scan), client_scope)
 
 
-def read_persona_list_with_new_profiles(*, skill_resolver: Any, caller=None, client_scope=None) -> dict[str, Any]:
+def read_persona_list_with_new_profiles(*, skill_resolver: Any, authority=None, client_scope=None) -> dict[str, Any]:
     """``runtime.persona.list``'s answer: new local profiles admitted as personas first (at most once per
     discovery window), so the list names a profile made since the last discovery; then
     :func:`read_persona_list`."""
 
     # MUTATION: drop this call and test_the_persona_list_call_admits_a_new_profile_before_any_frame reddens.
     admit_new_profile_personas()
-    return read_persona_list(skill_resolver=skill_resolver, caller=caller, client_scope=client_scope)
+    return read_persona_list(skill_resolver=skill_resolver, authority=authority, client_scope=client_scope)
 
 
-def read_persona_template(persona_id: str, *, skill_resolver: Any, caller=None, client_scope=None) -> dict[str, Any] | None:
+def read_persona_template(persona_id: str, *, skill_resolver: Any, authority=None, client_scope=None) -> dict[str, Any] | None:
     """One template's full row: a runtime persona's ``agents`` row
     (readiness under the demand rule, missing skills and MCP servers, tool scalars), else a
     profile template's ``available_personas`` row; ``None`` when neither has that id. *skill_resolver*
@@ -246,5 +246,5 @@ def read_persona_template(persona_id: str, *, skill_resolver: Any, caller=None, 
         home, readiness = persona_readiness(agents, skill_resolver=skill_resolver, only_persona_id=persona_id)
         row = rows._agent_summary(agent, include_tool_details=True, readiness=readiness[persona_id],
                                   home_agent=persona_id == home, seats=scan.instances)
-    index = action_inventory(caller, client_scope, scan)
+    index = action_inventory(authority, client_scope, scan)
     return project_agent_read({"persona": row}, index, client_scope)["persona"]

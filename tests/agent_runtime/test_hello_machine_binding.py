@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_tools import call_authorization as ca
+from agent_runtime.serve.authorization import callers as _callers
 from agent_runtime.devices.hello_address import (
     HELLO_MACHINE_MISMATCH,
     HELLO_NAMESPACE_MISMATCH,
@@ -174,7 +174,7 @@ class _Server:
         self.seen = threading.Event()
 
         def dispatch(line: str, connection) -> None:
-            self.owners.append(ca.caller_for_connection(connection).route_owner())
+            self.owners.append(_callers.caller_for_connection(connection).route_owner())
             self.seen.set()
 
         self.server = ServeSocketServer(root, boot_id="b", dispatch_line=dispatch,

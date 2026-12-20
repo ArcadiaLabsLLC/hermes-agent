@@ -40,7 +40,7 @@ class SocketConnection:
     client_build: str | None = None
     authenticated: bool = False
     #: WHICH paired device this is, and the tier its record holds — both ``None``
-    #: on the loopback lane, forever. ``call_authorization.caller_for_connection``
+    #: on the loopback lane, forever. ``serve.authorization.caller_for_connection``
     #: reads exactly these two fields to mint a ``device`` caller, and reads them
     #: through ``getattr`` so this module and that one need not import each
     #: other. Set once, in ``_handshake``, after the proof verified.

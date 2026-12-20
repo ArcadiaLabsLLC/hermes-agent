@@ -114,7 +114,7 @@ def test_this_module_only_ever_ESCALATES_and_never_denies():
     that it never did it is structural: there is no branch here that answers
     ``ok=False`` without also answering ``needs_operator_confirm=True``. A
     refusal that asks a human is a speed bump; a denial is what
-    ``call_authorization`` issues, against a caller the transport proved.
+    ``serve.authorization`` issues, against a caller the transport proved.
 
     Driven over every branch this module has, so a future arm that denied
     outright would red here and have to say so out loud.
@@ -179,7 +179,7 @@ def test_the_budget_review_reads_its_own_inputs_and_the_gate_reads_none_of_them(
     widen itself.
     """
 
-    from agent_runtime.chat_tools import authorize_call
+    from agent_runtime.serve import authorize_call
     from agent_runtime.vocabulary import CLI_CONSOLE, TIER_CONSOLE
 
     narrow = CoordinatorPermissionScope(max_spawns=0)

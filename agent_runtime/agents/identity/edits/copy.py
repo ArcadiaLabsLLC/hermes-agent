@@ -7,7 +7,7 @@ from agent_runtime.agents.identity.edits.profile import Subject, exact_instance
 __layer__ = "lanes"
 
 
-def copy_target(source, plan, receipt, caller, scope):
+def copy_target(source, plan, receipt, authority, scope):
     receipt.save("copying", source=source.target)
     made = duplicate_agent(source.persona.id, plan["name"]).persona
     if made.id == source.persona.id or not made.hermes_profile or made.hermes_profile == source.target["profile_id"]:
@@ -20,7 +20,7 @@ def copy_target(source, plan, receipt, caller, scope):
                       idempotency_key="edit-" + fingerprint([made.id, receipt.digest]))
         if scope is not None:
             params["client_scope"] = scope
-        outcome = place_agent_seat(params, caller=caller)
+        outcome = place_agent_seat(params, authority=authority)
         if outcome.refusal:
             raise AgentEditRefused(outcome.refusal.reason, outcome.refusal.code, phase="place",
                                    target=subject.target, rolled_back=False)

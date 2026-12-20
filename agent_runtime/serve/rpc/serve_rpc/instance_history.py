@@ -1,5 +1,5 @@
 """The operator-authorized native conversation directory."""
-from agent_runtime.chat_tools import authorize_call
+from agent_runtime.serve.authorization.decision import authorize_call
 from agent_runtime.vocabulary import TIER_CONSOLE
 from agent_runtime.chats import ConversationOwnerError, MissionRefused, list_missions
 from agent_runtime.chats import (

@@ -5,6 +5,8 @@ from dataclasses import replace
 
 import pytest
 
+from tests.serve_authority import minted
+
 from agent_runtime.agents import AgentStore, PersonaInstanceStore, agent_action_facts, authorize_action_ids
 from agent_runtime.devices import ensure_install_identity
 from agent_runtime.install_roots import roots
@@ -93,7 +95,7 @@ def test_profile_impact_joins_other_owners_without_widening_a_seat(installed):
     second = _share("second", "Second", archived=True)
     # MUTATION: use own instead of all_refs in the profile branch. The archived
     # but still selected owner vanishes from the review.
-    profile = agent_action_facts(person, caller=STDIO_OWNER, kind="profile")["impact"]
+    profile = agent_action_facts(person, authority=minted("runtime.agent.edit.preview", caller=STDIO_OWNER), kind="profile")["impact"]
     assert profile["known"] is True
     assert profile["affected_realm_ids"] == sorted([first, second])
     assert profile["affects_other_personas"] and profile["affects_other_realms"]
@@ -105,7 +107,7 @@ def test_profile_impact_joins_other_owners_without_widening_a_seat(installed):
     scoped = _read("persona.get", persona_id="qa", client_scope="a" * 64)["persona"]["impact"]
     assert scoped["affected_realm_ids"] is None and scoped["shared_across_realms"]
     seat = _placed()
-    impact = agent_action_facts(person, seat, caller=STDIO_OWNER)["impact"]
+    impact = agent_action_facts(person, seat, authority=minted("runtime.agent.edit.preview", caller=STDIO_OWNER))["impact"]
     assert impact["affects_other_realms"] is False
     assert second not in impact["affected_realm_ids"]
 
@@ -148,4 +150,16 @@ def test_an_addressed_action_on_a_profile_id_no_stored_persona_holds_is_refused(
     """Every addressed action asks for a stored persona by its own id; ``profile_<token>`` names
     none, even when one stored persona owns that profile."""
     AgentStore().save(replace(installed, hermes_profile="solo"))
-    assert authorize_action_ids(action, "profile_solo", caller=STDIO_OWNER) == "persona_not_found"
+    assert authorize_action_ids(action, "profile_solo", authority=minted("runtime.agent.place", caller=STDIO_OWNER)) == "persona_not_found"
+
+
+def test_a_missing_authority_offers_no_agent_action(installed):
+    """Option A: offers ask the serve's authority for each action's own method; without one nothing is offered.
+    Mutation: skip ``_principal_refusal``'s authority check."""
+    from agent_runtime.agents import AgentStore
+
+    person = AgentStore().get("qa")
+    actions = agent_action_facts(person, authority=None)["actions"]
+    assert {key: row["reason"] for key, row in actions.items()} == dict.fromkeys(actions, "scope_denied")
+    owned = agent_action_facts(person, authority=minted("runtime.agent.edit.preview", caller=STDIO_OWNER))["actions"]
+    assert any(row["allowed"] for row in owned.values())

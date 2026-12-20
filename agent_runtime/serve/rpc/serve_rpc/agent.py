@@ -43,7 +43,7 @@ def _runtime_agent_directory(rid: Any, params: dict, context: RpcContext | None 
         catalog = prepare_instance_catalog(seated=_running_group_chat_seats)
     except InstanceCatalogUnavailable as exc:
         return err(rid, ERR_HANDLER_FAILED, "Agents could not be loaded. Try again.", {"reason": str(exc)})
-    return ok(rid, enrich_agent_read(catalog, caller=getattr(context, "caller", None), client_scope=params.get("client_scope")))
+    return ok(rid, enrich_agent_read(catalog, authority=getattr(context, "authority", None), client_scope=params.get("client_scope")))
 
 
 def _running_group_chat_seats(install_id: str) -> frozenset[str] | None:

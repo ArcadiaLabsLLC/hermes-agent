@@ -153,7 +153,7 @@ def public_start(frozen: dict[str, Any]) -> dict[str, Any]:
 def _start_admit(start: StartRequest, readiness: dict[str, Any]) -> None:
     """W0: every check that refuses with nothing written."""
 
-    from agent_runtime.agents import authorize_action_ids, install_id
+    from agent_runtime.agents import action_target_refusal, install_id
     from agent_runtime.store import WorkspaceStore
 
     if not install_id() or install_id() != start.install_id:
@@ -164,7 +164,7 @@ def _start_admit(start: StartRequest, readiness: dict[str, Any]) -> None:
         workspace = None
     if workspace is None or workspace.archived or workspace.id != start.workspace_id:
         raise StartRefused("workspace_not_found", "Workspace unavailable. Nothing was sent.")
-    reason = authorize_action_ids("place", start.persona_id, client_scope=start.client_scope)
+    reason = action_target_refusal("place", start.persona_id, client_scope=start.client_scope)
     if reason:
         raise StartRefused(reason, "This agent cannot start a chat here. Nothing was sent.")
     # MUTATION: pass a cached refused sign-in and test_a_refused_start_creates_nothing reddens.

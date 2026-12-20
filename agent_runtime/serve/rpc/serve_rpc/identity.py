@@ -14,12 +14,12 @@ __layer__ = "lanes"
 
 def edit_reply(rid, params, context, name):
     def execute():
-        caller = getattr(context, "caller", None)
+        authority = getattr(context, "authority", None)
         try:
             if name == "runtime.agent.edit.preview":
-                result = preview_agent_edit(params, caller=caller)
+                result = preview_agent_edit(params, authority=authority)
             else:
-                result = apply_agent_edit(name, params, caller=caller)
+                result = apply_agent_edit(name, params, authority=authority)
             if result.get("ok") is False:
                 return err(rid, ERR_CONFLICT, "The operation was refused.", result)
             return ok(rid, result)

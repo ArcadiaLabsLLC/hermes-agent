@@ -116,7 +116,7 @@ class PeerPairingCode:
 
     No ``tier`` field, and its absence is the design rather than an omission: a
     peer does not hold a tier. It holds an ALLOWLIST — exactly the methods
-    ``call_authorization.PEER_METHOD_ALLOWLIST`` names — so there is nothing for
+    ``serve.authorization.PEER_METHOD_ALLOWLIST`` names — so there is nothing for
     an operator to choose at pair time and therefore nothing to store. A ``tier``
     here would be a field that looked like it widened a door and did not.
     """

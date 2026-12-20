@@ -288,9 +288,7 @@
    "commands": [
     "harness persona permission set"
    ],
-   "pushes": [
-    "peer.media.index"
-   ]
+   "pushes": []
   },
   "skills": {
    "package": "agent_runtime",
@@ -942,6 +940,7 @@
     "harness serve recover"
    ],
    "pushes": [
+    "peer.media.index",
     "runtime.agent",
     "runtime.character",
     "runtime.discussion.changed",

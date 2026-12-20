@@ -215,7 +215,7 @@ def test_install_answers_the_verbs_own_payload(home, monkeypatch, capsys):
 
 
 def test_install_is_this_consoles_alone():
-    from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, authorize_call
+    from agent_runtime.serve import LOCAL_CONSOLE_METHODS, authorize_call
     from agent_runtime.vocabulary import LOCAL_CONSOLE, TIER_CONSOLE, RpcCaller
 
     assert "runtime.pets.install" in LOCAL_CONSOLE_METHODS

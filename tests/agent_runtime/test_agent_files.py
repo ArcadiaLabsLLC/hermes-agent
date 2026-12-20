@@ -27,7 +27,7 @@ import pytest
 from hermes_time import now
 
 from tests.agent_runtime.peer_calls._bound_computer import caller_context
-from agent_runtime.chat_tools import call_authorization as ca
+from agent_runtime import vocabulary as _vocabulary
 from agent_runtime import vocabulary
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
@@ -288,7 +288,7 @@ def test_a_computer_with_no_grant_or_a_retired_level_and_a_peer_are_refused(two_
     for caller in (_computer(None), _computer("console"), _computer("look"), _computer("chat"),
                    vocabulary.RpcCaller(kind=vocabulary.CALLER_PEER, connection_key="p", transport="gateway",
                                 peer_install_id="install-2")):
-        assert _reason(_call(verb, _params(verb), caller=caller)) == ca.REASON_SCOPE_DENIED, caller.kind
+        assert _reason(_call(verb, _params(verb), caller=caller)) == _vocabulary.REASON_SCOPE_DENIED, caller.kind
 
 
 def _device(tier: str) -> vocabulary.RpcCaller:

@@ -257,7 +257,7 @@ def _runtime_gateway_access_set(rid: Any, params: dict, context: RpcContext | No
     (hermes row ``RT-ACCOUNT-ONLY-A-COMPUTER-WITH-ALLOW-ACCESS-OFF-STAYS-REACHABLE-BUT-LETS-NONE-OF-YOUR-DEVICES-USE-IT``).
 
     Params: ``allow`` (required bool). Result: ``{access, changed, closed}``. Takes effect at once, no respawn:
-    every later call from a device or peer reads it (``call_authorization``'s access arm), and on a change the
+    every later call from a device or peer reads it (``serve.authorization``'s access arm), and on a change the
     serve closes every open device, peer and channel connection (parked reverse lanes stay), so each says hello
     again, reads the new ``access`` answer, and no subscription opened while on outlives an off; ``closed`` is
     how many. Refusals: ``invalid_request`` (+ ``field``) -32602, ``config_managed`` / ``config_unreadable`` /

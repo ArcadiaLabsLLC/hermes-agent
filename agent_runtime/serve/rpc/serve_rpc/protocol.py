@@ -482,7 +482,7 @@ class RpcContext:
     argument the front-door gate needs and the one no field here could supply,
     because ``connection_key`` is a subscription name and ``transport`` is a
     lane, and neither is an identity. It is built in one place
-    (``call_authorization.caller_for_connection``, called from ``serve.py``'s
+    (``serve.authorization.caller_for_connection``, called from ``serve.py``'s
     dispatcher) and is never assembled from ``params``: a request that could
     name its own caller would be a request that authorizes itself.
 

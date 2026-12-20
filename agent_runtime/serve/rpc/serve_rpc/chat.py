@@ -204,7 +204,7 @@ def _open_chat_request(rid: Any, params: dict, context: RpcContext | None, *, se
     )
     try:
         outcome = perform_persona_instance_open_chat(
-            params, caller=context.caller if context is not None else None,
+            params, authority=context.authority if context is not None else None,
             select_session=select_session,
         )
     finally:
@@ -328,7 +328,7 @@ def _runtime_chat_message(
     below ``console`` would be a door around ``console`` — the ``read`` device
     refused ``runtime.agent.retire`` could ask an agent to retire one. The
     second is mechanical and would have bitten immediately:
-    ``call_authorization.authorize_call``'s device arm is an EQUALITY against
+    ``serve.authorization.authorize_call``'s device arm is an EQUALITY against
     the stored word, not an ordering, so a new ``chat`` tier would have refused
     every already-paired ``console`` device the very thing R11 says it may do.
     Declaring chat at ``console`` satisfies R11 exactly, keeps the vocabulary at

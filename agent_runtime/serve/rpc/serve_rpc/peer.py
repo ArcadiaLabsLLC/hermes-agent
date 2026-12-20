@@ -100,7 +100,7 @@ def _peer_ping(rid: Any, params: dict, context: RpcContext | None = None) -> dic
     contract, not invented here. A manifest says what a call WANTS, never what a
     connection HOLDS (canon 03 §2, and the launcher's ``MissionRuntimeRpcManifest``
     branches on nothing). A PEER holds no tier at all: it is answered from
-    ``call_authorization.PEER_METHOD_ALLOWLIST``, which contains this name and
+    ``serve.authorization.PEER_METHOD_ALLOWLIST``, which contains this name and
     no other, so the peer lane is NARROWED by the allowlist rather than widened
     by this row. Nothing in the map would be more true if this said ``peer`` —
     there is no such tier, ``TIERS`` has two members, and inventing a third word
@@ -176,7 +176,7 @@ def _peer_agent_chat_execute(
 
     **Attribution comes off the CONNECTION, and this handler is where that is
     enforced.** ``context.caller.peer_install_id`` is set by
-    ``call_authorization.caller_for_connection`` only for a connection whose
+    ``serve.authorization.caller_for_connection`` only for a connection whose
     peer HMAC verified against a row in ``gateway/peers.json``; it is not
     readable from, or writable by, anything in ``params``. A caller that reaches
     here without one is REFUSED rather than defaulted — including a perfectly
@@ -190,7 +190,7 @@ def _peer_agent_chat_execute(
     this verb want* — and it is the same answer ``runtime.chat.message`` gives
     for the same reason: a chat turn runs an agent with tools, so anything
     softer would be a door around ``console``. What admits a peer is
-    ``call_authorization.PEER_METHOD_ALLOWLIST``, which now names two verbs and
+    ``serve.authorization.PEER_METHOD_ALLOWLIST``, which now names two verbs and
     still names neither ``runtime.agent.create`` nor ``runtime.agent.retire`` —
     canon 06's exclusion, holding by construction rather than by anybody
     remembering it.
@@ -333,7 +333,7 @@ def _peer_media_get(
 
     **The tier says ``console`` and the tier is not what admits a peer** —
     ``peer.agent_chat.execute``'s note, unchanged. What admits a peer is
-    ``call_authorization.PEER_METHOD_ALLOWLIST``, which Stage P4 widened by this
+    ``serve.authorization.PEER_METHOD_ALLOWLIST``, which Stage P4 widened by this
     one name with its reason attached. What the ``console`` word says is that
     handing over raw file bytes wants a level-mutation-strength credential:
     ``read`` is deliberately open to a caller the transport could not place, and

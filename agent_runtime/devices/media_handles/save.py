@@ -35,7 +35,7 @@ class ContextFileRefusal:
 
 def save_context_file(handle: str, text: str, *, resource_id: Any, reader,
                       context_frames: Callable[[], Sequence[Any]], authorize: Callable, params: dict,
-                      caller=None) -> ContextFileSaved | ContextFileRefusal:
+                      authority=None) -> ContextFileSaved | ContextFileRefusal:
     """Resolve under the resource lock. A digest is a revision, never a write address."""
     from agent_runtime.agents import agent_file_handles as files
     from agent_runtime.store import agent_record_write_lock
@@ -76,7 +76,7 @@ def save_context_file(handle: str, text: str, *, resource_id: Any, reader,
                 return unknown
             # Keep the real-path and revision proof live until the admitted write.
             identity = authorize(artifact.path, {**params, "handle": handle, "resource_id": resource_id, "text": text},
-                                 caller=caller, replay=replay, commit=lambda: atomic_write_bytes(path, body))
+                                 authority=authority, replay=replay, commit=lambda: atomic_write_bytes(path, body))
         except (OSError, ValueError, RuntimeError) as exc:
             return ContextFileRefusal(files.REASON_CONTEXT_FILE_WRITE_FAILED, f"The save failed ({type(exc).__name__}).")
     return ContextFileSaved(handle_for_bytes(body), handle.strip(), len(body), identity)

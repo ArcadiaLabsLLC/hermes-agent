@@ -23,6 +23,7 @@ from agent_runtime.agents.create.agent_create.finish import finish_seated, finis
 from agent_runtime.agents.create.agent_create.gates import parse_request, refuse_reservation, refuse_unauthorized, refuse_unknown_workspace
 from agent_runtime.agents.create.agent_create.mint import mint_new_agent, mint_seated, mint_template
 from agent_runtime.agents.create.agent_create.resume import RESUME_ACTIONS
+from agent_runtime.vocabulary import STDIO_OWNER
 
 __layer__ = "lanes"
 
@@ -180,18 +181,17 @@ def place_agent_seat(
     updated_by: str = "operator",
     persona: Any | None = None,
     requested_by: str = "operator",
-    caller: Any | None = None,
+    authority: Any | None = None,
 ) -> AgentCreateOutcome:
     """The place sequence as a STEP of something already decided, not a call: the first send's seat, staffing
     (from ``open_chat`` and the ``agent_add_instance`` tool) and an edit's copy (plan
     ``call-authorization-option-a.md``, "Runtime steps that are not calls"). Everything :func:`perform_agent_place`
-    does except the call check; its callers are pinned by ``test_call_authority``. ``caller`` is the asking
-    caller's identity for the placement's scope checks (an edit's copy has one), never an authority.
+    does except the call check; its callers are pinned by ``test_call_authority``. *authority* is the outer call's
+    (an edit's copy has one) and is kept for the placement's scope and review checks; a runtime step has none.
     """
 
     return AgentPlace(
-        params, updated_by=updated_by, persona=persona, authority=None, requested_by=requested_by, call=False,
-        caller=caller,
+        params, updated_by=updated_by, persona=persona, authority=authority, requested_by=requested_by, call=False,
     ).run()
 
 
@@ -216,7 +216,7 @@ class AgentCreate:
 
     def __init__(
         self, params: dict[str, Any], *, updated_by: str, persona: Any, authority: Any, requested_by: str = "operator",
-        call: bool = True, caller: Any | None = None,
+        call: bool = True,
     ) -> None:
         self.params = params
         self.updated_by = updated_by
@@ -224,7 +224,9 @@ class AgentCreate:
         self.authority = authority
         #: Whether this run is a CALL (its authority is checked first) or a step (:func:`place_agent_seat`).
         self.call = call
-        self.caller = getattr(authority, "caller", None) if call else caller
+        # The identity a receipt and its recovery are keyed by: the authority's caller, or this install itself for a
+        # runtime step that carries none (what the place step always ran as).
+        self.caller = getattr(authority, "caller", None) or STDIO_OWNER
         self.requested_by = requested_by
 
     def run(self) -> AgentCreateOutcome:
@@ -265,7 +267,7 @@ class AgentCreate:
 
         request = self.request
         reason = authorize_action_ids("copy", request.persona_id, request.source_instance_id,
-                                      caller=self.caller, client_scope=request.client_scope)
+                                      authority=self.authority, client_scope=request.client_scope)
         if reason:
             code = ERR_NOT_FOUND if reason in {"persona_not_found", "instance_not_found", "profile_missing"} else ERR_CONFLICT
             raise AgentEditRefused(reason, code)
@@ -385,12 +387,12 @@ class AgentPlace(AgentCreate):
     def authorize_access(self) -> None:
         from agent_runtime.agents.identity.edits.admission import authorize_placement
 
-        authorize_placement(self.params, caller=self.caller, live_only=True)
+        authorize_placement(self.params, authority=self.authority, live_only=True, step=not self.call)
 
     def authorize(self, *, resume: bool = False) -> None:
         from agent_runtime.agents.identity.edits.admission import authorize_placement
 
-        authorize_placement(self.params, caller=self.caller, resume=resume)
+        authorize_placement(self.params, authority=self.authority, resume=resume, step=not self.call)
 
     def new_instance(self, store: Any, request: Any) -> Any:
         """One more instance of the EXISTING agent ``request.persona_id``."""

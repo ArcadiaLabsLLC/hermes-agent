@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from agent_runtime.chat_tools import caller_for_connection
+from agent_runtime.serve.authorization.callers import caller_for_connection
 from agent_runtime.devices import is_remote_user
 
 __layer__ = "lanes"

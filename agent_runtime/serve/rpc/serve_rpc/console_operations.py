@@ -154,7 +154,7 @@ def instance_detail(rid, params, context=None):
         if (refused := _agent_refused(p, context)) is not None:
             return refused
         result = persona_instance_detail_for_id(
-            p["instance_id"], client_scope=p.get("client_scope"), caller=getattr(context, "caller", None),
+            p["instance_id"], client_scope=p.get("client_scope"), authority=getattr(context, "authority", None),
             skill_resolver=_SkillObservabilityResolver(root_registries=None))
         if result is None:
             return {"found": False, "instance_id": p["instance_id"]}
@@ -289,7 +289,7 @@ def harness_skills_sync(rid, params, context=None):
 def flow_notice(facts, params, context):
     """Recheck the read grant at delivery, including changes since subscription."""
     from agent_runtime.board import read_flow_chart
-    from agent_runtime.chat_tools import authorize_call
+    from agent_runtime.serve.authorization.decision import authorize_call
     from agent_runtime.serve.rpc.serve_rpc.channel import caller_client_scope
     from agent_runtime.chats import ConversationOwnerError
 

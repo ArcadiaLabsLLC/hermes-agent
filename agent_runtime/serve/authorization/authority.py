@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.chat_tools import authorize_call
+from agent_runtime.serve.authorization.decision import authorize_call
 from agent_runtime.vocabulary import AuthorizedCaller, CallAuthorization, RpcCaller
 
 __layer__ = "lanes"

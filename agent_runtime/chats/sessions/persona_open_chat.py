@@ -52,7 +52,7 @@ __all__ = [
 #: ``mission_scope_use_rpc.dart`` already uses for the scope pointers), so a
 #: rename here is a wire change and reads as one in a diff.
 #:
-#: NOT a member of ``call_authorization.LOCAL_CONSOLE_METHODS``, and that
+#: NOT a member of ``serve.authorization.LOCAL_CONSOLE_METHODS``, and that
 #: absence is the decision rather than an omission. That set is for verbs whose
 #: subject is the MACHINE OWNER'S OWN SESSION — the scope pointers a remote
 #: credential must not park, the peer directory that is the operator's map of
@@ -163,7 +163,7 @@ def _open_chat_ask(params: dict, persona_id: str, owner: Any, caller: Any | None
     )
 
 
-def _exact_open_refusal(params, args, persona_id, owner, caller):
+def _exact_open_refusal(params, args, persona_id, owner, authority):
     from agent_runtime.agents import authorize_action_ids
 
     # MUTATION: skip admission and test_scoped_open_enforces_the_offer_and_redacts_hidden_counts
@@ -172,7 +172,7 @@ def _exact_open_refusal(params, args, persona_id, owner, caller):
         reason = "invalid_subject"
         if args.persona_instance_id and args.persona_instance_id == params["persona_instance_id"]:
             reason = authorize_action_ids("open_console", persona_id, args.persona_instance_id,
-                                          caller=caller, client_scope=owner, new_session=args.new_session,
+                                          authority=authority, client_scope=owner, new_session=args.new_session,
                                           session_id=args.session_id)
         if reason:
             if reason == "instance_not_found":
@@ -186,7 +186,7 @@ def _exact_open_refusal(params, args, persona_id, owner, caller):
 
 
 def perform_persona_instance_open_chat(
-    params: dict, *, caller: Any | None = None, select_session: bool = True,
+    params: dict, *, authority: Any | None = None, select_session: bool = True,
     lens_monitor_id: str | None = None,
 ) -> PersonaOpenChatOutcome:
     """The method lane's door onto the open (``chat_verbs.open_chat``), the one ``harness persona instance open-chat`` runs.
@@ -264,9 +264,11 @@ def perform_persona_instance_open_chat(
             )
         )
 
+    # *authority* is the serve's ``AuthorizedCaller`` for the call this open serves; its caller is the provenance.
+    caller = getattr(authority, "caller", None)
     args = _open_chat_ask(params, persona_id, owner, caller, select_session=select_session,
                           lens_monitor_id=lens_monitor_id)
-    refusal = _exact_open_refusal(params, args, persona_id, owner, caller)
+    refusal = _exact_open_refusal(params, args, persona_id, owner, authority)
     if refusal:
         return refusal
     from agent_runtime.chats.live_log.chat_verbs.open_chat import open_persona_chat
@@ -311,7 +313,7 @@ class ChannelChatInstanceMissing(LookupError):
     """:func:`open_channel_chat`'s bound instance is not in the persona instance store."""
 
 
-def open_channel_chat(*, caller: Any, instance_id: str, channel_key: str, idempotency_key: str, source: str,
+def open_channel_chat(*, authority: Any, instance_id: str, channel_key: str, idempotency_key: str, source: str,
                       client_scope: str | None) -> PersonaOpenChatOutcome:
     """Mint-or-replay a gateway channel's chat root through the open's own ``new_session`` arm.
 
@@ -337,7 +339,7 @@ def open_channel_chat(*, caller: Any, instance_id: str, channel_key: str, idempo
             "requested_by": source,
             **({"client_scope": client_scope} if client_scope else {}),
         },
-        caller=caller,
+        authority=authority,
         select_session=False,
     )
     if outcome.refusal is not None:

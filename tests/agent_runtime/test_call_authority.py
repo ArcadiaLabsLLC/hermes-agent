@@ -132,3 +132,14 @@ def test_only_runtime_steps_place_a_seat_without_a_call_check():
         if "place_agent_seat(" in path.read_text(encoding="utf-8", errors="replace")
     }
     assert callers == steps
+
+
+@pytest.mark.parametrize("authority", [None, CLI_CONSOLE, _LOOK_ALIKE])
+def test_an_agent_edit_and_its_offers_need_the_serves_authority(authority):
+    """Case 2 for agents/identity: an edit preview and the action offers refuse or offer nothing without the serve's
+    own token. Mutations: skip ``require_access``'s check; skip ``_principal_refusal``'s."""
+
+    from agent_runtime.agents import AgentEditRefused, preview_agent_edit
+
+    with pytest.raises(AgentEditRefused):
+        preview_agent_edit({"subject": {"kind": "profile", "persona_id": "persona_x"}}, authority=authority)

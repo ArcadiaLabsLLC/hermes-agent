@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.serve_authority import minted
+
 from agent_runtime.install_roots import get_shared_skills_dir
 from agent_runtime.realms import realm_skills_dir
 from agent_runtime.skills import resolve_skill, skill_pointer_scope, skill_pointers, skill_search_roots
@@ -94,8 +96,10 @@ def test_set_skills_refuses_a_bare_name():
         id="qa", display_name="QA", role="qa", skills=["local/review"],
     ))
 
-    refused = apply_agent_edit("runtime.persona.set_skills", {"persona_id": "qa", "skills": ["review"]})
-    applied = apply_agent_edit("runtime.persona.set_skills", {"persona_id": "qa", "skills": ["local/triage"]})
+    refused = apply_agent_edit("runtime.persona.set_skills", {"persona_id": "qa", "skills": ["review"]},
+                               authority=minted("runtime.persona.set_skills"))
+    applied = apply_agent_edit("runtime.persona.set_skills", {"persona_id": "qa", "skills": ["local/triage"]},
+                               authority=minted("runtime.persona.set_skills"))
 
     assert (refused["ok"], refused["error_code"]) == (False, "invalid_value")
     assert "local/<skill>" in refused["error"]

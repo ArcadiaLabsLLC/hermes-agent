@@ -3,7 +3,7 @@
 ``<store_root>/gateway/reverse_grants.json``, one row per granted computer. A row holds
 the verified phone account digest at issuance (missing or invalid means no access),
 the grant LEVEL (one value, ``account``: the phone's own Eternia grants only a computer it proved is
-on the phone's account, answered by ``call_authorization.paired_device_answers``; a row still holding
+on the phone's account, answered by ``serve.authorization.paired_device_answers``; a row still holding
 the retired ``look`` or ``chat`` reads as no grant, so its computer's next hello is refused, with no
 store migration), the computer's id on this phone, the VERIFIER of the credential the phone
 minted for it (``sha256(token)``; the token itself leaves once, to the computer, and is

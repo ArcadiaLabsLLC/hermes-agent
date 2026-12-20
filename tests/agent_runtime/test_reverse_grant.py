@@ -22,7 +22,7 @@ Killing mutations (each named at its line):
 * ``serve_rpc.reverse_lane._runtime_gateway_reverse_withdraw``: take the device id from the params
   when the caller is not a device, and the owner's withdraw forgets the phone's accept (red seen
   2026-11-22);
-* ``call_authorization._computer_arm``: admit any grant word, and the retired-level test sees a
+* ``serve.authorization.decision._computer_arm``: admit any grant word, and the retired-level test sees a
   computer stamped ``look`` answered a console verb;
 * ``reverse_lane.accepts.list_accepts``: drop the level check, and the retired-level test still lists a
   stored ``look`` accept.
@@ -36,9 +36,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.chat_tools import call_authorization as ca
+from agent_runtime import vocabulary as _vocabulary
+from agent_runtime.serve.authorization import decision as _decision, method_tables as _tables
 from agent_runtime import vocabulary
-from agent_runtime.chat_tools import caller_for_connection
+from agent_runtime.serve import caller_for_connection
 from agent_runtime.devices.gateway_tls import ensure_certificate, server_ssl_context
 from agent_runtime.devices.hello_address import hello_fields, install_address
 from agent_runtime.peer_calls.reverse_lane import accepts, grants
@@ -203,13 +204,13 @@ def test_only_a_paired_device_offers(computer):
 @pytest.mark.parametrize("name", ["runtime.gateway.reverse.grant", "runtime.gateway.reverse.revoke",
                                   "runtime.gateway.reverse.accept", "runtime.gateway.reverse.decline"])
 def test_the_grant_and_accept_verbs_answer_only_the_machine_owner(name):
-    assert name in ca.LOCAL_CONSOLE_METHODS
+    assert name in _tables.LOCAL_CONSOLE_METHODS
     device = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE,
                           device_kind=vocabulary.DEVICE_KIND_DEVICE, transport="gateway")
-    assert not ca.authorize_call(vocabulary.TIER_CONSOLE, device, method=name).ok
+    assert not _decision.authorize_call(vocabulary.TIER_CONSOLE, device, method=name).ok
     for grant in grants.GRANT_LEVELS:
         computer = vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, computer_id="c", computer_grant=grant, transport="gateway")
-        assert not ca.authorize_call(vocabulary.TIER_CONSOLE, computer, method=name).ok
+        assert not _decision.authorize_call(vocabulary.TIER_CONSOLE, computer, method=name).ok
 
 
 def test_the_computer_declines_and_the_offer_is_gone(phone, computer):
@@ -280,7 +281,7 @@ _CONSOLE_DEVICE = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id=
 def test_an_account_computer_is_answered_every_verb_a_console_device_is_and_no_local_console_verb():
     """Done-when: one test over the whole registry against the device arm's own answer.
 
-    MUTATION (``call_authorization._computer_arm``): answer the account level from the chat
+    MUTATION (``serve.authorization.decision._computer_arm``): answer the account level from the chat
     allowlist, and the console verbs a console device is answered (``runtime.skills.catalog``,
     ``runtime.level.get``, ``runtime.provider.key.set`` …) come back refused here.
     """
@@ -292,16 +293,16 @@ def test_an_account_computer_is_answered_every_verb_a_console_device_is_and_no_l
     tiers = method_tiers()
     assert len(tiers) > 100
     drift = [name for name, tier in tiers.items()
-             if ca.authorize_call(tier, account, method=name).ok
-             != ca.authorize_call(tier, _CONSOLE_DEVICE, method=name).ok]
+             if _decision.authorize_call(tier, account, method=name).ok
+             != _decision.authorize_call(tier, _CONSOLE_DEVICE, method=name).ok]
     assert drift == []
-    for name in sorted(ca.LOCAL_CONSOLE_METHODS):
-        assert not ca.authorize_call(tiers.get(name, vocabulary.TIER_CONSOLE), account, method=name).ok, name
+    for name in sorted(_tables.LOCAL_CONSOLE_METHODS):
+        assert not _decision.authorize_call(tiers.get(name, vocabulary.TIER_CONSOLE), account, method=name).ok, name
     # What the chat grant never reached, the account level does: the owner's ruling.
     for name in ("runtime.skills.catalog", "runtime.level.get", "runtime.provider.key.set",
                  "runtime.operator.conversation.list"):
         if name in tiers:
-            assert ca.authorize_call(tiers[name], account, method=name).ok, name
+            assert _decision.authorize_call(tiers[name], account, method=name).ok, name
 
 
 @pytest.mark.parametrize("retired", ["look", "chat", "console"])
@@ -310,7 +311,7 @@ def test_a_computer_stamped_with_any_word_but_account_is_refused_every_verb(reti
     account remains, so a computer caller carrying the retired ``look`` or ``chat`` (or any other word) is
     answered nothing, read verbs included: the arm fails closed.
 
-    MUTATION (``call_authorization._computer_arm``): admit any grant word, and key set, Skills and the
+    MUTATION (``serve.authorization.decision._computer_arm``): admit any grant word, and key set, Skills and the
     health read are answered here.
     """
 
@@ -318,10 +319,10 @@ def test_a_computer_stamped_with_any_word_but_account_is_refused_every_verb(reti
 
     caller = vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, computer_id="cmp-1", computer_grant=retired, transport="gateway")
     tiers = method_tiers()
-    answered = {name for name, tier in tiers.items() if ca.authorize_call(tier, caller, method=name).ok}
+    answered = {name for name, tier in tiers.items() if _decision.authorize_call(tier, caller, method=name).ok}
     assert answered == set(), (retired, sorted(answered)[:10])
-    refusal = ca.authorize_call(vocabulary.TIER_READ, caller, method="runtime.health")
-    assert refusal.reason == ca.REASON_SCOPE_DENIED and retired in refusal.detail
+    refusal = _decision.authorize_call(vocabulary.TIER_READ, caller, method="runtime.health")
+    assert refusal.reason == _vocabulary.REASON_SCOPE_DENIED and retired in refusal.detail
 
 
 def test_a_stored_look_or_chat_accept_is_dropped_on_read(computer):
@@ -364,10 +365,10 @@ def test_a_regrant_replaces_the_grant_and_offers_afresh(phone, computer):
 
 
 def test_the_device_arm_and_the_account_level_share_one_predicate():
-    assert ca.paired_device_answers(vocabulary.TIER_CONSOLE, "runtime.provider.key.set", vocabulary.TIER_CONSOLE)
-    assert ca.paired_device_answers(vocabulary.TIER_CONSOLE, "runtime.health", vocabulary.TIER_READ)
-    assert not ca.paired_device_answers(vocabulary.TIER_CONSOLE, "runtime.gateway.reverse.grant", vocabulary.TIER_CONSOLE)
-    assert not ca.paired_device_answers("admin", "runtime.health", vocabulary.TIER_READ)
+    assert _decision.paired_device_answers(vocabulary.TIER_CONSOLE, "runtime.provider.key.set", vocabulary.TIER_CONSOLE)
+    assert _decision.paired_device_answers(vocabulary.TIER_CONSOLE, "runtime.health", vocabulary.TIER_READ)
+    assert not _decision.paired_device_answers(vocabulary.TIER_CONSOLE, "runtime.gateway.reverse.grant", vocabulary.TIER_CONSOLE)
+    assert not _decision.paired_device_answers("admin", "runtime.health", vocabulary.TIER_READ)
     assert tuple(grants.GRANT_LEVELS) == vocabulary.COMPUTER_GRANTS
 
 
@@ -444,7 +445,7 @@ def test_only_the_paired_device_itself_withdraws_and_only_its_own_accept(phone, 
 
 
 def test_the_withdraw_is_a_device_verb_never_a_local_console_or_computer_one():
-    assert "runtime.gateway.reverse.withdraw" not in ca.LOCAL_CONSOLE_METHODS
+    assert "runtime.gateway.reverse.withdraw" not in _tables.LOCAL_CONSOLE_METHODS
     computer = vocabulary.RpcCaller(kind=vocabulary.CALLER_COMPUTER, computer_id="c", computer_grant=grants.GRANT_ACCOUNT,
                             transport="gateway")
     frame = handle_request({"jsonrpc": "2.0", "id": "w", "method": "runtime.gateway.reverse.withdraw", "params": {}},
@@ -630,8 +631,8 @@ def test_a_paired_device_calling_reoffer_is_refused():
     """(i) MUTATION: leave ``runtime.gateway.reverse.reoffer`` out of ``LOCAL_CONSOLE_METHODS``, and a
     console-tier paired device is admitted to make this phone offer its agents."""
 
-    assert "runtime.gateway.reverse.reoffer" in ca.LOCAL_CONSOLE_METHODS
-    assert "runtime.gateway.reverse.held" not in ca.LOCAL_CONSOLE_METHODS
+    assert "runtime.gateway.reverse.reoffer" in _tables.LOCAL_CONSOLE_METHODS
+    assert "runtime.gateway.reverse.held" not in _tables.LOCAL_CONSOLE_METHODS
     device = vocabulary.RpcCaller(kind=vocabulary.CALLER_DEVICE, device_id="d", device_tier=vocabulary.TIER_CONSOLE,
                           device_kind=vocabulary.DEVICE_KIND_DEVICE, transport="gateway")
     frame = handle_request({"jsonrpc": "2.0", "id": "r", "method": "runtime.gateway.reverse.reoffer",

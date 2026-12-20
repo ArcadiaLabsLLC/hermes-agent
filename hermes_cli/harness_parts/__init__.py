@@ -64,6 +64,8 @@ Verb families (one module each):
 
 Shared pieces:
 
+- ``cli_authority``: the CLI's mint of the serve's authority: a verb that runs a guarded feature asks ``authorize``
+  once for ``CLI_CONSOLE`` at its entry and hands the feature the ``AuthorizedCaller`` it mints.
 - ``chat_turn_argv``: the two chat-turn verbs' arguments, and the two-verb parser tree an embedded (phone)
   serve binds instead of the whole tree.
 - ``entry``: the ``hermes harness`` entry ``plugin.yaml``'s setup row names: builds the whole command tree, times

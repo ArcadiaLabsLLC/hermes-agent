@@ -26,7 +26,7 @@ from __future__ import annotations
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, PEER_METHOD_ALLOWLIST, authorize_call, caller_for_connection
+from agent_runtime.serve import LOCAL_CONSOLE_METHODS, PEER_METHOD_ALLOWLIST, authorize_call, caller_for_connection
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,

@@ -146,7 +146,7 @@ class RequestDispatch:
         # ``spawn_chat_turn`` and ``spawn_reply`` are the two seams onto the
         # pool (``lanes.ArgvLanes``); each is bound to THIS frame's sink and
         # connection, which is what the closures they replaced captured.
-        from agent_runtime.chat_tools import caller_for_connection
+        from agent_runtime.serve import caller_for_connection
         from agent_runtime.devices import drop_session_remote_callers
         from agent_runtime.serve import handle_request, remote_connection
         from agent_runtime.serve import RpcContext, is_deferred

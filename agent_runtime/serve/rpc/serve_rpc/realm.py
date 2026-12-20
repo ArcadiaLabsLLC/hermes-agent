@@ -147,7 +147,8 @@ def _request(name, p, *, context=None):
         _realm(p)
     owner = _rekey_reader(context) if name in {"adopt", "revoked"} else None
     stamp = _occurred_at(p) if name == "revoked" else None
-    return realm_request(name, p, caller=(context or RpcContext()).caller, owner=owner, occurred_at=stamp)
+    context = context or RpcContext()
+    return realm_request(name, p, caller=context.caller, authority=context.authority, owner=owner, occurred_at=stamp)
 
 
 def _publishing_push(p: dict) -> dict:
@@ -217,7 +218,7 @@ _REALM_VERB_LOCK = threading.Lock()
 
 def _rekey_reader(context: RpcContext | None):
     """Authenticate against the live pairing, including on deferred work. Wire params grant nothing."""
-    from agent_runtime.chat_tools import is_machine_owner
+    from agent_runtime.serve.authorization.callers import is_machine_owner
     from agent_runtime.devices import lookup_device, peer_store_root, read_install_identity
     from agent_runtime.install_roots import roots
     from agent_runtime.realms import RekeyOwner

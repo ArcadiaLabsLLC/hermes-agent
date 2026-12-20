@@ -37,6 +37,8 @@ import threading
 
 import pytest
 
+from tests.serve_authority import minted
+
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, ChatTurnSpawnRefused, read_chat_turn_receipt
 from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
 from agent_runtime.chat_turn.engine import first_send_start
@@ -84,7 +86,7 @@ def _seat(key: str) -> str:
     from agent_runtime.agents import perform_agent_place
 
     placed = perform_agent_place({"persona_id": PERSONA, "workspace_id": WORKSPACE, "idempotency_key": key,
-                                  "client_scope": SCOPE})
+                                  "client_scope": SCOPE}, authority=minted("runtime.agent.place"))
     assert placed.refusal is None, placed.refusal
     return placed.result["persona_instance_id"]
 
@@ -205,7 +207,8 @@ def test_a_retire_between_choice_and_mint_refuses_and_leaves_nothing(workspace, 
 
     def retire(step):
         if step == "W1":
-            assert perform_agent_retire({"persona_instance_id": idle}).refusal is None
+            assert perform_agent_retire({"persona_instance_id": idle},
+                                        authority=minted("runtime.agent.retire")).refusal is None
 
     monkeypatch.setattr(first_send_start, "_after_write", retire)
     refused = _send("t-retired")
@@ -271,7 +274,7 @@ def _home(monkeypatch, holder: str) -> str:
 
     monkeypatch.setattr(persona_chat_actor_prewarm, "request_chat_actor_prewarm", lambda root, **_: "queued")
     ready = ensure_ready_chat({"client_scope": SCOPE, "persona_id": PERSONA, "persona_instance_id": holder,
-                               "install_id": _install_id()})
+                               "install_id": _install_id()}, authority=minted("runtime.home.next_chat.ensure"))
     return ready["session_id"]
 
 

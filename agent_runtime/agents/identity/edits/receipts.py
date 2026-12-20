@@ -17,7 +17,6 @@ import time
 from agent_runtime.agents.identity.edits.contracts import AgentEditRefused, fingerprint, nonblank, require_shape
 from agent_runtime.agents.locations import identity_data_path
 from agent_runtime.chats import current_chat_principal
-from agent_runtime.vocabulary import STDIO_OWNER
 from utils import atomic_json_write
 
 __layer__ = "stores"
@@ -25,8 +24,11 @@ _SECRET = secrets.token_bytes(32)
 _PREIMAGE = ContextVar("agent_edit_preimage", default=None)
 
 
-def principal(caller, scope):
-    caller = caller or STDIO_OWNER
+def principal(authority, scope):
+    """The review actor: the serve's ``AuthorizedCaller``'s caller and the scope; no authority, no actor."""
+    caller = getattr(authority, "caller", None)
+    if caller is None:
+        raise AgentEditRefused("scope_denied")
     owner = current_chat_principal()
     if owner:
         owner.require_live()

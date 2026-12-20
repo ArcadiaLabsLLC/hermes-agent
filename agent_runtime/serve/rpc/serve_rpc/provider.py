@@ -221,7 +221,7 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     every signed-in lane, the answer ``hermes harness usage --json`` prints; ``persona_instance_id`` /
     ``persona_id`` optional — answer under that agent's profile, the way its turn runs. ``account.email`` is
     answered to the machine owner only; a paired device or any other remote caller reads it null."""
-    from agent_runtime.chat_tools import is_machine_owner
+    from agent_runtime.serve.authorization.callers import is_machine_owner
     from agent_runtime.providers import answer_for_agent, provider_usage, usage_envelope, without_login_email
 
     provider = _text_param(params, "provider")

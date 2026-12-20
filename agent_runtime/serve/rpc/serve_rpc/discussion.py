@@ -14,7 +14,7 @@ from gateway.hosted_room_discussion import DiscussionPolicyError, DiscussionReco
 from gateway.hosted_rooms import HostedRoomError
 from persistence.gateway.hosted_rooms import DriverStateError
 
-from agent_runtime.chat_tools import authorize_call
+from agent_runtime.serve.authorization.decision import authorize_call
 from agent_runtime.chats import ConversationError
 from agent_runtime.discussions import (
     DISCUSSION_CONTRACT_VERSION,

@@ -5,7 +5,7 @@ ruling C, 2026-11-05). A gateway is a CLIENT of the namespace's serve over the g
 its own paired, revocable credential (``serve_gateway_auth``: a device row with ``kind: channel``
 and ``bound_instances``). Three rules live here, each beside the predicate it needs:
 
-* **Which agent** (D1, ``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``). ``call_authorization`` admits a
+* **Which agent** (D1, ``RT-EXTERNAL-GATEWAY-CHANNEL-CREDENTIAL``). ``serve.authorization`` admits a
   channel caller to the chat verbs only; :func:`channel_target_refusal` then refuses a chat verb
   whose target instance — named, or owning the named session — is not one the credential is bound
   to (``channel_instance_not_bound``). A chat verb naming no target refuses too: the persona's

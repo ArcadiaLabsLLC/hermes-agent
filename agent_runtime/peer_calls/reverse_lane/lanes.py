@@ -15,7 +15,7 @@ computer, and when the computer attaches, hands the socket to a listener-less
 :class:`~agent_runtime.serve.socket.serve_socket.admit.ConnectionAdmitter`. That runs the ordinary hello
 over the lane, verified by :func:`lane_authenticator` against the phone's grant, with the
 proof bound to the lane id, and mints a ``computer`` caller whose grant
-``call_authorization`` answers from an allowlist.
+``serve.authorization`` answers from an allowlist.
 """
 
 from __future__ import annotations

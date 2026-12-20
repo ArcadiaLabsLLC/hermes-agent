@@ -28,7 +28,7 @@ import json
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS, PEER_METHOD_ALLOWLIST, authorize_call, caller_for_connection
+from agent_runtime.serve import LOCAL_CONSOLE_METHODS, PEER_METHOD_ALLOWLIST, authorize_call, caller_for_connection
 from agent_runtime.vocabulary import REASON_SCOPE_DENIED
 from agent_runtime.vocabulary import (
     CALLER_DEVICE,
@@ -132,7 +132,7 @@ def test_the_manifest_carries_both_names_and_the_contract_integer_does_not_move(
 
 def test_the_restricted_set_names_the_two_registered_scope_methods():
     """``LOCAL_CONSOLE_METHODS`` holds LITERALS, not imports — deliberately, for
-    the reason ``PEER_METHOD_ALLOWLIST`` does: ``call_authorization`` is the
+    the reason ``PEER_METHOD_ALLOWLIST`` does: ``serve.authorization`` is the
     policy module and must not import a service to answer a question about a
     name. The cost of literals is a typo that silently opens the door, so the
     join is pinned here instead.

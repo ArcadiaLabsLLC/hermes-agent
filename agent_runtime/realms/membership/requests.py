@@ -87,7 +87,7 @@ def _transfer(name, scope, p, credential):
         return scope.result() | result
 
 
-def _realm_operation(name, scope, p, credential, caller):
+def _realm_operation(name, scope, p, credential, caller, authority):
     from .realm_sharing import skills
 
     handlers = {
@@ -95,8 +95,8 @@ def _realm_operation(name, scope, p, credential, caller):
             scope.realm.id, limit=p.get("limit", 50), cursor=p.get("cursor"), scope=scope.key),
         "sync.status": lambda: _status(scope, p, credential, caller),
         "sync.resolve": lambda: resolve(scope, p),
-        "agents.show": lambda: show(scope, credential, caller),
-        "agents.set": lambda: select(scope, p, credential, caller),
+        "agents.show": lambda: show(scope, credential, authority),
+        "agents.set": lambda: select(scope, p, credential, authority),
         "skills.list": lambda: skills(name, scope, p, credential),
         "skills.share": lambda: skills(name, scope, p, credential),
     }
@@ -123,7 +123,9 @@ def _notice(p, owner, occurred_at):
 
 
 @realm_write_lock()
-def realm_request(name, params, *, caller=None, owner=None, occurred_at=None, credential=None):
+def realm_request(name, params, *, caller=None, authority=None, owner=None, occurred_at=None, credential=None):
+    """One realm verb. *authority* (the serve's ``AuthorizedCaller``) is what the agent definition reviews of
+    ``agents.show`` / ``agents.set`` are offered as; *caller* scopes the rest."""
     p = params
     fields = REALM_FIELDS[name]
     if not isinstance(p, dict) or p.keys() - fields:
@@ -147,11 +149,11 @@ def realm_request(name, params, *, caller=None, owner=None, occurred_at=None, cr
     if name in boundary:
         return boundary[name]()
     scope = checked_scope(p, caller)
-    return _realm_operation(name, scope, p, credential, caller)
+    return _realm_operation(name, scope, p, credential, caller, authority)
 
 
 @realm_write_lock()
-def local_review(name, realm_id, *, workspace_id=None, credential=None, **options):
+def local_review(name, realm_id, *, workspace_id=None, credential=None, authority=None, **options):
     """The local operator addresses the selected store directly. Never manufacture a write guard."""
     from agent_runtime.devices import ensure_install_identity
     from agent_runtime.install_roots import roots
@@ -164,4 +166,4 @@ def local_review(name, realm_id, *, workspace_id=None, credential=None, **option
     p = dict(install_id=installation, realm_id=realm_id, workspace_id=workspace_id, expected_binding=revision)
     if name == "held":
         return live_holds(checked_scope(p, STDIO_OWNER))
-    return realm_request(name, p | options, caller=STDIO_OWNER, credential=credential)
+    return realm_request(name, p | options, caller=STDIO_OWNER, authority=authority, credential=credential)
