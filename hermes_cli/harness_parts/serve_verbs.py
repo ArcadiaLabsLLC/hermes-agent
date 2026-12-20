@@ -33,11 +33,13 @@ def _serve_early_start(args) -> None:
 def _cmd_serve_trampoline(args) -> int:
     # Already started by the harness entry; a caller that skipped the entry starts it here.
     _serve_early_start(args)
+    from hermes_cli.harness_parts.chat_turn_argv import serve_harness
     from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.serve.commands import _cmd_serve as _run_serve
 
-    # The argv lane parses with the harness tree; the serve part may not import the parser.
-    return _run_serve(args, harness_parser=build_parser)
+    # The argv lane parses with the harness tree, and the serve renders a handler's error and binds the
+    # mission-chat door with the CLI's own: the serve part imports none of them.
+    return _run_serve(args, harness=serve_harness(build_parser))
 
 
 _cmd_serve_trampoline.__harness_early_start__ = _serve_early_start

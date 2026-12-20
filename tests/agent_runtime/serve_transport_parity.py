@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterable
 
 from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, app_folder_environment
+from hermes_cli.harness_parts.chat_turn_argv import serve_harness
 from hermes_cli.harness_parts.serve.session import serve_loop
 
 LIFECYCLE_EVENTS = frozenset({"booting", "ready", "shutdown", "busy"})
@@ -71,7 +72,7 @@ def run_in_memory(requests, app_dir: Path, monkeypatch, **options) -> list[dict]
     lines: list[str] = []
     FakeHostSecureStore().bind(profile="parity", store_root=app_dir)
     try:
-        serve = EmbeddedServe(lines.append, **options)
+        serve = EmbeddedServe(lines.append, harness=serve_harness(), **options)
         serve.start()
         for line in _lines(requests):
             serve.send(line)

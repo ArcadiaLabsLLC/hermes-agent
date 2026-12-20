@@ -66,6 +66,7 @@ import pytest
 from agent_runtime.chat_turn import TURN_TIMING_ORDER
 from agent_runtime.serve import RPC_CONTRACT_VERSION
 from hermes_cli.harness_parts.parser import build_parser
+from hermes_cli.harness_parts.chat_turn_argv import serve_harness
 from tests.agent_runtime.test_serve_gateway_lane import (
     WAIT,
     device_client,
@@ -343,7 +344,7 @@ def test_a_device_tier_turn_reports_which_lane_carries_its_start_and_reply(
     instance_id = placed_agent["persona_instance_id"]
     credential = pair_device(name="the mac")
 
-    with running_serve(harness_parser=build_parser, dispatch=None) as handle:
+    with running_serve(harness=serve_harness(build_parser), dispatch=None) as handle:
         with device_client(handle, credential) as (connection, hello):
             assert hello["event"] == "hello_ok"
             assert "subscribe" in hello["ops"]["ops"]

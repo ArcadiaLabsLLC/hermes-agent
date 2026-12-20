@@ -26,7 +26,7 @@ from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable, TextIO
 
-from hermes_cli.harness_parts.serve.argv_lane import ArgvLane, _ArgvRequest
+from hermes_cli.harness_parts.serve.argv_lane import ArgvLane, ServeHarness, _ArgvRequest
 from hermes_cli.harness_parts.serve.background_workers import BackgroundWorkers
 from hermes_cli.harness_parts.serve.boot import (
     _annotate_import_tax,
@@ -111,9 +111,10 @@ class ServeSession(
     * ``provider_prewarm``, ``actor_prewarm`` and ``toolset_census`` ride one prewarm thread in that
       order (``ready_frame.start_prewarms``): the SDK import, queued agent constructions and plugin
       discovery a unit test must never pay.
-    * ``harness_parser``: the harness tree the entry hands its argv lane (``ArgvLane``): the
-      ``serve`` trampoline's whole tree, the phone's two turn verbs. ``None``: an argv request ends
-      ``HarnessParserUnbound``.
+    * ``harness``: what the entry lends the serve from the command line (``ServeHarness``): the tree
+      its argv lane parses with (the ``serve`` trampoline's whole tree, the phone's two turn verbs),
+      the error envelope and the mission-chat door binding, bound at boot. ``None``: an argv request
+      ends ``HarnessParserUnbound`` and nothing is bound.
     * ``boot_timeline``: the caller's already-running :class:`BootTimeline` (``_cmd_serve`` starts
       one at the first hermes instruction, so ``interpreter_ms`` covers the import tax).
     """
@@ -123,7 +124,7 @@ class ServeSession(
         writer: TextIO,
         *,
         pool_size: int = DEFAULT_POOL_SIZE,
-        harness_parser: Callable[[Any], None] | None = None,
+        harness: ServeHarness | None = None,
         dispatch: Callable[[list[str]], int] | None = None,
         fingerprint: Callable[[], tuple | None] = _runtime_state_fingerprint,
         read_cache_max_age: float = _READ_CACHE_MAX_AGE_SECONDS,
@@ -166,9 +167,11 @@ class ServeSession(
         self._speech = None
         self.writer = writer
         self.pool_size = pool_size
-        #: The argv lane over the harness tree this serve's entry handed in (``harness_parser``);
+        #: What this serve's entry lent it from the command line (``harness``).
+        self.harness = harness
+        #: The argv lane over the harness tree this serve's entry handed in;
         #: ``dispatch`` replaces only its run step (a test's stand-in), never its parser.
-        self.argv_lane = ArgvLane(harness_parser)
+        self.argv_lane = ArgvLane(harness)
         #: This serve's live turn tokens (``serve.authorization.turn_tokens``): a token minted here is unknown to
         #: any other serve in the process, and goes with this session.
         self.turn_requesters = TurnRequesters()
@@ -275,9 +278,8 @@ class ServeSession(
 
     def _boot_and_serve(self) -> int:
         """Everything between the stdio swap and the unwind, in boot order."""
-        from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
-
-        bind_mission_chat_door()  # ruling Q10: bound before any request can run a turn
+        if self.harness is not None:
+            self.harness.bind_doors()  # ruling Q10: bound before any request can run a turn
         self.greeting = read_greeting(self.shell, mark=self.timeline.mark)
         exit_code = self._boot_socket_lane()
         if exit_code is not None:

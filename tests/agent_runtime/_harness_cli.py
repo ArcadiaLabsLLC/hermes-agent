@@ -51,12 +51,13 @@ def run_harness_in_process(*args: str) -> subprocess.CompletedProcess:
     their ``returncode``/``stdout``/``stderr`` shape unchanged.
     """
     from hermes_cli.harness_parts.parser import build_parser
+    from hermes_cli.harness_parts.chat_turn_argv import serve_harness
     from hermes_cli.harness_parts.serve import ArgvLane
 
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         try:
-            code = ArgvLane(build_parser).dispatch(["harness", *args])
+            code = ArgvLane(serve_harness(build_parser)).dispatch(["harness", *args])
         except SystemExit as exc:  # argparse --help / usage errors exit here
             if isinstance(exc.code, int):
                 code = exc.code

@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from hermes_cli.harness_parts.parser import build_parser
+from hermes_cli.harness_parts.chat_turn_argv import serve_harness
 from hermes_cli.harness_parts.serve import serve_loop
 
 
@@ -390,7 +391,7 @@ def test_read_model_cache_ignores_non_poll_commands():
 def test_real_dispatch_status_json(isolate_agent_runtime_root):
     frames = _run(
         [_request("s1", ["harness", "status", "--json"]), SHUTDOWN],
-        harness_parser=build_parser,
+        harness=serve_harness(build_parser),
     )
 
     exits = [f for f in frames if f.get("event") == "exit"]
@@ -405,7 +406,7 @@ def test_real_dispatch_status_json(isolate_agent_runtime_root):
 def test_real_dispatch_argv_parse_failure(isolate_agent_runtime_root):
     frames = _run(
         [_request("bad", ["harness", "definitely-not-a-command"]), SHUTDOWN],
-        harness_parser=build_parser,
+        harness=serve_harness(build_parser),
     )
 
     errors = [f for f in frames if f.get("event") == "error" and f.get("id") == "bad"]
@@ -461,7 +462,7 @@ def test_a_handler_that_exits_is_handler_exit_and_not_a_parse_failure(
 
     frames = _run(
         [_request("h", ["harness", "exiting", str(marker)]), SHUTDOWN],
-        harness_parser=_exiting_handler_tree(writes),
+        harness=serve_harness(_exiting_handler_tree(writes)),
     )
 
     errors = [f for f in frames if f.get("event") == "error" and f.get("id") == "h"]
@@ -494,7 +495,7 @@ def test_a_non_harness_root_is_refused_before_any_parser_is_built(
 
     frames = _run(
         [_request("p", ["profile", "delete", "persona_x", "--yes"]), SHUTDOWN],
-        harness_parser=_counting_tree,
+        harness=serve_harness(_counting_tree),
     )
 
     errors = [f for f in frames if f.get("event") == "error" and f.get("id") == "p"]

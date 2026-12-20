@@ -44,6 +44,7 @@ import pytest
 
 from agent_runtime.store import binding
 from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, app_folder_environment
+from hermes_cli.harness_parts.chat_turn_argv import serve_harness
 
 if __name__ == "phone_turn_scenario":
     # The child (:data:`_CHILD`): the host's secure store is the app's, not the wheel's, and the wheel
@@ -321,7 +322,7 @@ def phone_turn(app: Path, wheel: str = "phone") -> dict:
 
     subprocess.Popen = RecordingPopen
     frames = Frames()
-    serve = EmbeddedServe(frames.on_frame)
+    serve = EmbeddedServe(frames.on_frame, harness=serve_harness())
     serve.start()
     phone = Phone(serve, frames)
     try:
@@ -671,7 +672,7 @@ def test_sign_in_and_one_chat_turn_leave_no_secret_on_disk_and_protect_the_histo
 
 def test_an_unbound_host_store_is_refused_before_any_request(app):
     home = Path(os.environ["HERMES_HOME"])
-    serve = EmbeddedServe(lambda _line: None)
+    serve = EmbeddedServe(lambda _line: None, harness=serve_harness())
     with pytest.raises(binding.HostStoreNotBound):
         serve.start()
     serve.send(json.dumps({"jsonrpc": "2.0", "id": "x", "method": "runtime.map.list", "params": {}}))
@@ -681,7 +682,7 @@ def test_an_unbound_host_store_is_refused_before_any_request(app):
     # A binding whose root does not hold the Hermes home gives its secret files no slot.
     FakeHostSecureStore().bind(profile="elsewhere", store_root=app.parent / "not-the-app")
     with pytest.raises(binding.OutsideStoreRoot):
-        EmbeddedServe(lambda _line: None).start()
+        EmbeddedServe(lambda _line: None, harness=serve_harness()).start()
     binding.unbind_host_store()
 
     # A host that cannot protect the history folder is refused before any request.
@@ -689,7 +690,7 @@ def test_an_unbound_host_store_is_refused_before_any_request(app):
     binding.bind_host_store(binding.HostStoreCallbacks(read=bare.read, write=bare.write, delete=bare.delete),
                             profile="phone", store_root=app)
     with pytest.raises(binding.HistoryProtectionMissing):
-        EmbeddedServe(lambda _line: None).start()
+        EmbeddedServe(lambda _line: None, harness=serve_harness()).start()
     assert not (home / "state.db").exists()
     binding.unbind_host_store()
 
@@ -698,7 +699,7 @@ def test_an_unbound_host_store_is_refused_before_any_request(app):
     store = FakeHostSecureStore()
     store.bind(profile="phone", store_root=app)
     frames = Frames()
-    serve = EmbeddedServe(frames.on_frame)
+    serve = EmbeddedServe(frames.on_frame, harness=serve_harness())
     serve.start()
     assert store.protected == [str(home)]
     serve.close()
@@ -714,7 +715,7 @@ def test_the_loop_placeholders_are_registered_before_the_serve_thread(app, monke
                         lambda: seen.append(threading.active_count()) or ())
     FakeHostSecureStore().bind(profile="phone", store_root=app)
     threads_before = threading.active_count()
-    serve = EmbeddedServe(lambda _line: None)
+    serve = EmbeddedServe(lambda _line: None, harness=serve_harness())
     serve.start()
     serve.close()
     assert serve.wait(60) is not None
@@ -732,7 +733,7 @@ def test_the_spawn_stand_ins_are_installed_before_the_serve_thread(app, monkeypa
     monkeypatch.setattr(spawn_stand_ins, "ensure_spawn_stand_ins",
                         lambda: seen.append(frozenset(threading.enumerate())) or ())
     FakeHostSecureStore().bind(profile="phone", store_root=app)
-    serve = EmbeddedServe(lambda _line: None)
+    serve = EmbeddedServe(lambda _line: None, harness=serve_harness())
     serve.start()
     serve_thread = serve._thread
     serve.close()
@@ -751,7 +752,7 @@ def test_the_phone_native_libraries_load_before_the_serve_thread(app, monkeypatc
     monkeypatch.setattr(phone_native_libs, "load_phone_native_libs",
                         lambda: seen.append(frozenset(threading.enumerate())) or [])
     FakeHostSecureStore().bind(profile="phone", store_root=app)
-    serve = EmbeddedServe(lambda _line: None)
+    serve = EmbeddedServe(lambda _line: None, harness=serve_harness())
     serve.start()
     serve_thread = serve._thread
     serve.close()
@@ -770,7 +771,7 @@ def test_the_phone_tls_anchors_are_named_before_the_serve_thread(app, monkeypatc
     monkeypatch.setattr(phone_tls_trust, "ensure_phone_tls_trust",
                         lambda: seen.append(frozenset(threading.enumerate())))
     FakeHostSecureStore().bind(profile="phone", store_root=app)
-    serve = EmbeddedServe(lambda _line: None)
+    serve = EmbeddedServe(lambda _line: None, harness=serve_harness())
     serve.start()
     serve_thread = serve._thread
     serve.close()
@@ -806,7 +807,7 @@ def test_a_turn_on_a_second_profile_reads_the_catalog_the_serve_root_chose(app, 
     assert on_agent_profile() is True  # positive control: the agent's profile alone reads "on"
 
     FakeHostSecureStore().bind(profile="phone", store_root=app)
-    serve = EmbeddedServe(lambda _line: None)
+    serve = EmbeddedServe(lambda _line: None, harness=serve_harness())
     serve.start()
     serve.close()
     assert serve.wait(60) is not None
@@ -826,7 +827,7 @@ def test_the_phone_entry_serves_the_phone_platform_hint(app, monkeypatch):
     monkeypatch.delitem(PLATFORM_HINTS, "phone", raising=False)
     assert _default_platform_hint("phone") == ""
     FakeHostSecureStore().bind(profile="phone", store_root=app)
-    serve = EmbeddedServe(lambda _line: None)
+    serve = EmbeddedServe(lambda _line: None, harness=serve_harness())
     serve.start()
     serve.close()
     assert serve.wait(60) is not None

@@ -316,11 +316,12 @@ def test_the_operators_own_send_is_what_the_real_parser_gives_the_apps_message()
     does not state is empty — so a turn run from it is the turn an ordinary send runs."""
 
     from hermes_cli.harness_parts.parser import build_parser
+    from hermes_cli.harness_parts.chat_turn_argv import serve_harness
     from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
 
     request = lower_chat_message(read_chat_message({"turn_request_id": LATE_TURN, "persona_id": "p", "message": "m",
                                       "session_id": "root", "persona_instance_id": "personainst_1"}))
-    parsed = send_queue.persistable_args(ArgvLane(build_parser).parser().parse_args(request.argv))
+    parsed = send_queue.persistable_args(ArgvLane(serve_harness(build_parser)).parser().parse_args(request.argv))
     ours = leftover_steer._next_turn_send(
         {"persona_id": "p", "persona_instance_id": "personainst_1", "requested_by": f"work:{REQUEST}",
          "max_seconds": WORK_BUDGET, RUN_WORKDIR_ARG: "/lane", send_queue.ORIGIN_ARG: WORK_ORIGIN},

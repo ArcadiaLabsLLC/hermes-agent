@@ -143,9 +143,10 @@ def test_the_hook_runs_off_the_worker_thread(monkeypatch):
 
 def test_the_direct_sends_argv_parses_to_the_args_a_queued_send_persists():
     from hermes_cli.harness_parts.parser import build_parser
+    from hermes_cli.harness_parts.chat_turn_argv import serve_harness
     from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
 
-    args = settle_push._turn_args(ArgvLane(build_parser), ["harness", "mission-chat", "message", "--persona", "neko", "--session-id", ROOT,
+    args = settle_push._turn_args(ArgvLane(serve_harness(build_parser)), ["harness", "mission-chat", "message", "--persona", "neko", "--session-id", ROOT,
                                    "--client-message-id", CMID, "--message", "hi", "--json"])
 
     assert args["persona_id"] == "neko" and args["session_id"] == ROOT and args["message"] == "hi"
