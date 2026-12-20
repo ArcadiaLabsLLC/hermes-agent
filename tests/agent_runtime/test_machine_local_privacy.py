@@ -145,7 +145,7 @@ def test_a_shared_child_keeps_only_public_references_in_the_published_git_tree(t
 
 @pytest.mark.usefixtures("persisted_persona_samples")
 def test_private_channels_remain_local_on_the_peer_doors():
-    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope
+    from agent_runtime.chat_turn import DEFAULT_WORKSPACE_ID, ensure_default_scope, resolve_mission_chat_persona_id
     from agent_runtime.devices import peer_roster_projection, read_chat_lane_tail
 
     ensure_default_scope(boot=True)
@@ -154,11 +154,14 @@ def test_private_channels_remain_local_on_the_peer_doors():
     _desk(DEFAULT_WORKSPACE_ID, key, "neko_supervisor", workspace_id=DEFAULT_WORKSPACE_ID,
           default_chat_session_id=chat, adopted_from_global=STAMP)
     _desk(DEFAULT_WORKSPACE_ID, SHARED, "dev", workspace_id=DEFAULT_WORKSPACE_ID)
-    handles = {row["handle"] for row in peer_roster_projection(scope_workspace_id=DEFAULT_WORKSPACE_ID)["rows"]}
+    handles = {row["handle"] for row in peer_roster_projection(scope_workspace_id=DEFAULT_WORKSPACE_ID, resolve_persona=resolve_mission_chat_persona_id)["rows"]}
     assert SHARED in handles and key not in handles
-    refused = read_chat_lane_tail(key, session_id=chat, peer=True)
+    from agent_runtime.running_work import resolve_chat_lane_target, session_belongs_to_chat_lane
+
+    rules = {"resolve_target": resolve_chat_lane_target, "session_in_lane": session_belongs_to_chat_lane}
+    refused = read_chat_lane_tail(key, session_id=chat, peer=True, **rules)
     assert refused["ok"] is False and refused["error_kind"] == "unsupported_persona"
-    assert read_chat_lane_tail(key, session_id=chat).get("error_kind") != "unsupported_persona"
+    assert read_chat_lane_tail(key, session_id=chat, **rules).get("error_kind") != "unsupported_persona"
 
 
 def test_unreadable_archive_cannot_authorize_a_tombstone():

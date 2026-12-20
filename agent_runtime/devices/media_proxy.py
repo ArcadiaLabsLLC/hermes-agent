@@ -214,7 +214,7 @@ def fetch_remote_artifact(
 
 
 def _dial_peer(peer_install_id: str):
-    from agent_runtime.running_work import dial_installed_peer
+    from agent_runtime.vocabulary import dial_installed_peer
 
     from .gateway_targets import peer_store_root
 

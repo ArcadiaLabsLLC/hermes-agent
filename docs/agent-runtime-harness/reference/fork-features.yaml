@@ -200,6 +200,8 @@ features:
           - agent_runtime/vocabulary/process_identity.py
           - agent_runtime/vocabulary/parent_watch.py
           - agent_runtime/vocabulary/client_requests.py
+          - agent_runtime/vocabulary/peer_dialler.py
+          - agent_runtime/vocabulary/peer_call.py
           # workspace_feeds.py moved down from the serve's serve_workspace_subscriptions (lane w1127m-hmdoors-work,
           # S5c): a stdlib-only per-workspace feed, so the feature that writes a change owns its feed.
           - agent_runtime/vocabulary/workspace_feeds.py
@@ -1173,7 +1175,6 @@ features:
           - agent_runtime/devices/gateway_peers/
           - agent_runtime/devices/serve_gateway_peers_rpc.py
           - agent_runtime/devices/peer_directory.py
-          - agent_runtime/devices/peer_chat_cancel.py
           - agent_runtime/devices/gateway_announce.py
           - agent_runtime/devices/gateway_targets.py
           - agent_runtime/devices/gateway_capabilities.py

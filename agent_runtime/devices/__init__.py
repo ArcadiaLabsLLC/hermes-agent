@@ -21,7 +21,6 @@ Paired installs
 - ``gateway_announce``: telling paired installs what changed here.
 - ``gateway_capabilities``: what this build can do on the peer lane.
 - ``peer_directory``: what a paired install may look at here (the roster, one thread's tail).
-- ``peer_chat_cancel``: stopping a turn a paired install asked this one to run.
 - ``serve_gateway_peers_rpc``: the peer directory as the serve's own Eternia reads it, and each change as a notification.
 - ``gateway_verbs/``: the gateway verbs both doors run (``introduce``, ``peers join``, ``peers revoke``, ``devices
   list``), each answering its envelope or raising ``GatewayVerbRefused``, and the refusal taxonomy they share.
@@ -47,6 +46,7 @@ __layer__ = "models"
 
 # name -> module owning it: the single source of truth for __all__ and __getattr__.
 _LAZY_EXPORTS: dict[str, str] = {
+    "MAX_REMOTE_COMPLETIONS": "agent_runtime.devices.media_handles.remote",
     "CREDENTIAL_TTL_SECONDS_INTRODUCED": "agent_runtime.devices.serve_gateway_auth",
     "ContextFileRefusal": "agent_runtime.devices.media_handles.save",
     "ContextFileSaved": "agent_runtime.devices.media_handles.save",
@@ -68,7 +68,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "HELLO_NAMESPACE_MISMATCH": "agent_runtime.devices.hello_address",
     "LOCAL_POLICY_SENTENCE": "agent_runtime.devices.gateway_endpoints",
     "MAX_CANDIDATE_ENDPOINTS": "agent_runtime.devices.gateway_endpoints.addresses",
-    "PEER_CANCEL_OUTCOMES": "agent_runtime.devices.peer_chat_cancel",
     "PEER_DIRECTORY_CHANGED_METHOD": "agent_runtime.devices.serve_gateway_peers_rpc",
     "PEER_DIRECTORY_CONTRACT": "agent_runtime.devices.serve_gateway_peers_rpc",
     "PEER_THREAD_CONTRACT": "agent_runtime.devices.peer_directory",
@@ -86,6 +85,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "add_peer_event_listener": "agent_runtime.devices.gateway_peers.events",
     "announce_in_background": "agent_runtime.devices.gateway_announce",
     "announce_roster_changed": "agent_runtime.devices.gateway_announce",
+    "roster_moved": "agent_runtime.devices.gateway_announce",
     "announce_to_peers": "agent_runtime.devices.gateway_announce",
     "answer_address_refusal": "agent_runtime.devices.hello_address",
     "apply_peer_announce": "agent_runtime.devices.gateway_peers",
@@ -94,7 +94,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "cache_peer_roster": "agent_runtime.devices.gateway_peers",
     "call_lane_proof": "agent_runtime.devices.serve_gateway_auth.proof",
     "call_lane_proof_from_verifier": "agent_runtime.devices.serve_gateway_auth.proof",
-    "cancel_peer_turn": "agent_runtime.devices.peer_chat_cancel",
     "candidate_endpoints": "agent_runtime.devices.gateway_endpoints",
     "classify_dial_error": "agent_runtime.devices.gateway_endpoints",
     "clean_machine_id": "agent_runtime.devices.hello_address",

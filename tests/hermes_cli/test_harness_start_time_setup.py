@@ -180,7 +180,7 @@ def test_the_globals_install_the_dialler_a_call_to_another_install_dials_through
     every harness entry and plugin load installs it. Before, a peer call refuses as unreachable; after, the call reaches
     the real dial, whose guard answers. Killed by dropping ``install_peer_dialler(dial_peer)`` from the globals."""
 
-    from agent_runtime.running_work import call_peer_method
+    from agent_runtime.vocabulary import call_peer_method
 
     before = call_peer_method(tmp_path, "inst_never_paired", "peer.ping")
     assert before["refusal"]["reason"] == "peer_unreachable"
@@ -192,6 +192,26 @@ def test_the_globals_install_the_dialler_a_call_to_another_install_dials_through
     assert after["refusal"] == {"reason": "peer_unreachable",
                                 "message": "no install 'inst_never_paired' is paired with this root"}
 
+
+def test_the_globals_tell_the_paired_installs_when_an_agent_list_moves(counted, monkeypatch):
+    """RT-PKG-AGENTS-AND-CHATS-READ-THE-INSTALL-ID-AND-MEDIA-WORDS-FROM-BELOW-THEM: agents do not call devices; every
+    harness entry and plugin load registers devices' roster announce on the agents' listing listeners, so a create,
+    rename, re-place or retire tells the paired installs their cached roster is stale. Killed by dropping
+    ``add_listing_listener(roster_moved)`` from the globals (red recorded 2026-12-20, w1220k-hmdevices: nothing is
+    announced)."""
+
+    from agent_runtime.agents.identity import persona_instance_changes
+    from agent_runtime.devices import gateway_announce
+
+    monkeypatch.setattr(persona_instance_changes, "_LISTING_LISTENERS", [])
+    sent = []
+    monkeypatch.setattr(gateway_announce, "announce_in_background", lambda root, payload: sent.append(payload))
+
+    start_time.install_harness_globals()
+    start_time.install_harness_globals()
+    persona_instance_changes.instance_listing_changed("pi_retired", ("ws_one",))
+
+    assert sent == [{"roster_changed": True}]
 
 def test_a_workspace_written_in_a_harness_process_reaches_the_brain_path_list(counted):
     """RT-PKG-THE-WORKSPACE-STORE-TELLS-ITS-CHANGES-BY-EVENT-SO-THE-BRAIN-LIST-CAN-MOVE-INTO-WORK: the workspace store

@@ -53,6 +53,9 @@ The event log's words
 
 Process helpers
 - ``clock``: Monotonic-clock helpers the fork shares: one owner each (program rule 15).
+- ``peer_dialler``: the one dialler slot every call to a paired install dials through, filled by the process entry.
+- ``peer_call``: one JSON-RPC call to a paired install, dialled and closed, and the words its answers and a peer
+  turn cancel's outcomes use.
 - ``file_locks``: Exclusive, non-blocking byte-0 file locks on an open handle (program rule 15).
 - ``git_cmd``: One door for running ``git`` as a subprocess (program rule 15's ``git_cmd``).
 - ``uv_retry``: Re-run a ``uv`` call that failed only on a Windows sharing violation (ledger row ``pm/environment.py``).
@@ -86,6 +89,18 @@ __layer__ = "models"  # holds no code and imports nothing at load; each name's o
 # name -> module owning it: the single source of truth for __all__ and __getattr__. A name equal to its module's
 # last segment exports the module itself.
 _LAZY_EXPORTS: dict[str, str] = {
+    "call_peer_method": "agent_runtime.vocabulary.peer_call",
+    "CAPABILITY_MISSING_REASON": "agent_runtime.vocabulary.peer_call",
+    "PEER_READ_DIAL_TIMEOUT_SECONDS": "agent_runtime.vocabulary.peer_call",
+    "PEER_READ_REPLY_TIMEOUT_SECONDS": "agent_runtime.vocabulary.peer_call",
+    "PEER_UNREACHABLE_REASON": "agent_runtime.vocabulary.peer_call",
+    "dial_installed_peer": "agent_runtime.vocabulary.peer_dialler",
+    "install_peer_dialler": "agent_runtime.vocabulary.peer_dialler",
+    "PeerDialler": "agent_runtime.vocabulary.peer_dialler",
+    "PEER_CANCEL_ALREADY_FINISHED": "agent_runtime.vocabulary.peer_call",
+    "PEER_CANCEL_NOT_RUNNING": "agent_runtime.vocabulary.peer_call",
+    "PEER_CANCEL_OUTCOMES": "agent_runtime.vocabulary.peer_call",
+    "PEER_CANCEL_STOPPING": "agent_runtime.vocabulary.peer_call",
     "__version__": "agent_runtime",
     "_coerce": "agent_runtime.vocabulary.serde",
     "_METHOD_NOT_FOUND": "agent_runtime.vocabulary.client_requests",

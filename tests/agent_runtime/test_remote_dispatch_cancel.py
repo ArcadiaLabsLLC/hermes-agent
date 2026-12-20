@@ -23,7 +23,7 @@ from agent_runtime.running_work import (
 )
 from agent_runtime.running_work import cancel_work
 from agent_runtime.running_work import agent_chat_dispatch
-from agent_runtime.running_work import install_peer_dialler
+from agent_runtime.vocabulary import install_peer_dialler
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 DISPATCH_ID = "dispatch-remote1"

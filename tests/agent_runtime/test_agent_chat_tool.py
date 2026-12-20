@@ -866,7 +866,7 @@ def _answered(monkeypatch, payload):
         calls.append((install_id, method, dict(params)))
         return payload
 
-    monkeypatch.setattr("agent_runtime.running_work.dispatch.agent_chat_remote.call_peer_method", _call)
+    monkeypatch.setattr("agent_runtime.vocabulary.peer_call.call_peer_method", _call)
     return calls
 
 

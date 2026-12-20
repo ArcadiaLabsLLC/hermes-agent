@@ -427,11 +427,8 @@ def perform_agent_retire(
     except PersonaInstanceRetireError as exc:
         return _replay_or_refuse(store, exc, request)
 
-    # S2c: the roster moved, so every paired install's cached copy is stale.
-    # Off-thread and swallowed inside ``announce_roster_changed``.
-    from agent_runtime.devices import announce_roster_changed
-
-    announce_roster_changed()
+    # S2c: the roster moved; the archive tells the listing listeners, and devices announces it to every
+    # paired install from there (``devices.gateway_announce.roster_moved``, registered by the process entry).
     return AgentRetireOutcome(
         result=_with_correlation({**result, "already_retired": False}, request.correlation_id)
     )

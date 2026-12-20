@@ -236,7 +236,7 @@ def _peer_agent_chat_execute(
 # the turn runs here, so the supervisor of the work — the only party that may
 # cancel it — is this install; the sender asks by dispatch id over the same
 # authenticated peer edge, at the same tier. The logic is
-# :func:`agent_runtime.devices.peer_chat_cancel.cancel_peer_turn`.
+# :func:`agent_runtime.chat_turn.engine.peer_turn_cancel.cancel_peer_turn`.
 
 
 @method("peer.agent_chat.cancel", tier=TIER_CONSOLE)
@@ -284,9 +284,11 @@ def _peer_agent_chat_cancel(
             {"reason": RpcRefusal.CONTROL_UNAVAILABLE},
         )
 
-    from agent_runtime.devices import cancel_peer_turn
+    from agent_runtime.chat_turn import cancel_peer_turn
+    from agent_runtime.running_work import dispatch_turn_request_id
 
-    answer = cancel_peer_turn(dispatch_id, peer_install_id=peer_install_id, interrupt=interrupt)
+    answer = cancel_peer_turn(dispatch_id, turn_request_id=dispatch_turn_request_id(dispatch_id),
+                              peer_install_id=peer_install_id, interrupt=interrupt)
     reason = _text_param(params, "reason")
     if reason is not None:
         answer["reason"] = reason[:80]
@@ -608,7 +610,9 @@ def _peer_roster_list(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    result = {**peer_roster(target), "peer": peer_install_id}
+    from agent_runtime.chat_turn import resolve_mission_chat_persona_id
+
+    result = {**peer_roster(target, resolve_persona=resolve_mission_chat_persona_id), "peer": peer_install_id}
     if correlation_id is not None:
         result["correlation_id"] = correlation_id
     return ok(rid, result)
@@ -684,8 +688,11 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
+    from agent_runtime.running_work import resolve_chat_lane_target, session_belongs_to_chat_lane
+
     data = read_chat_lane_tail(target, session_id=session_id, limit=limit or 20, peer=True,
-                               peer_install_id=peer_install_id)
+                               peer_install_id=peer_install_id, resolve_target=resolve_chat_lane_target,
+                               session_in_lane=session_belongs_to_chat_lane)
     if data.get("ok") is False:
         kind = str(data.get("error_kind") or "")
         # An unknown teammate and a foreign session keep their own words; any

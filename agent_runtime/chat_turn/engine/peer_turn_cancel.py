@@ -2,9 +2,9 @@
 
 Cancel is owned by the process that supervises the work, and for a cross-install
 dispatch that is THIS install: the sender's row lives on install A, the turn runs
-here. A asks with the dispatch id; this module re-derives the turn request id the
-execute carried (:func:`agent_runtime.running_work.dispatch.dispatch_store.models.dispatch_turn_request_id`), proves
-the receipt belongs to the asking install, and stops the turn through the chat
+here. A asks with the dispatch id; the serve's handler re-derives the turn request id the
+execute carried (:func:`agent_runtime.running_work.dispatch.dispatch_store.models.dispatch_turn_request_id`) and
+hands it in; this module proves the receipt belongs to the asking install, and stops the turn through the chat
 Stop door (the serve's ``interrupt_operator`` seam plus the receipt's durable
 ``stop_requested``, which a turn still queued on the pool reads when it starts).
 
@@ -18,38 +18,26 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
+from agent_runtime.vocabulary import (
+    PEER_CANCEL_ALREADY_FINISHED,
+    PEER_CANCEL_NOT_RUNNING,
+    PEER_CANCEL_STOPPING,
+    PEER_REQUESTED_BY_PREFIX,
+)
 
 __layer__ = "lanes"
 
-__all__ = [
-    "PEER_CANCEL_ALREADY_FINISHED",
-    "PEER_CANCEL_NOT_RUNNING",
-    "PEER_CANCEL_OUTCOMES",
-    "PEER_CANCEL_STOPPING",
-    "cancel_peer_turn",
-]
-
-#: A live turn was found and its Stop was delivered; the turn settles itself.
-PEER_CANCEL_STOPPING = "stopping"
-#: The turn is settled here; its ``exit_code`` is echoed.
-PEER_CANCEL_ALREADY_FINISHED = "already_finished"
-#: No turn for this dispatch, accepted from the ASKING install, exists here.
-PEER_CANCEL_NOT_RUNNING = "not_running"
-PEER_CANCEL_OUTCOMES: tuple[str, ...] = (
-    PEER_CANCEL_STOPPING,
-    PEER_CANCEL_ALREADY_FINISHED,
-    PEER_CANCEL_NOT_RUNNING,
-)
-
+__all__ = ["cancel_peer_turn"]
 
 def cancel_peer_turn(
     dispatch_id: str,
     *,
+    turn_request_id: str,
     peer_install_id: str,
     interrupt: Callable[[str], bool],
 ) -> dict[str, Any]:
-    """Stop the turn ``peer_install_id`` asked this install to run for ``dispatch_id``.
+    """Stop the turn ``peer_install_id`` asked this install to run for ``dispatch_id`` (``turn_request_id``, the
+    id the execute carried, derived from the dispatch id by the caller).
 
     The receipt's replay SCOPE carries the install that sent the execute
     (``lower_peer_chat``), so a receipt another install's execute
@@ -57,11 +45,9 @@ def cancel_peer_turn(
     asked for, and is not told that one exists.
     """
 
-    from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD
-    from agent_runtime.running_work import dispatch_turn_request_id
-    from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, read_chat_turn_receipt, reserve_chat_turn
+    from .chat_turn import PEER_CHAT_EXECUTE_METHOD
+    from .chat_turn_reservations import STATE_ACCEPTED, STATE_SETTLED, read_chat_turn_receipt, reserve_chat_turn
 
-    turn_request_id = dispatch_turn_request_id(dispatch_id)
     answer: dict[str, Any] = {"dispatch_id": dispatch_id, "turn_request_id": turn_request_id}
     receipt = read_chat_turn_receipt(turn_request_id)
     owned_scope = f"{PEER_REQUESTED_BY_PREFIX}{peer_install_id}/"

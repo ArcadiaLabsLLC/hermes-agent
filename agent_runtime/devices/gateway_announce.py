@@ -67,6 +67,7 @@ __all__ = [
     "announce_roster_changed",
     "announce_to_peers",
     "receive_peer_announce",
+    "roster_moved",
 ]
 
 #: The method every announce calls. A constant rather than a literal at four
@@ -208,10 +209,10 @@ def announce_roster_changed() -> None:
     make one create push N copies of a list nobody may read, and a fetch
     triggered by an inbound announce would be a loop with two installs in it.
 
-    **One function, two callers** (``perform_agent_create`` and
-    ``perform_agent_retire``), and it lives HERE rather than beside either of
-    them: this module owns the outbound edge, and a copy in each would be two
-    definitions of one courtesy that drift the first time either is tuned.
+    **One function, heard from the agents' own list changes** (:func:`roster_moved`): an agent
+    created, renamed, re-placed or retired moves the roster a far install caches (its rows carry the
+    name and workspace), and the agents feature already tells its listing listeners each time. It lives
+    HERE rather than in agents: this module owns the outbound edge, and agents import nothing of devices.
 
     Off-thread and swallowed, because a slow install on the far side of a LAN
     must never be the reason ``runtime.agent.create`` takes five seconds — the
@@ -229,6 +230,17 @@ def announce_roster_changed() -> None:
         pass
 
 
+def roster_moved(persona_instance_id: str, workspace_ids: tuple[str, ...]) -> None:
+    """The agents' listing listener: an agent created, renamed, re-placed or retired announces the roster.
+
+    The process entry registers it on ``agents.add_listing_listener`` beside the peer dialler
+    (``hermes_cli.harness_parts.start_time_setup.install_harness_globals``), so a create or retire run by the
+    serve or by the command line is heard the same way, and neither feature imports the other for it.
+    """
+
+    announce_roster_changed()
+
+
 def _announce_once(
     store_root: Path,
     peer_install_id: str,
@@ -238,7 +250,7 @@ def _announce_once(
 ) -> str | None:
     """One attempt. ``None`` on success, else a short reason for the receipt."""
 
-    from agent_runtime.running_work import call_peer_method
+    from agent_runtime.vocabulary import call_peer_method
 
     try:
         outcome = call_peer_method(

@@ -24,7 +24,7 @@ def _remote_thread_read(peer, *, session_id, limit):
         )
 
     from agent_runtime.devices import peer_store_root
-    from agent_runtime.running_work.dispatch.agent_chat_remote import call_peer_method
+    from agent_runtime.vocabulary import call_peer_method
 
     outcome = call_peer_method(
         peer_store_root(),
@@ -276,7 +276,7 @@ def _install_roster(root, install_ref: str):
 
     from agent_runtime.devices import cache_peer_roster, usable_peers
     from agent_runtime.devices import TargetRefusal, resolve_install_ref
-    from agent_runtime.running_work.dispatch.agent_chat_remote import call_peer_method
+    from agent_runtime.vocabulary import call_peer_method
 
     resolved = resolve_install_ref(root, install_ref)
     if isinstance(resolved, TargetRefusal):

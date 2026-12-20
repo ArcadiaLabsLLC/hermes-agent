@@ -1,8 +1,9 @@
 """The one dialler slot every peer call in this process dials through.
 
 A call to another of the operator's installs (``call_peer_method``, a remote dispatch and its
-cancel, a media fetch) needs the transport's ``dial_peer``, which lives in ``peer_calls``, a layer
-above this feature. So running-work never imports it: the process entry installs it here
+cancel, a media fetch, an announce) needs the transport's ``dial_peer``, which lives in ``peer_calls``,
+ordered above devices and running-work, which both dial. So neither imports it: the process entry installs it
+here, at the bottom both read from
 (``hermes_cli.harness_parts.start_time_setup.install_harness_globals``, run on every harness entry
 and plugin load), and :func:`dial_installed_peer` dials through it. With no dialler installed a dial
 raises ``ConnectionError``, the transport failure every caller already answers as "peer unreachable".
