@@ -53,7 +53,8 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import realm_sync_root, maps_root, map_path, map_baseline_path, map_conflict_path
+from agent_runtime.realms.locations import maps_root, map_path, map_baseline_path, map_conflict_path
+from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import (
     REFUSAL_MISSING_VERSION,

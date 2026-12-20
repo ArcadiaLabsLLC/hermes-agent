@@ -7,6 +7,8 @@ verb. Upstream code, the serve's RPC methods and every other fork feature, realm
 ``__all__``; the modules here import one another, never this door, and import no realms module. Its modules, lowest
 first:
 
+- ``locations``: where realm sync's tree sits under the store root, the folder every family's baselines go under.
+- ``realm_held``: who archived each key of a resurrection-guard ledger, this machine or the realm.
 - ``models``: realm sync's error type, the artifact record, the membership boundary, secret and state path sets and
   the LF pin.
 - ``families``: the one synced-family vocabulary and the table mapping each path to its family, kind, destination and
@@ -112,8 +114,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "git_binary": "agent_runtime.realm_kit.git_binary",
     "git_dulwich": "agent_runtime.realm_kit.git_dulwich",
     "git_plumbing": "agent_runtime.realm_kit.git_plumbing",
-    "git_program": "agent_runtime.realm_kit.git_program",
     "git_port": "agent_runtime.realm_kit.git_port",
+    "git_program": "agent_runtime.realm_kit.git_program",
     "git_redaction": "agent_runtime.realm_kit.git_redaction",
     "guards": "agent_runtime.realm_kit.guards",
     "HARD_EXCLUDED_PATH_PARTS": "agent_runtime.realm_kit.models",
@@ -143,10 +145,13 @@ _LAZY_EXPORTS: dict[str, str] = {
     "read_realm_revocation": "agent_runtime.realm_kit.revocation",
     "read_realm_shared_from": "agent_runtime.realm_kit.revocation",
     "read_remote_documents": "agent_runtime.realm_kit.document_family",
+    "realm_held": "agent_runtime.realm_kit.realm_held",
     "REALM_MANIFEST_FILENAME": "agent_runtime.realm_kit.families",
     "realm_membership": "agent_runtime.realm_kit.realm_membership",
     "realm_revocation_path": "agent_runtime.realm_kit.revocation",
     "realm_shared_from_path": "agent_runtime.realm_kit.revocation",
+    "REALM_SYNC_DIRNAME": "agent_runtime.realm_kit.locations",
+    "realm_sync_root": "agent_runtime.realm_kit.locations",
     "RealmMembershipProvider": "agent_runtime.realm_kit.models",
     "RealmRevokedReason": "agent_runtime.realm_kit.revocation",
     "RealmSyncArtifact": "agent_runtime.realm_kit.models",

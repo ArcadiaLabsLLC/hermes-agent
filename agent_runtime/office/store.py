@@ -40,7 +40,7 @@ from __future__ import annotations
 from typing import Any
 
 
-from agent_runtime.realms import realm_held
+from agent_runtime.realm_kit import realm_held
 from agent_runtime.office.locations import office_actor_path, office_actors_dir, office_archive_dir, office_realm_held_path, office_root, office_surface_path
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store import EventLog

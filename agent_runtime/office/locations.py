@@ -20,11 +20,15 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime import install_roots
+from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.office.defaults import actor_file_token
 
 __layer__ = "models"
 
 __all__ = [
+    "prefab_baseline_path",
+    "prefab_conflicts_root",
+    "prefab_conflict_path",
     "OFFICE_ARCHIVE_DIRNAME",
     "PREFABS_DIRNAME",
     "office_actor_path",
@@ -125,3 +129,20 @@ def prefab_path(profile: str, prefab_id: str) -> Path:
     """One user prefab's document, keyed by the launcher-minted id's path token."""
 
     return prefabs_root(profile) / f"{install_roots.safe_path_token(prefab_id)}.json"
+
+
+def prefab_baseline_path(realm_id: str) -> Path:
+    # realm-sync baseline sidecar for the USER PREFAB family; NEVER synced, NEVER
+    # published — under the realm-sync root so the walk that ships
+    # ``store/prefabs/`` cannot pick it up (``map_baseline_path``'s reason).
+    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "prefab_baseline.json"
+
+
+def prefab_conflicts_root(realm_id: str) -> Path:
+    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "prefab_conflicts"
+
+
+def prefab_conflict_path(realm_id: str, profile: str, prefab_id: str) -> Path:
+    # Where a HELD prefab's remote bytes are parked (``map_conflict_path``'s
+    # reason), nested by profile like the shelf it belongs to.
+    return prefab_conflicts_root(realm_id) / install_roots.safe_path_token(profile) / f"{install_roots.safe_path_token(prefab_id)}.json"

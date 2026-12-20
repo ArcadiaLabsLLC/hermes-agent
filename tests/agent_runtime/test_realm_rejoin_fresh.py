@@ -13,7 +13,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.realms import realm_sync_root
+from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.board import boards_root
 from agent_runtime.store import workspace_path
 from agent_runtime.serve import serve_rpc

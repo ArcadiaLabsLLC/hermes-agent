@@ -21,7 +21,8 @@ Contracts:
   let it run.
 - ``guidance``: a monitor's plain-language rules and the workspace default a monitor without its own follows.
 - ``settings``: reads the Lens knobs (daily turn budget, host read limits) from the root ``config.yaml``.
-- ``locations``: where the recipe shelf keeps its files: one folder per workspace, one document per shared recipe.
+- ``locations``: where the recipe shelf keeps its files: one folder per workspace, one document per shared recipe,
+  and its sync baseline and conflict copies under realm sync's tree.
 
 Episodes:
 
@@ -158,6 +159,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "LENS_PROPOSE_SCHEMA": "agent_runtime.lens.tool",
     "LENS_READ_SCHEMA": "agent_runtime.lens.tool",
     "LENS_RECIPE_FAMILY": "agent_runtime.lens.recipe_shelf",
+    "lens_recipe_baseline_path": "agent_runtime.lens.locations",
+    "lens_recipe_conflict_path": "agent_runtime.lens.locations",
+    "lens_recipe_conflicts_root": "agent_runtime.lens.locations",
     "lens_recipe_path": "agent_runtime.lens.locations",
     "lens_recipe_publish_scan": "agent_runtime.lens.recipe_shelf",
     "lens_recipe_status_row": "agent_runtime.lens.recipe_shelf",

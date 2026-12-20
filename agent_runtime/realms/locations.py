@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from agent_runtime import install_roots
+from agent_runtime.realm_kit import realm_sync_root
 
 __layer__ = "models"
 
@@ -15,9 +16,6 @@ __all__ = [
     "board_baseline_path",
     "flow_graph_baseline_path",
     "flow_graph_conflict_path",
-    "lens_recipe_baseline_path",
-    "lens_recipe_conflict_path",
-    "lens_recipe_conflicts_root",
     "level_baseline_path",
     "level_conflict_path",
     "level_path",
@@ -32,48 +30,15 @@ __all__ = [
     "persona_config_baseline_path",
     "persona_instance_baseline_path",
     "persona_instance_dropped_steering_path",
-    "prefab_baseline_path",
-    "prefab_conflict_path",
-    "prefab_conflicts_root",
     "profile_artifact_baseline_path",
     "realm_publishing_clone_dir",
     "REALM_PUBLISHING_CLONES_DIRNAME",
     "realm_sync_clone_dir",
     "REALM_SYNC_CLONES_DIRNAME",
-    "REALM_SYNC_DIRNAME",
-    "realm_sync_root",
     "record_baseline_path",
     "record_conflict_path",
     "record_conflicts_root",
 ]
-
-
-#: The realm-sync tree's top-level directory name, under the store root.
-#:
-#: Promoted out of the four baseline helpers' bodies (and
-#: ``realm_sync.sync_repo_path``'s) for the reason
-#: :data:`DELETED_ARCHIVE_DIRNAME` and :data:`OFFICE_ARCHIVE_DIRNAME` were, and
-#: under the same rule: the read-model cache's fingerprint now keys a NESTED
-#: exclusion on this name (``core_cache._EXCLUDED_NESTED_STORE_NAMES`` — skip an
-#: entry literally called ``.git`` anywhere below it), so a second module's
-#: correctness depends on agreeing with this one, and a name in that position is
-#: IMPORTED there rather than re-typed.
-#:
-#: **TWO DIFFERENT KEYS LIVE UNDER IT, and confusing them inverts the argument.**
-#: ``realm_sync.sync_repo_path`` keys a synced WORKTREE by the realm's SERVER
-#: token; the four baseline helpers below key their sidecars by the REALM ID.
-#: Both land as children of this one directory. That is why the cache's nested
-#: exclusion keys on the literal child name ``.git`` and never on a realm or
-#: server token: a token-keyed skip would be wrong in both directions, and
-#: ``board_baseline.json`` / ``office_baseline.json`` ARE projection inputs
-#: (``snapshot.py`` reads both) that must stay inside the fingerprint.
-REALM_SYNC_DIRNAME = "realm_sync"
-
-
-def realm_sync_root() -> Path:
-    """The store root's realm-sync tree — worktrees and baseline sidecars alike."""
-
-    return install_roots.store_root() / REALM_SYNC_DIRNAME
 
 
 #: Each realm's own sync clone lives at ``realm_sync/_clones/<realm>`` (RT-REALM-SYNC-ONE-CLONE-PER-REALM).
@@ -239,39 +204,6 @@ def map_conflict_path(realm_id: str, map_token: str) -> Path:
         / "map_conflicts"
         / f"{install_roots.safe_path_token(map_token)}.json"
     )
-
-
-def prefab_baseline_path(realm_id: str) -> Path:
-    # realm-sync baseline sidecar for the USER PREFAB family; NEVER synced, NEVER
-    # published — under the realm-sync root so the walk that ships
-    # ``store/prefabs/`` cannot pick it up (``map_baseline_path``'s reason).
-    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "prefab_baseline.json"
-
-
-def prefab_conflicts_root(realm_id: str) -> Path:
-    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "prefab_conflicts"
-
-
-def prefab_conflict_path(realm_id: str, profile: str, prefab_id: str) -> Path:
-    # Where a HELD prefab's remote bytes are parked (``map_conflict_path``'s
-    # reason), nested by profile like the shelf it belongs to.
-    return prefab_conflicts_root(realm_id) / install_roots.safe_path_token(profile) / f"{install_roots.safe_path_token(prefab_id)}.json"
-
-
-def lens_recipe_baseline_path(realm_id: str) -> Path:
-    # realm-sync baseline sidecar for the LENS RECIPE family; NEVER synced, NEVER published
-    # (``map_baseline_path``'s reason).
-    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "lens_recipe_baseline.json"
-
-
-def lens_recipe_conflicts_root(realm_id: str) -> Path:
-    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "recipe_conflicts"
-
-
-def lens_recipe_conflict_path(realm_id: str, workspace_id: str, recipe_id: str) -> Path:
-    # Where a HELD recipe's remote bytes are parked, nested by workspace like the shelf.
-    return (lens_recipe_conflicts_root(realm_id) / install_roots.safe_path_token(workspace_id)
-            / f"{install_roots.safe_path_token(recipe_id)}.json")
 
 
 def record_baseline_path(realm_id: str) -> Path:

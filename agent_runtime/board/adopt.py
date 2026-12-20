@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from hermes_time import now
 
-from agent_runtime.realms import realm_held
+from agent_runtime.realm_kit import realm_held
 from agent_runtime.install_roots import roots
 from agent_runtime.board.locations import board_realm_held_path, board_conflicts_dir, board_conflict_path
 from agent_runtime.vocabulary import NotFound, SyncConflict

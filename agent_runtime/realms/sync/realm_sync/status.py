@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from agent_runtime.realm_kit import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import realm_sync_root
+from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.store import RealmStore, realm_write_lock
 from agent_runtime.realm_kit import (

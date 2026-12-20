@@ -46,7 +46,8 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import REALM_SYNC_DIRNAME, realm_sync_root, LEVELS_DIRNAME
+from agent_runtime.realms.locations import LEVELS_DIRNAME
+from agent_runtime.realm_kit import REALM_SYNC_DIRNAME, realm_sync_root
 from agent_runtime.lens import LENS_RECIPES_DIRNAME
 from agent_runtime.board import boards_root, board_cards_dir, board_archive_dir
 from agent_runtime.work import WORK_DIRNAME

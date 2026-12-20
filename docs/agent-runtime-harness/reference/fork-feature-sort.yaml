@@ -1719,7 +1719,7 @@ sorts:
   - paths:
       - agent_runtime/realms/membership/default_realm.py
       - agent_runtime/realms/membership/realm_adopt.py
-      - agent_runtime/realms/membership/realm_held.py
+      - agent_runtime/realm_kit/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
       - agent_runtime/realms/membership/realm_manage.py
       - agent_runtime/realm_kit/realm_membership.py
@@ -2687,6 +2687,7 @@ sorts:
       - agent_runtime/realm_kit/git_plumbing.py
       - agent_runtime/realm_kit/git_program.py
       - agent_runtime/realm_kit/review_pin.py
+      - agent_runtime/realm_kit/locations.py
       - agent_runtime/realm_kit/git_redaction.py
       - agent_runtime/realms/sync/realm_sync/pull.py
       - agent_runtime/realms/sync/realm_sync/pull_accounting.py
