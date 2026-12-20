@@ -34,7 +34,6 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``checked_out``: moves a local board's branch through the worktree that has it checked out, so the user's
   checkout never drifts.
 - ``writer``: the one write path (§5) — a row op per commit in hermes's own worktree, pushed fast-forward.
-- ``receipts``: the one log line each write emits.
 - ``links``: the stored set of boards a workspace links, changed by compare-and-swap with a replay receipt in one
   transaction.
 - ``source``: the SOURCE contract (dispatcher plan §2.1) — rows from the boards, the batching ``Domain``.

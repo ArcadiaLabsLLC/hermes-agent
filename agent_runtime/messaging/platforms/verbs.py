@@ -20,7 +20,7 @@ from typing import Any
 
 from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
 from agent_runtime.store import PLUGIN_ID, harness_setting
-from agent_runtime.work import emit
+from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms import credentials, serve_lane
 from agent_runtime.messaging.platforms.bindings import BindingStore, bind_chat, chat_key, field_text
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason, platform_of

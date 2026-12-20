@@ -1343,7 +1343,7 @@ The write path (plan §5), in six lines:
    answers as the gone row's `ending`.
 
 Receipts are log lines, one per write: `work.row_append | row_claim | row_release | row_set_status |
-row_delete | row_assign`, `work.brain_create` and `work.default_brain_move` (`agent_runtime/work/boards/work_store/receipts.py`).
+row_delete | row_assign`, `work.brain_create` and `work.default_brain_move` (`agent_runtime/observability/receipts.py`).
 
 The worker engine (plan §6.3, `agent_runtime/work/boards/work_store/engine.py`) runs in the socket-owning serve only and
 never claims: every 15 s it hands each row `**TAKEN <date> persona:<instance_id>**` with no live run to

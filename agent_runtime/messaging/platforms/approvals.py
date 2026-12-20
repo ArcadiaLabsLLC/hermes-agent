@@ -35,7 +35,7 @@ from typing import Any
 from agent_runtime.chats import operator_session_controls
 from agent_runtime.chats import session_controls
 from agent_runtime.work import PersonaTurnExecutor
-from agent_runtime.work import emit
+from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms.bindings import BindingStore
 from agent_runtime.messaging.platforms.models import Platform, Reason
 from agent_runtime.messaging.platforms.operators import OperatorStore

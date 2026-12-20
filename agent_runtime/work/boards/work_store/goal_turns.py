@@ -33,7 +33,7 @@ from agent_runtime.chat_turn import chat_goal
 from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.chat_turn import outcome_from_payload
-from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import CAUSE_OUT_OF_TIME, OPERATOR_STOP_REASON, Assignment, RowEnding, RunStatus, Verdict
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 

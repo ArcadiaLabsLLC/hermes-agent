@@ -28,7 +28,7 @@ from typing import Any
 
 from agent_runtime.work.locations import default_brain_dir
 from agent_runtime.workspaces import bound_path, resolve_slot, stamp_epoch
-from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.board import (
     DEFAULT_BRAIN_SLOT,
     Board,

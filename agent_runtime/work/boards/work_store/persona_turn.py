@@ -44,7 +44,8 @@ from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import outcome_from_payload, read_settle, settle_id_for
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG
-from agent_runtime.work.boards.work_store import goal_turns, receipts
+from agent_runtime.work.boards.work_store import goal_turns
+from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import (
     OPERATOR_STOP_REASON, Assignment, Brief, ExecutorKind, GoalMode, Outcome, RowEnding, Run, RunStatus, StopReason,
     Verdict,

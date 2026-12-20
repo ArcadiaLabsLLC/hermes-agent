@@ -30,7 +30,7 @@ from agent_runtime.chat_turn import outcome_from_payload
 from agent_runtime.chats import chat_root_is_busy
 from agent_runtime.work import ORIGIN_KIND_KEY, OriginKind, PersonaTurnExecutor, instance_runs_here
 from agent_runtime.work import WorkRefused
-from agent_runtime.work import emit
+from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms.approvals import ApprovalCards
 from agent_runtime.messaging.platforms.bindings import BindingStore, bind_chat
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason

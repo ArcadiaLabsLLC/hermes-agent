@@ -32,7 +32,7 @@ from typing import Any
 
 from agent_runtime.install_roots import roots
 from agent_runtime.workspaces import REASON_REALM_PUBLISH_DENIED, SlotRefused
-from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.board import (
     DEFAULT_BRAIN_SLOT,
     PERSONAL_BOARD_ID,

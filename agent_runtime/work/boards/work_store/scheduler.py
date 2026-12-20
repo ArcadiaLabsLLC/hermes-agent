@@ -19,7 +19,8 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Protocol
 
-from agent_runtime.work.boards.work_store import receipts, schedule_clock
+from agent_runtime.observability import receipts
+from agent_runtime.work.boards.work_store import schedule_clock
 from agent_runtime.work.boards.work_store.executor import Assignment, GoalMode
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 

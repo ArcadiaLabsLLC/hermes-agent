@@ -49,7 +49,8 @@ from typing import Any
 from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_dir, work_runs_dir
 from agent_runtime.vocabulary import write_json_atomic
-from agent_runtime.work.boards.work_store import receipts, until_done
+from agent_runtime.observability import receipts
+from agent_runtime.work.boards.work_store import until_done
 from agent_runtime.work.boards.work_store.activity import record_view
 from agent_runtime.chat_turn import SCHEDULE_ORIGIN_KEY
 from agent_runtime.work.boards.work_store.board import RowTargets, board_rows, pick

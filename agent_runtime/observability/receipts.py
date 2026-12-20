@@ -14,7 +14,7 @@ from typing import Any
 __layer__ = "models"
 __all__ = ["emit"]
 
-logger = logging.getLogger("agent_runtime.work.boards.work_store.receipts")
+logger = logging.getLogger("agent_runtime.observability.receipts")
 
 
 def emit(kind: str, **fields: Any) -> dict[str, Any]:

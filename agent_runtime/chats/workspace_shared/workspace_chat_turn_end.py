@@ -31,7 +31,7 @@ def export_after_turn(session_db: Any, session_id: str | None, *, persona_instan
         return None
 
     def run() -> None:
-        from agent_runtime.work import receipts
+        from agent_runtime.observability import receipts
 
         for home in homes:
             try:

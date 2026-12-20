@@ -10,7 +10,8 @@ from dataclasses import replace
 from pathlib import PurePosixPath
 from typing import Any
 from agent_runtime.work.boards.work_store import board as boards_store
-from agent_runtime.work.boards.work_store import receipts, until_done
+from agent_runtime.observability import receipts
+from agent_runtime.work.boards.work_store import until_done
 from agent_runtime.work.boards.work_store.board import Board
 from agent_runtime.work.boards.work_store.brain_skeleton import QUEUE_DIR, QUEUE_NOTE, QUEUE_TEMPLATE, TODO_TEMPLATE
 from agent_runtime.work.boards.work_store.grammar import BODY_REQUIRED, STATUS, STATUS_WORDS, Op, OutcomeKind, Row, RowRef, Status, local_day, mint_id, parse_note

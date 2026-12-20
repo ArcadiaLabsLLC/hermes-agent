@@ -45,7 +45,7 @@ from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import (
     OPERATOR_STOP_REASON, Assignment, Executor, Outcome, RowEnding, Run, RunStatus, StopReason, Verdict,
 )

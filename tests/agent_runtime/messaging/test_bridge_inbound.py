@@ -73,7 +73,7 @@ def _poll(rig) -> list:
 
 def _receipts(caplog, kind):
     return [json.loads(r.getMessage()) for r in caplog.records
-            if r.name == "agent_runtime.work.boards.work_store.receipts" and f'"kind": "{kind}"' in r.getMessage()]
+            if r.name == "agent_runtime.observability.receipts" and f'"kind": "{kind}"' in r.getMessage()]
 
 
 def test_unknown_operator_is_dropped_with_receipt(rig, caplog):

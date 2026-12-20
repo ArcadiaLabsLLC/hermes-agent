@@ -277,7 +277,7 @@ def live(monkeypatch):
 
 def _receipts(caplog, kind):
     return [json.loads(r.getMessage()) for r in caplog.records
-            if r.name == "agent_runtime.work.boards.work_store.receipts" and f'"kind": "{kind}"' in r.getMessage()]
+            if r.name == "agent_runtime.observability.receipts" and f'"kind": "{kind}"' in r.getMessage()]
 
 
 def test_the_lane_runs_upstreams_adapter_and_an_operators_message_is_a_queued_turn(live):

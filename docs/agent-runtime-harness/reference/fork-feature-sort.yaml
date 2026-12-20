@@ -2017,7 +2017,7 @@ sorts:
       - agent_runtime/work/boards/work_store/persona_turn.py
       - agent_runtime/work/boards/work_store/queue_notes.py
       - agent_runtime/work/boards/work_store/reasons.py
-      - agent_runtime/work/boards/work_store/receipts.py
+      - agent_runtime/observability/receipts.py
       - agent_runtime/work/boards/work_store/schedule_ops.py
       - agent_runtime/work/boards/work_store/schedule_store.py
       - agent_runtime/work/boards/work_store/schedule_tool.py

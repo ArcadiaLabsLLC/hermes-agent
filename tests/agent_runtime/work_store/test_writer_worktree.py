@@ -81,7 +81,7 @@ def test_a_worktree_whose_checkout_was_recloned_is_recreated_once_with_a_receipt
     import shutil
     import stat
 
-    caplog.set_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts")
+    caplog.set_level(logging.INFO, logger="agent_runtime.observability.receipts")
     root = tmp_path / "brain"
     board = local_board(workspace, brain_repo(root), is_default=False)
     adds: list[list[str]] = []

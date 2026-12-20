@@ -2955,7 +2955,7 @@ or the default brain's own directory): a `merge --ff-only` there, so its HEAD, i
 and every unrelated local change stays; a change in the fast-forward's way, or the branch mid-rebase, is
 `worktree_dirty` naming that checkout, with the branch unmoved. A branch no worktree holds moves by
 compare-and-swap `update-ref` (`agent_runtime/work/boards/work_store/checked_out.py`, RT-CREATE-BRAIN-MOVES-CHECKED-OUT-BRANCH).
-Every write logs one receipt line `work.row_<op>` (`agent_runtime/work/boards/work_store/receipts.py`); the serve log
+Every write logs one receipt line `work.row_<op>` (`agent_runtime/observability/receipts.py`); the serve log
 is the receipt log.
 
 A session that races the writer on the same queue note re-applies its op by ID with

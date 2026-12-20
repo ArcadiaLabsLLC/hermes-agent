@@ -33,7 +33,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import Any
 
-from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.executor import Assignment, ExecutorKind, Outcome, Run, RunStatus, StopReason
 from agent_runtime.work.boards.work_store.persona_turn import BRIEF_MAX_LINES, REPORT_CLOSING
 from agent_runtime.work.boards.work_store.models import GateReceipt

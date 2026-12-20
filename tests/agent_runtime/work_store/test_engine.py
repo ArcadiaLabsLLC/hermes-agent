@@ -179,7 +179,7 @@ def test_tick_never_claims_a_ready_row(board, caplog):
 def test_cap_limits_running_per_workspace(board, caplog):
     writer, b = board(*(_row(f"RT-{c}", f"persona:inst-{c}") for c in "ABC"))
     engine, executor = _engine(writer, b, cap_for=lambda ws: 2)
-    with caplog.at_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.observability.receipts"):
         counts = engine.tick()
     assert counts == {"started": 2, "refused": 1}
     assert "cap_reached" in caplog.text
@@ -193,7 +193,7 @@ def test_a_refused_start_leaves_the_row_and_emits_a_receipt(board, caplog):
     before = (writer.worktree / NOTE).read_text(encoding="utf-8")
     engine, executor = _engine(writer, b)
     executor.refuse = Reason.PERSONA_UNAVAILABLE
-    with caplog.at_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts"):
+    with caplog.at_level(logging.INFO, logger="agent_runtime.observability.receipts"):
         engine.tick()
         engine.tick()
     assert executor.started == [] and records() == [] and writer.ops == []

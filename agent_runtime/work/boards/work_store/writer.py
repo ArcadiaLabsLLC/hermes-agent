@@ -34,7 +34,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from agent_runtime.vocabulary import write_text_atomic
-from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.observability import receipts
 from agent_runtime.work.boards.work_store.board import Board, RowTargets, board_rows, ids_in_brain, notes
 from agent_runtime.work.boards.work_store.checked_out import advance
 from agent_runtime.work.boards.work_store.close_step import brain_of_folder, brain_siblings, close_and_step

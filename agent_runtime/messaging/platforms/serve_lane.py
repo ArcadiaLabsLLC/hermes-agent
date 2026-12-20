@@ -48,7 +48,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from agent_runtime.store import harness_setting
-from agent_runtime.work import emit
+from agent_runtime.observability import emit
 from agent_runtime.messaging.platforms import credentials
 from agent_runtime.messaging.platforms.models import MessagingRefused, Platform, Reason
 from agent_runtime.messaging.platforms.status_feed import LaneMark, Sink, StatusFeed, lane_wire

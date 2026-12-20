@@ -341,7 +341,7 @@ def export_session(home: ChatHome | str, session_id: str, session_db: Any, *,
                    persona_instance_id: str | None = None) -> dict[str, Any]:
     """Append this chat's new active messages to this writer's file and publish them; the counts."""
 
-    from agent_runtime.work import receipts
+    from agent_runtime.observability import receipts
 
     home = home_of(home)
     cursor = load_cursor(home, session_id)
@@ -389,7 +389,7 @@ def share_workspace_chat(home: ChatHome | str, session_id: str, shared: Any, *, 
 
 
 def _unshare(home: ChatHome, session_id: str) -> dict[str, Any]:
-    from agent_runtime.work import receipts
+    from agent_runtime.observability import receipts
 
     receipt = None
     if load_cursor(home, session_id) is not None:

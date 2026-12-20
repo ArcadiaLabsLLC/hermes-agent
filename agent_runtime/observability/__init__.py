@@ -4,6 +4,8 @@ Upstream code, the serve's RPC methods and every other fork feature import only 
 the modules here import one another, never this door. Its modules:
 
 Receipts a turn writes
+- ``receipts``: The one JSON log line each write emits (work, messaging, chats, course, git adoption); the serve log
+  is the receipt log.
 - ``receipt_sink``: The agent's ``status_callback`` with one calling convention, and the fork's receipts on their
   own door.
 - ``agent_init``: Fork construction timing, and the tool-schema memo's per-thread counters with their receipt.
@@ -122,6 +124,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "VERDICT_JOINED": "agent_runtime.observability.correlation_acceptance",
     "VERDICT_MISSING": "agent_runtime.observability.correlation_acceptance",
     "VERDICT_OUT_OF_ORDER": "agent_runtime.observability.correlation_acceptance",
+    "emit": "agent_runtime.observability.receipts",
+    "receipts": "agent_runtime.observability.receipts",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

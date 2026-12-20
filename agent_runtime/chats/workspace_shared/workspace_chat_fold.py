@@ -147,7 +147,7 @@ def fold_shared_chat_folder(home: Any, folder: Path) -> dict[str, Any]:
 
     from persistence.conversation.messages import NewMessage
 
-    from agent_runtime.work import receipts
+    from agent_runtime.observability import receipts
 
     home = _home(home)
     offsets = _offsets(home)
@@ -300,7 +300,7 @@ def _fold_each(homes: list[Any], *, deferred: list[Any]) -> dict[str, Any]:
 def drop_chats(home: Any, *, reason: str) -> dict[str, Any]:
     """Delete the home's shared store, its fold offsets and its export cursors — and nothing else."""
 
-    from agent_runtime.work import receipts
+    from agent_runtime.observability import receipts
 
     home = _home(home)
     store_home = workspace_chat_store_home(home.id)

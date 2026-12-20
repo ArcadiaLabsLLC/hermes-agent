@@ -285,7 +285,7 @@ def test_not_connected_is_a_receipt_and_the_brain_stays_local(workspace, host, c
     made = default_brain.ensure_default_brain(workspace, issued_at=ISSUED)
     assert made.is_default and made.local and host.created == []
     assert brain_remote.remote_state(workspace) == {"state": "present", "reason": "needs_git_account"}
-    caplog.set_level(logging.INFO, logger="agent_runtime.work.boards.work_store.receipts")
+    caplog.set_level(logging.INFO, logger="agent_runtime.observability.receipts")
     with pytest.raises(WorkRefused) as refused:
         brain_promotion.promote_default_brain(workspace, issued_at=LATER)
     assert refused.value.reason is Reason.NEEDS_GIT_ACCOUNT

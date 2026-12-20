@@ -26,7 +26,7 @@ from pathlib import Path, PurePosixPath
 
 from agent_runtime.install_roots import roots
 from agent_runtime.work.locations import work_worktrees_dir, work_worktree_dir
-from agent_runtime.work.boards.work_store import receipts
+from agent_runtime.observability import receipts
 from agent_runtime.vocabulary import ORIGIN_PUSH_URL, VERIFY_HEAD
 from agent_runtime.work.boards.work_store.reasons import Reason, WorkRefused
 
