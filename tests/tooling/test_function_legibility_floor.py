@@ -1,4 +1,4 @@
-"""W0-G7 — no fork function over 150 lines or nested deeper than 4, beyond a shrinking list.
+"""W0-G7 — no fork function over 100 lines or nested deeper than 4, beyond a shrinking list.
 
 Plan: ``docs/agent-runtime-harness/archive/god-file-program-2026-09-24.md`` rule
 17 and §2.4 (ruling Q4: a gate). Lines are ``end_lineno - lineno + 1`` of the
@@ -44,7 +44,7 @@ def test_depth_counts_blocks_and_not_elif():
 def test_no_new_function_breaks_the_floor():
     drift = _drift()
     assert not drift.new, (
-        "these functions are over 150 lines or nested deeper than 4 and are not grandfathered — "
+        "these functions are over 100 lines or nested deeper than 4 and are not grandfathered — "
         "lift them into an object or helpers (rule 17):\n" + drift.render()
     )
 

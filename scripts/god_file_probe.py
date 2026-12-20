@@ -19,7 +19,7 @@ Every arm below is a pure function of that population, and each gate under
   ladders    W0-G5  routing ladders on a string / an ``isinstance`` subject,
                     and compares against the members of a declared vocabulary
                     IN REACH (the declaring module and its importers)
-  floor      W0-G7  functions over 150 lines or nested deeper than 4
+  floor      W0-G7  functions over 100 lines or nested deeper than 4
   duplicates W0-G3  byte-identical bodies (alpha-renamed) and private helper
                     NAME collisions across modules
   layers     W0-G6  undeclared ``__layer__`` modules, parts importing the harness entry,
@@ -77,7 +77,7 @@ MANIFEST = ROOT / "tests" / "fixtures" / "upstream_manifest.txt"
 FIXTURES = ROOT / "tests" / "fixtures"
 
 CEILING_CODE_LINES = 800
-MAX_FUNCTION_LINES = 150
+MAX_FUNCTION_LINES = 100
 MAX_NESTING = 4
 #: Rule 16's layers, lowest first. A module may import its own layer or lower.
 LAYERS = ("models", "policy", "stores", "lanes", "wiring")
