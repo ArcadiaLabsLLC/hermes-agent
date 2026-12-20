@@ -18,7 +18,6 @@ import pytest
 
 from agent_runtime.install_roots import roots as runtime_paths
 from agent_runtime.realm_kit import realm_sync_clone_dir, level_path
-from agent_runtime.board import boards_root, board_cards_dir, board_card_path
 from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir, work_worktree_dir
 from agent_runtime.office import office_dir
 from agent_runtime.serve import serve_rpc
@@ -27,8 +26,6 @@ from agent_runtime.chat_turn import turn_activity
 from agent_runtime.agents import perform_agent_place
 from tests.serve_authority import authorized_verb
 perform_agent_place = authorized_verb(perform_agent_place, "runtime.agent.place")
-from agent_runtime.board import default_board_id
-from agent_runtime.board import BoardStore
 from agent_runtime.flow_charts import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
@@ -75,10 +72,6 @@ def _left_realm(tmp_path):
     realm = RealmStore().get(realm.id)
     realm.workspace_ids, realm.default_workspace_id = [first.id, second.id], first.id
     realm = RealmStore().save(realm)
-    boards = BoardStore()
-    boards.add_card(workspace_id=first.id, title="Team card")
-    extra = boards.create(workspace_id=second.id, title="Extra board")
-    boards.add_card(workspace_id=second.id, title="On the extra board", board_id=extra.board_id)
     _seat_two_agents(first.id, realm.id)
     level = level_path(first.id)
     level.parent.mkdir(parents=True, exist_ok=True)
@@ -90,15 +83,13 @@ def _left_realm(tmp_path):
                                          "params": reviewed("runtime.realm.revoked", {"realm_id": realm.id, "reason": "membership_left"})})
     assert (left["result"]["became_local"], left["result"]["rekey"], left["result"]["rekeyed_to"],
             left["result"]["rekey_waits_on"]) == (True, "owed", None, "turn")
-    boards.add_card(workspace_id=first.id, title="Added while local")
     # A local realm's own sync run: it rewrites the baselines the re-key must carry over.
     publish_realm_sync(realm.id)
     pull_realm_sync(realm.id)
     # A neighbour in another realm whose ids only START with ours: never touched.
     other = RealmStore().create(name="Mine", realm_id="realm_team_2")
     neighbour = WorkspaceStore().create(name="Neighbour", realm_id=other.id, workspace_id="ws_shared_2")
-    boards.add_card(workspace_id=neighbour.id, title="Neighbour card")
-    return realm, first, second, extra, _git(bare, "rev-parse", "main")
+    return realm, first, second, _git(bare, "rev-parse", "main")
 
 
 @pytest.fixture(autouse=True)
@@ -140,17 +131,7 @@ def _session_ids() -> set[str]:
         db.close()
 
 
-def _titles(workspace_id: str) -> dict[str, list[str]]:
-    boards = BoardStore()
-    found = {}
-    for definition in sorted(boards_root().glob("*/board.json")):
-        board = json.loads(definition.read_text(encoding="utf-8"))
-        if board["workspace_id"] == workspace_id:
-            found[board["board_id"]] = sorted(card.title for card in boards.list_cards(board["board_id"]))
-    return found
-
-
-def _assert_local_copy_is_whole(journal, first, second, extra) -> None:
+def _assert_local_copy_is_whole(journal, first, second) -> None:
     mapping = journal["map"]
     new_first, new_second = mapping["workspaces"][first.id], mapping["workspaces"][second.id]
     realm = RealmStore().get(mapping["realm_new"])
@@ -158,16 +139,12 @@ def _assert_local_copy_is_whole(journal, first, second, extra) -> None:
     assert (realm.server_id, realm.deleted_workspace_ids) == (None, [])
     assert [item.id for item in RealmStore().list_all(include_archived=True)].count("realm_team") == 0
     assert {WorkspaceStore().get(item).realm_id for item in (new_first, new_second)} == {realm.id}
-    assert _titles(new_first) == {default_board_id(new_first): ["Added while local", "Team card"]}
-    assert _titles(new_second)[mapping["boards"][extra.board_id]] == ["On the extra board"]
-    assert not _titles(first.id) and not _titles(second.id)
     assert WorkspaceStore().active_id() == new_first
     assert read_realm_shared_from(realm.id)["server_id"] == "srv_team"
     assert level_path(new_first).read_text(encoding="utf-8") == LEVEL % (new_first, first.id)
     assert not level_path(first.id).exists()
     # The neighbour whose ids start with ours is exactly as it was.
     assert WorkspaceStore().get("ws_shared_2").realm_id == "realm_team_2"
-    assert _titles("ws_shared_2") == {default_board_id("ws_shared_2"): ["Neighbour card"]}
     assert RealmStore().get("realm_team_2").id == "realm_team_2"
 
 
@@ -185,22 +162,21 @@ def test_a_left_realm_is_rekeyed_whole_and_no_old_id_stays_where_the_local_copy_
     rewrite by text search (``value.replace(old, new)``) -> the neighbour ``ws_shared_2`` is re-keyed, red; drop
     the ``sceneId`` patch -> the level assert, red; json-rewrite a level -> its bytes change, red; drop
     ``_step_ledgers`` on a realm whose ledger holds an id -> covered by the ledger test below."""
-    realm, first, second, extra, team_head = _left_realm(tmp_path)
+    realm, first, second, team_head = _left_realm(tmp_path)
     before = _census({"map": {"realm_old": realm.id, "realm_new": "x", "workspaces": {first.id: "y", second.id: "z"},
-                              "boards": {}, "agents": {}}})
+                              "agents": {}}})
     assert before.get("moves"), "the seed holds the old ids where the local copy lives"
 
     owed = owe_rekey(realm.id, reason="membership_left")
     assert owed["state"] == RekeyState.OWED.value and owe_rekey(realm.id, reason="again") == owed
     assert set(owed["map"]["workspaces"]) == {first.id, second.id}
-    assert set(owed["map"]["boards"]) == {default_board_id(first.id), default_board_id(second.id), extra.board_id}
     assert RealmStore().get(realm.id).workspace_ids == [first.id, second.id]  # owing moves nothing
 
     journal = rekey_realm(realm.id)
 
     assert (journal["state"], journal["steps_done"], journal["leftover"]) == (
         RekeyState.DONE.value, ["agents", "content", "rename", "git", "outside", "ledgers"], [])
-    _assert_local_copy_is_whole(journal, first, second, extra)
+    _assert_local_copy_is_whole(journal, first, second)
     census = _census(journal)
     assert census.get("moves", []) == [] and census.get("unclassified", []) == []
     # The journal (history) is the one place that must still name the old ids: it is the map.
@@ -212,11 +188,10 @@ def test_a_left_realm_is_rekeyed_whole_and_no_old_id_stays_where_the_local_copy_
 @pytest.mark.parametrize("killed_after", ["agents", "first park", "content", "rename", "first rename"])
 def test_a_rekey_killed_part_way_is_finished_by_running_it_again(tmp_path, monkeypatch, killed_after):
     """Mutations: mint the map inside ``rekey_realm`` instead of reading the journal -> the second run renames
-    to other ids and the local copy is split, red; drop the folder merge in ``_step_rename`` -> the card a late
-    writer put under the old board id stays there and the census names it, red; read an agent only from
+    to other ids and the local copy is split, red; drop the folder merge in ``_step_rename`` -> read an agent only from
     ``persona_instances/`` (drop the parked fallback in ``step_agents``) -> the agent parked before the kill
     never gets its steering edge, red."""
-    realm, first, second, extra, _ = _left_realm(tmp_path)
+    realm, first, second, _ = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
 
     class Killed(RuntimeError):
@@ -255,27 +230,14 @@ def test_a_rekey_killed_part_way_is_finished_by_running_it_again(tmp_path, monke
         assert realm_rekey.read_rekey_journal(realm.id)["state"] == RekeyState.RUNNING.value
     minted = {item.id: item.default_chat_session_id for item in PersonaInstanceStore().list_all()
               if item.id in owed["map"]["agents"].values()}
-    if killed_after == "rename":  # a writer that still held the old id re-made the old board folder
-        late = board_card_path(default_board_id(first.id), "card_late")
-        late.parent.mkdir(parents=True)
-        moved = board_cards_dir(owed["map"]["boards"][default_board_id(first.id)])
-        new_board = moved.parent.name
-        late.write_text(next(moved.glob("*.json")).read_text(encoding="utf-8").replace(
-            new_board, default_board_id(first.id)), encoding="utf-8")
-
     journal = rekey_realm(realm.id)
-
-    if killed_after == "rename":
-        assert json.loads((moved / "card_late.json").read_text(encoding="utf-8"))["board_id"] == new_board
-        assert not late.parent.parent.exists()
-        (moved / "card_late.json").unlink()
 
     assert journal["map"] == owed["map"] and journal["leftover"] == []
     agents = {item.id: item.default_chat_session_id for item in PersonaInstanceStore().list_all() if "_agent_" in item.id}
     assert set(agents) == set(owed["map"]["agents"].values()) and minted.items() <= agents.items()
     assert sorted(path.stem for path in parked_agents_dir(realm.id).glob("*.json")) == sorted(owed["map"]["agents"])
     assert PersonaInstanceStore().get(owed["map"]["agents"][HELPER]).steered_by == [owed["map"]["agents"][LEAD]]
-    _assert_local_copy_is_whole(journal, first, second, extra)
+    _assert_local_copy_is_whole(journal, first, second)
     assert _census(journal).get("moves", []) == []
 
 
@@ -293,9 +255,9 @@ def test_the_local_copy_starts_with_a_clean_delete_ledger(tmp_path):
 
 
 def test_every_id_keyed_path_of_the_store_is_in_exactly_one_class():
-    """A new location function (``paths.py`` or a feature's ``locations.py``) that takes a realm, workspace, board or agent id must land in a classified
+    """A new location function (``paths.py`` or a feature's ``locations.py``) that takes a realm, workspace or agent id must land in a classified
     top-level entry. Mutation: drop ``"levels"`` (or any entry) from STORE_PLACES -> named here, red."""
-    keyed = {"workspace_id", "realm_id", "board_id", "persona_instance_id", "instance_id"}
+    keyed = {"workspace_id", "realm_id", "persona_instance_id", "instance_id"}
     root = runtime_paths.store_root()
     unclassified, seen = [], 0
     # Each store's file locations live with its feature (``agent_runtime/<feature>/locations.py``) or in paths.py.
@@ -318,7 +280,7 @@ def test_every_id_keyed_path_of_the_store_is_in_exactly_one_class():
         seen += 1
         if place_class(relative) is None:
             unclassified.append(f"{name} -> {relative.as_posix()}")
-    assert seen >= 40, "the probe stopped finding the id-keyed path functions"
+    assert seen >= 32, "the probe stopped finding the id-keyed path functions"
     assert unclassified == []
     assert {place_class(Path("work/workspace_chats_ws_x/a.db")), place_class(Path("workspace_chats/ws_x.db"))} == {
         PlaceClass.PARKS}
@@ -333,7 +295,7 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
     ``default_chat_session_id`` -> the new agent opens the team's chat, red; skip
     ``apply_replicated_steering`` -> the new helper has no parent, red; drop the canonical-channel test in
     ``agents_of`` -> ``personainst_qa`` parks, red."""
-    realm, first, _second, _extra, _ = _left_realm(tmp_path)
+    realm, first, _second, _ = _left_realm(tmp_path)
     store = PersonaInstanceStore()
     channel = mint_hidden_copy(store=store, persona=AgentStore().get("qa"))
     team = {agent: store.get(agent) for agent in (LEAD, HELPER)}
@@ -400,7 +362,7 @@ def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewr
     ``ws_shared_2`` in the note is rewritten, red."""
     from agent_runtime.work import board, default_brain
 
-    realm, first, second, _extra, _ = _left_realm(tmp_path)
+    realm, first, second, _ = _left_realm(tmp_path)
     issued = "2026-11-12T12:00:00+00:00"
     default_brain.ensure_default_brain(first.id, issued_at=issued)
     default_brain.ensure_default_brain(second.id, issued_at=issued)
@@ -492,15 +454,14 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     ``realm_rekey_outside``: ``_rekey_machine_files`` -> the slot folder is still filed under the old workspace,
     red; ``_rekey_lens`` -> the watch is in no workspace of the local copy, red; ``_rekey_local_history`` -> the
     next pull of the local
-    copy hands ``workspaces/ws_shared.json`` back, red. Leave ``cards`` out of ``RekeyMap.forms`` -> the team's
-    card id is still the local copy's, red."""
+    copy hands ``workspaces/ws_shared.json`` back, red."""
     from agent_runtime.lens.store import LensStore
     from agent_runtime.install_roots import load_machine_roots, write_machine_roots
     from agent_runtime.workspaces import slot_env_path
     from agent_runtime.workspaces import runs_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest
 
-    realm, first, second, extra, team_head = _left_realm(tmp_path)
+    realm, first, second, team_head = _left_realm(tmp_path)
     folder = tmp_path / "member-clone"
     folder.mkdir()
     current = load_machine_roots(refresh=True)
@@ -513,8 +474,6 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     assert (local_repo / "realms" / realm.id / "store" / "workspaces" / f"{first.id}.json").is_file(), (
         "the seed's local-era publish wrote the local copy's history")
     history = _git(local_repo, "rev-list", "--count", "HEAD")
-    # The map was minted at the leave: the card added after it was never the team's and keeps its id.
-    team_cards = {card.card_id for card in BoardStore().list_cards(default_board_id(first.id)) if card.title == "Team card"}
 
     journal = rekey_realm(owe_rekey(realm.id, reason="membership_left")["map"]["realm_old"])
 
@@ -524,10 +483,6 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     for path in (slot_env_path(), runs_path()):
         assert list(json.loads(path.read_text(encoding="utf-8"))["workspaces"]) == [new_first]
     assert [row["workspace_id"] for row in LensStore().monitors()] == [new_first]
-    # The team's minted card ids are not the local copy's any more; the cards themselves are all there.
-    mine = {card.card_id: card.title for card in BoardStore().list_cards(default_board_id(new_first))}
-    assert sorted(mine.values()) == ["Added while local", "Team card"] and not team_cards & set(mine)
-    assert set(mapping["cards"]) >= team_cards
     # The local copy's version history moved with it -- its clone to the new id's folder, the subtree in one
     # more commit -- and its next sync changes nothing.
     assert not local_repo.exists()
@@ -540,10 +495,10 @@ def test_what_lives_outside_the_json_store_follows_the_local_copy(tmp_path):
     census = _census(journal)
     assert [census.get(name, []) for name in ("moves", "unclassified", "install")] == [[], [], []]
     pull_realm_sync(new_realm)  # before any new publish: what the history holds is what comes back
-    _assert_local_copy_is_whole(journal, first, second, extra)
+    _assert_local_copy_is_whole(journal, first, second)
     publish_realm_sync(new_realm)  # a local realm's publish commits into its own history (as in the seed)
     pull_realm_sync(new_realm)
-    _assert_local_copy_is_whole(journal, first, second, extra)
+    _assert_local_copy_is_whole(journal, first, second)
     census = _census(journal)
     assert [census.get(name, []) for name in ("moves", "unclassified", "install")] == [[], [], []]
     assert _git(tmp_path / "team.git", "rev-parse", "main") == team_head
@@ -558,7 +513,7 @@ def test_the_realm_row_and_one_event_say_which_ids_changed_and_when(tmp_path):
     from agent_runtime.workspace_admin import realm_row
     from agent_runtime.workspace_admin.workspace_rows import realm_summary
 
-    realm, _first, _second, _extra, _ = _left_realm(tmp_path)
+    realm, _first, _second, _ = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
     assert realm_summary(RealmStore().get(realm.id), workspaces=[])["rekeyed_from"] is None  # owed, not run
 

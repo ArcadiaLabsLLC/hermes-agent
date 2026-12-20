@@ -35,13 +35,7 @@ derivations (listed per function below)    builder's row
 WHAT IS KEPT, and pinned so a later sweep cannot mistake this for permission to
 take more:
 
-* `board_active_card_count` / `column_kind` — the CLI's `active_cards` column
-  counts cards NOT in a `done` column; the snapshot row's `active_card_count`
-  counts every non-archived card. Two different questions that happen to have
-  near-identical names. Consolidating them would silently change a number an
-  operator reads, which is worse than the duplication; recorded as a residual
-  on ledger item 4 rather than swept here.
-* Per-row CLI-only fields — `created_at` (workspace / realm / card / actor),
+* Per-row CLI-only fields — `created_at` (workspace / realm / actor),
   `sync_manifest_ref` (realm), `workspace_id` + `state` (actor). All plain model
   scalars the wire never carried, none of them re-derivations of a builder
   computation, none of them secret-bearing. No unmask flag was invented.
@@ -49,9 +43,9 @@ take more:
   the Stage-42 serialization authority for this lane, so `--output table`
   renders exactly as before.
 
-The two new snapshot seams (`board_summary_row`, `office_summary_row`, since 2026-12-20 the office's one
-projection `project_office`) are
-extractions of `_boards_summary` / `_offices_summary` loop bodies, not new
+The new snapshot seam (`office_summary_row`, since 2026-12-20 the office's one
+projection `project_office`) is
+an extraction of the `_offices_summary` loop body, not a new
 lanes; the tests below assert the loops still route through them, so the
 extraction cannot fork into the very thing it retired.
 
@@ -96,7 +90,6 @@ import inspect
 import textwrap
 
 import pytest
-from hermes_cli.harness_parts import board as board_commands
 
 
 def _code_without_prose(source: str) -> str:
@@ -190,19 +183,6 @@ RETIRED_DERIVATIONS = {
         "realm.server_id",
         "realm.archived",
     ),
-    "board_row": ("board.columns", "board.archived_card_ids", "board.title", "board.workspace_id", "board.revision"),
-    "card_row": (
-        "card.title",
-        "card.description",
-        "card.labels",
-        "card.checklist",
-        "card.assignee",
-        "card.priority",
-        "card.state",
-        "card.order_key",
-        "card.column_id",
-        "card.revision",
-    ),
     "_office_actor_row": (
         "actor.items",
         "actor.backing_profile",
@@ -221,8 +201,6 @@ RETIRED_DERIVATIONS = {
 REQUIRED_DELEGATIONS = {
     "_workspace_row": "workspace_summary",
     "_realm_row": "realm_summary",
-    "board_row": "board_summary_row",
-    "card_row": "board_card_row",
     "_office_actor_row": "office_actor_row",
     "_office_surface_row": "project_office",
 }
@@ -250,8 +228,6 @@ def test_no_cli_row_carries_its_own_masking_or_truncation():
         "redacted",
         "_mask_",
         "SECRET",
-        "MAX_BOARD_CARDS_PROJECTED",
-        "BOARD_CARD_DESC_LIMIT",
         "MAX_OFFICE_ACTORS_PROJECTED",
         "truncated =",
     )
@@ -259,22 +235,6 @@ def test_no_cli_row_carries_its_own_masking_or_truncation():
         source = _row_source(name)
         for fragment in forbidden:
             assert fragment not in source, f"{name} re-implements {fragment!r}"
-
-
-def test_the_cli_only_count_is_deliberately_kept():
-    """`active_cards` answers a different question from the wire's
-    `active_card_count`. Pinned KEPT so the next sweep reads the reason instead
-    of re-deriving it (and, worse, "fixing" it)."""
-
-    assert callable(board_commands.board_active_card_count)
-    assert callable(board_commands.column_kind)
-    source = _code_without_prose(inspect.getsource(board_commands.board_active_card_count))
-    assert "done" in source
-    # The KEY, not the substring: ``board_active_card_count`` legitimately
-    # contains ``active_card_count`` in its own name, so mask the helper's
-    # name out before looking for the builder's key.
-    board_row = _row_source("board_row").replace("board_active_card_count", "")
-    assert "active_card_count" not in board_row
 
 
 def test_the_cli_only_fields_are_the_declared_set():
@@ -289,12 +249,6 @@ def test_the_cli_only_fields_are_the_declared_set():
         # nothing, so they cannot drift from the builder.
         "_workspace_row": {"workspace.updated_at", "workspace.created_at"},
         "_realm_row": {"realm.updated_at", "realm.created_at", "realm.sync_manifest_ref"},
-        "board_row": {
-            "board.updated_at",
-            "board.board_id",  # routing: which board's cards to read
-            "card.card_id",  # routing: re-pair each projected card row
-        },
-        "card_row": {"card.updated_at", "card.created_at"},
         "_office_actor_row": {"actor.updated_at", "actor.created_at", "actor.workspace_id", "actor.state"},
         # The projection carries the surface model; the row re-keys its fields.
         "_office_surface_row": {

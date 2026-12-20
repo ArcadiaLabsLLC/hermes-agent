@@ -104,7 +104,7 @@ def add_workspace(subs) -> None:
     _add_stage42_global_args(workspace_move_realm)
     workspace_move_realm.set_defaults(func=workspace_commands._cmd_workspace_move_realm)
     workspace_delete = workspace_subs.add_parser(
-        "delete", help="Permanently delete a workspace and its office/board content (archive is the reversible path)"
+        "delete", help="Permanently delete a workspace and its office content (archive is the reversible path)"
     )
     workspace_delete.add_argument("workspace_id")
     _add_stage42_global_args(

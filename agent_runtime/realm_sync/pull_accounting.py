@@ -21,7 +21,6 @@ def _pull_accounting(run: _PullRun, install_results: list[Any]) -> dict[str, Any
     """The pull envelope's family rows, in the order the launcher has always read them."""
 
     rows: dict[str, Any] = {
-        "board_sync": run.board.as_dict(),
         "office_sync": run.office.as_dict(),
         # Emitted UNCONDITIONALLY for the reason the two rows below are: an
         # omitted key cannot tell "this realm publishes no level" apart from

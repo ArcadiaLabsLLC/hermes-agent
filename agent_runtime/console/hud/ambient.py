@@ -1,7 +1,7 @@
 """The chat-side wrappers that do the I/O, then call the pure resolvers.
 
-``situational_hud_for_instance`` (the stores, the scoped roster, the board
-digest, the paired installs). Best-effort: each returns ``{}`` on failure — a
+``situational_hud_for_instance`` (the stores, the scoped roster,
+the paired installs). Best-effort: each returns ``{}`` on failure — a
 HUD decorates a turn, it never blocks one. ``capability_block_for_persona``
 lives in ``capability_account`` (stores), where ``chat_lane_bundle`` can read it.
 """
@@ -33,34 +33,6 @@ def installs_block() -> list[dict[str, Any]]:
         return installs_hud_block(peer_store_root())
     except Exception:
         return []
-
-
-def _board_digest_for_workspace(workspace_id: str | None) -> dict[str, Any] | None:
-    """Count open (non-done) cards on the active workspace's default board, by
-    typed column kind. Returns ``None`` when there is no board or no open cards,
-    so a workspace with no board contributes no HUD line. One store read per chat
-    turn (chat-side wrapper only — never on the snapshot's per-lane hot path)."""
-
-    if not workspace_id:
-        return None
-    try:
-        from agent_runtime.board import defaults as board_models
-        from agent_runtime.board import BoardStore
-
-        store = BoardStore()
-        board_id = board_models.default_board_id(workspace_id)
-        if not store.exists(board_id):
-            return None
-        board = store.get(board_id)
-        kind_by_column = {column.column_id: column.kind for column in board.columns}
-        counts: dict[str, int] = {}
-        for card in store.list_cards(board_id):
-            kind = kind_by_column.get(card.column_id, "custom")
-            counts[kind] = counts.get(kind, 0) + 1
-        digest = {key: counts.get(key, 0) for key in ("queued", "active", "review")}
-        return digest if any(digest.values()) else None
-    except Exception:
-        return None
 
 
 def lane_workspace_for_instance(instance: Any, *, workspace_store: Any = None) -> Any:
@@ -154,7 +126,6 @@ def situational_hud_for_instance(
             workspace=scope.name,
             roster=scoped_roster,
             identity_roster=identity_roster,
-            board=_board_digest_for_workspace(scope_workspace_id),
             turn_budget=turn_budget,
             capability=capability,
             installs=installs_block(),

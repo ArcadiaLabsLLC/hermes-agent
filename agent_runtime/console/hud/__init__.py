@@ -5,7 +5,7 @@ reason from the identical picture ("parity so the AI and I are on the same page"
 The launcher `MissionRuntimeHudStrip` shows the operator: the scope (realm ·
 workspace), the bound mission (title · state · threads), the selected lane
 (identity · liveness · steer handle), the on-level roster and the rest of
-``fields.HUD_FIELDS`` (steering, board, installs, turn budget, capability).
+``fields.HUD_FIELDS`` (steering, installs, turn budget, capability).
 Historically none of that reached the model: the mission-chat turn composed only
 identity + rules + optional surface/skill prompts, so the agent was blind to
 everything the operator saw.
@@ -79,10 +79,10 @@ Stores:
 
 Lanes:
 
-- ``ambient``: reads the persona, workspace, realm, board and paired-install stores and feeds the pure HUD
+- ``ambient``: reads the persona, workspace, realm and paired-install stores and feeds the pure HUD
   resolvers for one instance.
 
-Stores written: none (``ambient`` READS the persona, workspace, realm, board
+Stores written: none (``ambient`` READS the persona, workspace, realm
 and peer stores). The ``chat_lane_bundle`` <-> ``runtime_hud`` cycle stays lazy
 on both sides and lives in ``capability_account`` only — no policy module names
 ``chat_lane_bundle``.

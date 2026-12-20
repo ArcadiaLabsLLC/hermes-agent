@@ -44,7 +44,7 @@ def test_an_owed_rekey_waits_for_a_turn_a_work_run_and_another_serve_then_runs(t
     this realm, red; drop the
     ``os.getpid()`` exclusion -> a serve waits on itself, red; drop the non-blocking take of the
     workspace-writer lock -> the re-key runs while a restore holds it, red."""
-    realm, first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
     assert triggers.pending_rekeys() == [realm.id]
 
@@ -101,12 +101,12 @@ def test_a_rename_the_os_refuses_names_its_step_and_the_next_trigger_finishes(tm
     """Mutations: let the ``OSError`` escape ``try_rekey`` -> ``run_owed_rekeys`` reports nothing, red; drop the
     ``blocked`` write in ``rekey_realm`` -> no step is named, red; clear ``blocked`` never -> the done journal
     still names a blocked step, red."""
-    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
     real = Path.rename
 
     def refused(self, target):
-        if "boards" in self.parts:
+        if "office" in self.parts:
             raise PermissionError(13, "The process cannot access the file because it is being used by another process")
         return real(self, target)
 
@@ -139,7 +139,7 @@ def test_a_lens_database_held_by_its_poller_holds_the_rekey_and_no_watch_keeps_t
     from agent_runtime.lens.store_values import default_path
     from tests.agent_runtime.lens.test_lens_contracts import _manifest
 
-    realm, first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, first, _second, _head = _left_realm(tmp_path)
     LensStore().create(_manifest(), workspace_id=first.id)
     owed = owe_rekey(realm.id, reason="membership_left")
     monkeypatch.setattr(realm_rekey_outside, "LENS_WAIT_SECONDS", 0.2)
@@ -159,7 +159,7 @@ def test_an_agent_with_a_live_run_holds_the_rekey_as_a_turn(tmp_path, monkeypatc
     """Mutation: raise the untyped ``RuntimeError`` in ``step_agents`` again -> it escapes ``try_rekey``, red."""
     from agent_runtime.agents import PersonaInstanceStore
 
-    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(PersonaInstanceStore, "turn_in_flight", lambda self, instance: instance.id == HELPER)
@@ -171,7 +171,7 @@ def test_an_agent_with_a_live_run_holds_the_rekey_as_a_turn(tmp_path, monkeypatc
 def test_an_argv_child_with_no_serve_probe_never_rekeys_and_waits_for_the_serve(tmp_path):
     """An argv child the entry bound no probe for leaves the re-key to the serve. Mutation: answer the unbound
     ``serve`` fact False -> the re-key runs here, red."""
-    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
     triggers.set_serve_liveness(None)
 
@@ -184,7 +184,7 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
     holds its old id after the boot sweeps, red."""
     from agent_runtime.serve_process.boot_sweeps import run_boot_sweeps
 
-    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, _first, _second, _head = _left_realm(tmp_path)
     owed = owe_rekey(realm.id, reason="membership_left")
     triggers.set_serve_liveness(None)  # the boot binds it (mutation: drop that bind -> busy ``serve``, red)
     marks: list[str] = []
@@ -200,7 +200,7 @@ def test_a_serve_start_runs_the_owed_rekey_before_anything_reads_the_store(tmp_p
 def test_the_serve_runs_it_when_its_last_turn_ends_and_on_its_tick(tmp_path):
     """Mutations: drop ``register_turn_idle_listener`` -> nothing runs when the turn ends (the tick is an hour
     away), red; drop the ``_loop`` body's ``_run_idle`` -> the second realm is never re-keyed, red."""
-    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, _first, _second, _head = _left_realm(tmp_path)
     owe_rekey(realm.id, reason="membership_left")
     stop = threading.Event()
     try:

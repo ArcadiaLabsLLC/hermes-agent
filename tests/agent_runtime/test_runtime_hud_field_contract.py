@@ -90,7 +90,6 @@ def test_every_key_the_resolver_can_emit_is_declared():
         realm="default",
         workspace="alpha",
         roster=[instance],
-        board={"queued": 1, "active": 0, "review": 0},
         turn_budget={"total_seconds": 240.0, "remaining_seconds": 100.0},
         capability={"toolsets_dropped": ["terminal"]},
     )

@@ -28,7 +28,6 @@ from agent_runtime.realm_kit import is_skill_folder_junk
 from agent_runtime.realm_kit import realm_agent_selection
 from agent_runtime.realm_sync.ledgers import drop_left_workspace_ids, forget_leaves_the_team_never_held, team_workspace_ids
 from agent_runtime.realm_sync.publish_scans import (
-    _board_publish_scan,
     _level_publish_scan,
     _map_publish_scan,
     _lens_recipe_publish_scan,
@@ -104,8 +103,6 @@ class _ResolvedPublish:
     #: silent omission — and here silence would have published a partial office
     #: that every peer reads as desk removals.
     office_refused: list[dict[str, Any]] = ()  # type: ignore[assignment]
-    #: The board family's twin of the field above, same discipline.
-    board_refused: list[dict[str, Any]] = ()  # type: ignore[assignment]
     instance_projection: Any = None
     #: A successful resolution has a complete roster. Keep the wire accounting explicit.
     instance_rows_unreadable: int = 0
@@ -157,8 +154,6 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
     personas = {persona.id: persona for persona in ensure_persisted_personas(cfg)}
     artifacts: list[RealmSyncArtifact] = []
     artifacts.extend(_workspace_realm_artifacts(realm, workspaces))
-    board_scan = _board_publish_scan(workspaces)
-    artifacts.extend(board_scan.artifacts)
     # ONE office pass: the artifacts, the persona ids those placements require,
     # and the workspaces that would not publish at all, resolved together so the
     # three cannot disagree about which offices are in this publish.
@@ -248,7 +243,6 @@ def _resolve_artifacts_with_projection(realm_id: str) -> _ResolvedPublish:
         profile_files_withheld=profile_files_withheld,
         bound_profiles=sorted(bound_profiles),
         office_refused=office_scan.refused,
-        board_refused=board_scan.refused,
         instance_projection=instance_projection,
         visibility=visibility,
         office_hashes=office_scan.hashes,

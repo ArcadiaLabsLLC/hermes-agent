@@ -1,9 +1,6 @@
-"""The board tools ride eager: an agent the HUD tells a board exists can see how to use it.
+"""The board toolset's tools ride eager: ``work_row`` is seen without a ``tool_search``.
 
-``RT-BOARD-TOOLS-NOT-EVIDENT``. The runtime HUD's "- Board: …" line advertises a workspace board
-(``agent_runtime.console.hud.hud``); the tools that act on it are upstream plugin tools in the
-``board`` toolset, which the bridge would otherwise defer behind ``tool_search``. They are on the
-fork's never-defer set, which wins over a curated or a per-persona defer list.
+They are on the fork's never-defer set, which wins over a curated or a per-persona defer list.
 """
 
 from __future__ import annotations
@@ -25,7 +22,6 @@ def _assembled_names(defer: frozenset[str], names: list[str]) -> tuple[set[str],
 
 
 def test_the_never_defer_board_set_is_every_tool_the_board_toolset_registers():
-    import tools.board_tool
     from hermes_cli.plugins import discover_plugins
     from tools.registry import registry
     from agent_runtime.chat_tools.never_defer import BOARD_TOOLS
@@ -37,7 +33,6 @@ def test_the_never_defer_board_set_is_every_tool_the_board_toolset_registers():
 
 
 def test_a_board_tool_stays_eager_even_when_a_persona_defers_it():
-    import tools.board_tool
     from agent_runtime.chat_tools.never_defer import BOARD_TOOLS
 
     neighbour = "cronjob"  # a registered tool the same defer list really does defer

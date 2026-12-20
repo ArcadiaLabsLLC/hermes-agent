@@ -24,7 +24,6 @@ from agent_runtime import realm_sync
 import agent_runtime.realm_sync.persona_artifacts  # noqa: F401 - the door is lazy: binds realm_sync.persona_artifacts
 from agent_runtime.realm_families.profile_artifact_sync import resolve_profile_artifact
 from agent_runtime.realm_kit import (
-    board_baseline_path,
     office_baseline_path,
     persona_config_baseline_path,
     profile_artifact_baseline_path,
@@ -603,7 +602,6 @@ def test_baseline_sidecars_can_never_be_published_or_pulled(homes, tmp_path):
     baseline_paths = [
         profile_artifact_baseline_path(REALM),
         persona_config_baseline_path(REALM),
-        board_baseline_path(REALM),
         office_baseline_path(REALM),
     ]
     # 1. No pulled relative path resolves ONTO a baseline sidecar. The generic
@@ -611,7 +609,7 @@ def test_baseline_sidecars_can_never_be_published_or_pulled(homes, tmp_path):
     #    destination at all.
     for rel in (
         "store/realm_sync/realm_test/profile_artifact_baseline.json",
-        "store/workspaces/../realm_sync/realm_test/board_baseline.json",
+        "store/workspaces/../realm_sync/realm_test/office_baseline.json",
         f"{PROFILE_FILES_ROOT}/alice/../../realm_sync/x.json",
         "profiles/alice/personas/dev/memories/MEMORY.md",
     ):
@@ -638,7 +636,6 @@ def test_baseline_is_not_a_published_artifact(homes, tmp_path, isolate_agent_run
     from agent_runtime.realm_families import write_office_baseline
     from agent_runtime.realm_families import write_persona_config_baseline
 
-    write_sync_baseline(board_baseline_path(REALM), {"b:board": "abc"})
     write_office_baseline(REALM, {"w:office": "abc"})
     write_persona_config_baseline(REALM, {"dev": "abc"})
 

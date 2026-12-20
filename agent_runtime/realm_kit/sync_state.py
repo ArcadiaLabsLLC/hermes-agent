@@ -1,8 +1,7 @@
-"""The sync state a realm leaves on this machine, as other features read it: the status sidecar the sync verbs write
-and the Mission Board's last-synced baseline.
+"""The sync state a realm leaves on this machine, as other features read it: the status sidecar the sync verbs write.
 
-Split out of realm sync (``sidecar`` writes the sidecar, ``board_sync`` the baseline) so the snapshot, the workspace
-rows and the board summary read them without importing a sync verb. Pure file reads.
+Split out of realm sync (``sidecar`` writes the sidecar) so the snapshot and the workspace
+rows read it without importing a sync verb. Pure file reads.
 """
 
 from __future__ import annotations
@@ -12,17 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_kit.realm_locations import board_baseline_path
-from agent_runtime.store import read_sync_baseline
 
 __layer__ = "stores"
-__all__ = ["read_board_baseline", "read_realm_sync_sidecar", "realm_sync_sidecar_path"]
-
-
-def read_board_baseline(realm_id: str) -> dict[str, str]:
-    """The board family's last-synced baseline for *realm_id* (``{key: hash}``), empty when none is kept."""
-
-    return read_sync_baseline(board_baseline_path(realm_id))
+__all__ = ["read_realm_sync_sidecar", "realm_sync_sidecar_path"]
 
 
 def realm_sync_sidecar_path(realm_id: str) -> Path:

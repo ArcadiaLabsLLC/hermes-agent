@@ -29,7 +29,7 @@ uses, which a naive ``Event(type="x")`` scan misses entirely:
 2. POSITIONAL    ``Event(now(), "self_test.recorded", task_id, ...)`` — ``type``
                  is field 1 of the dataclass, and roughly half the emitters in
                  the tree use this form.
-3. wrapper       ``self._event("board.card.created", ...)`` where ``_event``
+3. wrapper       ``self._event("office.actor.upserted", ...)`` where ``_event``
                  forwards its parameter into an ``Event(...)``. Resolved to a
                  fixed point, so wrappers-calling-wrappers are followed.
 4. module const  ``Event(type=REBIND_EVENT_TYPE)`` where the constant is
@@ -793,7 +793,7 @@ def test_the_resolver_actually_resolves_each_emission_idiom():
     emitted = emitted_event_types()
 
     # Wrapper forwarding (self._event / self._emit / _append_realm_sync_event).
-    assert "board.card.created" in emitted
+    assert "office.actor.upserted" in emitted
     assert "persona_instance.created" in emitted
     assert "realm.sync.published" in emitted
     # 4. module-level string constant.

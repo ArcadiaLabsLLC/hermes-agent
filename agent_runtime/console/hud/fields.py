@@ -76,7 +76,6 @@ HUD_FIELDS: tuple[HudField, ...] = (
     HudField("mission", volatile=False, summary="bound goal, state, thread count"),
     HudField("roster", volatile=False, summary="addressable on-level agents"),
     HudField("steering", volatile=False, summary="who steers this lane, and whom it steers"),
-    HudField("board", volatile=False, summary="advisory Mission Board digest"),
     # S2b / R-IP11. STABLE, not volatile, and that is a claim about the data
     # rather than a convenience: every fact in it is read from this install's own
     # two peer files, which change when a ceremony or a push edge changes them

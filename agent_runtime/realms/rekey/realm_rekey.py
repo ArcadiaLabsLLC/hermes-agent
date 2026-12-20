@@ -1,8 +1,8 @@
 """The one owned re-key of a realm that turned local (RT-REKEY-ONE-OWNED-OPERATION).
 
 Plan ``docs/agent-runtime-harness/planned/rejoin-fresh-realm-2026-11-12.md`` §3, §4. A realm whose server the
-member left is to sit BESIDE the fresh copy a re-join pulls, so the local copy needs a realm id, workspace ids
-and board ids the team's copy does not publish. Nothing else in the tree renames a realm or a workspace. The leave
+member left is to sit BESIDE the fresh copy a re-join pulls, so the local copy needs a realm id and workspace ids
+the team's copy does not publish. Nothing else in the tree renames a realm or a workspace. The leave
 owes it (``realm_leave.make_realm_local`` calls :func:`owe_rekey`); ``agent_runtime.realms.rekey.realm_rekey_triggers`` is
 the one caller of :func:`rekey_realm` — at the leave, when the serve is idle, at serve start, before a re-join.
 
@@ -49,12 +49,10 @@ from agent_runtime.install_roots import roots
 from agent_runtime.realm_kit import LEVELS_DIRNAME
 from agent_runtime.realm_kit import REALM_SYNC_DIRNAME, realm_sync_root
 from agent_runtime.lens import LENS_RECIPES_DIRNAME
-from agent_runtime.board import boards_root, board_cards_dir, board_archive_dir
 from agent_runtime.work import WORK_DIRNAME
 from agent_runtime.chat_turn import CHAT_FOLDERS_DIRNAME
 from agent_runtime.store import DELETED_ARCHIVE_DIRNAME, DERIVED_CACHE_DIRNAME, realm_path
 from agent_runtime.office import OFFICE_ARCHIVE_DIRNAME
-from agent_runtime.board import default_board_id
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realm_kit import RekeyState, read_rekey_journal, rekey_journal_path, rekeyed_from
 from agent_runtime.realms.rekey.realm_rekey_journal import clear_rekey_owner, rekey_owner
@@ -88,7 +86,6 @@ __all__ = [
 #: The level document's one embedded id: its store address (``EterniaLauncher`` ``level_ref.dart``).
 SCENE_ID_PREFIX = "ws-"
 _MINTED_SUFFIX = re.compile(r"_[0-9a-f]{6}$")
-_MINTED_CARD = re.compile(r"^card_[0-9a-f]{32}$")
 #: The drift baselines of the families that are this INSTALL's, not a realm's (``PlaceClass.INSTALL``: maps,
 #: prefabs, persona definitions, profile files). Their ids are not re-keyed, so one document serves
 #: the local copy and the server's realm alike, and what this install and the team last agreed on about it
@@ -108,10 +105,10 @@ class PlaceClass(str, Enum):
 
 
 _M, _P, _H, _D, _I = PlaceClass.MOVES, PlaceClass.PARKS, PlaceClass.HISTORY, PlaceClass.DERIVED, PlaceClass.INSTALL
-#: Every top-level entry of the store root that can hold a realm, workspace, board or agent id.
+#: Every top-level entry of the store root that can hold a realm, workspace or agent id.
 STORE_PLACES: dict[str, PlaceClass] = {
     "realms": _M, "workspaces": _M, "workspace_slots": _M, "office": _M, OFFICE_ARCHIVE_DIRNAME: _M,
-    "boards": _M, LEVELS_DIRNAME: _M, "slot_worktrees": _M, WORK_DIRNAME: _M, "schedules": _M,
+    LEVELS_DIRNAME: _M, "slot_worktrees": _M, WORK_DIRNAME: _M, "schedules": _M,
     REALM_SYNC_DIRNAME: _M, "realm_sync_state": _M, "active_workspace.json": _M, "active_realm.json": _M,
     "default_realm.json": _M, "brain_paths.json": _M, "realm_repo_folders.json": _M,
     # Once the ``agents`` step has parked the team's rows, what is left in ``persona_instances`` is this
@@ -184,14 +181,12 @@ class RekeyMap:
     realm_old: str
     realm_new: str
     workspaces: dict[str, str] = field(default_factory=dict)
-    boards: dict[str, str] = field(default_factory=dict)
     agents: dict[str, str] = field(default_factory=dict)
-    cards: dict[str, str] = field(default_factory=dict)
 
     def forms(self) -> dict[str, str]:
         """Every whole token that is rewritten: the ids, the level address ``ws-<workspace>`` and the forms
         an agent id takes (``realm_rekey_agents.agent_forms``)."""
-        forms = {**agent_forms(self.agents), **self.cards, self.realm_old: self.realm_new, **self.boards, **self.workspaces}
+        forms = {**agent_forms(self.agents), self.realm_old: self.realm_new, **self.workspaces}
         forms.update({SCENE_ID_PREFIX + old: SCENE_ID_PREFIX + new for old, new in self.workspaces.items()})
         return forms
 
@@ -211,28 +206,6 @@ def _write_journal(journal: dict[str, Any]) -> dict[str, Any]:
 def _fresh_id(old: str) -> str:
     """The same readable id with a new minted suffix: ``ws_design_ab12cd`` → ``ws_design_9f03e1``."""
     return f"{_MINTED_SUFFIX.sub('', old)[:80]}_{uuid.uuid4().hex[:6]}"
-
-
-def _boards_of(workspace_ids: set[str]) -> list[str]:
-    found = []
-    for definition in sorted(boards_root().glob("*/board.json")):
-        try:
-            board = json.loads(definition.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if board.get("workspace_id") in workspace_ids:
-            found.append(str(board.get("board_id") or definition.parent.name))
-    return found
-
-
-def _minted_cards_of(board_ids: Any) -> list[str]:
-    """The cards a board store minted (``card_<hex32>``) on these boards, archived ones too. A card adopted
-    from a Work row carries that row's id and keeps it: the id is the row's, in the brain's own text."""
-    found = []
-    for board_id in board_ids:
-        for folder in (board_cards_dir(board_id), board_archive_dir(board_id)):
-            found.extend(path.stem for path in sorted(folder.glob("*.json")) if _MINTED_CARD.match(path.stem))
-    return found
 
 
 def _file_done_journal(realm_id: str, journal: dict[str, Any]) -> None:
@@ -286,12 +259,8 @@ def owe_rekey(realm_id: str, *, reason: str) -> dict[str, Any]:
         realm = RealmStore().get(realm_id)
         held = [item.id for item in WorkspaceStore().list_all(include_archived=True) if item.realm_id == realm.id]
         workspaces = {old: _fresh_id(old) for old in dict.fromkeys([*realm.workspace_ids, *held])}
-        # A default board is made on first use, so its id is mapped whether or not it is on disk yet.
-        boards = {default_board_id(old): default_board_id(new) for old, new in workspaces.items()}
-        boards.update({board: _fresh_id(board) for board in _boards_of(set(workspaces)) if board not in boards})
         agents = {old: fresh_agent_id(old, persona) for old, persona in agents_of(realm.id, set(workspaces)).items()}
-        cards = {old: f"card_{uuid.uuid4().hex}" for old in dict.fromkeys(_minted_cards_of(boards))}
-        mapping = RekeyMap(realm.id, _fresh_id(realm.id), workspaces, boards, agents, cards)
+        mapping = RekeyMap(realm.id, _fresh_id(realm.id), workspaces, agents)
         return _write_journal({
             "state": RekeyState.OWED.value, "reason": reason, "owed_at": now().isoformat(),
             "owner": rekey_owner(realm),
@@ -423,7 +392,9 @@ def rekey_realm(realm_id: str) -> dict[str, Any]:
             raise KeyError(f"realm {realm_id} owes no re-key")
         if journal["state"] == RekeyState.DONE.value:
             return journal
-        mapping = RekeyMap(**journal["map"])
+        # Only the four fields: a key an older build journaled (``boards``, ``cards``) is not read.
+        mapping = RekeyMap(**{key: journal["map"][key] for key in ("realm_old", "realm_new", "workspaces", "agents")
+                              if key in journal["map"]})
         root = roots.store_root()
         journal = _write_journal({**journal, "state": RekeyState.RUNNING.value, "steps_done": []})
         for name, step in STEPS:

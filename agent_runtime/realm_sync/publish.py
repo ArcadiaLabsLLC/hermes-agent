@@ -66,7 +66,6 @@ __all__ = [
     "_publish_accounting",
     "_published_artifacts_differ",
     "_published_row",
-    "_record_board_baseline",
     "_record_flow_graph_baseline",
     "_record_level_baseline",
     "_record_map_baseline",
@@ -147,7 +146,7 @@ def _publish_realm_sync(realm, repo: Path, *, dry_run: bool, credential) -> dict
         result.update(_publish_accounting(resolved))
         return result
 
-    # A board or office document the member did not change, or one a pull HELD for them to choose, is written
+    # An office document the member did not change, or one a pull HELD for them to choose, is written
     # as the team copy has it (``publish_keep``; RT-REALM-PUBLISH-RESTAMPS-UNCHANGED-FILES and
     # TASK-REALM-DELETE-MEETS-AN-EDIT). The baselines below still read the store.
     from agent_runtime.realm_sync.publish_keep import keep_team_copies
@@ -343,7 +342,6 @@ def _publish_accounting(resolved: _ResolvedPublish, *, office_baseline: dict[str
     rows["office_sync"] = {"refused": list(resolved.office_refused or [])}
     if published:
         rows["office_sync"]["baseline"] = office_baseline
-    rows["board_sync"] = {"refused": list(resolved.board_refused or [])}
     # Additive, and emitted whether or not this realm publishes a level (or a
     # map): an omitted key cannot tell "this realm ships no level" apart from
     # "this ack came from a hermes that has no level family", and the
@@ -376,20 +374,6 @@ def _published_row(hashes: Any, refused: Any, *, published: bool) -> dict[str, A
 # own publish never comes back as a pull conflict (a HOLD on bytes I shipped).
 # Each record is best-effort: a baseline is a receipt and never fails a publish,
 # and ``_record_publish_baselines`` is the one place that says so.
-
-
-def _record_board_baseline(realm: Realm, resolved: _ResolvedPublish) -> None:
-    # Board ids are resolved from the local boards that contributed artifacts
-    # (not the tokenized subtree dir names).
-    from agent_runtime.realm_families import update_board_baseline_after_sync
-
-    published_board_ids = sorted({
-        artifact.source.parent.parent.name if artifact.kind == SyncFamily.BOARD_CARD else artifact.source.parent.name
-        for artifact in resolved.artifacts
-        if artifact.kind in (SyncFamily.BOARD, SyncFamily.BOARD_CARD)
-    })
-    if published_board_ids:
-        update_board_baseline_after_sync(realm.id, published_board_ids)
 
 
 def _record_office_baseline(realm: Realm, resolved: _ResolvedPublish) -> dict[str, Any] | None:
@@ -479,7 +463,6 @@ def _record_lens_recipe_baseline(realm: Realm, resolved: _ResolvedPublish) -> No
 #: recorded. ``_record_publish_baselines`` iterates this and nothing else. The
 #: skill family keeps no baseline: git's ``HEAD`` of the skills folder is its baseline.
 BASELINE_FAMILIES: Final[tuple[tuple[SyncFamily, Callable[[Realm, _ResolvedPublish], Any]], ...]] = (
-    (SyncFamily.BOARD, _record_board_baseline),
     (SyncFamily.OFFICE, _record_office_baseline),
     (SyncFamily.PERSONA_CONFIG, _record_persona_config_baseline),
     (SyncFamily.PROFILE_FILE, _record_profile_files_baseline),
@@ -571,7 +554,7 @@ def publish_set_changes(
     (RT-REALM-MEMBER-TOLD-UNPUBLISHED-OVER-A-WORKSPACE-NEVER-SHARED):
 
     * a path whose family is in ``counted_elsewhere`` is left to that family's own
-      compare — the status's rows, which compare content, where a pulled board or
+      compare — the status's rows, which compare content, where a pulled
       office row differs in bytes only by ``updated_by: realm_sync``. A family no
       caller names is counted here, so the next family a publish learns still is;
     * the realm record counts only when pulling the team's copy would not leave
@@ -692,8 +675,6 @@ def _published_artifacts_differ(subtree: Path, desired: dict[str, bytes]) -> boo
 
 #: Store-drift family -> the ``BASELINE_FAMILIES`` row whose record absorbs it.
 _BASELINE_FAMILY_OF_DRIFT: Final[dict[str, SyncFamily]] = {
-    SyncFamily.BOARD: SyncFamily.BOARD,
-    SyncFamily.BOARD_CARD: SyncFamily.BOARD,
     SyncFamily.OFFICE_SURFACE: SyncFamily.OFFICE,
     SyncFamily.OFFICE_ACTOR: SyncFamily.OFFICE,
     SyncFamily.PERSONA_DEFINITION: SyncFamily.PERSONA_CONFIG,
@@ -710,7 +691,6 @@ def _residual_drift(realm: Realm, resolved: _ResolvedPublish, receipts: dict[Syn
     fails reports nothing rather than failing a publish that already landed."""
 
     refused: dict[SyncFamily, set[str]] = {
-        SyncFamily.BOARD: {str(row.get("board_id") or "") for row in resolved.board_refused or ()},
         SyncFamily.OFFICE: {
             str(row.get("workspace_id") or "")
             for row in [*(resolved.office_refused or ()), *((receipts.get(SyncFamily.OFFICE) or {}).get("refused") or ())]

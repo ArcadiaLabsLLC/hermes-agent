@@ -1,4 +1,4 @@
-"""The boards, the chat list, the operator channels and the identity lookup: lean, scoped calls.
+"""The chat list, the operator channels and the identity lookup: lean, scoped calls.
 
 Rows RT-PKG-ETERNIA-LISTS-BOARDS-WITH-ONE-CALL, RT-PKG-ETERNIA-LISTS-AN-AGENTS-CHATS-WITH-ONE-CALL and
 RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL. Owner 2026-12-03: a list call
@@ -87,7 +87,7 @@ def _call(method: str, params: dict | None = None) -> dict:
 
 @pytest.mark.parametrize(
     "method,params",
-    [("runtime.board.get", {"board_id": "board_nope"}), ("runtime.operator.channel.get", {"channel_id": "chan_nope"})],
+    [("runtime.operator.channel.get", {"channel_id": "chan_nope"})],
 )
 def test_an_unknown_id_is_not_found(method, params):
     """KILLING MUTATION (seen red): ``_detail_read`` answering ``{field: None}`` for a missing id."""
@@ -103,8 +103,6 @@ def test_an_unknown_id_is_not_found(method, params):
         ("runtime.persona.chat.list", {"persona_instance_id": 7}),
         ("runtime.persona.chat.list", {"persona_instance_id": " "}),
         ("runtime.persona.chat.list", {"workspace_id": "w"}),
-        ("runtime.board.list", {"workspace_id": ["w"]}),
-        ("runtime.board.get", {}),
         ("runtime.operator.channel.get", {"channel_id": 3}),
         ("runtime.operator.channel.list", {"workspace_id": "w"}),
         ("runtime.persona.instance.resolve", {"persona_instance_ids": "personainst_x"}),

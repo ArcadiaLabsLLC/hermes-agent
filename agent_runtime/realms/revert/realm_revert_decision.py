@@ -52,7 +52,7 @@ OUTCOME_ARCHIVED_LOCAL_ONLY = "archived_local_only"
 #: silent: the stale entry is dropped so the item stops counting.
 OUTCOME_BASELINE_DROPPED = "baseline_entry_dropped"
 #: There is no upstream copy to revert TO and this family has no local-only
-#: archive lane (a board def / office surface cannot be "archived locally").
+#: archive lane (an office surface cannot be "archived locally").
 REFUSED_NO_UPSTREAM = "refused_no_upstream"
 #: The requested item is not in this realm's current drift set — a typo, or an
 #: item some earlier pass already resolved.
@@ -73,7 +73,7 @@ APPLIED_OUTCOMES = frozenset(
 
 #: Families whose row IS the container definition. They have no local-only
 #: archive lane, which is the one place their transition table differs.
-CONTAINER_FAMILIES = frozenset({SyncFamily.BOARD, SyncFamily.OFFICE_SURFACE})
+CONTAINER_FAMILIES = frozenset({SyncFamily.OFFICE_SURFACE})
 #: Families with no local-only archive lane: the containers above, plus the
 #: persona DEFINITION — a persona is referenced by placements, instances and
 #: assignments, and a revert never deletes one (the pull's ``retained`` rule).
@@ -81,8 +81,8 @@ CONTAINER_FAMILIES = frozenset({SyncFamily.BOARD, SyncFamily.OFFICE_SURFACE})
 #: ``runtime.lens.recipe.withdraw``, not archived (``realm_sync.lens_recipe_drift``).
 NO_LOCAL_ARCHIVE_FAMILIES = CONTAINER_FAMILIES | frozenset({SyncFamily.PERSONA_DEFINITION, SyncFamily.LENS_RECIPE})
 #: The rows whose ``changed`` copy, gone from the team's, is archived by a revert rather than kept with its
-#: baseline dropped: a desk and a card, the two a pull archives when a teammate removes them.
-DELETED_BY_THE_TEAM_FAMILIES = frozenset({SyncFamily.OFFICE_ACTOR, SyncFamily.BOARD_CARD})
+#: baseline dropped: a desk, which a pull archives when a teammate removes it.
+DELETED_BY_THE_TEAM_FAMILIES = frozenset({SyncFamily.OFFICE_ACTOR})
 class RevertAction(str, Enum):
     RESTORE = "restore"  # baseline row, gone locally → live again from upstream
     ADOPT = "adopt"  # local row overwritten with the upstream artifact

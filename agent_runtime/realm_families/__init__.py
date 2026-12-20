@@ -5,7 +5,6 @@ applier) and ``realms``: upstream code, the serve's RPC methods and every other 
 ``__all__``; the modules here import one another, never this door. Its modules and inner package:
 
 - ``baseline_holds``: the held rule of a sync baseline: a row a pull held keeps the baseline entry it had.
-- ``board_sync``: the Mission Board family, per-card last-writer-wins with loud conflicts.
 - ``office_sync``: the Mission Office family, a per-actor three-way baseline merge with loud conflicts.
 - ``level_sync``: a workspace's level as a synced family.
 - ``map_sync``: the map catalogue as a synced family.
@@ -39,7 +38,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "PROJECTION_RELATIVE_PATH": "agent_runtime.realm_families.persona_config_projection",
     "ProfileArtifactResolveError": "agent_runtime.realm_families.profile_artifact_sync",
     "REFUSAL_INVALID_REMOTE_DOCUMENT": "agent_runtime.realm_families.flow_graph_sync",
-    "_read_remote_board": "agent_runtime.realm_families.board_sync",
     "_read_remote_office": "agent_runtime.realm_families.office_sync",
     "adopt_persona_def": "agent_runtime.realm_families.persona_config_pull",
     "body_as_pulled": "agent_runtime.realm_families.persona_instance_sync.pull",
@@ -78,10 +76,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "OfficeSyncRefusal": "agent_runtime.realm_families.office_sync",
     "PUBLISHED_ROOT": "agent_runtime.realm_families.workspace_slots_sync",
     "_actor_key": "agent_runtime.realm_families.office_sync",
-    "_board_key": "agent_runtime.realm_families.board_sync",
-    "_card_key": "agent_runtime.realm_families.board_sync",
     "_surface_key": "agent_runtime.realm_families.office_sync",
-    "apply_board_pull": "agent_runtime.realm_families.board_sync",
     "apply_flow_graph_pull": "agent_runtime.realm_families.flow_graph_sync",
     "apply_level_pull": "agent_runtime.realm_families.level_sync",
     "apply_map_pull": "agent_runtime.realm_families.map_sync",
@@ -106,7 +101,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "shared_actor": "agent_runtime.realm_families.office_sync",
     "shared_instance_body": "agent_runtime.realm_families.persona_instance_sync.projection",
     "shared_surface": "agent_runtime.realm_families.office_sync",
-    "update_board_baseline_after_sync": "agent_runtime.realm_families.board_sync",
     "update_flow_graph_baseline_after_publish": "agent_runtime.realm_families.flow_graph_sync",
     "update_level_baseline_after_publish": "agent_runtime.realm_families.level_sync",
     "update_map_baseline_after_publish": "agent_runtime.realm_families.map_sync",

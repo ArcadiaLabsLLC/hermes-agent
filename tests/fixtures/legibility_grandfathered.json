@@ -182,13 +182,8 @@
   },
   {
    "depth": 3,
-   "lines": 116,
+   "lines": 102,
    "unit": "agent_runtime/console/hud/hud.py|render_situational_hud_block"
-  },
-  {
-   "depth": 1,
-   "lines": 105,
-   "unit": "agent_runtime/console/hud/hud.py|resolve_situational_hud"
   },
   {
    "depth": 3,
@@ -237,7 +232,7 @@
   },
   {
    "depth": 2,
-   "lines": 115,
+   "lines": 112,
    "unit": "agent_runtime/realm_sync/artifacts.py|_resolve_artifacts_with_projection"
   },
   {
@@ -322,7 +317,7 @@
   },
   {
    "depth": 1,
-   "lines": 126,
+   "lines": 125,
    "unit": "agent_runtime/serve/rpc/serve_rpc/method_manifest.py|manifest"
   },
   {
@@ -349,11 +344,6 @@
    "depth": 3,
    "lines": 112,
    "unit": "agent_runtime/serve_process/lanes.py|ArgvLanes._dispatch_guarded"
-  },
-  {
-   "depth": 2,
-   "lines": 111,
-   "unit": "agent_runtime/workspace_admin/workspace_manage.py|remove_workspace"
   },
   {
    "depth": 1,

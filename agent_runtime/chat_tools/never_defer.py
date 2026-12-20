@@ -35,11 +35,10 @@ def parse_never_defer(never_defer_raw) -> tuple[str, ...]:
 #: Fork tools that stay in the direct tool list. ``skill_search`` is the eternia-harness plugin's tool
 #: (toolset ``skills``); upstream defers every plugin tool, and it used to stay eager only by being
 #: named in upstream's core list in ``toolsets.py`` (moved here, lane h11-fp 2026-09-29).
-#: The Mission Board tools ride with them (``RT-BOARD-TOOLS-NOT-EVIDENT``): the runtime HUD tells an agent a
-#: board exists (``runtime_hud.hud`` "- Board: …"), and a told agent must SEE how — never find the tools
-#: only after a ``tool_search``. They are every tool registered into the ``board`` toolset
-#: (``tests/tools/test_board_tools_ride_eager_downstream.py`` holds the two sets equal).
-BOARD_TOOLS = frozenset({"board_card_add", "board_cards", "work_row"})
+#: The ``board`` toolset's tool rides with them: ``work_row``, the tool an agent marks its own Work board row with,
+#: is seen without a ``tool_search`` (``tests/tools/test_board_tools_ride_eager_downstream.py`` holds the set equal to
+#: what the toolset registers).
+BOARD_TOOLS = frozenset({"work_row"})
 #: The opt-in ``schedule`` toolset's tools (``RT-SCHEDULE-TOOL-HIDDEN-FROM-OPTED-IN-AGENT``). A plugin tool, so
 #: upstream deferred it: a persona whose profile declares ``schedule`` was sent 35 tools and not this one
 #: (live, 2026-11-12). It is registered into a toolset only an opted-in profile declares, so naming it here

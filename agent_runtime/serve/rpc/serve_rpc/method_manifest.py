@@ -54,9 +54,8 @@ def manifest() -> dict[str, Any]:
     Send parameters come from ``chat_turn``'s normalizer tuples; open parameters
     come from ``persona_open_chat``. Scoped opens never fall back to an older,
     account-blind lane. The argv twins publish theirs too (owner ruling L4.22,
-    2026-10-10): ``serve_rpc.twin_params.TWIN_METHOD_PARAMS`` and the
-    ``runtime.board.*`` writes from ``board.BOARD_METHOD_PARAMS`` (characters, health,
-    the five chat-family verbs and the ten ``runtime.realm.*`` verbs in the first).
+    2026-10-10): ``serve_rpc.twin_params.TWIN_METHOD_PARAMS`` (characters, health,
+    the five chat-family verbs and the ten ``runtime.realm.*`` verbs).
 
     ``limits`` says how much a client may SEND, under the same additive rule.
     ``operator_text`` is ``operator_message.operator_text_admission()``: the length

@@ -25,7 +25,7 @@ Nothing is sent anywhere: the team's copy is not changed by a member leaving. Ar
 the local rules (``realm_manage.archive_realm``).
 
 The leave also OWES A RE-KEY (``realm_rekey.owe_rekey``; owner 2026-11-12: "it should be rekeyd as
-soon as you leave"): the local copy takes a realm id, workspace ids, board ids and agents of its own
+soon as you leave"): the local copy takes a realm id, workspace ids and agents of its own
 the first moment nothing is running (``realm_rekey_triggers``; at once when the serve is idle), so
 that a re-join can bring the server's realm back FRESH beside it — the team's ids, the team's
 agents and their chats — instead of binding this realm again and merging. Nothing done while local

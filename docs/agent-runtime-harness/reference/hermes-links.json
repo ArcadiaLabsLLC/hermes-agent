@@ -552,34 +552,6 @@
    ],
    "pushes": []
   },
-  "board": {
-   "package": "agent_runtime",
-   "module": "agent_runtime.board",
-   "door": "agent_runtime/board/__init__.py",
-   "calls": [
-    "runtime.board.card.add",
-    "runtime.board.card.archive",
-    "runtime.board.card.edit",
-    "runtime.board.card.move",
-    "runtime.board.card.restore",
-    "runtime.board.get",
-    "runtime.board.list",
-    "runtime.board.resolve_conflict"
-   ],
-   "commands": [
-    "harness board card add",
-    "harness board card archive",
-    "harness board card edit",
-    "harness board card move",
-    "harness board card restore",
-    "harness board create",
-    "harness board list",
-    "harness board resolve-conflict",
-    "harness board show",
-    "harness board update"
-   ],
-   "pushes": []
-  },
   "office": {
    "package": "agent_runtime",
    "module": "agent_runtime.office",

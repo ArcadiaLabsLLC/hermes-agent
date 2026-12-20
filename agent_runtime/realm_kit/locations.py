@@ -16,7 +16,7 @@ __all__ = ["REALM_SYNC_DIRNAME", "realm_sync_root"]
 
 #: The realm-sync tree's top-level directory name, under the store root.
 #:
-#: Promoted out of the four baseline helpers' bodies (and
+#: Promoted out of the baseline helpers' bodies (and
 #: ``realm_sync.sync_repo_path``'s) for the reason
 #: :data:`DELETED_ARCHIVE_DIRNAME` and :data:`OFFICE_ARCHIVE_DIRNAME` were, and
 #: under the same rule: the read-model cache's fingerprint now keys a NESTED
@@ -27,12 +27,12 @@ __all__ = ["REALM_SYNC_DIRNAME", "realm_sync_root"]
 #:
 #: **TWO DIFFERENT KEYS LIVE UNDER IT, and confusing them inverts the argument.**
 #: ``realm_sync.sync_repo_path`` keys a synced WORKTREE by the realm's SERVER
-#: token; the four baseline helpers below key their sidecars by the REALM ID.
+#: token; the baseline helpers below key their sidecars by the REALM ID.
 #: Both land as children of this one directory. That is why the cache's nested
 #: exclusion keys on the literal child name ``.git`` and never on a realm or
 #: server token: a token-keyed skip would be wrong in both directions, and
-#: ``board_baseline.json`` / ``office_baseline.json`` ARE projection inputs
-#: (``snapshot.py`` reads both) that must stay inside the fingerprint.
+#: ``office_baseline.json`` IS a projection input
+#: (``snapshot.py`` reads it) that must stay inside the fingerprint.
 REALM_SYNC_DIRNAME = "realm_sync"
 
 

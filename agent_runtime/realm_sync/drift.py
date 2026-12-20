@@ -14,13 +14,11 @@ if TYPE_CHECKING:
     from agent_runtime.agents import InstanceVisibility
 
 from agent_runtime.install_roots import roots
-from agent_runtime.board import board_conflict_path
 from agent_runtime.office import office_conflict_path, office_dir
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, Workspace
 from agent_runtime.store import RealmStore
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_sync.drift_items import (
-    DRIFT_KEY_BOARD_DEF,
     DRIFT_KEY_OFFICE_SURFACE,
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
@@ -35,7 +33,6 @@ from agent_runtime.realm_sync.artifacts import _flow_graph_projection
 __layer__ = "stores"
 __all__ = [
     "DRIFT_WALKS",
-    "board_store_drift_items",
     "flow_graph_walk_scope",
     "office_store_drift_items",
     "skill_store_drift_items",
@@ -63,7 +60,7 @@ def _agent_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[Store
 
 
 def store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
-    """Every drifted store row for this realm, board families first."""
+    """Every drifted store row for this realm."""
 
     return [item for walk in DRIFT_WALKS for item in walk(realm_id, workspaces)]
 
@@ -202,7 +199,7 @@ def _flow_graph_store_drift_items(
       drawing that was reaped or archived here.
 
     **The container is the OWNER INSTANCE id, not the workspace.** Every other
-    family's container is the thing that holds the row (a workspace, a board),
+    family's container is the thing that holds the row (a workspace),
     and for a canvas that is the desk — whose identity in this family IS the
     owner instance id, since graph identity is derived from it
     (``runtime_<instance id>``). It is derived from the graph id itself, so it is
@@ -342,67 +339,6 @@ def _persona_instance_store_drift_items(
     return items
 
 
-def board_store_drift_items(realm_id: str, workspaces: list[Workspace]) -> list[StoreDriftItem]:
-    """The per-row half of :func:`board_store_drift` — see that docstring for
-    the semantics; this function IS the walk it counts."""
-
-    from agent_runtime.board import defaults as board_models
-    from agent_runtime.board import BoardStore
-    from agent_runtime.realm_kit import read_board_baseline
-
-    workspace_ids = {ws.id for ws in workspaces}
-    baseline = read_board_baseline(realm_id)
-    store = BoardStore()
-    items: list[StoreDriftItem] = []
-    for board in store.list_all():
-        if board.workspace_id not in workspace_ids:
-            continue
-        board_base = baseline.get(f"{board.board_id}:board")
-        if board_base != board_models.board_content_hash(board):
-            items.append(
-                StoreDriftItem(
-                    family=SyncFamily.BOARD,
-                    container=board.board_id,
-                    item_key=DRIFT_KEY_BOARD_DEF,
-                    kind=DRIFT_KIND_CHANGED if board_base is not None else DRIFT_KIND_ADDED,
-                )
-            )
-        card_prefix = f"{board.board_id}:card:"
-        baseline_card_ids = {key[len(card_prefix):] for key in baseline if key.startswith(card_prefix)}
-        current_card_ids: set[str] = set()
-        for card in store.list_cards(board.board_id):
-            current_card_ids.add(card.card_id)
-            if board_conflict_path(board.board_id, card.card_id).exists():
-                continue  # HELD: the conflict's to resolve, never Publish's (``publish_keep``)
-            base_hash = baseline.get(f"{card_prefix}{card.card_id}")
-            if base_hash is None:
-                kind = DRIFT_KIND_ADDED
-            elif base_hash != board_models.board_content_hash(card):
-                kind = DRIFT_KIND_CHANGED
-            else:
-                continue
-            items.append(
-                StoreDriftItem(
-                    family=SyncFamily.BOARD_CARD,
-                    container=board.board_id,
-                    item_key=card.card_id,
-                    kind=kind,
-                )
-            )
-        for card_id in sorted(baseline_card_ids - current_card_ids):
-            if board_conflict_path(board.board_id, card_id).exists():
-                continue
-            items.append(
-                StoreDriftItem(
-                    family=SyncFamily.BOARD_CARD,
-                    container=board.board_id,
-                    item_key=card_id,
-                    kind=DRIFT_KIND_REMOVED,
-                )
-            )
-    return items
-
-
 def office_store_drift_items(
     realm_id: str, workspaces: list[Workspace], *, visibility: InstanceVisibility | None = None
 ) -> list[StoreDriftItem]:
@@ -498,10 +434,9 @@ def _skill_drift_walk(realm_id: str, _workspaces: list[Workspace]) -> list[Store
 
 
 #: The drift walk, one family group per entry, in the order the rows are
-#: reported (board families first). ``store_drift_items`` iterates this and
+#: reported. ``store_drift_items`` iterates this and
 #: nothing else, so a family is in the walk if and only if it is listed here.
 DRIFT_WALKS: Final[tuple[Callable[[str, list[Workspace]], list[StoreDriftItem]], ...]] = (
-    board_store_drift_items,
     _agent_drift_items,
     _skill_drift_walk,
     level_store_drift_items,

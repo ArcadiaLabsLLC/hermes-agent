@@ -110,7 +110,7 @@ def workspace_row(workspace, *, full: bool = False) -> dict:
       serialization authority for this lane; pre-serializing here would change
       the ``--output table`` rendering for no reason. ``workspace_summary``
       passes ``updated_at`` through unconverted anyway, so this is a no-op for
-      workspaces and kept only for symmetry with the board/office rows.
+      workspaces and kept only for symmetry with the office rows.
 
     The builder import is FUNCTION-LOCAL on purpose (all six rows do this): a
     module-level ``from … import workspace_summary`` binds whichever

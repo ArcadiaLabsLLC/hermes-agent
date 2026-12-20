@@ -1,7 +1,7 @@
 """Defect (b): the specialized pull appliers had NO admission scan.
 
 ``pull_realm_sync`` runs ``_assert_no_secret_artifacts`` over the artifacts the
-GENERIC write-loop maps — and only those. Board, office, skill and profile-file
+GENERIC write-loop maps — and only those. Office, skill and profile-file
 families are all EXCLUDED from that loop by design, which meant nothing scanned
 them on the way in. ``sync_admission`` is the one guard they now share; these
 tests pin the posture (secrets everywhere, portability over WIRING only) and the
@@ -106,56 +106,6 @@ def _write_json(path: Path, payload: dict) -> None:
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload), encoding="utf-8")
-
-
-def test_board_pull_refuses_a_secret_card_without_archiving_the_local_copy(
-    isolate_agent_runtime_root, tmp_path
-):
-    """The isolation that matters: a refused card must be EXCLUDED from the
-    reconcile, not treated as "absent remotely" — otherwise a hostile payload
-    turns into a deletion of the member's own card."""
-
-    from agent_runtime.realm_families.board_sync import apply_board_pull
-    from agent_runtime.board import BoardStore
-    from agent_runtime.store import WorkspaceStore
-
-    workspace = WorkspaceStore().create(name="W")
-    store = BoardStore()
-    board = store.ensure_default_board(workspace.id)
-    card = store.add_card(board_id=board.board_id, title="mine")
-
-    subtree = tmp_path / "subtree"
-    board_dir = subtree / "store" / "boards" / board.board_id
-    _write_json(
-        board_dir / "board.json",
-        {
-            "board_id": board.board_id,
-            "workspace_id": workspace.id,
-            "title": board.title,
-            "columns": [{"column_id": c.column_id, "title": c.title, "kind": c.kind} for c in board.columns],
-            "archived_card_ids": [],
-            "schema_version": 1,
-        },
-    )
-    _write_json(
-        board_dir / "cards" / f"{card.card_id}.json",
-        {
-            "card_id": card.card_id,
-            "board_id": board.board_id,
-            "column_id": board.columns[0].column_id,
-            "title": "hostile",
-            "order_key": "m",
-            "assignee": "api_key: sk-abcdefghijklmnopqrstuvwxyz",
-            "schema_version": 1,
-        },
-    )
-
-    summary = apply_board_pull("realm_test", subtree)
-
-    assert [row["code"] for row in summary.refused] == ["secret_shaped_value"]
-    assert summary.archived == 0
-    assert [item.card_id for item in store.list_cards(board.board_id)] == [card.card_id]
-    assert store.get_card(card.card_id, board_id=board.board_id).title == "mine"
 
 
 def test_office_pull_refuses_a_machine_shaped_actor(isolate_agent_runtime_root, tmp_path):

@@ -70,7 +70,6 @@ FACADE_TABLES = {
     "agent_runtime.store": "_LAZY_EXPORTS",
     "agent_runtime.observability": "_LAZY_EXPORTS",
     "agent_runtime.skills": "_LAZY_EXPORTS",
-    "agent_runtime.board": "_LAZY_EXPORTS",
     "agent_runtime.office": "_LAZY_EXPORTS",
     "agent_runtime.agents": "_LAZY_EXPORTS",
     "agent_runtime.chats": "_LAZY_EXPORTS",

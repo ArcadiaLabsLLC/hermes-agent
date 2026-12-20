@@ -19,13 +19,8 @@ import pytest
 from utils import atomic_json_write
 
 from agent_runtime.office import defaults as office_models
-from agent_runtime.board import defaults as board_models
 from agent_runtime.install_roots import roots
-from agent_runtime.board import board_archived_card_path
 from agent_runtime.office import office_archived_actor_path, office_surface_path
-from agent_runtime.board import BoardStore
-from agent_runtime.realm_kit import read_board_baseline
-from agent_runtime.realm_families.board_sync import update_board_baseline_after_sync
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_families import read_office_baseline
 from agent_runtime.realm_families.office_sync import update_office_baseline_after_sync
@@ -47,7 +42,7 @@ from agent_runtime.realms import (
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realm_sync.artifacts import _workspaces_for_realm
-from agent_runtime.realm_sync.drift_counts import board_store_drift, office_store_drift
+from agent_runtime.realm_sync.drift_counts import office_store_drift
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.store import (
 
@@ -97,23 +92,6 @@ def _publish_office_to_subtree(subtree, ws: str) -> None:
         )
 
 
-def _publish_board_to_subtree(subtree, board_id: str) -> None:
-    import shutil
-
-    store = BoardStore()
-    board_dir = subtree / "store" / "boards" / roots.safe_path_token(board_id)
-    if board_dir.exists():
-        shutil.rmtree(board_dir)
-    atomic_json_write(board_dir / "board.json", to_jsonable(store.get(board_id)), indent=2, sort_keys=True)
-    for card in store.list_cards(board_id):
-        atomic_json_write(
-            board_dir / "cards" / f"{roots.safe_path_token(card.card_id)}.json",
-            to_jsonable(card),
-            indent=2,
-            sort_keys=True,
-        )
-
-
 def _payload(persona_id: str = "dev", x: float = 1.0) -> dict:
     return {
         "persona_id": persona_id,
@@ -136,7 +114,6 @@ def _drift(realm_id: str):
 def _counts(realm_id: str) -> dict:
     workspaces = _workspaces_for_realm(RealmStore().get(realm_id))
     return {
-        "boards": board_store_drift(realm_id, workspaces),
         "office": office_store_drift(realm_id, workspaces),
     }
 
@@ -159,7 +136,7 @@ def _synced_office(tmp_path) -> tuple[str, str, object]:
 @pytest.mark.parametrize(
     "family,kind,upstream_present,action,outcome",
     [
-        # rows (office_actor / board_card): the only families with a
+        # rows (office_actor): the only families with a
         # local-only archive lane.
         (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
         (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
@@ -167,22 +144,12 @@ def _synced_office(tmp_path) -> tuple[str, str, object]:
         (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_CHANGED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
         (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
         (SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        (SyncFamily.BOARD_CARD, DRIFT_KIND_REMOVED, True, RevertAction.RESTORE, OUTCOME_RESTORED),
-        (SyncFamily.BOARD_CARD, DRIFT_KIND_REMOVED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (SyncFamily.BOARD_CARD, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.BOARD_CARD, DRIFT_KIND_CHANGED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        (SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED, False, RevertAction.ARCHIVE_LOCAL, OUTCOME_ARCHIVED_LOCAL_ONLY),
-        # containers (board def / office surface): no local-only archive lane,
+        # containers (the office surface): no local-only archive lane,
         # so "no upstream to revert to" is a REFUSAL, never a delete.
         (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
         (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_CHANGED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
         (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
         (SyncFamily.OFFICE_SURFACE, DRIFT_KIND_ADDED, False, RevertAction.REFUSE, REFUSED_NO_UPSTREAM),
-        (SyncFamily.BOARD, DRIFT_KIND_CHANGED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.BOARD, DRIFT_KIND_CHANGED, False, RevertAction.DROP_BASELINE, OUTCOME_BASELINE_DROPPED),
-        (SyncFamily.BOARD, DRIFT_KIND_ADDED, True, RevertAction.ADOPT, OUTCOME_REVERTED),
-        (SyncFamily.BOARD, DRIFT_KIND_ADDED, False, RevertAction.REFUSE, REFUSED_NO_UPSTREAM),
     ],
 )
 def test_transition_table(family, kind, upstream_present, action, outcome):
@@ -277,77 +244,6 @@ def test_reverting_a_local_only_actor_archives_without_a_tombstone(tmp_path):
     assert office_archived_actor_path(ws, "scratch").exists()
     # THE guarantee.
     assert "scratch" not in store.get_surface(ws).archived_actor_keys
-
-
-def test_reverting_a_local_only_card_archives_without_a_tombstone(tmp_path):
-    """The board twin of the guarantee above: ``archived_card_ids`` rides the
-    published board def, so it is realm-visible for the same reason."""
-
-    realm_id, ws = _make_realm_workspace(tmp_path)
-    subtree = _subtree(realm_id, tmp_path)
-    store = BoardStore()
-    store.add_card(workspace_id=ws, title="Published")
-    board_id = board_models.default_board_id(ws)
-    update_board_baseline_after_sync(realm_id, [board_id])
-    _publish_board_to_subtree(subtree, board_id)
-    added = store.add_card(workspace_id=ws, title="Local only")
-    assert _counts(realm_id)["boards"]["cards_added"] == 1
-
-    result = revert_realm_sync(realm_id, item_specs=[f"board_card:{board_id}:{added.card_id}"])
-
-    assert [row["outcome"] for row in result["items"]] == [OUTCOME_ARCHIVED_LOCAL_ONLY]
-    assert board_archived_card_path(board_id, added.card_id).exists()
-    assert added.card_id not in store.get(board_id).archived_card_ids
-    # …and the board def therefore did not drift into "unpublished" either.
-    assert _counts(realm_id)["boards"] == {
-        "boards_changed": 0,
-        "cards_changed": 0,
-        "cards_added": 0,
-        "cards_removed": 0,
-    }
-
-
-def test_reverting_an_edited_card_writes_through_the_stores_evented_door(tmp_path):
-    """RED-FIRST (2026-09-02): this lane's ``_adopt_from_upstream`` wrote board
-    rows with a raw ``atomic_json_write`` — matching the pull arm, which did the
-    same — so a revert that PUT a card back emitted nothing, while a revert that
-    archived one emitted ``board.card.archived`` through ``archive_card``.
-
-    What this pins is the module's own promise ("A revert writes nothing a pull
-    could not have written", and the ``REVERT_EVENT_TYPE`` note beside it: a live
-    subscriber that never heard would render rows the store no longer has). Now
-    that the pull routes through ``BoardStore.adopt_remote_card``, so does this
-    — and the attribution stays this lane's own ``realm_sync_revert``, which is
-    the whole reason ``REVERT_ACTOR_REF`` exists.
-    """
-
-    from agent_runtime.store import EventLog
-    from agent_runtime.realms import REVERT_ACTOR_REF
-
-    realm_id, ws = _make_realm_workspace(tmp_path)
-    subtree = _subtree(realm_id, tmp_path)
-    store = BoardStore()
-    card = store.add_card(workspace_id=ws, title="Upstream title")
-    board_id = board_models.default_board_id(ws)
-    update_board_baseline_after_sync(realm_id, [board_id])
-    _publish_board_to_subtree(subtree, board_id)
-    store.edit_card(card.card_id, title="Local edit nobody wanted")
-
-    before = max((offset for offset, _ in EventLog().iter_from_offset(0)), default=0)
-    result = revert_realm_sync(realm_id, item_specs=[f"board_card:{board_id}:{card.card_id}"])
-
-    assert [row["outcome"] for row in result["items"]] == [OUTCOME_REVERTED]
-    assert store.get_card(card.card_id).title == "Upstream title"
-
-    events = [event for _, event in EventLog().iter_from_offset(before)]
-    edited = [e for e in events if e.type == "board.card.edited"]
-    assert [e.payload["card_id"] for e in edited] == [card.card_id], [
-        e.type for e in events
-    ]
-    assert store.get_card(card.card_id).updated_by == REVERT_ACTOR_REF
-
-
-# ── dry run, idempotence, and the subtree-absent fallback ─────────────────
 
 
 def test_dry_run_writes_nothing(tmp_path):
@@ -530,8 +426,6 @@ def test_counts_are_derived_from_the_items_one_walk(tmp_path):
     office.upsert_actor(ws, _payload("changed_one", x=42.0))
     office.upsert_actor(ws, _payload("added_one"))
     office.remove_actor(ws, "removed_one")
-    boards = BoardStore()
-    boards.add_card(workspace_id=ws, title="Card")
 
     items = _drift(realm_id)
     counts = _counts(realm_id)
@@ -543,10 +437,8 @@ def test_counts_are_derived_from_the_items_one_walk(tmp_path):
     assert counts["office"]["actors_added"] == len(rows(SyncFamily.OFFICE_ACTOR, DRIFT_KIND_ADDED)) == 1
     assert counts["office"]["actors_removed"] == len(rows(SyncFamily.OFFICE_ACTOR, DRIFT_KIND_REMOVED)) == 1
     assert counts["office"]["offices_changed"] == len(rows(SyncFamily.OFFICE_SURFACE)) == 1
-    assert counts["boards"]["cards_added"] == len(rows(SyncFamily.BOARD_CARD, DRIFT_KIND_ADDED)) == 1
-    assert counts["boards"]["boards_changed"] == len(rows(SyncFamily.BOARD)) == 1
     # Every row lands in exactly one counter — so the totals cannot drift apart.
-    assert sum(counts["office"].values()) + sum(counts["boards"].values()) == len(items)
+    assert sum(counts["office"].values()) == len(items)
 
 
 def test_status_carries_the_items_beside_the_unchanged_counts(tmp_path, monkeypatch):

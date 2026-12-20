@@ -14,13 +14,10 @@ pytestmark = pytest.mark.usefixtures("serve_liveness_bound")
 
 from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.realm_kit import realm_sync_root
-from agent_runtime.board import boards_root
 from agent_runtime.store import workspace_path
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realm_kit import realm_membership
 from agent_runtime.chat_turn import turn_activity
-from agent_runtime.board import default_board_id
-from agent_runtime.board import BoardStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path
 from agent_runtime.realms import OWED_HANDLERS
@@ -30,7 +27,7 @@ from agent_runtime.realms import RekeyTrigger, run_owed_rekeys
 from agent_runtime.realm_sync import pull_realm_sync
 from agent_runtime.realm_kit import RealmRevokedReason, read_realm_shared_from, write_realm_shared_from
 from agent_runtime.store import RealmStore, WorkspaceStore
-from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _git, _left_realm, _session_ids, _titles
+from tests.agent_runtime.test_realm_rekey_census import HELPER, LEAD, _git, _left_realm, _session_ids
 
 CREDENTIAL = {
     "schema_version": 1, "realm_id": "realm_team", "api_base": "https://api.test.invalid/api", "api_token": "etk_t",
@@ -52,12 +49,10 @@ def _join(monkeypatch, tmp_path, realm_id="realm_team", default_workspace_id="ws
 
 
 def _every_id() -> list[str]:
-    """Every realm, workspace, board, card and agent id the stores hold, archived ones too."""
-    cards = [path.stem for path in boards_root().glob("*/*/*.json")]
-    boards = [path.parent.name for path in boards_root().glob("*/board.json")]
+    """Every realm, workspace and agent id the stores hold, archived ones too."""
     return [*(item.id for item in RealmStore().list_all(include_archived=True)),
             *(item.id for item in WorkspaceStore().list_all(include_archived=True)),
-            *boards, *cards, *(item.id for item in PersonaInstanceStore().list_all())]
+            *(item.id for item in PersonaInstanceStore().list_all())]
 
 
 def test_leave_then_rejoin_the_local_copy_keeps_your_changes_and_the_servers_realm_comes_back_fresh(tmp_path, monkeypatch):
@@ -69,7 +64,7 @@ def test_leave_then_rejoin_the_local_copy_keeps_your_changes_and_the_servers_rea
     drop ``_rewrite_membership`` -> Home still lists the workspace under the team's id, red; let ``owe_rekey``
     answer a ``done`` journal -> the second leave is never re-keyed, red."""
     assert OWED_HANDLERS == {}  # the leave may owe a re-key only while every MOVES place has its step
-    realm, first, second, extra, team_head = _left_realm(tmp_path)  # left while a turn was live: owed
+    realm, first, second, team_head = _left_realm(tmp_path)  # left while a turn was live: owed
     team = {item.id: item for item in PersonaInstanceStore().list_all() if item.id in (LEAD, HELPER)}
     team_chats = {item.default_chat_session_id for item in team.values()}
     owed = read_rekey_journal(realm.id)
@@ -126,10 +121,8 @@ def test_leave_then_rejoin_the_local_copy_keeps_your_changes_and_the_servers_rea
     assert rekeyed_from(local)["realm_id"] == realm.id and rekeyed_from(realm.id) is None
     pull_realm_sync(realm.id)
 
-    # Fresh == the team's copy: its workspaces, its cards, its agents with their chats; nothing local in it.
+    # Fresh == the team's copy: its workspaces, its agents with their chats; nothing local in it.
     assert {item.id for item in WorkspaceStore().list_all() if item.realm_id == realm.id} == {first.id, second.id}
-    assert _titles(first.id) == {default_board_id(first.id): ["Team card"]}
-    assert _titles(second.id)[extra.board_id] == ["On the extra board"]
     back = PersonaInstanceStore().get(HELPER)
     assert (back.display_name, back.workspace_id, back.realm_id, back.default_chat_session_id) == (
         team[HELPER].display_name, first.id, realm.id, team[HELPER].default_chat_session_id)
@@ -139,7 +132,6 @@ def test_leave_then_rejoin_the_local_copy_keeps_your_changes_and_the_servers_rea
     assert LEAD not in live  # the team removed it: it stays parked, its chat on disk
     assert [path.stem for path in parked_agents_dir(realm.id).glob("*.json")] == [LEAD]
     # The local copy: every change made while local, under its own ids, with its own agents.
-    assert _titles(new_first) == {default_board_id(new_first): ["Added while local", "Team card"]}
     assert WorkspaceStore().get(new_second).realm_id == home.id
     assert {mapping["agents"][LEAD], mapping["agents"][HELPER]} <= live
     assert PersonaInstanceStore().get(mapping["agents"][HELPER]).display_name == "Renamed while local"
@@ -181,10 +173,9 @@ def test_a_realm_left_before_the_rekey_existed_is_moved_aside_when_you_join_agai
     the same realm again (``shared_from``, no journal).
 
     Mutation: drop the server-less arm of ``make_way_for_rejoin`` -> the adopt binds the local realm again
-    (one realm, the local card in it), red."""
+    (one realm), red."""
     realm = RealmStore().create(name="Team", realm_id="realm_team")
     workspace = WorkspaceStore().create(name="Shared", realm_id=realm.id, workspace_id="ws_shared")
-    BoardStore().add_card(workspace_id=workspace.id, title="Made while local")
     write_realm_shared_from(realm.id, server_id="srv_team", server_name="The Guild", reason=RealmRevokedReason.MEMBERSHIP_LEFT)
     assert read_rekey_journal(realm.id) is None
 
@@ -196,9 +187,7 @@ def test_a_realm_left_before_the_rekey_existed_is_moved_aside_when_you_join_agai
     assert (journal["state"], journal["reason"]) == (RekeyState.DONE.value, "rejoin")
     assert RealmStore().get(realm.id).server_id == "srv_team" and RealmStore().get(local).server_id is None
     assert read_realm_shared_from(local)["server_name"] == "The Guild"
-    assert _titles(journal["map"]["workspaces"][workspace.id]) == {
-        default_board_id(journal["map"]["workspaces"][workspace.id]): ["Made while local"]}
-    assert _titles(workspace.id) == {}  # the fresh realm's default workspace: empty until its pull
+    assert journal["map"]["workspaces"][workspace.id] != workspace.id
 
 
 def test_a_member_who_never_left_is_adopted_as_before(tmp_path, monkeypatch):
@@ -218,7 +207,7 @@ def test_a_member_who_never_left_is_adopted_as_before(tmp_path, monkeypatch):
 def test_a_leave_with_nothing_running_takes_its_own_ids_at_once(tmp_path, reason):
     """Mutation: drop the ``run_owed_rekeys`` call from the leave -> ``rekey`` is ``owed`` with nothing
     running, red."""
-    _realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    _realm, _first, _second, _head = _left_realm(tmp_path)
     run_owed_rekeys(RekeyTrigger.IDLE)
     other = RealmStore().create(name="Other", server_id="srv_other", realm_id="realm_other")
     WorkspaceStore().create(name="Theirs", realm_id=other.id, workspace_id="ws_theirs")
@@ -259,7 +248,7 @@ def test_the_fresh_pull_takes_what_the_team_changed_in_a_shared_catalogue_and_ke
         return publish(realm_id, *args, **kwargs)
 
     monkeypatch.setattr(census, "publish_realm_sync", publish_with_maps)
-    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, _first, _second, _head = _left_realm(tmp_path)
     MapStore().write("map_mine", _map("Mine v2, edited while local"))
     run_owed_rekeys(RekeyTrigger.IDLE)
     clone = tmp_path / "team-clone"
@@ -451,7 +440,7 @@ def test_after_a_rejoin_each_shared_catalogue_takes_the_teams_change_keeps_yours
         return publish(realm_id, *args, **kwargs)
 
     monkeypatch.setattr(census, "publish_realm_sync", publish_seeded)
-    realm, _first, _second, _extra, _head = _left_realm(tmp_path)
+    realm, _first, _second, _head = _left_realm(tmp_path)
     for name in ("mine", "both"):
         family.write(name, f"{name} v2, edited while local")
     run_owed_rekeys(RekeyTrigger.IDLE)

@@ -5,14 +5,13 @@ something so the KEEP set survives the deletions in S3-S12. These tests pin the
 contracts those later stages will lean on:
 
 1. (retired: the ``TaskStore`` stub, deleted with RT-TASK-STORE-STUB-FATE once
-   ``tools/board_tool.py`` stopped importing it),
+   ``tools/board_tool.py`` (since deleted) stopped importing it),
 2. ``promote_profile_to_persona`` at its new home in ``agent_runtime.agents.profiles.persona_profiles``,
    still reachable from the upstream import path.
 
 Items 3-5 were the Stage C Python capture extractions, retired in S14 by operator
 ruling — see the note below. Item 6 (``_augment_chat_capabilities`` appending
-unconditionally) is pinned in ``test_board_agent_tools.py``, next to the board
-toolset gating it protects.
+unconditionally) was pinned in ``test_board_agent_tools.py`` (deleted with the board).
 """
 
 from __future__ import annotations

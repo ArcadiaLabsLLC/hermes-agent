@@ -91,7 +91,6 @@ order:
   - chat-tools
   - providers
   - agents
-  - board
   - chats
   - devices
   - console
@@ -170,7 +169,6 @@ features:
           - agent_runtime/vocabulary/persona_records.py
           - agent_runtime/vocabulary/model_choice.py
           - agent_runtime/vocabulary/place_records.py
-          - agent_runtime/vocabulary/board_records.py
           - agent_runtime/vocabulary/office_records.py
           - agent_runtime/vocabulary/permission_modes.py
           - agent_runtime/vocabulary/flag_binding.py
@@ -1607,43 +1605,6 @@ features:
       - harness flow *
     paths:
       - agent_runtime/flow_charts/
-
-  - id: board
-    name: The Mission Board
-    does: >-
-      The Mission Board's cards, their order, and the board tool agents use.
-    layer: L2
-    home: agent_runtime/board/
-    door: agent_runtime/board/__init__.py
-    truth: hermes
-    extraction: RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH
-    fixed_homes:
-      # A tool registrar: upstream's registry calls a tool built-in only when its handler is
-      # defined in the tools package (tools/registry.py is_builtin), which picks its argument
-      # checks (tools/arg_validation.py, tools/deferral.py); moved out, its tools would lose them.
-      - {path: tools/board_tool.py, reason: upstream discovery path}
-    rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
-    parts:
-      - id: board.cards
-        name: The Mission Board
-        does: The board's cards, their order and the board tool agents use.
-        calls:
-          - runtime.board.*
-        commands:
-          - harness board *
-        paths:
-          - agent_runtime/board/__init__.py
-          - agent_runtime/board/adopt.py
-          - agent_runtime/board/card_mechanics.py
-          - agent_runtime/board/defaults.py
-          - agent_runtime/board/files.py
-          - agent_runtime/board/locations.py
-          - agent_runtime/board/models.py
-          - agent_runtime/board/order.py
-          - agent_runtime/board/rows.py
-          - agent_runtime/board/store.py
-          - agent_runtime/board/summary.py
-          - tools/board_tool.py
 
   - id: office
     name: The office floor, levels, maps and prefabs

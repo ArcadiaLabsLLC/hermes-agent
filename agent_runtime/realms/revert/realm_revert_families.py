@@ -72,7 +72,6 @@ class Upstream:
         self._skill_tree: frozenset[str] | None = None
         self._realm_id = realm_id
         self._offices: dict[str, Any] = {}
-        self._boards: dict[str, Any] = {}
         #: The instance family is ONE document for the whole realm, so it caches
         #: as one entry rather than per container.
         self._instances: tuple[dict[str, Any], str | None] | None = None
@@ -92,14 +91,6 @@ class Upstream:
             office_dir = self._subtree / "store" / "office" / roots.safe_path_token(workspace_id)
             self._offices[workspace_id] = _read_remote_office(office_dir)
         return self._offices[workspace_id]
-
-    def _board(self, board_id: str):
-        from agent_runtime.realm_families import _read_remote_board
-
-        if board_id not in self._boards:
-            board_dir = self._subtree / "store" / "boards" / roots.safe_path_token(board_id)
-            self._boards[board_id] = _read_remote_board(board_dir)
-        return self._boards[board_id]
 
     def _instance(self, instance_id: str) -> tuple[Any, bool]:
         """One instance BODY out of the pulled projection, and whether the
@@ -184,15 +175,6 @@ class Upstream:
         remote = self._office(container)
         actor = remote.actors.get(item_key)
         return actor, actor is None and remote.unreadable > 0
-
-    def _board_def(self, container: str, _item_key: str) -> tuple[Any, bool]:
-        remote = self._board(container)
-        return remote.board, remote.board_unreadable
-
-    def _board_card(self, container: str, item_key: str) -> tuple[Any, bool]:
-        remote = self._board(container)
-        card = remote.cards.get(item_key)
-        return card, card is None and remote.unreadable > 0
 
     def _level(self, _container: str, token: str) -> tuple[Any, bool]:
         if self._levels is None:
@@ -286,7 +268,6 @@ class FamilyArm:
 #: to, and no skill write changes another family's hash.
 FAMILY_ARMS: dict[str, FamilyArm] = {
     SyncFamily.OFFICE_ACTOR: FamilyArm(0, Upstream._office_actor, "office", _apply_store_row),
-    SyncFamily.BOARD_CARD: FamilyArm(0, Upstream._board_card, "board", _apply_store_row),
     SyncFamily.PERSONA_INSTANCE: FamilyArm(
         0, lambda up, _container, key: up._instance(key), "instances", _apply_store_row,
         _refuse_persona_instance_door, instance_baseline_after_revert,
@@ -299,7 +280,6 @@ FAMILY_ARMS: dict[str, FamilyArm] = {
         _refuse_persona_def_door,
     ),
     SyncFamily.OFFICE_SURFACE: FamilyArm(1, Upstream._office_surface, "office", _apply_store_row),
-    SyncFamily.BOARD: FamilyArm(1, Upstream._board_def, "board", _apply_store_row),
     SyncFamily.FLOW_GRAPH: FamilyArm(
         2, lambda up, _container, key: up._flow_graph(key), "flow_graphs", _apply_store_row,
         _refuse_flow_graph_door,
@@ -383,11 +363,11 @@ _BY_KIND: dict[str, tuple[RevertDecision, RevertDecision]] = {
     DRIFT_KIND_ADDED: (_ADOPT, _ARCHIVE_LOCAL),
 }
 #: The (family, kind) rows whose upstream-ABSENT arm differs from :data:`_BY_KIND`.
-#: A desk or card this install edited that the team's copy no longer has: a teammate deleted it, and
+#: A desk this install edited that the team's copy no longer has: a teammate deleted it, and
 #: reverting to the team's copy archives it here (no tombstone), as a pull of an unedited one does;
 #: dropping only the baseline left it reading "added", and the next publish put the teammate's delete
 #: back (TASK-REALM-DELETE-MEETS-AN-EDIT). MUTATION: map it to _DROP_BASELINE and
-#: test_transition_table reddens at the office_actor and board_card changed rows.
+#: test_transition_table reddens at the office_actor changed row.
 #: A family with no local-only archive lane refuses an ``added`` row upstream lacks.
 _ABSENT_EXCEPTIONS: dict[tuple[str, str], RevertDecision] = {
     **{(family, DRIFT_KIND_CHANGED): _ARCHIVE_LOCAL for family in DELETED_BY_THE_TEAM_FAMILIES},

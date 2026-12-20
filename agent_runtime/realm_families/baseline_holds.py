@@ -2,8 +2,8 @@
 
 A pull that meets an unpublished local edit of a desk or card the team changed or deleted holds it (a conflict
 sidecar, the member's to resolve). A publish that then records the store's hashes as the baseline would claim the
-member's unchosen copy is what the realm has. The board and office families (``board_sync``, ``office_sync``)
-put each held key back as it was; the publish side of the rule is ``realm_sync.publish_keep``
+member's unchosen copy is what the realm has. The office family (``office_sync``)
+puts each held key back as it was; the publish side of the rule is ``realm_sync.publish_keep``
 (TASK-REALM-DELETE-MEETS-AN-EDIT).
 """
 

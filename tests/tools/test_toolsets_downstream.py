@@ -94,7 +94,7 @@ class TestHarnessCoreToolset:
         # not an obsolete inventory count that rejects legitimate upstream additions.
         # The fork's own two lanes are IN — they are registry-only toolsets, so
         # this is also the proof that an ``includes`` reaches the registry view.
-        assert {"agent_chat_send", "agent_chat_threads", "board_card_add"} <= resolved
+        assert {"agent_chat_send", "agent_chat_threads"} <= resolved
         # ... and the conversational core the manual routes agents to.
         assert {"clarify", "delegate_task", "terminal", "read_file", "web_search"} <= resolved
         # ``browser-cdp`` is named as its own member so the two resolution
@@ -116,7 +116,6 @@ class TestHarnessCoreToolset:
         static = set(resolve_toolset("harness_core", include_registry=False))
 
         assert "agent_chat_send" not in static
-        assert "board_card_add" not in static
         assert {"terminal", "read_file", "clarify", "delegate_task"} <= static
 
     def test_expand_toolset_names_returns_the_member_names_in_order(self):

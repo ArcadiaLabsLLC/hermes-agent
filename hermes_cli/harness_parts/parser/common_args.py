@@ -52,10 +52,10 @@ def _add_stage42_global_args(
     declared satisfied-by-construction like ``--no-color``.
 
     ``controls`` is the opt-in half: a flag listed here is registered only on
-    the verbs that ask for it. Only five tokens are ever asked for —
-    ``dry_run`` (29 call sites), ``yes`` (7), ``sort`` (7),
-    ``idempotency_key`` (3), ``limit`` (2), counted by walking the 58
-    ``_add_stage42_global_args(...)`` calls in this file's AST. Branches for
+    the verbs that ask for it. Only four tokens are ever asked for —
+    ``dry_run``, ``yes``, ``sort`` and ``limit``, counted by walking the
+    ``_add_stage42_global_args(...)`` calls in this file's AST (``idempotency_key``
+    went with the Mission Board verbs, the only callers). Branches for
     ``cursor`` and ``since`` also lived here and no call site had ever named
     either, so ``--cursor`` / ``--since`` could not be registered on any verb
     in the surface's history; they were removed 2026-08-19. (The neighbouring
@@ -82,8 +82,6 @@ def _add_stage42_global_args(
         add("--dry-run", action="store_true")
     if "yes" in controls:
         add("--yes", "-y", action="store_true")
-    if "idempotency_key" in controls:
-        add("--idempotency-key", default=None)
 
 
 def _add_coordinator_permission_args(parser) -> None:

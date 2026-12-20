@@ -16,13 +16,11 @@ from enum import StrEnum
 from typing import Any
 
 from agent_runtime.chat_turn import DEFAULT_REALM_ID, DEFAULT_WORKSPACE_ID
-from agent_runtime.board import board_dir
 from agent_runtime.store import workspace_path
 from agent_runtime.office import office_dir
 from agent_runtime.vocabulary import NotFound, Realm, Workspace, WorkspaceDeleteBlocked
 from agent_runtime.store import (
     EventLog,
-    board_lock,
     emit_store_event,
     office_lock,
     workspace_realm_assign_lock,
@@ -110,8 +108,7 @@ def remove_workspace(
       is backend-adoption authority; promote another default first. A
       local realm's default pointer is local truth and is cleared here.
 
-    Cascade: the workspace JSON, its Mission Office subtree, and every
-    board owned by the workspace. A realm-bound delete also rewrites realm
+    Cascade: the workspace JSON, its Mission Office subtree. A realm-bound delete also rewrites realm
     membership and records the id in the realm's ``deleted_workspace_ids``
     resurrection-guard ledger, so realm sync propagates the removal
     instead of letting another member's surviving copy republish it.
@@ -134,43 +131,9 @@ def remove_workspace(
         )
 
     # Cascade content stores under their own write locks so a concurrent
-    # office/board write cannot interleave with the removal.
-    from agent_runtime.board import BoardStore
-
-    # THE CASCADE'S ENUMERATION IS ITS DELETE LIST, so it is refused whole
-    # rather than run short. ``list_all`` drops a board whose ``board.json``
-    # will not decode, and the loop below deletes by MATCHING
-    # ``board.workspace_id`` — a board it cannot decode is a board it cannot
-    # attribute, so it silently survives a workspace that no longer exists.
-    # That is worse than either outcome the operator chose between: an orphan
-    # directory owned by a deleted workspace, which no workspace-scoped verb
-    # will list again and no later delete can re-reach, because the row that
-    # named it is gone.
-    #
-    # Refused BEFORE the office subtree is removed — before the cascade takes
-    # its first irreversible step — so the store is left exactly as found. A
-    # half-done cascade is worse than a refused one: the refusal is repairable
-    # by fixing one file; the half-done state is not repairable at all once
-    # the workspace row is unlinked.
-    board_scan = BoardStore(event_log=workspaces.event_log).scan_all()
-    if board_scan.unreadable:
-        raise WorkspaceDeleteBlocked(
-            "workspace_boards_unreadable",
-            (
-                f"{board_scan.unreadable} board definition(s) will not decode, so the "
-                "cascade cannot tell which boards this workspace owns; repair or "
-                "remove them before deleting the workspace."
-            ),
-            safe_details={"unreadable": board_scan.unreadable, "workspace_id": item.id},
-        )
-
+    # office write cannot interleave with the removal.
     with office_lock(item.id):
         shutil.rmtree(office_dir(item.id), ignore_errors=True)
-    for board in board_scan.boards:
-        if board.workspace_id != item.id:
-            continue
-        with board_lock(board.board_id):
-            shutil.rmtree(board_dir(board.board_id), ignore_errors=True)
 
     if realm is not None:
         record_deleted_workspace(realm, item.id)

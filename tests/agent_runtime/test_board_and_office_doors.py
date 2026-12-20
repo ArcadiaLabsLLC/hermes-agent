@@ -1,4 +1,4 @@
-"""What a consumer gets through ``agent_runtime.board`` and ``agent_runtime.office``, each feature's one door.
+"""What a consumer gets through ``agent_runtime.office``, the feature's one door.
 
 Each test reads the doors only (a workspace is made through the store door, as the CLI makes one). Each
 carries the mutation that turns it red (``tests/mutation_claims.json``).
@@ -28,38 +28,20 @@ def _run_fresh(script: str, tmp_path: Path) -> dict:
     return json.loads(done.stdout.strip().splitlines()[-1])
 
 
-# MUTATION: the board door imports its rows module eagerly (``import agent_runtime.board.rows`` at its end)
+# MUTATION: the office door imports its prefabs module eagerly (``import agent_runtime.office.prefabs`` at its end)
 # -> the bare import already holds a module of the feature.
-def test_each_door_loads_a_module_only_when_its_name_is_read(tmp_path):
+def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
     seen = _run_fresh("""
         import json, sys
-        import agent_runtime.board as board
         import agent_runtime.office as office
-        mine = lambda: sorted(m for m in sys.modules if m.startswith(("agent_runtime.board.", "agent_runtime.office.")))
+        mine = lambda: sorted(m for m in sys.modules if m.startswith(("agent_runtime.office.",)))
         at_import = mine()
-        board.card_row
         office.PrefabStore
         print(json.dumps({"at_import": at_import, "after_read": mine()}))
     """, tmp_path)
 
     assert seen["at_import"] == []
-    assert "agent_runtime.board.rows" in seen["after_read"]
     assert "agent_runtime.office.prefabs" in seen["after_read"]
-
-
-# MUTATION: ``card_row`` drops the card's title (its ``"title": summary["title"],`` line deleted in board/rows.py)
-# -> the CLI and runtime.board rows lose the title the caller wrote.
-def test_a_card_added_through_the_board_door_reads_back_as_its_row():
-    from agent_runtime.board import BoardStore, card_row, read_board
-    from agent_runtime.store import WorkspaceStore
-
-    workspace = WorkspaceStore().create(name="Door")
-    card = BoardStore().add_card(workspace_id=workspace.id, title="Wire the door", priority="p1")
-
-    row = card_row(card, full=True)
-    assert (row["id"], row["title"], row["priority"]) == (card.card_id, "Wire the door", "p1")
-    board = read_board(card.board_id)
-    assert [c["card_id"] for c in board["cards"]] == [card.card_id]
 
 
 def _prefab(label: str) -> bytes:

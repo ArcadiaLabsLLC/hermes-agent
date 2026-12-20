@@ -2,9 +2,7 @@
 
 Why this file exists
 --------------------
-``render_situational_hud_block`` is pinned at the unit level — presence and both
-absence directions of the board digest live in
-``tests/agent_runtime/test_board_agent_tools.py``. What was NOT pinned is the
+``render_situational_hud_block`` is pinned at the unit level. What was NOT pinned is the
 hop that puts that body in front of an agent.
 
 The persona command part was an ``exec``'d file until lane H1, not an
@@ -15,18 +13,12 @@ of the composition and say nothing about the BYTES a turn feeds — they pass ju
 as happily against a lane where the rendered envelope is built and then dropped
 on the floor before the provider call.
 
-So this file drives the real lane. It stands up a workspace with real board
-cards, runs ``chat_turn_message._cmd_mission_chat_message``, and
+So this file drives the real lane. It stands up a workspace, runs ``chat_turn_message._cmd_mission_chat_message``, and
 reads the ``situational_hud_content`` the provider was ACTUALLY handed. An
 import of ``render_situational_hud_block`` would prove nothing here: the runtime
 never binds this code that way, and a mock-shaped pin on a lane the runtime does
 not use is the defect these rows exist to catch.
 
-The presence row would be vacuous on its own — a lane that always said
-everything, or one that always said nothing, could satisfy a single assertion —
-so the absence direction runs on the SAME live lane: with no open cards the
-envelope still arrives and still carries the HUD body, and the board line is the
-only thing missing from it.
 """
 
 from __future__ import annotations
@@ -98,87 +90,7 @@ def _run_turn(harness, client_message_id: str) -> str:
 
 
 # --------------------------------------------------------------------------- #
-# 1. Presence — a live turn on a workspace with open cards                     #
-# --------------------------------------------------------------------------- #
-def test_a_live_turn_feeds_the_hud_body_including_the_board_digest(
-    monkeypatch, capsys, isolate_agent_runtime_root, capturing_provider
-):
-    """The whole join, end to end: real stores, the real turn body, and the
-    bytes the provider received."""
-
-    from agent_runtime.board import BoardStore
-
-    workspace_id = _workspace()
-    store = BoardStore()
-    store.add_card(workspace_id=workspace_id, title="Q1")
-    store.add_card(workspace_id=workspace_id, title="Q2")
-
-    harness = _seed(monkeypatch, capturing_provider)
-    envelope = _run_turn(harness, "hud_body_turn")
-    capsys.readouterr()
-
-    # The envelope is a full snapshot on the first turn of a fresh lineage, so
-    # the hashed body is inlined rather than stubbed to "unchanged".
-    assert 'delivery="snapshot"' in envelope, envelope
-    assert "## Runtime Situation" in envelope, envelope
-
-    # ...and the digest body's own sentences are in it. These are the exact
-    # strings test_board_agent_tools pins on the pure renderer; asserting them
-    # HERE is what proves the renderer's output is what a turn actually feeds.
-    assert "- Board: 2 queued" in envelope, envelope
-    assert "MAY add a card" in envelope, envelope
-
-    # The scope line names the live workspace, so the body was resolved from
-    # this turn's real store state and not from a default or a stub.
-    assert "Board Lane" in envelope, envelope
-
-
-# --------------------------------------------------------------------------- #
-# 2. Record-at-injection parity, on the live turn                              #
-# --------------------------------------------------------------------------- #
-def test_the_recorded_hud_is_the_one_the_live_turn_rendered(
-    monkeypatch, capsys, isolate_agent_runtime_root, capturing_provider
-):
-    """The operator's CONTEXT peek and the agent's fed block are ONE object.
-
-    The turn records the HUD dict at the injection site precisely so the peek
-    shows what was injected rather than a later re-derivation. That promise is
-    only meaningful if both halves are taken from one live turn — which is what
-    this row does.
-    """
-
-    from agent_runtime.board import BoardStore
-    from agent_runtime.prompt_observability.context_store import (
-        load_latest_prompt_observability_contexts,
-    )
-
-    workspace_id = _workspace()
-    store = BoardStore()
-    for title in ("Q1", "Q2", "Q3"):
-        store.add_card(workspace_id=workspace_id, title=title)
-
-    harness = _seed(monkeypatch, capturing_provider)
-    envelope = _run_turn(harness, "hud_parity_turn")
-    capsys.readouterr()
-
-    assert "- Board: 3 queued" in envelope, envelope
-
-    rows = [
-        row
-        for row in load_latest_prompt_observability_contexts()
-        if row.get("turn_id") == "hud_parity_turn"
-    ]
-    assert rows, "the live turn recorded no prompt-observability row to peek at"
-    recorded = rows[-1].get("situational_hud") or {}
-    assert recorded.get("board") == {"queued": 3, "active": 0, "review": 0}, recorded
-
-    # The revision the envelope advertises is the one recorded beside the dict:
-    # a peek reporting a different revision would be describing another turn.
-    assert f'revision="{rows[-1].get("situational_hud_revision")}"' in envelope
-
-
-# --------------------------------------------------------------------------- #
-# 3. Absence — the same live lane, with nothing to say about a board           #
+# 3. The live lane carries the HUD body, and no board line (the board is deleted)           #
 # --------------------------------------------------------------------------- #
 def test_a_live_turn_with_no_open_cards_feeds_the_body_without_a_board_line(
     monkeypatch, capsys, isolate_agent_runtime_root, capturing_provider

@@ -13,7 +13,7 @@ its ``func=`` handlers BY NAME through ``lazy`` — the tree imports no handler)
   trampolines) and work.
 - ``scope``: adds the workspace and realm verbs, with realm sync and the realm skill and agent selections.
 - ``auth``: adds ``harness auth``: connect a provider by key or sign-in without a terminal prompt.
-- ``surfaces``: adds the Mission Control surface verbs: flow, skills, prompt-context, board, office, level
+- ``surfaces``: adds the Mission Control surface verbs: flow, skills, prompt-context, office, level
   and map.
 - ``persona``: adds the persona, mission-chat, persona-instance, query and agent verbs.
 - ``characters``: adds the pets and characters artifact verbs.
@@ -61,7 +61,6 @@ from .execution_identity import add_execution_identity
 from .lazy import LazyHandlerParser
 from .update import add_update
 from .surfaces import (
-    add_board,
     add_flow,
     add_level,
     add_map,
@@ -86,7 +85,6 @@ PARSER_FAMILIES: Final[tuple[Callable[[object], None], ...]] = (
     add_flow,
     add_skills,
     add_prompt_context,
-    add_board,
     add_office,
     add_level,
     add_map,

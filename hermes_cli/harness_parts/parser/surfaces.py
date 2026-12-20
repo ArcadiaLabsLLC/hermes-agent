@@ -1,4 +1,4 @@
-"""The Mission Control surface families: flow, skills, prompt-context, board, office, level, map.
+"""The Mission Control surface families: flow, skills, prompt-context, office, level, map.
 
 One ``add_<family>(subs)`` per ``hermes harness`` family, in the order the
 contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
@@ -6,12 +6,9 @@ contract fixture lists them; ``parser.PARSER_FAMILIES`` is the only reader.
 
 from __future__ import annotations
 
-from agent_runtime.board import CARD_PRIORITIES
-
 from .common_args import _add_stage42_global_args
 from .lazy import lazy_module
 
-board_commands = lazy_module("hermes_cli.harness_parts.board")
 flow_commands = lazy_module("hermes_cli.harness_parts.flow_commands")
 level_commands = lazy_module("hermes_cli.harness_parts.level")
 map_commands = lazy_module("hermes_cli.harness_parts.map")
@@ -22,7 +19,6 @@ skills_pending_commands = lazy_module("hermes_cli.harness_parts.skills_pending_c
 
 __layer__ = "wiring"
 __all__ = [
-    "add_board",
     "add_flow",
     "add_level",
     "add_map",
@@ -141,95 +137,9 @@ def add_prompt_context(subs) -> None:
     prompt_context_show.set_defaults(func=prompt_context_commands._cmd_prompt_context_show)
 
 
-def add_board(subs) -> None:
-    """``hermes harness board``."""
-    board = subs.add_parser("board", help="Manage Mission Board planning boards + cards (planning only — cards never drive runtime execution)")
-    board_subs = board.add_subparsers(dest="board_command", required=True)
-    board_list = board_subs.add_parser("list", help="List boards")
-    board_list.add_argument("--workspace", "--workspace-id", default=None)
-    _add_stage42_global_args(board_list, controls=frozenset({"sort"}))
-    board_list.set_defaults(func=board_commands._cmd_board_list)
-    board_show = board_subs.add_parser("show", help="Show one board")
-    board_show.add_argument("board_id")
-    board_show.add_argument("--full", action="store_true", help="Include card bodies")
-    _add_stage42_global_args(board_show)
-    board_show.set_defaults(func=board_commands._cmd_board_show)
-    board_create = board_subs.add_parser("create", help="Create a board")
-    board_create.add_argument("--workspace", "--workspace-id", required=True)
-    board_create.add_argument("--title", default=None)
-    _add_stage42_global_args(board_create, controls=frozenset({"dry_run"}))
-    board_create.set_defaults(func=board_commands._cmd_board_create)
-    board_update = board_subs.add_parser("update", help="Update a board title/columns")
-    board_update.add_argument("board_id")
-    board_update.add_argument("--title", default=None)
-    board_update.add_argument("--columns-json", dest="columns_json", default=None, help="JSON array of {column_id,title,kind,wip_limit}")
-    board_update.add_argument("--expect-revision", dest="expect_revision", type=int, default=None)
-    _add_stage42_global_args(board_update)
-    board_update.set_defaults(func=board_commands._cmd_board_update)
-
-    board_card = board_subs.add_parser("card", help="Manage board cards")
-    board_card_subs = board_card.add_subparsers(dest="board_card_command", required=True)
-    card_add = board_card_subs.add_parser("add", help="Add a card")
-    card_add.add_argument("--board", default=None, help="Board id (default: active workspace's default board)")
-    card_add.add_argument("--workspace", "--workspace-id", default=None)
-    card_add.add_argument("--title", required=True)
-    card_add.add_argument("--description", default="")
-    card_add.add_argument("--column", default=None, help="Column id or kind (default: first queued column)")
-    card_add.add_argument("--priority", default=None, choices=list(CARD_PRIORITIES))
-    card_add.add_argument("--labels", default=None, help="Comma-separated labels")
-    card_add.add_argument("--assignee", default=None)
-    card_add.add_argument("--created-by", dest="created_by", default=None, help="operator (default) or a persona id")
-    _add_stage42_global_args(
-        card_add, controls=frozenset({"dry_run", "idempotency_key"})
-    )
-    card_add.set_defaults(func=board_commands._cmd_board_card_add)
-    card_edit = board_card_subs.add_parser("edit", help="Edit a card")
-    card_edit.add_argument("card_id")
-    card_edit.add_argument("--board", default=None, help="Board id (needed when two boards hold this card id)")
-    card_edit.add_argument("--title", default=None)
-    card_edit.add_argument("--description", default=None)
-    card_edit.add_argument("--priority", default=None, choices=list(CARD_PRIORITIES))
-    card_edit.add_argument("--labels", default=None, help="Comma-separated labels (replaces)")
-    card_edit.add_argument("--assignee", default=None)
-    card_edit.add_argument("--clear-assignee", dest="clear_assignee", action="store_true")
-    card_edit.add_argument("--expect-revision", dest="expect_revision", type=int, default=None)
-    _add_stage42_global_args(
-        card_edit, controls=frozenset({"idempotency_key"})
-    )
-    card_edit.set_defaults(func=board_commands._cmd_board_card_edit)
-    card_move = board_card_subs.add_parser("move", help="Move a card to a column / position")
-    card_move.add_argument("card_id")
-    card_move.add_argument("--board", default=None, help="Board id (needed when two boards hold this card id)")
-    card_move.add_argument("--column", required=True, help="Target column id or kind")
-    card_move.add_argument("--before", default=None, help="Place before this card id")
-    card_move.add_argument("--after", default=None, help="Place after this card id")
-    card_move.add_argument("--expect-revision", dest="expect_revision", type=int, default=None)
-    _add_stage42_global_args(
-        card_move, controls=frozenset({"idempotency_key"})
-    )
-    card_move.set_defaults(func=board_commands._cmd_board_card_move)
-    card_archive = board_card_subs.add_parser("archive", help="Archive a card (archive-never-delete)")
-    card_archive.add_argument("card_id")
-    card_archive.add_argument("--board", default=None, help="Board id (needed when two boards hold this card id)")
-    _add_stage42_global_args(card_archive)
-    card_archive.set_defaults(func=board_commands._cmd_board_card_archive)
-    card_restore = board_card_subs.add_parser("restore", help="Restore an archived card")
-    card_restore.add_argument("card_id")
-    card_restore.add_argument("--board", default=None, help="Board id (needed when two boards hold this card id)")
-    _add_stage42_global_args(card_restore)
-    card_restore.set_defaults(func=board_commands._cmd_board_card_restore)
-
-    board_resolve = board_subs.add_parser("resolve-conflict", help="Resolve a realm-sync conflict on a card")
-    board_resolve.add_argument("card_id")
-    board_resolve.add_argument("--board", default=None, help="Board id (needed when two boards hold this card id)")
-    board_resolve.add_argument("--take", required=True, choices=["local", "remote"])
-    _add_stage42_global_args(board_resolve)
-    board_resolve.set_defaults(func=board_commands._cmd_board_resolve_conflict)
-
-
 def add_office(subs) -> None:
     """``hermes harness office``."""
-    office = subs.add_parser("office", help="Manage the Mission Office layout (one file per actor placement; realm-synced like boards)")
+    office = subs.add_parser("office", help="Manage the Mission Office layout (one file per actor placement; realm-synced)")
     office_subs = office.add_subparsers(dest="office_command", required=True)
     office_show = office_subs.add_parser("show", help="Show a workspace's office surface + actors")
     office_show.add_argument("--workspace", "--workspace-id", default=None)

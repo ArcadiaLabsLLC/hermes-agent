@@ -338,7 +338,7 @@ def test_every_archive_unreadable_subclass_inherits_the_exit_family_it_claims():
         for cls in [errors_mod.ArchiveUnreadable, *subclasses]
         if isinstance(inspect.getattr_static(cls, "code", None), str)
     }
-    assert len(declared) >= 4, declared
+    assert len(declared) >= 3, declared
 
     missing = sorted(
         f"{name} -> {code}" for name, code in declared.items() if code not in ERROR_EXIT_CODES
@@ -472,8 +472,10 @@ def test_a_class_that_declares_its_code_is_the_code_the_mapping_spends():
     # would pass. It was 10 until 2026-09-18, when ``DuplicateDeskRefused`` was
     # deleted with the office desk fence — the deliberate edit for a deliberate
     # deletion, which is what the floor is FOR. It must not be raised back
-    # without a class to raise it for.
-    assert len(declared) >= 9, declared
+    # without a class to raise it for. It was 9 until the Mission Board's four
+    # errors (``CardsUnreadable``, ``CardAmbiguous``, ``IdempotentReplayUnresolved``,
+    # ``IdempotencyKeyVerbMismatch``) were deleted with it.
+    assert len(declared) >= 5, declared
 
     subclasses = {name: None for name in declared}
 

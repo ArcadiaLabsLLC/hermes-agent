@@ -37,7 +37,6 @@ Words
   an assignment.
 - ``place_records``: The workspace and realm records, with a realm's skill tombstones, workspace lifts and publish
   modes.
-- ``board_records``: A board's record: its columns and cards.
 - ``office_records``: An office surface's record: its items and actors.
 - ``projection_accountant``: What one snapshot projection considered, included and dropped, and why: each drop
   reason declared by-design (a deliberate bound) or anomalous (lost data).
@@ -127,10 +126,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BEARER_TOKEN_RE": "agent_runtime.vocabulary.redaction",
     "PERSONA_CHAT_SCRATCH_SOURCE": "agent_runtime.vocabulary.turn_binding",
     "bind_persona_turn_agent": "agent_runtime.vocabulary.turn_binding",
-    "Board": "agent_runtime.vocabulary.board_records",
-    "board_records": "agent_runtime.vocabulary.board_records",
-    "BoardCard": "agent_runtime.vocabulary.board_records",
-    "BoardColumn": "agent_runtime.vocabulary.board_records",
     "bounded_text": "agent_runtime.vocabulary.serde",
     "cached_by_mtime": "agent_runtime.vocabulary.file_memo",
     "cached_file_sha256": "agent_runtime.vocabulary.file_memo",
@@ -150,8 +145,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "callers": "agent_runtime.vocabulary.callers",
     "canonical_json_sha256": "agent_runtime.vocabulary.serde",
     "canonicalize_text_bytes": "agent_runtime.vocabulary.sync_text",
-    "CardAmbiguous": "agent_runtime.vocabulary.errors",
-    "CardsUnreadable": "agent_runtime.vocabulary.errors",
     "CHAT_HEAD_KIND_PER_PROFILE": "agent_runtime.vocabulary.persona_records",
     "CHAT_HEAD_KIND_PROCESS": "agent_runtime.vocabulary.persona_records",
     "CLARIFY_TOKEN_RE": "agent_runtime.vocabulary.redaction",
@@ -218,8 +211,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "history_event": "agent_runtime.vocabulary.event_record",
     "hold_file_lock": "agent_runtime.vocabulary.file_locks",
     "host_tools": "agent_runtime.vocabulary.host_tools",
-    "IdempotencyKeyVerbMismatch": "agent_runtime.vocabulary.errors",
-    "IdempotentReplayUnresolved": "agent_runtime.vocabulary.errors",
     "is_hex": "agent_runtime.vocabulary.serde",
     "is_profile_subject": "agent_runtime.vocabulary.permission_modes",
     "is_response_frame": "agent_runtime.vocabulary.client_requests",

@@ -35,8 +35,8 @@ Stores and reviews:
 - ``journal``: saves the before images of a locked multi-file change and rolls them back if the change fails.
 - ``adoption``: answers whether this machine's store has adopted what its sync clone holds, so stale store copies
   never publish.
-- ``publish_scans``: the one-pass scans of boards, office, levels and maps a publish reads.
-- ``publish_keep``: decides which board and office documents a publish writes from the store and which keep the
+- ``publish_scans``: the one-pass scans of office, levels and maps a publish reads.
+- ``publish_keep``: decides which office documents a publish writes from the store and which keep the
   team's bytes.
 - ``persona_artifacts``: resolves the persona profile files and synthesized persona projections a realm publishes,
   with seed and portability guards.
@@ -69,7 +69,7 @@ Lanes (the verbs):
 
 Stores written: the realm sync git repo (``sync_repo``), ``realm_sync_state/``
 (``sidecar``), the per-family baselines (through each applier), the event log
-(``sidecar``). The per-family appliers (``board_sync``, ``office_sync``,
+(``sidecar``). The per-family appliers (``office_sync``,
 ``level_sync``, ``map_sync``, ``persona_config_pull``, ``persona_instance_sync``,
 ``flow_graph_sync``, ``profile_artifact_sync``) are imported LAZILY, inside the
 function that calls them, and must stay that way.
@@ -102,15 +102,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "any_store_drift": "agent_runtime.realm_sync.drift_counts",
     "apply_lens_recipe": "agent_runtime.realm_sync.lens_recipe_drift",
     "BASELINE_FAMILIES": "agent_runtime.realm_sync.publish",
-    "board_store_drift": "agent_runtime.realm_sync.drift_counts",
-    "BoardPublishScan": "agent_runtime.realm_sync.publish_scans",
     "build_realm_publish_states": "agent_runtime.realm_sync.sidecar",
     "binding": "agent_runtime.realm_sync.realm_scope",
     "check_install": "agent_runtime.realm_sync.realm_scope",
     "checked_scope": "agent_runtime.realm_sync.realm_scope",
     "clear_realm_backup_remote": "agent_runtime.realm_sync.remote",
     "drift_counts": "agent_runtime.realm_sync.drift_counts",
-    "DRIFT_KEY_BOARD_DEF": "agent_runtime.realm_sync.drift_items",
     "DRIFT_KEY_OFFICE_SURFACE": "agent_runtime.realm_sync.drift_items",
     "DRIFT_KIND_ADDED": "agent_runtime.realm_sync.drift_items",
     "DRIFT_KIND_CHANGED": "agent_runtime.realm_sync.drift_items",

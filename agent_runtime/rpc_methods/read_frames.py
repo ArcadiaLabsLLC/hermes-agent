@@ -76,12 +76,6 @@ runtime.realm.list               ``{realms: [{id, name, archived,             ``
                                  default_realm_id}`` — every realm, archived
                                  too (a handful), most recently updated first
 runtime.realm.get (``realm_id``) ``{realm}`` — the frame's realm row          ``workspace_lists.read_realm``
-runtime.board.list               ``{boards: [{board_id, workspace_id, title,  ``board_store.summary.read_board_list``
-(``workspace_id?``)              revision, updated_at, orphaned}],
-                                 boards_unreadable}`` — the workspace's
-                                 boards; unscoped, the 5 newest
-runtime.board.get                ``{board}`` — the frame's board row          ``board_store.summary.read_board``
-(``board_id``)                   (columns, masked card rows, flags)
 runtime.persona.chat.list        ``{chats: [{session_id, persona_instance_id, ``persona_chat_history.chat_list.
 (``persona_instance_id?``,       title, state, updated_at, runtime_state,     read_persona_chat_list``
 ``client_scope?``)               clarify_token, holder_retired}]}`` newest
@@ -135,7 +129,7 @@ session_id, context_id, system_prompt_hash, revision}}`` (``prompt_observability
 moves when the agent's chat finishes a turn or its stored system prompt changes.
 
 **Whose facts** (owner ruling 2026-12-18, revision 23). Every call here that names or lists a workspace, realm,
-board, channel or agent answers only what THE workspace access rule (``workspaces.AccessCheck``) lets the asking
+channel or agent answers only what THE workspace access rule (``workspaces.AccessCheck``) lets the asking
 reader read (``account_fence``, which declares every read-tier method): one it may not read is answered as a
 missing one, a membership the backend could not answer is ``membership_unavailable``, and a list built for an
 account filters before its cut and says ``complete`` (false when a membership was unknown). A paired device is
@@ -143,7 +137,7 @@ the account its pairing bound, named or not. The operator's answers are unchange
 ``workspace_id`` is ``not_found`` for it too. An operator channel read by an account carries only the chats the
 chats' one owner rule opens to it (revision 24, ``operator_channels.listing``).
 
-``limit`` (1-200) cuts a list to its first rows. An unknown ``board_id`` / ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` / ``instance_id`` (the prompt revision) is
+``limit`` (1-200) cuts a list to its first rows. An unknown ``channel_id`` / ``persona_instance_id`` (the trace) / ``persona_id`` / ``workspace_id`` / ``realm_id`` / ``skill`` / ``instance_id`` (the prompt revision) is
 ``not_found`` (4001). The honoured params
 are :data:`READ_METHOD_PARAMS`, published in the manifest's ``params`` block; any other
 key, or a value of the wrong type, is ``invalid_params``.
@@ -224,8 +218,6 @@ READ_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.workspace.get": ("workspace_id", "client_scope"),
     "runtime.realm.get": ("install_id", "realm_id", "client_scope"),
     "runtime.realm.agent_rekeys.resolve": ("realm_id", "persona_instance_ids", "client_scope"),
-    "runtime.board.list": ("workspace_id", "client_scope"),
-    "runtime.board.get": ("board_id", "client_scope"),
     "runtime.persona.chat.list": ("persona_instance_id", "client_scope"),
     "runtime.persona.chat.get": ("session_id", "client_scope"),
     "runtime.persona.chat.trace": ("persona_instance_id", "client_scope"),

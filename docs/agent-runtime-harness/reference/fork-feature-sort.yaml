@@ -273,7 +273,6 @@ sorts:
     by: full sort
   - paths:
       - agent_runtime/agents/locations.py
-      - agent_runtime/board/locations.py
       - agent_runtime/lens/locations.py
       - agent_runtime/work/locations.py
       - agent_runtime/workspaces/announcements.py
@@ -310,7 +309,6 @@ sorts:
       with office/patches.py (hmframe1 slice 3).
     by: w1127m-hmdoors-places
   - paths:
-      - agent_runtime/board/models.py
       - agent_runtime/office/models.py
     kind: good
     why: Each family's vocabulary and bounds; ARCHIVED_LEDGER_CAP is each family's own ledger bound by design
@@ -318,15 +316,6 @@ sorts:
       third copy (w1127m-hmdoors-places).
     by: w1127m-hmdoors-places
   - paths:
-      - agent_runtime/board/defaults.py
-      - agent_runtime/board/order.py
-      - agent_runtime/board/__init__.py
-      - agent_runtime/board/adopt.py
-      - agent_runtime/board/card_mechanics.py
-      - agent_runtime/board/files.py
-      - agent_runtime/board/rows.py
-      - agent_runtime/board/store.py
-      - agent_runtime/board/summary.py
       - agent_runtime/flow_charts/flow_graph.py
       - agent_runtime/flow_charts/flow_graph_reads.py
       - agent_runtime/office/layout_policy.py
@@ -343,7 +332,6 @@ sorts:
       - agent_runtime/office/surface_writes.py
       - agent_runtime/office/prefabs.py
       - agent_runtime/office/changes.py
-      - tools/board_tool.py
     kind: good
     why: Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable 
       design fault (board and office store families are parallel by design, not copies).
@@ -727,7 +715,6 @@ sorts:
     by: w1127m-hmdoors-devices2
   - paths:
       - agent_runtime/vocabulary/place_records.py
-      - agent_runtime/vocabulary/board_records.py
       - agent_runtime/vocabulary/office_records.py
       - agent_runtime/vocabulary/event_model.py
     kind: good
@@ -2258,7 +2245,6 @@ sorts:
       - agent_runtime/rpc_methods/agent.py
       - agent_runtime/rpc_methods/agent_files.py
       - agent_runtime/rpc_methods/agent_reads.py
-      - agent_runtime/rpc_methods/board.py
       - agent_runtime/rpc_methods/channel.py
       - agent_runtime/rpc_methods/character_assignment.py
       - agent_runtime/rpc_methods/chat.py
@@ -2480,7 +2466,6 @@ sorts:
   - paths:
       - hermes_cli/data/plugin_api_fork.json
       - hermes_cli/harness_parts/agent_commands.py
-      - hermes_cli/harness_parts/board.py
       - hermes_cli/harness_parts/chat_turn_argv.py
       - hermes_cli/harness_parts/flow_commands.py
       - hermes_cli/harness_parts/gateway_commands/__init__.py
@@ -2724,7 +2709,6 @@ sorts:
       state_patches.
     by: lane w1127m-hmdoors-agents-5, 2026-12-11
   - paths:
-      - agent_runtime/realm_families/board_sync.py
       - agent_runtime/realm_families/flow_graph_sync.py
       - agent_runtime/realm_families/office_sync.py
       - agent_runtime/realm_families/persona_config_local.py

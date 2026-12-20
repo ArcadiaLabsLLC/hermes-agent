@@ -23,7 +23,6 @@ from tests.agent_runtime.realm_reviews import reviewed
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import turn_activity
 from agent_runtime.install_roots import roots
-from agent_runtime.board import boards_root
 from agent_runtime.realm_kit import read_rekey_journal
 from agent_runtime.realm_sync import publish_realm_sync, pull_realm_sync
 from agent_runtime.store import RealmStore, WorkspaceStore
@@ -120,8 +119,8 @@ def test_moving_it_back_into_a_local_realm_lifts_the_leave(team):
     assert _lists(studio.id) == ([], [workspace.id])
 
 
-def test_a_workspace_another_member_restored_after_a_move_ends_in_one_realm(team):
-    """Bob's delete is blocked (an undecodable board), so the tombstone keeps his copy archived; he restores
+def test_a_workspace_another_member_restored_after_a_move_ends_in_one_realm(team, monkeypatch):
+    """Bob's delete is blocked (a delete guard refuses it), so the tombstone keeps his copy archived; he restores
     it and publishes; Alice — who moved it out — pulls.
 
     Mutation: in ``_overwrite_generic_families`` drop the ``_leave_realms_a_pull_rehomed_from`` call -> her
@@ -132,11 +131,15 @@ def test_a_workspace_another_member_restored_after_a_move_ends_in_one_realm(team
     publish_realm_sync(shared.id)
 
     team.be("bob")
-    broken = boards_root() / "board_broken"
-    broken.mkdir(parents=True)
-    (broken / "board.json").write_text("{not json", encoding="utf-8")
-    assert pull_realm_sync(shared.id)["workspace_tombstones"]["archived"] == [workspace.id]
-    shutil.rmtree(broken)
+    import agent_runtime.workspace_admin as workspace_admin
+    from agent_runtime.vocabulary import WorkspaceDeleteBlocked
+
+    def _blocked(*_args, **_kwargs):
+        raise WorkspaceDeleteBlocked("realm_default_workspace", "blocked by a delete guard")
+
+    with monkeypatch.context() as patched:
+        patched.setattr(workspace_admin, "remove_workspace", _blocked)
+        assert pull_realm_sync(shared.id)["workspace_tombstones"]["archived"] == [workspace.id]
     assert _rpc("runtime.workspace.unarchive", workspace_id=workspace.id)["result"]["restored"] is True
     publish_realm_sync(shared.id)
     assert team.published_workspace_ids(shared) == {workspace.id}

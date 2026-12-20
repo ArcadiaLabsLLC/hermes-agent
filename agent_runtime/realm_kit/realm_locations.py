@@ -14,7 +14,6 @@ from agent_runtime.realm_kit.locations import realm_sync_root
 __layer__ = "models"
 
 __all__ = [
-    "board_baseline_path",
     "flow_graph_baseline_path",
     "flow_graph_conflict_path",
     "level_baseline_path",
@@ -69,11 +68,6 @@ def realm_publishing_clone_dir(realm_id: str) -> Path:
     """The realm's own publishing clone (one per realm, never the realm id at the realm-sync root)."""
 
     return realm_sync_root() / REALM_PUBLISHING_CLONES_DIRNAME / install_roots.safe_path_token(realm_id)
-
-
-def board_baseline_path(realm_id: str) -> Path:
-    # realm-sync baseline sidecar; NEVER synced, NEVER published
-    return realm_sync_root() / install_roots.safe_path_token(realm_id) / "board_baseline.json"
 
 
 def office_baseline_path(realm_id: str) -> Path:
