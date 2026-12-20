@@ -302,9 +302,10 @@ def _live_log_root() -> Path | None:
 
 def _fold_agent_files(room: int, context_frames: Sequence[Any], reader) -> tuple[dict[str, MediaArtifact], bool]:
     """References are addressed independently of their SHA-256 byte revision."""
-    from agent_runtime.agents import agent_written_files
+    from agent_runtime.agents import agent_tree, agent_written_files
 
-    rows = agent_written_files(limit=room + 1, reader=reader, context_frames=context_frames)
+    rows = agent_written_files(limit=room + 1, reader=reader, project_roots=agent_tree.context_project_roots,
+                               context_frames=context_frames)
     resources = {}
     for row in rows[:room]:
         artifact = artifact_for(row.reference, kind=row.kind, media_type=row.media_type)

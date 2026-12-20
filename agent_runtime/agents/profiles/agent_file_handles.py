@@ -31,7 +31,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 from agent_runtime.chat_turn import live_patch_diffs
 
@@ -140,14 +140,16 @@ def _context_file(frame: dict, row: dict, reader, project_roots) -> AgentFile | 
                      writable and context_file_writable(AGENT_FILE_KIND_CONTEXT_FILE, reference))
 
 
-def agent_written_files(*, limit: int, reader, context_frames: Sequence[Any] = ()) -> list[AgentFile]:
-    """Enumerate admitted references, never deduplicating on their bytes."""
-    from agent_runtime.agents.identity import agent_tree
+def agent_written_files(*, limit: int, reader, project_roots: Callable[..., tuple[str, ...]],
+                        context_frames: Sequence[Any] = ()) -> list[AgentFile]:
+    """Enumerate admitted references, never deduplicating on their bytes. ``project_roots`` is an agent's project
+    roots as its tree serves them (``agent_tree.context_project_roots``, ``(instance, reader, *, write)``), handed in
+    by the caller."""
 
     # One membership check per instance and action in this enumeration only.
     @cache
-    def project_roots(instance: str, write: bool):
-        return agent_tree.context_project_roots(instance, reader, write=write)
+    def roots(instance: str, write: bool):
+        return project_roots(instance, reader, write=write)
 
     files: list[AgentFile] = []
     for path, session in live_patch_diffs():
@@ -161,7 +163,7 @@ def agent_written_files(*, limit: int, reader, context_frames: Sequence[Any] = (
             continue
         rows = frame.get("context_files")
         for row in rows if isinstance(rows, list) else ():
-            item = _context_file(frame, row, reader, project_roots) if isinstance(row, dict) else None
+            item = _context_file(frame, row, reader, roots) if isinstance(row, dict) else None
             if item is None or item.reference in seen:
                 continue
             seen.add(item.reference)
