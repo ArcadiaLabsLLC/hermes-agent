@@ -47,9 +47,14 @@ sorts:
     why: "w1220j-hmcuts, workspace-shared chats one way: the turn-end hook (export the turn, then fold each home from its remote) moved above both the export and the fold, so the export stops reaching up into the fold"
     by: lane w1220j-hmcuts
   - paths:
+      - agent_runtime/chats/sessions/episode_marks.py
+    kind: good
+    why: "New 2026-12-20 (RT-PKG-AN-OLD-LENS-EPISODE-CHAT-FAILS-CLOSED-WITHOUT-A-BOOT-MIGRATION): the row an owner check reads, flagged when an owner-less independent chat's root opens with the Lens Episode marker, so the check holds it operator-only without the boot migration; one read per chunk of rows."
+    by: w1220l-hmreds
+  - paths:
       - agent_runtime/lens/episode_owners.py
     kind: good
-    why: "w1220j-hmcuts, the lens store graph one way: the two reads that open the home's default store (monitor_client_scope, migrate_episode_chat_owners) moved out of store_owner, which the store builds on, so store_owner stops importing store back; the store's helpers name LensStore for annotations only, the undo table is added by store_schema beside the action table, and read_artifact takes its store"
+    why: "w1220j-hmcuts, the lens store graph one way: the two reads that open the home's default store (monitor_client_scope, and migrate_episode_chat_owners, deleted 2026-12-20 by w1220l-hmreds when chats' owner check held old episode chats closed) moved out of store_owner, which the store builds on, so store_owner stops importing store back; the store's helpers name LensStore for annotations only, the undo table is added by store_schema beside the action table, and read_artifact takes its store"
     by: lane w1220j-hmcuts
   - paths:
       - agent_runtime/providers/provider_refusal.py
@@ -708,6 +713,11 @@ sorts:
     kind: good
     why: "New 2026-12-11 (RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES): the skill pointer word (local/<skill>, realm/<realm>/<skill>), printed and parsed in one leaf, standard library only."
     by: w1127m-skillptr2
+  - paths:
+      - agent_runtime/vocabulary/message_markers.py
+    kind: good
+    why: "New 2026-12-20 (RT-PKG-AN-OLD-LENS-EPISODE-CHAT-FAILS-CLOSED-WITHOUT-A-BOOT-MIGRATION): the Lens Episode marker prefix moved down from running-work's relay_policy so chats' owner check reads it without an against-order import; one constant, standard library only."
+    by: w1220l-hmreds
   - paths:
       - agent_runtime/vocabulary/journal_cursor.py
     kind: good

@@ -35,6 +35,8 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from urllib.parse import quote, unquote
 
+from agent_runtime.vocabulary import LENS_EPISODE_FINISH_REASON_PREFIX
+
 __layer__ = "models"
 
 DEFAULT_MAX_RELAY_DEPTH = 3
@@ -425,8 +427,7 @@ def harness_delivery_origin_from_segments(parts: list[str]) -> HarnessDeliveryOr
 # marker's reason: nobody sent it — the watcher did — so there is no sending
 # persona to name. The one fact carried is WHICH Episode the turn answers; the
 # receipt (runtime.lens.receipt) holds the rest. Plan p10-agent-2026-10-19 §5.2.
-
-LENS_EPISODE_FINISH_REASON_PREFIX = "lens_episode:"
+# The prefix word is vocabulary's (message_markers), so a feature below this one can recognise it.
 
 
 @dataclass(frozen=True)

@@ -189,6 +189,7 @@ features:
           # config and takes the store's lock; its words stay here.
           - agent_runtime/vocabulary/event_*.py
           - agent_runtime/vocabulary/journal_cursor.py
+          - agent_runtime/vocabulary/message_markers.py
           - agent_runtime/vocabulary/event_model.py
       - id: vocabulary.process
         name: Process helpers

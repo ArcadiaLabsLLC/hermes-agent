@@ -22,6 +22,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from agent_runtime.upstream_doors import agent_session_store, session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 
 __layer__ = "stores"
 __all__ = ["STANDING_RULE_CONFIG_KEY", "STANDING_RULE_MAX_CHARS", "StandingRuleRefused", "bind_standing_rule",
@@ -121,7 +122,7 @@ def set_chat_standing_rule(*, session_id: str, text: str | None, expected_revisi
     cleaned = _checked_text(text)
     try:
         with _acquired_persona_session_db(session_id) as db, chat_root_config_lock(session_id):
-            row = session_record_row(db, session_id)
+            row = owner_row(db, session_id)
             if row is None:
                 raise StandingRuleRefused("not_found", "This chat is no longer saved.")
             try:

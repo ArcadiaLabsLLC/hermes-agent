@@ -58,11 +58,21 @@ def recorded_client_scope(row: Mapping[str, Any]) -> str | None:
     return _chat_owner_digest(_owner_config_from_row(row))
 
 
+#: A row fact (never stored metadata): an independent chat with no owner fact whose root opens with a Lens
+#: Episode's marker, set by :func:`agent_runtime.chats.sessions.episode_marks.mark_lens_episodes` on the rows
+#: the owner check reads. Such a chat predates chat ownership and reads operator-only (fail closed; owner
+#: 2026-12-20). An ordinary untagged chat carries no marker and stays open (owner 2026-12-12).
+LENS_EPISODE_MARKED = "lens_episode_marked"
+
+
 def session_client_scope(row: Mapping[str, Any]) -> str | None:
-    """The chat audience. Peer roots and unattributed episodes stay private to scoped clients."""
+    """The chat audience. Peer roots and unattributed episodes, old marked ones included, stay private to
+    scoped clients."""
     config = _owner_config_from_row(row)
     owner = _chat_owner_digest(config)
     if "peer_install_id" in config or ("lens_monitor_id" in config and owner is None):
+        return _OPERATOR_ONLY
+    if owner is None and row.get(LENS_EPISODE_MARKED) is True:
         return _OPERATOR_ONLY
     return owner
 

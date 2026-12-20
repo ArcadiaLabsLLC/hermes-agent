@@ -1,7 +1,8 @@
 """Turn-attributed changes and an exact, read-only combined undo preview."""
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from agent_runtime.upstream_doors import conversation_messages
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from persistence.conversation.messages import ConversationRequest
 
 from agent_runtime.chats.sessions.session_store_reads import resume_tip
@@ -20,7 +21,7 @@ _MISSING_BASELINE = "checkpoint_baseline_missing"
 def _sources(session, params):
     sources = [params["session_id"], *history_source_sessions(session.db, params["session_id"])]
     for source in sources:
-        require_session_owner(session_record_row(session.db, source), params.get("client_scope"))
+        require_session_owner(owner_row(session.db, source), params.get("client_scope"))
     return sources
 
 

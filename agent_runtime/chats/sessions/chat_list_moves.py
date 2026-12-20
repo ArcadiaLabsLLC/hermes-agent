@@ -18,7 +18,7 @@ At the stores layer, beside the mint that calls it.
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 
 import logging
 from collections.abc import Callable, Collection
@@ -91,7 +91,7 @@ def _listed_chat(session_db: Any, session_id: str) -> tuple[str, str | None, str
     if not (instance_id := persona_chat_session_owner(session_db, session_id)):
         return None
     try:
-        owner = session_client_scope(session_record_row(session_db, session_id))
+        owner = session_client_scope(owner_row(session_db, session_id))
     except ConversationOwnerError:
         return None
     persona_id = chat_session_model_config(session_db, session_id).get("persona_id")

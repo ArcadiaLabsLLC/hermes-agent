@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 
 from collections.abc import Iterable
 from typing import Any
@@ -36,7 +36,7 @@ def readable_chat_ids(session_ids: Iterable[str | None], *, client_scope: str | 
 def _readable(session_db: Any, wanted: frozenset[str], client_scope: str) -> frozenset[str]:
     readable = set()
     for session_id in wanted:
-        row = session_record_row(session_db, session_id)
+        row = owner_row(session_db, session_id)
         try:
             owner = session_client_scope(row) if row else None
         except ConversationOwnerError:

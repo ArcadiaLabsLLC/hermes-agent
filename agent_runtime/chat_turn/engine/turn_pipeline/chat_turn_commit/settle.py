@@ -7,7 +7,6 @@ run to settle as a typed terminal state. Nothing here calls the provider.
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
 
 import logging
 from collections import Counter
@@ -568,10 +567,10 @@ class _SettlePhases:
                 assistant_response=reply_text,
             )
             if sessions.get_title(session_id) != title_before:
-                from agent_runtime.chats import ConversationOwnerError, session_client_scope
+                from agent_runtime.chats import ConversationOwnerError, stored_chat_audience
 
                 try:
-                    owner = session_client_scope(session_record_row(session_db, session_id) or {})
+                    _found, owner = stored_chat_audience(session_db, session_id)
                 except ConversationOwnerError:
                     owner = "unreadable"  # not an account scope: only the unscoped operator hears it
                 publish_persona_chat_metadata_event(

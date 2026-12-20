@@ -23,11 +23,10 @@ The listing (``runtime.operator.conversation.list``) leaves a deliberately archi
 
 from __future__ import annotations
 
-from agent_runtime.upstream_doors import session_record_row
-
 from typing import Any
 
 from agent_runtime.chats.live_log.chat_verbs.saved_chat import SavedChat, SavedChatRefused, saved_chat
+from agent_runtime.chats.sessions.episode_marks import owner_row
 
 __layer__ = "lanes"
 __all__ = ["CHAT_IS_LOADED", "apply_persona_chat_archived", "set_persona_chat_archived"]
@@ -85,7 +84,7 @@ def _write_archive(chat: SavedChat, session_id: str, *, archived: bool, requeste
 
         from agent_runtime.upstream_doors import session_store
 
-        current = session_record_row(chat.db, session_id)
+        current = owner_row(chat.db, session_id)
         store = session_store(chat.db) if current is not None else None
         change = store.sessions.set_archived(session_id, archived) if store is not None else None
         if change is None or not change.changed:

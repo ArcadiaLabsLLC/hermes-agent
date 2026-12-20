@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from agent_runtime.upstream_doors import conversation_messages, session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 from persistence.conversation.messages import ConversationRequest, TranscriptView
 
 from contextlib import ExitStack, closing, contextmanager
@@ -250,7 +251,7 @@ def operator_history_origin(params):
     with operator_session_read(params) as (_, session):
         config = json.loads(session.row.get("model_config") or "{}")
         source = config.get("_branched_from")
-        row = session_record_row(session.db, source) if source else None
+        row = owner_row(session.db, source) if source else None
         origin = None
         if row is not None:
             require_session_owner(row, params.get("client_scope"))
@@ -286,7 +287,7 @@ def apply_operator_history(params):
             if db is None:
                 raise OperatorConversationRefused("session_db_unavailable")
             with closing(db):
-                require_session_owner(session_record_row(db, params["session_id"]), params.get("client_scope"))
+                require_session_owner(owner_row(db, params["session_id"]), params.get("client_scope"))
                 return _with_branch_entry(db, _apply_native(db, params, plan, config, title, key, request_digest))
     except history_controls.HistoryControlError as exc:
         raise OperatorConversationRefused(exc.reason) from exc

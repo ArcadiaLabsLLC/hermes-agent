@@ -18,6 +18,7 @@ ordered behind.
 from __future__ import annotations
 
 from agent_runtime.upstream_doors import session_record_row
+from agent_runtime.chats.sessions.episode_marks import owner_row
 
 import hashlib
 import json
@@ -221,7 +222,7 @@ class ChatRootMint:
         instance may have selected a newer chat since this mint completed.
         """
 
-        persisted = session_record_row(self.session_db, self.root)
+        persisted = owner_row(self.session_db, self.root)
         if persisted is None:
             raise ConversationOwnerError("session_not_found")
         if self.peer_install_id is not None:
