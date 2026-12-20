@@ -32,7 +32,7 @@ def test_config_does_not_derive_a_system_prompt_from_an_arbitrary_role(tmp_path)
     assert persona.role == "research_cartographer"
 
 
-def test_config_merges_profile_skills_and_readiness_fields(tmp_path):
+def test_config_merges_profile_and_readiness_fields(tmp_path):
     p = tmp_path / "config.yaml"
     p.write_text(
         "agent_runtime:\n"
@@ -41,7 +41,6 @@ def test_config_merges_profile_skills_and_readiness_fields(tmp_path):
         "      display_name: Visual QA Agent\n"
         "      autonomy: autonomous\n"
         "      hermes_profile: launcher-qa\n"
-        "      skills: [agent-runtime-harness, launcher-stagec-mcp-screenshot]\n"
         "      required_mcp_servers: [launcher_qa]\n",
         encoding="utf-8",
     )
@@ -52,8 +51,6 @@ def test_config_merges_profile_skills_and_readiness_fields(tmp_path):
     assert qa.display_name == "Visual QA Agent"
     assert qa.autonomy == "autonomous"
     assert qa.hermes_profile == "launcher-qa"
-    assert "agent-runtime-harness" in qa.skills
-    assert "launcher-stagec-mcp-screenshot" in qa.skills
     assert qa.required_mcp_servers == ["launcher_qa"]
 
 
@@ -310,54 +307,6 @@ def test_role_envelope_config_block_is_ignored_after_s47(tmp_path):
     assert cfg.supervision.child_events_enabled is False
 
 
-def test_config_persona_skills_merge_defaults_with_explicit_removals(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    neko_supervisor:\n"
-        "      display_name: Neko\n"
-        "      skills: [agent-runtime-harness]\n"
-        "    dev:\n"
-        "      role: dev\n"
-        "      skills: [launcher-stagec-mcp-screenshot]\n"
-        "    backend_dev:\n"
-        "      role: dev\n"
-        "      skills: [backend-docker]\n"
-        "    qa:\n"
-        "      role: qa\n"
-        "      skills: [visual-qa]\n",
-        encoding="utf-8",
-    )
-
-    personas = {persona.id: persona for persona in persona_records_from_config(load_agent_runtime_config(p))}
-
-    assert "agent-runtime-harness" in personas["neko_supervisor"].skills
-    assert "launcher-stagec-mcp-screenshot" in personas["dev"].skills
-    assert "backend-docker" in personas["backend_dev"].skills
-    assert "visual-qa" in personas["qa"].skills
-
-    assert personas["neko_supervisor"].skills == ["agent-runtime-harness"]
-    assert personas["dev"].skills == ["launcher-stagec-mcp-screenshot"]
-
-
-def test_config_persona_skills_remove_is_explicit(tmp_path):
-    removed = "visual-qa"
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    qa:\n"
-        "      role: qa\n"
-        "      skills: [visual-qa, retained-skill]\n"
-        f"      skills_remove: [{removed}]\n",
-        encoding="utf-8",
-    )
-
-    personas = {persona.id: persona for persona in persona_records_from_config(load_agent_runtime_config(p))}
-    assert personas["qa"].skills == ["retained-skill"]
-
-
 def test_neko_supervisor_does_not_inherit_head_agent_profile(tmp_path):
     p = tmp_path / "config.yaml"
     p.write_text(
@@ -365,15 +314,13 @@ def test_neko_supervisor_does_not_inherit_head_agent_profile(tmp_path):
         "  head_agent_profile: captain\n"
         "  personas:\n"
         "    neko_supervisor:\n"
-        "      display_name: Neko\n"
-        "      skills: [agent-runtime-harness]\n",
+        "      display_name: Neko\n",
         encoding="utf-8",
     )
 
     personas = {persona.id: persona for persona in persona_records_from_config(load_agent_runtime_config(p))}
 
     assert personas["neko_supervisor"].hermes_profile is None
-    assert "agent-runtime-harness" in personas["neko_supervisor"].skills
 
 
 def test_neko_supervisor_profile_data_does_not_fall_back_to_head_agent(tmp_path):
@@ -383,8 +330,7 @@ def test_neko_supervisor_profile_data_does_not_fall_back_to_head_agent(tmp_path)
         "  head_agent_profile: alice-mac\n"
         "  personas:\n"
         "    neko_supervisor:\n"
-        "      hermes_profile: alice\n"
-        "      skills: [agent-runtime-harness]\n",
+        "      hermes_profile: alice\n",
         encoding="utf-8",
     )
 
@@ -407,23 +353,6 @@ def test_neko_supervisor_preserves_explicit_profile_data(tmp_path):
     personas = {persona.id: persona for persona in persona_records_from_config(load_agent_runtime_config(p))}
 
     assert personas["neko_supervisor"].hermes_profile == "alice"
-
-
-def test_config_accepts_json_encoded_skill_list_from_cli_config_set(tmp_path):
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        "agent_runtime:\n"
-        "  personas:\n"
-        "    neko_supervisor:\n"
-        "      display_name: Neko\n"
-        "      skills: '[\"agent-runtime-harness\", \"harness-mission-lead\"]'\n",
-        encoding="utf-8",
-    )
-
-    personas = {persona.id: persona for persona in persona_records_from_config(load_agent_runtime_config(p))}
-
-    assert "agent-runtime-harness" in personas["neko_supervisor"].skills
-    assert "harness-mission-lead" in personas["neko_supervisor"].skills
 
 
 # ---------------------------------------------------------------------------

@@ -249,7 +249,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "secret_files": "agent_runtime.store.host_store.secret_files",
     "SECTION_PARSERS": "agent_runtime.store.config.sections",
     "SETTINGS_PATH": "agent_runtime.store.harness_settings",
-    "skill_sources_for": "agent_runtime.store.config.persona_records",
     "slot_worktrees_lock": "agent_runtime.store.locks",
     "STICKY": "agent_runtime.store.runtime_config",
     "store_events": "agent_runtime.store.store_events",

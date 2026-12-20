@@ -143,7 +143,6 @@ def _effective_persona_summary(cfg: AgentRuntimeConfig) -> dict[str, Any]:
         summary[persona.id] = {
             "role": persona.role,
             "hermes_profile": persona.hermes_profile,
-            "skills": list(persona.skills or []),
             "required_mcp_servers": list(persona.required_mcp_servers or []),
         }
     return summary

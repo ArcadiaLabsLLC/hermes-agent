@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import contextvars
 import functools
-import json
 import threading
 import time
 from typing import Any, Iterable
@@ -26,7 +25,6 @@ __all__ = [
     "_SkillObservabilityResolver",
     "_accessible_skills_context",
     "_installed_skill_catalog",
-    "_persona_skill_assignment_removals",
     "_skill_candidate_content_hash",
     "warm_skill_catalog",
 ]
@@ -48,7 +46,7 @@ class _SkillObservabilityResolver:
         self._hashes: dict[tuple[str, str], str | None] = {}
         self._skill_contexts: dict[
             tuple[Any, ...],
-            tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]],
+            tuple[list[dict[str, Any]], list[dict[str, Any]]],
         ] = {}
         self._shared_catalog: dict[str, dict[str, Any]] | None = None
         self._realm_rows: list[dict[str, Any]] | None = None
@@ -58,7 +56,7 @@ class _SkillObservabilityResolver:
 
     def skill_context(
         self, key: tuple[Any, ...]
-    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[str]] | None:
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]] | None:
         return self._skill_contexts.get(key)
 
     def remember_skill_context(
@@ -67,13 +65,8 @@ class _SkillObservabilityResolver:
         *,
         accessible_skills: list[dict[str, Any]],
         available_skills: list[dict[str, Any]],
-        assignment_removals: list[str],
     ) -> None:
-        self._skill_contexts[key] = (
-            accessible_skills,
-            available_skills,
-            assignment_removals,
-        )
+        self._skill_contexts[key] = (accessible_skills, available_skills)
 
     def shared_catalog(self) -> dict[str, dict[str, Any]]:
         """Build-scoped ``{slug: catalog_row}`` for the canonical shared skills
@@ -189,32 +182,12 @@ def _accessible_skills_context(
 
     pointers = skill_pointers(getattr(persona, "skills", None))[:80]
     declared = [pointer.skill for pointer in pointers]
-    pointer_texts = {pointer.skill: str(pointer) for pointer in pointers}
     source_label = "persona_definition"
     if not declared:
         declared = _profile_snapshot_skill_names(profile)
         source_label = "profile_skills_snapshot"
     if not declared:
         return []
-    explicit_additions: set[str] = set()
-    try:
-        from agent_runtime.store import load_agent_runtime_config
-
-        cfg = load_agent_runtime_config()
-        overrides = (getattr(cfg, "personas", {}) or {}).get(
-            str(getattr(persona, "id", "")), {}
-        )
-        if isinstance(overrides, dict):
-            raw_additions = overrides.get("skills") or []
-            if isinstance(raw_additions, str):
-                try:
-                    decoded = json.loads(raw_additions)
-                    raw_additions = decoded if isinstance(decoded, list) else [raw_additions]
-                except Exception:
-                    raw_additions = [raw_additions]
-            explicit_additions = {str(item).strip() for item in raw_additions}
-    except Exception:
-        pass
     tracked: set[str] = set()
     mismatched: set[str] = set()
     try:
@@ -260,8 +233,6 @@ def _accessible_skills_context(
         assignment_policy = (
             "instance_override"
             if token in instance_override_names
-            else "explicit_addition"
-            if pointer_texts.get(name, name) in explicit_additions
             else str(compatibility.get("load_policy") or "recommended")
         )
         load_state = (
@@ -304,32 +275,6 @@ def _accessible_skills_context(
             }
         )
     return skills
-
-
-def _persona_skill_assignment_removals(persona: Any) -> list[str]:
-    try:
-        from agent_runtime.store import load_agent_runtime_config
-
-        cfg = load_agent_runtime_config()
-        overrides = (getattr(cfg, "personas", {}) or {}).get(
-            str(getattr(persona, "id", "")), {}
-        )
-        raw = overrides.get("skills_remove") if isinstance(overrides, dict) else []
-        if isinstance(raw, str):
-            try:
-                decoded = json.loads(raw)
-                raw = decoded if isinstance(decoded, list) else [raw]
-            except Exception:
-                raw = [raw]
-        return sorted(
-            {
-                safe_assignment_token(item)
-                for item in raw or []
-                if safe_assignment_token(item)
-            }
-        )
-    except Exception:
-        return []
 
 
 # The installed-skill catalog walk parses every SKILL.md frontmatter (~1k

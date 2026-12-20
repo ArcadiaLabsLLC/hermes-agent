@@ -19,7 +19,7 @@ import pytest
 from agent_runtime.agents import instance_catalog
 from agent_runtime.vocabulary import yaml_io
 from agent_runtime.store import AgentRuntimeConfig, chat_lane_restore_toolsets, persona_records_from_config
-from agent_runtime.agents import ensure_persisted_personas, persona_skill_sources
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import AgentStore
@@ -93,17 +93,28 @@ def test_the_setting_still_reaches_a_stored_agent_of_that_id(namespace):
     AgentStore().save(AgentPersona(
         id=UNUSED, display_name="Stored Helper", role="custom_helper", model=None, provider=None, api_mode=None,
     ))
-    namespace({UNUSED: {"chat_lane_restore_toolsets": ["file", "terminal"], "skills": ["config-only-skill"]}})
+    namespace({UNUSED: {"chat_lane_restore_toolsets": ["file", "terminal"]}})
 
     listed = [persona for persona in ensure_persisted_personas() if persona.id == UNUSED]
     assert [persona.display_name for persona in listed] == ["Stored Helper"]
     assert chat_lane_restore_toolsets(UNUSED) == ["file", "terminal"]
-    # The config skill the store row does not carry is still named for the stored agent.
-    sources = persona_skill_sources()
-    assert sources[UNUSED]["catalog_only_skills"] == ["config-only-skill"]
 
 
-def test_a_skills_setting_for_no_agent_gets_no_skill_source_row(namespace):
-    namespace({UNUSED: {"skills": ["config-only-skill"]}})
+def test_a_config_skills_entry_no_longer_changes_an_agents_skills(namespace):
+    """An agent's skill pointers are held once, by its persona record (owner ruling 2026-12-20).
 
-    assert UNUSED not in persona_skill_sources()
+    MUTATION: restore the ``skills`` / ``skills_remove`` merge in
+    ``persona_records._records_from_config`` and the declared agent lists ``local/b``, red.
+    """
+    AgentStore().save(AgentPersona(
+        id=UNUSED, display_name="Stored Helper", role="custom_helper", model=None, provider=None, api_mode=None,
+        skills=["local/a"],
+    ))
+    namespace({
+        UNUSED: {"skills": ["local/b"]},
+        "declared_helper": {"role": "custom_helper", "display_name": "Declared", "skills": ["local/b"]},
+    })
+
+    skills = {persona.id: list(persona.skills) for persona in ensure_persisted_personas()}
+    assert skills[UNUSED] == ["local/a"]
+    assert skills["declared_helper"] == []

@@ -39,7 +39,6 @@ from .skills_resolver import (
     _SkillObservabilityResolver,
     _accessible_skills_context,
     _installed_skill_catalog,
-    _persona_skill_assignment_removals,
 )
 from .spans import (
     PROMPT_OBSERVABILITY_TIMINGS_KEY,
@@ -225,7 +224,6 @@ class MissionChatObservability:
     # skills()
     accessible_skills: Any = field(init=False)
     available_skills: Any = field(init=False)
-    skill_assignment_removals: Any = field(init=False)
     used_skills: list[dict[str, Any]] = field(init=False)
     observability_timings: dict[str, int] = field(init=False)
     skill_manifest_hash: str = field(init=False)
@@ -308,7 +306,6 @@ class MissionChatObservability:
                     "required_preload": self.required_names,
                     "loaded": self.loaded_names,
                     "missing": self.missing_names,
-                    "removed": self.skill_assignment_removals,
                 },
                 sort_keys=True,
                 separators=(",", ":"),
@@ -328,9 +325,7 @@ class MissionChatObservability:
         )
         cached_skill_rows = skill_resolver.skill_context(skill_cache_key)
         if cached_skill_rows is not None:
-            self.accessible_skills, self.available_skills, self.skill_assignment_removals = (
-                cached_skill_rows
-            )
+            self.accessible_skills, self.available_skills = cached_skill_rows
             return
         installed_names = [
             safe_assignment_token(item.get("name"))
@@ -348,7 +343,6 @@ class MissionChatObservability:
             instance_override_names=self.override_names,
             skill_resolver=skill_resolver,
         )
-        self.skill_assignment_removals = _persona_skill_assignment_removals(persona)
         self.available_skills = available_skills_context(
             accessible_skills=self.accessible_skills,
             skill_resolver=skill_resolver,
@@ -357,7 +351,6 @@ class MissionChatObservability:
             skill_cache_key,
             accessible_skills=self.accessible_skills,
             available_skills=self.available_skills,
-            assignment_removals=self.skill_assignment_removals,
         )
 
     def attribute_context_files(self) -> None:
@@ -659,7 +652,6 @@ class MissionChatObservability:
             "preloaded_skills_loaded": self.loaded_names,
             "preloaded_skills_missing": self.missing_names,
             "skill_manifest_hash": self.skill_manifest_hash,
-            "skill_assignment_removals": self.skill_assignment_removals,
             # C1 RECORD-ONCE (2026-07-17): the built row carries ONE copy of each
             # fact — the pre-C1 alias keys (``skills_catalog`` ≡ available_skills,
             # ``skills`` ≡ accessible_skills) are DELETED, no compat emission

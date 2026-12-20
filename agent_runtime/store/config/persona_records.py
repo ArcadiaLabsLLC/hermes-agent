@@ -46,7 +46,7 @@ def _expand_machine_root_tokens(value, *, field: str):
 #: from (``based_on``). Every body a realm pull
 #: writes for a config-declared agent carries ``role`` and ``display_name`` (its projection
 #: is built from a record, which always has both). An entry with none of these is a SETTING
-#: for that id (``chat_lane_restore_toolsets``, skills, model, budgets, autonomy, repo
+#: for that id (``chat_lane_restore_toolsets``, model, budgets, autonomy, repo
 #: scope…): it overlays the stored record or the declaring entry of the id and declares
 #: nothing alone (RT-AN-AGENT-SETTING-IN-CONFIG-FOR-NO-AGENT-LISTS-A-PHANTOM-AGENT, seen
 #: 2026-11-19: a lone ``chat_lane_restore_toolsets`` under ``profile_base`` listed
@@ -125,14 +125,8 @@ def _records_from_config(cfg: AgentRuntimeConfig):
         p.max_wall_seconds = positive_float(overrides.get("max_wall_seconds", p.max_wall_seconds))
         p.max_api_calls = positive_int(overrides.get("max_api_calls", p.max_api_calls))
         p.max_total_tokens = positive_int(overrides.get("max_total_tokens", p.max_total_tokens))
-        if "skills" in overrides or "skills_remove" in overrides:
-            additions = _string_list(overrides.get("skills", []))
-            removals = set(_string_list(overrides.get("skills_remove", [])))
-            # Persona defaults are required/recommended assignments. Config
-            # extends that baseline by id; subtraction is explicit so adding
-            # one skill never accidentally erases every default.
-            merged = list(dict.fromkeys([*p.skills, *additions]))
-            p.skills = [skill_id for skill_id in merged if skill_id not in removals]
+        # No ``skills`` here: an agent's skill pointers are held once, by its persona record
+        # (``persona set-skills``); a config ``skills`` / ``skills_remove`` key is not read.
         if "required_mcp_servers" in overrides:
             p.required_mcp_servers = _string_list(overrides["required_mcp_servers"])
     return list(personas.values())
@@ -143,50 +137,6 @@ LEGACY_PERSONA_TOOLSETS_KEY = "toolsets"
 
 def _legacy_key(persona_id: str) -> str:
     return f"agent_runtime.personas.{persona_id}.{LEGACY_PERSONA_TOOLSETS_KEY}"
-
-
-def skill_sources_for(stored, cfg: AgentRuntimeConfig) -> dict[str, dict[str, Any]]:
-    """Which tier answered each persona's ``skills``, and what the config lost.
-
-    S0a A6c — ACCOUNTING ONLY, no write. The persona→skill seed row asked why a
-    config ``skills:`` addition does not reach a placement. The mechanism is the
-    same store-wins merge as toolsets (:func:`merge_persisted_personas` merges
-    ``{**catalog, **stored}``), but the ANSWER is different and does not
-    transfer: skills have a store-writing verb with its own supersede clock
-    (``persona set-skills`` → ``AgentPersona.skills_override_issued_at``) and the
-    launcher's Skills console writes through it, so for skills the STORE is the
-    authority BY DESIGN. A config-side seed that won over it would reintroduce
-    the two-writer problem that clock exists to arbitrate.
-
-    So this stage ships visibility instead of a new writer: ``skills_source``
-    says which tier the effective list came from, and ``catalog_only_skills``
-    names the config entries the store row does not carry — the silent
-    difference an operator previously had to diff two files to see.
-
-    ``stored`` is the persisted roster, passed in: this module is ``policy`` and
-    never reads the store (``agents.identity.roster`` is the reader).
-    """
-
-    stored_by_id = {persona.id: persona for persona in stored}
-    # A settings-only entry over a STORED persona still names the config skills the store
-    # row lacks; one over no record declares nothing, so it gets no row.
-    declared = _declared_ids(cfg)
-    catalog = {
-        persona.id: persona
-        for persona in _records_from_config(cfg)
-        if persona.id in stored_by_id or persona.id in declared
-    }
-    rows: dict[str, dict[str, Any]] = {}
-    for persona_id in set(stored_by_id) | set(catalog):
-        stored_row = stored_by_id.get(persona_id)
-        catalog_row = catalog.get(persona_id)
-        effective = list(getattr(stored_row or catalog_row, "skills", []) or [])
-        declared = list(getattr(catalog_row, "skills", []) or []) if catalog_row else []
-        rows[persona_id] = {
-            "skills_source": "store" if stored_row is not None else "catalog",
-            "catalog_only_skills": [name for name in declared if name not in effective],
-        }
-    return rows
 
 
 def merge_persisted_personas(stored, cfg: AgentRuntimeConfig):

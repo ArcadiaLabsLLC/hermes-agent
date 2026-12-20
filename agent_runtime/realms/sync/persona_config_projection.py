@@ -43,8 +43,8 @@ else, leaving Office placements pointing at personas they could not materialize.
 Every published body is now built from the RESOLVED PERSONA RECORD — what
 ``config.ensure_persisted_personas`` returns (``{**catalog, **stored}``, store
 wins) — with the allowlisted raw override filling in only the keys a record
-cannot carry (``chat_lane_restore_toolsets`` and ``skills_remove`` are not
-``AgentPersona`` fields, so config is their only source). The record wins on
+cannot carry (``chat_lane_restore_toolsets`` is not an
+``AgentPersona`` field, so config is its only source). The record wins on
 conflict because the record is what this machine's runtime actually runs;
 publishing the config value instead would ship a definition nothing here uses.
 Disagreements are ACCOUNTED (``config_shadowed_keys``), never silently resolved.
@@ -144,7 +144,6 @@ PERSONA_DEF_ALLOWED_KEYS: frozenset[str] = frozenset(
         "required_mcp_servers",
         "role",
         "skills",
-        "skills_remove",
     }
 )
 
@@ -203,7 +202,7 @@ class PersonaConfigProjection:
       body is the raw declaration alone; nothing else exists to build from.
     - ``config_contributed_keys`` — dotted paths whose value came from the raw
       override because the record could not carry them
-      (``chat_lane_restore_toolsets``, ``skills_remove``, or a key the record
+      (``chat_lane_restore_toolsets``, or a key the record
       resolved empty).
     - ``config_shadowed_keys`` — dotted paths where ``config.yaml`` and the
       resolved record disagreed and the RECORD won. This is a config-vs-store

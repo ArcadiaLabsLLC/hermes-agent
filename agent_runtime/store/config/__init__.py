@@ -71,7 +71,6 @@ from agent_runtime.store.config.persona_records import (
     _expand_machine_root_tokens,
     merge_persisted_personas,
     persona_records_from_config,
-    skill_sources_for,
 )
 from agent_runtime.store.config.knobs import (
     chat_lane_defer_tools,

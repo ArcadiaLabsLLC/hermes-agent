@@ -87,7 +87,7 @@ def test_effective_config_summary_is_redaction_safe(isolate_agent_runtime_root):
     assert "super-secret-value" not in str(summary)
     assert summary["personas"]["dev"]["api_token"] == "<redacted>"
     # S11 removed bundled role/persona defaults: configured data is authoritative.
-    assert summary["effective_personas"]["dev"]["skills"] == []
+    assert summary["effective_personas"]["dev"]["required_mcp_servers"] == []
     # S56 deleted `production_envelope.py` whole: the envelope was hand-written
     # prose keyed on config flags, several of its claims false against this tree.
     # The pin inverts rather than being dropped so a stale producer cannot

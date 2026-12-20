@@ -1,7 +1,7 @@
 """``hermes harness agent list`` / ``set-profile``: the agent-definition rows.
 
-Separate because an agent definition row joins persona, profile and skill
-sources, which no other verb family reads together.
+Separate because an agent definition row joins persona and profile bindings,
+which no other verb family reads together.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from hermes_cli.profiles import list_profiles
 from agent_runtime.store import load_agent_runtime_config
-from agent_runtime.agents import ensure_persisted_personas, persona_skill_sources
+from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.vocabulary import list_envelope, object_envelope, sort_rows
@@ -38,7 +38,6 @@ def _cmd_agent_list(args) -> int:
             try:
                 cfg = load_agent_runtime_config(Path(profile.path) / "config.yaml")
                 personas = ensure_persisted_personas(cfg)
-                skill_sources = persona_skill_sources(cfg)
                 # Same asymmetry `ensure_persisted_personas(cfg)` already has:
                 # the config side comes from the ENUMERATED profile's
                 # config.yaml, the store side from the ACTIVE runtime root
@@ -54,7 +53,6 @@ def _cmd_agent_list(args) -> int:
                         persona,
                         source_profile=profile.name,
                         bindings=bindings,
-                        skill_sources=skill_sources,
                     )
                 )
     else:
@@ -64,14 +62,12 @@ def _cmd_agent_list(args) -> int:
         except Exception:
             bindings = {}
         personas = ensure_persisted_personas(cfg)
-        skill_sources = persona_skill_sources(cfg)
         for persona in personas:
             rows.append(
                 _agent_definition_row(
                     persona,
                     source_profile=active_profile_name(),
                     bindings=bindings,
-                    skill_sources=skill_sources,
                 )
             )
     deduped: dict[tuple[str, str | None], dict] = {}
@@ -95,7 +91,6 @@ def _agent_definition_row(
     *,
     source_profile: str | None,
     bindings: dict | None = None,
-    skill_sources: dict | None = None,
 ) -> dict:
     """One `agent list` row.
 
@@ -122,16 +117,6 @@ def _agent_definition_row(
         "role": str(persona.role),
         "profile": persona.hermes_profile,
         "skills": list(getattr(persona, "skills", []) or []),
-        # S0a A6c: WHICH tier answered ``skills``, and what the config declared
-        # that the store row does not carry. ``ensure_persisted_personas``
-        # resolves that disagreement store-wins and said nothing, so a config
-        # ``skills:`` addition that never reached a placement was invisible here.
-        # Accounting only — this verb writes nothing; ``persona set-skills`` is
-        # the store-writing door and keeps its supersede clock.
-        **((skill_sources or {}).get(persona.id) or {
-            "skills_source": "catalog",
-            "catalog_only_skills": [],
-        }),
         "source_profile": source_profile,
         "state": "available",
         "updated_at": None,

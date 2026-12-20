@@ -58,8 +58,8 @@ def record_backed_keys() -> frozenset[str]:
 
 
 def config_only_keys() -> frozenset[str]:
-    """Shared keys no ``AgentPersona`` field carries (``chat_lane_restore_toolsets``,
-    ``skills_remove``): ``config.yaml`` is their only home, on publish and on adopt."""
+    """Shared keys no ``AgentPersona`` field carries (``chat_lane_restore_toolsets``):
+    ``config.yaml`` is their only home, on publish and on adopt."""
 
     return frozenset(PERSONA_DEF_ALLOWED_KEYS - set(_record_field_types()))
 
