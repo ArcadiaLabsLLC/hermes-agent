@@ -99,7 +99,6 @@ def _records_from_config(cfg: AgentRuntimeConfig):
             continue
         # The legacy key is never read below; a refusal is a typed issue row
         # (``persona_profiles.legacy_persona_toolsets_issues``), never a raise out of this read.
-        _log_legacy_toolsets_key_once(persona_id, overrides)
         if persona_id not in personas:
             role = str(overrides.get("role") or PROFILE_ROLE_SENTINEL)
             personas[persona_id] = _persona_from_overrides(persona_id, role, overrides, cfg)
@@ -141,22 +140,9 @@ def _records_from_config(cfg: AgentRuntimeConfig):
 
 LEGACY_PERSONA_TOOLSETS_KEY = "toolsets"
 
-_LOGGED_LEGACY_KEYS: set[str] = set()
-
 
 def _legacy_key(persona_id: str) -> str:
     return f"agent_runtime.personas.{persona_id}.{LEGACY_PERSONA_TOOLSETS_KEY}"
-
-
-def _log_legacy_toolsets_key_once(persona_id: str, overrides: dict[str, Any]) -> None:
-    if LEGACY_PERSONA_TOOLSETS_KEY not in overrides or persona_id in _LOGGED_LEGACY_KEYS:
-        return
-    _LOGGED_LEGACY_KEYS.add(persona_id)
-    logger.warning(
-        "persona_toolsets_key_refused key=%s value_dropped=%r",
-        _legacy_key(persona_id),
-        overrides.get(LEGACY_PERSONA_TOOLSETS_KEY),
-    )
 
 
 def skill_sources_for(stored, cfg: AgentRuntimeConfig) -> dict[str, dict[str, Any]]:
