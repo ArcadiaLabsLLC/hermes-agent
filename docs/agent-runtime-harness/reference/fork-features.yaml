@@ -120,6 +120,29 @@ order:
   - harness-cli
   - test-quality
 
+# The final order (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR; owner 2026-12-20 "once the intended features are
+# scoped out, write a description for each in the feature map"): every final feature of the end state, lowest first.
+# A final feature whose files have not moved yet is a part of the feature holding them today, named <feature>.<final id>,
+# with its layer, home, door and slot in the comment above it; it takes this slot (and an id in `order:`) when its
+# files move. install-and-update becomes command-start (keeps hermes_cli/fork_install/). Sources, later wins, all in
+# docs/agent-runtime-harness/planned/ dated 2026-12-20: TARGET_MAP (end-state-target-map) + its review
+# (end-state-target-map-review), TARGET_MAP_LOWER (end-state-lower-target-map) + its review, BIG_FEATURES
+# (big-features-one-job-read), MIDSIZE_LOWER (midsize-lower-one-job-read), MIDSIZE_UPPER (midsize-upper-one-job-read),
+# and the owner's rulings on the task row. Every import between final features points down this list except 26 sites the design leaves to code
+# cuts (MIDSIZE_UPPER's 28 less the 2 the builds slot makes legal) and 6 type-only imports from realm-git into
+# realm-membership (walked on MIDSIZE_UPPER's import index with this list).
+#   upstream-doors vocabulary install-roots build-identity runtime-config store secret-files observability
+#   chat-media realm-kit realm-git realm-membership office project-files workspace-access workspaces flow-charts
+#   mcp skills skill-review chats chat-wire chat-questions local-llm local-inference providers chat-turn live-turn
+#   dispatch-records agents subagents board builds chat-tools long-tool-calls characters chat-heads
+#   workspace-checkpoints chat-history chat-live-log chat-settings chat-mint chat-goals chat-lists devices console
+#   speech turn-context session-recovery operator-turn turn-engine dispatch dispatch-delivery running-work
+#   agent-lifecycle chat-start chat-views chat-verbs chat-undo discussions launcher-supervision lens work
+#   shared-chats course row-turns work-batches work-schedules workspace-admin messaging phone realm-families
+#   realm-sync realm-rekey realm-revert realm-publishing realms doctor prompt-observability serve rpc-methods
+#   public-access peer-calls command-start hermes-install hermes-update serve-process plugin-doors harness-cli
+#   test-quality
+
 features:
   - id: vocabulary
     name: Shared words and plumbing
@@ -300,21 +323,9 @@ features:
       - id: install-roots.edition
         name: Which build and edition this is
         does: >-
-          Which code this process runs, whether that is the code installed now, which edition
-          it is and what the bundled edition ships or switches off, including which gateway contract
-          registry the process validates its wire against (pydantic's models, or the generated catalog
-          a phone or a conversation worker reads).
-        calls:
-          - runtime.build.status
+          Which edition this install is, what the bundled edition ships or switches off, and the gateway contract
+          registry the process validates its wire against.
         paths:
-          - agent_runtime/install_roots/build_identity.py
-          - agent_runtime/install_roots/process_stamp.py
-          - agent_runtime/install_roots/checkout_probe.py
-          - agent_runtime/install_roots/build_status.py
-          - agent_runtime/install_roots/build_watch.py
-          - agent_runtime/install_roots/boot_code_identity.py
-          - agent_runtime/install_roots/run_provenance.py
-          - agent_runtime/install_roots/execution_id.py
           - agent_runtime/install_roots/installed_profile.py
           - agent_runtime/install_roots/distribution_switch.py
           # The gateway contract switch and its generated catalog moved down from serve/rpc/gateway/
@@ -328,13 +339,31 @@ features:
           - agent_runtime/install_roots/module_presence.py
           - agent_runtime/install_roots/bundle_profiles/
           - agent_runtime/install_roots/claude_code_release.py
+      # Final feature build-identity (L1): home agent_runtime/build_identity/, door
+      # agent_runtime/build_identity/__init__.py with its door classes; slot: install-roots' slot, above it
+      # (BIG_FEATURES). Its files have not moved yet.
+      - id: install-roots.build-identity
+        name: Which build is running
+        does: >-
+          Says which build of Hermes this process runs, from its code tree and build stamp, so a stale build is
+          noticed.
+        calls:
+          - runtime.build.status
+        paths:
+          - agent_runtime/install_roots/boot_code_identity.py
+          - agent_runtime/install_roots/build_identity.py
+          - agent_runtime/install_roots/build_status.py
+          - agent_runtime/install_roots/build_watch.py
+          - agent_runtime/install_roots/checkout_probe.py
+          - agent_runtime/install_roots/execution_id.py
+          - agent_runtime/install_roots/process_stamp.py
+          - agent_runtime/install_roots/run_provenance.py
 
   - id: store
     name: The runtime's stores
     does: >-
-      Reads and writes the runtime's own files on disk — workspaces, realms, runs, the event log, locks and
-      the agent_runtime config — with conflict sidecars, typed outcomes, the host secure store and a read-only
-      open for a store it cannot write.
+      Keeps the runtime's record files on disk (workspaces, realms, runs, incidents, the event log), each under its
+      lock.
     layer: L1
     home: agent_runtime/store/
     door: agent_runtime/store/__init__.py
@@ -343,12 +372,36 @@ features:
     paths:
       - agent_runtime/store/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      # Final feature runtime-config (L1): home agent_runtime/runtime_config/, door
+      # agent_runtime/runtime_config/__init__.py with its door classes; slot: store's slot, below it
+      # (MIDSIZE_LOWER). Its files have not moved yet.
+      - id: store.runtime-config
+        name: The harness's settings
+        does: Reads the harness's settings out of config.yaml for every feature that asks.
+        paths:
+          - agent_runtime/store/config/
+          - agent_runtime/store/counts.py
+          - agent_runtime/store/harness_settings.py
+          - agent_runtime/store/runtime_config.py
+      # Final feature secret-files (L1): home agent_runtime/secret_files/, door
+      # agent_runtime/secret_files/__init__.py with its door classes; slot: store's slot, above it (MIDSIZE_LOWER).
+      # Its files have not moved yet.
+      - id: store.secret-files
+        name: Private secret files
+        does: >-
+          Keeps a secret file private on this host: owner-only atomic writes, the Windows ACL, the host secure store,
+          a read-only open.
+        paths:
+          - agent_runtime/store/file_io.py
+          - agent_runtime/store/file_io_windows.py
+          - agent_runtime/store/host_store/
+          - agent_runtime/store/read_only_snapshot.py
 
   - id: agents
     name: Agents
     does: >-
-      Creates, copies, places and retires your agents, and keeps who each agent is: its
-      template, its instances, its profile, its look and the agents it starts.
+      Knows who each agent is: its template, instances, roster, seats, profile, readiness, the shipped catalog.
     layer: L2
     home: agent_runtime/agents/
     door: agent_runtime/agents/__init__.py
@@ -364,25 +417,17 @@ features:
       - RT-PKG-A-MAP-DROP-KEEPS-ONE-AGENT-ONE-CHAT-AND-ONE-PLACEMENT
     parts:
       - id: agents.create
-        name: Making and removing agents
-        does: >-
-          Creates an agent from a template, places or reuses more instances of one in a workspace, duplicates
-          or copies one, retires or deletes it, and seeds the agents every install ships with.
-        calls:
-          - runtime.agent.*
-          - runtime.persona.instance.create
+        name: The roster and the shipped catalog
+        does: The roster, the agents every install ships with, the words an agent's creation reports in.
         commands:
-          - harness persona instance create
-          - harness persona instance retire
           - harness agent list
         paths:
           - agent_runtime/agents/create/
       - id: agents.identity
         name: Who each agent is
         does: >-
-          Keeps each agent's template and its instances (ids, aliases, roster, steering, retire), runs an
-          agent's chat turn, says which agent is working, and reviews and applies agent edits with their
-          permitted actions and realm impact.
+          Keeps each agent's template and its instances: ids, aliases, roster, seats, steering, chat binding, retire
+          records.
         calls:
           - runtime.persona.*
           - runtime.admission.*
@@ -392,12 +437,9 @@ features:
         paths:
           - agent_runtime/agents/__init__.py
           - agent_runtime/agents/locations.py
-          - agent_runtime/agents/agent_create_phases.py
           - agent_runtime/agents/instance_write_spans.py
           - agent_runtime/agents/identity/__init__.py
           - agent_runtime/agents/identity/agent_store.py
-          - agent_runtime/agents/identity/actions.py
-          - agent_runtime/agents/identity/impact.py
           - agent_runtime/agents/identity/targets.py
           - agent_runtime/agents/identity/edits/
           - agent_runtime/agents/identity/persona_templates/
@@ -412,25 +454,22 @@ features:
           - agent_runtime/agents/identity/persona_instance_changes.py
           - agent_runtime/agents/identity/instance_working.py
           - agent_runtime/agents/identity/persona_lifecycle.py
-          - agent_runtime/agents/identity/persona_runtime.py
           - agent_runtime/agents/identity/mission_chat_turn_inputs.py
           # progress.py moved up from vocabulary into its one consumer (persona_runtime's ChatProgressSink;
           # coordinator's slice plan "the module moves up into its consumer", 2026-12-11).
-          - agent_runtime/agents/identity/progress.py
-          - agent_runtime/agents/identity/progress_payload.py
           - agent_runtime/agents/identity/instance_catalog.py
           - agent_runtime/agents/identity/instance_selection.py
           - agent_runtime/agents/identity/request_actor.py
           - agent_runtime/agents/identity/account_name.py
           - agent_runtime/agents/identity/seat_follow.py
           - agent_runtime/agents/identity/roster_reach.py
-          - agent_runtime/agents/identity/harness_query/
           - agent_runtime/agents/files/
+          - agent_runtime/agents/characters/character_assignment.py
       - id: agents.profiles
         name: Agent profiles
         does: >-
-          Binds each agent to its Hermes profile, promotes named profiles to agents, and reads what that
-          profile allows: its toolsets, context, readiness, artwork, settings and files.
+          Binds each agent to its Hermes profile, reading what that profile allows: its toolsets, context, readiness,
+          settings, files.
         calls:
           - runtime.profiles.*
           - runtime.files.*
@@ -438,9 +477,12 @@ features:
           - harness agent set-profile
         paths:
           - agent_runtime/agents/profiles/
+      # Final feature characters (L2): home agent_runtime/characters/, door agent_runtime/characters/__init__.py
+      # with its door classes; slot: above chat-tools (TARGET_MAP). Its files have not moved yet.
       - id: agents.characters
-        name: Agent looks
-        does: Draws and keeps each agent's character, portrait and pet sprites.
+        name: An agent's picture
+        does: >-
+          Draws an agent's picture: its character sheet, portrait, pet sprites.
         calls:
           - runtime.character.*
           - runtime.characters.*
@@ -450,94 +492,537 @@ features:
           - harness characters *
         paths:
           - agent_runtime/agents/characters/
+      # Final feature subagents (L2): home agent_runtime/subagents/, door agent_runtime/subagents/__init__.py with
+      # its door classes; slot: agents' slot, above it (BIG_FEATURES; chosen above, no edge either way). Its files
+      # have not moved yet.
+          - agent_runtime/agents/profiles/profile_avatar.py
       - id: agents.subagents
-        name: Agents an agent starts
-        does: >-
-          Shows and steers the child agents a running agent starts (history, live output, delegation defaults,
-          the spawn pause), and the skills lent to them.
+        name: An agent's child runs
+        does: Lets you see, steer or stop the child runs an agent starts, under its delegation settings.
         paths:
           - agent_runtime/agents/subagents/
+      # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
+      # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: agents.chat-lists
+        name: Lists of an agent's chats
+        does: >-
+          Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
+        paths:
+          - agent_runtime/agents/identity/harness_query/
+      # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
+      # with its door classes; slot: above operator-turn (TARGET_MAP_REVIEW, accepted). Its files have not moved
+      # yet.
+      - id: agents.turn-engine
+        name: The send pipeline
+        does: >-
+          Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops
+          it, settles it.
+        paths:
+          - agent_runtime/agents/identity/persona_runtime.py
+          - agent_runtime/agents/identity/progress.py
+          - agent_runtime/agents/identity/progress_payload.py
+      # Final feature agent-lifecycle (L2): home agent_runtime/agent_lifecycle/, door
+      # agent_runtime/agent_lifecycle/__init__.py with its door classes; slot: above running-work (TARGET_MAP). Its
+      # files have not moved yet.
+      - id: agents.agent-lifecycle
+        name: Which agents exist
+        does: >-
+          Changes which agents exist: creates, copies, edits, retires or rebinds one.
+        calls:
+          - runtime.persona.instance.create
+          - runtime.agent.*
+        commands:
+          - harness persona instance create
+          - harness persona instance retire
+        paths:
+          - agent_runtime/agents/agent_create_phases.py
+          - agent_runtime/agents/create/__init__.py
+          - agent_runtime/agents/create/agent_copy_delete.py
+          - agent_runtime/agents/create/agent_create/__init__.py
+          - agent_runtime/agents/create/agent_create/attempt.py
+          - agent_runtime/agents/create/agent_create/display_name.py
+          - agent_runtime/agents/create/agent_create/finish.py
+          - agent_runtime/agents/create/agent_create/gates.py
+          - agent_runtime/agents/create/agent_create/mint.py
+          - agent_runtime/agents/create/agent_create/perform.py
+          - agent_runtime/agents/create/agent_create/phases.py
+          - agent_runtime/agents/create/agent_create/placement_faults.py
+          - agent_runtime/agents/create/agent_create/placement_id.py
+          - agent_runtime/agents/create/agent_create/recovery.py
+          - agent_runtime/agents/create/agent_create/request.py
+          - agent_runtime/agents/create/agent_create/resume.py
+          - agent_runtime/agents/create/agent_create/seat.py
+          - agent_runtime/agents/create/agent_create_reservations.py
+          - agent_runtime/agents/create/agent_duplicate.py
+          - agent_runtime/agents/create/agent_profile_create.py
+          - agent_runtime/agents/create/agent_retire.py
+          - agent_runtime/agents/create/bundled_agents/fold_discovered.py
+          - agent_runtime/agents/create/bundled_agents/realm.py
+          - agent_runtime/agents/create/bundled_agents/sort_existing.py
+          - agent_runtime/agents/create/fresh_install_seed.py
+          - agent_runtime/agents/identity/actions.py
+          - agent_runtime/agents/identity/edits/admission.py
+          - agent_runtime/agents/identity/edits/apply.py
+          - agent_runtime/agents/identity/edits/copy.py
+          - agent_runtime/agents/identity/edits/profile.py
+          - agent_runtime/agents/identity/edits/settings.py
+          - agent_runtime/agents/identity/impact.py
+          - agent_runtime/agents/identity/persona_assignments/detail.py
+          - agent_runtime/agents/identity/persona_assignments/independent.py
+          - agent_runtime/agents/identity/persona_templates/listing.py
+          - agent_runtime/agents/identity/persona_templates/rows.py
+          - agent_runtime/agents/profiles/persona_profile_binding.py
+          - agent_runtime/agents/profiles/profile_rebind_report.py
+          - agent_runtime/agents/subagents/operator.py
+          - agent_runtime/agents/subagents/return_summary.py
 
   - id: chats
-    name: Saved chats
+    name: Where saved chats are kept
     does: >-
-      Keeps every agent's chats: which session a chat is, its history and search, undo, redo
-      and checkpoints, moving a chat, and the chats shared into a workspace.
+      Keeps saved chats: which state.db holds each one, opening and writing it, who owns it, who may read it.
     layer: L2
     home: agent_runtime/chats/
     door: agent_runtime/chats/__init__.py
     truth: upstream
     extraction: RT-PKG-SAVED-CHATS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/chats/sessions/persona_chat_continuity/lease.py -> chat-turn
+    #   agent_runtime/chats/sessions/persona_chat_history/vocabulary.py -> chat-turn
+    #   agent_runtime/chats/sessions/suggestion_context.py -> console
     parts:
       - id: chats.sessions
-        name: Chat sessions
+        name: The chat store
         does: >-
-          Which session a chat is and who owns it, its title, model and standing rule, its transcript and
-          trace, opening, moving and minting it, its lease and clarify tickets, the native conversation
-          workers, Home's ready next chat and the mission list.
+          Which state.db is a chat's store, opening and writing it, its owners and caller checks, mint receipts, chat
+          activity.
         calls:
           - runtime.persona.chat.*
-          - runtime.persona.instance.open_chat
-          - runtime.home.*
-          - runtime.mission.list
         commands:
           - harness persona chat *
-          - harness persona instance open-chat
           - harness persona-instance chat-bindings
         paths:
           - agent_runtime/chats/__init__.py
           - agent_runtime/chats/locations.py
           - agent_runtime/chats/sessions/
       - id: chats.history
-        name: Undo, redo and checkpoints
-        does: Previews and applies history changes, undo and redo, and restores file checkpoints.
+        name: A history operation's fence
+        does: Fences a recoverable history operation so a crash cannot apply it twice.
         paths:
           - agent_runtime/chats/history/
-      - id: chats.console
-        name: The Agent Console's chats
+      # Final feature chat-wire (L2): home agent_runtime/chat_wire/, door agent_runtime/chat_wire/__init__.py with
+      # its door classes; slot: chats' slot, above it (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-wire
+        name: The chat text a model receives
+        does: Bounds and redacts the chat text a model receives on this lane, counting what it cut.
+        paths:
+          - agent_runtime/chats/sessions/native_persistence.py
+          - agent_runtime/chats/sessions/persona_chat_continuity/__init__.py
+          - agent_runtime/chats/sessions/persona_chat_continuity/bounds.py
+          - agent_runtime/chats/sessions/persona_chat_continuity/content.py
+          - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
+      # Final feature chat-questions (L2): home agent_runtime/chat_questions/, door
+      # agent_runtime/chat_questions/__init__.py with its door classes; slot: chats' slot, above chat-wire
+      # (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-questions
+        name: An agent's open questions
         does: >-
-          The Agent Console's view of each agent's chat: its channel and conversation, its settings, models
-          and approvals, and what its session runs with.
+          Keeps an agent's open questions to the operator, from the turn that asks to the answer bound back to its
+          thread.
+        paths:
+          - agent_runtime/chats/sessions/persona_chat_continuity/clarify_index.py
+          - agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py
+      # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
+      # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
+      - id: chats.live-turn
+        name: A turn while it runs
+        does: >-
+          Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir,
+          settle outbox.
+        paths:
+          - agent_runtime/chats/sessions/conversations/prompt.py
+          - agent_runtime/chats/sessions/persona_chat_continuity/runtime_registry.py
+      # Final feature chat-heads (L2): home agent_runtime/chat_heads/, door agent_runtime/chat_heads/__init__.py
+      # with its door classes; slot: chat-history's slot, lowest (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-heads
+        name: Which session is a chat
+        does: >-
+          Finds which stored session is a chat's head, keeping its row in place: owner, model, the root minted before
+          the pointer binds.
+        paths:
+          - agent_runtime/chats/sessions/chat_heads.py
+          - agent_runtime/chats/sessions/chat_list_moves.py
+          - agent_runtime/chats/sessions/persona_chat_durability.py
+          - agent_runtime/chats/sessions/persona_chat_session.py
+      # Final feature workspace-checkpoints (L2): home agent_runtime/workspace_checkpoints/, door
+      # agent_runtime/workspace_checkpoints/__init__.py with its door classes; slot: chat-history's slot, above
+      # chat-heads (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.workspace-checkpoints
+        name: Workspace file checkpoints
+        does: Takes a workspace's file checkpoint each turn so a reviewed restore can put the files back.
+        paths:
+          - agent_runtime/chats/history/checkpoint_config.py
+          - agent_runtime/chats/history/checkpoint_reviewed_restore.py
+          - agent_runtime/chats/history/turn_checkpoints.py
+      # Final feature chat-history (L2): home agent_runtime/chat_history/, door
+      # agent_runtime/chat_history/__init__.py with its door classes; slot: TARGET_MAP's slot, above
+      # workspace-checkpoints (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-history
+        name: Reading a saved chat back
+        does: >-
+          Reads a saved chat back: its curated transcript, search, tool trace, who may address it.
+        paths:
+          - agent_runtime/chats/sessions/conversation_access.py
+          - agent_runtime/chats/sessions/operator_session_access.py
+          - agent_runtime/chats/sessions/persona_chat_history/__init__.py
+          - agent_runtime/chats/sessions/persona_chat_history/content.py
+          - agent_runtime/chats/sessions/persona_chat_history/curation.py
+          - agent_runtime/chats/sessions/persona_chat_history/curation_memo.py
+          - agent_runtime/chats/sessions/persona_chat_history/curation_state.py
+          - agent_runtime/chats/sessions/persona_chat_history/history_evidence.py
+          - agent_runtime/chats/sessions/persona_chat_history/markers.py
+          - agent_runtime/chats/sessions/persona_chat_history/messages.py
+          - agent_runtime/chats/sessions/persona_chat_history/operator_envelopes.py
+          - agent_runtime/chats/sessions/persona_chat_history/role_curators.py
+          - agent_runtime/chats/sessions/persona_chat_history/search.py
+          - agent_runtime/chats/sessions/persona_chat_history/text.py
+          - agent_runtime/chats/sessions/persona_chat_history/trace.py
+          - agent_runtime/chats/sessions/persona_chat_history/trace_journal.py
+          - agent_runtime/chats/sessions/persona_chat_history/trace_rows.py
+      # Final feature chat-live-log (L2): home agent_runtime/chat_live_log/, door
+      # agent_runtime/chat_live_log/__init__.py with its door classes; slot: chat-actions' slot, lowest
+      # (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-live-log
+        name: A chat's live log
+        does: Keeps a live, greppable mirror of each chat on disk.
+        paths:
+          - agent_runtime/chats/live_log/chat_live_log/
+      # Final feature chat-settings (L2): home agent_runtime/chat_settings/, door
+      # agent_runtime/chat_settings/__init__.py with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its
+      # files have not moved yet.
+      - id: chats.chat-settings
+        name: A chat's settings
+        does: >-
+          Keeps a chat's settings: approval mode, speed, model choice, standing rule, skills queued for the next turn.
+        paths:
+          - agent_runtime/chats/sessions/chat_standing_rule.py
+          - agent_runtime/chats/sessions/queue_skill.py
+          - agent_runtime/chats/sessions/session_control_store.py
+          - agent_runtime/chats/sessions/session_controls.py
+          - agent_runtime/chats/sessions/session_model_catalog.py
+      # Final feature chat-mint (L2): home agent_runtime/chat_mint/, door agent_runtime/chat_mint/__init__.py with
+      # its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-mint
+        name: Placing a chat's root
+        does: >-
+          Puts a chat's root in place: mints it once, or re-homes a saved chat on another instance of its agent.
+        paths:
+          - agent_runtime/chats/sessions/persona_chat_move.py
+          - agent_runtime/chats/sessions/persona_chat_root_mint.py
+      # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py
+      # with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-goals
+        name: A chat's standing goal
+        does: >-
+          Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
+        paths:
+          - agent_runtime/chats/sessions/mission_goals.py
+      # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
+      # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-lists
+        name: Lists of an agent's chats
+        does: >-
+          Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
+        paths:
+          - agent_runtime/chats/console/operator_channels/instances.py
+          - agent_runtime/chats/console/operator_channels/vocabulary.py
+          - agent_runtime/chats/sessions/instance_history.py
+          - agent_runtime/chats/sessions/persona_chat_history/chat_list.py
+          - agent_runtime/chats/sessions/persona_chat_history/deliveries.py
+          - agent_runtime/chats/sessions/persona_chat_history/history_rows.py
+          - agent_runtime/chats/sessions/persona_chat_history/summary.py
+      # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
+      # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
+      # accepted). Its files have not moved yet.
+      - id: chats.operator-turn
+        name: One agent turn on upstream's engine
+        does: Runs one agent turn on upstream's engine under Eternia's per-turn policy.
+        paths:
+          - agent_runtime/chats/sessions/conversations/in_process_peer.py
+          - agent_runtime/chats/sessions/conversations/native_peer.py
+          - agent_runtime/chats/sessions/conversations/process_evidence.py
+          - agent_runtime/chats/sessions/conversations/process_index.py
+          - agent_runtime/chats/sessions/conversations/worker_app_functions.py
+          - agent_runtime/chats/sessions/conversations/worker_permissions.py
+          - agent_runtime/chats/sessions/conversations/worker_skills.py
+          - agent_runtime/chats/sessions/conversations/worker_subagents.py
+      # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py
+      # with its door classes; slot: chat-warmup and chat-open's slots, merged (TARGET_MAP_REVIEW, accepted). Its
+      # files have not moved yet.
+      - id: chats.chat-start
+        name: Starting a chat
+        does: >-
+          Starts a chat: opens it, warms its agent, sends its first message.
+        calls:
+          - runtime.persona.instance.open_chat
+          - runtime.home.*
+        commands:
+          - harness persona instance open-chat
+        paths:
+          - agent_runtime/chats/sessions/home_next_chat.py
+          - agent_runtime/chats/sessions/open_chat.py
+          - agent_runtime/chats/sessions/persona_open_chat.py
+      # Final feature chat-views (L2): home agent_runtime/chat_views/, door agent_runtime/chat_views/__init__.py
+      # with its door classes; slot: TARGET_MAP's slot (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-views
+        name: What the operator sees of a chat
+        does: >-
+          Builds what the operator sees of a chat: channel rows, one conversation, session inspection, the mission
+          list, a history page, the turn audit.
         calls:
           - runtime.operator.*
           - runtime.channel.*
+          - runtime.mission.list
         paths:
-          # operator_execution.py moved to chat-turn's engine (RT-PKG-OPERATOR-EXECUTION-MOVES-TO-THE-CHAT-TURN).
-          - agent_runtime/chats/console/
-      - id: chats.workspace-shared
+          - agent_runtime/chats/console/__init__.py
+          - agent_runtime/chats/console/operator_channels/__init__.py
+          - agent_runtime/chats/console/operator_channels/conversation.py
+          - agent_runtime/chats/console/operator_channels/history_messages.py
+          - agent_runtime/chats/console/operator_channels/listing.py
+          - agent_runtime/chats/console/operator_channels/summary.py
+          - agent_runtime/chats/console/operator_channels/trace_messages.py
+          - agent_runtime/chats/console/operator_channels/turn_interleave.py
+          - agent_runtime/chats/console/operator_conversation.py
+          - agent_runtime/chats/console/operator_session_inspection.py
+          - agent_runtime/chats/live_log/__init__.py
+          - agent_runtime/chats/live_log/chat_verbs/history.py
+          - agent_runtime/chats/live_log/chat_verbs/turn_audit.py
+          - agent_runtime/chats/sessions/mission_list.py
+      # Final feature chat-verbs (L2): home agent_runtime/chat_verbs/, door agent_runtime/chat_verbs/__init__.py
+      # with its door classes; slot: chat-views' slot, above it (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-verbs
+        name: The operator's change to a chat
+        does: >-
+          Applies the operator's change to one saved chat: rename, archive, delete, create, dismiss a question,
+          resolve a turn, set its model.
+        paths:
+          - agent_runtime/chats/console/operator_session_controls.py
+          - agent_runtime/chats/console/operator_session_models.py
+          - agent_runtime/chats/live_log/chat_verbs/__init__.py
+          - agent_runtime/chats/live_log/chat_verbs/archive.py
+          - agent_runtime/chats/live_log/chat_verbs/chat_delete.py
+          - agent_runtime/chats/live_log/chat_verbs/clarify_dismiss.py
+          - agent_runtime/chats/live_log/chat_verbs/delete.py
+          - agent_runtime/chats/live_log/chat_verbs/door.py
+          - agent_runtime/chats/live_log/chat_verbs/instance_create.py
+          - agent_runtime/chats/live_log/chat_verbs/rename.py
+          - agent_runtime/chats/live_log/chat_verbs/saved_chat.py
+          - agent_runtime/chats/live_log/chat_verbs/turn_resolve.py
+      # Final feature chat-undo (L2): home agent_runtime/chat_undo/, door agent_runtime/chat_undo/__init__.py with
+      # its door classes; slot: chat-views' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chats.chat-undo
+        name: Undo on an operator chat
+        does: Undoes, redoes or rewinds an operator chat, restoring its file checkpoint.
+        paths:
+          - agent_runtime/chats/history/__init__.py
+          - agent_runtime/chats/history/history_cancellation.py
+          - agent_runtime/chats/history/history_controls.py
+          - agent_runtime/chats/history/operator_checkpoints.py
+          - agent_runtime/chats/history/operator_history.py
+          - agent_runtime/chats/history/operator_history_recovery.py
+          - agent_runtime/chats/history/operator_redo.py
+          - agent_runtime/chats/history/operator_turn_changes.py
+          - agent_runtime/chats/history/operator_undo.py
+          - agent_runtime/chats/history/undo_record.py
+      # Final feature shared-chats (L2): home agent_runtime/shared_chats/, door
+      # agent_runtime/shared_chats/__init__.py with its door classes; slot: right above work (BIG_FEATURES). Its
+      # files have not moved yet.
+      - id: chats.shared-chats
         name: Chats shared into a workspace
-        does: Shares a chat into its workspace and recalls across the workspace's shared chats.
+        does: Commits a chat's turns into its workspace's git slot so the workspace can recall them.
         calls:
           - runtime.workspace.chat.*
           - runtime.workspace.conversations
         paths:
           - agent_runtime/chats/workspace_shared/
-      - id: chats.live-log
-        name: Live chat log and chat verbs
-        does: >-
-          A live, greppable mirror of each chat, and the chat verbs Eternia runs on it: open, history, delete,
-          archive, rename, queue a skill, resolve or audit a turn, dismiss a question.
-        paths:
-          - agent_runtime/chats/live_log/
 
   - id: chat-turn
-    name: Running a chat turn
+    name: What a chat turn was
     does: >-
-      Runs one reply from an agent: builds what the turn must know, sends it to the model on
-      the serve's gateway engine, lets you steer or stop it, and records what it left behind.
+      Records what a chat turn was: its journal, states, outcome, timing, usage, visibility, transcript words.
     layer: L2
     home: agent_runtime/chat_turn/
     door: agent_runtime/chat_turn/__init__.py
     truth: hermes
     extraction: RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/chat_turn/engine/mission_chat_persona.py -> agents
+    #   agent_runtime/chat_turn/engine/provider_refusal_verdict.py -> providers
+    #   agent_runtime/chat_turn/engine/repo_context.py -> doctor
+    #   agent_runtime/chat_turn/engine/voice_call_rules.py -> speech
+    #   agent_runtime/chat_turn/warmup/plugin_uses.py -> chat-tools
+    #   agent_runtime/chat_turn/warmup/readiness_demand.py -> agents
     parts:
       - id: chat-turn.engine
-        name: The turn itself
+        name: The turn's records
         does: >-
-          Accepts a message, runs the turn once, queues sends while a chat is busy, steers,
-          stops and budgets it, and pushes when it settles.
+          The turn journal, its states, outcome and timing words, budgets, the profile runner's words, the hooks a
+          turn's end announces through.
+        paths:
+          - agent_runtime/chat_turn/__init__.py
+          - agent_runtime/chat_turn/locations.py
+          - agent_runtime/chat_turn/engine/
+      - id: chat-turn.warmup
+        name: Warmup's other reads
+        does: >-
+          The plugin uses and the readiness demand a turn reads before it starts; the design sends them to chat-tools
+          and agents.
+        paths:
+          - agent_runtime/chat_turn/warmup/
+      - id: chat-turn.record
+        name: What a turn left behind
+        does: What one turn cost, produced, changed and showed, and where its context came from.
+        paths:
+          - agent_runtime/chat_turn/record/
+      # Final feature chat-questions (L2): home agent_runtime/chat_questions/, door
+      # agent_runtime/chat_questions/__init__.py with its door classes; slot: chats' slot, above chat-wire
+      # (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chat-turn.chat-questions
+        name: An agent's open questions
+        does: >-
+          Keeps an agent's open questions to the operator, from the turn that asks to the answer bound back to its
+          thread.
+        paths:
+          - agent_runtime/chat_turn/engine/mission_chat_clarify.py
+      # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
+      # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
+      - id: chat-turn.live-turn
+        name: A turn while it runs
+        does: >-
+          Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir,
+          settle outbox.
+        paths:
+          - agent_runtime/chat_turn/engine/chat_root_send_queue.py
+          - agent_runtime/chat_turn/engine/chat_turn_redo.py
+          - agent_runtime/chat_turn/engine/chat_turn_reservations.py
+          - agent_runtime/chat_turn/engine/chat_turn_settles.py
+          - agent_runtime/chat_turn/engine/idle_turn_keeper.py
+          - agent_runtime/chat_turn/engine/live_turns.py
+          - agent_runtime/chat_turn/engine/mission_chat_workdir.py
+          - agent_runtime/chat_turn/engine/operator_files.py
+          - agent_runtime/chat_turn/engine/operator_images.py
+          - agent_runtime/chat_turn/engine/operator_message.py
+          - agent_runtime/chat_turn/engine/run_context.py
+          - agent_runtime/chat_turn/engine/turn_budget.py
+          - agent_runtime/chat_turn/engine/turn_lock_wait.py
+      # Final feature chat-goals (L2): home agent_runtime/chat_goals/, door agent_runtime/chat_goals/__init__.py
+      # with its door classes; slot: chat-actions' slot (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chat-turn.chat-goals
+        name: A chat's standing goal
+        does: >-
+          Keeps a chat's standing goal going: sets it, judges each turn against it, continues until it is met.
+        paths:
+          - agent_runtime/chat_turn/engine/chat_goal.py
+          - agent_runtime/chat_turn/engine/chat_goal_loop.py
+          - agent_runtime/chat_turn/engine/operator_gateway_goal.py
+      # Final feature chat-lists (L2): home agent_runtime/chat_lists/, door agent_runtime/chat_lists/__init__.py
+      # with its door classes; slot: chat-actions' slot, highest (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chat-turn.chat-lists
+        name: Lists of an agent's chats
+        does: >-
+          Lists an agent's chats: newest first, the live ones, the bound instance, pages per account.
+        paths:
+          - agent_runtime/chat_turn/engine/clarify_waiting.py
+      # Final feature turn-context (L2): home agent_runtime/turn_context/, door
+      # agent_runtime/turn_context/__init__.py with its door classes; slot: above speech (TARGET_MAP). Its files
+      # have not moved yet.
+      - id: chat-turn.turn-context
+        name: What the model is told
+        does: >-
+          Builds what the model is told for one turn: prompts, plan, preloaded skills, workspace context.
+        paths:
+          - agent_runtime/chat_turn/engine/mission_chat_actor_reuse_key.py
+          - agent_runtime/chat_turn/engine/mission_chat_prompts.py
+          - agent_runtime/chat_turn/engine/mission_chat_skill_preload.py
+          - agent_runtime/chat_turn/engine/mission_chat_tail_roster.py
+          - agent_runtime/chat_turn/engine/mission_chat_turn_context.py
+          - agent_runtime/chat_turn/engine/mission_chat_turn_plan.py
+          - agent_runtime/chat_turn/engine/mission_chat_turn_resolvers.py
+          - agent_runtime/chat_turn/engine/mission_chat_workspace_context.py
+          - agent_runtime/chat_turn/engine/prompt_guidance.py
+          - agent_runtime/chat_turn/engine/surface_prompt_note.py
+          - agent_runtime/chat_turn/engine/volatile_tail.py
+      # Final feature session-recovery (L2): home agent_runtime/session_recovery/, door
+      # agent_runtime/session_recovery/__init__.py with its door classes; slot: directly below operator-turn
+      # (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: chat-turn.session-recovery
+        name: Recovering a gateway session
+        does: >-
+          Tells a client how to recover a gateway session after a drop or a crash: whether a turn ran, where to replay
+          from, what history to deliver.
+        paths:
+          - agent_runtime/chat_turn/engine/gateway/contracts_recovery.py
+          - agent_runtime/chat_turn/engine/gateway/execution_result.py
+          - agent_runtime/chat_turn/engine/gateway/inflight_recovery.py
+          - agent_runtime/chat_turn/engine/gateway/recovery_history.py
+          - agent_runtime/chat_turn/engine/gateway/recovery_history_delivery.py
+          - agent_runtime/chat_turn/engine/gateway/session_execution.py
+          - agent_runtime/chat_turn/engine/gateway/session_recovery.py
+          - agent_runtime/chat_turn/engine/gateway/session_retirement.py
+      # Final feature operator-turn (L2): home agent_runtime/operator_turn/, door
+      # agent_runtime/operator_turn/__init__.py with its door classes; slot: below turn-engine (TARGET_MAP_REVIEW,
+      # accepted). Its files have not moved yet.
+      - id: chat-turn.operator-turn
+        name: One agent turn on upstream's engine
+        does: Runs one agent turn on upstream's engine under Eternia's per-turn policy.
+        paths:
+          - agent_runtime/chat_turn/engine/first_turn_warmup.py
+          - agent_runtime/chat_turn/engine/gateway/__init__.py
+          - agent_runtime/chat_turn/engine/gateway/answer_receipts.py
+          - agent_runtime/chat_turn/engine/gateway/compute_model_selection.py
+          - agent_runtime/chat_turn/engine/gateway/session_attachments.py
+          - agent_runtime/chat_turn/engine/gateway/session_info_scope.py
+          - agent_runtime/chat_turn/engine/gateway/ssh_remote_cwd.py
+          - agent_runtime/chat_turn/engine/operator_agent_build.py
+          - agent_runtime/chat_turn/engine/operator_gateway_door.py
+          - agent_runtime/chat_turn/engine/operator_gateway_session.py
+          - agent_runtime/chat_turn/engine/operator_gateway_turn.py
+          - agent_runtime/chat_turn/engine/operator_harness_notice.py
+          - agent_runtime/chat_turn/engine/operator_turn_actor.py
+          - agent_runtime/chat_turn/engine/operator_turn_agent.py
+          - agent_runtime/chat_turn/engine/operator_turn_bounds.py
+          - agent_runtime/chat_turn/engine/operator_turn_conversation.py
+          - agent_runtime/chat_turn/engine/operator_turn_policy.py
+          - agent_runtime/chat_turn/engine/operator_turn_runtime.py
+          - agent_runtime/chat_turn/engine/operator_turn_scopes.py
+          - agent_runtime/chat_turn/engine/persona_turn_binding.py
+          - agent_runtime/chat_turn/engine/prewarmed_system_prompt.py
+          - agent_runtime/chat_turn/engine/profile_runner/__init__.py
+          - agent_runtime/chat_turn/engine/profile_runner/budget.py
+          - agent_runtime/chat_turn/engine/profile_runner/chat_compaction_receipt.py
+          - agent_runtime/chat_turn/engine/profile_runner/dispatch_payloads.py
+          - agent_runtime/chat_turn/engine/profile_runner/mcp_lane.py
+          - agent_runtime/chat_turn/engine/profile_runner/model_input_observability.py
+          - agent_runtime/chat_turn/engine/profile_runner/progress.py
+          - agent_runtime/chat_turn/engine/profile_runner/prompt_surface_accounting.py
+          - agent_runtime/chat_turn/engine/profile_runner/runner.py
+          - agent_runtime/chat_turn/engine/profile_runner/status.py
+          - agent_runtime/chat_turn/engine/profile_runner/system_prompt_sections.py
+          - agent_runtime/chat_turn/engine/profile_runner/tool_payloads.py
+          - agent_runtime/chat_turn/engine/profile_runner/workdir.py
+          - agent_runtime/chat_turn/engine/resident_chat_agent.py
+          - agent_runtime/chat_turn/engine/turn_reasoning.py
+      # Final feature turn-engine (L2): home agent_runtime/turn_engine/, door agent_runtime/turn_engine/__init__.py
+      # with its door classes; slot: above operator-turn (TARGET_MAP_REVIEW, accepted). Its files have not moved
+      # yet.
+      - id: chat-turn.turn-engine
+        name: The send pipeline
+        does: >-
+          Carries one chat send through Eternia's pipeline: accepts it once, queues, journals, frames, steers or stops
+          it, settles it.
         calls:
           - runtime.chat.*
           - runtime.settles.*
@@ -546,35 +1031,85 @@ features:
           - harness serve settles *
           - harness serve settles
         paths:
-          - agent_runtime/chat_turn/__init__.py
-          - agent_runtime/chat_turn/locations.py
-          - agent_runtime/chat_turn/engine/
-      - id: chat-turn.warmup
-        name: Warming a chat before it starts
+          - agent_runtime/chat_turn/engine/__init__.py
+          - agent_runtime/chat_turn/engine/agent_commit_attribution.py
+          - agent_runtime/chat_turn/engine/background_completion.py
+          - agent_runtime/chat_turn/engine/chat_frame_emitter.py
+          - agent_runtime/chat_turn/engine/chat_frame_side_frames.py
+          - agent_runtime/chat_turn/engine/chat_frame_text.py
+          - agent_runtime/chat_turn/engine/chat_frame_tools.py
+          - agent_runtime/chat_turn/engine/chat_sends.py
+          - agent_runtime/chat_turn/engine/chat_text.py
+          - agent_runtime/chat_turn/engine/chat_turn.py
+          - agent_runtime/chat_turn/engine/chat_turn_presence.py
+          - agent_runtime/chat_turn/engine/message_admission.py
+          - agent_runtime/chat_turn/engine/mission_chat_door.py
+          - agent_runtime/chat_turn/engine/mission_chat_finalization.py
+          - agent_runtime/chat_turn/engine/mission_chat_phase_hooks.py
+          - agent_runtime/chat_turn/engine/mission_chat_phases.py
+          - agent_runtime/chat_turn/engine/mission_chat_slots.py
+          - agent_runtime/chat_turn/engine/mission_chat_steer.py
+          - agent_runtime/chat_turn/engine/operator_execution.py
+          - agent_runtime/chat_turn/engine/peer_turn_cancel.py
+          - agent_runtime/chat_turn/engine/persona_chat_events.py
+          - agent_runtime/chat_turn/engine/persona_prewarm_hook.py
+          - agent_runtime/chat_turn/engine/preparation_reads.py
+          - agent_runtime/chat_turn/engine/qa_turn_overrides.py
+          - agent_runtime/chat_turn/engine/send_runner_wake.py
+          - agent_runtime/chat_turn/engine/title_upgrade_defer.py
+          - agent_runtime/chat_turn/engine/tool_heartbeat.py
+          - agent_runtime/chat_turn/engine/turn_activity.py
+          - agent_runtime/chat_turn/engine/turn_attendance.py
+          - agent_runtime/chat_turn/engine/turn_failure_classification.py
+          - agent_runtime/chat_turn/engine/turn_interruption_note.py
+          - agent_runtime/chat_turn/engine/turn_pipeline/
+          - agent_runtime/chat_turn/engine/turn_request.py
+          - agent_runtime/chat_turn/engine/turn_secrets.py
+          - agent_runtime/chat_turn/engine/turn_stop.py
+      # Final feature dispatch-delivery (L2): home agent_runtime/dispatch_delivery/, door
+      # agent_runtime/dispatch_delivery/__init__.py with its door classes; slot: dispatch's slot, above it
+      # (MIDSIZE_UPPER; owner: the queued-send runner stays here for the move). Its files have not moved yet.
+      - id: chat-turn.dispatch-delivery
+        name: Delivering finished work
+        does: Delivers finished work back into the chat that is waiting for it.
+        paths:
+          - agent_runtime/chat_turn/engine/chat_root_send_runner.py
+      # Final feature chat-start (L2): home agent_runtime/chat_start/, door agent_runtime/chat_start/__init__.py
+      # with its door classes; slot: chat-warmup and chat-open's slots, merged (TARGET_MAP_REVIEW, accepted). Its
+      # files have not moved yet.
+      - id: chat-turn.chat-start
+        name: Starting a chat
         does: >-
-          Builds a chat's resident agent, system prompt and provider connection before its
-          first message, so the first reply starts fast.
+          Starts a chat: opens it, warms its agent, sends its first message.
         calls:
           - runtime.persona.prewarm
         paths:
-          - agent_runtime/chat_turn/warmup/
-      - id: chat-turn.record
-        name: What a turn left behind
-        does: What one turn cost, produced, changed and showed, and where its context came from.
-        paths:
-          - agent_runtime/chat_turn/record/
+          - agent_runtime/chat_turn/engine/first_send_start.py
+          - agent_runtime/chat_turn/warmup/__init__.py
+          - agent_runtime/chat_turn/warmup/chat_actor_boot_pass.py
+          - agent_runtime/chat_turn/warmup/chat_actor_first_turn_request.py
+          - agent_runtime/chat_turn/warmup/chat_actor_prewarm_outcomes.py
+          - agent_runtime/chat_turn/warmup/launcher_link_prewarm.py
+          - agent_runtime/chat_turn/warmup/persona_chat_actor_prewarm.py
+          - agent_runtime/chat_turn/warmup/persona_prewarm.py
+          - agent_runtime/chat_turn/warmup/prewarm_worker.py
 
   - id: chat-tools
-    name: What an agent's turn may use
+    name: Which tools a chat may run
     does: >-
-      Decides which tools and toolsets an agent's turn sees and may call, which commands its
-      terminal may run, and what needs your approval.
+      Decides which tools a chat lane sees and may run: toolsets, permissions, the terminal's command gate, approvals.
     layer: L2
     home: agent_runtime/chat_tools/
     door: agent_runtime/chat_tools/__init__.py
     truth: upstream
     extraction: RT-PKG-WHAT-AN-AGENTS-TURN-MAY-USE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/chat_tools/coordinator_permissions.py -> agents
+    #   agent_runtime/chat_tools/harness_toolset.py -> vocabulary
+    #   agent_runtime/chat_tools/toolset_manifest.py -> vocabulary
+    #   agent_runtime/chat_tools/toolset_names.py -> vocabulary
     parts:
       - id: chat-tools.scope
         name: Which tools ride a turn
@@ -632,17 +1167,11 @@ features:
           - agent_runtime/chat_tools/flutter_build_guard.py
           - agent_runtime/chat_tools/foreground_watch.py
       - id: chat-tools.file-tools
-        name: Fork file-tool helpers
-        does: >-
-          Path identity and version clocks for the file tools, long tool calls moved to the background, and
-          MCP job wakes, progress relay and completion events.
+        name: File tool clocks
+        does: Path identity and version clocks for the file tools.
         paths:
           - agent_runtime/chat_tools/path_identity.py
           - agent_runtime/chat_tools/file_version_clocks.py
-          - agent_runtime/chat_tools/long_tool_calls.py
-          - agent_runtime/chat_tools/fork_completion_events.py
-          - agent_runtime/chat_tools/mcp_job_wake.py
-          - agent_runtime/chat_tools/mcp_progress_relay.py
       - id: chat-tools.app-functions
         name: Eternia's app functions as tools
         does: >-
@@ -650,13 +1179,22 @@ features:
           placement.
         paths:
           - agent_runtime/chat_tools/app_functions/
+      # Final feature long-tool-calls (L2): home agent_runtime/long_tool_calls/, door
+      # agent_runtime/long_tool_calls/__init__.py with its door classes; slot: chat-tools' slot, above it
+      # (BIG_FEATURES; chosen above, no edge either way). Its files have not moved yet.
+      - id: chat-tools.long-tool-calls
+        name: Tool calls that outlive their turn
+        does: >-
+          Carries a tool call that outlives its turn: promotes it, wakes the chat when it ends, relays its progress.
+        paths:
+          - agent_runtime/chat_tools/fork_completion_events.py
+          - agent_runtime/chat_tools/long_tool_calls.py
+          - agent_runtime/chat_tools/mcp_job_wake.py
+          - agent_runtime/chat_tools/mcp_progress_relay.py
 
   - id: skills
     name: Skills
-    does: >-
-      Finds, installs, searches and keeps skills fresh for every agent, resolves each agent's
-      skill pointers, gives a workspace its own skills, shares a local skill into a realm, and
-      holds the background review's skill changes until you approve them.
+    does: Finds, resolves, installs and shows skills for every agent.
     layer: L2
     home: agent_runtime/skills/
     door: agent_runtime/skills/__init__.py
@@ -676,18 +1214,34 @@ features:
       - agent_runtime/skills/
     extraction: RT-PKG-FINDING-INSTALLING-AND-REVIEWING-SKILLS-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    parts:
+      # Final feature skill-review (L2): home agent_runtime/skill_review/, door
+      # agent_runtime/skill_review/__init__.py with its door classes; slot: skills' slot, above it (MIDSIZE_LOWER:
+      # either order; chosen here). Its files have not moved yet.
+      - id: skills.skill-review
+        name: Skill changes waiting for approval
+        does: Holds a background review's shared-skill write until the owner approves it, with the turn it came from.
+        paths:
+          - agent_runtime/skills/review_changes.py
+          - agent_runtime/skills/review_gate.py
+          - agent_runtime/skills/review_pending.py
+          - agent_runtime/skills/review_prompts.py
+          - agent_runtime/skills/review_words.py
 
   - id: providers
     name: Model providers
     does: >-
-      Connects agents to model providers: sign-in, keys and credentials, usage, health, which model and
-      reasoning a turn runs on, warm provider connections, and models that run on this device.
+      Connects agents to model providers: sign-in, keys, credential choice, routing, usage, which model and reasoning
+      a turn runs on.
     layer: L2
     home: agent_runtime/providers/
     door: agent_runtime/providers/__init__.py
     truth: upstream
     extraction: RT-PKG-MODEL-PROVIDERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/providers/model_route.py -> chat-turn
     parts:
       - id: providers.accounts
         name: Provider accounts
@@ -737,7 +1291,6 @@ features:
           - agent_runtime/providers/pool_snapshot.py
           - agent_runtime/providers/probes.py
           - agent_runtime/providers/refusal_pool.py
-          - agent_runtime/providers/retry_wait.py
           - agent_runtime/providers/signin.py
           - agent_runtime/providers/source_card.py
           - agent_runtime/providers/usage_source.py
@@ -774,26 +1327,44 @@ features:
           - agent_runtime/providers/default_model.py
           - agent_runtime/providers/cache_policy.py
           - agent_runtime/providers/picker_policy.py
-      - id: providers.local
-        name: Models on this device
-        does: Runs and admits local models (llama, embeddings, image tags) within this device's budget.
+      # Final feature local-llm (L2): home agent_runtime/local_llm/, door agent_runtime/local_llm/__init__.py with
+      # its door classes; slot: providers' slot, below it (owner ruling 2026-12-20). Its files have not moved yet.
+      - id: providers.local-llm
+        name: A chat model on this device
+        does: Runs a chat model on this device through the managed llama server, within the memory it may take.
         calls:
-          - runtime.embed.*
-          - runtime.vision.*
           - runtime.local_llama.*
-        rows: [RT-PKG-THE-LOCAL-LLAMA-STATUS-SAYS-WHICH-CONTROLS-ARE-OPEN-AND-WHAT-ITS-SETTINGS-MAY-HOLD]
         paths:
-          - agent_runtime/providers/local_inference/
           - agent_runtime/providers/local_llama/
           - agent_runtime/providers/managed_local_floor.py
           - agent_runtime/providers/model_admission.py
+      # Final feature local-inference (L2): home agent_runtime/local_inference/, door
+      # agent_runtime/local_inference/__init__.py with its door classes; slot: providers' slot, below it, above
+      # local-llm (owner ruling names both below providers; the order between the two is chosen here, no edge either
+      # way). Its files have not moved yet.
+      - id: providers.local-inference
+        name: Small models on this device
+        does: Runs small ONNX models on this device for text embeddings or image tags.
+        calls:
+          - runtime.embed.*
+          - runtime.vision.*
+        paths:
+          - agent_runtime/providers/local_inference/
+      # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
+      # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
+      - id: providers.live-turn
+        name: A turn while it runs
+        does: >-
+          Holds a chat turn's live state while it runs: its root lease, queued sends, reservations, budgets, workdir,
+          settle outbox.
+        paths:
+          - agent_runtime/providers/retry_wait.py
 
   - id: workspaces
     name: Workspaces
     does: >-
-      A workspace's records: its categories and guidance, the repositories it declares (slots) and how this
-      machine fills them, who may read or change it and its realm, and the context an agent's turns load from
-      its slots.
+      A workspace's repository slots: the slot document, this machine's fill, setting a repo up, the context an
+      agent's turns load from them.
     layer: L2
     home: agent_runtime/workspaces/
     door: agent_runtime/workspaces/__init__.py
@@ -803,19 +1374,19 @@ features:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-THE-WORKSPACE-LIST-CARRIES-WHEN-EACH-WORKSPACE-WAS-LAST-USED-AND-EACH-REALMS-DEFAULT
       - RT-PKG-ETERNIA-HEARS-WHEN-THE-WORKSPACES-OR-REALMS-CHANGE-WITHOUT-THE-FRAME
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/workspaces/manage/workspace_scope.py -> agents
     parts:
       - id: workspaces.manage
-        name: A workspace's content and access
-        does: >-
-          A workspace's categories and guidance, the dispatch roster it scopes, and who may read or change a
-          workspace or a realm.
+        name: Categories and guidance
+        does: A workspace's categories and its guidance.
         calls:
           - runtime.workspace.*
         commands:
           - harness workspace *
         paths:
           - agent_runtime/workspaces/__init__.py
-          - agent_runtime/workspaces/access.py
           - agent_runtime/workspaces/manage/
       - id: workspaces.slots
         name: Repository slots
@@ -832,6 +1403,23 @@ features:
           - agent_runtime/workspaces/announcements.py
           - agent_runtime/workspaces/locations.py
           - agent_runtime/workspaces/slots/
+      # Final feature realm-git (L2): home agent_runtime/realm_git/, door agent_runtime/realm_git/__init__.py with
+      # its door classes; slot: realm-kit's slot, above it (MIDSIZE_LOWER). Its files have not moved yet.
+      - id: workspaces.realm-git
+        name: Git for a realm's clone
+        does: Runs the named git steps on a realm's clone, with the git program or the phone's pure-Python git.
+        paths:
+          - agent_runtime/workspaces/slots/git_line_endings.py
+          - agent_runtime/workspaces/slots/git_remote_adopt.py
+      # Final feature workspace-access (L2): home agent_runtime/workspace_access/, door
+      # agent_runtime/workspace_access/__init__.py with its door classes; slot: workspaces' slot, lowest
+      # (MIDSIZE_LOWER). Its files have not moved yet.
+      - id: workspaces.workspace-access
+        name: Who may use a workspace
+        does: >-
+          The one account access rule: who may read or change a workspace or a realm.
+        paths:
+          - agent_runtime/workspaces/access.py
 
   - id: project-files
     name: Project folders
@@ -923,10 +1511,8 @@ features:
   - id: realm-kit
     name: Realm sync's building blocks
     does: >-
-      The realm nouns every feature reads: the git realm sync runs (the git program or the phone's pure-Python
-      git), the synced-family table, where realm sync keeps its files, what may travel, the whole-document
-      store, review stamps, a realm's revoked mark, where its clone is, the sync state and re-key journal it
-      leaves on this machine, and the realm membership credential with its backend asks.
+      The realm nouns every feature reads: the synced-family table, what may travel, where realm sync keeps its files,
+      the document store, a realm's revoked mark, the sync state it leaves on this machine.
     layer: L2
     home: agent_runtime/realm_kit/
     door: agent_runtime/realm_kit/__init__.py
@@ -936,6 +1522,40 @@ features:
       - RT-PKG-REALM-KIT-HOLDS-REALM-SYNCS-GIT-DOCUMENT-STORE-AND-MEMBERSHIP-PIECES-BELOW-REALMS
     paths:
       - agent_runtime/realm_kit/
+    parts:
+      # Final feature realm-git (L2): home agent_runtime/realm_git/, door agent_runtime/realm_git/__init__.py with
+      # its door classes; slot: realm-kit's slot, above it (MIDSIZE_LOWER). Its files have not moved yet.
+      - id: realm-kit.realm-git
+        name: Git for a realm's clone
+        does: Runs the named git steps on a realm's clone, with the git program or the phone's pure-Python git.
+        paths:
+          - agent_runtime/realm_kit/git_binary.py
+          - agent_runtime/realm_kit/git_dulwich.py
+          - agent_runtime/realm_kit/git_dulwich_history.py
+          - agent_runtime/realm_kit/git_dulwich_local.py
+          - agent_runtime/realm_kit/git_dulwich_merge.py
+          - agent_runtime/realm_kit/git_dulwich_remote.py
+          - agent_runtime/realm_kit/git_dulwich_words.py
+          - agent_runtime/realm_kit/git_dulwich_worktree.py
+          - agent_runtime/realm_kit/git_plumbing.py
+          - agent_runtime/realm_kit/git_port.py
+          - agent_runtime/realm_kit/git_program.py
+          - agent_runtime/realm_kit/git_redaction.py
+          - agent_runtime/realm_kit/guards.py
+          - agent_runtime/realm_kit/merge_theirs.py
+          - agent_runtime/realm_kit/path_diff.py
+          - agent_runtime/realm_kit/realm_clone.py
+          - agent_runtime/realm_kit/review_pin.py
+      # Final feature realm-membership (L2): home agent_runtime/realm_membership/, door
+      # agent_runtime/realm_membership/__init__.py with its door classes; slot: realm-kit's slot, above realm-git
+      # (MIDSIZE_LOWER). Its files have not moved yet.
+      - id: realm-kit.realm-membership
+        name: A realm's membership credential
+        does: Holds the realm membership credential that each backend ask for a realm carries.
+        paths:
+          - agent_runtime/realm_kit/git_authorization.py
+          - agent_runtime/realm_kit/host_refusal.py
+          - agent_runtime/realm_kit/realm_membership.py
 
   - id: realm-families
     name: How each synced family travels
@@ -968,10 +1588,9 @@ features:
       - agent_runtime/realm_sync/
 
   - id: realms
-    name: Sharing a realm
+    name: Belonging to a realm
     does: >-
-      Your realms as things you act on: adopt, leave, share (skills included), requests, re-key, revert and
-      publishing.
+      Your membership of a realm: adopt one, leave it, share into it, send it reviewed requests.
     layer: L2
     home: agent_runtime/realms/
     door: agent_runtime/realms/__init__.py
@@ -991,23 +1610,31 @@ features:
         paths:
           - agent_runtime/realms/__init__.py
           - agent_runtime/realms/membership/
-      - id: realms.rekey
+      # Final feature realm-rekey (L2): home agent_runtime/realm_rekey/, door agent_runtime/realm_rekey/__init__.py
+      # with its door classes; slot: realms' slot, lowest (MIDSIZE_LOWER). Its files have not moved yet.
+      - id: realms.realm-rekey
         name: Re-keying a realm
+        does: Gives a realm that turned local its own keys, agents, commit.
         calls:
           - runtime.realm.agent_rekeys.resolve
-        does: Gives a realm that turned local its own new keys, agents and commit.
         paths:
           - agent_runtime/realms/rekey/
-      - id: realms.revert
-        name: Reverting local changes
-        does: Puts unpublished changes back to the realm's version, per item or to a commit.
+      # Final feature realm-revert (L2): home agent_runtime/realm_revert/, door
+      # agent_runtime/realm_revert/__init__.py with its door classes; slot: realms' slot (MIDSIZE_LOWER). Its files
+      # have not moved yet.
+      - id: realms.realm-revert
+        name: Reverting to the realm's version
+        does: Puts unpublished local changes back to the realm's version.
         commands:
           - harness realm sync revert
         paths:
           - agent_runtime/realms/revert/
-      - id: realms.publishing
+      # Final feature realm-publishing (L2): home agent_runtime/realm_publishing/, door
+      # agent_runtime/realm_publishing/__init__.py with its door classes; slot: realms' slot, below realms
+      # (MIDSIZE_LOWER). Its files have not moved yet.
+      - id: realms.realm-publishing
         name: Publishing a folder
-        does: Puts a realm's ready-made folder on the web.
+        does: Puts a ready-made folder on the web.
         paths:
           - agent_runtime/realms/publishing/
 
@@ -1089,10 +1716,8 @@ features:
       - agent_runtime/office/
 
   - id: running-work
-    name: Dispatch and running work
-    does: >-
-      Work agents hand each other and what runs in the background: dispatched tasks and their
-      delivery, what is running now, builds, and cancelling or restarting it.
+    name: What is running now
+    does: Shows what is running now on this machine, stopping or restarting it.
     layer: L2
     home: agent_runtime/running_work/
     door: agent_runtime/running_work/__init__.py
@@ -1107,12 +1732,18 @@ features:
       - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
       - RT-PKG-RUNNING-WORK-AND-THE-TODO-BOARDS-BECOME-TWO-FEATURES
       - RT-PKG-THE-SCOPED-RUNNING-ROW-CARRIES-ITS-MODEL-ROUTE
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/running_work/dispatch/delivery_directive.py -> doctor
+    #   agent_runtime/running_work/running/vocabulary.py -> vocabulary
     parts:
+      # Final feature dispatch (L2): home agent_runtime/dispatch/, door agent_runtime/dispatch/__init__.py with its
+      # door classes; slot: TARGET_MAP's slot (MIDSIZE_UPPER). Its files have not moved yet.
       - id: running-work.dispatch
-        name: Agent-to-agent dispatch
+        name: Messaging another agent
         does: >-
-          Sends a task to another agent here or on a paired install, lands its answer in the sender's chat
-          once idle, and the agent-chat roster, thread and harness reads.
+          Sends an agent's message to another agent's chat, then runs the turn it asks for here or on a paired
+          machine.
         calls:
           - peer.agent_chat.*
         paths:
@@ -1120,7 +1751,8 @@ features:
           - tools/agent_chat_tool.py
       - id: running-work.running
         name: What is running now
-        does: Running work of every kind, its builds, and cancelling or restarting it.
+        does: >-
+          Running work of every kind: its rows, owners, lanes, cancel, restart.
         calls:
           - runtime.work.running.*
           - runtime.work.background.*
@@ -1128,18 +1760,55 @@ features:
           - runtime.work.restart
           - runtime.work.dispatches.*
         commands:
-          - harness builds *
           - harness work *
           - harness worktree *
         paths:
           - agent_runtime/running_work/__init__.py
           - agent_runtime/running_work/running/
+      # Final feature dispatch-records (L2): home agent_runtime/dispatch_records/, door
+      # agent_runtime/dispatch_records/__init__.py with its door classes; slot: below agents (TARGET_MAP). Its files
+      # have not moved yet.
+      - id: running-work.dispatch-records
+        name: Relay records
+        does: >-
+          Keeps the record of each message relayed between agents' chats, with the relay, session and target rules it
+          is checked against.
+        paths:
+          - agent_runtime/running_work/dispatch/delivery_capability.py
+          - agent_runtime/running_work/dispatch/dispatch_delivery/vocabulary.py
+          - agent_runtime/running_work/dispatch/dispatch_session_policy.py
+          - agent_runtime/running_work/dispatch/dispatch_store/
+          - agent_runtime/running_work/dispatch/relay_policy.py
+          - agent_runtime/running_work/dispatch/target_policy.py
+      # Final feature builds (L2): home agent_runtime/builds/, door agent_runtime/builds/__init__.py with its door
+      # classes; slot: below chat-tools, above board (owner ruling on MIDSIZE_UPPER question 2). Its files have not
+      # moved yet.
+      - id: running-work.builds
+        name: App builds on this machine
+        does: >-
+          Knows the app builds running on this machine: finds each one, keeps their registry, stops or restarts one.
+        commands:
+          - harness builds *
+        paths:
+          - agent_runtime/running_work/running/builds/
+      # Final feature dispatch-delivery (L2): home agent_runtime/dispatch_delivery/, door
+      # agent_runtime/dispatch_delivery/__init__.py with its door classes; slot: dispatch's slot, above it
+      # (MIDSIZE_UPPER; owner: the queued-send runner stays here for the move). Its files have not moved yet.
+      - id: running-work.dispatch-delivery
+        name: Delivering finished work
+        does: Delivers finished work back into the chat that is waiting for it.
+        paths:
+          - agent_runtime/running_work/dispatch/delivery_feed.py
+          - agent_runtime/running_work/dispatch/dispatch_delivery/__init__.py
+          - agent_runtime/running_work/dispatch/dispatch_delivery/accounting.py
+          - agent_runtime/running_work/dispatch/dispatch_delivery/completions.py
+          - agent_runtime/running_work/dispatch/dispatch_delivery/drain.py
+          - agent_runtime/running_work/dispatch/dispatch_delivery/forge.py
 
   - id: work
     name: Todo boards and course authoring
     does: >-
-      Work on the workspace todo boards: tasks, their claims and outcomes, schedules, the batch
-      dispatcher that runs ready rows, and an agent authoring a git course.
+      Keeps the Work board: rows, claims, store, git writer, worktrees, tasks, schedule records, the default brain.
     layer: L2
     home: agent_runtime/work/
     door: agent_runtime/work/__init__.py
@@ -1157,25 +1826,66 @@ features:
       - id: work.boards
         name: Todo boards and batches
         does: >-
-          Work on the workspace todo boards (rows, claims, schedules, board links, the board template), and
-          the batch dispatcher that runs ready rows.
+          Work on the workspace todo boards: rows, claims, schedule records, board links, the board template.
         calls:
           - runtime.work.*
-          - runtime.batch.*
-          - runtime.schedule.*
           - runtime.operator.conversation.targets
         paths:
           - agent_runtime/work/__init__.py
           - agent_runtime/work/locations.py
           - agent_runtime/work/boards/
+      # Final feature course (L2): home agent_runtime/course/, door agent_runtime/course/__init__.py with its door
+      # classes; slot: above work (TARGET_MAP). Its files have not moved yet.
       - id: work.course
-        name: Course authoring
-        does: An agent authors a git course on a branch and opens its pull request.
+        name: An agent's git course
+        does: Lets an agent author a git course on a branch.
         calls:
           - runtime.course.*
         paths:
           - agent_runtime/work/course/
           - tools/course_tool.py
+      # Final feature row-turns (L2): home agent_runtime/row_turns/, door agent_runtime/row_turns/__init__.py with
+      # its door classes; slot: work-runs' slot, lowest (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: work.row-turns
+        name: A claimed row as a turn
+        does: Runs one claimed board row as a chat turn of the agent that claimed it.
+        paths:
+          - agent_runtime/work/boards/work_store/goal_turns.py
+          - agent_runtime/work/boards/work_store/persona_turn.py
+      # Final feature work-batches (L2): home agent_runtime/work_batches/, door
+      # agent_runtime/work_batches/__init__.py with its door classes; slot: work-runs' slot (MIDSIZE_UPPER). Its
+      # files have not moved yet.
+      - id: work.work-batches
+        name: A batch of board rows
+        does: Plans ready rows into a batch of lanes, runs it, gates it, lands it once.
+        calls:
+          - runtime.batch.*
+        paths:
+          - agent_runtime/work/boards/batch/__init__.py
+          - agent_runtime/work/boards/batch/board_source.py
+          - agent_runtime/work/boards/batch/dispatcher.py
+          - agent_runtime/work/boards/batch/gate.py
+          - agent_runtime/work/boards/batch/idle_box.py
+          - agent_runtime/work/boards/batch/lander.py
+          - agent_runtime/work/boards/batch/lane_executor.py
+          - agent_runtime/work/boards/batch/lane_git.py
+          - agent_runtime/work/boards/batch/requests.py
+          - agent_runtime/work/boards/batch/review.py
+          - agent_runtime/work/boards/batch/row_endings.py
+          - agent_runtime/work/boards/batch/serve_wiring.py
+          - agent_runtime/work/boards/batch/usage.py
+      # Final feature work-schedules (L2): home agent_runtime/work_schedules/, door
+      # agent_runtime/work_schedules/__init__.py with its door classes; slot: work-runs' slot, highest
+      # (MIDSIZE_UPPER). Its files have not moved yet.
+      - id: work.work-schedules
+        name: Scheduled work
+        does: Fires scheduled board work on the serve's tick.
+        calls:
+          - runtime.schedule.*
+        paths:
+          - agent_runtime/work/boards/work_store/schedule_ops.py
+          - agent_runtime/work/boards/work_store/schedule_tool.py
+          - agent_runtime/work/boards/work_store/serve_scheduler.py
 
   - id: lens
     name: Eternia Lens
@@ -1195,6 +1905,9 @@ features:
       # L2 feature's wiring, and the folder's import of its door an upward edge.
       - agent_runtime/lens/
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/lens/provenance.py -> chat-turn
 
   - id: discussions
     name: Discussions
@@ -1367,8 +2080,7 @@ features:
   - id: observability
     name: Timing and receipts
     does: >-
-      Measures where time and work go: per-turn timing receipts, transport traces, build
-      censuses, latency checks against budgets, and incidents.
+      Measures where a turn's time goes: writes its timing receipts, reads them back.
     layer: L1
     home: agent_runtime/observability/
     door: agent_runtime/observability/__init__.py
@@ -1380,6 +2092,10 @@ features:
     paths:
       - agent_runtime/observability/
     rows: []
+    # Files the design sends to another current feature; the map keeps them here until the landing
+    # that moves them (TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR):
+    #   agent_runtime/observability/health.py -> console
+    #   agent_runtime/observability/incidents.py -> console
 
   - id: console
     name: Console helpers
@@ -1654,22 +2370,55 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: install-and-update
-    name: Installing, starting and updating Hermes
+    name: What the hermes command does first
     does: >-
-      The fork's additions to how Hermes installs, boots, updates and restarts itself: its
-      environment, interpreter, Windows console and the command-line start-up.
+      What the hermes command does before it runs a command: boot clock, bytecode sweep, profile bootstrap, plugin
+      commands, relaunch.
     layer: L5
     home: hermes_cli/fork_install/
     door: hermes_cli/fork_install/__init__.py
     truth: machine
     extraction: RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR
-    commands:
-      - postinstall
     paths:
       - hermes_cli/fork_install/
     rows:
       - RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG
       - RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN
+    parts:
+      # Final feature hermes-install (L5): home hermes_cli/fork_postinstall/, door
+      # hermes_cli/fork_postinstall/__init__.py with its door classes; slot: install-and-update's slot, above it
+      # (MIDSIZE_LOWER: any order; chosen here). Its files have not moved yet.
+      - id: install-and-update.hermes-install
+        name: Installing Hermes
+        does: >-
+          Installs Hermes on this machine: the postinstall step, its paths, the Windows environment, launchers,
+          default extras.
+        commands:
+          - postinstall
+        paths:
+          - hermes_cli/fork_install/base_profile_config.py
+          - hermes_cli/fork_install/default_extras.py
+          - hermes_cli/fork_install/downstream_cli.py
+          - hermes_cli/fork_install/gateway_windows_launcher.py
+          - hermes_cli/fork_install/install_method.py
+          - hermes_cli/fork_install/kept_launcher_refresh.py
+          - hermes_cli/fork_install/path_setup.py
+          - hermes_cli/fork_install/postinstall_flags.py
+          - hermes_cli/fork_install/python_flavor.py
+          - hermes_cli/fork_install/utf8_console.py
+          - hermes_cli/fork_install/windows_env.py
+          - hermes_cli/fork_install/worker_exit.py
+      # Final feature hermes-update (L5): home hermes_cli/fork_update/, door hermes_cli/fork_update/__init__.py with
+      # its door classes; slot: install-and-update's slot, highest (MIDSIZE_LOWER: any order; chosen here). Its
+      # files have not moved yet.
+      - id: install-and-update.hermes-update
+        name: Checking an update
+        does: Checks an update is safe, then says what restarted.
+        paths:
+          - hermes_cli/fork_install/update_fleet_roster.py
+          - hermes_cli/fork_install/update_history.py
+          - hermes_cli/fork_install/update_inventory_history.py
+          - hermes_cli/fork_install/update_restart_truth.py
 
   - id: serve-process
     name: One serve process
