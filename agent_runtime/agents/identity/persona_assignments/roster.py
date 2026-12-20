@@ -159,8 +159,9 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
 
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
 
+    store = PersonaInstanceStore()
     try:
-        scan = PersonaInstanceStore().scan_all()
+        scan = store.scan_all()
         offered_instances = offered(scan.instances, persona_profiles())
     except Exception:  # Never certify an unavailable inventory as an empty workspace.
         return {"steering": [], "complete": False, "reason": "instance_scan_unavailable"}
@@ -170,7 +171,7 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
     refs = sorted({ref for _, instance in agents for ref in instance.steered_by if looks_like_persona_instance_id(ref)})
     canonical = resolve_persona_instance_ids(refs, instances=offered_instances) if refs else {}
     origins = flow_chart_edge_origins()
-    fence = _SteeringFence(check, offered_instances)
+    fence = _SteeringFence(check, offered_instances, store)
     rows: list[dict[str, Any]] = []
     steers: dict[str, list[str]] = {}
     for agent_id, instance in agents:
@@ -198,8 +199,8 @@ def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> d
 class _SteeringFence:
     """Which parents and charts one reader's steering answer may name (no check: every one)."""
 
-    def __init__(self, check: Any, instances: Any):
-        self.check, self.unknown = check, False
+    def __init__(self, check: Any, instances: Any, store: Any):
+        self.check, self.unknown, self._store = check, False, store
         self._open = check is None or check.reader.unbounded
         self._seats = {} if self._open else dict(instances_by_identity(instances))
 
@@ -215,10 +216,9 @@ class _SteeringFence:
     def chart(self, graph_id: str | None) -> str | None:
         if self._open or graph_id is None:
             return graph_id
-        from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
         from agent_runtime.board import flow_chart_access
         from agent_runtime.workspaces import Access
 
-        answer = flow_chart_access(graph_id, self.check.reader, store=PersonaInstanceStore())
+        answer = flow_chart_access(graph_id, self.check.reader, store=self._store)
         self.unknown |= answer is Access.UNKNOWN
         return graph_id if answer is Access.ALLOWED else None
