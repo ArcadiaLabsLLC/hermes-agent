@@ -24,31 +24,56 @@ def _queue_path(persona_id: str, session_id: str):
     return _queue_dir() / f"{persona}__{session}.json"
 
 
+#: A lock file older than this is a crashed holder's, and is cleared once the wait runs out.
+_STALE_LOCK_SECONDS = 30.0
+
+
+def _try_queue_lock(lock_path) -> int | None:
+    """The lock file's descriptor when this call created it, ``None`` when another holder has it."""
+
+    try:
+        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        return None
+    os.write(fd, f"{os.getpid()} {time.time()}".encode("ascii"))
+    return fd
+
+
+def _cleared_stale_queue_lock(lock_path) -> bool:
+    """Removes a lock file left by a crashed holder; True when one was cleared."""
+
+    try:
+        stale = time.time() - lock_path.stat().st_mtime > _STALE_LOCK_SECONDS
+    except OSError:
+        return False
+    if stale:
+        try:
+            lock_path.unlink()
+        except OSError:
+            pass
+    return stale
+
+
+def _wait_for_queue_lock(lock_path, timeout_seconds: float) -> int:
+    """Waits for the lock file; past the deadline a stale lock is cleared and the wait starts again, a live one
+    raises ``TimeoutError``."""
+
+    deadline = time.monotonic() + timeout_seconds
+    while (fd := _try_queue_lock(lock_path)) is None:
+        if time.monotonic() < deadline:
+            time.sleep(0.025)
+        elif _cleared_stale_queue_lock(lock_path):
+            deadline = time.monotonic() + timeout_seconds
+        else:
+            raise TimeoutError("queued skill lock is busy")
+    return fd
+
+
 @contextmanager
 def _queue_lock(path, *, timeout_seconds: float = 3.0):
     lock_path = path.with_suffix(path.suffix + ".lock")
     lock_path.parent.mkdir(parents=True, exist_ok=True)
-    deadline = time.monotonic() + timeout_seconds
-    fd = None
-    while fd is None:
-        try:
-            fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, f"{os.getpid()} {time.time()}".encode("ascii"))
-        except FileExistsError:
-            if time.monotonic() >= deadline:
-                try:
-                    stale = time.time() - lock_path.stat().st_mtime > 30.0
-                except OSError:
-                    stale = False
-                if stale:
-                    try:
-                        lock_path.unlink()
-                    except OSError:
-                        pass
-                    deadline = time.monotonic() + timeout_seconds
-                    continue
-                raise TimeoutError("queued skill lock is busy")
-            time.sleep(0.025)
+    fd = _wait_for_queue_lock(lock_path, timeout_seconds)
     try:
         yield
     finally:

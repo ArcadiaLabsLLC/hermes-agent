@@ -1,11 +1,5 @@
 {
- "functions": [
-  {
-   "depth": 5,
-   "lines": 32,
-   "unit": "agent_runtime/skills/queued.py|_queue_lock"
-  }
- ],
+ "functions": [],
  "max_depth": 4,
  "max_lines": 150
 }
