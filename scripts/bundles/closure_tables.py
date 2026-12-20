@@ -75,6 +75,8 @@ FACADE_TABLES = {
     "agent_runtime.agents": "_LAZY_EXPORTS",
     "agent_runtime.chats": "_LAZY_EXPORTS",
     "agent_runtime.realms": "_LAZY_EXPORTS",
+    "agent_runtime.realm_kit": "_LAZY_EXPORTS",
+    "agent_runtime.agents.identity.harness_query": "_LAZY_EXPORTS",
     "agent_runtime.discussions": "_LAZY_EXPORTS",
     "agent_runtime.lens": "_LAZY_EXPORTS",
     "agent_runtime.mcp": "_LAZY_EXPORTS",

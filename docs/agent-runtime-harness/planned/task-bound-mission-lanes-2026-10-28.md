@@ -25,7 +25,7 @@ readers, and names what the launcher stops decoding once the wire fields go.
   reads the RAW `persona_instances/*.json`, archives a mission-shaped row to
   `<archive>/<ts>_task_bound_retire/`, normalises a steer-shaped one, one
   `persona_instance.reconciled` event per row, idempotent (second apply `{[], []}` —
-  `tests/agent_runtime/test_task_bound_retirement.py::test_phase_0_normalises_steer_rows_archives_mission_rows_once`).
+  `tests/agent_runtime/test_task_bound_retirement.py::test_phase_0_normalises_steer_rows_archives_mission_rows_once`, deleted in `2c4d611ded` with the task_bound sweep).
   Its only production caller is `agent_runtime/persona_instance_identity.py::reconcile_persona_instances`
   phase 0, whose only caller is `hermes_cli/harness_parts/runtime_commands.py::_cmd_persona_instance_reconcile`.
   Nothing in `hermes_cli/harness_parts/serve/` reaches it.
