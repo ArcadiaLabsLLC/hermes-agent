@@ -13,7 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chats import ChatPrincipal
-from agent_runtime.serve.rpc.serve_rpc import discussion as discussion_methods
+from agent_runtime.rpc_methods import discussion as discussion_methods
 from gateway.hosted_room_discussion import DiscussionValidationError
 from tests.agent_runtime.test_discussion_runtime import (  # pytest fixture
     begin,

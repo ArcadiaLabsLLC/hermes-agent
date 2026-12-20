@@ -34,8 +34,8 @@ import pytest
 from agent_runtime.serve import read_token
 from agent_runtime.install_roots import list_serve_instances
 from agent_runtime.serve import ServeSocketClient, SocketOwnerLock
-from hermes_cli.harness_parts import serve as serve_module
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime import serve_process as serve_module
+from agent_runtime.serve_process import serve_loop
 
 WAIT = 20.0
 
@@ -482,7 +482,7 @@ def test_every_greeting_frame_and_the_registry_row_state_the_service_fields(serv
         assert ready["starter_pid"] == os.getppid()
         assert ready["ops"]["service"] is service
         # The contract integer is untouched: this is an added key.
-        assert ready["ops"]["contract"] == serve_module.OPS_CONTRACT_VERSION
+        assert ready["ops"]["contract"] == serve_module.constants.OPS_CONTRACT_VERSION
 
         row = next(r for r in _instances() if r.get("boot_id") == ready["boot_id"])
         assert row["service"] is service
@@ -522,16 +522,16 @@ def test_the_ops_manifest_advertises_service_on_every_transport():
     client happened to come through.
     """
 
-    for transport in ("stdio", "socket", serve_module.GATEWAY_TRANSPORT):
-        assert serve_module.ops_manifest(transport=transport)["service"] is False
+    for transport in ("stdio", "socket", serve_module.constants.GATEWAY_TRANSPORT):
+        assert serve_module.manifest.ops_manifest(transport=transport)["service"] is False
         assert (
-            serve_module.ops_manifest(transport=transport, service=True)["service"]
+            serve_module.manifest.ops_manifest(transport=transport, service=True)["service"]
             is True
         )
         # …and nothing else moved.
         assert (
-            serve_module.ops_manifest(transport=transport)["contract"]
-            == serve_module.OPS_CONTRACT_VERSION
+            serve_module.manifest.ops_manifest(transport=transport)["contract"]
+            == serve_module.constants.OPS_CONTRACT_VERSION
         )
 
 

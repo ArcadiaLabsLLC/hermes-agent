@@ -62,9 +62,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-REALMS-AND-SYNC-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 16 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, board, chat-media, chat-turn, chats, install-roots, lens, office, realm-kit, running-work, skills, store, vocabulary, work, workspaces.
-- Waited on by: harness-cli, prompt-observability, serve.
+- Waited on by: harness-cli, prompt-observability, rpc-methods, serve, serve-process.
 - Uses (links): realm-kit (262), vocabulary (124), store (101), agents (63), install-roots (43), workspaces (43), board (31), office (25), lens (20), work (10), chat-turn (7), skills (7), chat-media (2), running-work (2), chats (1).
-- Used by (links): serve (32), harness-cli (31), skills (7), agents (5), workspaces (5), prompt-observability (2), board (1).
+- Used by (links): rpc-methods (30), harness-cli (27), skills (7), agents (5), workspaces (5), serve-process (4), prompt-observability (2), serve (2), board (1).
 
 ### Upward edges it owns
 
@@ -76,7 +76,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realms/__init__.py` |  | membership | 243 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, board, harness-cli, prompt-observability, serve, skills, workspaces |  |
+| `agent_runtime/realms/__init__.py` |  | membership | 243 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, board, harness-cli, prompt-observability, rpc-methods, serve, serve-process, skills, workspaces |  |
 | `agent_runtime/realms/locations.py` | where realm sync keeps its files under the store root: each family's baselines and conflict sidecars, the sync and publishing clones, the level and map stores, the re-key journal, the adoption binding and the parked agents. | sync | 274 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/realms/membership/__init__.py` |  | membership | 21 | good | move whole | Each realms part's package: a docstring naming its modules, no behaviour. |  |  |
 | `agent_runtime/realms/membership/default_realm.py` | the account's default realm, where a workspace created with no realm lands. | membership | 75 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |

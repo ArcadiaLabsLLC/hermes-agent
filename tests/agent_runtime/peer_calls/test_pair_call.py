@@ -540,8 +540,8 @@ def embedded_phone(door_folder, tmp_path, monkeypatch):
     door joined to it would pass AF_UNIX's 108-byte path limit.
     """
 
-    from hermes_cli.harness_parts.serve import serve_loop
-    from hermes_cli.harness_parts.serve.shell import EmbeddedShell
+    from agent_runtime.serve_process import serve_loop
+    from agent_runtime.serve_process.shell import EmbeddedShell
 
     deep = tmp_path / ("p" * max(1, 120 - len(str(tmp_path)))) / "agent-runtime"
     deep.mkdir(parents=True)

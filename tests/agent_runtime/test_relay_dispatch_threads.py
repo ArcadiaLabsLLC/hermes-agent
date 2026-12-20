@@ -769,7 +769,7 @@ def test_a_far_question_answered_by_token_lands_in_its_own_thread(
     from agent_runtime.chats import chat_principal_scope, ensure_persona_chat_session
     from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-    from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
+    from agent_runtime.serve_process.argv_lane import ArgvLane
 
     # The peer's chat is read through the scoped reader (``conversation_access.require_peer_chat``), which
     # refuses to guess the ambient store: the head home names it, as a serve's boot does.

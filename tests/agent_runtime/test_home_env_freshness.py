@@ -1,7 +1,7 @@
 """RT-SERVE-STALE-ENV-AFTER-SET-KEY: a serve sees the key another process wrote to the home ``.env``.
 
 ``auth set-key`` / ``auth remove`` run in their own process; the serve's provider verbs re-read the home
-``.env`` before answering (``serve_rpc/provider.py::_answer`` -> ``home_env_freshness.refresh_home_env``).
+``.env`` before answering (``rpc_methods/provider.py::_answer`` -> ``home_env_freshness.refresh_home_env``).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import pytest
 from agent_runtime.install_roots import home_env_freshness
 from agent_runtime.install_roots import refresh_home_env
 from agent_runtime.providers.credential_source import present_credential_sources
-from agent_runtime.serve import _answer
+from agent_runtime.rpc_methods.provider import _answer
 
 KEY = "ANTHROPIC_API_KEY"
 

@@ -22,8 +22,8 @@ import pytest
 
 from agent_runtime.vocabulary import parent_watch
 from agent_runtime.serve import read_serve_ended
-from hermes_cli.harness_parts import serve as serve_module
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime import serve_process as serve_module
+from agent_runtime.serve_process import serve_loop
 
 WAIT = 25.0
 
@@ -161,7 +161,7 @@ def test_an_owner_already_gone_at_boot_drains_at_once():
 def test_a_non_positive_parent_pid_is_refused(capsys):
     from types import SimpleNamespace
 
-    from hermes_cli.harness_parts.serve.commands import _cmd_serve
+    from hermes_cli.harness_parts.serve_commands import _cmd_serve
 
     code = _cmd_serve(SimpleNamespace(ndjson=True, service=False, no_socket=True, parent_pid=0))
     assert code == 2 and json.loads(capsys.readouterr().out)["error"] == "invalid_parent_pid"

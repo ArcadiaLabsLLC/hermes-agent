@@ -87,7 +87,7 @@ def test_only_the_operator_rpc_and_the_store_move_a_monitors_state():
         # state and is not one (RT-LENS-GUARD-TEST-RED-SINCE-REALM-REKEY).
         if re.search(r"INSERT\s+INTO\s+monitors\b|UPDATE\s+monitors\s+SET\s[^\"']*\bstate\s*=", text):
             writers.add(name)
-    assert callers <= {"agent_runtime/serve/rpc/serve_rpc/lens.py", "agent_runtime/lens/store_monitors.py"}, callers
+    assert callers <= {"agent_runtime/rpc_methods/lens.py", "agent_runtime/lens/store_monitors.py"}, callers
     assert writers == {"agent_runtime/lens/store_monitors.py"}, writers
 
 

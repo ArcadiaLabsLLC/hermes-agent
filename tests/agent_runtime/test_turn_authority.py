@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from agent_runtime.serve import TurnRequesters, cli_requester_scope
 from agent_runtime.vocabulary import CALLER_PEER, LOCAL_CONSOLE, RpcCaller
 from hermes_cli.harness_parts.cli_authority import cli_authority
-from hermes_cli.harness_parts.serve.request_dispatch import RequestDispatch
+from agent_runtime.serve_process.request_dispatch import RequestDispatch
 
 _PEER = RpcCaller(kind=CALLER_PEER, transport="gateway", peer_install_id="other")
 

@@ -104,7 +104,7 @@ def test_no_ack_is_re_sent_then_lands_in_the_undelivered_record(monkeypatch):
     monkeypatch.setattr(settles, "BACKOFF_BASE_SECONDS", 0.05)
     monkeypatch.setattr(settles, "MAX_ATTEMPTS", 3)
     monkeypatch.setattr(
-        "hermes_cli.harness_parts.serve.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
+        "agent_runtime.serve_process.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
     )
     with _stdio_serve(dispatch=_refusing_turn) as (pipe, sink):
         pipe.send({"id": "turn-1", "argv": TURN_ARGV})
@@ -124,7 +124,7 @@ def test_no_ack_is_re_sent_then_lands_in_the_undelivered_record(monkeypatch):
 def test_an_ack_retires_the_settle_and_a_duplicate_ack_is_harmless(monkeypatch):
     monkeypatch.setattr(settles, "BACKOFF_BASE_SECONDS", 0.05)
     monkeypatch.setattr(
-        "hermes_cli.harness_parts.serve.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
+        "agent_runtime.serve_process.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
     )
     with _stdio_serve(dispatch=_refusing_turn) as (pipe, sink):
         pipe.send({"id": "turn-1", "argv": TURN_ARGV})
@@ -255,7 +255,7 @@ def _pusher(*, boot_id: str, non_owner: bool):
     from contextlib import nullcontext
     from types import SimpleNamespace
 
-    from hermes_cli.harness_parts.serve.settle_push import SettlePush
+    from agent_runtime.serve_process.settle_push import SettlePush
 
     pushed: list[str] = []
     fake = SimpleNamespace(
@@ -298,7 +298,7 @@ def test_the_socket_owner_pushes_every_due_settle():
 
 def test_a_host_that_does_not_answer_the_owner_question_fails_loudly():
     """L5.10: a SettlePush host with no owner answer must not fall back to pushing every record."""
-    from hermes_cli.harness_parts.serve.settle_push import SettlePush
+    from agent_runtime.serve_process.settle_push import SettlePush
 
     class _Host(SettlePush):
         boot_id = "boot-x"

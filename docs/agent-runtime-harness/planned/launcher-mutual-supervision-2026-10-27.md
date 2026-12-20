@@ -22,8 +22,8 @@ nothing revives them.
 Today the bundled harness is BOUND to its launcher. The launcher starts
 `harness serve --parent-pid <its pid>`; `agent_runtime/parent_watch.py` watches that pid
 (a `SYNCHRONIZE` handle on Windows, `kill(0)` / `getppid()` on POSIX) and
-`hermes_cli/harness_parts/serve/session.py::_on_parent_gone` drains with end reason
-`parent_exited` (`hermes_cli/harness_parts/serve/end_reason.py`). A crash and a Quit look
+`agent_runtime/serve_process/session.py::_on_parent_gone` drains with end reason
+`parent_exited` (`agent_runtime/serve_process/end_reason.py`). A crash and a Quit look
 the same; a hung launcher is invisible; a launcher that closes for a game takes the
 harness with it, so nothing sees the game end and nothing relaunches the launcher.
 
@@ -32,15 +32,15 @@ Two facts in the tree shape the design:
 - A non-service serve dies on stdin EOF (`EndReason.STDIN_EOF`); only `--service` treats
   EOF as "the starter detached". Watching a game with no launcher is only possible on a
   `--service` serve (the launcher's L11 already closes only over the loopback socket).
-- Ops are per transport: `hermes_cli/harness_parts/serve/constants.py` holds `OPS`,
-  `OPS_STDIO_ONLY` and `OPS_GATEWAY_DENIED`, and `hermes_cli/harness_parts/serve/manifest.py::ops_manifest`
+- Ops are per transport: `agent_runtime/serve_process/constants.py` holds `OPS`,
+  `OPS_STDIO_ONLY` and `OPS_GATEWAY_DENIED`, and `agent_runtime/serve_process/manifest.py::ops_manifest`
   advertises by membership. An op that can make the harness START A PROCESS must never be
   reachable from a paired gateway device.
 
 ## 2. The wire contract — confirmed as the launcher plan names it
 
 Ops on the existing NDJSON `{"op": …}` lane, answered by
-`hermes_cli/harness_parts/serve/handle_message.py`'s op table:
+`agent_runtime/serve_process/handle_message.py`'s op table:
 
 | op | fields | reply |
 |---|---|---|
@@ -72,7 +72,7 @@ hung = no beat for 45 s of time the harness was awake.
    pure transition table: state × event → action, the restart budget, the hang clock —
    policy layer, no I/O), `watchdog.py` (wiring: the re-targeted pid watch, the beat clock,
    persistence), `relaunch.py`, `game_watch.py`, `play_sessions.py`. The serve calls in
-   through the op table and one hook in `hermes_cli/harness_parts/serve/session.py`.
+   through the op table and one hook in `agent_runtime/serve_process/session.py`.
 2. **Supervision is earned by a beat.** Until the first `launcher_beat` with
    `supervise: true`, the serve behaves exactly as today (`--parent-pid` drains). Every
    transition is a row in `policy.py`'s table and emits a `launcher_supervision` receipt
@@ -164,16 +164,16 @@ hung = no beat for 45 s of time the harness was awake.
 
 **W1 — beats, re-targeted watch, quit vs crash recorded** — BUILT 2026-10-28 (lane w1028a-h-plan):
 `agent_runtime/launcher_supervision/` (`contract.py`, `policy.py`, `watchdog.py`) and
-`hermes_cli/harness_parts/serve/launcher_supervision.py`. Two departures from the list below: only
+`agent_runtime/serve_process/launcher_supervision.py`. Two departures from the list below: only
 `launcher_quit` joins `EndReason` (`launcher_restart_limit` lands with W2, its only producer), and
 W1 persists nothing (decision 10's `state.json` lands with W2's budget, the first thing that must
 survive a harness restart). The wire is §2 unchanged; `watching` is always false until G1.
 - `agent_runtime/launcher_supervision/__init__.py`, `contract.py`, `policy.py`, `watchdog.py` — new.
-- `hermes_cli/harness_parts/serve/constants.py` — `launcher_beat` in `OPS_EVERY_TRANSPORT`
-  and `OPS_GATEWAY_DENIED`; `hermes_cli/harness_parts/serve/handle_message.py` — `_op_launcher_beat`.
-- `hermes_cli/harness_parts/serve/session.py` — the hook: a supervising beat replaces
+- `agent_runtime/serve_process/constants.py` — `launcher_beat` in `OPS_EVERY_TRANSPORT`
+  and `OPS_GATEWAY_DENIED`; `agent_runtime/serve_process/handle_message.py` — `_op_launcher_beat`.
+- `agent_runtime/serve_process/session.py` — the hook: a supervising beat replaces
   `_on_parent_gone`'s drain with the policy's action; no beat → unchanged.
-- `hermes_cli/harness_parts/serve/end_reason.py` — `launcher_quit`, `launcher_restart_limit`.
+- `agent_runtime/serve_process/end_reason.py` — `launcher_quit`, `launcher_restart_limit`.
 - `agent_runtime/parent_watch.py` — re-arm support and the docstring amendment;
   `docs/agent-runtime-harness/09-multi-device-runtime.md`, `docs/agent-runtime-harness/03-transport-and-wire.md`.
 - In W1 a crash or hang is DETECTED and recorded and the serve drains as today; nothing

@@ -3,7 +3,7 @@
 Plan ``p10-agent-2026-10-19.md`` §5.3 L2.4 (decisions §5.2: 1 target, 2 thread,
 6 notify / investigate, 7 worker). The poller opens Episodes and never waits on
 an agent; :class:`LensForge` runs on its own daemon thread beside it (started by
-``hermes_cli/harness_parts/serve/session.py`` through :func:`start_lens_forge`)
+``agent_runtime/serve_process/session.py`` through :func:`start_lens_forge`)
 and, every tick, admits each ACTIVE Episode that
 :func:`~agent_runtime.lens.episode.needs_admission`.
 

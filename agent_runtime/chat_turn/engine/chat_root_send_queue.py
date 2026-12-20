@@ -46,7 +46,7 @@ QUEUED_PREVIEW_CHARS = 120
 QUEUED_RUN_ARG = "queued_send_run"
 #: Who sent the send, ``{"owner": <connection key> | "stdio" | None, "gateway": bool}``:
 #: the serve's queued-turn stream binds the link a direct run would and answers a
-#: paired-device sender (``hermes_cli/harness_parts/serve/queued_turn_origin.py``).
+#: paired-device sender (``agent_runtime/serve_process/queued_turn_origin.py``).
 ORIGIN_ARG = "send_origin"
 #: The origin key a scheduler fire carries (``work_store/serve_scheduler.py``); the ``scheduled_turn``
 #: running-work lane reads the entries that name it (:func:`entries_from`).

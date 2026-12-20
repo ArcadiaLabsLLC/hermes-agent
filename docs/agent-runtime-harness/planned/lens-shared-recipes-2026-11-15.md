@@ -194,7 +194,7 @@ The launcher row to file (for the orchestrator, verbatim, in the launcher's `mis
 |---|---|---|
 | A pulled recipe is never created, sealed or polled | behavioural: pull a realm subtree carrying a recipe, then `LensStore().monitors() == []` and `LensPoller.tick() == 0` | call `LensStore().create` inside the pull applier |
 | No synced module can reach the Lens store | AST, extending `test_no_sync_remote_or_template_module_reaches_lens`: the carriers that import Lens are exactly the named realm-sync modules, each imports only `agent_runtime.lens.recipe_shelf`, and `recipe_shelf` does not import `lens.store` | add `from .store import LensStore` to `recipe_shelf.py` |
-| Only the operator's RPC adds a recipe | AST: the callers of `LensStore.create` are `serve_rpc/lens.py`, `serve_rpc/lens_recipes.py` and `lens/tool.py` | call `create` from `realm_sync/pull.py` |
+| Only the operator's RPC adds a recipe | AST: the callers of `LensStore.create` are `rpc_methods/lens.py`, `rpc_methods/lens_recipes.py` and `lens/tool.py` | call `create` from `realm_sync/pull.py` |
 | An added recipe cannot read a credential this PC already holds | behavioural: set credential `api`; add a recipe whose feed names `api`; `runtime.lens.preview` of the draft answers `credential_missing` and the mock transport saw no `Authorization` | make `localize` return the manifest unchanged |
 | An added `act` recipe may do nothing alone | unit: `localize` output has no `automation.actions` | keep the key in `localize` |
 | A command or SQL source is never shared, at either door | unit table over `PORTABLE_FEED_KINDS` (share refuses; a planted remote document is `refused` on pull) | add `command_allowlisted` to the set |

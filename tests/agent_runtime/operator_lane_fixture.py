@@ -4,10 +4,10 @@ from concurrent.futures import Future
 from types import SimpleNamespace
 
 from agent_runtime.serve import TurnRequesters
-from hermes_cli.harness_parts.serve.handle_message import MessageHandling
-from hermes_cli.harness_parts.serve.lanes import ArgvLanes
-from hermes_cli.harness_parts.serve.request_pool import TurnClaims
-from hermes_cli.harness_parts.serve.settle_push import SettlePush
+from agent_runtime.serve_process.handle_message import MessageHandling
+from agent_runtime.serve_process.lanes import ArgvLanes
+from agent_runtime.serve_process.request_pool import TurnClaims
+from agent_runtime.serve_process.settle_push import SettlePush
 
 
 class OperatorLane(MessageHandling, ArgvLanes, SettlePush):

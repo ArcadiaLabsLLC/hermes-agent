@@ -8,6 +8,10 @@ from agent_runtime.chat_turn import repo_context as _repo_context
 from agent_runtime.store import harness_root_config_path
 from agent_runtime.install_roots import get_hermes_head_home
 
+# The serve process registers every RPC family at start-up (``agent_runtime.serve_process`` imports the
+# ``rpc-methods`` feature); tests that call the serve's method lane directly start from the same table.
+import agent_runtime.rpc_methods  # noqa: E402,F401
+
 
 _PRODUCTION_WORKTREE_BASE_DIR = _repo_context._worktree_base_dir
 

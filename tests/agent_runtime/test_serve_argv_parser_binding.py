@@ -13,8 +13,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli.harness_parts.serve import argv_lane
-from hermes_cli.harness_parts.serve import commands as serve_commands
+from agent_runtime.serve_process import argv_lane
+from hermes_cli.harness_parts import serve_commands as serve_commands
 
 
 def test_a_lane_handed_no_tree_refuses_by_name():
@@ -60,7 +60,8 @@ def test_a_phone_serve_after_a_desktop_serve_parses_with_its_own_two_verbs():
 
     from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-    from hermes_cli.harness_parts.serve import EmbeddedServe, ServeSession
+    from agent_runtime.serve_process import EmbeddedServe
+    from agent_runtime.serve_process.session import ServeSession
 
     desktop = ServeSession(io.StringIO(), io.StringIO(), harness=serve_harness(build_parser))
     phone = ServeSession(io.StringIO(), io.StringIO(), **EmbeddedServe(lambda _line: None, harness=serve_harness())._options)
@@ -84,7 +85,7 @@ def test_the_serve_runs_with_the_cli_pieces_its_entry_handed_in(isolate_agent_ru
     import io
     import json
 
-    from hermes_cli.harness_parts.serve import ServeHarness, serve_loop
+    from agent_runtime.serve_process import ServeHarness, serve_loop
 
     events: list[str] = []
 

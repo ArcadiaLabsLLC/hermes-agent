@@ -81,7 +81,7 @@ def test_the_phone_closure_keeps_the_namespace_delete_and_it_needs_no_daemon_mod
     from scripts.bundle_profile_closure import profile_walk
 
     walk, _index = profile_walk(load_profile("bundled-phone"), parents=True)
-    assert "hermes_cli.harness_parts.serve.in_memory" in walk.kept  # positive control: the phone entry
+    assert "agent_runtime.serve_process.in_memory" in walk.kept  # positive control: the phone entry
     assert PHONE_NAMESPACE_MODULES - walk.kept == set()
     assert walk.unguarded_into_pruned  # positive control: the walk records unguarded edges at all
     edges = [e for e in walk.unguarded_into_pruned

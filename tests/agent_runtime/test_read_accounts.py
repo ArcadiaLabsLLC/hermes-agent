@@ -253,7 +253,7 @@ def test_a_stranger_cannot_watch_another_accounts_agents_or_deliveries(world):
 
 def test_every_read_says_whose_facts_it_answers():
     from agent_runtime.serve import LOCAL_CONSOLE_METHODS
-    from agent_runtime.serve.rpc.serve_rpc.account_fence import READ_ACCOUNTS, Answers
+    from agent_runtime.rpc_methods.account_fence import READ_ACCOUNTS, Answers
     from agent_runtime.serve.rpc.serve_rpc.dispatch import _hears_client_scope
     from agent_runtime.vocabulary import TIER_READ
 

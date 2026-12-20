@@ -101,7 +101,7 @@ def test_quiet_gap_beats_reach_the_serve_request_lane(monkeypatch):
     import json
     import sys
     from agent_runtime.chat_turn.engine import chat_frame_emitter
-    from hermes_cli.harness_parts.serve.frames import _LineFrameProxy, _request_id
+    from agent_runtime.serve_process.frames import _LineFrameProxy, _request_id
 
     class _Sink:
         def __init__(self):

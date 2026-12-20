@@ -19,11 +19,12 @@ Killing mutations (each red seen 2026-11-22):
 * ``serve.authorization._computer_arm``: admit any grant word, and a computer stamped with a retired
   level (``look``, ``chat``) saves (RT-ACCOUNT-ONLY-A-PHONE-ANSWERS-A-PAIRED-COMPUTER-ONLY-AS-ONE-OF-YOUR-OWN);
 * its ``@method`` line: ``tier=TIER_READ``, and the read-tier device saves;
-* ``serve_rpc.media._runtime_media_context_file_write``: answer ``previous_handle`` as ``handle``, and the save test's next save is stale;
+* ``rpc_methods.media._runtime_media_context_file_write``: answer ``previous_handle`` as ``handle``, and the save test's next save is stale;
 * the same verb: drop the handle grammar check, and the path test is answered ``unknown_handle``.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import hashlib
 import json

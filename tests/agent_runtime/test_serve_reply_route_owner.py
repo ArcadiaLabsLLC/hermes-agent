@@ -26,8 +26,8 @@ from agent_runtime.vocabulary import (
     RpcCaller,
 )
 from agent_runtime.serve.socket.serve_socket import admit
-from hermes_cli.harness_parts.serve.frames import _SafeSink
-from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
+from agent_runtime.serve_process.frames import _SafeSink
+from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 
 
 def _connection(key: str = "conn-1", transport: str = "socket", **stamps) -> SimpleNamespace:
@@ -233,7 +233,7 @@ def test_route_owner_is_the_only_writer_of_the_key_format():
 
     from pathlib import Path
 
-    import hermes_cli.harness_parts.serve as serve_pkg
+    import agent_runtime.serve_process as serve_pkg
 
     root = Path(serve_pkg.__file__).parent
     offenders = [

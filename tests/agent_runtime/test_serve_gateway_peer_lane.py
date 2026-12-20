@@ -61,9 +61,9 @@ from agent_runtime.devices.serve_gateway_auth import (
     redeem_pairing_code,
 )
 from agent_runtime.serve import ServeSocketClient
-from hermes_cli.harness_parts import serve as serve_module
-from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime import serve_process as serve_module
+from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
+from agent_runtime.serve_process import serve_loop
 
 WAIT = 20.0
 #: The install id the tests dial in AS — a stand-in for the other machine's

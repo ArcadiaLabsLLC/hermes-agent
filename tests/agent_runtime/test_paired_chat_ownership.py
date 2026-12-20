@@ -22,7 +22,7 @@ from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_PEER, RpcCaller
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
-from hermes_cli.harness_parts.serve.lanes import ArgvLanes
+from agent_runtime.serve_process.lanes import ArgvLanes
 from tests.agent_runtime.test_instance_conversation_owner import chat_head  # noqa: F401 (autouse fixture)
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona  # noqa: F401 (fixtures)
 from tests.chat_turn_request import unserved_turn

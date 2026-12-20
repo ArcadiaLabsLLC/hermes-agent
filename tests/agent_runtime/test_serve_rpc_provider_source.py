@@ -11,7 +11,7 @@ import time
 
 import pytest
 
-from agent_runtime.serve.rpc.serve_rpc import provider as family
+from agent_runtime.rpc_methods import provider as family
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 
 KEY = "sk-ant-api03-fake-key-for-tests-1111"

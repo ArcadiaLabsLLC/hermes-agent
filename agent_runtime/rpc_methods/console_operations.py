@@ -1,0 +1,378 @@
+"""Native twins of the Agent Console's local operations, behind existing owners."""
+from functools import partial
+
+from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
+
+from agent_runtime.vocabulary import TIER_CONSOLE, TIER_READ
+from agent_runtime.serve import err, ok, defer_or_inline, ERR_INVALID_PARAMS, ERR_NOT_FOUND, ERR_CONFLICT
+from agent_runtime.rpc_methods.identity import edit_reply
+from agent_runtime.serve import method
+from agent_runtime.serve import read_text
+from agent_runtime.vocabulary import SUPPORTED_PERMISSION_MODES
+__layer__ = "lanes"
+
+
+def _value_error(key: str, sentence: str) -> ValueError:
+    return ValueError(key)
+
+
+_console_text = partial(read_text, refuse=_value_error)
+
+
+def _operation(rid, params, context, name, run):
+    def execute():
+        try:
+            result = run(params)
+            if result.get("ok") is False:
+                return err(rid, ERR_CONFLICT, "The operation was refused.", result)
+            import json
+            if len(json.dumps(result, ensure_ascii=True)) > 900 * 1024:
+                return err(rid, 4130, "This information is too large to display.",
+                           {"reason": "response_too_large"})
+            return ok(rid, result)
+        except ValueError as exc:
+            return err(rid, ERR_INVALID_PARAMS, "Invalid operation parameters.",
+                       {"reason": "invalid_parameters", "field": str(exc)})
+        except Exception as exc:
+            return err(rid, ERR_CONFLICT, "The operation could not complete.",
+                       {"reason": "operation_failed", "error_class": type(exc).__name__})
+    return defer_or_inline(rid, name, context, execute)
+
+
+def _console_model(params, instance):
+    from agent_runtime.agents import write_model_settings
+    return write_model_settings(params, instance=instance)
+
+
+@method("runtime.persona.instance.set_model", tier=TIER_CONSOLE)
+def instance_model(rid, params, context=None):
+    return _operation(rid, params, context, "runtime.persona.instance.set_model", lambda p: _console_model(p, True))
+
+
+@method("runtime.persona.set_model", tier=TIER_CONSOLE)
+def persona_model(rid, params, context=None):
+    return _operation(rid, params, context, "runtime.persona.set_model", lambda p: _console_model(p, False))
+
+
+@method("runtime.persona.set_context", tier=TIER_CONSOLE)
+def persona_context(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.persona.set_context")
+
+
+def _permission_subject(subject):
+    """``(persona, refusal)`` for the conversation ``subject`` names: a profile conversation has no persona."""
+    from agent_runtime import chat_tools
+
+    if chat_tools.is_profile_subject(subject):
+        from hermes_cli.profiles import profile_exists
+
+        name = chat_tools.profile_subject_name(subject)
+        return None, (None if profile_exists(name) else {"ok": False, "error": f"profile not found: {name}"})
+    from agent_runtime.store import load_agent_runtime_config
+    from agent_runtime.agents import persona_by_id
+
+    persona = persona_by_id(load_agent_runtime_config(), subject)
+    return persona, (None if persona is not None else {"ok": False, "error": f"persona not found: {subject}"})
+
+
+def _permission(params, preview):
+    from agent_runtime import chat_tools
+
+    for key in ("persona_id", "session_id"):
+        _console_text(params, key, required=True)
+    _console_text(params, "reason", required=not preview)
+    _console_text(params, "expires_at")
+    if params.get("mode") not in SUPPORTED_PERMISSION_MODES:
+        raise ValueError("mode")
+    for key in ("ttl_seconds", "turns"):
+        if params.get(key) is not None and (type(params[key]) is not int or params[key] < 1):
+            raise ValueError(key)
+    persona, refusal = _permission_subject(params["persona_id"])
+    if refusal is not None:
+        return refusal
+    session_id, mode = params["session_id"], params.get("mode") or ""
+    if preview and persona is None:
+        return chat_tools.profile_permission_preview(params["persona_id"], session_id=session_id, permission_mode=mode)
+    if preview:
+        return chat_tools.persona_tool_diff(persona, session_id=session_id, permission_mode=mode,
+                                            explain_mcp=True, explain_envelope=True)
+    return chat_tools.set_chat_permission(
+        params["persona_id"] if persona is None else persona.id, persona, session_id=session_id, mode=mode,
+        reason=params.get("reason") or "", expires_at=params.get("expires_at"),
+        ttl_seconds=params.get("ttl_seconds"), turns=params.get("turns"))
+
+
+@method("runtime.persona.permission.preview", tier=TIER_CONSOLE)
+def permission_preview(rid, params, context=None):
+    return _operation(rid, params, context, "runtime.persona.permission.preview", lambda p: _permission(p, True))
+
+
+@method("runtime.persona.permission.set", tier=TIER_CONSOLE)
+def permission_set(rid, params, context=None):
+    return _operation(rid, params, context, "runtime.persona.permission.set", lambda p: _permission(p, False))
+
+
+@method("runtime.prompt_context.show", tier=TIER_CONSOLE)
+def prompt_context(rid, params, context=None):
+    def read(p):
+        from agent_runtime.chats import reserve_chat_read_revision
+        from agent_runtime.prompt_observability import capture_answer, load_persisted_context_row
+
+        revision = reserve_chat_read_revision()
+        _console_text(p, "context_id", required=True)
+        result = load_persisted_context_row(p["context_id"])
+        if (result is None or result.get("context_id") != p["context_id"]
+                or not artifact_reader(p, context).admits(result.get("session_id"))):
+            result = None
+        return capture_answer(result, revision, context_id=p["context_id"])
+    return _operation(rid, params, context, "runtime.prompt_context.show", read)
+
+
+def _agent_refused(p, context):
+    """``{found: false}`` for an agent the reader may not read (as for one that does not exist), or the
+    ``membership_unavailable`` refusal; ``None`` when it may read it or no agent has that id (a persona id
+    answers its install-wide template)."""
+    from agent_runtime.rpc_methods.account_fence import InstancePlaces, access_check
+    from agent_runtime.workspaces import Access
+
+    places = InstancePlaces(access_check(p, context))
+    seat = places.seat(p["instance_id"])
+    answer = Access.ALLOWED if seat is None else places.check.instance(seat)
+    if answer is Access.UNKNOWN:
+        return {"ok": False, "reason": "membership_unavailable", "instance_id": p["instance_id"]}
+    # MUTATION: answer the agent here and test_read_accounts' stranger reads another account's agent.
+    return None if answer is Access.ALLOWED else {"found": False, "instance_id": p["instance_id"]}
+
+
+@method("runtime.persona.instance.detail", tier=TIER_READ)
+def instance_detail(rid, params, context=None):
+    def read(p):
+        from agent_runtime.agents import persona_instance_detail_for_id
+        from agent_runtime.prompt_observability import _SkillObservabilityResolver
+
+        _console_text(p, "instance_id", required=True)
+        if (refused := _agent_refused(p, context)) is not None:
+            return refused
+        result = persona_instance_detail_for_id(
+            p["instance_id"], client_scope=p.get("client_scope"), authority=getattr(context, "authority", None),
+            skill_resolver=_SkillObservabilityResolver(root_registries=None))
+        if result is None:
+            return {"found": False, "instance_id": p["instance_id"]}
+        return result
+    return _operation(rid, params, context, "runtime.persona.instance.detail", read)
+
+
+@method("runtime.prompt_observability.agent", tier=TIER_READ)
+def prompt_observability_agent(rid, params, context=None):
+    """One agent's ``prompt_observability`` section, built when its panel opens.
+
+    Owner ruling 2026-11-22: the section leaves the agent-list frame and is built for one agent, on open. TIER_READ: the same
+    exposure the frame section had. A miss is ``{"found": false, "instance_id": …}``."""
+    def read(p):
+        from agent_runtime.prompt_observability import prompt_observability_for_instance
+        _console_text(p, "instance_id", required=True)
+        if (refused := _agent_refused(p, context)) is not None:
+            return refused
+        result = prompt_observability_for_instance(p["instance_id"], reader=artifact_reader(p, context))
+        if result is None:
+            return {"found": False, "instance_id": p["instance_id"]}
+        return result
+    return _operation(rid, params, context, "runtime.prompt_observability.agent", read)
+
+
+@method("runtime.skills.catalog", tier=TIER_READ)
+def skills_catalog(rid, params, context=None):
+    def read(p):
+        from agent_runtime.prompt_observability import materialize_prompt_skills_catalogs, skills_catalog_by_hash
+        _console_text(p, "content_hash", required=True)
+        reader = artifact_reader(p, context)
+        if reader.unbounded:
+            result = skills_catalog_by_hash(p["content_hash"], materialize=materialize_prompt_skills_catalogs)
+        else:
+            result = skills_catalog_by_hash(p["content_hash"], admits=reader.admits)
+        return {"hash": p["content_hash"], "found": result is not None, "skills": result or []}
+    return _operation(rid, params, context, "runtime.skills.catalog", read)
+
+
+def _toolset_persona(params):
+    """The persona ``params["persona_id"]`` names, or ``None`` when the store has none."""
+    from agent_runtime.agents import AgentStore
+    try:
+        return AgentStore().get(params["persona_id"])
+    except (FileNotFoundError, KeyError):
+        return None
+
+
+def _toolset_approve(params):
+    """Grant or revoke one persona's opt-in to a bundled-disabled toolset; a typed refusal is ``data.reason``."""
+    from agent_runtime import chat_tools
+
+    for key in ("persona_id", "toolset"):
+        _console_text(params, key, required=True)
+    _console_text(params, "reason")
+    if params.get("mode") not in chat_tools.TOOLSET_APPROVAL_MODES:
+        raise ValueError("mode")
+    persona = _toolset_persona(params)
+    if persona is None:
+        return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
+    return chat_tools.approve_persona_toolset(persona, params["toolset"], mode=params["mode"],
+                                              reason=params.get("reason") or "")
+
+
+@method("runtime.persona.toolset.approve", tier=TIER_CONSOLE)
+def toolset_approve(rid, params, context=None):
+    return _operation(rid, params, context, "runtime.persona.toolset.approve", _toolset_approve)
+
+
+def _toolset_list(params):
+    """The opt-in toolsets this edition offers one persona; an unknown persona is ``persona_not_found``."""
+    from agent_runtime import chat_tools
+
+    _console_text(params, "persona_id", required=True)
+    persona = _toolset_persona(params)
+    if persona is None:
+        return {"ok": False, "reason": "persona_not_found", "persona_id": params["persona_id"]}
+    return chat_tools.persona_toolset_offers(persona)
+
+
+@method("runtime.persona.toolset.list", tier=TIER_CONSOLE)
+def toolset_list(rid, params, context=None):
+    return _operation(rid, params, context, "runtime.persona.toolset.list", _toolset_list)
+
+
+def _exact(params, allowed):
+    unknown = sorted(set(params) - allowed)
+    if unknown:
+        raise ValueError(unknown[0])
+
+
+def _flags(params, *names):
+    for name in names:
+        if name in params and type(params[name]) is not bool:
+            raise ValueError(name)
+
+
+@method("runtime.persona.instance.update_profile", tier=TIER_CONSOLE)
+def instance_update_profile(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.persona.instance.update_profile")
+
+
+@method("runtime.persona.set_skills", tier=TIER_CONSOLE)
+def persona_set_skills(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.persona.set_skills")
+
+
+@method("runtime.persona.update_profile", tier=TIER_CONSOLE)
+def persona_update_profile(rid, params, context=None):
+    return edit_reply(rid, params, context, "runtime.persona.update_profile")
+
+
+def _skills_sync(params):
+    from dataclasses import asdict
+
+    from agent_runtime.skills import sync_harness_skills
+
+    _exact(params, frozenset({"active_profile_only"}))
+    _flags(params, "active_profile_only")
+    results = sync_harness_skills(active_profile_only=bool(params.get("active_profile_only")))
+    # ``ok`` is a RESULT here, never the refusal flag: a skill that failed to install is reported per row.
+    return {"installed": [asdict(result) for result in results], "all_ok": all(result.ok for result in results)}
+
+
+@method("runtime.harness.skills.sync", tier=TIER_CONSOLE, takes_client_scope=False)
+def harness_skills_sync(rid, params, context=None):
+    """``harness install-harness-skills``'s twin: ``{active_profile_only?}`` -> ``{installed: [{skill, changed,
+    ok, …}], all_ok}``. Rewrites this machine's installed Harness skill copies, so local console only."""
+    return _operation(rid, params, context, "runtime.harness.skills.sync", _skills_sync)
+
+
+def flow_notice(facts, params, context):
+    """Recheck the read grant at delivery, including changes since subscription."""
+    from agent_runtime.board import read_flow_chart
+    from agent_runtime.serve import authorize_call
+    from agent_runtime.serve import caller_client_scope
+    from agent_runtime.chats import ConversationOwnerError
+
+    if not authorize_call(TIER_CONSOLE, context.caller, method="runtime.flow.get").ok:
+        return None
+    try:
+        reader = artifact_reader(params, context)
+        if caller_client_scope(params, context.caller) != reader.scope:
+            return None
+        chart = read_flow_chart(facts["graph_id"], reader=reader)
+    except ConversationOwnerError:
+        return None
+    if chart.get("found") and chart["owner_instance_id"] == facts["owner_instance_id"]:
+        return {"jsonrpc": "2.0", "method": "flow_graph.changed",
+                "params": {k: facts[k] for k in ("graph_id", "owner_instance_id", "revision")}}
+    return None
+
+
+def _flow_apply(params, *, context):
+    import json
+
+    from agent_runtime.board import FlowGraphDocError, ingest_flow_graph
+
+    _exact(params, frozenset({"graph", "expected_revision", "request_id", "client_scope"}))
+    expected = params.get("expected_revision")
+    if "expected_revision" not in params or (expected is not None and (type(expected) is not int or expected < 1)):
+        raise ValueError("expected_revision")
+    request_id = params.get("request_id")
+    if "request_id" in params and (not isinstance(request_id, str) or not request_id.strip() or len(request_id) > 256):
+        raise ValueError("request_id")
+    graph = params.get("graph")
+    if isinstance(graph, dict):
+        text = json.dumps(graph)
+    elif isinstance(graph, str) and graph.strip():
+        text = graph
+    else:
+        raise ValueError("graph")
+    try:
+        return ingest_flow_graph(text, requested_by="operator", reader=artifact_reader(params, context),
+                                 expected_revision=expected, request_id=request_id)
+    except FlowGraphDocError as exc:
+        return {"ok": False, "reason": "invalid_flow_graph", "error": str(exc)}
+
+
+@method("runtime.flow.apply", tier=TIER_CONSOLE, takes_client_scope=True)
+def flow_apply(rid, params, context=None):
+    """``harness flow set --graph``'s twin: ``{graph, expected_revision, request_id?, client_scope?}`` -> the ingest
+    report (``graph_id, revision, owner_instance_id, changed_count, failed_count, bound_agent_count, reconciled, …``). An
+    invalid document stores nothing and answers 4090 ``invalid_flow_graph``. Local console only: no remote
+    surface authors a flow map."""
+    return _operation(rid, params, context, "runtime.flow.apply", partial(_flow_apply, context=context))
+
+
+def _flow_get(params, *, context):
+    from agent_runtime.board import read_flow_chart
+
+    _exact(params, frozenset({"graph_id", "client_scope"}))
+    return read_flow_chart(_console_text(params, "graph_id", required=True), reader=artifact_reader(params, context))
+
+
+@method("runtime.flow.get", tier=TIER_CONSOLE, takes_client_scope=True)
+def flow_get(rid, params, context=None):
+    """``harness flow show``'s twin: ``{graph_id}`` -> ``{found: true, graph_id, owner_instance_id, revision, doc,
+    updated_at}``, the chart as ``runtime.flow.apply`` stored it; a miss is ``{found: false, graph_id}``."""
+    return _operation(rid, params, context, "runtime.flow.get", partial(_flow_get, context=context))
+
+
+def _flow_list(params, *, context):
+    from agent_runtime.board import read_flow_chart_list
+
+    from agent_runtime.workspaces import WorkspaceAccessUnknown
+
+    _exact(params, frozenset({"instance_id", "client_scope"}))
+    try:
+        return {"flow_charts": read_flow_chart_list(instance_id=_console_text(params, "instance_id", empty_ok=False),
+                                                   reader=artifact_reader(params, context))}
+    except WorkspaceAccessUnknown:
+        return {"ok": False, "reason": "membership_unavailable"}
+
+
+@method("runtime.flow.list", tier=TIER_CONSOLE, takes_client_scope=True)
+def flow_list(rid, params, context=None):
+    """``harness flow list``'s twin, lean and scoped: ``{instance_id?}`` -> ``{flow_charts: [{graph_id, revision,
+    owner_instance_id, updated_at}]}`` newest first: the charts binding that agent (or its own); unscoped,
+    the 5 most recently saved."""
+    return _operation(rid, params, context, "runtime.flow.list", partial(_flow_list, context=context))

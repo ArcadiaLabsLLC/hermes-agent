@@ -16,9 +16,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-INSTALL-FILES-HELD-AT-THEIR-UPSTREAM-PR-PATHS-MOVE-BEHIND-THE-INSTALL-DOOR`); wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, messaging, store, upstream-doors, vocabulary.
-- Waited on by: harness-cli.
+- Waited on by: harness-cli, serve-process.
 - Uses (links): install-roots (42), upstream-doors (7), store (5), vocabulary (2), messaging (1).
-- Used by (links): harness-cli (9).
+- Used by (links): harness-cli (6), serve-process (3).
 
 ### Upward edges it owns
 
@@ -30,7 +30,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `hermes_cli/fork_install/__init__.py` |  |  | 169 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour. | harness-cli, plugin-doors, upstream | hermes_bootstrap.py (1), hermes_cli/ (17), hermes_constants.py (1), hermes_logging.py (1), pm/ (5) |
+| `hermes_cli/fork_install/__init__.py` |  |  | 169 | good | move whole | The feature's door: a docstring naming each module's job and a lazy name -> (module, attribute) table as __all__, no behaviour. | harness-cli, plugin-doors, serve-process, upstream | hermes_bootstrap.py (1), hermes_cli/ (17), hermes_constants.py (1), hermes_logging.py (1), pm/ (5) |
 | `hermes_cli/fork_install/base_profile_config.py` | the base profile settings provisioned by harness init. |  | 37 | good | move whole | Harness init uses the profile and config writers. Source update uses Hermes admission, checkout recovery and completion. |  |  |
 | `hermes_cli/fork_install/boot_clock.py` | monotonic anchors that split the CLI's import tax into named boot segments. |  | 211 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. |  |  |
 | `hermes_cli/fork_install/borrowed_home.py` | Finds the owner's committed environment when a checkout's launcher runs under a borrowed home with no install state of its own. |  | 85 | good | move whole | Reached and used, no copy found; each file is one fork-owned seam (boot clock, parser, update receipt, venv check, console or registry helper, pm fork module) kept small beside upstream's, with no design signal from the gate baselines. | upstream | pm/ (1) |

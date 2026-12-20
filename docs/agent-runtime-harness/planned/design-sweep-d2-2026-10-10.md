@@ -23,7 +23,7 @@ Verdict table (filled as batches land):
 | D2.08 = L2.26 | PROGRAM-EXISTS | `instance-conversations-2026-10-01.md` § Remaining before cutover; next stage is the parity qualification, with D2.07 as its permission arm |
 | D2.09 = L3.07 | PLAN | the fork modules already exist (`tui_gateway/session_execution.py` and five siblings); two MOVE clusters shrink 7 files to one-line call sites, three files are door PRs, not moves |
 | D2.10 = L4.25 | PLAN | four read-tier twins over the existing payload builders; pixels as the `runtime.media.get` block shape, bounded by `withinConsoleBudget`; one MOVE first |
-| D2.11 = L4.26 | PLAN — hermes half BUILT 904edb1105 + 53b623e684 + e2a5bec6bc (build-1011-C4); launcher row owed | six console-tier twins in `serve_rpc/board.py` over `BoardStore`, the office write twin as template; no fold in this lane |
+| D2.11 = L4.26 | PLAN — hermes half BUILT 904edb1105 + 53b623e684 + e2a5bec6bc (build-1011-C4); launcher row owed | six console-tier twins in `rpc_methods/board.py` over `BoardStore`, the office write twin as template; no fold in this lane |
 | D2.12 = L2.28 | PLAN | the THIRD whole-document family files the class: `realm_kit/document_family.py` carries level, map and prefab; prefab is one descriptor |
 | D2.13 = L1.27 | PROGRAM-EXISTS | `eternia-lens-in-hermes.md` §5 L0; all four §6 rulings given 2026-10-02; nothing under `agent_runtime/lens/` yet |
 | D2.14 = L1.30 | PROGRAM-EXISTS | `phone-gate-to-zero-plan-2026-09-30.md`; G2/G3/G6 landed (gate 164 → 16 before G6); next is a re-take, then G5 on the owner's D2–D5 |
@@ -123,7 +123,7 @@ S3 runs against a real native worker.
   session home with no turn (upstream's own behaviour for `file.attach`); the turn settles
   `UNKNOWN` by the existing path. Record, do not fix here.
 - Frame size on the serve socket: a 16 MiB decoded aggregate is ~22 MiB of JSON; confirm the
-  serve's inbound frame bound (`hermes_cli/harness_parts/serve/handle_message.py`) before
+  serve's inbound frame bound (`agent_runtime/serve_process/handle_message.py`) before
   fixing `MAX_FILES_TOTAL_BYTES`; lower it if the bound is smaller.
 
 ### Owner question (blocks S1)
@@ -407,11 +407,11 @@ S3 BUILT `f1d1affc66`. Launcher half filed as a launcher queue row.
   `NO_LISTENER_SECONDS = 3600` with nobody attached; `ack_settle` accepts
   `undelivered → acked`; `list_settles(state=)` and `read_settle` are the reads;
   `_write` is the one writer (versioned receipt).
-- The serve's pusher (`hermes_cli/harness_parts/serve/settle_push.py::_push_due_settles`)
+- The serve's pusher (`agent_runtime/serve_process/settle_push.py::_push_due_settles`)
   pushes `due_settles()` = pending records whose `next_attempt_at` has passed, every
   `SETTLE_PUSH_TICK_SECONDS = 1.0`, and logs `serve_settle_undelivered` once; `_op_settle_ack`
   is the only inbound settle op (local launcher only; refused on a gateway connection).
-- The read-tier pattern for a serve twin is `serve_rpc/health.py::_runtime_health` (no
+- The read-tier pattern for a serve twin is `rpc_methods/health.py::_runtime_health` (no
   params, a fork payload builder); `harness health` is registered in
   `hermes_cli/harness_parts/parser/machine.py`.
 
@@ -446,7 +446,7 @@ S3 BUILT `f1d1affc66`. Launcher half filed as a launcher queue row.
 - `agent_runtime/serve_rpc/settles.py` (new) — the two methods; registered in the manifest
   with their tiers (`registry.method`).
 - `hermes_cli/harness_parts/parser/machine.py` — the `serve settles` subcommands;
-  `hermes_cli/harness_parts/serve/commands.py` — the handlers.
+  `hermes_cli/harness_parts/serve_commands.py` — the handlers.
 - Launcher half (new methods): the diagnostics panel lists undelivered settles and offers
   Re-arm; it keeps acking by `client_message_id` as today. Launcher queue row.
 
@@ -546,7 +546,7 @@ permission store.** `agent_runtime/install_roots/roots.py::store_root` → `reso
 else `<platform default home>/agent-runtime`. The worker's env is `tools/environments/local.py::
 served_profile_child_env(target_home=<profile home>)`: `os.environ.copy()` (so an env pin IS
 inherited) but `HERMES_HOME` is rewritten to the PROFILE home. A serve whose root came from the
-CONFIG layer (the machine root anchor `hermes_cli/harness_parts/serve/session.py::
+CONFIG layer (the machine root anchor `agent_runtime/serve_process/session.py::
 _boot_anchor_and_skills` writes it into the platform-default home's config) therefore spawns a worker
 that resolves the profile home's config — unset — and lands on the default root: a different
 `tool_permissions.json`. Only the Launcher's env pin (`root_anchor.py`: "the Launcher pins
@@ -618,7 +618,7 @@ only `persona.id`; `ChatToolPermissionStore` keys `persona_id::session_id`.
    `submit` returned `streaming` (a turn that was never admitted spends nothing), mirroring
    `persona_runtime.py`'s single `consume_turn` after the run. The worker never consumes.
 7. **The operator surface accepts the profile subject.** `runtime.persona.permission.set/preview`
-   (`serve_rpc/console_operations.py::_permission` → `hermes_cli/harness_parts/persona/
+   (`rpc_methods/console_operations.py::_permission` → `hermes_cli/harness_parts/persona/
    inspect_commands.py`) resolve `persona_id` through `chat_target._persona_by_id`, which refuses an
    unknown id. A subject starting with `profile:` skips the persona lookup, requires the profile to
    exist (`hermes_cli.profiles.get_profile_dir`), writes the record under the subject, and previews
@@ -795,7 +795,7 @@ test lines), 2 stages + launcher.
   `agent/charsheet/draft/installed.py::sprite_payload(slug, include_sheet)`, which inlines
   `spritesheetBase64` (468 KiB on the live sheet) unless `--no-sheet`. `agent/charsheet/` is
   fork-owned. `_characters_emit` adds the draftsman block to every payload.
-- The media-style pixel payload already has one shape: `serve_rpc/media.py::_media_get_frame`
+- The media-style pixel payload already has one shape: `rpc_methods/media.py::_media_get_frame`
   → `{contract, handle, media_type, size_bytes, encoding: "base64", data}` (`MEDIA_CONTRACT`).
 - The launcher sites are WARM (`dispatch_argv` through serve; census rows 16–19), so the twin
   buys a typed contract and remote (Mac) readability — a path answer is useless off-box.
@@ -829,7 +829,7 @@ test lines), 2 stages + launcher.
 | launcher | `hermes_character_client.dart` list/readStatus/thumb/sprite RPC-first, argv on Unavailable | — |
 
 Built by lane build-1011-C3, where the code differed: the MOVE also carried the thumb dispatch
-(`thumb_result`, it lived in the argv closure); `media_block` lives in `serve_rpc/media.py`
+(`thumb_result`, it lived in the argv closure); `media_block` lives in `rpc_methods/media.py`
 (`media_handles.py` is already 992 lines); honoured keys in `serve_rpc/twin_params.py` (a models
 table the registry can read); `not_found` answers `ERR_NOT_FOUND`; `sheet_media` is null past
 `MAX_FETCH_BYTES`.
@@ -858,7 +858,7 @@ row).
   `store_conflicts.check_revision` → `errors.StaleRevision`, `ValueError("invalid_request")`,
   and `card_mechanics.IdempotentReplayUnresolved` / `IdempotencyKeyVerbMismatch`. It already
   takes `expect_revision` and `idempotency_key`.
-- The template is `serve_rpc/office_surface_writes.py::_runtime_office_surface_update`:
+- The template is `rpc_methods/office_surface_writes.py::_runtime_office_surface_update`:
   validate params → store call → `office_errors.translate(exc, TABLE, scope)` →
   `log_office_write` → ack with the store's normalized row and post-write revision.
 
@@ -925,7 +925,7 @@ prefab. Prerequisite (the row's own): the launcher binds `UserPrefabStore` to
   `publish.py` (`_published_row`, `update_*_baseline_after_publish`).
 - `agent_runtime/prefab_store.py::PrefabStore` already has the store half (validate, hash,
   read/write/clear/list, `label_holder`), per PROFILE under `paths.prefabs_root(profile)`;
-  `serve_rpc/prefab.py` owns the four verbs. Nothing in `realm_sync/` knows prefabs.
+  `rpc_methods/prefab.py` owns the four verbs. Nothing in `realm_sync/` knows prefabs.
 
 A third copy would be the third patch on one class (the weakness-escalation rule: the third
 instance files the CLASS). The class is "a whole-document family: adopt, keep or HOLD, never

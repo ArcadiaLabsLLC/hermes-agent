@@ -1,6 +1,6 @@
 """The chat list as Eternia reads it: the recent chats, live ones pinned, titles only.
 
-``runtime.persona.chat.list`` (``serve_rpc/chat_reads.py``) answers the lean list row
+``runtime.persona.chat.list`` (``rpc_methods/chat_reads.py``) answers the lean list row
 (:func:`chat_list_row`) of each row the bounded chat read (``persona_chat_frame_history``)
 builds (RT-PKG-ETERNIA-LISTS-AN-AGENTS-CHATS-WITH-ONE-CALL). Those rows keep their
 recency anchors and ``clarify_token`` (the chat's waiting question's token, or

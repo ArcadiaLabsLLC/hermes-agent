@@ -29,7 +29,7 @@ import time
 import pytest
 
 from agent_runtime.serve import SocketOwnerLock, read_socket_owner
-from hermes_cli.harness_parts import serve as serve_module
+from agent_runtime import serve_process as serve_module
 from tests.agent_runtime.test_serve_socket_lane import (  # type: ignore
     WAIT,
     _read_until,
@@ -149,7 +149,7 @@ def test_eof_join_reads_an_emptied_in_flight_set_as_drained(monkeypatch):
     """
 
     monkeypatch.setattr(serve_module.drain, "_DRAIN_EXIT_DEADLINE_SECONDS", 0.2)
-    from hermes_cli.harness_parts.serve.request_pool import RequestPool
+    from agent_runtime.serve_process.request_pool import RequestPool
 
     real_shutdown = RequestPool.shutdown
 

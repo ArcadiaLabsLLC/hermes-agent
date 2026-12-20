@@ -54,9 +54,9 @@ from agent_runtime.serve import (
     ServeSocketClient,
     SocketOwnerLock,
 )
-from hermes_cli.harness_parts import serve as serve_module
-from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime import serve_process as serve_module
+from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
+from agent_runtime.serve_process import serve_loop
 from tests._downstream import load_wait
 
 WAIT = 20.0
@@ -476,7 +476,7 @@ def test_the_no_listener_block_is_pure_and_answers_without_a_runtime(monkeypatch
         monkeypatch.setattr(
             _home, "gateway_listen_config", lambda: ("0.0.0.0", 8765)
         )
-    build = serve_module.gateway_block_when_no_listener
+    build = serve_module.gateway_listener.gateway_block_when_no_listener
 
     # No root at all: the same word `auth` and `install` use for it, so one
     # frame tells one story.

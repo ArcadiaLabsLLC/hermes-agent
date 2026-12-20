@@ -16,7 +16,7 @@ parameters; `subagents/params.py` feeds the existing RPC manifest.
 | Value | Connection / source |
 | --- | --- |
 | Native owner | `install_id`, `session_id`, `client_scope`, `profile`; `conversations/rpc.py` → `ConversationService._owned_route` |
-| Operator owner | `install_id`, `workspace_id`, `persona_id`, `persona_instance_id`, `session_id`, `client_scope`; `serve_rpc/operator_subagents.py` → `subagents/operator.py` → `operator_session_read` |
+| Operator owner | `install_id`, `workspace_id`, `persona_id`, `persona_instance_id`, `session_id`, `client_scope`; `rpc_methods/operator_subagents.py` → `subagents/operator.py` → `operator_session_read` |
 | `version`, `generation`, `observed_at` | `subagents/history.py`; identity is echoed and revalidated after reading |
 | `history_ref`, `expected_generation` | Result/tree detail request; `subagents/references.py` signs owner, source kind, stored record identity and projected content. References rotate with the service; re-list after restart. They cannot authorize Steer/Stop |
 | `results`, `trees`, `results_available`, `trees_available`, `truncated` | `subagents/history_store.py`; independent source availability, bounded list of at most 100 results and 100 snapshots, not a second retention policy |

@@ -149,7 +149,7 @@ def test_both_addressings_resolve_to_the_one_settle_id():
 
 def test_the_serve_pushes_a_rearmed_settle_on_its_next_tick(monkeypatch):
     monkeypatch.setattr(
-        "hermes_cli.harness_parts.serve.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
+        "agent_runtime.serve_process.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
     )
     record = _undelivered_by_budget()
     with _stdio_serve() as (_pipe, sink):
@@ -174,7 +174,7 @@ def _rpc(pipe, sink, rid, method, params):
 
 def test_list_and_rearm_round_trip_through_the_method_lane(monkeypatch):
     monkeypatch.setattr(
-        "hermes_cli.harness_parts.serve.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
+        "agent_runtime.serve_process.settle_push.SETTLE_PUSH_TICK_SECONDS", 0.02
     )
     record = _undelivered_by_budget()
     with _stdio_serve() as (pipe, sink):

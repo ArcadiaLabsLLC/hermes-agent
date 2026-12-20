@@ -135,7 +135,7 @@ def add_mission_chat_steer_args(parser: argparse.ArgumentParser) -> None:
 
 def _mission_chat_message(args: Any) -> int:
     from agent_runtime.chat_turn import run_mission_chat_message
-    from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
+    from agent_runtime.serve_process import serve_turn_request
 
     # The turn carries the serve request it runs under, read from the serve's frames here.
     return run_mission_chat_message(args, request=serve_turn_request())
@@ -171,6 +171,6 @@ def serve_harness(add_tree: Any = build_turn_parser) -> Any:
 
     from hermes_cli.harness_parts.errors import emit_harness_error
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
-    from hermes_cli.harness_parts.serve import ServeHarness
+    from agent_runtime.serve_process import ServeHarness
 
     return ServeHarness(add_tree=add_tree, render_error=emit_harness_error, bind_doors=bind_mission_chat_door)

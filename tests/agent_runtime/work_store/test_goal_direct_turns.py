@@ -22,8 +22,8 @@ from agent_runtime.chat_turn import chat_goal_loop
 from agent_runtime.chat_turn import chat_root_send_queue as send_queue
 from agent_runtime.work import goal_turns
 from agent_runtime.work import PersonaTurnExecutor
-from hermes_cli.harness_parts.serve import settle_push
-from hermes_cli.harness_parts.serve.settle_push import SettlePush
+from agent_runtime.serve_process import settle_push
+from agent_runtime.serve_process.settle_push import SettlePush
 
 from tests.agent_runtime.work_store.contract_fakes import FakeGoals, decision
 
@@ -144,7 +144,7 @@ def test_the_hook_runs_off_the_worker_thread(monkeypatch):
 def test_the_direct_sends_argv_parses_to_the_args_a_queued_send_persists():
     from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-    from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
+    from agent_runtime.serve_process.argv_lane import ArgvLane
 
     args = settle_push._turn_args(ArgvLane(serve_harness(build_parser)), ["harness", "mission-chat", "message", "--persona", "neko", "--session-id", ROOT,
                                    "--client-message-id", CMID, "--message", "hi", "--json"])

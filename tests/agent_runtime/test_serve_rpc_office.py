@@ -27,7 +27,7 @@ import json
 from agent_runtime.serve import serve_rpc
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest, expected_methods
 from tests.agent_runtime.office_seed import seed_workspace_record
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime.serve_process import serve_loop
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 WORKSPACE = "ws_rpc_office_test"

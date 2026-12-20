@@ -84,7 +84,7 @@ def test_no_asset_answers_not_found(home: Path):
 
 
 def test_an_empty_or_oversized_avatar_answers_unavailable(home: Path, monkeypatch):
-    from agent_runtime.serve.rpc.serve_rpc import profiles
+    from agent_runtime.rpc_methods import profiles
 
     path = _plant(home, "avatar.png", b"")
     assert rpc({"profile": "alice"})["result"]["reason"] == "unavailable"

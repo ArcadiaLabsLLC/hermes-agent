@@ -194,7 +194,7 @@ def test_legacy_linked_goal_id_is_ignored_when_loading_a_card():
 
 
 def test_serve_fingerprint_flips_on_card_mutations():
-    from hermes_cli.harness_parts.serve.boot import _runtime_state_fingerprint
+    from agent_runtime.serve_process.boot import _runtime_state_fingerprint
 
     ws = _make_workspace()
     store = BoardStore()

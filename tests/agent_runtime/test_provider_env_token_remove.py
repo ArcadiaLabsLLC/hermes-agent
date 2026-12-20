@@ -11,7 +11,7 @@ import pytest
 import hermes_constants
 from agent import credential_pool
 from agent_runtime.providers import account as provider_account
-from agent_runtime.serve.rpc.serve_rpc import provider as family
+from agent_runtime.rpc_methods import provider as family
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 
 SECRET = "SENTINEL-ENV-TOKEN-0000000000"

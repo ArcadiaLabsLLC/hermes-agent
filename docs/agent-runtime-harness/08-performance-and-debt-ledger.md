@@ -82,7 +82,7 @@ Measured before→after, each with the commit that carries the proof in its body
 | **Event-log rotation with sidecar `base_offset`** | `agent_runtime/store/event_rotation.py` | logical offsets stay monotonic across archive rotation; live slice is 8.6 MB against an 81 MB archive base |
 | **Delta patches on the wire** | `agent_runtime/state_patches/`, `schema_version: 2` | stops shipping a full core per event |
 | **`parse_cache`** — `(path, mtime_ns, size)` keyed leaf loads | `agent_runtime/store/parse_cache.py` | archived doc 14's item 1 as applied to YAML/frontmatter leaves (the JSON store models are still uncached — open row 4) |
-| **Serve read-model response cache** — status/snapshot `--json` replayed on a runtime-state fingerprint, 20 s TTL | `hermes_cli/harness_parts/serve/constants.py:45-50,605-611` | a replayed response stamps `served_from_cache` + `cache_age_ms`; it caches the *payload*, not the parsed models |
+| **Serve read-model response cache** — status/snapshot `--json` replayed on a runtime-state fingerprint, 20 s TTL | `agent_runtime/serve_process/constants.py:45-50,605-611` | a replayed response stamps `served_from_cache` + `cache_age_ms`; it caches the *payload*, not the parsed models |
 
 ---
 
@@ -352,7 +352,7 @@ Executed history stays archived. The duplicate-implementation retirement's rows
 - `updated_by` on `archive_orphaned_surface` — wire it or drop it (recommendation: wire).
 - Cross-stack, launcher-owned (verified against the launcher tree 2026-10-28):
   `runtime.office.unsubscribe` is still served
-  (`agent_runtime/serve/rpc/serve_rpc/office_read.py::_runtime_office_unsubscribe`) and still has
+  (`agent_runtime/rpc_methods/office_read.py::_runtime_office_unsubscribe`) and still has
   zero launcher callers (NEW-2); `provider_auth_expired` still has no hermes producer
   (it is only a row in `hermes_cli/harness_parts/errors.py`'s exit-code table), and the
   launcher still feeds it as a bridge error code
@@ -452,7 +452,7 @@ plan at the canon fold; lane shipped as `45abf82803` + `32f41be19f` +
   (`agent_runtime/serve/socket/office_frame_feed.py`, `OFFICE_FOLD_ENTITIES`).
 - The other four were re-checked 2026-10-28 and are **LANDED too**: RD-H2 — an
   unreadable event log refuses the office subscribe typed `baseline_unavailable`
-  instead of minting baseline 0 (`agent_runtime/serve/rpc/serve_rpc/office_read.py::_baseline_unavailable`,
+  instead of minting baseline 0 (`agent_runtime/rpc_methods/office_read.py::_baseline_unavailable`,
   `serve_office_subscriptions.BASELINE_UNAVAILABLE`); RD-H4 — the projection carries
   `actors_unreadable` and a remove over an unreadable archive refuses
   `archive_unreadable` (`office_read.py`, `agent_runtime/office/actor_writes.py`);

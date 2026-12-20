@@ -193,7 +193,7 @@ NON_REGISTERING_DECORATORS = frozenset({
 #: that starts it. Their rows are still filed, and say so. A module with an
 #: ``if __name__ == "__main__"`` guard is tagged too (derived, not listed here).
 SUBPROCESS_ENTRIES = (
-    ("hermes_cli/harness_parts/serve/", "serve child process (`hermes harness serve`)"),
+    ("agent_runtime/serve_process/", "serve child process (`hermes harness serve`)"),
     ("mcp_serve.py", "MCP server process (`hermes mcp serve`)"),
     ("agent/transports/hermes_tools_mcp_server.py", "MCP tools server process"),
 )

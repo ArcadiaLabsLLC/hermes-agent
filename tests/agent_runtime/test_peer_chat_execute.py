@@ -17,6 +17,7 @@ here would test the provider.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import pytest
 
@@ -24,7 +25,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import PEER_METHOD_ALLOWLIST, authorize_call
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
 from agent_runtime.chat_turn import PEER_CHAT_EXECUTE_METHOD, ChatTurnInvalid, lower_peer_chat
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_peer_chat_execute, perform_chat_turn_from_params
+from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute, perform_chat_turn_from_params
 from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
@@ -135,7 +136,7 @@ def test_a_non_peer_caller_is_refused_with_its_own_reason():
     )
 
     assert "result" not in reply
-    assert reply["error"]["data"]["reason"] == serve_rpc.PEER_CHAT_NOT_A_PEER_REASON
+    assert reply["error"]["data"]["reason"] == rpc_methods.peer.PEER_CHAT_NOT_A_PEER_REASON
 
 
 def test_a_peer_cannot_name_an_install_it_is_not():

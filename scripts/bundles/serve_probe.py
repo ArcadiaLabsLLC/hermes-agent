@@ -43,12 +43,12 @@ SERVE_ARGV = ("harness", "serve", "--ndjson")
 
 #: A profile's entry (the first of its ``packaging.roots``) -> the argv it is started with, for an
 #: entry that is a command line: the desktop's ``hermes_cli.main``, whose serve handler only its
-#: parser names. Any other entry (the phone's embedded serve, ``hermes_cli.harness_parts.serve.
+#: parser names. Any other entry (the phone's embedded serve, ``agent_runtime.serve_process.
 #: in_memory``, which ships no CLI parser) is a module its host imports, and the probe imports it.
 COMMAND_LINE_ENTRIES: dict[str, tuple[str, ...]] = {"hermes_cli.main": SERVE_ARGV}
 
 #: What an embedded entry runs in its process before it serves (the stand-ins, the contract catalog,
-#: the chat-turn parser: ``hermes_cli.harness_parts.serve.in_memory``'s host contract); the probe calls
+#: the chat-turn parser: ``agent_runtime.serve_process.in_memory``'s host contract); the probe calls
 #: it after importing the entry, so the walk sees the process the phone serves from.
 EMBEDDED_PREPARE = "prepare_embedded_process"
 

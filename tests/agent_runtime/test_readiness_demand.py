@@ -80,8 +80,8 @@ def test_an_agents_first_message_readies_it(three_agents, monkeypatch):
 
     from agent_runtime.chat_turn import chat_turn
     from agent_runtime.chat_turn import persona_prewarm
-    from agent_runtime.serve.rpc.serve_rpc import chat
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.rpc_methods import chat
+    from agent_runtime.serve_process import serve_loop
 
     monkeypatch.setattr(persona_prewarm._PREWARMS.worker, "start", lambda: False)
     # The serve wires the send's prewarm as it starts its workers. MUTATION: drop

@@ -2,7 +2,7 @@
 
 Row ``RT-LENS-RPC-REFUSALS-FIVE-EXCEPTION-SHAPES``. Five modules refuse (the wire floor, the
 seal's account check, the store, the recipe shelf, the artifact reader); each raises a
-``lens.wire_value.LensRefusal`` and ``serve_rpc.lens._lens_call`` has one clause for it. The frame
+``lens.wire_value.LensRefusal`` and ``rpc_methods.lens._lens_call`` has one clause for it. The frame
 is ``{code, message, data: {reason, detail}}``: the code is the refusal's kind, ``detail`` is
 ``""`` when nothing is named.
 
@@ -22,6 +22,7 @@ Each guarantee names the mutation that kills it; the reds are in the commit that
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import importlib
 import pkgutil
@@ -33,7 +34,8 @@ from agent_runtime.lens import lens_recipe_path
 from agent_runtime.lens.recipe_shelf import LENS_RECIPE_FAMILY, RecipeRefusal
 from agent_runtime.lens.wire_value import LensRefusal, RefusalKind
 from agent_runtime.realm_kit import document_family
-from agent_runtime.serve import _REFUSAL_CODES, _lens_call
+from agent_runtime.rpc_methods.lens import _REFUSAL_CODES
+from agent_runtime.rpc_methods.lens import _lens_call
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 
 WORKSPACE = "ws_team"

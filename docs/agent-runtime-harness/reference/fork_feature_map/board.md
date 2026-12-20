@@ -47,9 +47,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, realm-kit, store, vocabulary, workspaces.
-- Waited on by: agents, console, harness-cli, realms, serve.
+- Waited on by: agents, console, harness-cli, realms, rpc-methods.
 - Uses (links): vocabulary (46), store (14), workspaces (7), install-roots (4), realm-kit (3), agents (2), realms (1).
-- Used by (links): realms (31), harness-cli (12), serve (11), agents (8), workspaces (4), console (2).
+- Used by (links): realms (31), harness-cli (12), rpc-methods (11), agents (8), workspaces (4), console (2).
 
 ### Upward edges it owns
 
@@ -61,7 +61,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/board/__init__.py` |  | cards | 136 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, console, harness-cli, realms, serve, workspaces |  |
+| `agent_runtime/board/__init__.py` |  | cards | 136 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, console, harness-cli, realms, rpc-methods, workspaces |  |
 | `agent_runtime/board/adopt.py` | the realm-pull arms on the board store: adopt a remote board or card, resolve a conflict. | cards | 240 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/card_mechanics.py` | the two mechanisms every card write consults under the board lock: ordering and idempotency receipts. | cards | 241 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/board/defaults.py` | pure helpers for the board domain: the default-board factory, the content hash, the vocabulary constants. | cards | 114 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | console, harness-cli, realms, workspaces |  |

@@ -13,9 +13,9 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message
+from agent_runtime.rpc_methods.chat_send_params import read_chat_message
 from agent_runtime.serve.rpc.serve_rpc.param_readers import read_flag, read_strings, read_text
-from agent_runtime.serve.rpc.serve_rpc import console_operations, realm
+from agent_runtime.rpc_methods import console_operations, realm
 from agent_runtime.serve import ERR_INVALID_PARAMS
 
 

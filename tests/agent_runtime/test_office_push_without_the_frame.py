@@ -150,7 +150,7 @@ def test_a_pull_that_retires_a_hold_wakes_the_map_with_an_empty_ledger(tmp_path)
 
 
 def test_subscribe_registers_before_the_baseline_lock_and_get_takes_the_same_lock(tmp_path, monkeypatch):
-    from agent_runtime.serve.rpc.serve_rpc import office_read
+    from agent_runtime.rpc_methods import office_read
     from agent_runtime.store import office_lock
 
     realm_id, workspace_id = _divergent_office(tmp_path)

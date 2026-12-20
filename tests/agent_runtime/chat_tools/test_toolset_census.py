@@ -115,7 +115,7 @@ def test_the_serve_entry_point_wires_the_real_census(monkeypatch):
     import os
     from types import SimpleNamespace
 
-    from hermes_cli.harness_parts.serve import commands as serve_mod
+    from hermes_cli.harness_parts import serve_commands as serve_mod
 
     captured: dict = {}
     monkeypatch.setattr(
@@ -139,7 +139,7 @@ def test_the_census_runs_last_on_the_one_prewarm_thread():
     import io
     import threading
 
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.serve_process import serve_loop
 
     order: list[str] = []
     done = threading.Event()

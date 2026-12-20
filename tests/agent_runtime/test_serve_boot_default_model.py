@@ -12,8 +12,8 @@ import io
 import json
 import threading
 
-from hermes_cli.harness_parts.serve import serve_loop
-from hermes_cli.harness_parts.serve import in_memory
+from agent_runtime.serve_process import serve_loop
+from agent_runtime.serve_process import in_memory
 from hermes_cli.harness_parts.chat_turn_argv import serve_harness
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"

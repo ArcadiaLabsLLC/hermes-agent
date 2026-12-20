@@ -32,7 +32,7 @@ batch dispatcher that runs ready rows.
 - ``work_store/``: the workspace todo boards themselves — the brain queue notes of every repo the workspace binds.
 - ``batch/``: the batch dispatcher — ready todo rows planned into thick lanes, run, landed once.
 
-Its console-private Task methods (``runtime.work.<operation>``) are the serve's ``serve_rpc/work_tasks.py``.
+Its console-private Task methods (``runtime.work.<operation>``) are the serve's ``rpc_methods/work_tasks.py``.
 
 Outside code imports ``agent_runtime.work``, never this folder.
 """

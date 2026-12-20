@@ -20,7 +20,7 @@ now avoid it by design:
   write; a first subscribe omits it on purpose). Hermes resolves it in
   `agent_runtime/stream_resume.py::resolve_stream_resume`, and an honoured resume —
   including the empty span at equal offset — joins the hub with
-  `restart_producer=False` (`hermes_cli/harness_parts/serve/handle_message.py`, the
+  `restart_producer=False` (`agent_runtime/serve_process/handle_message.py`, the
   `hub.subscribe` call), so no core is built for anyone.
 - **Office lane.** `runtime.office.subscribe` attaches restart-free when its baseline
   stands (`agent_runtime/serve_office_subscriptions.py`, the `restart_producer`

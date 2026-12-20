@@ -339,7 +339,7 @@ def _attach_runtime_service_blocks(data: dict, *, prune_stale: bool) -> None:
 
     try:
         from agent_runtime.install_roots import build_stamp
-        from hermes_cli.harness_parts.serve import current_serve_request_id
+        from agent_runtime.serve_process import current_serve_request_id
 
         data["runtime_build"] = {
             **build_stamp().payload(),

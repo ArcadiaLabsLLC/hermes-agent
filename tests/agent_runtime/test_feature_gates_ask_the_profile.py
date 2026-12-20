@@ -149,7 +149,7 @@ def test_runs_here_on_a_developer_install_is_presence():
 
 def _serve_start(monkeypatch) -> list[str]:
     from agent_runtime.work import engine, persona_turn
-    from hermes_cli.harness_parts.serve import queued_turns
+    from agent_runtime.serve_process import queued_turns
 
     started: list[str] = []
     monkeypatch.setattr(persona_turn, "PersonaTurnExecutor", lambda **_: SimpleNamespace(wake_parked=lambda: None))
@@ -178,7 +178,8 @@ def test_a_developer_serve_start_builds_every_step(monkeypatch):
 
 
 def test_a_phone_registers_no_verb_of_a_feature_its_profile_switches_off(monkeypatch, phone):
-    from agent_runtime.serve.rpc.serve_rpc import lazy_families, method_manifest, registry
+    from agent_runtime.serve.rpc.serve_rpc import method_manifest, registry
+    from agent_runtime.rpc_methods import lazy_families
 
     monkeypatch.setattr(registry, "_METHODS", {})
     for ensure in (lazy_families.ensure_local_llama_methods, lazy_families.ensure_work_methods,

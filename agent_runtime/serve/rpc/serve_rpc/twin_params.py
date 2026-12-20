@@ -25,7 +25,7 @@ __all__ = [
     "TWIN_METHOD_PARAMS",
 ]
 
-#: ``runtime.characters.*`` (``serve_rpc/characters.py``).
+#: ``runtime.characters.*`` (``rpc_methods/characters.py``).
 CHARACTERS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.characters.cells": ("draft", "row"),
     "runtime.characters.list": (),
@@ -35,7 +35,7 @@ CHARACTERS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.characters.sprite": ("include_sheet", "slug"),
 }
 
-#: ``runtime.pets.thumb`` (``serve_rpc/pets.py``), the method twin of ``harness pets thumb``.
+#: ``runtime.pets.thumb`` (``rpc_methods/pets.py``), the method twin of ``harness pets thumb``.
 PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.pets.gallery": ("limit", "local_only", "query"),
     "runtime.pets.install": ("force", "slug"),
@@ -43,7 +43,7 @@ PETS_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.pets.thumb": ("slug", "url"),
 }
 
-#: ``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` (``serve_rpc/gateway_actions.py``),
+#: ``runtime.gateway.id`` / ``.introduce`` / ``.peers.join`` / ``.peers.revoke`` (``rpc_methods/gateway_actions.py``),
 #: the method twins of the ``harness gateway`` verbs; each key is the verb's own argparse destination.
 GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.devices.list": (),
@@ -53,16 +53,16 @@ GATEWAY_ACTION_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.gateway.peers.revoke": ("peer_install_id",),
 }
 
-#: ``runtime.profiles.avatar`` (``serve_rpc/profiles.py``), a profile's avatar bytes for a remote reader.
+#: ``runtime.profiles.avatar`` (``rpc_methods/profiles.py``), a profile's avatar bytes for a remote reader.
 PROFILES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.profiles.avatar": ("profile",),
     "runtime.character.portrait": ("client_scope", "id", "kind", "persona_id"),
 }
 
-#: ``runtime.health`` (``serve_rpc/health.py``) takes none and refuses any.
+#: ``runtime.health`` (``rpc_methods/health.py``) takes none and refuses any.
 HEALTH_METHOD_PARAMS: dict[str, tuple[str, ...]] = {"runtime.health": ()}
 
-#: The eight chat-family twins (``serve_rpc/chat_verbs.py``); ``requested_by`` is
+#: The eight chat-family twins (``rpc_methods/chat_verbs.py``); ``requested_by`` is
 #: read by ``chat_verbs.door.caller_requester`` before the transport's device.
 CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     # Method-lane only (no argv twin); listed here so the manifest publishes the keys it reads.
@@ -85,7 +85,7 @@ CHAT_VERB_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
         "client_message_id", "client_scope", "display_name", "persona_id", "requested_by", "session_id", "title"),
 }
 
-#: The nine ``runtime.realm.*`` twins (``serve_rpc/realm.py`` ``REALM_METHODS``): each honours exactly the keys
+#: The nine ``runtime.realm.*`` twins (``rpc_methods/realm.py`` ``REALM_METHODS``): each honours exactly the keys
 #: its realm request accepts (``agent_runtime.realms.REALM_PARAMS``, the one table).
 REALM_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.realm." + name: REALM_PARAMS["runtime.realm." + name]
@@ -93,7 +93,7 @@ REALM_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
                  "sync.revert", "sync.status")
 }
 
-#: ``runtime.skills.pending.*`` (``serve_rpc/skills_pending.py``), twins of
+#: ``runtime.skills.pending.*`` (``rpc_methods/skills_pending.py``), twins of
 #: ``harness skills pending list|approve|reject``.
 SKILLS_PENDING_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.skills.pending.approve": ("client_scope", "id", "profile"),
@@ -101,7 +101,7 @@ SKILLS_PENDING_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.skills.pending.reject": ("client_scope", "id", "profile"),
 }
 
-#: ``runtime.course.*`` (``serve_rpc/course.py``) — method-lane-only, no argv twin; listed
+#: ``runtime.course.*`` (``rpc_methods/course.py``) — method-lane-only, no argv twin; listed
 #: here because this is the ``models`` table the manifest reads without importing a lane.
 COURSE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.course.checkout": ("credential",),
@@ -109,12 +109,12 @@ COURSE_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.course.pull_request": ("body", "branch", "credential", "persona_id", "title"),
 }
 
-#: ``runtime.skills.changes.list`` (``serve_rpc/skills_pending.py``) — method-lane-only, no argv twin.
+#: ``runtime.skills.changes.list`` (``rpc_methods/skills_pending.py``) — method-lane-only, no argv twin.
 SKILL_CHANGES_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.skills.changes.list": ("client_scope", "chat_session_id", "limit", "profile", "skill", "turn_id"),
 }
 
-#: ``runtime.persona.toolset.*`` (``serve_rpc/console_operations.py``) — method-lane-only, no argv twin.
+#: ``runtime.persona.toolset.*`` (``rpc_methods/console_operations.py``) — method-lane-only, no argv twin.
 PERSONA_TOOLSET_METHOD_PARAMS: dict[str, tuple[str, ...]] = {
     "runtime.persona.toolset.approve": ("mode", "persona_id", "reason", "toolset"),
     "runtime.persona.toolset.list": ("persona_id",),

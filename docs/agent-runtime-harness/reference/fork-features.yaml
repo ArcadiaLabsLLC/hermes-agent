@@ -106,9 +106,11 @@ order:
   - doctor
   - prompt-observability
   - serve
+  - rpc-methods
   - public-access
   - peer-calls
   - install-and-update
+  - serve-process
   - plugin-doors
   - harness-cli
   - test-quality
@@ -1365,8 +1367,8 @@ features:
   - id: serve
     name: The serve
     does: >-
-      The long-running Hermes process Eternia talks to: its socket, its named calls and
-      pushes, who may call what and which serves are running.
+      Carries Eternia's calls to the long-running Hermes process: its socket, the method lane (protocol,
+      registry, dispatcher, manifest) and pushes, who may call what and which serves are running.
     layer: L4
     home: agent_runtime/serve/
     door: agent_runtime/serve/__init__.py
@@ -1375,9 +1377,6 @@ features:
     calls:
       - runtime.events.*
       - runtime.lists.*
-    commands:
-      - harness serve
-      - harness serve connect
     paths:
       - agent_runtime/serve/__init__.py
     rows:
@@ -1389,8 +1388,9 @@ features:
       - id: serve.rpc
         name: Named calls
         does: >-
-          The registry of named calls with one handler file per area, the account fence on reads, and the
-          serve's wiring on upstream's gateway server.
+          The method lane: the JSON-RPC protocol, the registry the RPC methods register with, the dispatcher
+          that checks a caller against a method's tier, the manifest, and the serve's wiring on upstream's
+          gateway server.
         paths:
           - agent_runtime/serve/rpc/
       - id: serve.socket
@@ -1423,6 +1423,20 @@ features:
           - harness serve recover
         paths:
           - agent_runtime/serve/lifecycle/
+
+  - id: rpc-methods
+    name: The RPC methods
+    does: >-
+      Answers each Eternia call: checks its params, calls one feature's door and shapes the answer. Every
+      verb family registers its methods with the serve's registry when the serve process starts.
+    layer: L4
+    home: agent_runtime/rpc_methods/
+    door: agent_runtime/rpc_methods/__init__.py
+    truth: none
+    extraction: RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES
+    paths:
+      - agent_runtime/rpc_methods/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: public-access
     name: Public access
@@ -1502,11 +1516,11 @@ features:
     rows: [TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES]
 
   - id: harness-cli
-    name: The harness commands and serve process
+    name: The harness commands
     does: >-
-      The `hermes harness` commands and the serve process's boot: each command parses its
-      words and calls the runtime, and the serve starts its parts in order. Eternia uses init
-      and checkout update to set up and maintain the agent service.
+      The `hermes harness` commands: each command parses its words and calls the runtime;
+      `hermes harness serve` starts the serve process. Eternia uses init and checkout update to
+      set up and maintain the agent service.
     layer: L5
     home: hermes_cli/harness_parts/
     door: hermes_cli/harness_parts/__init__.py
@@ -1556,6 +1570,23 @@ features:
     rows:
       - RT-FU-HARNESS-INIT-WRITES-THE-BASE-PROFILES-OWN-RUNTIME-CONFIG
       - RT-FU-A-DEVELOPER-EDITION-UPDATE-APPLIES-THE-FORK-REVISION-AND-LOCAL-COMMIT-CHOICE-SHOWN
+
+  - id: serve-process
+    name: One serve process
+    does: >-
+      One serve process from boot to exit: its boot steps, request lanes and pool, drain, queued
+      turns, settle push and the in-memory transport an app embeds; `hermes harness serve` starts it.
+    layer: L5
+    home: agent_runtime/serve_process/
+    door: agent_runtime/serve_process/__init__.py
+    truth: none
+    extraction: RT-END-THE-SERVE-ENGINE-AND-THE-RPC-METHODS-ARE-THEIR-OWN-FEATURES
+    commands:
+      - harness serve
+      - harness serve connect
+    paths:
+      - agent_runtime/serve_process/
+    rows: [TASK-HERMES-EVERY-FEATURE-DOES-ONE-JOB-BEHIND-ONE-DOOR]
 
   - id: test-quality
     name: Test-quality settings

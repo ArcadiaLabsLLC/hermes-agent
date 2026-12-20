@@ -9,14 +9,14 @@ from __future__ import annotations
 
 import json
 
-from agent_runtime.serve.rpc.serve_rpc import provider as family
+from agent_runtime.rpc_methods import provider as family
 from tests.agent_runtime.test_serve_rpc_provider_source import KEY, _config, home  # noqa: F401
 
 PASTED = "sk-ant-api03-fake-pasted-key-2222"
 
 
 def _save(monkeypatch) -> dict:
-    monkeypatch.setattr("agent_runtime.serve.rpc.serve_rpc.provider._on_phone", lambda: False)
+    monkeypatch.setattr("agent_runtime.rpc_methods.provider._on_phone", lambda: False)
     frame = family._runtime_provider_key_set(1, {"provider": "anthropic", "key": PASTED})
     assert PASTED not in json.dumps(frame) and KEY not in json.dumps(frame)
     assert "error" not in frame, frame

@@ -6,7 +6,7 @@ import threading
 from types import SimpleNamespace
 
 from agent_runtime.chat_turn import ORIGIN_ARG
-from hermes_cli.harness_parts.serve import queued_turn_origin as origin
+from agent_runtime.serve_process import queued_turn_origin as origin
 
 
 class _Sink:

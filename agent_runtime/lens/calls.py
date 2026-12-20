@@ -1,6 +1,6 @@
 """What the ``runtime.lens.*`` calls do: the reads and writes behind the serve's Lens methods.
 
-The serve's methods (``serve_rpc/lens.py``, ``serve_rpc/lens_recipes.py``) check a request's inputs, call one
+The serve's methods (``rpc_methods/lens.py``, ``rpc_methods/lens_recipes.py``) check a request's inputs, call one
 function here through the Lens door and shape the answer; the rules each call follows live here, in the feature:
 which rows a list shows, what one monitor's detail carries (its sign-ins, waiting draft, evidence, rules and
 unreachable actions), which address a sign-in is saved for, when an approval is refused, and how a shared

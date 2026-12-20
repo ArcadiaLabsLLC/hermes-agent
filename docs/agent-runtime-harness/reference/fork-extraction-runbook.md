@@ -36,10 +36,10 @@ read by heading; this file does not restate them:
   "Packages and Python shape" lays out: a docstring naming each module's job, `__all__` as the surface,
   no behaviour. Topic modules import one another, never their own facade.
 - **RPC methods are the wiring.** Hermes has no capability layer: a feature's facade is its door, and the
-  RPC methods (`agent_runtime/serve/rpc/serve_rpc/`) and plugin registrations are its wiring, the equivalent of
+  RPC methods (`agent_runtime/rpc_methods/`, the fork feature `rpc-methods`, registered with the serve's method lane at start-up) and plugin registrations are its wiring, the equivalent of
   Eternia's capabilities (owner 2026-12-11: "yes keep rpc method thin and link it so we know what the rpc
   methods consume", `RT-PKG-EACH-FORK-FEATURE-SHOWS-WHICH-ETERNIA-CAPABILITIES-USE-ITS-CALLS`). A method
-  checks its inputs, calls one feature's facade and shapes the answer. Logic growing in `serve_rpc/` moves
+  checks its inputs, calls one feature's facade and shapes the answer. Logic growing in `rpc_methods/` moves
   back into its feature. A method never imports a feature's inner module. The map lists, per call, the
   Eternia capabilities that use it.
 - <a id="every-call-and-command-has-one-owner"></a>**Every call and command has one owning feature, linked to
@@ -67,7 +67,7 @@ read by heading; this file does not restate them:
 - **Move-only commits.** A good file moves by `git mv` in a commit that changes nothing else but imports,
   so `git log --follow` keeps its history; rewrites land in their own commits.
 - **Other features reach only facades too.** Fork code in another feature imports the feature's facade, never one of
-  its modules, exactly as upstream lines and `serve_rpc` methods do (owner 2026-12-11: each fork feature's facade is its
+  its modules, exactly as upstream lines and `rpc_methods` methods do (owner 2026-12-11: each fork feature's facade is its
   door; Eternia's "one job behind one door"). Only modules inside the feature import one another. A caller that needs
   more widens `__all__` on purpose; a lazy facade (PEP 562 `__getattr__`) keeps import cost down; an import cycle that
   blocks the facade is named in the slice, not worked around with an inner import.
@@ -118,7 +118,7 @@ read by heading; this file does not restate them:
 ## Adding a feature
 
 Owner 2026-12-11: "yes add it" (a runbook for new fork code, like Eternia's). The order is Eternia's
-runbook, "Part 3 — Procedure B: add a new feature", read by heading. **Every addition takes it, however small** (owner 2026-12-15: "make sure we employ the feature adding runbook, it has standards on how it should be in a new or existing module behind a door", then "all our code should be like that"): a new RPC method or a new field on an existing answer goes into its owning feature's module, behind that feature's facade, with the RPC method kept thin; never a loose function in `serve_rpc/`. What differs in Hermes:
+runbook, "Part 3 — Procedure B: add a new feature", read by heading. **Every addition takes it, however small** (owner 2026-12-15: "make sure we employ the feature adding runbook, it has standards on how it should be in a new or existing module behind a door", then "all our code should be like that"): a new RPC method or a new field on an existing answer goes into its owning feature's module, behind that feature's facade, with the RPC method kept thin; never a loose function in `rpc_methods/`. What differs in Hermes:
 
 1. **Upstream first.** Read the map's [Upstream areas](fork-feature-map.md#upstream-areas) and
    [Same job twice](fork-feature-map.md#same-job-twice). If upstream already does the job, build on it

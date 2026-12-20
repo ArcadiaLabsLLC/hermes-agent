@@ -275,7 +275,7 @@ def test_the_serve_keeps_every_platform_plugin():
 def test_the_serves_warm_up_loads_only_home_agents_plugins(monkeypatch):
     import tools.schemas
 
-    from hermes_cli.harness_parts.serve import boot
+    from agent_runtime.serve_process import boot
 
     asked: list = []
     monkeypatch.setattr(tools.schemas, "get_tool_definitions", lambda **kw: asked.append(kw))

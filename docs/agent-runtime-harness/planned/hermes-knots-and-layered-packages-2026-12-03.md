@@ -39,7 +39,7 @@ the merge base's upstream tree (`git ls-tree -r 3b42157858`), the Fork Boundary 
    `serve_rpc`, `serve_socket`, `snapshot`, `stream`, `running_work`, `persona_assignments`,
    `mission_chat_turns`, `work_store`, `board_store`, `office_store` and more (**read**).
 3. **No fork god files of Eternia's size.** The fork's god-file programme already capped fork modules:
-   the largest fork-only file is `hermes_cli/harness_parts/serve/session.py` at 1,282 lines (code-line
+   the largest fork-only file is `agent_runtime/serve_process/session.py` at 1,282 lines (code-line
    ceiling 800), then `serve/handle_message.py` (1,226) and `agent_runtime/mission_chat_outcome.py`
    (1,130) (**read**). The 90 files over 1,500 lines are all upstream's, led by
    `agent/auxiliary_client.py` (8,296), the Discord, Slack and Telegram adapters (6,700-7,300) and
@@ -62,13 +62,13 @@ the merge base's upstream tree (`git ls-tree -r 3b42157858`), the Fork Boundary 
 6. **The fork's real knots, in order of harm:** (a) six snapshot-only reads, so every Eternia view
    that needs one fact still waits on a whole-frame build (9-13 s cold after an update, per
    `RT-FU-ETERNIA-SHOWS-THE-SAVED-AGENT-LIST-AT-LAUNCH-EVEN-AFTER-AN-UPDATE`); (b) per-RPC reads that do
-   exist are built inside the snapshot package (`serve_rpc/console_operations.py` imports
+   exist are built inside the snapshot package (`rpc_methods/console_operations.py` imports
    `snapshot.details` for `runtime.persona.instance.detail`, `runtime.prompt_observability.agent` and
    `runtime.skills.catalog`), so "its own call" still lives in the read model; (c) upward reaches:
    domain code importing the transport (`chat_turn`, `messaging`, `work`, `batch`,
    `persona_open_chat` → `serve_rpc`), stores importing the read model (`board_store`,
    `state_patches`, `core_cache` → `snapshot`), and the runtime importing CLI verbs (19 sites into
-   `hermes_cli.harness_parts`, e.g. `serve_rpc.characters` → `harness_parts.characters.operation`);
+   `hermes_cli.harness_parts`, e.g. `rpc_methods.characters` → `harness_parts.characters.operation`);
    (d) 76 upstream modules reach 61 different fork modules (§2.4), so the seam surface has no one
    door; (e) 442 flat runtime modules with no domain home.
 7. **How bad compared with Eternia:** milder in shape, similar in the one place Eternia feels it.
@@ -126,12 +126,12 @@ module's import chain and are the only ones an upstream merge can turn into an i
   `snapshot.boards`; `state_patches` and `core_cache` → `snapshot` (**read**). A board's summary row
   is defined in the read model and the store borrows it back.
 - **Fork domains reaching the transport:** `serve_rpc` is imported from 14 domains outside it, led by
-  `persona_open_chat` (7), `hermes_cli.harness_parts.serve.handle_message` (6, expected: it is the
+  `persona_open_chat` (7), `agent_runtime.serve_process.handle_message` (6, expected: it is the
   serve), `messaging` (5), `chat_turn` (4), `batch` (3), `work` (3) (**read**). `serve_socket` is
   imported by `pair_call` (15) and `reverse_lane` (13) (**read**; those two are transports
   themselves, so guessed benign).
 - **The runtime reaching CLI verbs:** 19 sites from `agent_runtime` into `hermes_cli.harness_parts`,
-  e.g. `serve_rpc.characters` → `harness_parts.characters.operation`,
+  e.g. `rpc_methods.characters` → `harness_parts.characters.operation`,
   `operator_session_models` → `harness_parts.persona.chat_request` (**read**). The canon says "every
   write verb is an RPC method; argv is a fallback marked for delete" (`CLAUDE.md`), so the RPC should
   own the operation and the CLI call it, not the reverse.
@@ -162,7 +162,7 @@ tables): `hermes_cli` 301 / 158, `tools` 288 / 85, `agent_runtime` 239 / 80, `ag
 filled by decorators at import) is the main global the transport hangs on. "One process serves many
 profiles" (`AGENTS.md`) means every such global is a profile-leak risk; that is upstream's HX002 rule
 and not new here. Hermes has no start-up root in Eternia's sense: the serve's boot phases
-(`hermes_cli/harness_parts/serve/boot_phases.py`) start things, and modules build their own state on
+(`agent_runtime/serve_process/boot_phases.py`) start things, and modules build their own state on
 first use (guessed from the census, not traced).
 
 ## 3. The one big frame
@@ -253,7 +253,7 @@ this table is the plan the feature layers came from.
 | L2 **domains** | chat turn (`mission_chat_turns`, `chat_turn*`, `profile_runner`), running work, personas and agents, skills, realms and sync, Lens, discussions, messaging, office and board logic | L0-L1, U0, and a same-layer edge only with a written ordering | domains → `serve_rpc` (they publish events or return results instead); domains → CLI verbs (the operation moves here) |
 | L3 **read models** | `snapshot`, `core_cache`, `state_patches`, `stream` | L0-L2 | per-RPC reads stop living in `snapshot` (§4 rule) |
 | L4 **transport** | `serve_rpc`, `serve_socket`, `serve_registry`, `gateway_peers`, `pair_call`, `reverse_lane` | L0-L3 | nothing below imports `serve_rpc` |
-| L5 **entry and wiring** | `hermes_cli/harness_parts/serve/` (the serve process: its boot phases are the closest thing to a start-up root), the harness CLI verbs, `plugins/eternia-harness` | everything | `agent_runtime` → `hermes_cli.harness_parts` (19 sites) |
+| L5 **entry and wiring** | `agent_runtime/serve_process/` (the serve process: its boot phases are the closest thing to a start-up root), the harness CLI verbs, `plugins/eternia-harness` | everything | `agent_runtime` → `hermes_cli.harness_parts` (19 sites) |
 
 Upstream's `gateway/`, `tui_gateway/` and `cli.py` sit beside L4/L5: the fork drives them and they
 reach back only through L-seam.

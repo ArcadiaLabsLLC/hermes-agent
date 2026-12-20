@@ -1052,7 +1052,7 @@ resubscribe ladder — boundary-validated (≤64 chars, `[a-z0-9_:.-]`, refused
 receipt, with absence printed as `-`. The docstring states the rule out loud: *a
 cause the client chose is evidence, never authority* — a server that branched on
 it would be taking dispatch orders from an untrusted string
-(`serve_rpc/office_read.py:75-90`).
+(`rpc_methods/office_read.py:75-90`).
 
 ## Optimistic rendering vs snapshot truth
 
@@ -1365,7 +1365,7 @@ The board is the office's sibling surface and it is half way through the same
 journey. Since 2026-10-10 (D2.11) each of the six board writes has a
 console-tier method twin — `runtime.board.card.add`, `.edit`, `.move`,
 `.archive`, `.restore` and `runtime.board.resolve_conflict`
-(`agent_runtime/serve/rpc/serve_rpc/board.py`) — over the same `BoardStore` verb its argv
+(`agent_runtime/rpc_methods/board.py`) — over the same `BoardStore` verb its argv
 twin calls. The ack is `{"card": card_row(card, full=True)}` built from the
 card the STORE returned (`agent_runtime/board/rows.py`, which the CLI
 shares); a refusal is translated by `BOARD_WRITE_ERRORS` and is terminal;

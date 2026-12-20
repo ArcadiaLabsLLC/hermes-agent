@@ -27,7 +27,7 @@ from tests.agent_runtime.test_chat_lease_finalization_tail import (
     _install_chat_lane,
 )
 from agent_runtime.chat_turn import with_turn_request
-from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
+from agent_runtime.serve_process.queued_turn_origin import serve_turn_request
 from tests.chat_turn_request import unserved_turn
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
@@ -216,8 +216,8 @@ class _Socket:
 def _serve_session():
     import threading
 
-    from hermes_cli.harness_parts.serve.frames import _LineFrameProxy
-    from hermes_cli.harness_parts.serve.settle_push import SettlePush
+    from agent_runtime.serve_process.frames import _LineFrameProxy
+    from agent_runtime.serve_process.settle_push import SettlePush
 
     class _Session(SettlePush):
         def _another_serve_owns_this_root(self) -> bool:
@@ -253,7 +253,7 @@ def test_a_queued_turn_streams_the_same_frames_a_sent_turn_does_to_a_subscriber(
     import dataclasses
     import sys
 
-    from hermes_cli.harness_parts.serve.queued_turns import queued_turn_runner_policy
+    from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
 
     handler = _install_chat_lane(monkeypatch)
     _count_provider_calls(monkeypatch)
@@ -292,7 +292,7 @@ def test_a_queued_turn_streams_the_same_frames_a_sent_turn_does_to_a_subscriber(
 
 class _Connection:
     def __init__(self, key: str, transport: str = "socket") -> None:
-        from hermes_cli.harness_parts.serve.constants import GATEWAY_TRANSPORT
+        from agent_runtime.serve_process.constants import GATEWAY_TRANSPORT
 
         self.key = key
         self.transport = transport
@@ -316,9 +316,9 @@ class _Connection:
 def _origin_session(monkeypatch, *, answerers: set[str], connections: list[_Connection]):
     """A serve session with the argv lanes' link rule and live connection sinks."""
 
-    from hermes_cli.harness_parts.serve import lanes, queued_turn_origin
-    from hermes_cli.harness_parts.serve.frames import _SafeSink
-    from hermes_cli.harness_parts.serve.settle_push import SettlePush
+    from agent_runtime.serve_process import lanes, queued_turn_origin
+    from agent_runtime.serve_process.frames import _SafeSink
+    from agent_runtime.serve_process.settle_push import SettlePush
 
     monkeypatch.setattr(lanes, "answers_launcher_requests", answerers.__contains__)
     monkeypatch.setattr(queued_turn_origin, "answers_launcher_requests", answerers.__contains__)
@@ -342,7 +342,7 @@ def _origin_session(monkeypatch, *, answerers: set[str], connections: list[_Conn
 def _queue_from(handler, capsys, connection, cmid: str) -> None:
     """Queue a send as the serve would run it: on a request from *connection*."""
 
-    from hermes_cli.harness_parts.serve.frames import _request_id, _request_sink, _SafeSink
+    from agent_runtime.serve_process.frames import _request_id, _request_sink, _SafeSink
 
     rid_token, sink_token = _request_id.set("req-1"), _request_sink.set(_SafeSink(connection))
     try:
@@ -369,12 +369,12 @@ def test_a_queued_send_gets_the_same_app_function_tools_as_a_direct_send(
     import dataclasses
 
     from agent_runtime.chat_tools import launcher_app_functions
-    from hermes_cli.harness_parts.serve import queued_turn_origin
-    from hermes_cli.harness_parts.serve.queued_turns import queued_turn_runner_policy
+    from agent_runtime.serve_process import queued_turn_origin
+    from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
 
     handler = _install_chat_lane(monkeypatch)
     _count_provider_calls(monkeypatch)
-    from hermes_cli.harness_parts.serve.constants import GATEWAY_TRANSPORT
+    from agent_runtime.serve_process.constants import GATEWAY_TRANSPORT
 
     sender = _Connection("sock-7", GATEWAY_TRANSPORT if gateway else "socket")
     answerers = {"stdio", *([sender.owner] if sender_answers else [])}
@@ -424,8 +424,8 @@ def test_a_queued_send_from_a_paired_device_receives_its_frames_and_settle(
     import dataclasses
     import sys
 
-    from hermes_cli.harness_parts.serve.constants import GATEWAY_TRANSPORT
-    from hermes_cli.harness_parts.serve.queued_turns import queued_turn_runner_policy
+    from agent_runtime.serve_process.constants import GATEWAY_TRANSPORT
+    from agent_runtime.serve_process.queued_turns import queued_turn_runner_policy
 
     handler = _install_chat_lane(monkeypatch)
     _count_provider_calls(monkeypatch)

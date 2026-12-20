@@ -91,7 +91,7 @@ class LensRefusal(ValueError):
     refuses subclasses this and states its family's facts: ``reasons`` (the Enum; a reason outside
     it is a ``ValueError``, so no refusal is untyped), ``summary`` (the sentence a door may show),
     ``refused_as`` (what its refusals are) and ``not_found_reasons`` (the members that mean "no
-    such thing" instead). Every door catches this one type (``serve_rpc.lens._lens_call``,
+    such thing" instead). Every door catches this one type (``rpc_methods.lens._lens_call``,
     ``lens.tool._tool_answer``); none reads a subclass.
     Pinned by ``tests/agent_runtime/lens/test_lens_refusal_frames.py``."""
 

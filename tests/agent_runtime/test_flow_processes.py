@@ -14,7 +14,7 @@ from tests.agent_runtime.test_flow_graph_sync_pull import GRAPH_ID, OWNER, _base
 
 
 def _serve(pipe, acquired, competed, resume):
-    from hermes_cli.harness_parts.serve.session import serve_loop
+    from agent_runtime.serve_process.session import serve_loop
     from agent_runtime.realms import apply_flow_graph_pull
     from agent_runtime.vocabulary import file_locks
 

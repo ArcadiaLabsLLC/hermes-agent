@@ -4,9 +4,10 @@ Row RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR: no process global hol
 the methods as ``RpcContext.discussions``. A caller with it reads the serve's rooms; a caller without one (no serve
 behind it, or a serve before its bind) is refused with a branchable reason, never a crash.
 
-Mutation (run, red): ``serve_rpc.discussion._service`` returns ``context.discussions()`` without the ``None`` check ->
+Mutation (run, red): ``rpc_methods.discussion._service`` returns ``context.discussions()`` without the ``None`` check ->
 the ``serve_not_bound_yet`` case answers a generic handler failure instead of ``discussion_service_unavailable``.
 """
+from agent_runtime import rpc_methods  # noqa: E402
 import pytest
 
 from agent_runtime.serve import handle_request, RpcContext

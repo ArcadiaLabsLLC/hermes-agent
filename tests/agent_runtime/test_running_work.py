@@ -1597,7 +1597,7 @@ def test_a_process_starting_invalidates_the_serve_poll_response_cache(
     long build — and "3 running" for twenty seconds after they all exited.
     """
 
-    from hermes_cli.harness_parts import serve
+    from agent_runtime import serve_process as serve
 
     before = serve.boot._runtime_state_fingerprint()
     _write_checkpoint(home, [{"session_id": "sess-new", "pid": os.getpid()}])

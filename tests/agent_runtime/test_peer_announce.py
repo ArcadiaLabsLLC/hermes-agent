@@ -227,7 +227,7 @@ def test_announce_refuses_a_non_peer(tmp_path, monkeypatch):
     worth spelling: an announce from "some console" would be a fact about a peer
     with no peer behind it."""
 
-    from agent_runtime.serve import PEER_CHAT_NOT_A_PEER_REASON
+    from agent_runtime.rpc_methods.peer import PEER_CHAT_NOT_A_PEER_REASON
 
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_targets.peer_store_root", lambda: tmp_path
@@ -244,7 +244,7 @@ def test_announce_refuses_a_payload_naming_another_install_and_ignores_its_own(
     probing, and both deserve to be told. A caller echoing its OWN id is
     harmless and is accepted."""
 
-    from agent_runtime.serve import PEER_ANNOUNCE_NAMES_OTHER_REASON
+    from agent_runtime.rpc_methods.peer import PEER_ANNOUNCE_NAMES_OTHER_REASON
 
     monkeypatch.setattr(
         "agent_runtime.devices.gateway_targets.peer_store_root", lambda: paired

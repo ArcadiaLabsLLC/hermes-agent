@@ -22,7 +22,7 @@ Runtime work lives in `Harness_Brain/20 — Active Initiatives/runtime-queue.md`
 | Watch-side Luau | `RT-LENS-WATCH-SCRIPTING` retains the separate-host deferral and W17–W21 prerequisites. Launcher-side Luau is already implemented; the Lens read binding remains separate. |
 | W1 / W3 / W6 / W8 extensions and the missing-data rule — planned 2026-10-27 | [LENS_EXTENSIONS_2026-10-27.md](LENS_EXTENSIONS_2026-10-27.md): decisions, slices and killing mutations for `RT-LENS-SOURCE-REPAIR`, `RT-LENS-HOST-READ-BUDGET`, `RT-LENS-TRIGGER-COALESCING`, `RT-LENS-MISSED-DEADLINES`, `RT-LENS-MISSING-DATA-RULE` and their split rows. |
 
-Implementation anchors: `agent_runtime/lens/{manifest,rules,feed,poller,store,retention,credentials,trigger,artifacts,tool,ingress,ingress_routes}.py` and `agent_runtime/serve/rpc/serve_rpc/lens.py`. Launcher authoring is built and live-qualified; subsequent open-panel/receipt native regression is `MC-LENS-PUSH-RECEIPT-LIVE-PROOF` in the Launcher Mission Control queue. Its authoring contract is `EterniaLauncher/docs/mission_control/subsystems/LENS_MONITOR_AUTHORING_FORM_2026-10-21.md`.
+Implementation anchors: `agent_runtime/lens/{manifest,rules,feed,poller,store,retention,credentials,trigger,artifacts,tool,ingress,ingress_routes}.py` and `agent_runtime/rpc_methods/lens.py`. Launcher authoring is built and live-qualified; subsequent open-panel/receipt native regression is `MC-LENS-PUSH-RECEIPT-LIVE-PROOF` in the Launcher Mission Control queue. Its authoring contract is `EterniaLauncher/docs/mission_control/subsystems/LENS_MONITOR_AUTHORING_FORM_2026-10-21.md`.
 
 ## 0. The ask, and the one sentence that scopes it
 

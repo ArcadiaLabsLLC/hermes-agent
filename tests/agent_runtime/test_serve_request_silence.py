@@ -51,7 +51,7 @@ import time
 import pytest
 
 from agent_runtime.serve.lifecycle import serve_busy
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime.serve_process import serve_loop
 
 WAIT = 20.0
 

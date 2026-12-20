@@ -44,9 +44,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-MISSION-BOARD-THE-OFFICE-FLOOR-AND-FLOW-CHARTS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR-EACH`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, realm-kit, store, vocabulary.
-- Waited on by: agents, doctor, harness-cli, realms, serve, work, workspaces.
+- Waited on by: agents, doctor, harness-cli, realms, rpc-methods, work, workspaces.
 - Uses (links): vocabulary (55), realm-kit (15), store (15), agents (5), install-roots (2).
-- Used by (links): realms (25), serve (24), agents (19), harness-cli (6), workspaces (3), doctor (1), work (1).
+- Used by (links): realms (25), rpc-methods (24), agents (19), harness-cli (6), workspaces (3), doctor (1), work (1).
 
 ### Upward edges it owns
 
@@ -58,7 +58,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/office/__init__.py` |  |  | 155 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, doctor, harness-cli, realms, serve, work, workspaces |  |
+| `agent_runtime/office/__init__.py` |  |  | 155 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). | agents, doctor, harness-cli, realms, rpc-methods, work, workspaces |  |
 | `agent_runtime/office/actor_writes.py` | the actor write lane: upsert (``ActorUpsert``), remove (archive-never-delete), and restore. |  | 579 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/adoption.py` | realm-sync adoption: take a peer's surface and a peer's actor, the tombstone fence excepted. |  | 189 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |
 | `agent_runtime/office/archive.py` | archival: orphaned surfaces, the actors of a retired instance, the one lock-held actor archive. |  | 387 | good | move whole | Board, office, flow chart or prefab code that is used by a live caller, with no copy and no nameable design fault (board and office store families are parallel by design, not copies). |  |  |

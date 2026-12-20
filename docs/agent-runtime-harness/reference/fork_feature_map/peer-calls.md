@@ -28,12 +28,12 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT`); wave 19 of the [extraction order](../fork-feature-map.md#extraction-order).
+Extraction: done (`RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT`); wave 18 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: devices, install-roots, messaging, serve, store, vocabulary.
-- Waited on by: harness-cli.
+- Waited on by: harness-cli, serve-process.
 - Uses (links): devices (62), serve (41), vocabulary (10), store (6), install-roots (2), messaging (1).
-- Used by (links): harness-cli (6).
+- Used by (links): serve-process (5), harness-cli (1).
 
 ### Upward edges it owns
 
@@ -45,7 +45,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/peer_calls/__init__.py` |  |  | 48 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli |  |
+| `agent_runtime/peer_calls/__init__.py` |  |  | 48 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | harness-cli, serve-process |  |
 | `agent_runtime/peer_calls/dial.py` | one outbound handshake to a paired install (``dial_peer``), the dialler the process entry installs. |  | 295 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/peer_calls/grants.py` | stores the phone's grants: which paired computer may drive this phone's engine, at what level, with which verifier, bound to which pairing; the call and the reverse lane both read them. |  | 330 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/peer_calls/pair_call/__init__.py` |  |  | 27 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

@@ -1,0 +1,44 @@
+"""Console-private Task methods (``runtime.work.<operation>``); every board read and git write runs off the reader lane.
+
+A Task is a row of a workspace board. What is running now (processes, builds, sub-agents, agent requests, tool
+calls) is ``agent_runtime/rpc_methods/work.py``'s ``runtime.work.{cancel,restart,background.promote}`` —
+a separate id space; the messages here say "task" so a refusal is never read as one about running
+things (RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS).
+"""
+from agent_runtime.vocabulary import TIER_CONSOLE
+from agent_runtime.work import WORK_METHODS, Reason, WorkRefused, conversation_targets, work_request
+from agent_runtime.serve import defer_or_refuse, err, ok
+
+__layer__ = "lanes"
+
+
+def _work_reply(rid, operation, params, authority):
+    try:
+        if operation == "targets":
+            return ok(rid, conversation_targets(params, authority))
+        return ok(rid, work_request(operation, params, authority))
+    except WorkRefused as refusal:
+        return err(rid, 4090, "This task request could not be accepted.",
+                   {"reason": refusal.reason, "detail": refusal.detail, **refusal.data})
+    except (KeyError, TypeError, ValueError):
+        return err(rid, -32602, "Invalid task request.", {"reason": Reason.INVALID})
+    except Exception:
+        return err(rid, -32000, "The task outcome could not be verified.", {"reason": Reason.UNKNOWN})
+
+
+def _work_method(operation, name):
+    def handle(rid, params, context):
+        return defer_or_refuse(rid, name, context,
+                               lambda: _work_reply(rid, operation, params, context.authority))
+    return handle
+
+
+OPERATIONS = WORK_METHODS
+
+
+def register(method):
+    for operation in OPERATIONS:
+        name = "runtime.work." + operation
+        method(name, tier=TIER_CONSOLE)(_work_method(operation, name))
+    name = "runtime.operator.conversation.targets"
+    method(name, tier=TIER_CONSOLE)(_work_method("targets", name))

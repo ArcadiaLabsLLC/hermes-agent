@@ -80,7 +80,7 @@ def test_a_live_serve_that_fails_the_rearm_is_an_error_not_a_local_write(local_w
 
 
 def test_inside_a_serve_request_the_rearm_never_dials(local_writes, monkeypatch):
-    from hermes_cli.harness_parts.serve import frames as serve_frames
+    from agent_runtime.serve_process import frames as serve_frames
 
     monkeypatch.setattr(cli_route, "relay_argv", lambda *a, **k: pytest.fail("the serve's own re-arm dialled the serve"))
     token = serve_frames._request_id.set("req-inside-serve")

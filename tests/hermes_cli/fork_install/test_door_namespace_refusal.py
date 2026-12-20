@@ -9,7 +9,7 @@ the refusal escapes the ``except``.
 from __future__ import annotations
 
 from agent_runtime.install_roots import NamespaceRefused
-from hermes_cli.harness_parts.serve.in_memory import configure_app_folder
+from agent_runtime.serve_process.in_memory import configure_app_folder
 
 
 def test_a_refused_namespace_is_caught_as_the_doors_refusal(tmp_path):

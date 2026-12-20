@@ -24,9 +24,9 @@ from agent_runtime.store import binding
 from tests.agent_runtime.host_store_fake import FakeHostSecureStore
 from agent_runtime.install_roots import namespace_layout as ns
 from hermes_cli import namespace_cmd
-from hermes_cli.harness_parts.serve import in_memory
+from agent_runtime.serve_process import in_memory
 from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, configure_app_folder, delete_namespace
+from agent_runtime.serve_process.in_memory import EmbeddedServe, configure_app_folder, delete_namespace
 
 A = "acct-00000000000000aa"
 B = "acct-00000000000000bb"

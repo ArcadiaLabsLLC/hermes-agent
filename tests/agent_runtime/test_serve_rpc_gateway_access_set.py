@@ -196,7 +196,7 @@ _PHONE_CONN = dict(device_id="dev-phone", device_tier=TIER_CONSOLE, device_kind=
 
 def test_a_devices_and_a_peers_hello_says_access_and_the_consoles_does_not():
     """Mutation: answer ``{}`` from ``_access_block`` for every caller -> the device never learns it is off, red."""
-    from hermes_cli.harness_parts.serve.manifest import _access_block
+    from agent_runtime.serve_process.manifest import _access_block
 
     assert _access_block(_Conn(**_PHONE_CONN)) == {"access": True}
     _access(False)

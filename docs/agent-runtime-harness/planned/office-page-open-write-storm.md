@@ -42,7 +42,7 @@ whose observation window starts after S2 below lands.
 ### 1.1 Hermes has no dirty check on either office write verb
 
 A replay of the frames an office page open can send, through the real
-`serve_loop` (`hermes_cli/harness_parts/serve/session.py::serve_loop`) against a
+`serve_loop` (`agent_runtime/serve_process/session.py::serve_loop`) against a
 seeded store of three actors (`neko_supervisor` agent+desk, the instance-bound
 `personainst_qa_agent_9c8a382f` agent+desk, the furniture desk `desk_a1`) and
 the default folders. Each open: `runtime.office.get`, then one
@@ -76,7 +76,7 @@ patches to every subscriber** — for a write that changed nothing. The writers:
 
 The receipt already exists and joins on the gesture token:
 `office_write op=runtime.office.upsert corr=open1 workspace=… actor_key=desk_a1 revision=2`
-(`agent_runtime/serve/rpc/serve_rpc/office_read.py::log_office_write`). It cannot yet
+(`agent_runtime/rpc_methods/office_read.py::log_office_write`). It cannot yet
 say "nothing changed", because nothing on the path knows.
 
 ### 1.2 What today's launcher sends on an open (read from the tree, not measured)
@@ -133,7 +133,7 @@ measured; row `MC-OFFICE-OPEN-CONTENT-KEY-DRIFT` carries the probe.
   **5689 ms** cold and 5598 ms warm (the OS file cache was warm either way; the
   21.9 s of 2026-08-17 remains the recorded worst case —
   `office/mission_office_layout_controller.dart::kMissionOfficeHoldEscalation`).
-- The method manifest rides that greeting: `hermes_cli/harness_parts/serve/boot_phases.py`
+- The method manifest rides that greeting: `agent_runtime/serve_process/boot_phases.py`
   puts `"ops": ops_manifest(...)` on the `ready` frame. The launcher adopts it
   (`facts.acceptGreeting`) and marks `serveReady` in the same router step
   (`core/services/hermes/runtime/data/serve/mission_serve_frame_router.dart::_completeGreeting`),
@@ -207,7 +207,7 @@ writes nothing).
 |---|---|---|---|
 | **S1a** actor no-op | `RT-OFFICE-NOOP-ACTOR-WRITE` | `agent_runtime/office/noop.py` (new), `agent_runtime/office/actor_writes.py`, `tests/agent_runtime/test_office_noop_actor_write.py` (new) | T1–T4 green; T1 recorded red first |
 | **S1b** surface no-op | `RT-OFFICE-NOOP-SURFACE-WRITE` | `agent_runtime/office/surface_writes.py`, `tests/agent_runtime/test_office_noop_surface_write.py` (new); imports `noop.py` from S1a | T5–T6 green; T5 recorded red first |
-| **S2** handler receipt + replay gate | `RT-OFFICE-NOOP-RECEIPT` | `agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py`, `agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py`, `agent_runtime/serve/rpc/serve_rpc/office_read.py::log_office_write`, `tests/agent_runtime/test_serve_rpc_office_page_open_replay.py` (new), `06-office-and-board.md` (a "No-op writes" paragraph) and this file's fold-in | T7–T9 green; the replay gate's three-open table reads 0/0/0 |
+| **S2** handler receipt + replay gate | `RT-OFFICE-NOOP-RECEIPT` | `agent_runtime/rpc_methods/office_actor_writes.py`, `agent_runtime/rpc_methods/office_surface_writes.py`, `agent_runtime/rpc_methods/office_read.py::log_office_write`, `tests/agent_runtime/test_serve_rpc_office_page_open_replay.py` (new), `06-office-and-board.md` (a "No-op writes" paragraph) and this file's fold-in | T7–T9 green; the replay gate's three-open table reads 0/0/0 |
 
 S1a and S1b are file-disjoint and may run in parallel once `noop.py` exists
 (S1a owns it; S1b waits for S1a's landing or is handed the module's final
@@ -233,7 +233,7 @@ commit body and reverted (fork rule); the claim goes in
 
 ## 6. Blast radius
 
-- Callers of `upsert_actor`: `serve_rpc/office_actor_writes.py`,
+- Callers of `upsert_actor`: `rpc_methods/office_actor_writes.py`,
   `hermes_cli/harness_parts/office.py` (argv verb), `agent_create/perform.py`
   (a create is never equal to a live row), `workspace_template.py` (a clone's
   rows are new). Callers of `update_surface`: the RPC handler, the argv

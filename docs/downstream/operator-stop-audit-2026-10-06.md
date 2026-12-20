@@ -12,7 +12,7 @@ admission scope and payload fingerprints. Missing or conflicting evidence is
 refused. No pointer guessing, worker replacement or provider workaround is
 involved. The native cancellation owner remains upstream `InterruptScope`.
 
-`serve_rpc.operator_conversation.status` validates the same target and reads
+`rpc_methods.operator_conversation.status` validates the same target and reads
 the execution's existing receipt and terminal journal without loading a
 transcript, adding Stop intent or interrupting an owner. Launcher performs one
 Stop write and bounded status reads; completion can win a late Stop, and lost

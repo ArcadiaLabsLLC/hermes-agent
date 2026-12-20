@@ -11,6 +11,7 @@ repo keeps re-discovering is a probe the mutated path also satisfies.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import pytest
 
@@ -233,7 +234,7 @@ def test_the_rpc_handler_holds_no_second_copy_of_the_sequence():
 
     from agent_runtime.serve import serve_rpc
 
-    from agent_runtime.serve.rpc.serve_rpc import agent as agent_verbs
+    from agent_runtime.rpc_methods import agent as agent_verbs
 
     def called(function) -> set[str]:
         """The names the function's own body CALLS (``f(...)`` and ``x.f(...)``), read off its AST."""
@@ -248,7 +249,7 @@ def test_the_rpc_handler_holds_no_second_copy_of_the_sequence():
     # ONE sequence and share ONE envelope, ``_placed_reply``.
     envelope = inspect.getsource(agent_verbs._placed_reply)
     for handler, service in (
-        (serve_rpc._runtime_agent_create, "perform_agent_create"),
+        (rpc_methods.agent._runtime_agent_create, "perform_agent_create"),
         (agent_verbs._runtime_agent_place, "perform_agent_place"),
     ):
         source = inspect.getsource(handler)

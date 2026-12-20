@@ -11,6 +11,7 @@ Killing mutations (applied, red recorded, reverted — see the commit message):
 """
 
 from __future__ import annotations
+import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers every RPC family at start-up)
 
 import json
 

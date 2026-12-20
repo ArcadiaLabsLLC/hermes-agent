@@ -10,7 +10,7 @@ import pytest
 
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.serve import handle_request
-from agent_runtime.serve.rpc.serve_rpc import profile_identity as family
+from agent_runtime.rpc_methods import profile_identity as family
 from agent_runtime.serve import DEFERRED, RpcContext
 
 

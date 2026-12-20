@@ -52,7 +52,7 @@ TURN_AND_DISCUSSION = (
     "hermes_cli.harness_parts.chat_turn_argv",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_message",
     "hermes_cli.harness_parts.persona.chat_coordinator",
-    "hermes_cli.harness_parts.serve.argv_lane",
+    "agent_runtime.serve_process.argv_lane",
     "agent_runtime.discussions.service",
     "agent_runtime.discussions.rpc",
 )
@@ -98,7 +98,7 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     from agent_runtime.install_roots import module_presence
     from agent_runtime.chat_tools import loop_tool_lifecycles
     from agent_runtime.work import engine, persona_turn
-    from hermes_cli.harness_parts.serve import queued_turns
+    from agent_runtime.serve_process import queued_turns
 
     started: list[str] = []
     probe = lambda module: module in present
@@ -129,7 +129,7 @@ def test_the_phone_work_engine_starts_without_the_batch_dispatcher_it_does_not_s
         "agent_runtime.providers.local_llama.manager",
         "agent_runtime.providers.local_llama.setup",
         "agent_runtime.serve.lifecycle.serve_lifecycle.recovery",
-        "hermes_cli.harness_parts.serve.recover_command",
+        "hermes_cli.harness_parts.serve_recover_command",
     }
     assert not (desktop_modules & phone_modules)
     started = _start_work_engine(monkeypatch, phone_modules)

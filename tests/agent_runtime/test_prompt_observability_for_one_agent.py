@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from agent_runtime.prompt_observability.agent_section import prompt_observability_section
 from agent_runtime import prompt_observability as po
 from agent_runtime.serve import RpcContext
-from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
+from agent_runtime.rpc_methods import console_operations as rpc
 from agent_runtime.serve import method_tier
 from tests.agent_runtime.test_serve_rpc_open_chat import placed_agent, qa_persona
 

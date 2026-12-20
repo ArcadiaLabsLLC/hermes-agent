@@ -2,7 +2,7 @@
   "claims": [
     {
       "id": "rdh6-rpc-create-hands-over-a-synthesised-persona",
-      "path": "agent_runtime/serve/rpc/serve_rpc/agent.py",
+      "path": "agent_runtime/rpc_methods/agent.py",
       "symbol": "_runtime_agent_create",
       "operator": "bypass-roster-check-with-object",
       "find": "    outcome = perform_agent_create(\n        params, caller=context.caller if context is not None else None\n    )",
@@ -729,7 +729,7 @@
     },
     {
       "id": "d1-wire-refusal-loses-its-pinned-reason",
-      "path": "agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py",
+      "path": "agent_runtime/rpc_methods/office_actor_writes.py",
       "symbol": "_upsert_actor_archived",
       "operator": "collapse-refusal-reason",
       "find": "            \"reason\": \"actor_archived\",\n            \"workspace_id\": scope.workspace_id,\n            \"actor_key\": details[\"actor_key\"],",
@@ -1314,7 +1314,7 @@
     },
     {
       "id": "hh13-the-dispatcher-stops-handing-over-the-proven-caller",
-      "path": "agent_runtime/serve/rpc/serve_rpc/agent.py",
+      "path": "agent_runtime/rpc_methods/agent.py",
       "symbol": "_runtime_agent_retire",
       "operator": "drop-caller-from-service-call",
       "find": "    outcome = perform_agent_retire(\n        params, caller=context.caller if context is not None else None\n    )",
@@ -2413,7 +2413,7 @@
     },
     {
       "id": "ws4-the-supersede-basis-reaches-the-store",
-      "path": "agent_runtime/serve/rpc/serve_rpc/scope.py",
+      "path": "agent_runtime/rpc_methods/scope.py",
       "symbol": "_scope_use",
       "operator": "drop-the-issued-at",
       "find": "        row = activate(scope_id, issued_at=issued_at)",
@@ -2428,7 +2428,7 @@
     },
     {
       "id": "ws4-the-method-result-goes-through-one-serializer",
-      "path": "agent_runtime/serve/rpc/serve_rpc/scope.py",
+      "path": "agent_runtime/rpc_methods/scope.py",
       "symbol": "_scope_use",
       "operator": "skip-the-serialization",
       "find": "    result = dict(to_jsonable(row))",
@@ -2880,7 +2880,7 @@
     },
     {
       "id": "p4-media-get-never-reaches-the-proxy-arm",
-      "path": "agent_runtime/serve/rpc/serve_rpc/media.py",
+      "path": "agent_runtime/rpc_methods/media.py",
       "symbol": "_get_answer",
       "operator": "drop-branch",
       "find": "    if isinstance(resolved, RemoteMediaArtifact):\n",
@@ -2895,7 +2895,7 @@
     },
     {
       "id": "p4-peer-keyhole-answers-a-caller-that-proved-nothing",
-      "path": "agent_runtime/serve/rpc/serve_rpc/peer.py",
+      "path": "agent_runtime/rpc_methods/peer.py",
       "symbol": "_peer_media_get",
       "operator": "drop-provenance-guard",
       "find": "    if not peer_install_id:\n",
@@ -3165,7 +3165,7 @@
     },
     {
       "id": "longrun-drain-terminates-over-a-live-generation",
-      "path": "hermes_cli/harness_parts/serve/drain.py",
+      "path": "agent_runtime/serve_process/drain.py",
       "symbol": "DrainLane._drain_monitor/terminal",
       "operator": "hold-only-for-chat-turns",
       "find": "                    \"terminal\": not (chat_turn_ids or long_run_ids),",
@@ -3765,7 +3765,7 @@
     },
     {
       "id": "w5-media-get-dials-on-the-reader-again",
-      "path": "agent_runtime/serve/rpc/serve_rpc/media.py",
+      "path": "agent_runtime/rpc_methods/media.py",
       "symbol": "_proxied_media_get",
       "operator": "drop-deferral",
       "find": "        if spawn is not None and spawn(\n",
@@ -3780,7 +3780,7 @@
     },
     {
       "id": "w5-the-reply-seam-is-not-wired-to-the-pool",
-      "path": "hermes_cli/harness_parts/serve/request_dispatch.py",
+      "path": "agent_runtime/serve_process/request_dispatch.py",
       "symbol": "RequestDispatch._dispatch_rpc/spawn_reply wiring",
       "operator": "unwire-seam",
       "find": "                spawn_reply=partial(self._spawn_reply, sink),\n",
@@ -4538,7 +4538,7 @@
     },
     {
       "id": "llama-h-serve-binds-the-adapter",
-      "path": "hermes_cli/harness_parts/serve/boot_sockets.py",
+      "path": "agent_runtime/serve_process/boot_sockets.py",
       "symbol": "SocketBoot._open_socket_lane",
       "operator": "weaken-serve",
       "find": "        bind_local_llama(self.store_root_path, harness_root_config_path())\n",
@@ -5586,7 +5586,7 @@
     },
     {
       "id": "realm-rekey-unregister",
-      "path": "agent_runtime/serve/rpc/serve_rpc/realm.py",
+      "path": "agent_runtime/rpc_methods/realm.py",
       "symbol": "module",
       "operator": "unregister",
       "find": "@method(\"runtime.realm.agent_rekeys.resolve\", tier=TIER_READ)",
@@ -5601,7 +5601,7 @@
     },
     {
       "id": "realm-rekey-exceed-bound",
-      "path": "agent_runtime/serve/rpc/serve_rpc/realm.py",
+      "path": "agent_runtime/rpc_methods/realm.py",
       "symbol": "_runtime_realm_agent_rekeys_resolve",
       "operator": "exceed-bound",
       "find": "len(ids) <= MAX_RESOLVE_IDS",
@@ -5631,7 +5631,7 @@
     },
     {
       "id": "realm-rekey-expose-history",
-      "path": "agent_runtime/serve/rpc/serve_rpc/realm.py",
+      "path": "agent_runtime/rpc_methods/realm.py",
       "symbol": "operator_realm_row",
       "operator": "expose-history",
       "find": "return {**row, \"rekeyed_from\": None}",
@@ -5826,7 +5826,7 @@
     },
     {
       "id": "lens-owner-12-remove-watch-filter",
-      "path": "agent_runtime/serve/rpc/serve_rpc/lens.py",
+      "path": "agent_runtime/rpc_methods/lens.py",
       "symbol": "_runtime_lens_subscribe",
       "operator": "remove-watch-filter",
       "find": "LENS_WATCH_KEY, store.principal.accepts_change",
@@ -5946,7 +5946,7 @@
     },
     {
       "id": "lens-owner-18b-unfiltered-replay",
-      "path": "agent_runtime/serve/rpc/serve_rpc/events_after.py",
+      "path": "agent_runtime/rpc_methods/events_after.py",
       "symbol": "_runtime_events_after",
       "operator": "unfiltered-replay",
       "find": "return store.admits_event(event.payload)",
@@ -6051,7 +6051,7 @@
     },
     {
       "id": "flow-r18-leak-notice",
-      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "path": "agent_runtime/rpc_methods/console_operations.py",
       "symbol": "flow_notice",
       "operator": "leak-notice",
       "find": "read_flow_chart(facts[\"graph_id\"], reader=reader)",
@@ -6186,7 +6186,7 @@
     },
     {
       "id": "flow-r18-unguarded-wire",
-      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "path": "agent_runtime/rpc_methods/console_operations.py",
       "symbol": "_flow_apply",
       "operator": "unguarded-wire",
       "find": "if \"expected_revision\" not in params or (expected is not None and (type(expected) is not int or expected < 1)):",
@@ -6456,7 +6456,7 @@
     },
     {
       "id": "discussions-h17-revoked-replay",
-      "path": "agent_runtime/serve/rpc/serve_rpc/discussion.py",
+      "path": "agent_runtime/rpc_methods/discussion.py",
       "symbol": "_granted",
       "operator": "revoked-replay",
       "find": "if not authorize_call(",
@@ -6817,7 +6817,7 @@
     },
     {
       "id": "chat21-treat-null-as-omitted",
-      "path": "agent_runtime/serve/rpc/serve_rpc/chat_verbs.py",
+      "path": "agent_runtime/rpc_methods/chat_verbs.py",
       "symbol": "_runtime_chat_turn_resolve",
       "operator": "treat-null-as-omitted",
       "find": "if \"turn_id\" in params else {}",
@@ -7150,7 +7150,7 @@
     },
     {
       "id": "acctreads-denied-told-apart",
-      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "path": "agent_runtime/rpc_methods/account_fence.py",
       "symbol": "refusal",
       "operator": "tell-denied-from-missing",
       "find": "    if missing is not None:\n        return missing()\n",
@@ -7240,7 +7240,7 @@
     },
     {
       "id": "acctreads-steering-unfenced",
-      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "path": "agent_runtime/rpc_methods/workspace_reads.py",
       "symbol": "_runtime_persona_instance_steering",
       "operator": "skip-fence",
       "find": "        fence(rid, check.workspace(workspace_id), \"workspace_id\", workspace_id)\n        return {\"workspace_id\": workspace_id, **read_persona_instance_steering",
@@ -7255,7 +7255,7 @@
     },
     {
       "id": "acctreads-board-get-unfenced",
-      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "path": "agent_runtime/rpc_methods/workspace_reads.py",
       "symbol": "_runtime_board_get",
       "operator": "skip-fence",
       "find": "            fence(rid, check.placed(row.get(\"workspace_id\") or None), \"board_id\", board_id)\n",
@@ -7270,7 +7270,7 @@
     },
     {
       "id": "acctreads-delivery-to-everyone",
-      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "path": "agent_runtime/rpc_methods/workspace_reads.py",
       "symbol": "_delivery_emit",
       "operator": "push-every-delivery",
       "find": "        if InstancePlaces(check).answer(delivered.get(\"persona_instance_id\")) is not Access.ALLOWED:\n            return\n",
@@ -7285,7 +7285,7 @@
     },
     {
       "id": "acctreads-office-unfenced",
-      "path": "agent_runtime/serve/rpc/serve_rpc/office_read.py",
+      "path": "agent_runtime/rpc_methods/office_read.py",
       "symbol": "_office_refused",
       "operator": "skip-fence",
       "find": "    return refusal(rid, access_check(params, context).workspace(workspace_id)",
@@ -7300,7 +7300,7 @@
     },
     {
       "id": "acctreads-workspace-skills-unfenced",
-      "path": "agent_runtime/serve/rpc/serve_rpc/skill_grants.py",
+      "path": "agent_runtime/rpc_methods/skill_grants.py",
       "symbol": "runtime_workspace_skills_list",
       "operator": "skip-refusal",
       "find": "        if answer is not Access.ALLOWED:\n            raise SkillGrantRefused",
@@ -7315,7 +7315,7 @@
     },
     {
       "id": "acctreads-realm-skills-unfenced",
-      "path": "agent_runtime/serve/rpc/serve_rpc/skill_grants.py",
+      "path": "agent_runtime/rpc_methods/skill_grants.py",
       "symbol": "runtime_realm_skills_list",
       "operator": "skip-fence",
       "find": "            if frame is not None:\n                return frame\n        return _run_verb(rid, lambda: _request(\"skills.list\"",
@@ -7330,7 +7330,7 @@
     },
     {
       "id": "acctreads-character-unfenced",
-      "path": "agent_runtime/serve/rpc/serve_rpc/character_assignment.py",
+      "path": "agent_runtime/rpc_methods/character_assignment.py",
       "symbol": "_fenced_character",
       "operator": "skip-fence",
       "find": "        if frame is not None:\n            return frame\n    return _character_response(rid, params, handler, False)",
@@ -7345,7 +7345,7 @@
     },
     {
       "id": "acctreads-detail-unfenced",
-      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "path": "agent_runtime/rpc_methods/console_operations.py",
       "symbol": "_agent_refused",
       "operator": "answer-unreadable",
       "find": "    return None if answer is Access.ALLOWED else {\"found\": False",
@@ -7360,7 +7360,7 @@
     },
     {
       "id": "acctreads-every-placement",
-      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "path": "agent_runtime/rpc_methods/account_fence.py",
       "symbol": "readable_placements",
       "operator": "keep-every-placement",
       "find": "if isinstance(item, dict) and keep(item.get(\"workspace_id\"))]}",
@@ -7375,7 +7375,7 @@
     },
     {
       "id": "acctreads-workspace-notice-to-everyone",
-      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "path": "agent_runtime/rpc_methods/account_fence.py",
       "symbol": "_hears_workspace",
       "operator": "hear-every-workspace",
       "find": "    # MUTATION: return True here and test_read_accounts' stranger hears another account's workspace move.\n    return answer is Access.ALLOWED\n",
@@ -7390,7 +7390,7 @@
     },
     {
       "id": "acctreads-every-alias",
-      "path": "agent_runtime/serve/rpc/serve_rpc/agent_reads.py",
+      "path": "agent_runtime/rpc_methods/agent_reads.py",
       "symbol": "_runtime_persona_instance_resolve",
       "operator": "answer-every-alias",
       "find": "(found if places.answer(found) in nameable else asked)",
@@ -7405,7 +7405,7 @@
     },
     {
       "id": "acctreads-refused-watch-kept",
-      "path": "agent_runtime/serve/rpc/serve_rpc/agent_reads.py",
+      "path": "agent_runtime/rpc_methods/agent_reads.py",
       "symbol": "_runtime_persona_instance_subscribe",
       "operator": "keep-refused-watch",
       "find": "            PERSONA_INSTANCE_SUBSCRIPTIONS.unwatch(context.connection_key, workspace_id)\n",
@@ -7465,7 +7465,7 @@
     },
     {
       "id": "acctreads-every-channel",
-      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "path": "agent_runtime/rpc_methods/workspace_reads.py",
       "symbol": "_runtime_operator_channel_list",
       "operator": "drop-channel-filter",
       "find": "if answer is Access.ALLOWED],\n                \"complete\"",
@@ -7615,7 +7615,7 @@
     },
     {
       "id": "acctreads-unplaced-agent-notice",
-      "path": "agent_runtime/serve/rpc/serve_rpc/account_fence.py",
+      "path": "agent_runtime/rpc_methods/account_fence.py",
       "symbol": "_hears_agent",
       "operator": "silence-unplaced-agent",
       "find": "if isinstance(item, str) and item] or [None]",
@@ -7645,7 +7645,7 @@
     },
     {
       "id": "acctwrites-channel-delivery-owner-dropped",
-      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "path": "agent_runtime/rpc_methods/workspace_reads.py",
       "symbol": "_delivery_emit",
       "operator": "push-into-any-chat",
       "find": "        if delivered.get(\"session_id\") in readable_chat_ids([delivered.get(\"session_id\")], client_scope=check.reader.scope):\n",
@@ -7735,7 +7735,7 @@
     },
     {
       "id": "acctwrites-reader-operator-unscoped-only",
-      "path": "agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py",
+      "path": "agent_runtime/rpc_methods/chat_prompt_context.py",
       "symbol": "artifact_reader",
       "operator": "operator-only-unscoped",
       "find": "    return ArtifactReader(scope, local)\n",
@@ -7750,7 +7750,7 @@
     },
     {
       "id": "acctwrites-reader-missing-scope-is-operator",
-      "path": "agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py",
+      "path": "agent_runtime/rpc_methods/chat_prompt_context.py",
       "symbol": "artifact_reader",
       "operator": "missing-scope-makes-operator",
       "find": "    return ArtifactReader(scope, local)\n",
@@ -7780,7 +7780,7 @@
     },
     {
       "id": "acctwrites-channel-chats-on-the-connection",
-      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "path": "agent_runtime/rpc_methods/workspace_reads.py",
       "symbol": "_chat_reader",
       "operator": "key-chats-on-the-connection",
       "find": "    return None if check.reader.unbounded else check.reader.scope\n",
@@ -7795,7 +7795,7 @@
     },
     {
       "id": "acctwrites-delivery-to-the-connection",
-      "path": "agent_runtime/serve/rpc/serve_rpc/workspace_reads.py",
+      "path": "agent_runtime/rpc_methods/workspace_reads.py",
       "symbol": "_delivery_emit",
       "operator": "push-to-the-operators-connection",
       "find": "        if check.reader.unbounded:\n            context.emit(frame)\n",
@@ -7915,7 +7915,7 @@
     },
     {
       "id": "acctwrites-catalog-for-the-connection",
-      "path": "agent_runtime/serve/rpc/serve_rpc/console_operations.py",
+      "path": "agent_runtime/rpc_methods/console_operations.py",
       "symbol": "skills_catalog",
       "operator": "materialize-for-the-connection",
       "find": "        if reader.unbounded:\n            result = skills_catalog_by_hash(",

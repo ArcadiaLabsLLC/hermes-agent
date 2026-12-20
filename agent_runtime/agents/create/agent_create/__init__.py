@@ -112,7 +112,7 @@ lanes) — perform, gates, mint, finish, resume, request, phases (a table module
 read like ``outcome`` and not counted); ``normalize_agent_create`` — request, roster,
 display_name, placement_id; ``require_known_persona`` / the roster spellings — roster;
 ``run_skills_phase`` (the resume lane) — phases, request;
-``placement_slot_for`` (``serve_rpc/agent.py``) — phases.
+``placement_slot_for`` (``rpc_methods/agent.py``) — phases.
 
 Stores written (through their own doors, never here): the persona-instance
 roster, the office actor, the agent-create reservation receipt, and the

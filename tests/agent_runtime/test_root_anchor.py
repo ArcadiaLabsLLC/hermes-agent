@@ -679,7 +679,7 @@ def test_a_stale_lock_is_broken_rather_than_obeyed(head_env, monkeypatch):
 
 
 def _serve_frames(root_anchor) -> list[dict]:
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.serve_process import serve_loop
 
     out = io.StringIO()
     requests = iter([json.dumps({"op": "shutdown"}) + "\n"])
@@ -786,7 +786,7 @@ def test_cmd_serve_injects_the_real_publisher():
     import ast
     from pathlib import Path
 
-    from hermes_cli.harness_parts.serve import commands as serve_commands
+    from hermes_cli.harness_parts import serve_commands as serve_commands
 
     tree = ast.parse(Path(serve_commands.__file__).read_text(encoding="utf-8"))
     wired = False

@@ -56,7 +56,7 @@ def test_a_gone_pid_with_no_beat_ever_drains_exactly_as_before():
 
 
 def test_the_drain_words_are_the_serve_end_reasons():
-    from hermes_cli.harness_parts.serve.end_reason import EndReason
+    from agent_runtime.serve_process.end_reason import EndReason
 
     assert policy.END_PARENT_EXITED == EndReason.PARENT_EXITED
     assert policy.END_LAUNCHER_QUIT == EndReason.LAUNCHER_QUIT

@@ -1,6 +1,6 @@
 """Which profile this process serves, beside the CLI's sticky profile.
 
-Read by ``runtime.profile.identity.get`` (``serve_rpc/profile_identity.py``).
+Read by ``runtime.profile.identity.get`` (``rpc_methods/profile_identity.py``).
 """
 
 from __future__ import annotations

@@ -214,7 +214,7 @@ socket, polls `connections` until `count == 1`, then asserts `subscribers == 0` 
 Two paths release the subscriber. (a) The server's read loop sees EOF →
 `agent_runtime/serve_socket/server.py::SocketServer._drop_connection` pops the connection,
 closes it, calls `on_disconnect` →
-`hermes_cli/harness_parts/serve/subscriptions.py::SubscriptionLanes._on_connection_closed` →
+`agent_runtime/serve_process/subscriptions.py::SubscriptionLanes._on_connection_closed` →
 `_release_subscription` → `hub.unsubscribe(key)`. (b) The hub's own consumer thread:
 `agent_runtime/serve_stream_hub.py::_Subscription._run` writes the next 5 ms delta to the
 RAW sink (`handle_message.py` subscribes with `sink=raw_sink`, not the swallowing

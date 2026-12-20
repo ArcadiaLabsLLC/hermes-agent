@@ -303,7 +303,7 @@
   {
    "depth": 1,
    "lines": 113,
-   "unit": "agent_runtime/serve/rpc/serve_rpc/level.py|_runtime_level_set"
+   "unit": "agent_runtime/rpc_methods/level.py|_runtime_level_set"
   },
   {
    "depth": 1,
@@ -313,22 +313,22 @@
   {
    "depth": 1,
    "lines": 106,
-   "unit": "agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py|_runtime_office_remove"
+   "unit": "agent_runtime/rpc_methods/office_actor_writes.py|_runtime_office_remove"
   },
   {
    "depth": 1,
    "lines": 105,
-   "unit": "agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py|_runtime_office_upsert"
+   "unit": "agent_runtime/rpc_methods/office_actor_writes.py|_runtime_office_upsert"
   },
   {
    "depth": 2,
    "lines": 143,
-   "unit": "agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py|_runtime_office_resolve_conflict"
+   "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_resolve_conflict"
   },
   {
    "depth": 1,
    "lines": 106,
-   "unit": "agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py|_runtime_office_surface_update"
+   "unit": "agent_runtime/rpc_methods/office_surface_writes.py|_runtime_office_surface_update"
   },
   {
    "depth": 4,
@@ -378,22 +378,22 @@
   {
    "depth": 2,
    "lines": 120,
-   "unit": "hermes_cli/harness_parts/serve/commands.py|_cmd_serve"
+   "unit": "hermes_cli/harness_parts/serve_commands.py|_cmd_serve"
   },
   {
    "depth": 3,
    "lines": 108,
-   "unit": "hermes_cli/harness_parts/serve/drain.py|DrainLane._drain_monitor"
+   "unit": "agent_runtime/serve_process/drain.py|DrainLane._drain_monitor"
   },
   {
    "depth": 4,
    "lines": 143,
-   "unit": "hermes_cli/harness_parts/serve/drain_ops.py|DrainOps._request_drain"
+   "unit": "agent_runtime/serve_process/drain_ops.py|DrainOps._request_drain"
   },
   {
    "depth": 3,
    "lines": 117,
-   "unit": "hermes_cli/harness_parts/serve/lanes.py|ArgvLanes._dispatch_guarded"
+   "unit": "agent_runtime/serve_process/lanes.py|ArgvLanes._dispatch_guarded"
   },
   {
    "depth": 1,

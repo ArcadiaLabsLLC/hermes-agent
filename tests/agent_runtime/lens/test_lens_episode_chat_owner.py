@@ -49,7 +49,7 @@ def _call(method: str, params: dict) -> dict:
 def _seal(params: dict, *, device_scope=None, device=False) -> dict:
     from agent_runtime.vocabulary import CALLER_DEVICE, RpcCaller
     from agent_runtime.serve.rpc.serve_rpc import caller_scope
-    from agent_runtime.serve import _runtime_lens_seal
+    from agent_runtime.rpc_methods.lens import _runtime_lens_seal
     from agent_runtime.serve import RpcContext
 
     if not device:

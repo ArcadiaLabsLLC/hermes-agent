@@ -3,7 +3,7 @@
 RT-BRAIN-PATHS-PLAIN-LIST slice 4 (owner sitting 2026-11-02, launcher plan
 ``EterniaLauncher/docs/archive/mission_control/THREE_BRAINS_ONE_READER_2026-11-02.md`` § Rulings, "Freshness"):
 
-* every :data:`REMOTE_TICK_S` the serve's ticker (``hermes_cli/harness_parts/serve/queued_turns.py::
+* every :data:`REMOTE_TICK_S` the serve's ticker (``agent_runtime/serve_process/queued_turns.py::
   start_brain_remote_ticker``) checks up to :data:`BRAINS_PER_TICK` brains of
   ``brain_paths.json`` (round robin, one checkout once however many slots bind it), one git process at a time;
 * a brain whose branch has an upstream is fetched (bounded by :data:`FETCH_TIMEOUT_S`, never a prompt) and its

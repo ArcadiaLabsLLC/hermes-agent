@@ -15,9 +15,9 @@ import pytest
 from agent_runtime.chat_turn import turn_secrets
 from agent_runtime.chat_turn import chat_turn_reservations_dir
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, lower_chat_message
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message, perform_chat_turn_from_params
+from agent_runtime.rpc_methods.chat_send_params import read_chat_message, perform_chat_turn_from_params
 from agent_runtime.realm_kit import RealmSyncCredential
-from hermes_cli.harness_parts.serve.lanes import _run_with_turn_secrets
+from agent_runtime.serve_process.lanes import _run_with_turn_secrets
 
 SECRET = "Basic c2VjcmV0LWNvdXJzZS1naXQtYXV0aA=="
 
@@ -80,7 +80,7 @@ def test_the_serve_wrapper_binds_the_turns_secrets_for_its_run_only():
         seen.append(turn_secrets.get("course_credential"))
         raise RuntimeError("the turn failed")
 
-    from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+    from agent_runtime.serve_process.argv_lane import _ArgvRequest
 
     request = _ArgvRequest("r", ["harness", "mission-chat", "message"])
     request.secrets = {"course_credential": "held"}
@@ -96,7 +96,7 @@ def test_two_serves_turns_sharing_a_turn_request_id_each_read_their_own_secret()
 
     import threading
 
-    from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+    from agent_runtime.serve_process.argv_lane import _ArgvRequest
 
     first_bound, second_ran = threading.Event(), threading.Event()
     seen: dict[str, object] = {}

@@ -18,7 +18,7 @@ from agent_runtime.vocabulary import (
     TRANSPORT_GATEWAY,
     RpcCaller,
 )
-from agent_runtime.serve.rpc.serve_rpc import messaging as messaging_rpc
+from agent_runtime.rpc_methods import messaging as messaging_rpc
 from agent_runtime.serve import handle_request
 from agent_runtime.serve import RpcContext
 

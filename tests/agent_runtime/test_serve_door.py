@@ -13,6 +13,7 @@ import sys
 
 _SUBSCRIBE_THEN_WRITE = """
 import json
+import agent_runtime.rpc_methods  # the serve process registers every RPC family at start-up
 from agent_runtime.serve import LISTS_CHANGED_METHOD, RpcContext, serve_rpc
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import CALLER_LOCAL_CONSOLE, RpcCaller

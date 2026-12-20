@@ -3,7 +3,7 @@
 Per-connection tool scope, S1 (plan deleted on landing; domain doc: 05-chat-turn-lane.md).
 The registry holds the union of every attached Launcher's catalog (D1.03, ``0df2a3a79c0``)
 and each turn sees only its bound link's entries; a queued turn binds its sender's link
-(L5.13, ``hermes_cli/harness_parts/serve/queued_turn_origin.py``). This pins the join of
+(L5.13, ``agent_runtime/serve_process/queued_turn_origin.py``). This pins the join of
 the two: the case the row named, a turn queued by B while A attached last.
 """
 
@@ -69,7 +69,7 @@ def _queued_by(owner: str):
 
 
 def test_a_turn_queued_by_b_sees_bs_tools_while_a_attached_last():
-    from hermes_cli.harness_parts.serve.queued_turn_origin import queued_turn_link
+    from agent_runtime.serve_process.queued_turn_origin import queued_turn_link
 
     _a, b, link_a, session = _two_launchers()
 
@@ -86,7 +86,7 @@ def test_a_turn_queued_by_b_sees_bs_tools_while_a_attached_last():
 
 
 def test_switching_between_attached_launchers_moves_no_registry_generation():
-    from hermes_cli.harness_parts.serve.queued_turn_origin import queued_turn_link
+    from agent_runtime.serve_process.queued_turn_origin import queued_turn_link
     from tools.registry import registry
 
     _a, _b, link_a, session = _two_launchers()

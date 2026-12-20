@@ -182,7 +182,7 @@ def _cmd_mission_chat_steer(args) -> int:
         return 2
     try:
         message = normalize_operator_message(message)
-        from hermes_cli.harness_parts.serve.queued_turn_origin import send_origin
+        from agent_runtime.serve_process import send_origin
 
         data = submit_mission_chat_steer(
             runtime_root=roots.store_root(),

@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,7
 Extraction: done (`RT-PKG-HERMES-ON-A-PHONE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 8 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, providers, upstream-doors, vocabulary, workspaces.
-- Waited on by: harness-cli, serve.
+- Waited on by: serve, serve-process.
 - Uses (links): workspaces (23), providers (6), install-roots (3), upstream-doors (1), vocabulary (1).
-- Used by (links): harness-cli (7), serve (1).
+- Used by (links): serve-process (7), serve (1).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/phone/__init__.py` |  |  | 61 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | harness-cli, plugin-doors, serve |  |
+| `agent_runtime/phone/__init__.py` |  |  | 61 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. | plugin-doors, serve, serve-process |  |
 | `agent_runtime/phone/file_tools.py` | a phone agent's file tools: read, search and edit files in the phone's project folders, with no process. |  | 719 | good | move whole | Not a copy to delete but the phone's process-free file tools under upstream's names and schemas (upstream tools/file_tools.py runs every call through ShellFileOperations on a terminal backend, and the phone ships neither); its V4A arm keeps its own exact-match apply because upstream's apply_v4a_operations imports terminal_backends.local at call time (_backend_is_windows), which the phone omits. Parsing stays upstream's parse_v4a_patch. |  |  |
 | `agent_runtime/phone/native_libs.py` | the phone's native image libraries, loaded by path before Pillow, on Android only. |  | 79 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |
 | `agent_runtime/phone/provider_sdk_shim.py` | the phone's ``openai`` package: the SDK-free client family bound under the SDK's own names. |  | 97 | good | move whole | Phone stand-in or phone start-up helper, reached from the embedded serve start; one job, no design fault. |  |  |

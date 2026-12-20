@@ -1,7 +1,7 @@
 """The agent templates as Eternia reads them: every runtime persona with its readiness
 and the profile templates it can place.
 
-The calls build their rows here (``serve_rpc/agent_reads.py``): ``runtime.persona.list`` answers
+The calls build their rows here (``rpc_methods/agent_reads.py``): ``runtime.persona.list`` answers
 each template's id, name and readiness (:data:`PERSONA_LIST_FIELDS`, owner 2026-12-03: a list call is lean), and
 ``runtime.persona.get`` one template's full row, missing skills and MCP servers
 included (:func:`read_persona_template`). Either list's rows are the full row's values for

@@ -8,7 +8,7 @@ from threading import Event, current_thread
 
 from agent_runtime.messaging import Platform
 from agent_runtime.messaging import StatusFeed
-from hermes_cli.harness_parts.serve.frames import _SafeSink
+from agent_runtime.serve_process.frames import _SafeSink
 
 TG = Platform.TELEGRAM
 OFF = ("off", "disabled")

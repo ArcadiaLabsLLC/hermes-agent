@@ -148,7 +148,7 @@ another post-admission slice. The real admission/handler proof is
 
 `agent_runtime/chats/sessions/persona_chat_history/text.py::message_preview` marks abbreviated
 history rows with `text_truncated`, `text_total_chars` and `content_ref`.
-`serve_rpc/chat_verbs.py` registers `runtime.persona.chat.content` on the existing
+`rpc_methods/chat_verbs.py` registers `runtime.persona.chat.content` on the existing
 Console tier. Its reader, `persona_chat_history/content.py::read_chat_content`,
 uses the existing scoped, read-only SessionDB door. A reference names a message
 or a real tool-call input/result; an offset selects at most 16,000 Unicode
@@ -256,7 +256,7 @@ Launcher observes live journal output every two seconds while visible; this is
 not token-by-token fan-out and does not replace the original frame consumer.
 
 `agent_runtime/chat_turn/engine/operator_execution.py` persists Stop intent on the original
-admission receipt. `hermes_cli/harness_parts/serve/operator_interrupt.py` reaches
+admission receipt. `agent_runtime/serve_process/operator_interrupt.py` reaches
 that turn's existing worker through upstream `InterruptScope`. Queued Stop
 prevents dispatch; missing or uncertain owners remain unconfirmed. Completion
 wins a late Stop, and an old turn ID cannot interrupt a newer turn. Receipt
@@ -277,7 +277,7 @@ this join. `test_operator_execution_recovery` covers the console's omitted
 evidence. Launcher `operator_native_test` exercises that wire shape through
 the Dart adapter against the native dispatcher, including a lost Stop ack.
 
-`serve_rpc.operator_conversation.status` reads the exact execution's native
+`rpc_methods.operator_conversation.status` reads the exact execution's native
 receipt and terminal journal state without requesting Stop or reading its
 transcript. Launcher uses bounded status reads after one Stop write, including
 a lost acknowledgement. Only native `stopped` or `finished` confirms the
@@ -285,7 +285,7 @@ result; absent owners and disconnected reads remain unconfirmed. The
 [Stop audit](../downstream/operator-stop-audit-2026-10-06.md) records regression
 and baseline qualification; live cancellation latency remains unmeasured.
 
-`runtime.operator.conversation.memory` (console tier, `serve_rpc/operator_inspection.py`
+`runtime.operator.conversation.memory` (console tier, `rpc_methods/operator_inspection.py`
 → `operator_session_inspection.inspect_operator_memory`) is the read surface for what a
 persona remembers. It passes the same exact-target and owner checks as `.settings` and
 `.skills`, then reads inside `persona_profile_context`, so the stores are the persona's
@@ -827,7 +827,7 @@ With several Launchers attached, the registry holds the UNION of their catalogs 
 only its bound link's entries, with that link's schema for a name two Launchers declare differently
 (`_offered_to_bound_link`, `_bound_schema`); a switch between them moves no `registry.generation`.
 There is no per-connection registry scope: the profile-home scope stays, and a queued turn sees its
-sender's tools because it binds the sender's link (`hermes_cli/harness_parts/serve/queued_turn_origin.py`)
+sender's tools because it binds the sender's link (`agent_runtime/serve_process/queued_turn_origin.py`)
 — pinned for a turn queued by one Launcher while another attached last by
 `tests/agent_runtime/test_launcher_app_functions_queued_scope.py`.
 
@@ -1405,7 +1405,7 @@ to nothing on the machine that received it.
 
 ## 9. The agent create path
 
-`runtime.agent.create` (`serve_rpc/agent.py::_runtime_agent_create`) performs roster row + chat root +
+`runtime.agent.create` (`rpc_methods/agent.py::_runtime_agent_create`) performs roster row + chat root +
 office placement in ONE handler with a recorded-progress reservation
 (`agent_runtime/agents/create/agent_create_reservations.py`) and a compensating retire, replacing the launcher's
 two sequenced writes over two transports. The service (`agent_create.perform_agent_create`) runs

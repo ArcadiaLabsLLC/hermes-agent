@@ -130,7 +130,7 @@ COMPUTER_GRANTS: tuple[str, ...] = (COMPUTER_GRANT_ACCOUNT,)
 #: ``device`` is a person's screen (every row written before the rule reads as one); ``channel``
 #: is the owner's own external gateway — a bot process that relays a platform's messages to the
 #: persona instances it was bound to at pairing. A channel holds ``console`` (a chat turn runs
-#: tools; ``serve_rpc/chat.py`` says why nothing lower is honest), and its KIND narrows it twice:
+#: tools; ``rpc_methods/chat.py`` says why nothing lower is honest), and its KIND narrows it twice:
 #: to :data:`CHANNEL_METHOD_ALLOWLIST`, and (``agent_runtime.messaging.upstream_gateway.gateway_channel``) to its bound
 #: instances. Scope narrows WHICH agent, never what the agent may do.
 DEVICE_KIND_DEVICE = "device"

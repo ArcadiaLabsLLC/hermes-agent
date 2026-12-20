@@ -17,9 +17,9 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import turn_activity
-from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
-from hermes_cli.harness_parts.serve.lanes import ArgvLanes, submit_accepted
-from hermes_cli.harness_parts.serve.request_pool import RequestPool, TurnClaims
+from agent_runtime.serve_process.argv_lane import _ArgvRequest
+from agent_runtime.serve_process.lanes import ArgvLanes, submit_accepted
+from agent_runtime.serve_process.request_pool import RequestPool, TurnClaims
 from agent_runtime.serve import TurnRequesters
 
 

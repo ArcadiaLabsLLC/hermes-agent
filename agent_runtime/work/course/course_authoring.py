@@ -18,7 +18,7 @@ author a course, and ``realm_sync`` already refuses a course credential.
 
 Receipts (``work_store.receipts.emit``; no envelope keys): ``course.checkout {course, outcome, branch}``,
 ``course.commit {course, branch, sha, files}``, ``course.pull_request {course, branch, number}``.
-RPC: ``serve_rpc/course.py``.
+RPC: ``rpc_methods/course.py``.
 """
 
 from __future__ import annotations

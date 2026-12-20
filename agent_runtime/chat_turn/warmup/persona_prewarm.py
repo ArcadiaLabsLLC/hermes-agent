@@ -437,7 +437,7 @@ def request_persona_prewarm(params: dict[str, Any]) -> PersonaPrewarmOutcome:
 
     # Every reason and message here comes from ``agent_create``, so a prewarm and
     # a create never tell two stories about one id. The error code is the serve's
-    # (``serve_rpc.chat`` maps the refusal's kind), never spelled here.
+    # (``rpc_methods.chat`` maps the refusal's kind), never spelled here.
     from agent_runtime.agents import PERSONA_NOT_FOUND_REASON, PERSONA_ROSTER_UNAVAILABLE_REASON, PersonaRosterUnavailable, persona_not_found_message, persona_roster_unavailable_message, resolve_persona
 
     raw = params.get("persona_id")

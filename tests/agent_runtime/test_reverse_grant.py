@@ -11,15 +11,15 @@ Killing mutations (each named at its line):
 
 * ``reverse_lane.offer.grant_and_offer``: keep the grant when the offer did not land, and the
   unreachable-offer test finds a grant the computer never received;
-* ``serve_rpc.reverse_lane._runtime_gateway_reverse_offer``: accept any caller, and the owner's
+* ``rpc_methods.reverse_lane._runtime_gateway_reverse_offer``: accept any caller, and the owner's
   own offer is held;
 * ``reverse_lane.accepts.list_accepts``: answer a row whose device was unpaired, and the
   computer-unpair test still lists the phone as accepted;
 * ``ReverseLanes.status``: skip the parked-lane eviction, and the hang-up test reads the phone
   still parked;
-* ``serve_rpc.reverse_lane._runtime_gateway_reverse_revoke``: skip the withdraw (no way taken), and
+* ``rpc_methods.reverse_lane._runtime_gateway_reverse_revoke``: skip the withdraw (no way taken), and
   the switch-off test reads the computer's accept still there (red seen 2026-11-22);
-* ``serve_rpc.reverse_lane._runtime_gateway_reverse_withdraw``: take the device id from the params
+* ``rpc_methods.reverse_lane._runtime_gateway_reverse_withdraw``: take the device id from the params
   when the caller is not a device, and the owner's withdraw forgets the phone's accept (red seen
   2026-11-22);
 * ``serve.authorization.decision._computer_arm``: admit any grant word, and the retired-level test sees a
@@ -29,6 +29,7 @@ Killing mutations (each named at its line):
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import json
 import time

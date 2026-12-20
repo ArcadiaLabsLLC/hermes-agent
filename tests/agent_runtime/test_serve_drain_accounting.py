@@ -33,8 +33,9 @@ import time
 
 import pytest
 
-from hermes_cli.harness_parts import serve as serve_module
-from hermes_cli.harness_parts.serve import DRAIN_TIMEOUT_EXIT_CODE, serve_loop
+from agent_runtime import serve_process as serve_module
+from agent_runtime.serve_process import serve_loop
+from agent_runtime.serve_process.constants import DRAIN_TIMEOUT_EXIT_CODE
 
 WAIT = 20.0
 

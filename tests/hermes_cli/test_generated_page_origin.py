@@ -1,4 +1,5 @@
 """The same page placement address through real execution, replay and cold reads."""
+import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers every RPC family at start-up)
 from contextlib import closing
 import json
 from types import SimpleNamespace
@@ -33,7 +34,7 @@ def _expected(installation, root, key):
 @pytest.mark.parametrize("key", [" k:0", "k:0 ", "k  0", "k\t0", "k\x000"])
 def test_request_key_cannot_change_on_the_way_to_the_journal(key):
     from agent_runtime.chat_turn import ChatTurnInvalid, lower_chat_message
-    from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message
+    from agent_runtime.rpc_methods.chat_send_params import read_chat_message
 
     with pytest.raises(ChatTurnInvalid, match="turn_request_id"):
         lower_chat_message(read_chat_message({"persona_id": "dev", "message": "same", "turn_request_id": key}))

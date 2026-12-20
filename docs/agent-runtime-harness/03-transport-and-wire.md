@@ -85,7 +85,7 @@ boards and chats does not apply to workspace inventories (owner 2026-12-15).
 | `runtime.skills.installed.list` | `{skills: [{name, category, description, source_kind, loadable}]}` by name: every installed skill, every skill root (install-wide and not ordered by recency, so unscoped; the catalog's cap of 160); `tests/agent_runtime/test_installed_skills_reads.py` pins each row to the `available_skills` an agent's `available_skills_ref` resolves to | `prompt_observability/installed_skills.py::read_installed_skill_list` |
 | `runtime.skills.installed.get` (`skill`) | `{skill}`: the catalog row an agent's `available_skills` carries for that skill (no agent asked, so `status: available`, `load_state: catalog_only`) | `prompt_observability/installed_skills.py::read_installed_skill` |
 
-A workspace's own skills (`agent_runtime/serve/rpc/serve_rpc/skill_grants.py`, the `skills` feature's door
+A workspace's own skills (`agent_runtime/rpc_methods/skill_grants.py`, the `skills` feature's door
 `agent_runtime.skills`): `runtime.workspace.skills.list` (`workspace_id`, read tier) answers
 `{workspace_id, realm_id, skills}`; `runtime.workspace.skills.add` (`workspace_id`, `skill`, optional
 `credential`) answers that plus `{added}`; `runtime.workspace.skills.remove` (`workspace_id`, `skill`, optional
@@ -147,7 +147,7 @@ Either condition also blocks removal of prior bindings.
 
 ## Events after a durable cursor
 
-`agent_runtime/serve/rpc/serve_rpc/events_after.py` registers `runtime.events.after` (read tier), the
+`agent_runtime/rpc_methods/events_after.py` registers `runtime.events.after` (read tier), the
 launcher webhook source's replay: `{cursor?, types?, limit?}` →
 `{events: [{event_id, type, at, payload}], next_cursor, at_tail, refused?}`. The event log is the
 journal (`agent_runtime/store/event_cursor.py`): a cursor is `<journal_id>:<logical offset>`, the id
@@ -414,7 +414,7 @@ provenance, native relay, logical task identity and operator context.
 
 ## Existing operator conversation attachment
 
-`agent_runtime/serve/rpc/serve_rpc/operator_conversation.py` registers three exact-target
+`agent_runtime/rpc_methods/operator_conversation.py` registers three exact-target
 methods: `runtime.operator.conversation.read` at read tier, and `.message` and
 `.stop` at console tier. All validate installation, workspace, instance and
 existing session; none selects a default or creates a conversation worker.
@@ -429,10 +429,10 @@ A settled turn's history row carries `turn_outcome` and its `executions[]` entry
 
 `hermes harness serve --ndjson` is one warm process replacing the per-call CLI
 spawns the Launcher bridge otherwise pays a ~3s import tax on
-(hermes_cli/harness_parts/serve/__init__.py:1-7). Requests arrive as NDJSON, one frame
+(agent_runtime/serve_process/__init__.py:1-7). Requests arrive as NDJSON, one frame
 per line, and dispatch into the **existing** harness argparse tree unchanged:
-`ArgvLane.dispatch` (hermes_cli/harness_parts/serve/argv_lane.py:231) builds a fresh parser per request
-(`ArgvLane.parser`, hermes_cli/harness_parts/serve/argv_lane.py:216, over the tree the serve's entry
+`ArgvLane.dispatch` (agent_runtime/serve_process/argv_lane.py:231) builds a fresh parser per request
+(`ArgvLane.parser`, agent_runtime/serve_process/argv_lane.py:216, over the tree the serve's entry
 handed in: the `serve` trampoline's whole tree, the phone's two turn verbs) and calls the same `_cmd_*` handler the CLI
 would, including the harness error-envelope contract — argv arrives verbatim as
 the bridge already builds it, which keeps the per-call CLI fallback
@@ -1988,7 +1988,7 @@ answers on its own thread.
 `status` fetches the realm remote and walks every store for drift; inline, the launcher's
 periodic poll held the reader loop from 01:25:01 to 01:25:04 local and the operator's first
 chat send of a new chat was accepted only after it (`send_to_admit_ms=2564`, turn
-`5377d205`). `agent_runtime/serve/rpc/serve_rpc/realm.py` now offers each verb to `spawn_reply` and
+`5377d205`). `agent_runtime/rpc_methods/realm.py` now offers each verb to `spawn_reply` and
 runs them one at a time among themselves (`_REALM_VERB_LOCK`), which is the serialization the
 inline lane used to give them for free.
 
@@ -2854,10 +2854,10 @@ recovery and pending discovery serve both directions.
 
 **Two things share the `runtime.work.` prefix, and they are named apart** (owner 2026-11-12,
 `RT-WORK-WORD-MEANS-TASKS-AND-RUNNING-THINGS`). A **Task** is a row of a workspace board: the methods
-of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/serve/rpc/serve_rpc/work_tasks.py`), keyed
+of this section (`runtime.work.list`, `.claim`, `.done` …, `agent_runtime/rpc_methods/work_tasks.py`), keyed
 `(slot, ID)`. What is **running now** — a terminal process, a build, a sub-agent, an agent request, a chat turn, a tool
 call — is the `running_work` projection: `runtime.work.cancel`, `runtime.work.restart`,
-`runtime.work.background.promote` (`agent_runtime/serve/rpc/serve_rpc/work.py`) and the argv family
+`runtime.work.background.promote` (`agent_runtime/rpc_methods/work.py`) and the argv family
 `harness work list|peek|cancel|restart`, keyed by a `<kind>:<id>` running-now id. The id spaces are
 disjoint and each method takes only its own kind, so nothing misroutes; the method names stay for wire
 compatibility, and fork-owned text says "task" for the first and "running now" for the second. A
@@ -2969,7 +2969,7 @@ unloadable skill refuses the run `skills_not_loadable`); an `UNTIL_DONE` continu
 
 ### Chat goal methods and `UNTIL_DONE` Work runs
 
-`runtime.chat.goal.set | status | pause | resume | clear` (`agent_runtime/serve/rpc/serve_rpc/chat_goal.py` over
+`runtime.chat.goal.set | status | pause | resume | clear` (`agent_runtime/rpc_methods/chat_goal.py` over
 `agent_runtime/chat_turn/engine/chat_goal.py::OPS`) drive upstream's goal engine, `hermes_cli/goals.py::GoalManager`, on a
 chat root named by `session_id` (dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §5). `set` takes
@@ -3059,7 +3059,7 @@ count in its `revision`; neither ticks (RT-FU-RUNNING-WORK-SAYS-WHERE-AN-AGENT-R
 
 ### Batch methods
 
-`runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/serve/rpc/serve_rpc/batch.py` over
+`runtime.batch.plan | start | status | stop | land | approve` (`agent_runtime/rpc_methods/batch.py` over
 `agent_runtime/work/boards/batch/dispatcher.py::BatchDispatcher`; dispatcher plan
 [dispatcher-and-libraries-2026-10-18.md](archive/dispatcher-and-libraries-2026-10-18.md) §3) plan the
 workspace's READY rows into thick lanes (one per `Domain(slot, note, heading)`, sized by the files the rows
@@ -3129,7 +3129,7 @@ again.
 
 ### Workspace slot methods — this machine's fill and the default clone folder
 
-`runtime.workspace.slots.show {workspace_id}` (`agent_runtime/serve/rpc/serve_rpc/workspace_slots.py` over
+`runtime.workspace.slots.show {workspace_id}` (`agent_runtime/rpc_methods/workspace_slots.py` over
 `workspace_slots.py::show`) answers `{document, here, shared_chats}`; `here.<slot>` is THIS machine's view of each
 live slot: `{bound_here, path, folder_missing, unknowns, fill, default_clone_path}`. `default_clone_path` (row
 RT-SLOT-DEFAULT-CLONE-FOLDER, for Eternia `MC-SLOT-JOIN-ONE-PROMPT-SETUP`, owner ruling 2026-11-13) is an absolute
@@ -3184,7 +3184,7 @@ The checkout probe behind `slots.report` and every bind reads `origin` through t
 
 ### Schedule methods — the serve's scheduler
 
-`runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/serve/rpc/serve_rpc/schedule.py` over
+`runtime.schedule.arm | disarm | list | pause | resume` (`agent_runtime/rpc_methods/schedule.py` over
 `work_store/schedule_ops.py::OPS`) drive `work_store/serve_scheduler.py::ServeTickScheduler`, the desktop
 runtime's scheduler (dispatcher plan §2.3, §4; upstream cron is not run or loaded: `work_store/schedule_clock.py`
 reads `every` minutes and a five-field `cron` spec in its `tz`, the same on every platform). `arm` takes `key`, `trigger` (`{kind: manual|at|every|cron|when_idle,
@@ -3244,8 +3244,8 @@ The persona tool is `schedule_manage`, in the opt-in `schedule` toolset (never `
 
 ### Messaging methods — the headless persona gateway (p10-messaging)
 
-`runtime.messaging.*` (`agent_runtime/serve/rpc/serve_rpc/messaging.py::register`, registered lazily by
-`serve_rpc/lazy_families.py::ensure_messaging_methods` only where `agent_runtime.messaging.platforms` ships — both bundle
+`runtime.messaging.*` (`agent_runtime/rpc_methods/messaging.py::register`, registered lazily by
+`rpc_methods/lazy_families.py::ensure_messaging_methods` only where `agent_runtime.messaging.platforms` ships — both bundle
 manifests switch it off). `status` (read) answers `{enabled, default_persona, platforms: {telegram:
 {credential: present|absent, bindings, operators, lane: {state: running|off|draining, reason}}}}`; the token
 itself is never on a reply, a receipt or a log. Console: `binding.set|clear|list` (a platform chat POINTS AT a
@@ -3307,7 +3307,7 @@ exceptions and Kubernetes proxy access.
 
 ### Lens ingress — the push door
 
-`runtime.lens.ingress.*` (`agent_runtime/serve/rpc/serve_rpc/lens.py`, tier console) owns the Lens L3 push door, an
+`runtime.lens.ingress.*` (`agent_runtime/rpc_methods/lens.py`, tier console) owns the Lens L3 push door, an
 in-serve stdlib listener (`agent_runtime/lens/ingress.py::IngressListener`) bound loopback by default, a
 private address only through `ingress.bind`, and only while a route exists. `POST /lens/<route_id>`; a
 refusal is a bodiless 4xx (`REFUSAL_STATUS`). A refused request cannot write a reading or a gap.
@@ -3369,7 +3369,7 @@ longer registers, and another process's record once that process is dead.
 
 ## Optional Console follow-up suggestions
 
-`agent_runtime/serve/rpc/serve_rpc/console_suggestions.py` advertises contract 1 through the
+`agent_runtime/rpc_methods/console_suggestions.py` advertises contract 1 through the
 existing authenticated Console method lane. `runtime.console_suggestions.settings`
 owns `get`, `set`, `subscribe`, `unsubscribe`; `runtime.operator.conversation.suggestions`
 owns `read`, `subscribe`, `unsubscribe`, `dismiss`, `request`. Each family pushes `.changed`

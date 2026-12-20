@@ -17,8 +17,8 @@ from agent_runtime.serve import read_serve_ended
 from agent_runtime.install_roots import ProcessProbe, list_serve_instances
 from agent_runtime.serve import prune_stale_serve_instances, register_serve_instance
 from agent_runtime.serve.registry import prune as prune_module
-from hermes_cli.harness_parts.serve.handle_message import MessageHandling
-from hermes_cli.harness_parts.serve.recover_command import _replacement_prefix
+from agent_runtime.serve_process.handle_message import MessageHandling
+from hermes_cli.harness_parts.serve_recover_command import _replacement_prefix
 from tests.waiting import wait_until
 
 
@@ -138,7 +138,7 @@ def test_hard_owner_death_ends_bound_detached_serve(local_serve, tmp_path):
     # Use the actual Hermes MCP transport inside the serve, without needing a
     # model call or a user's profile declaration to trigger a connection.
     script = (
-        "import runpy, sys; from hermes_cli.harness_parts.serve.session import ServeSession; "
+        "import runpy, sys; from agent_runtime.serve_process.session import ServeSession; "
         "from tools.mcp.manager import register_mcp_servers; "
         "original = ServeSession._serve_until_eof\n"
         "def serve(session):\n"
@@ -179,7 +179,7 @@ def test_hard_owner_death_during_boot_cannot_leave_a_serve(local_serve, tmp_path
     waiting = tmp_path / "before-ready"
     script = (
         "from pathlib import Path; import runpy, sys, threading; "
-        "from hermes_cli.harness_parts.serve.session import ServeSession; "
+        "from agent_runtime.serve_process.session import ServeSession; "
         f"ServeSession._boot_prelude = lambda self: (Path({str(waiting)!r}).touch(), "
         "threading.Event().wait(180)); "
         "sys.argv = ['hermes', *sys.argv[1:]]; runpy.run_module('hermes_cli.main', run_name='__main__')"

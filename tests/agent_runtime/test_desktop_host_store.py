@@ -157,7 +157,7 @@ def test_an_unavailable_store_is_a_typed_refusal_never_plaintext(app, monkeypatc
 def test_serve_start_binds_before_it_claims_the_protocol_pipes(app, monkeypatch, capsys):
     from argparse import Namespace
 
-    from hermes_cli.harness_parts.serve import commands
+    from hermes_cli.harness_parts import serve_commands as commands
 
     _install_profile(app)
     monkeypatch.setattr(desktop, "os_secure_store", _unavailable)

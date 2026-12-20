@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 8 / 1,3
 Extraction: done (`RT-PKG-THE-CONSOLE-FEATURE-SPLITS-INTO-ITS-FIVE-JOBS`); wave 4 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, vocabulary.
-- Waited on by: harness-cli.
+- Waited on by: serve-process.
 - Uses (links): vocabulary (6), install-roots (1).
-- Used by (links): harness-cli (6).
+- Used by (links): serve-process (6).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/launcher_supervision/__init__.py` |  |  | 49 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | harness-cli |  |
+| `agent_runtime/launcher_supervision/__init__.py` |  |  | 49 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. | serve-process |  |
 | `agent_runtime/launcher_supervision/contract.py` | parses the ``launcher_beat`` op. |  | 82 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/launcher_supervision/game_watch.py` | watches a handed-over game, resumed after a harness restart. |  | 370 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/launcher_supervision/locations.py` | where supervision keeps its files under the store root. |  | 28 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |

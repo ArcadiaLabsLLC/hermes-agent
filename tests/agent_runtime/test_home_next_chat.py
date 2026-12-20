@@ -192,7 +192,7 @@ def test_home_ready_chat_taken_at_accept(placed_agent, prewarms, monkeypatch):
     next ensure mints a fresh one (RT-PKG-HANDING-OUT-HOMES-READY-CHAT-RESERVES-IT)."""
 
     from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-    from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
+    from agent_runtime.rpc_methods.chat_send_params import perform_chat_turn_from_params
 
     monkeypatch.setenv("HERMES_ALLOW_AMBIENT_CHAT_READS", "1")  # the test home publishes no head pointer
 

@@ -3,7 +3,7 @@
 Eternia row ``MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TREE`` (evidence
 ``docs/embedded_hermes/evidence/PHONE_FILES_DECISION_SECOND_READ_2026-11-21.md`` §4, amendments 2-4).
 Another device's files are always read through that device's Hermes (owner, 2026-11-21); this is
-what that Hermes serves, over ``runtime.agent.files.*`` (``serve_rpc/agent_files.py``).
+what that Hermes serves, over ``runtime.agent.files.*`` (``rpc_methods/agent_files.py``).
 
 The server design is the media lane's (``media_handles/``): **enumerate, then resolve.**
 

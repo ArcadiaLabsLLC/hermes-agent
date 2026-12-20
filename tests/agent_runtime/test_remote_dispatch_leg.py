@@ -496,14 +496,14 @@ def test_the_stdout_event_name_is_taken_from_serve_rather_than_guessed():
     ``_LineFrameProxy(...)`` construction in serve, so a rename in serve reds
     here instead of silently emptying every remote payload.
 
-    serve is a package since lane H4 (``harness_parts/serve/``); the walk covers
+    serve is a package since lane H4 (now ``agent_runtime/serve_process/``); the walk covers
     every module in it, so a construction that moves between modules stays
     seen, and the proxy's first argument may be spelled any way."""
 
     import ast
     from pathlib import Path
 
-    serve_dir = Path(__file__).resolve().parents[2] / "hermes_cli" / "harness_parts" / "serve"
+    serve_dir = Path(__file__).resolve().parents[2] / "agent_runtime" / "serve_process"
     modules = sorted(serve_dir.glob("*.py"))
     assert modules, serve_dir
 

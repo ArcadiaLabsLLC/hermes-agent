@@ -20,7 +20,7 @@ from agent_runtime.install_roots import process_home_scope
 from agent_runtime.skills import SkillPendingError, SkillPendingRefusal, approve_staged, list_staged, reject_staged
 from agent_runtime.chats import ArtifactReader
 from agent_runtime.serve import RpcContext
-from agent_runtime.serve.rpc.serve_rpc import skills_pending as rpc
+from agent_runtime.rpc_methods import skills_pending as rpc
 
 SKILL_MD = "---\nname: door-demo\ndescription: A staged demo skill.\n---\n\n# Door demo\n\nBody.\n"
 

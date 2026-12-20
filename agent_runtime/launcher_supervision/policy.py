@@ -63,7 +63,7 @@ SLEEP_GAP_TICKS = 3
 #: Decision 4: a ``quitting`` launcher still alive this long later is not waited on further.
 QUIT_GRACE_SECONDS = 30.0
 
-#: The end-reason words this table drains with (``hermes_cli.harness_parts.serve.end_reason.EndReason``
+#: The end-reason words this table drains with (``agent_runtime.serve_process.end_reason.EndReason``
 #: spells the same words; a test pins them equal, since this layer may not import the serve).
 END_PARENT_EXITED = "parent_exited"
 END_LAUNCHER_QUIT = "launcher_quit"

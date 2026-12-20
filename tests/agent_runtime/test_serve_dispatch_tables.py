@@ -20,15 +20,15 @@ import pytest
 
 from agent_runtime.peer_calls import serve_gateway_credentials as credentials
 from agent_runtime.peer_calls.serve_gateway_credentials import CREDENTIAL_KINDS, CredentialKind, credential_kind
-from hermes_cli.harness_parts.serve import handle_message
-from hermes_cli.harness_parts.serve.constants import HELLO_OP, OPS
-from hermes_cli.harness_parts.serve.end_reason import (
+from agent_runtime.serve_process import handle_message
+from agent_runtime.serve_process.constants import HELLO_OP, OPS
+from agent_runtime.serve_process.end_reason import (
     CONSOLE_CTRL_END_REASONS,
     END_REASON_VOCABULARY,
     SIGNAL_END_REASONS,
     EndReason,
 )
-from hermes_cli.harness_parts.serve.manifest import ops_manifest
+from agent_runtime.serve_process.manifest import ops_manifest
 
 
 def test_the_op_table_is_the_advertised_vocabulary_plus_the_handshake():

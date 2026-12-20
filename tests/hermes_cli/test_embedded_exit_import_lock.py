@@ -13,7 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 _CHILD = r"""
 import _imp, os, sys, threading
-import hermes_cli.harness_parts.serve.in_memory  # the embedded transport the host app loads
+import agent_runtime.serve_process.in_memory  # the embedded transport the host app loads
 from agent_runtime.chats import default_persona_session_db
 writer = default_persona_session_db()
 held = threading.Event()

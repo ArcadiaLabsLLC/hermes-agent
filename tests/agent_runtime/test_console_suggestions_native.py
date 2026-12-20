@@ -18,7 +18,7 @@ from agent_runtime.chats import suggestion_context, validate_operator_conversati
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.vocabulary import WorkerSessionState
 from tests._downstream.state_db_scope import open_test_store
-from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_install_id
+from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
 
 
 @pytest.fixture

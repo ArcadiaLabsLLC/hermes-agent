@@ -21,11 +21,9 @@ import threading
 
 import pytest
 
-from hermes_cli.harness_parts.serve import (
-    DRAIN_TIMEOUT_EXIT_CODE,
-    DRAINING_EXIT_CODE,
-    serve_loop,
-)
+from agent_runtime.serve_process import serve_loop
+from agent_runtime.serve_process.constants import DRAIN_TIMEOUT_EXIT_CODE
+from agent_runtime.serve_process.constants import DRAINING_EXIT_CODE
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 
@@ -662,7 +660,7 @@ def test_a_second_drain_is_reported_not_restarted():
     ],
 )
 def test_a_client_supplied_deadline_is_clamped_into_the_sane_band(raw, expected):
-    from hermes_cli.harness_parts.serve.drain import _drain_deadline_seconds
+    from agent_runtime.serve_process.drain import _drain_deadline_seconds
 
     assert _drain_deadline_seconds(raw, 30.0) == expected
 
@@ -703,7 +701,7 @@ def test_cmd_serve_wires_the_process_level_drain_levers():
     import ast
     from pathlib import Path
 
-    from hermes_cli.harness_parts.serve import commands as serve_commands
+    from hermes_cli.harness_parts import serve_commands as serve_commands
 
     tree = ast.parse(Path(serve_commands.__file__).read_bytes().decode("utf-8"))
     keywords: set[str] = set()

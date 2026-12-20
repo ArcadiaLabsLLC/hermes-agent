@@ -34,7 +34,7 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import authorize_call
 from agent_runtime.vocabulary import CALLER_DEVICE, TIER_CONSOLE, RpcCaller
 from agent_runtime.chat_turn import REFUSED_CONFLICT, REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, CHAT_TURN_METHODS, ChatTurnSpawnRefused, lower_chat_message, lower_chat_steer
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message, read_chat_steer, perform_chat_turn_from_params
+from agent_runtime.rpc_methods.chat_send_params import read_chat_message, read_chat_steer, perform_chat_turn_from_params
 from agent_runtime.chat_turn import STATE_ACCEPTED, STATE_SETTLED, reserve_chat_turn, turn_request_digest
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 from tests.agent_runtime.test_serve_socket_lane import (
@@ -173,7 +173,7 @@ def test_the_rpc_door_lowers_to_the_argv_a_local_send_would_have_used():
     # lane and the drain ledger. Asserted here rather than trusted, because the
     # ledger's key is a PREFIX MATCH on argv shapes and a re-ordering of the
     # flags above would silently break it.
-    from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+    from agent_runtime.serve_process.argv_lane import _ArgvRequest
 
     assert _ArgvRequest("r1", request.argv).is_chat_turn is True
 
@@ -224,7 +224,7 @@ def test_the_steer_door_lowers_to_the_steer_verb():
         "--persona",
         "neko",
     ]
-    from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+    from agent_runtime.serve_process.argv_lane import _ArgvRequest
 
     assert _ArgvRequest("r1", request.argv).is_chat_turn is True
 

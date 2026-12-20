@@ -419,7 +419,7 @@ passes the typed refusal through. A cross-install dispatch is sent as
 `peer.agent_chat.execute` (`remote.py::build_peer_execute_params`): the far install B runs it
 as a turn whose `turn_request_id` is derived from the dispatch id (R8's idempotent replay);
 the sender's row carries `remote_install_id`. There is no peer verb that names a turn to stop:
-`serve_rpc/peer.py` declares `ping`, `agent_chat.execute`, `media.get`, `announce`,
+`rpc_methods/peer.py` declares `ping`, `agent_chat.execute`, `media.get`, `announce`,
 `roster.list`, `thread.read` (and `call_authorization` lists the same six). So a Stop on a
 relay that crossed an install boundary has nowhere to go.
 
@@ -492,7 +492,7 @@ a turn not yet started? The verb above assumes Stop semantics, matching the loca
 
 | family | members | refusal each raises |
 |---|---|---|
-| RPC params reader | `serve_rpc/realm.py::_param_text/_param_flag/_param_strings`; `chat_turn.py::_text/_flag/_strings`; `serve_rpc/console_operations.py::_console_text` | `_Refused("invalid_request", msg)`; `ChatTurnInvalid(f"{key}_invalid", msg)`; `ValueError(key)` |
+| RPC params reader | `rpc_methods/realm.py::_param_text/_param_flag/_param_strings`; `chat_turn.py::_text/_flag/_strings`; `rpc_methods/console_operations.py::_console_text` | `_Refused("invalid_request", msg)`; `ChatTurnInvalid(f"{key}_invalid", msg)`; `ValueError(key)` |
 | versioned JSON document reader (default shape on fault) | `workspace_slot_env.py::_read`; `workspace_slot_runs.py::_read_runs` | none — returns `{"schema_version": …, <collection>: {}}` on `OSError`/`ValueError`/shape mismatch |
 | CLI verb runner (refusal → `emit_harness_error`) | `persona/slots_commands.py::_run_slot_verb`; `workspace_slots_commands.py::_run_workspace_slot_verb` | catches `SlotAssignmentRefused` / `(SlotRefused, SlotEnvRefused)` |
 
@@ -527,7 +527,7 @@ untouched, which is what the lane result asked for.
 rather than deleted).
 1. **S1 params readers.** BUILT ed5c5d165f (owner: the leaf
    `agent_runtime/vocabulary/param_readers.py`, not `serve_rpc/params.py` — importing that package from
-   `chat_turn` cycles through `serve_rpc/operator_conversation.py`). The three lanes delete their local readers and call the shared ones
+   `chat_turn` cycles through `rpc_methods/operator_conversation.py`). The three lanes delete their local readers and call the shared ones
    with their constructor. Tests: each lane's existing refusal tests stay green (the envelope
    is unchanged by construction); `tests/agent_runtime/test_duplicate_helper_bodies.py` loses
    its three STALE/NEW rows. Killing mutation: re-add `_param_text` to `realm.py` → the

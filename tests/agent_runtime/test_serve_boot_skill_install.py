@@ -20,8 +20,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli.harness_parts.serve import commands as serve_module
-from hermes_cli.harness_parts.serve import install_harness_skills_at_boot, serve_loop
+from hermes_cli.harness_parts import serve_commands as serve_module
+from agent_runtime.serve_process import install_harness_skills_at_boot, serve_loop
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"
 

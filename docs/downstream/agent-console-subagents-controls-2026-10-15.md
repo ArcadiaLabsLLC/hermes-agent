@@ -31,7 +31,7 @@ Peer grants and the existing conversation route owners are unchanged.
 Native requests borrow the existing worker and call `eternia.subagents.*` through
 `conversations/subagents.py`. The one registration in
 `conversations/worker_subagents.py` serves subprocess, in-process and compute-host
-execution. Operator requests enter `serve_rpc/operator_subagents.py` and
+execution. Operator requests enter `rpc_methods/operator_subagents.py` and
 `subagents/operator.py`. Both end in `subagents/native.py::inspect_records`,
 `subagents/commands.py`, and the upstream public Steer/interrupt helpers.
 
@@ -41,7 +41,7 @@ execution. Operator requests enter `serve_rpc/operator_subagents.py` and
 | --- | --- | --- |
 | Service borrow mode | Existing `ConversationService.subagents` → `_session(existing_only=True)` → `Bindings.borrow`; fork-owned forwarding extension, no new attachment policy | Keep the route owner until an equivalent public owned-conversation service exists. Missing/dead/retiring workers refuse without starting another worker |
 | Worker-entry registration | Existing `gateway_extensions.py` → `worker_subagents.register`; shared declarations regenerate `tui_gateway/contract_catalog_data.py`; fork-owned | Retire through an equivalent native extension registrar, not per-host registration. Real native/compute/in-process round trips exercise the same entry |
-| Operator RPC family | Existing dispatcher → `serve_rpc/operator_subagents.py` → `operator_session_read`; console tier, unchanged peer allowlist; fork-owned | Retain harness target validation while the harness owns these identities. Wrong install/workspace/persona/instance/session/client and non-console callers refuse; live-parent positive control succeeds |
+| Operator RPC family | Existing dispatcher → `rpc_methods/operator_subagents.py` → `operator_session_read`; console tier, unchanged peer allowlist; fork-owned | Retain harness target validation while the harness owns these identities. Wrong install/workspace/persona/instance/session/client and non-console callers refuse; live-parent positive control succeeds |
 | Native method manifest | Existing `conversations/rpc.py` operation dispatch and `subagents/params.py`; fork-owned | Existing authenticated dispatcher remains authoritative. Discovery describes only implemented verbs and honored parameters |
 | Atomic native record predicate | `tools/delegate_tool_registry.py::steer_subagent/interrupt_subagent` accept an optional predicate under the existing registry lock; **new upstream file +6/-2**, held hook candidate | Retire when native public helpers accept equivalent exact-record authority. Two signature replacements avoid copying either native execution helper. Recycled-ID race tests fail when the predicate is removed |
 | Compute control sender | `HostSupervisor.control(existing_only=True)` and two classified concurrent routes; upstream file **+72/-9 → +76/-10**, held hook candidate | Retire with native non-creating public control dispatch. Guarding the existing start call avoids a duplicate sender. Missing compute owner cannot start a replacement |

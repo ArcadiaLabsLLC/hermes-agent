@@ -16,10 +16,10 @@ import pytest
 
 from agent_runtime.chat_tools import launcher_app_functions as laf
 from agent_runtime.vocabulary import client_requests as lcr
-from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
-from hermes_cli.harness_parts.serve.handle_message import MessageHandling
-from hermes_cli.harness_parts.serve.lanes import ArgvLanes
-from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
+from agent_runtime.serve_process.argv_lane import _ArgvRequest
+from agent_runtime.serve_process.handle_message import MessageHandling
+from agent_runtime.serve_process.lanes import ArgvLanes
+from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 
 _TOOLS = [
     {
@@ -266,7 +266,7 @@ _CHAT_ARGV = ["harness", "mission-chat", "message", "--persona", "p", "--message
 
 
 def _declare(owner: str, answers=("launcher.",)) -> dict:
-    from agent_runtime.serve import _runtime_client_capabilities
+    from agent_runtime.rpc_methods.client import _runtime_client_capabilities
     from agent_runtime.serve import RpcContext
 
     return _runtime_client_capabilities(

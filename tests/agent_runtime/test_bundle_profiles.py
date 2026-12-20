@@ -328,7 +328,7 @@ def test_both_bundled_profiles_switch_model_downloads_off(profile):
 def test_the_serve_loop_goes_offline_when_downloads_are_off(monkeypatch):
     import io
 
-    from hermes_cli.harness_parts.serve.session import serve_loop
+    from agent_runtime.serve_process.session import serve_loop
 
     monkeypatch.setenv("HF_HUB_OFFLINE", "set-so-teardown-restores-absence")
     monkeypatch.delenv("HF_HUB_OFFLINE")

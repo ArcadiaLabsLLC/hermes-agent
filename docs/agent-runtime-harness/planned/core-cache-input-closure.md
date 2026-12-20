@@ -355,7 +355,7 @@ Two mtime-blind cases are covered explicitly rather than assumed:
 * **In-place rewrites inside a directory.** Replacing an existing entry does
   not move the CONTAINING directory's mtime on NTFS, which is why every file
   is stat'd individually instead of trusting its parent (the same reasoning as
-  the boards-tree per-card stat pattern in ``harness_parts/serve/boot.py``).
+  the boards-tree per-card stat pattern in ``serve_process/boot.py``).
 
 =============================================================================
 THE INPUT CLOSURE — THE ONE THING THIS STAGE CAN GET WRONG

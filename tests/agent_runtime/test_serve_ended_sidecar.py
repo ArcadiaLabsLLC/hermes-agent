@@ -285,7 +285,7 @@ def test_the_console_control_mapping_table_is_the_closed_vocabulary() -> None:
     ``wincon.h``'s and cannot drift.
     """
 
-    from hermes_cli.harness_parts.serve import CONSOLE_CTRL_END_REASONS
+    from agent_runtime.serve_process.end_reason import CONSOLE_CTRL_END_REASONS
 
     assert CONSOLE_CTRL_END_REASONS == {
         0: "ctrl_c",  # CTRL_C_EVENT
@@ -297,7 +297,7 @@ def test_the_console_control_mapping_table_is_the_closed_vocabulary() -> None:
 
 
 def test_the_signal_mapping_table_is_the_closed_vocabulary() -> None:
-    from hermes_cli.harness_parts.serve import SIGNAL_END_REASONS
+    from agent_runtime.serve_process.end_reason import SIGNAL_END_REASONS
 
     assert SIGNAL_END_REASONS == {"SIGTERM": "sigterm", "SIGHUP": "logoff"}
 
@@ -305,11 +305,9 @@ def test_the_signal_mapping_table_is_the_closed_vocabulary() -> None:
 def test_every_word_the_runtime_can_write_is_in_the_ruled_vocabulary() -> None:
     """The union of both tables plus the paths' own words, held closed."""
 
-    from hermes_cli.harness_parts.serve import (
-        CONSOLE_CTRL_END_REASONS,
-        END_REASON_VOCABULARY,
-        SIGNAL_END_REASONS,
-    )
+    from agent_runtime.serve_process.end_reason import CONSOLE_CTRL_END_REASONS
+    from agent_runtime.serve_process.end_reason import END_REASON_VOCABULARY
+    from agent_runtime.serve_process.end_reason import SIGNAL_END_REASONS
 
     assert END_REASON_VOCABULARY == frozenset(
         {
@@ -334,7 +332,7 @@ def test_every_word_the_runtime_can_write_is_in_the_ruled_vocabulary() -> None:
 
 
 def _recorder(root: Path, pid: int = 4242):
-    from hermes_cli.harness_parts.serve.end_reason import _ServeEndReason
+    from agent_runtime.serve_process.end_reason import _ServeEndReason
 
     return _ServeEndReason(root, boot_id="deadbeef", pid=pid)
 
@@ -421,7 +419,7 @@ def test_the_console_handler_installs_with_no_console(tmp_path: Path) -> None:
     reports it — the real no-console proof is the ``DETACHED_PROCESS`` arm of
     the child e2e."""
 
-    from hermes_cli.harness_parts.serve.end_reason import _install_console_ctrl_reason_handler
+    from agent_runtime.serve_process.end_reason import _install_console_ctrl_reason_handler
 
     handle = _install_console_ctrl_reason_handler(_recorder(tmp_path))
     assert handle is not None
@@ -438,7 +436,7 @@ def test_the_console_handler_writes_the_word_and_declines_to_handle(
     silently stops working.
     """
 
-    from hermes_cli.harness_parts.serve.end_reason import _console_ctrl_reason_callback
+    from agent_runtime.serve_process.end_reason import _console_ctrl_reason_callback
 
     recorder = _recorder(tmp_path)
     callback = _console_ctrl_reason_callback(recorder)
@@ -449,7 +447,7 @@ def test_the_console_handler_writes_the_word_and_declines_to_handle(
 def test_the_console_handler_ignores_an_event_it_has_no_word_for(
     tmp_path: Path,
 ) -> None:
-    from hermes_cli.harness_parts.serve.end_reason import _console_ctrl_reason_callback
+    from agent_runtime.serve_process.end_reason import _console_ctrl_reason_callback
 
     recorder = _recorder(tmp_path)
     assert _console_ctrl_reason_callback(recorder)(99) == 0
@@ -472,7 +470,7 @@ def test_the_serve_entry_point_turns_the_recorder_on(tmp_path: Path) -> None:
     import ast
     import inspect
 
-    from hermes_cli.harness_parts.serve import commands as serve_commands
+    from hermes_cli.harness_parts import serve_commands as serve_commands
 
     tree = ast.parse(inspect.getsource(serve_commands))
     body = next(
@@ -499,7 +497,7 @@ def test_the_boot_fault_seam_is_inert_without_its_environment_variable(
     """The seam that lets the e2e produce a real ``uncaught:`` and a real
     ``os._exit``. Inert is the contract: no variable, no behaviour."""
 
-    from hermes_cli.harness_parts.serve.boot import _maybe_inject_boot_fault
+    from agent_runtime.serve_process.boot import _maybe_inject_boot_fault
 
     monkeypatch.delenv("HERMES_SERVE_BOOT_FAULT", raising=False)
     assert _maybe_inject_boot_fault() is None

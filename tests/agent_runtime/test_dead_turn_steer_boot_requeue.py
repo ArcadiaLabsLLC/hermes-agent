@@ -117,7 +117,7 @@ def test_serve_boot_runs_the_dead_turn_steer_sweep(monkeypatch, isolate_agent_ru
     ``boot_sweeps.run_boot_sweeps`` runs, and the dead turn's steer is the root's next turn.
     Mutation: drop the ``requeue_dead_turn_steers()`` call from the sweep -> red (nothing queued)."""
 
-    from hermes_cli.harness_parts.serve.boot_sweeps import run_boot_sweeps
+    from agent_runtime.serve_process.boot_sweeps import run_boot_sweeps
 
     _a_turn_dies_holding_a_steer(monkeypatch)
     marks: list[str] = []

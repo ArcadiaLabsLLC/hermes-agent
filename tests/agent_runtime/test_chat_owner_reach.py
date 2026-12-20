@@ -10,6 +10,7 @@ The device's own account and untagged chats pass; another account's is refused 4
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import os
 from contextlib import closing
@@ -111,7 +112,7 @@ def _goal(verb: str, target: dict, context: RpcContext, **extra) -> dict:
 
 @pytest.mark.parametrize("verb", GOAL_VERBS)
 def test_a_device_of_another_account_cannot_drive_the_chats_goal(tmp_path, monkeypatch, verb):
-    """Kill-mutation: skip the owner check in ``serve_rpc.chat_goal._goal_reply`` -> account B
+    """Kill-mutation: skip the owner check in ``rpc_methods.chat_goal._goal_reply`` -> account B
     sets, reads, pauses or clears A's goal, red."""
     target = _chat(tmp_path, monkeypatch, ACCOUNT_A)
     assert _goal("set", target, _console(), goal="A's goal")["result"]["goal"]["status"] == "active"

@@ -226,8 +226,8 @@ class _Serve:
     def __init__(self, monkeypatch, capsys) -> None:
         from hermes_cli.harness_parts.parser import build_parser
         from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-        from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
-        from hermes_cli.harness_parts.serve.request_pool import RequestPool
+        from agent_runtime.serve_process.argv_lane import ArgvLane
+        from agent_runtime.serve_process.request_pool import RequestPool
         from tools import skills_tool
 
         self.capsys = capsys
@@ -261,22 +261,22 @@ class _Serve:
     def _present_twin(self, argv: list[str]) -> None:
         """The launcher's re-send of a turn whose handler is running (live 2026-10-06 12:04)."""
 
-        from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+        from agent_runtime.serve_process.argv_lane import _ArgvRequest
 
         twin = threading.Thread(target=self.session._run, args=(_ArgvRequest("twin", list(argv)),))
         twin.start()
         twin.join(30)
 
     def run(self, rid: str, argv: list[str]) -> int | None:
-        from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
-        from hermes_cli.harness_parts.serve.lanes import submit_accepted
+        from agent_runtime.serve_process.argv_lane import _ArgvRequest
+        from agent_runtime.serve_process.lanes import submit_accepted
 
         submit_accepted(self.pool, self.session._run, _ArgvRequest(rid, argv)).result(60)
         return self._exit(rid)
 
     def park_riders(self) -> None:
-        from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
-        from hermes_cli.harness_parts.serve.lanes import submit_accepted
+        from agent_runtime.serve_process.argv_lane import _ArgvRequest
+        from agent_runtime.serve_process.lanes import submit_accepted
 
         self.release_riders.clear()
         for index in range(RIDERS):
@@ -286,7 +286,7 @@ class _Serve:
 
     def turn(self, index: int) -> tuple[int | None, dict]:
         rid = f"turn-{index}"
-        from hermes_cli.harness_parts.serve.lanes import ArgvLanes
+        from agent_runtime.serve_process.lanes import ArgvLanes
 
         ArgvLanes._spawn_chat_turn(
             self.session, SimpleNamespace(emit=self.frames.append), None, rid,

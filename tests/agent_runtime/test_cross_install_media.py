@@ -579,7 +579,7 @@ def test_a_store_that_will_not_open_costs_the_local_pictures_nothing(
         return RuntimeError("the store is locked")
 
     monkeypatch.setattr(dispatch_store.db, "remote_media_completions", boom)
-    from agent_runtime.serve.rpc.serve_rpc.media import _remote_completions
+    from agent_runtime.rpc_methods.media import _remote_completions
 
     scope = build_media_scope(root=mirror, remote_completions=_remote_completions())
 

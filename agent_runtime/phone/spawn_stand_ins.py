@@ -22,7 +22,7 @@ what the phone answers instead:
   returns when its spawn fails, so a turn that reaches it keeps going exactly as there.
 
 :func:`ensure_spawn_stand_ins` is called by the embedded phone entry
-(``hermes_cli/harness_parts/serve/in_memory.py``, ``EmbeddedServe.start``) and only takes effect
+(``agent_runtime/serve_process/in_memory.py``, ``EmbeddedServe.start``) and only takes effect
 when the profile ships no provider SDK (``agent.provider_sdks: false`` — the phone's switch, the
 same one the ``openai`` shim reads); a desktop boot never calls it, and with the switch on it does
 nothing. Modules already imported are rebound at once; the rest are rebound the moment they

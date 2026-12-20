@@ -18,7 +18,7 @@ from hermes_time import now
 from agent_runtime.chats import read_operator_channel
 from agent_runtime.serve import RpcContext, serve_rpc
 from agent_runtime.serve.rpc.serve_rpc import caller_scope
-from agent_runtime.serve.rpc.serve_rpc.chat_prompt_context import artifact_reader
+from agent_runtime.rpc_methods.chat_prompt_context import artifact_reader
 from agent_runtime.store import EventLog
 from agent_runtime.upstream_doors import session_store
 from agent_runtime.vocabulary import CALLER_DEVICE, CALLER_LOCAL_CONSOLE, Event, RpcCaller, to_jsonable

@@ -49,7 +49,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 def gateway_configured(monkeypatch):
     """An operator who has turned the lane on, so the endpoint is answerable."""
 
-    from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
+    from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(
@@ -154,7 +154,7 @@ def test_no_payload_a_pair_writes_can_carry_a_bind_address(capsys, monkeypatch):
     attempt before it reached two machines.
     """
 
-    from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
+    from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 
     for bind in ("0.0.0.0", "::", "*"):
         for _home in (serve_gateway_listener, endpoint_candidates):
@@ -319,7 +319,7 @@ def test_pair_says_so_when_nothing_is_listening_for_the_code(capsys, monkeypatch
     """A code minted against a lane nobody is listening on is still a valid code,
     and an operator who does not know that will blame the code."""
 
-    from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
+    from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(_home, "gateway_listen_config", lambda: (None, 0))

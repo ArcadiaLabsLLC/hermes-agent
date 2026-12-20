@@ -23,9 +23,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 12 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, board, chat-tools, chats, devices, install-roots, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: chat-turn, harness-cli, prompt-observability, running-work, serve.
+- Waited on by: chat-turn, prompt-observability, rpc-methods, running-work, serve-process.
 - Uses (links): vocabulary (11), chat-tools (8), agents (5), store (5), workspaces (3), board (2), devices (2), install-roots (2), chats (1), upstream-doors (1).
-- Used by (links): chat-turn (6), serve (6), chats (2), harness-cli (2), prompt-observability (2), chat-tools (1), running-work (1).
+- Used by (links): chat-turn (6), rpc-methods (6), chats (2), prompt-observability (2), serve-process (2), chat-tools (1), running-work (1).
 
 ### Upward edges it owns
 
@@ -37,7 +37,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/console/__init__.py` |  |  | 68 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | chat-tools, chat-turn, chats, harness-cli, plugin-doors, prompt-observability, running-work, serve |  |
+| `agent_runtime/console/__init__.py` |  |  | 68 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | chat-tools, chat-turn, chats, plugin-doors, prompt-observability, rpc-methods, running-work, serve-process |  |
 | `agent_runtime/console/drafts/__init__.py` |  | drafts | 18 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/notifications.py` | delivers draft and settings notices to clients off the foreground turn, coalesced and bounded. | drafts | 44 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/plugin_llm.py` | holds the harness plugin's context per Hermes home, the one place summaries read its model from. | drafts | 56 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |

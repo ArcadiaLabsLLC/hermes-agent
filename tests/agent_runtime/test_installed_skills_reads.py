@@ -13,7 +13,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.prompt_observability.installed_skills import INSTALLED_SKILL_LIST_FIELDS
-from agent_runtime.serve.rpc.serve_rpc import console_operations
+from agent_runtime.rpc_methods import console_operations
 from agent_runtime.serve import ERR_INVALID_PARAMS, ERR_NOT_FOUND
 from agent_runtime.serve import method_tier
 from agent_runtime.vocabulary import LOCAL_CONSOLE

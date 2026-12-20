@@ -14,9 +14,9 @@ import subprocess
 
 import pytest
 
-from hermes_cli.harness_parts.serve.in_memory import InMemoryPipe
-from hermes_cli.harness_parts.serve.session import ServeSession
-from hermes_cli.harness_parts.serve.shell import EMBEDDED_NOT_APPLICABLE, EmbeddedShell
+from agent_runtime.serve_process.in_memory import InMemoryPipe
+from agent_runtime.serve_process.session import ServeSession
+from agent_runtime.serve_process.shell import EMBEDDED_NOT_APPLICABLE, EmbeddedShell
 from tests.agent_runtime.serve_transport_parity import (
     assert_transport_parity,
     frame_differences,

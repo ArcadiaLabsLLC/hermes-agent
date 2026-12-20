@@ -32,7 +32,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.chat_turn import REFUSED_INVALID, CHAT_MESSAGE_METHOD, CHAT_STEER_METHOD, ChatTurnInvalid, lower_chat_message, lower_chat_steer
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import CHAT_MESSAGE_PARAMS, CHAT_TURN_METHOD_PARAMS, read_chat_message, read_chat_steer, perform_chat_turn_from_params
+from agent_runtime.rpc_methods.chat_send_params import CHAT_MESSAGE_PARAMS, CHAT_TURN_METHOD_PARAMS, read_chat_message, read_chat_steer, perform_chat_turn_from_params
 from tests.agent_runtime._serve_rpc_manifest import expected_manifest
 
 
@@ -193,7 +193,7 @@ def test_the_new_keys_lower_in_one_stable_order_beside_the_old_ones():
         # (``ChatTurnRequest.delivery_flags``).
         "--stream",
     ]
-    from hermes_cli.harness_parts.serve.argv_lane import _ArgvRequest
+    from agent_runtime.serve_process.argv_lane import _ArgvRequest
 
     assert _ArgvRequest("r1", argv).is_chat_turn is True
 

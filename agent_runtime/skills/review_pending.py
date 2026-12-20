@@ -17,7 +17,7 @@ act on a staged write from Mission Control. This module is that door, one level 
 
 Each read and write runs inside :func:`agent_runtime.install_roots.process_home_scope` for the
 record's profile, so it resolves the store (and the skill a replay writes) exactly as the turn that
-staged it did. The method lane is ``runtime.skills.pending.*`` (``serve_rpc/skills_pending.py``);
+staged it did. The method lane is ``runtime.skills.pending.*`` (``rpc_methods/skills_pending.py``);
 the argv twin is ``hermes harness skills pending list|approve|reject``.
 """
 

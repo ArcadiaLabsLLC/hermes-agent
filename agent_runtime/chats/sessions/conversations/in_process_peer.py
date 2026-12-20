@@ -115,7 +115,7 @@ def _import_gateway_keeping_stdout() -> None:
 
     The gateway's import reserves the real stdout for its stdio JSON-RPC (``sys.stdout = sys.stderr``).
     An in-process peer speaks no stdio, and the serve that hosts it answers every request on stdout
-    (``harness_parts.serve.frames``): left in place, the swap turns each later reply line into a stderr
+    (``serve_process.frames``): left in place, the swap turns each later reply line into a stderr
     frame (a Mission Control reply printed after the first conversation opened never reached the client).
 
     The import runs under the PROCESS's own home, never the profile a turn is scoped to: the gateway

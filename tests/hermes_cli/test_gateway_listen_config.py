@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_cli.harness_parts.serve.gateway_listener import gateway_listen_config
+from agent_runtime.serve_process.gateway_listener import gateway_listen_config
 
 
 @pytest.fixture

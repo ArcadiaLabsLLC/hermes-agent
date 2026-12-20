@@ -48,7 +48,7 @@ from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run, settle as commit_settle
 from agent_runtime.chat_turn import with_turn_request
-from hermes_cli.harness_parts.serve.queued_turn_origin import serve_turn_request
+from agent_runtime.serve_process.queued_turn_origin import serve_turn_request
 from tests.chat_turn_request import unserved_turn
 
 
@@ -597,7 +597,7 @@ def test_a_serve_dispatched_turn_returns_before_a_slow_auto_title_finishes(
 
     import threading
 
-    from hermes_cli.harness_parts.serve import frames as serve_frames
+    from agent_runtime.serve_process import frames as serve_frames
 
     _install_chat_lane(monkeypatch)
     release = threading.Event()

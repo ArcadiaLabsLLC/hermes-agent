@@ -21,8 +21,8 @@ import pytest
 
 from agent_runtime.chat_turn import idle_turn_keeper
 from agent_runtime.chat_turn import turn_activity
-from hermes_cli.harness_parts.serve import request_pool
-from hermes_cli.harness_parts.serve.request_pool import RequestPool
+from agent_runtime.serve_process import request_pool
+from agent_runtime.serve_process.request_pool import RequestPool
 
 
 class _Marks:

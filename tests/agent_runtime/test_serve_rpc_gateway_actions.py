@@ -56,7 +56,7 @@ def root(tmp_path, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def gateway_configured(monkeypatch):
-    from hermes_cli.harness_parts.serve import gateway_listener
+    from agent_runtime.serve_process import gateway_listener
 
     for home in (gateway_listener, endpoint_candidates):
         monkeypatch.setattr(home, "gateway_listen_config", lambda: ("10.0.0.4", 8765))

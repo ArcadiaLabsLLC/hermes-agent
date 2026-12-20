@@ -250,7 +250,7 @@ def test_the_serve_disconnect_path_forgets_the_connections_sink():
 
     from types import SimpleNamespace
 
-    from hermes_cli.harness_parts.serve.subscriptions import SubscriptionLanes
+    from agent_runtime.serve_process.subscriptions import SubscriptionLanes
 
     class Lanes(SubscriptionLanes):
         def __init__(self, sinks):

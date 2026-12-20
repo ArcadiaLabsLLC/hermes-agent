@@ -196,7 +196,7 @@ def test_a_slot_document_write_rewrites_the_list(monkeypatch):
 
 def test_the_list_is_written_once_at_serve_boot_before_the_heavy_steps(monkeypatch):
     """Mutation: drop the call in ``boot_greeting.read_greeting`` -> red."""
-    from hermes_cli.harness_parts.serve.boot_greeting import read_greeting
+    from agent_runtime.serve_process.boot_greeting import read_greeting
 
     seen: list[str] = []
     monkeypatch.setattr(brain_paths, "changed", lambda reason: seen.append(reason) or True)

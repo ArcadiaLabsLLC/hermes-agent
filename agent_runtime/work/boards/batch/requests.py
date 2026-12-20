@@ -1,6 +1,6 @@
 """One console batch request: authorized, scoped to the workspace its ``owner`` names, run on the serve's dispatcher.
 
-The work half of ``runtime.batch.plan | start | status | stop | land | approve | release`` (``serve_rpc/batch.py`` is the
+The work half of ``runtime.batch.plan | start | status | stop | land | approve | release`` (``rpc_methods/batch.py`` is the
 method: it calls :func:`batch_request` and shapes a refusal). The params each operation reads beyond the scope
 (``install_id`` plus the opaque ``owner``) are read here; a bad one refuses ``Reason.INVALID``.
 """

@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
+from agent_runtime.rpc_methods.chat_send_params import perform_chat_turn_from_params
 from agent_runtime.chat_turn import mission_chat_turn_record
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 from tests.hermes_cli.test_mission_chat_budget_payload import (

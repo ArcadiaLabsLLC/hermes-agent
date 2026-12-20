@@ -1,4 +1,4 @@
-"""The door of the fork feature ``harness-cli``: the ``hermes harness`` commands and the serve process's boot.
+"""The door of the fork feature ``harness-cli``: the ``hermes harness`` commands.
 
 This file is the MAP and binds nothing: import the module that owns a name, and patch a name in the module that
 LOOKS IT UP (W0-G4's rule). Each command module reads its words and calls one runtime feature's door; the logic
@@ -10,7 +10,6 @@ Parts:
   imported only when its verb is parsed.
 - ``persona/``: the persona, persona-instance and mission-chat verbs: read the words, call the agents or chats
   door, print the result.
-- ``serve/``: the serve process: its boot order, the socket and stdio loop, the request lanes, drain and ending.
 - ``gateway_commands/``: the operator's pairing verbs: pair a device, introduce or join a peer, list and revoke
   devices and peers.
 - ``status/``: builds the ``harness status`` frame (runs, incidents, agents, chats, providers, dirty repos) for
@@ -52,6 +51,11 @@ Verb families (one module each):
   instance chat bindings and reconcile, chat history and tool I/O.
 - ``serve_verbs``: ``harness serve``, ``serve connect`` and ``serve recover``: starts the serve with the whole
   command tree, connects to a live one, recovers one.
+- ``serve_commands``: ``harness serve`` and ``serve connect``: runs the serve process (``agent_runtime.serve_process``)
+  over the stdio pipe it claims, with the boot prewarms, and connects a terminal to a live serve.
+- ``serve_settle_commands``: ``harness serve settles`` and ``settles rearm``: the argv fallback over the settle outbox.
+- ``serve_recover_command``: ``harness serve recover``: reconciles this runtime's service and optionally restarts or
+  stops it.
 - ``skills_commands``: ``harness skills``: the skill catalog, publishable list, external links, inventory and
   delete.
 - ``skills_pending_commands``: ``harness skills pending list``, ``approve`` and ``reject``: the argv twin of

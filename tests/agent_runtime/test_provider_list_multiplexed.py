@@ -40,7 +40,7 @@ def test_provider_handler_failed_logs_its_traceback(monkeypatch, caplog):
         raise RuntimeError(detail)
 
     monkeypatch.setattr(provider_visibility, "build_provider_visibility", boom)
-    with caplog.at_level(logging.ERROR, logger="agent_runtime.serve.rpc.serve_rpc.provider"):
+    with caplog.at_level(logging.ERROR, logger="agent_runtime.rpc_methods.provider"):
         frame = _list()
     assert frame["error"]["data"]["reason"] == "handler_failed"
     assert detail not in str(frame)

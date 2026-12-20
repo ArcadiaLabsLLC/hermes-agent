@@ -22,7 +22,7 @@ _BINDING = """
 import os, sys
 if sys.argv[1] == "phone":
     sys.modules["agent_runtime.install_roots.serve_liveness"] = None
-from hermes_cli.harness_parts.serve.suggestion_wiring import suggestion_process_probe
+from agent_runtime.serve_process.suggestion_wiring import suggestion_process_probe
 probe = suggestion_process_probe()
 print(probe.cmdline(1) is None and probe.alive(os.getpid() + 100000) is False)
 """

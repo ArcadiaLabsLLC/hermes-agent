@@ -346,7 +346,7 @@ def test_an_effort_change_moves_the_resident_actor_key():
 
 def test_selected_model_facts_never_walk_inventory(placed_agent, monkeypatch):
     from agent_runtime.chats import operator_session_models as models
-    from agent_runtime.serve import model_facts
+    from agent_runtime.rpc_methods.operator_inspection import model_facts
     def forbidden(*args, **kwargs):
         raise AssertionError("facts-only must not load picker inventory")
     monkeypatch.setattr(models, "operator_model_inventory", forbidden)

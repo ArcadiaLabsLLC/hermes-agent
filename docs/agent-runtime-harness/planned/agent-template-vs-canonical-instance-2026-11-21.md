@@ -102,7 +102,7 @@ them.
 
 The serve's boot also makes the local default realm and workspace, `realm_default` / `ws_default`
 (`agent_runtime/default_scope.py::ensure_default_scope`, called from
-`hermes_cli/harness_parts/serve/boot_phases.py`). So a fresh install has one agent that is in no
+`agent_runtime/serve_process/boot_phases.py`). So a fresh install has one agent that is in no
 workspace, and one empty workspace.
 
 ### 2.2 What depends on it (both repositories)

@@ -70,9 +70,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: install-roots, office, realm-kit, store, vocabulary.
-- Waited on by: agents, board, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, running-work, serve, work.
+- Waited on by: agents, board, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, rpc-methods, running-work, work.
 - Uses (links): store (43), vocabulary (27), realm-kit (22), install-roots (19), realms (5), work (5), agents (4), board (4), chats (4), running-work (4), office (3), chat-turn (2).
-- Used by (links): serve (72), work (56), realms (43), harness-cli (31), chats (23), phone (23), discussions (13), running-work (11), chat-turn (9), agents (7), board (7), console (3), devices (2), messaging (1), prompt-observability (1).
+- Used by (links): rpc-methods (72), work (56), realms (43), harness-cli (31), chats (23), phone (23), discussions (13), running-work (11), chat-turn (9), agents (7), board (7), console (3), devices (2), messaging (1), prompt-observability (1).
 
 ### Upward edges it owns
 
@@ -84,7 +84,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/workspaces/__init__.py` |  | manage | 260 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, board, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, running-work, serve, upstream, work | hermes_cli/ (1), terminal_backends/ (1) |
+| `agent_runtime/workspaces/__init__.py` |  | manage | 260 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, board, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, rpc-methods, running-work, upstream, work | hermes_cli/ (1), terminal_backends/ (1) |
 | `agent_runtime/workspaces/access.py` | The one account access rule: who may read or change a workspace or a realm, asked by every surface. | manage | 402 | good | move whole | w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only |  |  |
 | `agent_runtime/workspaces/announcements.py` | the workspace writes that keep no event of their own (slot writes, a workspace's files removed), announced to the store listeners. | slots | 21 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/workspaces/locations.py` | Names where the workspaces feature keeps its files under the store root: each workspace's slot document and the worktrees cut from a slot. | slots | 39 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |

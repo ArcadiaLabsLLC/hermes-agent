@@ -107,7 +107,7 @@
   "test_projection_parity_warnings_orphan_and_conflict": [["agent_runtime","board_models"],["agent_runtime","paths"],["agent_runtime.board_store","BoardStore"],["agent_runtime.snapshot","build_snapshot"]],
   "test_rebalance_is_strictly_increasing_and_unique": [["agent_runtime","board_order"]],
   "test_resolve_conflict_take_local_clears_sidecar": [["agent_runtime","board_models"],["agent_runtime","paths"],["agent_runtime.board_store","BoardStore"],["agent_runtime.errors","SyncConflict"]],
-  "test_serve_fingerprint_flips_on_card_mutations": [["agent_runtime.board_store","BoardStore"],["hermes_cli.harness_parts.serve","_runtime_state_fingerprint"]]
+  "test_serve_fingerprint_flips_on_card_mutations": [["agent_runtime.board_store","BoardStore"],["agent_runtime.serve_process","_runtime_state_fingerprint"]]
  },
  "tests/agent_runtime/test_board_sync.py": {
   "test_apply_pull_adopts_new_remote_card": [["agent_runtime","board_models"],["agent_runtime.board_store","BoardStore"],["agent_runtime.board_sync","apply_board_pull"],["agent_runtime.board_sync","update_board_baseline_after_sync"],["agent_runtime.models","BoardCard"]],
@@ -201,7 +201,7 @@
   "test_the_env_head_wins_and_is_explicitly_named": [["agent_runtime.chat_session_scope","ChatHeadSource"],["agent_runtime.chat_session_scope","resolve_chat_session_scope"]],
   "test_the_real_store_is_canonical_persistence": [["agent_runtime.chat_session_scope","is_canonical_session_persistence"]],
   "test_the_recorded_pointer_beats_the_ambient_home_but_is_not_explicit": [["agent_runtime.chat_session_scope","ChatHeadSource"],["agent_runtime.chat_session_scope","publish_chat_head_home"],["agent_runtime.chat_session_scope","resolve_chat_session_scope"]],
-  "test_the_serve_fingerprint_keys_on_the_chat_scope_not_hermes_home": [["agent_runtime.chat_session_scope","chat_session_db_path"],["hermes_cli.harness_parts.serve","_runtime_state_fingerprint"]],
+  "test_the_serve_fingerprint_keys_on_the_chat_scope_not_hermes_home": [["agent_runtime.chat_session_scope","chat_session_db_path"],["agent_runtime.serve_process","_runtime_state_fingerprint"]],
   "test_with_no_head_named_the_scope_degrades_to_the_ambient_home": [["agent_runtime.chat_session_scope","ChatHeadSource"],["agent_runtime.chat_session_scope","resolve_chat_session_scope"]]
  },
  "tests/agent_runtime/test_checkpoint.py": {
@@ -447,15 +447,15 @@
   "test_harness_doctor_thresholds_and_findings_carry_no_mission_rows": [["agent_runtime.harness_doctor","run_harness_doctor"]]
  },
  "tests/agent_runtime/test_harness_serve.py": {
-  "test_cancel_drops_a_queued_request_before_dispatch": [["hermes_cli.harness_parts.serve","serve_loop"]],
-  "test_cancel_of_running_or_unknown_request_is_denied": [["hermes_cli.harness_parts.serve","serve_loop"]],
-  "test_cancel_of_running_runtime_stream_is_cooperative_and_frees_worker": [["agent_runtime.request_control","request_cancelled"],["hermes_cli.harness_parts.serve","serve_loop"]],
-  "test_duplicate_in_flight_request_id_is_rejected": [["hermes_cli.harness_parts.serve","serve_loop"]],
-  "test_liveness_pump_emits_busy_frames_while_a_turn_runs_unprompted": [["hermes_cli.harness_parts.serve","serve_loop"]],
-  "test_ping_reports_in_flight_chat_turns": [["hermes_cli.harness_parts.serve","serve_loop"]],
-  "test_real_dispatch_argv_parse_failure": [["hermes_cli.harness_parts.serve","dispatch_argv"]],
-  "test_real_dispatch_status_json": [["hermes_cli.harness_parts.serve","dispatch_argv"]],
-  "test_shutdown_drains_in_flight_requests": [["hermes_cli.harness_parts.serve","serve_loop"]]
+  "test_cancel_drops_a_queued_request_before_dispatch": [["agent_runtime.serve_process","serve_loop"]],
+  "test_cancel_of_running_or_unknown_request_is_denied": [["agent_runtime.serve_process","serve_loop"]],
+  "test_cancel_of_running_runtime_stream_is_cooperative_and_frees_worker": [["agent_runtime.request_control","request_cancelled"],["agent_runtime.serve_process","serve_loop"]],
+  "test_duplicate_in_flight_request_id_is_rejected": [["agent_runtime.serve_process","serve_loop"]],
+  "test_liveness_pump_emits_busy_frames_while_a_turn_runs_unprompted": [["agent_runtime.serve_process","serve_loop"]],
+  "test_ping_reports_in_flight_chat_turns": [["agent_runtime.serve_process","serve_loop"]],
+  "test_real_dispatch_argv_parse_failure": [["agent_runtime.serve_process","dispatch_argv"]],
+  "test_real_dispatch_status_json": [["agent_runtime.serve_process","dispatch_argv"]],
+  "test_shutdown_drains_in_flight_requests": [["agent_runtime.serve_process","serve_loop"]]
  },
  "tests/agent_runtime/test_hex_placement_ids.py": {
   "test_actor_token_drift_still_stripped_on_the_hex_placement": [["agent_runtime.persona_assignments","canonical_persona_instance_id"]],
@@ -842,7 +842,7 @@
   "test_migration_is_idempotent_on_rerun": [["agent_runtime","mission_chat_turns"]],
   "test_migration_of_corrupt_monolith_still_converges": [["agent_runtime","mission_chat_turns"]],
   "test_migration_splits_monolith_into_per_session_files": [["agent_runtime","mission_chat_turns"],["agent_runtime.mission_chat_turns","mission_chat_turn_record"]],
-  "test_serve_fingerprint_flips_on_turn_flushes": [["agent_runtime.mission_chat_turns","persist_mission_chat_turn"],["hermes_cli.harness_parts.serve","_runtime_state_fingerprint"]],
+  "test_serve_fingerprint_flips_on_turn_flushes": [["agent_runtime.mission_chat_turns","persist_mission_chat_turn"],["agent_runtime.serve_process","_runtime_state_fingerprint"]],
   "test_session_filename_is_collision_free_for_same_sanitized_prefix": [["agent_runtime","mission_chat_turns"]],
   "test_session_filename_is_deterministic": [["agent_runtime","mission_chat_turns"]],
   "test_session_filename_is_filesystem_safe": [["agent_runtime","mission_chat_turns"]],

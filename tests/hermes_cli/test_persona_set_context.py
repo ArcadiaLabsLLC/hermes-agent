@@ -6,6 +6,7 @@ drive the real argparse tree through ``args.func``.
 """
 
 from __future__ import annotations
+import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers every RPC family at start-up)
 
 import json
 

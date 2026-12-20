@@ -56,7 +56,7 @@ def hermetic_runtime_root(tmp_path, monkeypatch):
 def gateway_configured(monkeypatch):
     """An operator who has turned the lane on, so the endpoint is answerable."""
 
-    from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
+    from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(
@@ -181,7 +181,7 @@ def test_peers_pair_refuses_when_a_wildcard_bind_enumerates_no_address(
 
     from agent_runtime.devices.gateway_peers import list_peers
     from agent_runtime.devices.serve_gateway_auth import pairing_store_path
-    from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
+    from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
     from agent_runtime.devices import NO_DIAL_HOST_SENTENCE
     from hermes_cli.harness_parts.errors import ERROR_EXIT_CODES
 
@@ -267,7 +267,7 @@ def test_pair_states_when_no_listener_is_advertising_the_endpoint(capsys, monkey
     """A code minted against a lane nobody is listening on is still valid, and
     an operator who does not know that will blame the code."""
 
-    from hermes_cli.harness_parts.serve import gateway_listener as serve_gateway_listener
+    from agent_runtime.serve_process import gateway_listener as serve_gateway_listener
 
     for _home in (serve_gateway_listener, endpoint_candidates):
         monkeypatch.setattr(_home, "gateway_listen_config", lambda: (None, 0))

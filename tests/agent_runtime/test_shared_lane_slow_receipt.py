@@ -11,7 +11,7 @@ import logging
 import threading
 
 from agent_runtime.serve import deferred_reply
-from hermes_cli.harness_parts.serve.request_pool import SHARED_LANE_SLOW_MS, RequestPool
+from agent_runtime.serve_process.request_pool import SHARED_LANE_SLOW_MS, RequestPool
 
 
 def _fields(message: str) -> dict[str, str]:
@@ -22,7 +22,7 @@ def test_a_reply_queued_behind_busy_workers_names_its_wait(caplog):
     pool = RequestPool(1)
     release = threading.Event()
     try:
-        with caplog.at_level(logging.INFO, logger="hermes_cli.harness_parts.serve.request_pool"):
+        with caplog.at_level(logging.INFO, logger="agent_runtime.serve_process.request_pool"):
             holder = pool.submit(release.wait, 30, label="argv:holder")
             build = deferred_reply("req-1", "runtime.operator.conversation.list", lambda: {"ok": True})
             reply = pool.submit(build, label=build.method_name)
@@ -42,7 +42,7 @@ def test_a_reply_queued_behind_busy_workers_names_its_wait(caplog):
 def test_a_quick_reply_logs_nothing(caplog):
     pool = RequestPool(2)
     try:
-        with caplog.at_level(logging.INFO, logger="hermes_cli.harness_parts.serve.request_pool"):
+        with caplog.at_level(logging.INFO, logger="agent_runtime.serve_process.request_pool"):
             assert pool.submit(lambda: 7, label="x").result(timeout=10) == 7
     finally:
         pool.shutdown()
@@ -65,7 +65,7 @@ def _answer_with_the_shared_lane_hung(call):
     from functools import partial
 
     from agent_runtime.serve import DEFERRED, RpcContext
-    from hermes_cli.harness_parts.serve.lanes import ArgvLanes
+    from agent_runtime.serve_process.lanes import ArgvLanes
 
     pool = RequestPool(2)
     hung = threading.Event()
@@ -86,7 +86,7 @@ def test_a_hung_shared_lane_never_starves_the_chat_list(monkeypatch):
     """Every shared worker parked (argv work waiting on a chat whose turns never end): the chat
     list, a deferred read, still answers at once, on the read lane."""
 
-    from agent_runtime.serve.rpc.serve_rpc import instance_history as list_rpc
+    from agent_runtime.rpc_methods import instance_history as list_rpc
 
     monkeypatch.setattr(list_rpc, "list_instance_conversations",
                         lambda params: {"conversations": [], "next_cursor": None})
@@ -100,7 +100,7 @@ def test_a_hung_shared_lane_never_starves_history_recovery(monkeypatch):
     """The console's recovery read (``history.pending``, Eternia's "Recovery information could not be
     loaded" when it times out) answers with the shared lane hung too."""
 
-    from agent_runtime.serve.rpc.serve_rpc import operator_history
+    from agent_runtime.rpc_methods import operator_history
 
     monkeypatch.setattr(operator_history, "operator_history_pending", lambda params: {"pending": None})
     frame = _answer_with_the_shared_lane_hung(

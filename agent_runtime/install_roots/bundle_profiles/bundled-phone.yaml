@@ -15,7 +15,7 @@ schema_version: 1
 profile: bundled-phone
 
 # Credentials and chat history are not a config switch: the embedded entry
-# (hermes_cli/harness_parts/serve/in_memory.py, EmbeddedServe.start) refuses to serve until
+# (agent_runtime/serve_process/in_memory.py, EmbeddedServe.start) refuses to serve until
 # the host has bound its secure store for credentials and has protected the history folder
 # (agent_runtime/store/host_store/binding.py: protect_history_dir; owner ruling 2026-09-30).
 
@@ -110,9 +110,9 @@ packaging:
     - android_arm64
     - ios_arm64
   roots:
-    - hermes_cli.harness_parts.serve.in_memory   # the embedded entry: the serve loop over the in-memory pipe
+    - agent_runtime.serve_process.in_memory   # the embedded entry: the serve loop over the in-memory pipe
     - hermes_cli.harness_parts.chat_turn_argv     # what the host's entry hands EmbeddedServe (serve_harness): the turn verbs, error envelope, door binding
-    - agent_runtime.serve.rpc.serve_rpc                     # the runtime.* method lane
+    - agent_runtime.rpc_methods                             # the runtime.* methods (they register with the serve's method lane)
     - run_agent                                   # the core agent loop (upstream's own)
     - model_tools
   # No provider extras: phones call providers over raw HTTP (architecture §6), never an SDK.
@@ -275,7 +275,7 @@ packaging:
     # a grant this phone minted (agent_runtime/peer_calls/pair_call/listener.py; the no-listener premise cited as D3
     # is superseded by the owner's 2026-11-23 ruling, hermes row
     # RT-ACCOUNT-ONLY-YOUR-COMPUTER-CAN-OPEN-THE-CALL-TO-YOUR-PHONE-WHILE-ETERNIA-IS-IN-FRONT).
-    - hermes_cli.harness_parts.serve.daemon_shell
+    - agent_runtime.serve_process.daemon_shell
     - agent_runtime.install_roots.serve_liveness
     - agent_runtime.serve.registry.instance_row
     - agent_runtime.install_roots.serve_listing
@@ -379,7 +379,7 @@ packaging:
     - cron
     # A phone owns an embedded serve; it never starts a replacement serve process.
     - agent_runtime.serve.lifecycle.serve_lifecycle.recovery
-    - hermes_cli.harness_parts.serve.recover_command
+    - hermes_cli.harness_parts.serve_recover_command
     # Local LLM and the speech service (OS speech and the OS model on phones).
     - hermes_cli.local_runtime
     - agent_runtime.work.boards.context
@@ -391,10 +391,10 @@ packaging:
     - agent_runtime.work.boards.wire
     - agent_runtime.work.boards.listing
     - agent_runtime.work.boards.batch
-    - agent_runtime.serve.rpc.serve_rpc.work_tasks   # the Task and batch RPC methods over Work, off with it
-    - agent_runtime.serve.rpc.serve_rpc.batch
+    - agent_runtime.rpc_methods.work_tasks   # the Task and batch RPC methods over Work, off with it
+    - agent_runtime.rpc_methods.batch
     - agent_runtime.messaging.platforms   # p10-messaging: the bridge part; the headless gateway is never a phone feature
-    - agent_runtime.serve.rpc.serve_rpc.messaging   # the bridge part's runtime.messaging.* methods
+    - agent_runtime.rpc_methods.messaging   # the bridge part's runtime.messaging.* methods
     - agent_runtime.providers.local_llama
     - agent_runtime.speech.service
     - speech.synthesis.local

@@ -1,6 +1,6 @@
 """The agent roster as Eternia reads it: every instance the roster offers, as its wire row.
 
-The calls build their rows here (``serve_rpc/agent_reads.py``):
+The calls build their rows here (``rpc_methods/agent_reads.py``):
 ``runtime.persona.instance.list`` answers lean rows (``persona_instance_list_row``) for one
 workspace, or the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated when unscoped
 (owner 2026-12-03); ``runtime.persona.instance.detail`` carries one agent's full row

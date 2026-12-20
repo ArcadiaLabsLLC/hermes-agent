@@ -27,9 +27,9 @@ import json
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from hermes_cli.harness_parts.serve.in_memory import EmbeddedServe, app_folder_environment
+from agent_runtime.serve_process.in_memory import EmbeddedServe, app_folder_environment
 from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-from hermes_cli.harness_parts.serve.session import serve_loop
+from agent_runtime.serve_process.session import serve_loop
 
 LIFECYCLE_EVENTS = frozenset({"booting", "ready", "shutdown", "busy"})
 #: The daemon shell's own registry bookkeeping, logged as ``stderr`` line frames on a non-service

@@ -12,7 +12,7 @@ import pytest
 
 from agent_runtime.chat_turn.engine.chat_turn import REFUSED_CONFLICT, ChatTurnRefusal
 from agent_runtime.chat_turn.engine.chat_turn_settles import SettleRecord
-from agent_runtime.serve.rpc.serve_rpc.chat_refusals import chat_turn_refused
+from agent_runtime.rpc_methods.chat_refusals import chat_turn_refused
 from agent_runtime.chat_turn.engine import persona_chat_events
 
 

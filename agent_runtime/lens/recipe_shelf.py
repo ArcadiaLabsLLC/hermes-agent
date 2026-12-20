@@ -18,7 +18,7 @@ file: in the whole-document class an absent file is never a removal).
 so nothing that will one day sync the shelf can reach a monitor
 (``tests/agent_runtime/lens/test_lens_recipe_shelf.py`` pins the import). A recipe becomes a
 DRAFT only through ``LensStore.create``, called by ``runtime.lens.recipe.add``
-(``serve_rpc/lens_recipes.py``) with :func:`localize`'s output.
+(``rpc_methods/lens_recipes.py``) with :func:`localize`'s output.
 
 What is here:
 

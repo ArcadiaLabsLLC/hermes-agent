@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.chat_tools import bundled_toolsets as bt
-from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
+from agent_runtime.rpc_methods import console_operations as rpc
 from agent_runtime.serve import ERR_CONFLICT, ERR_INVALID_PARAMS
 from agent_runtime.serve import method_tier
 

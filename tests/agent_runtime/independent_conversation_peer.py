@@ -132,7 +132,7 @@ def independent_conversation_peer(monkeypatch):
     from hermes_cli.profiles import get_profile_dir
     from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.serve_process import serve_loop
 
     monkeypatch.setenv("HERMES_HEAD_HOME", str(get_hermes_home()))
     Provider.requests = []

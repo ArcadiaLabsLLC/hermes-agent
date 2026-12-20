@@ -57,7 +57,7 @@ has a different cure:
 
 Why this is a lane and not a replacement
 ----------------------------------------
-``hermes_cli/harness_parts/serve/request_dispatch.py`` dispatches ``{"id","argv"}`` frames into
+``agent_runtime/serve_process/request_dispatch.py`` dispatches ``{"id","argv"}`` frames into
 the harness argparse tree. That lane is byte-identity tested and stays the
 fallback; this one sits BESIDE it. A frame is routed here when it carries
 ``jsonrpc`` or ``method`` — neither of which the argv lane has ever sent — so
@@ -544,7 +544,7 @@ class RpcContext:
     #: This serve's discussion service (``agent_runtime.discussions`` ``bind_discussions``), read when called:
     #: ``runtime.discussion.*``'s door. ``None`` (or a call answering ``None``) with no bound service behind it.
     discussions: Callable[[], Any] | None = None
-    #: The serve's reverse lanes (``hermes_cli.harness_parts.serve.reverse_lanes``), read
+    #: The serve's reverse lanes (``agent_runtime.serve_process.reverse_lanes``), read
     #: when called: ``runtime.gateway.reverse.*``'s door. ``None`` with no serve behind it.
     reverse_lanes: Callable[[], Any] | None = None
     disconnect: Callable[[str], None] | None = None

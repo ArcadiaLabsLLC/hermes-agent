@@ -3,7 +3,7 @@
 ``hermes harness auth set-key`` / ``auth remove`` run in ANOTHER process and write the home ``.env``; the serve
 loaded that file once at boot, so its provider reads (``runtime.provider.*``: the pool row, ``token_preview``,
 ``credential_source.sources.api_key.present``) and its resolver kept answering from the boot-time environment
-until a restart. :func:`refresh_home_env` is called before every provider verb (``serve_rpc/provider.py::
+until a restart. :func:`refresh_home_env` is called before every provider verb (``rpc_methods/provider.py::
 _answer``): it stats the file and, only when its ``(mtime_ns, size, inode)`` moved since the last look, applies
 the difference:
 

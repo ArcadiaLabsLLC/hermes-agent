@@ -13,9 +13,9 @@ Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 26 / 4,
 Extraction: done; wave 5 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: install-roots, store, vocabulary.
-- Waited on by: agents, board, harness-cli, lens, office, realms, serve, skills, work, workspaces.
+- Waited on by: agents, board, harness-cli, lens, office, realms, rpc-methods, skills, work, workspaces.
 - Uses (links): vocabulary (16), store (8), install-roots (5).
-- Used by (links): realms (262), workspaces (22), lens (17), office (15), serve (13), harness-cli (6), work (6), board (3), agents (2), skills (2).
+- Used by (links): realms (262), workspaces (22), lens (17), office (15), rpc-methods (13), harness-cli (6), work (6), board (3), agents (2), skills (2).
 
 ### Upward edges it owns
 
@@ -27,7 +27,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/realm_kit/__init__.py` |  |  | 201 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, harness-cli, lens, office, realms, serve, skills, work, workspaces |  |
+| `agent_runtime/realm_kit/__init__.py` |  |  | 201 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, harness-cli, lens, office, realms, rpc-methods, skills, work, workspaces |  |
 | `agent_runtime/realm_kit/document_family.py` | the whole-document synced family (levels, maps): one class merging one stored document per entity three ways. |  | 594 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_kit/families.py` | the one synced-family vocabulary and the table mapping each path to its family, kind, destination and applier. |  | 392 | good | move whole | Reached from the running fork, no other file does the same job, and no design signal shows; each realm-sync family, verb or re-key step is one job behind one door. |  |  |
 | `agent_runtime/realm_kit/git_authorization.py` | decides who may sync or publish a realm, asked by every feature that writes realm-synced data. |  | 67 | good | move whole | Rebuilt 2026-12-12 (lane w1127m-hmdoors-realms): each realm family reads and writes its baseline through the store's read_sync_baseline/write_sync_baseline and parks conflicts through park_conflict_sidecar; board, office, flow-graph, persona-config and profile-file pulls apply one PullAction table of small handlers; profile files settle to a typed step per file and lost the old profiles/ layout; realm_sync's git is split into authorization, the sync repo, plumbing and redaction (the retired shared-clone migration deleted), and its pull into the applier order, the generic overwrite, the secret scan and the pull accounting. |  |  |

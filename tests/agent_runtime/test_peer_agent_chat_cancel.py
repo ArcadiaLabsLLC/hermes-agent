@@ -7,12 +7,13 @@ is the one an execute writes.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.serve import PEER_METHOD_ALLOWLIST
 from agent_runtime.vocabulary import CALLER_PEER, TIER_CONSOLE, RpcCaller, STDIO_OWNER
 from agent_runtime.chat_turn import PEER_CHAT_CANCEL_METHOD, PEER_CHAT_EXECUTE_METHOD
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
+from agent_runtime.rpc_methods.chat_send_params import perform_chat_turn_from_params
 from agent_runtime.chat_turn import read_chat_turn_receipt, settle_chat_turn
 
 PEER_A = RpcCaller(
@@ -117,7 +118,7 @@ def test_a_non_peer_caller_is_refused_with_its_own_reason():
 
     reply, seen = _cancel(STDIO_OWNER)
 
-    assert reply["error"]["data"]["reason"] == serve_rpc.PEER_CHAT_NOT_A_PEER_REASON
+    assert reply["error"]["data"]["reason"] == rpc_methods.peer.PEER_CHAT_NOT_A_PEER_REASON
     assert seen == []
 
 

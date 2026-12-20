@@ -10,7 +10,8 @@ being edited (RT-RPC-LAZY-FAMILY-TABLE).
 from __future__ import annotations
 
 from agent_runtime.vocabulary import TIER_READ
-from agent_runtime.serve.rpc.serve_rpc import dispatch, lazy_families, registry
+from agent_runtime.serve.rpc.serve_rpc import dispatch, registry
+from agent_runtime.rpc_methods import lazy_families
 from agent_runtime.serve import ok
 
 

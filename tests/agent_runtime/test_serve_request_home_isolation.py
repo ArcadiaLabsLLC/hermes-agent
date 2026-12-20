@@ -68,7 +68,7 @@ from hermes_constants import get_hermes_home
 from agent_runtime.agents import persona_profile_context
 from agent_runtime.install_roots import PersonaProfileBinding
 from agent_runtime.install_roots import process_home_scope
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime.serve_process import serve_loop
 
 
 SHUTDOWN = json.dumps({"op": "shutdown"}) + "\n"

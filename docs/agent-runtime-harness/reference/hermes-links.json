@@ -951,25 +951,37 @@
     "runtime.lists.subscribe"
    ],
    "commands": [
-    "harness serve",
-    "harness serve connect",
     "harness serve recover"
    ],
    "pushes": [
     "peer.media.index",
     "runtime.agent",
+    "runtime.discussion.changed",
+    "runtime.gateway.peers.changed",
+    "runtime.lens.changed",
+    "runtime.lists.changed",
+    "runtime.office",
+    "runtime.office.patch",
+    "runtime.operator.channel.deliveries.changed",
+    "runtime.operator.conversation.approvals.changed",
+    "runtime.persona.instance.changed"
+   ]
+  },
+  "rpc-methods": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.rpc_methods",
+   "door": "agent_runtime/rpc_methods/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": [
     "runtime.character",
     "runtime.discussion.changed",
     "runtime.gateway.listen.changed",
     "runtime.gateway.peers.changed",
-    "runtime.lens.changed",
     "runtime.lists.changed",
     "runtime.messaging.lane.changed",
-    "runtime.office",
     "runtime.office.patch",
     "runtime.office.surface_update",
-    "runtime.operator.channel.deliveries.changed",
-    "runtime.operator.conversation.approvals.changed",
     "runtime.persona.instance.changed",
     "runtime.persona_instance.open_chat",
     "runtime.speech.recognize.partial",
@@ -1028,6 +1040,17 @@
    "calls": [],
    "commands": [
     "postinstall"
+   ],
+   "pushes": []
+  },
+  "serve-process": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.serve_process",
+   "door": "agent_runtime/serve_process/__init__.py",
+   "calls": [],
+   "commands": [
+    "harness serve",
+    "harness serve connect"
    ],
    "pushes": []
   },

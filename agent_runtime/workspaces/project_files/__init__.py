@@ -14,7 +14,7 @@ Entry points: ``reader.tree``, ``reader.read``, ``reader.grep``, the git verbs
 port, served to the device's own Eternia as ``runtime.files.*``) and
 ``rules.ProjectFileRefusal``; remote serving is
 ``agent_tree`` (row ``MC-PHONE-FILES-AN-AGENTS-FILES-ARE-SERVED-BY-ITS-ENGINE-AS-ONE-TREE``: an
-agent's roots as one tree, over ``runtime.agent.files.*`` in ``serve_rpc/agent_files.py``); and the phone's
+agent's roots as one tree, over ``runtime.agent.files.*`` in ``rpc_methods/agent_files.py``); and the phone's
 file tools bind here (``MC-PHONE-FILES-A-PHONE-AGENT-READS-AND-WRITES-ITS-PROJECT-FILES``).
 ``media_handles/`` stays the chat-media lane.
 

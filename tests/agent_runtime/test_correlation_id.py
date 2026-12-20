@@ -613,7 +613,7 @@ def test_a_create_logs_its_office_write_naming_the_token(caplog, monkeypatch):
 
     from agent_runtime.agents.create.agent_create import perform as agent_create
     from agent_runtime.agents import AgentCreateOutcome
-    from agent_runtime.serve.rpc.serve_rpc import agent as agent_rpc
+    from agent_runtime.rpc_methods import agent as agent_rpc
 
     result = {"persona_instance_id": QA_INSTANCE, "workspace_id": WORKSPACE, "actor_key": QA_INSTANCE,
               "revision": 3, "correlation_id": TOKEN, "default_chat_session_id": None}

@@ -24,9 +24,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done; wave 17 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: agents, chat-turn, chats, console, install-roots, realms, skills, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: harness-cli, serve.
+- Waited on by: harness-cli, rpc-methods, serve-process.
 - Uses (links): vocabulary (29), skills (25), agents (9), chat-turn (8), upstream-doors (6), chats (5), install-roots (4), store (3), console (2), realms (2), workspaces (1).
-- Used by (links): serve (15), harness-cli (7).
+- Used by (links): rpc-methods (15), harness-cli (5), serve-process (2).
 
 ### Upward edges it owns
 
@@ -38,7 +38,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/prompt_observability/__init__.py` |  |  | 111 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | harness-cli, serve |  |
+| `agent_runtime/prompt_observability/__init__.py` |  |  | 111 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. | harness-cli, rpc-methods, serve-process |  |
 | `agent_runtime/prompt_observability/agent_section.py` | Builds one agent's prompt-observability section on demand when an inspection panel opens. |  | 433 | good | move whole | One agent's prompt-observability section and the skills-catalog fill, built per call; moved out of snapshot/details.py (lane w1127m-hmdoors-serve). |  |  |
 | `agent_runtime/prompt_observability/catalog_store.py` | Stores content-addressed skills catalogs, persists a row with its catalogs and resolves a hoisted catalog ref. |  | 155 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |
 | `agent_runtime/prompt_observability/context_budget.py` | Works out the context-window budget a row reports, and backfills an old row's derived fields. |  | 580 | good | move whole | Used prompt-observability modules with one job each, as their docstrings state, and no design fault found. |  |  |

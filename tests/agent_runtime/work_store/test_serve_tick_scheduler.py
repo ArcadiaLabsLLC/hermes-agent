@@ -263,7 +263,7 @@ def test_the_serve_binds_start_batch_to_its_dispatcher_as_a_scheduled_start(monk
     import threading
 
     from agent_runtime.work import BrainManifestStore
-    from hermes_cli.harness_parts.serve.queued_turns import start_serve_scheduler
+    from agent_runtime.serve_process.queued_turns import start_serve_scheduler
 
     monkeypatch.setattr(BrainManifestStore, "settings", lambda self, workspace_id: _SETTINGS_START)
     started = []
@@ -301,7 +301,7 @@ def test_run_assignment_fire_without_a_bound_engine_is_refused_and_advanced():
 def test_the_serve_binds_run_assignment_to_its_work_engine():
     import threading
 
-    from hermes_cli.harness_parts.serve.queued_turns import start_serve_scheduler
+    from agent_runtime.serve_process.queued_turns import start_serve_scheduler
 
     stop = threading.Event()
     stop.set()
@@ -425,7 +425,7 @@ def test_arm_with_replace_overwrites_the_record_under_the_key():
 def test_the_serve_binds_run_task_to_its_work_engine():
     import threading
 
-    from hermes_cli.harness_parts.serve.queued_turns import start_serve_scheduler
+    from agent_runtime.serve_process.queued_turns import start_serve_scheduler
 
     stop = threading.Event()
     stop.set()
@@ -582,7 +582,7 @@ def test_the_serve_boot_path_and_a_clock_schedule_load_no_cron_module(tmp_path):
 import sys
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-import hermes_cli.harness_parts.serve.boot
+import agent_runtime.serve_process.boot
 from agent_runtime.work.boards.work_store import schedule_ops
 from agent_runtime.work.boards.work_store.serve_scheduler import ServeTickScheduler
 now = [datetime(2027, 1, 4, 12, tzinfo=UTC)]

@@ -94,7 +94,7 @@ def test_the_method_lane_recovers_the_link_behind_its_requester():
 
 
 def test_the_argv_open_chat_binds_the_link_without_a_wire_request(monkeypatch):
-    from hermes_cli.harness_parts.serve import lanes
+    from agent_runtime.serve_process import lanes
 
     refreshed: list[object] = []
     monkeypatch.setattr(lanes, "refresh_app_function_tools", lambda link: refreshed.append(link))

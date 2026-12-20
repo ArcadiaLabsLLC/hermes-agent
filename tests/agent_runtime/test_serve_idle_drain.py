@@ -5,9 +5,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_cli.harness_parts.serve.handle_message import MessageHandling
-from hermes_cli.harness_parts.serve.manifest import ops_manifest
-from hermes_cli.harness_parts.serve.session import ServeSession
+from agent_runtime.serve_process.handle_message import MessageHandling
+from agent_runtime.serve_process.manifest import ops_manifest
+from agent_runtime.serve_process.session import ServeSession
 from tests.agent_runtime.test_discussion_runtime import engine, begin, command, settled, wait_until
 
 __all__ = ["engine"]  # Export the imported pytest fixture for this module's tests.

@@ -5,7 +5,7 @@ import sqlite3
 import pytest
 
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS, RpcContext, handle_request
-from agent_runtime.serve.rpc.serve_rpc import discussion
+from agent_runtime.rpc_methods import discussion
 from agent_runtime.vocabulary import STDIO_OWNER
 from tests.agent_runtime.test_discussion_definitions import table_value
 from tests.agent_runtime.test_discussion_runtime import engine

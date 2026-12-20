@@ -224,7 +224,7 @@ def test_a_serve_hosted_turn_is_observed_as_serve_with_hot_sessions_disabled(
     always degraded to the ``pid-<n>`` fallback).
     """
 
-    from hermes_cli.harness_parts import serve as serve_module
+    from agent_runtime import serve_process as serve_module
 
     monkeypatch.setattr(chat_delete, "persona_chat_runtime_registry", lambda: None)
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: None)
@@ -240,7 +240,7 @@ def test_a_serve_hosted_turn_is_observed_as_serve_with_hot_sessions_disabled(
 def test_a_cli_turn_is_observed_as_cli_even_with_the_cache_enabled(monkeypatch):
     """The inverse mislabel: enabling the cache must not dress a CLI turn as serve."""
 
-    from hermes_cli.harness_parts import serve as serve_module
+    from agent_runtime import serve_process as serve_module
 
     monkeypatch.setattr(chat_delete, "persona_chat_runtime_registry", lambda: object())
     monkeypatch.setattr(commit_run, "persona_chat_runtime_registry", lambda: object())

@@ -3,7 +3,7 @@
 Row ``RT-EVERY-ACTION-ETERNIA-SENDS-HAS-A-TYPED-CALL-ON-THE-RUNNING-HERMES``: each ``runtime.characters.<verb>``
 runs the argv handler itself through the operation-result sink (the ``model_operation_result`` seam), so the
 draft calls, the refusals (``ok: false`` + ``error`` …) and the payload are that verb's, byte for byte as
-``--json`` prints them. ``params`` here are already shape-checked by ``serve_rpc.characters``.
+``--json`` prints them. ``params`` here are already shape-checked by ``rpc_methods.characters``.
 """
 
 from __future__ import annotations

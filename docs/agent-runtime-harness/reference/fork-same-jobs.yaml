@@ -472,7 +472,7 @@ groups:
     keeps: nothing once an unmarked episode chat fails closed by itself
     goes:
       - "agent_runtime/lens/episode_owners.py: migrate_episode_chat_owners"
-      - "agent_runtime/chats/sessions/persona_chat_durability.py: restore_episode_ownership and its helpers, and the boot call in hermes_cli/harness_parts/serve/session.py"
+      - "agent_runtime/chats/sessions/persona_chat_durability.py: restore_episode_ownership and its helpers, and the boot call in agent_runtime/serve_process/session.py"
     rec: Done (lane w1220l-hmreds, owner 2026-12-20) - chats' owner check reads an owner-less independent chat whose root opens with the lens_episode marker as operator-only (chats/sessions/episode_marks.py), so the migration and its boot call are deleted, no converter.
   - id: one-peer-request
     side: fork
@@ -500,8 +500,8 @@ groups:
     job: Read one RPC param as text, a flag or a string list, and refuse a wrong type.
     keeps: agent_runtime/serve/rpc/serve_rpc/param_readers.py (read_text, read_flag, read_strings)
     goes:
-      - "agent_runtime/serve/rpc/serve_rpc/board.py: _str_param, _required_param, _bool_param, _labels_param's type check"
-      - "agent_runtime/serve/rpc/serve_rpc/course.py: _text"
+      - "agent_runtime/rpc_methods/board.py: _str_param, _required_param, _bool_param, _labels_param's type check"
+      - "agent_runtime/rpc_methods/course.py: _text"
     rec: Fold into param_readers, each method keeping its refusal envelope; check Eternia reads no refusal wording.
   - id: orphan-worktree-janitor
     side: fork
@@ -911,18 +911,18 @@ groups:
     side: fork
     sort: twice
     job: Push an agent change to a subscribed Eternia.
-    keeps: agent_runtime/serve/rpc/serve_rpc/list_watch.py (runtime.lists.subscribe, kind agents)
+    keeps: agent_runtime/rpc_methods/list_watch.py (runtime.lists.subscribe, kind agents)
     goes:
-      - "agent_runtime/serve/rpc/serve_rpc/agent_reads.py: runtime.persona.instance.subscribe and its runtime.persona.instance.changed notice, a second watch over the same moves"
+      - "agent_runtime/rpc_methods/agent_reads.py: runtime.persona.instance.subscribe and its runtime.persona.instance.changed notice, a second watch over the same moves"
     rec: Decide whether one watch carries both (the list notice names the agent and its workspaces); an Eternia caller check comes first, since both are on the wire. Found by lane w1219au-hmsplit splitting serve_rpc/reads.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: read-answer-shape
     side: fork
     sort: twice
     job: Run one read and shape its answer or refusal (try, read, catch, shape).
-    keeps: one inner run_read in agent_runtime/serve/rpc/serve_rpc/read_frames.py (to be written)
+    keeps: one inner run_read in agent_runtime/rpc_methods/read_frames.py (to be written)
     goes:
-      - "agent_runtime/serve/rpc/serve_rpc/read_frames.py: the near-copy bodies of list_read, scoped_list_read and detail_read"
+      - "agent_runtime/rpc_methods/read_frames.py: the near-copy bodies of list_read, scoped_list_read and detail_read"
     rec: The three frames call one inner run_read; the duplicate-body gate tolerates them today. Found by lane w1219au-hmsplit splitting serve_rpc/reads.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: iso-stamp-to-epoch

@@ -81,12 +81,12 @@ def test_an_import_strikes_only_when_the_importer_uses_the_name(tmp_path):
 
 def test_child_process_trees_and_main_guarded_scripts_are_tagged(tmp_path):
     files = {
-        "hermes_cli/harness_parts/serve/boot.py": "X = 1\n",
+        "agent_runtime/serve_process/boot.py": "X = 1\n",
         "scripts/tool.py": "def main():\n    return 0\n\nif __name__ == '__main__':\n    main()\n",
         "agent_runtime/plain.py": "X = 1\n",
     }
     index = census.ReachIndex(tmp_path, _tree(tmp_path, files))
-    assert "serve child process" in index.entry("hermes_cli/harness_parts/serve/boot.py")
+    assert "serve child process" in index.entry("agent_runtime/serve_process/boot.py")
     assert "__main__" in index.entry("scripts/tool.py")
     assert index.entry("agent_runtime/plain.py") is None
 

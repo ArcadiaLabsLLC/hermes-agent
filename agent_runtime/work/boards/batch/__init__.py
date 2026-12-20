@@ -40,7 +40,7 @@ Lanes:
   serve's dispatcher.
 
 The console methods over it, ``runtime.batch.plan|start|status|stop|land|approve``, are the serve's
-``serve_rpc/batch.py``: each calls ``batch_request`` and shapes a refusal.
+``rpc_methods/batch.py``: each calls ``batch_request`` and shapes a refusal.
 """
 
 __layer__ = "models"

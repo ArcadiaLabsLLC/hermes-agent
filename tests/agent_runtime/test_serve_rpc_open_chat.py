@@ -49,7 +49,7 @@ from agent_runtime.chats import (
     PERSONA_ID_REQUIRED,
     perform_persona_instance_open_chat,
 )
-from agent_runtime.serve import open_chat_refusal_codes
+from agent_runtime.rpc_methods.chat_refusals import open_chat_refusal_codes
 from agent_runtime.serve import (
     ERR_CONFLICT,
     ERR_INVALID_PARAMS,

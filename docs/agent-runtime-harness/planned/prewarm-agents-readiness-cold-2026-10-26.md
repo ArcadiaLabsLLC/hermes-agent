@@ -52,7 +52,7 @@ starting on them, so a message sent in the first seconds after boot paid them it
 
 - **S0 — attribute (DONE offline, above).**
 - **S1 — the serve's provider warm beside a worker-bound build (BUILT).**
-  `hermes_cli/harness_parts/serve/boot.py::_prewarm_read_model_snapshot_in_worker` starts
+  `agent_runtime/serve_process/boot.py::_prewarm_read_model_snapshot_in_worker` starts
   `_provider_warm_steps` on its own thread once `bind()` answers True; the sequential
   `_prewarm_provider_runtime` step joins it, so the actor prewarm still starts after it. In process,
   unchanged. Test: `tests/hermes_cli/test_serve_concurrent_provider_warm.py`; red recorded: drop the

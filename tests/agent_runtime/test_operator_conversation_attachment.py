@@ -1,5 +1,6 @@
 """Real profile stores and the RPC dispatcher; no serve or provider process."""
 
+import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers every RPC family at start-up; other tests call this module's helper in a fresh interpreter)
 from persistence.conversation.sessions import NewSession
 from persistence.conversation.messages import NewMessage
 from contextlib import closing

@@ -1287,7 +1287,7 @@ def test_the_actor_prewarm_runs_last_on_the_one_prewarm_thread():
     order, which the loop cannot reorder back.
     """
 
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.serve_process import serve_loop
 
     order: list[str] = []
     done = threading.Event()
@@ -1312,7 +1312,7 @@ def test_the_loop_starts_the_thread_for_an_actor_prewarm_alone():
     """The step is injected on the same contract as the other two, so a caller
     that wants ONLY it must still get a thread."""
 
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.serve_process import serve_loop
 
     fired = threading.Event()
 

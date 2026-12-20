@@ -13,7 +13,7 @@ import pytest
 
 import agent_runtime.chat_turn as door
 from agent_runtime.chat_turn import CHAT_MESSAGE_METHOD, REFUSED_INVALID
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import perform_chat_turn_from_params
+from agent_runtime.rpc_methods.chat_send_params import perform_chat_turn_from_params
 
 
 def test_the_door_serves_every_name_it_lists_and_no_private_one():

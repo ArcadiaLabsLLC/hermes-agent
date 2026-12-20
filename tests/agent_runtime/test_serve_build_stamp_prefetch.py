@@ -80,7 +80,7 @@ def test_prefetch_is_a_no_op_once_the_stamp_is_cached(monkeypatch):
 
 def _drive_serve_verb(monkeypatch, *, ndjson: bool) -> list[str]:
     from hermes_cli.harness_parts import serve_verbs
-    from hermes_cli.harness_parts.serve import commands as serve_commands
+    from hermes_cli.harness_parts import serve_commands as serve_commands
 
     order: list[str] = []
     monkeypatch.setattr(build_stamp_module, "prefetch_build_stamp", lambda: order.append("prefetch"))

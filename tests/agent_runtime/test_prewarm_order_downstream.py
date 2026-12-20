@@ -217,8 +217,8 @@ def test_a_chat_turn_through_the_pool_receipts_accept_to_anchor(monkeypatch, cap
     """The real ``_spawn_chat_turn`` -> ``_run`` -> handler path: the hold is
     taken at the submit, the anchor logs one receipt and the count returns."""
 
-    from hermes_cli.harness_parts.serve.lanes import ArgvLanes
-    from hermes_cli.harness_parts.serve.request_pool import TurnClaims
+    from agent_runtime.serve_process.lanes import ArgvLanes
+    from agent_runtime.serve_process.request_pool import TurnClaims
     from agent_runtime.serve import TurnRequesters
 
     seen: dict[str, int] = {}

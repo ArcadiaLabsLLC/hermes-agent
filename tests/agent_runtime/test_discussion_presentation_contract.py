@@ -12,7 +12,7 @@ import pytest
 from tests.agent_runtime.discussion_principal import call as discussion_call
 from agent_runtime.chats import ChatPrincipal
 from agent_runtime.discussions import rpc
-from agent_runtime.serve.rpc.serve_rpc import discussion as discussion_methods
+from agent_runtime.rpc_methods import discussion as discussion_methods
 from agent_runtime.discussions import DiscussionService
 from agent_runtime.serve import DISCUSSION_SUBSCRIPTIONS
 from gateway import hosted_room_driver as driver

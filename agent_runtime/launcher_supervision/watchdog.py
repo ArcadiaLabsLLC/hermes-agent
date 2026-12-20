@@ -1,6 +1,6 @@
 """The wiring: one parent watch re-targeted per beat, the beat clock, and the receipts.
 
-The serve owns one :class:`LauncherWatchdog` (``hermes_cli/harness_parts/serve/launcher_supervision.py``)
+The serve owns one :class:`LauncherWatchdog` (``agent_runtime/serve_process/launcher_supervision.py``)
 and feeds it beats and connection closes; the watchdog feeds :mod:`.policy` those plus pid exits and
 clock ticks, and carries out each decision through the serve's :class:`SupervisionEffects` and the
 :class:`~.relaunch.Relauncher`. Every decision logs ONE ``launcher_supervision`` receipt line

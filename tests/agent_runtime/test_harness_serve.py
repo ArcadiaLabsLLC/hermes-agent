@@ -15,7 +15,7 @@ from pathlib import Path
 
 from hermes_cli.harness_parts.parser import build_parser
 from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime.serve_process import serve_loop
 
 
 def _request(rid: str, argv: list[str]) -> str:
@@ -931,8 +931,8 @@ def test_the_serve_entry_point_wires_the_real_prewarm_and_timeline(monkeypatch):
     """The default is OFF in the loop, so the production wiring is what makes
     the prewarm real — pin it, or the whole item ships dead."""
 
-    from hermes_cli.harness_parts.serve import boot as serve_boot
-    from hermes_cli.harness_parts.serve import commands as serve_mod
+    from agent_runtime.serve_process import boot as serve_boot
+    from hermes_cli.harness_parts import serve_commands as serve_mod
 
     read_fd, write_fd = os.pipe()
     monkeypatch.setattr(serve_mod, "_claim_protocol_pipes", lambda: (read_fd, write_fd))

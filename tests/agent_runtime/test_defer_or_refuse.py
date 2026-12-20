@@ -49,7 +49,7 @@ def test_an_accepted_deferral_answers_deferred_and_hands_the_lane_a_build(name, 
 def test_a_build_that_raises_on_the_worker_still_answers_its_id(monkeypatch):
     """A fault outside a family's own try (here, the whole reply builder) is a -32000 on the same id."""
 
-    from agent_runtime.serve.rpc.serve_rpc import chat_goal
+    from agent_runtime.rpc_methods import chat_goal
 
     def explode(*_args):
         raise RuntimeError("boom")

@@ -40,7 +40,7 @@ from agent_runtime.chat_turn import chat_root_send_runner
 from agent_runtime.chat_turn import TurnRequest
 from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import OPERATOR_REQUESTED_BY, lower_chat_message
-from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_chat_message
+from agent_runtime.rpc_methods.chat_send_params import read_chat_message
 from agent_runtime.chat_turn import submit_mission_chat_steer
 from agent_runtime.chat_turn import RUN_WORKDIR_ARG
 from agent_runtime.agents import PersonaInstanceStore
@@ -317,7 +317,7 @@ def test_the_operators_own_send_is_what_the_real_parser_gives_the_apps_message()
 
     from hermes_cli.harness_parts.parser import build_parser
     from hermes_cli.harness_parts.chat_turn_argv import serve_harness
-    from hermes_cli.harness_parts.serve.argv_lane import ArgvLane
+    from agent_runtime.serve_process.argv_lane import ArgvLane
 
     request = lower_chat_message(read_chat_message({"turn_request_id": LATE_TURN, "persona_id": "p", "message": "m",
                                       "session_id": "root", "persona_instance_id": "personainst_1"}))

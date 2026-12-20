@@ -136,7 +136,7 @@ no re-export, every importer repointed in the same slice (the move is a rewrite,
 | `console/drafts/service.py` `_deliver` | the subscription keeps the `authority` its subscribe call carried; each delivery asks `authority_refusal(sub.context.authority, method=<prefix>.subscribe, tier=console)` (live, as today) |
 | `work/boards/service.py` `work_request`, `conversation_targets` | `authority`; check; `authority.caller` where the caller's fields are read |
 | `work/boards/batch/requests.py` `batch_request` | `authority`; check; principal fingerprint from `authority.caller` |
-| `devices/gateway_access.py` `drop_remote_callers`, `drop_session_remote_callers` | take the predicate `remote_connection` as a required argument; the serve wiring (`hermes_cli/harness_parts/serve/request_dispatch.py`) passes `serve.remote_connection` |
+| `devices/gateway_access.py` `drop_remote_callers`, `drop_session_remote_callers` | take the predicate `remote_connection` as a required argument; the serve wiring (`agent_runtime/serve_process/request_dispatch.py`) passes `serve.remote_connection` |
 | `messaging/upstream_gateway/gateway_channel.py` | imports `CallAuthorization` from vocabulary; no policy import |
 
 **Runtime steps that are not calls.** Some in-process code places a seat or checks an action with no caller today
@@ -159,7 +159,7 @@ reason. `persona_open_chat.py`, which hands its caller to `authorize_action_ids`
 `STDIO_OWNER` default on purpose: a context built with no caller is the serve's own stdio pipe, the machine owner by
 transport, and `handle_request` with no context is that pipe.
 
-The serve-side and L5 users (`serve_rpc/*`, `serve_socket/*`, `hermes_cli/harness_parts/serve/*`,
+The serve-side and L5 users (`serve_rpc/*`, `serve_socket/*`, `agent_runtime/serve_process/*`,
 `hermes_cli/harness_parts/persona/lifecycle_commands.py`, `peer_calls` docs) repoint to the new home. Docstrings in
 lower features that name `call_authorization` by module repoint to `serve.authorization`. No RPC name, field,
 reason or revision changes.

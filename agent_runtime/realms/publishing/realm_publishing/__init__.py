@@ -9,7 +9,7 @@ Named ``publishing`` and kept out of ``realm_sync/`` on purpose (review w1115e.2
 calls a realm's synced working data "realm artifacts", and ``realm_sync/publish.py`` is realm sync's own push.
 Nothing here reads or writes the sync clone; it reuses realm sync's git plumbing by import.
 
-Entry point: :func:`publish_folder`, wired as ``runtime.realm.publishing.push`` (``serve_rpc.realm``) through
+Entry point: :func:`publish_folder`, wired as ``runtime.realm.publishing.push`` (``rpc_methods.realm``) through
 ``realm_verbs.realm_publishing_push``.
 
 Its module:

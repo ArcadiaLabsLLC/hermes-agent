@@ -37,6 +37,7 @@ No real network: the one read goes through an ``httpx.MockTransport``.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import ast
 import json
@@ -354,12 +355,12 @@ def test_only_the_operator_rpc_and_the_persona_tool_call_the_create_door():
         name = path.relative_to(RUNTIME.parent).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"))
         reaches = name.startswith("agent_runtime/lens/") or any(
-            "LensStore" in item or "serve_rpc.lens" in item or ".lens.store" in item or item.endswith("._store")
+            "LensStore" in item or "rpc_methods.lens" in item or ".lens.store" in item or item.endswith("._store")
             for item in _imports(tree))
         if reaches and any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
                            and node.func.attr == "create" for node in ast.walk(tree)):
             callers.add(name)
-    assert callers == {"agent_runtime/serve/rpc/serve_rpc/lens.py", "agent_runtime/lens/calls.py",
+    assert callers == {"agent_runtime/rpc_methods/lens.py", "agent_runtime/lens/calls.py",
                        "agent_runtime/lens/tool.py"}, callers
 
 

@@ -29,7 +29,7 @@ class _Frames:
 
 
 def _serve(pipe, root, paused, release):
-    from hermes_cli.harness_parts.serve.session import ServeSession
+    from agent_runtime.serve_process.session import ServeSession
 
     if isinstance(root, tuple):
         from agent_runtime.discussions import NativeContext

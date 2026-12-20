@@ -15,7 +15,7 @@ import pytest
 
 from agent_runtime.providers import signin as provider_signin
 from agent_runtime.serve import DEFERRED, RpcContext
-from agent_runtime.serve.rpc.serve_rpc import provider as family
+from agent_runtime.rpc_methods import provider as family
 from tests._downstream.load_wait import wait_for
 from agent_runtime.serve import ERR_CONFLICT, ERR_HANDLER_FAILED, ERR_INVALID_PARAMS, ERR_NOT_FOUND
 

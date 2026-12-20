@@ -53,8 +53,8 @@ from agent_runtime.serve import (
     socket_owner_path,
     verify_hello_proof,
 )
-from hermes_cli.harness_parts import serve as serve_module
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime import serve_process as serve_module
+from agent_runtime.serve_process import serve_loop
 
 WAIT = 15.0
 
@@ -764,7 +764,7 @@ def test_a_good_token_gets_the_build_handshake():
     with running_serve() as handle:
         with client(handle, name="probe", build="deadbeefdeadbeef") as (_conn, reply):
             assert reply["event"] == "hello_ok"
-            assert reply["contract"] == serve_module.SERVE_SCHEMA_VERSION
+            assert reply["contract"] == serve_module.constants.SERVE_SCHEMA_VERSION
             assert reply["boot_id"] == handle.ready["boot_id"]
             # The socket greeting carries the SAME block as ``ready`` — RS-6's
             # three included, because a remote client reads nothing else.
@@ -798,7 +798,7 @@ def test_the_socket_greeting_names_which_install_the_client_reached():
             assert reply["install"] == handle.ready["install"]
             assert reply["install"]["install_id"]
             # Still additive: the handshake integers did not move.
-            assert reply["contract"] == serve_module.SERVE_SCHEMA_VERSION
+            assert reply["contract"] == serve_module.constants.SERVE_SCHEMA_VERSION
 
 
 def test_the_greeting_reports_the_address_this_connection_actually_reached():
@@ -822,7 +822,7 @@ def test_the_greeting_reports_the_address_this_connection_actually_reached():
             assert reached["port"] == handle.ready["socket"]["port"]
             assert reached["port"] == handle.port
             # Additive: nothing else on the greeting moved.
-            assert reply["contract"] == serve_module.SERVE_SCHEMA_VERSION
+            assert reply["contract"] == serve_module.constants.SERVE_SCHEMA_VERSION
             assert reply["transport"] == "socket"
 
 
@@ -1669,8 +1669,8 @@ def test_the_connect_verb_refuses_a_target_that_is_not_live_and_names_why():
     import io
     from contextlib import redirect_stdout
 
-    from hermes_cli.harness_parts.serve import SERVE_CONNECT_NO_SERVICE_EXIT_CODE
-    from hermes_cli.harness_parts.serve.commands import _cmd_serve_connect
+    from hermes_cli.harness_parts.serve_commands import SERVE_CONNECT_NO_SERVICE_EXIT_CODE
+    from hermes_cli.harness_parts.serve_commands import _cmd_serve_connect
 
     dead = _dead_pid()
     _write_registry_row(pid=dead, port=61999)
@@ -2190,7 +2190,7 @@ def test_a_drain_refuses_new_connections_while_it_finishes():
             assert refused_exit == {
                 "id": "late-1",
                 "event": "exit",
-                "code": serve_module.DRAINING_EXIT_CODE,
+                "code": serve_module.constants.DRAINING_EXIT_CODE,
                 "draining": True,
             }
 

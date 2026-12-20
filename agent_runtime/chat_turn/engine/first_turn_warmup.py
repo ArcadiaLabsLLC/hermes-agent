@@ -118,7 +118,7 @@ FIRST_TURN_MODULES = (
     # ... and the iteration-summary usage hook the phase trace installs, and the queued-turn
     # origin the chat send reads (the counts guard saw both between write_ahead and request_sent
     # on turn 0, run alone at hermes main 247e4c83cc, 2026-11-15).
-    "agent_runtime.chat_turn.record.summary_call_usage", "hermes_cli.harness_parts.serve.queued_turn_origin",
+    "agent_runtime.chat_turn.record.summary_call_usage", "agent_runtime.serve_process.queued_turn_origin",
     # Upstream v1.0.7's turn path (plugin-deps notice, suspend-safe credentials, auxiliary hooks,
     # fallback notice, onboarding, output-budget timeout, session fork, video read, observer
     # lifecycle, tool tally, the gateway's API/session config and the Windows accept it imports,

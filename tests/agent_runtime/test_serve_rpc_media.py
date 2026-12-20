@@ -7,6 +7,7 @@ manifest arithmetic — a set that grew and an integer that did not.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import base64
 import hashlib
@@ -116,7 +117,7 @@ def test_the_index_names_the_artifact_the_cap_and_what_the_scan_cost(seeded):
 
     result = _call(INDEX)["result"]
 
-    assert result["contract"] == serve_rpc.MEDIA_CONTRACT
+    assert result["contract"] == rpc_methods.media.MEDIA_CONTRACT
     assert result["cap_bytes"] == grammar.MAX_FETCH_BYTES
     assert result["truncated"] is False
     # Stage P4 added the second source's counter. ``completions: 0`` is the
@@ -429,7 +430,7 @@ def test_the_peer_keyhole_refuses_a_caller_that_proved_no_install(seeded):
         PEER_GET, {"handle": "sha256:" + hashlib.sha256(seeded[1]).hexdigest()}
     )
 
-    assert reply["error"]["data"]["reason"] == serve_rpc.PEER_CHAT_NOT_A_PEER_REASON
+    assert reply["error"]["data"]["reason"] == rpc_methods.peer.PEER_CHAT_NOT_A_PEER_REASON
 
 
 def test_the_peer_keyhole_takes_a_handle_and_never_a_path(seeded):
@@ -767,7 +768,7 @@ def test_the_operators_index_marks_soul_and_agents_writable_and_nothing_else(con
 
 
 def test_a_caller_the_write_refuses_is_told_writable_false_on_every_row(context_files):
-    from agent_runtime.serve.rpc.serve_rpc import media
+    from agent_runtime.rpc_methods import media
 
     # The dispatcher refuses an unplaced caller the index itself, so the handler is asked directly:
     # the guard against the index ever reaching a caller the write refuses.
@@ -778,7 +779,7 @@ def test_a_caller_the_write_refuses_is_told_writable_false_on_every_row(context_
 
 
 def test_the_per_caller_answer_is_the_write_verbs_gate():
-    from agent_runtime.serve.rpc.serve_rpc import media
+    from agent_runtime.rpc_methods import media
 
     def may(caller) -> bool:
         return media._caller_may_write_context_files(caller_context(caller))

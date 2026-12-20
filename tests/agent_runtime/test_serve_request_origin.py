@@ -15,10 +15,10 @@ import time
 
 from agent_runtime.serve import RpcContext, deferred_reply
 from agent_runtime.serve import NO_ORIGIN, PART_LIMIT, current_origin, origin_scope, origin_token
-from hermes_cli.harness_parts.serve.request_pool import SHARED_LANE_SLOW_MS, LaneRollup, RequestPool
+from agent_runtime.serve_process.request_pool import SHARED_LANE_SLOW_MS, LaneRollup, RequestPool
 from tests.agent_runtime.test_shared_lane_slow_receipt import _fields, _Sink
 
-POOL_LOGGER = "hermes_cli.harness_parts.serve.request_pool"
+POOL_LOGGER = "agent_runtime.serve_process.request_pool"
 ORIGIN = {"action": "act-7f3a", "caller": "conversationInbox", "trigger": "user:open-home"}
 
 
@@ -49,7 +49,7 @@ def test_the_dispatcher_hands_the_origin_to_the_handler_and_an_older_client_is_u
 
 
 def test_a_deferred_reply_names_its_origin_on_its_slow_line(caplog):
-    from hermes_cli.harness_parts.serve.lanes import ArgvLanes
+    from agent_runtime.serve_process.lanes import ArgvLanes
 
     pool = RequestPool(1)
     release = threading.Event()

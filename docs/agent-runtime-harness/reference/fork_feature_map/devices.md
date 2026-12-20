@@ -48,9 +48,9 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 Extraction: done (`RT-PKG-YOUR-DEVICES-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 11 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-media, chats, install-roots, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: console, harness-cli, peer-calls, running-work, serve.
+- Waited on by: console, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-process.
 - Uses (links): vocabulary (43), chat-media (34), install-roots (25), store (19), chats (12), agents (8), upstream-doors (2), workspaces (2).
-- Used by (links): serve (66), peer-calls (62), harness-cli (47), running-work (21), console (2).
+- Used by (links): peer-calls (62), harness-cli (39), rpc-methods (38), serve (28), running-work (21), serve-process (8), console (2).
 
 ### Upward edges it owns
 
@@ -62,7 +62,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/devices/__init__.py` |  | pairing | 194 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | console, harness-cli, peer-calls, running-work, serve |  |
+| `agent_runtime/devices/__init__.py` |  | pairing | 194 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | console, harness-cli, peer-calls, rpc-methods, running-work, serve, serve-process |  |
 | `agent_runtime/devices/gateway_access.py` | the "Allow access" fact, read at call time. | pairing | 91 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |
 | `agent_runtime/devices/gateway_announce.py` | telling paired installs what changed here. | peers | 284 | good | move whole | In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT). |  |  |
 | `agent_runtime/devices/gateway_capabilities.py` | what this build can do on the peer lane. | peers | 103 | good | move whole | Used by the running serve, no second copy found (the _mint and _decode name matches in the duplicate-bodies baseline are different jobs; the device and peer proof derivations key different things), and no design fault: pairing, credentials, endpoints, peers cache and dial, pair_call, reverse_lane, serve_gateway_auth, the generated contract catalog and the small gateway recovery modules each hold one job. |  |  |

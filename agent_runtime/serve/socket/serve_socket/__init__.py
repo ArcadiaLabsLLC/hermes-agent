@@ -3,7 +3,7 @@
 Entry points (what calls in):
 
 * ``server.ServeSocketServer`` — the serve boot binds and runs it
-  (``harness_parts.serve.subscriptions``); ``owner_lock.SocketOwnerLock`` decides
+  (``serve_process.subscriptions``); ``owner_lock.SocketOwnerLock`` decides
   which serve may.
 * ``client.ServeSocketClient`` / ``target.resolve_socket_target`` — every client
   (``serve connect``, ``media_proxy``, ``agent_runtime.running_work.dispatch.agent_chat_dispatch``, peers).

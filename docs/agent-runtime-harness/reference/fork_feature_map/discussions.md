@@ -46,9 +46,9 @@ Calls it serves, with the Eternia entries that make each (`eternia-callers.json`
 Extraction: done (`RT-PKG-DISCUSSIONS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 15 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
 - Waits on: agents, chat-tools, chat-turn, chats, install-roots, running-work, store, upstream-doors, vocabulary, workspaces.
-- Waited on by: harness-cli, serve.
+- Waited on by: rpc-methods, serve, serve-process.
 - Uses (links): chats (25), upstream-doors (18), workspaces (13), install-roots (8), vocabulary (7), chat-tools (6), agents (5), store (5), chat-turn (4), running-work (1).
-- Used by (links): serve (13), agents (1), harness-cli (1).
+- Used by (links): rpc-methods (10), serve (3), agents (1), serve-process (1).
 
 ### Upward edges it owns
 
@@ -60,7 +60,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/discussions/__init__.py` |  |  | 111 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. | agents, harness-cli, serve, upstream | gateway/ (1), persistence/ (2), tui_gateway/ (1) |
+| `agent_runtime/discussions/__init__.py` |  |  | 111 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. | agents, rpc-methods, serve, serve-process, upstream | gateway/ (1), persistence/ (2), tui_gateway/ (1) |
 | `agent_runtime/discussions/app_functions.py` | Connection-bound app functions for admitted runs. |  | 97 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. |  |  |
 | `agent_runtime/discussions/attempt_store.py` | Stores each member turn's native-turn join and any pending human input. |  | 150 | good | move whole | Re-read 2026-12-19: its schema is one versioned_schema pair from run_schema and its values come from the run_values leaf, nothing from a sibling store. |  |  |
 | `agent_runtime/discussions/contract.py` | The additive Discussion RPC contract: its methods, tiers and parameter checks. |  | 176 | good | move whole | Discussion definitions, rooms, rpc, records and hosted-room helpers with live callers; one job each, no copy. |  |  |

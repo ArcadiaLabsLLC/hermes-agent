@@ -234,7 +234,7 @@ def test_readable_is_the_gates_answer_for_the_history_read():
     MUTATION: answer ``True`` in ``row_readable_by`` and the unknown caller reads.
     """
 
-    from agent_runtime.serve import row_readable_by
+    from agent_runtime.rpc_methods.instance_history import row_readable_by
 
     assert row_readable_by(LOCAL_CONSOLE) and row_readable_by(_computer("account"))
     assert not row_readable_by(_computer("look")) and not row_readable_by(_computer("chat"))

@@ -425,7 +425,7 @@ would be inherited by every subprocess a handler spawns, which is a different qu
 
 ## Stage 5 — the hygiene sweeps
 
-**Default scope** (`default_scope_ms`, `hermes_cli/harness_parts/serve/boot_sweeps.py` →
+**Default scope** (`default_scope_ms`, `agent_runtime/serve_process/boot_sweeps.py` →
 `agent_runtime/chat_turn/engine/default_scope.py::ensure_default_scope`). The Default realm and workspace
 (`realm_default` / `ws_default`) for the namespace being served. `harness init` runs once against
 the base root, so a namespace created later had none until this phase; it is idempotent and
@@ -613,7 +613,7 @@ directions (a token no row names, a row naming a token no writer emits); and
 ## Stage 9 — persona prewarm
 
 `agent_runtime/chat_turn/warmup/persona_prewarm.py`. Not a boot stage — it is **gesture-triggered**, via the
-JSON-RPC verb `runtime.persona.prewarm` (`agent_runtime/serve/rpc/serve_rpc/chat.py::_runtime_persona_prewarm`), which the launcher
+JSON-RPC verb `runtime.persona.prewarm` (`agent_runtime/rpc_methods/chat.py::_runtime_persona_prewarm`), which the launcher
 fires per persona chip when the palette opens.
 
 The verb resolves the persona SYNCHRONOUSLY through `agent_create.resolve_persona` — the same

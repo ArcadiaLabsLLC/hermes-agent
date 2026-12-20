@@ -278,7 +278,7 @@ only, never the suite; re-take `docs/downstream/bundled-phone-gate-2026-09-28.md
   `ensure_spawn_stand_ins()`, marker on the stand-in, `__layer__ = "lanes"`); `scripts/bundle_profile_gate.py`
   (`spawn_seams()` child-interpreter probe modelled on `placeholder_seams`; enclosing-`def` lookup
   by AST; findings answered are listed under the table like the placeholder seams are);
-  `hermes_cli/harness_parts/serve/in_memory.py` (`EmbeddedServe.start` calls it beside
+  `agent_runtime/serve_process/in_memory.py` (`EmbeddedServe.start` calls it beside
   `ensure_lifecycle_placeholders` / `ensure_provider_sdk_shim`); new
   `tests/agent_runtime/test_spawn_stand_ins.py`; `tests/scripts/test_bundle_profile_gate.py`
   (a spawn in a rebound function is answered; in a plain function is not; a table row whose
@@ -311,7 +311,7 @@ only, never the suite; re-take `docs/downstream/bundled-phone-gate-2026-09-28.md
   directory scans then import…" (OWNER 2026-09-30: option (1)) — this lane closes that row.
 - Files: `scripts/bundle_profile_package.py` (`first_party_plan`'s forced set lands under a
   sibling root, e.g. `<bundle>/phone_forced/{tools,plugins}/…`, never under the scanned
-  `tools/` / `plugins/`), `hermes_cli/harness_parts/serve/in_memory.py` (`EmbeddedServe.start`
+  `tools/` / `plugins/`), `agent_runtime/serve_process/in_memory.py` (`EmbeddedServe.start`
   appends the sibling root to `tools.__path__` / `plugins.__path__` when it exists),
   `scripts/bundle_profile_gate.py` (a `pinned` module the packager's plan places in the sibling
   tree is answered — read from the plan, listed under the table like the placeholder seams),

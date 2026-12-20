@@ -393,7 +393,7 @@ def test_late_authenticated_device_cannot_enter_retired_server(monkeypatch, serv
 
 def test_nonowner_stdio_cannot_save():
     from agent_runtime.devices import gateway_listen_config
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.serve_process import serve_loop
     import io
     import json
 

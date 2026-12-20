@@ -14,7 +14,7 @@ from agent import ssl_verify
 import tools.schemas
 from agent_runtime.chat_turn import first_turn_warmup
 from agent_runtime import upstream_doors
-from hermes_cli.harness_parts.serve import boot as serve_boot
+from agent_runtime.serve_process import boot as serve_boot
 
 
 def _quiet_other_steps(monkeypatch) -> None:

@@ -19,6 +19,11 @@ sorts:
     why: "w1220x-hmcutc2, the chat core imports no feature above it: a Work run's two answers about its passes (Stop, execution status) and the turn's accept and end announcements are bound or subscribed at the process start, so the turn pipeline and the agent run name no Work, chats-store or dispatch module above them; one job each, no logic"
     by: lane w1220x-hmcutc2
   - paths:
+      - agent_runtime/rpc_methods/__init__.py
+    kind: good
+    why: "w1220zb-hmmoveb, the RPC methods' door: a docstring naming each verb family's job and the family imports in the original registration order (the table moved whole from the serve method lane's door), no behaviour and no names; the serve process imports it at start-up"
+    by: lane w1220zb-hmmoveb
+  - paths:
       - hermes_cli/harness_parts/serve_verbs.py
     kind: good
     why: "w1220s-hmleftovers, the command tree imports no handler back: the serve verbs' three handlers left parser/machine.py, so the parser names them by module path like every other verb and the serve verb hands the argv lane the tree without the parser importing its own package"
@@ -53,7 +58,7 @@ sorts:
   - paths:
       - agent_runtime/serve/rpc/serve_rpc/method_manifest.py
       - agent_runtime/serve/rpc/serve_rpc/caller_scope.py
-      - agent_runtime/serve/rpc/serve_rpc/chat_refusals.py
+      - agent_runtime/rpc_methods/chat_refusals.py
     kind: good
     why: "w1220j-hmcuts, the serve RPC families import one way: the manifest, which reads every family's params, moved out of the registry the families register through; the caller's account scope (with the device-identity read tests bind) moved out of channel, and the chat refusal-to-code mapping out of chat, below the families that answer with them"
     by: lane w1220j-hmcuts
@@ -515,7 +520,7 @@ sorts:
   - paths:
       - agent_runtime/messaging/platforms/verbs.py
     kind: good
-    why: 'The messaging verbs table and the status subscription, refusing with typed reasons; the runtime.messaging.* methods that shape them live in serve_rpc/messaging.py (rebuilt from rpc.py, which imported serve_rpc.protocol upward).'
+    why: 'The messaging verbs table and the status subscription, refusing with typed reasons; the runtime.messaging.* methods that shape them live in rpc_methods/messaging.py (rebuilt from rpc.py, which imported serve_rpc.protocol upward).'
     by: full sort; rebuilt by w1127m-hmdoors-messaging
   - paths:
       - agent_runtime/messaging/upstream_gateway/gateway_boot.py
@@ -648,17 +653,17 @@ sorts:
       ladder), and the unsent remedies are one table keyed by failure reason.
     by: lane w1127m-hmdoors-chat-turn
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/messaging.py
+      - agent_runtime/rpc_methods/messaging.py
     kind: good
     why: "RPC wiring: checks the params, calls the messaging door and shapes the answer (rebuilt out of messaging/rpc.py)"
     by: lane w1127m-hmdoors-messaging
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/work_tasks.py
+      - agent_runtime/rpc_methods/work_tasks.py
     kind: good
     why: "RPC wiring: checks the params, calls the work door and shapes the answer"
     by: lane w1127m-hmdoors-work
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/batch.py
+      - agent_runtime/rpc_methods/batch.py
     kind: good
     why: "Re-read 2026-12-13 (lane w1127m-hmdoors-serve): already thin; each runtime.batch.* method calls the work door's batch_request and shapes its refusal, nothing more."
     by: lane w1127m-hmdoors-serve
@@ -678,7 +683,7 @@ sorts:
     why: "In one folder with gateway_peers since the devices move, these import gateway_peers within the feature and gateway_peers imports none of them back. The calls between installs (pair_call, reverse_lane and the hello's credential check) moved to peer_calls; the dial stays here while work's remote dispatch and the media proxy dial it (RT-PKG-PEER-CALLS-MOVE-FROM-DEVICES-INTO-THE-TRANSPORT)."
     by: w1127m-hmdoors-devices2
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/gateway_actions.py
+      - agent_runtime/rpc_methods/gateway_actions.py
     kind: good
     why: "Rewritten 2026-12-19 (lane w1219ag-hmserve): each method checks its params, calls one devices-door verb and shapes the answer (the envelope, or the verb's GatewayVerbRefused as the JSON-RPC error); it imports nothing from hermes_cli."
     by: lane w1219ag-hmserve
@@ -694,19 +699,19 @@ sorts:
     why: "Built 2026-12-19 (lane w1219ag-hmserve): the gateway verbs both the harness CLI and runtime.gateway.* run, each a plain function of the flags that answers its envelope or raises one typed refusal; they import the devices feature's own modules and dial through the transport's peer_join_hello the caller hands in, never upward."
     by: lane w1219ag-hmserve
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/characters.py
-      - agent_runtime/serve/rpc/serve_rpc/pets.py
+      - agent_runtime/rpc_methods/characters.py
+      - agent_runtime/rpc_methods/pets.py
     kind: good
     why: "Re-read 2026-12-19 (lane w1219ag-hmserve): after the characters move (4020ac843f, lane w1218yn-hmmods2) both import only the agents door; the inverted-layer reason no longer holds."
     by: lane w1219ag-hmserve
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/console_operations.py
+      - agent_runtime/rpc_methods/console_operations.py
     kind: good
     why: "Re-read 2026-12-19 (lane w1219ag-hmserve): the inverted-layer reason no longer holds, it imports no hermes_cli.harness_parts verb (its one hermes_cli import is upstream's profiles.profile_exists); each method checks its params, calls one feature's door and shapes the answer."
     by: lane w1219ag-hmserve
   - paths:
-      - agent_runtime/serve/rpc/serve_rpc/account_fence.py
-      - agent_runtime/serve/rpc/serve_rpc/workspace_reads.py
+      - agent_runtime/rpc_methods/account_fence.py
+      - agent_runtime/rpc_methods/workspace_reads.py
     kind: good
     why: "Sorted 2026-12-19 (lane w1219ag-hmserve): account_fence is the serve's one workspace fence over read-tier methods (READ_ACCOUNTS, access_check, refusal) through the workspaces door's AccessCheck; workspace_reads is one family of thin reads behind it. Both reached by the running serve, no copy found. workspace_reads is under an open branch of the teammate's (account writes); sorted only, no code touched."
     by: lane w1219ag-hmserve
@@ -806,7 +811,7 @@ sorts:
     by: lane w1127m-hmdoors-install-roots-2
   - paths:
       - agent_runtime/install_roots/build_status.py
-      - agent_runtime/serve/rpc/serve_rpc/build_status.py
+      - agent_runtime/rpc_methods/build_status.py
     kind: good
     why: "New (RT-PKG-ETERNIA-TELLS-WHEN-THE-RUNNING-AGENT-SERVICE-IS-OLDER-THAN-THE-INSTALLED-ONE): build_status compares the boot stamp against the checkout read now, behind the install-roots door; the RPC method only checks params and shapes the answer."
     by: lane w1127m-hmbuild2
@@ -1704,7 +1709,7 @@ sorts:
       - agent_runtime/providers/pool_verify.py
       - agent_runtime/providers/account_metadata.py
       - agent_runtime/providers/account_render.py
-      - agent_runtime/serve/rpc/serve_rpc/provider_agent_scope.py
+      - agent_runtime/rpc_methods/provider_agent_scope.py
       - agent_runtime/providers/challenge.py
       - agent_runtime/providers/configuration.py
       - agent_runtime/providers/credentials.py
@@ -2291,75 +2296,75 @@ sorts:
       - agent_runtime/serve/registry/boot_timeline.py
       - agent_runtime/serve/socket/request_control.py
       - agent_runtime/serve/rpc/serve_rpc/__init__.py
-      - agent_runtime/serve/rpc/serve_rpc/admission.py
-      - agent_runtime/serve/rpc/serve_rpc/agent.py
-      - agent_runtime/serve/rpc/serve_rpc/agent_files.py
-      - agent_runtime/serve/rpc/serve_rpc/agent_reads.py
-      - agent_runtime/serve/rpc/serve_rpc/board.py
-      - agent_runtime/serve/rpc/serve_rpc/channel.py
-      - agent_runtime/serve/rpc/serve_rpc/character_assignment.py
-      - agent_runtime/serve/rpc/serve_rpc/chat.py
-      - agent_runtime/serve/rpc/serve_rpc/chat_goal.py
-      - agent_runtime/serve/rpc/serve_rpc/chat_prompt_context.py
-      - agent_runtime/serve/rpc/serve_rpc/chat_reads.py
-      - agent_runtime/serve/rpc/serve_rpc/chat_send_params.py
-      - agent_runtime/serve/rpc/serve_rpc/chat_verbs.py
-      - agent_runtime/serve/rpc/serve_rpc/client.py
-      - agent_runtime/serve/rpc/serve_rpc/console_suggestions.py
-      - agent_runtime/serve/rpc/serve_rpc/course.py
-      - agent_runtime/serve/rpc/serve_rpc/default_model.py
-      - agent_runtime/serve/rpc/serve_rpc/discussion.py
+      - agent_runtime/rpc_methods/admission.py
+      - agent_runtime/rpc_methods/agent.py
+      - agent_runtime/rpc_methods/agent_files.py
+      - agent_runtime/rpc_methods/agent_reads.py
+      - agent_runtime/rpc_methods/board.py
+      - agent_runtime/rpc_methods/channel.py
+      - agent_runtime/rpc_methods/character_assignment.py
+      - agent_runtime/rpc_methods/chat.py
+      - agent_runtime/rpc_methods/chat_goal.py
+      - agent_runtime/rpc_methods/chat_prompt_context.py
+      - agent_runtime/rpc_methods/chat_reads.py
+      - agent_runtime/rpc_methods/chat_send_params.py
+      - agent_runtime/rpc_methods/chat_verbs.py
+      - agent_runtime/rpc_methods/client.py
+      - agent_runtime/rpc_methods/console_suggestions.py
+      - agent_runtime/rpc_methods/course.py
+      - agent_runtime/rpc_methods/default_model.py
+      - agent_runtime/rpc_methods/discussion.py
       - agent_runtime/serve/rpc/serve_rpc/dispatch.py
-      - agent_runtime/serve/rpc/serve_rpc/events_after.py
-      - agent_runtime/serve/rpc/serve_rpc/gateway_peers.py
-      - agent_runtime/serve/rpc/serve_rpc/peer_roster.py
-      - agent_runtime/serve/rpc/serve_rpc/health.py
-      - agent_runtime/serve/rpc/serve_rpc/home.py
-      - agent_runtime/serve/rpc/serve_rpc/instance_history.py
-      - agent_runtime/serve/rpc/serve_rpc/lens.py
-      - agent_runtime/serve/rpc/serve_rpc/lazy_families.py
-      - agent_runtime/serve/rpc/serve_rpc/lens_recipes.py
-      - agent_runtime/serve/rpc/serve_rpc/level.py
-      - agent_runtime/serve/rpc/serve_rpc/list_watch.py
-      - agent_runtime/serve/rpc/serve_rpc/local_inference.py
-      - agent_runtime/serve/rpc/serve_rpc/map.py
-      - agent_runtime/serve/rpc/serve_rpc/media.py
-      - agent_runtime/serve/rpc/serve_rpc/office_actor_writes.py
-      - agent_runtime/serve/rpc/serve_rpc/office_errors.py
-      - agent_runtime/serve/rpc/serve_rpc/office_read.py
-      - agent_runtime/serve/rpc/serve_rpc/office_surface_writes.py
-      - agent_runtime/serve/rpc/serve_rpc/operator_conversation.py
-      - agent_runtime/serve/rpc/serve_rpc/operator_history.py
-      - agent_runtime/serve/rpc/serve_rpc/operator_inspection.py
-      - agent_runtime/serve/rpc/serve_rpc/operator_subagents.py
+      - agent_runtime/rpc_methods/events_after.py
+      - agent_runtime/rpc_methods/gateway_peers.py
+      - agent_runtime/rpc_methods/peer_roster.py
+      - agent_runtime/rpc_methods/health.py
+      - agent_runtime/rpc_methods/home.py
+      - agent_runtime/rpc_methods/instance_history.py
+      - agent_runtime/rpc_methods/lens.py
+      - agent_runtime/rpc_methods/lazy_families.py
+      - agent_runtime/rpc_methods/lens_recipes.py
+      - agent_runtime/rpc_methods/level.py
+      - agent_runtime/rpc_methods/list_watch.py
+      - agent_runtime/rpc_methods/local_inference.py
+      - agent_runtime/rpc_methods/map.py
+      - agent_runtime/rpc_methods/media.py
+      - agent_runtime/rpc_methods/office_actor_writes.py
+      - agent_runtime/rpc_methods/office_errors.py
+      - agent_runtime/rpc_methods/office_read.py
+      - agent_runtime/rpc_methods/office_surface_writes.py
+      - agent_runtime/rpc_methods/operator_conversation.py
+      - agent_runtime/rpc_methods/operator_history.py
+      - agent_runtime/rpc_methods/operator_inspection.py
+      - agent_runtime/rpc_methods/operator_subagents.py
       - agent_runtime/serve/rpc/serve_rpc/param_readers.py
       - agent_runtime/serve/rpc/serve_rpc/params.py
-      - agent_runtime/serve/rpc/serve_rpc/peer.py
-      - agent_runtime/serve/rpc/serve_rpc/prefab.py
-      - agent_runtime/serve/rpc/serve_rpc/profile_identity.py
-      - agent_runtime/serve/rpc/serve_rpc/profiles.py
-      - agent_runtime/serve/rpc/serve_rpc/project_files.py
-      - agent_runtime/serve/rpc/serve_rpc/prompt_reads.py
+      - agent_runtime/rpc_methods/peer.py
+      - agent_runtime/rpc_methods/prefab.py
+      - agent_runtime/rpc_methods/profile_identity.py
+      - agent_runtime/rpc_methods/profiles.py
+      - agent_runtime/rpc_methods/project_files.py
+      - agent_runtime/rpc_methods/prompt_reads.py
       - agent_runtime/serve/rpc/serve_rpc/protocol.py
-      - agent_runtime/serve/rpc/serve_rpc/provider.py
-      - agent_runtime/serve/rpc/serve_rpc/read_frames.py
-      - agent_runtime/serve/rpc/serve_rpc/realm.py
+      - agent_runtime/rpc_methods/provider.py
+      - agent_runtime/rpc_methods/read_frames.py
+      - agent_runtime/rpc_methods/realm.py
       - agent_runtime/serve/rpc/serve_rpc/reasons.py
       - agent_runtime/serve/rpc/serve_rpc/registry.py
       - agent_runtime/serve/rpc/serve_rpc/request_origin.py
-      - agent_runtime/serve/rpc/serve_rpc/reverse_lane.py
-      - agent_runtime/serve/rpc/serve_rpc/running_work_scoped.py
-      - agent_runtime/serve/rpc/serve_rpc/schedule.py
-      - agent_runtime/serve/rpc/serve_rpc/scope.py
-      - agent_runtime/serve/rpc/serve_rpc/settles.py
-      - agent_runtime/serve/rpc/serve_rpc/skills_pending.py
-      - agent_runtime/serve/rpc/serve_rpc/skill_grants.py
-      - agent_runtime/serve/rpc/serve_rpc/speech.py
-      - agent_runtime/serve/rpc/serve_rpc/text.py
+      - agent_runtime/rpc_methods/reverse_lane.py
+      - agent_runtime/rpc_methods/running_work_scoped.py
+      - agent_runtime/rpc_methods/schedule.py
+      - agent_runtime/rpc_methods/scope.py
+      - agent_runtime/rpc_methods/settles.py
+      - agent_runtime/rpc_methods/skills_pending.py
+      - agent_runtime/rpc_methods/skill_grants.py
+      - agent_runtime/rpc_methods/speech.py
+      - agent_runtime/rpc_methods/text.py
       - agent_runtime/serve/rpc/serve_rpc/twin_params.py
-      - agent_runtime/serve/rpc/serve_rpc/work.py
-      - agent_runtime/serve/rpc/serve_rpc/workspace.py
-      - agent_runtime/serve/rpc/serve_rpc/workspace_slots.py
+      - agent_runtime/rpc_methods/work.py
+      - agent_runtime/rpc_methods/workspace.py
+      - agent_runtime/rpc_methods/workspace_slots.py
       - agent_runtime/serve/socket/serve_socket/__init__.py
       - agent_runtime/serve/socket/serve_socket/admit.py
       - agent_runtime/serve/socket/serve_socket/chat_frames.py
@@ -2399,7 +2404,7 @@ sorts:
       - agent_runtime/serve/lifecycle/serve_lifecycle/__init__.py
       - agent_runtime/serve/lifecycle/serve_lifecycle/recovery.py
       - agent_runtime/serve/registry/registration.py
-      - hermes_cli/harness_parts/serve/recover_command.py
+      - hermes_cli/harness_parts/serve_recover_command.py
     kind: good
     why: The local command calls the one recovery facade and returns its result.
     by: serve lifetime slice (2026-12-11)
@@ -2477,29 +2482,29 @@ sorts:
     why: 'One read-only token from two held facts (the newest context id and the stored system prompt hash), through the agents and chats doors; no prompt text leaves it (sorted 2026-12-19, w1219ak-hmdomain2).'
     by: modules lane (w1219ak-hmdomain2)
   - paths:
-      - hermes_cli/harness_parts/serve/drain_ops.py
-      - hermes_cli/harness_parts/serve/handle_message.py
-      - hermes_cli/harness_parts/serve/handshake.py
-      - hermes_cli/harness_parts/serve/request_dispatch.py
+      - agent_runtime/serve_process/drain_ops.py
+      - agent_runtime/serve_process/handle_message.py
+      - agent_runtime/serve_process/handshake.py
+      - agent_runtime/serve_process/request_dispatch.py
     kind: good
     why: 'split by job (RT-PKG-THE-SERVES-MESSAGE-HANDLER-SPLITS-BY-JOB): the op table and line parse, the handshake ops, the drain asks and the request dispatch each in its own module under the ceiling.'
     by: lane w1218yn-hmmods2
   - paths:
-      - hermes_cli/harness_parts/serve/suggestion_wiring.py
+      - agent_runtime/serve_process/suggestion_wiring.py
     kind: good
     why: "Sorted 2026-12-19 (lane w1219ag-hmserve): the two facts the serve session hands console drafts (the process probe and this install's id), each through its feature's door; the phone's single-process stand-in is the fork's own phone design (runbook: phone copies stay)."
     by: lane w1219ag-hmserve
   - paths:
-      - hermes_cli/harness_parts/serve/background_workers.py
-      - hermes_cli/harness_parts/serve/boot_greeting.py
-      - hermes_cli/harness_parts/serve/boot_records.py
-      - hermes_cli/harness_parts/serve/boot_sockets.py
-      - hermes_cli/harness_parts/serve/boot_steps.py
-      - hermes_cli/harness_parts/serve/boot_sweeps.py
-      - hermes_cli/harness_parts/serve/ready_frame.py
-      - hermes_cli/harness_parts/serve/serve_ending.py
-      - hermes_cli/harness_parts/serve/serve_homes.py
-      - hermes_cli/harness_parts/serve/session.py
+      - agent_runtime/serve_process/background_workers.py
+      - agent_runtime/serve_process/boot_greeting.py
+      - agent_runtime/serve_process/boot_records.py
+      - agent_runtime/serve_process/boot_sockets.py
+      - agent_runtime/serve_process/boot_steps.py
+      - agent_runtime/serve_process/boot_sweeps.py
+      - agent_runtime/serve_process/ready_frame.py
+      - agent_runtime/serve_process/serve_ending.py
+      - agent_runtime/serve_process/serve_homes.py
+      - agent_runtime/serve_process/session.py
     kind: good
     why: "Rewritten 2026-12-19 (RT-PKG-THE-SERVES-BOOT-STEPS-AND-SESSION-EACH-DO-ONE-JOB-PER-MODULE): the old boot_phases and session split by job, each under 500 lines; the greeting blocks, records, sweeps, ready frame and homes are plain functions taking what they read and returning what they found, one best-effort wrapper replaces the repeated try/except, and the session keeps its fields and boot order."
     by: lane w1219al-hmserve2
@@ -2573,30 +2578,30 @@ sorts:
       - hermes_cli/harness_parts/realm_commands.py
       - hermes_cli/harness_parts/roots_commands.py
       - hermes_cli/harness_parts/runtime_commands.py
-      - hermes_cli/harness_parts/serve/__init__.py
-      - hermes_cli/harness_parts/serve/argv_lane.py
-      - hermes_cli/harness_parts/serve/boot.py
-      - hermes_cli/harness_parts/serve/commands.py
-      - hermes_cli/harness_parts/serve/constants.py
-      - hermes_cli/harness_parts/serve/daemon_shell.py
-      - hermes_cli/harness_parts/serve/drain.py
-      - hermes_cli/harness_parts/serve/end_reason.py
-      - hermes_cli/harness_parts/serve/frames.py
-      - hermes_cli/harness_parts/serve/gateway_listener.py
-      - hermes_cli/harness_parts/serve/in_memory.py
-      - hermes_cli/harness_parts/serve/lanes.py
-      - hermes_cli/harness_parts/serve/launcher_supervision.py
-      - hermes_cli/harness_parts/serve/liveness.py
-      - hermes_cli/harness_parts/serve/manifest.py
-      - hermes_cli/harness_parts/serve/operator_interrupt.py
-      - hermes_cli/harness_parts/serve/queued_turn_origin.py
-      - hermes_cli/harness_parts/serve/queued_turns.py
-      - hermes_cli/harness_parts/serve/request_pool.py
-      - hermes_cli/harness_parts/serve/reverse_lanes.py
-      - hermes_cli/harness_parts/serve/settle_commands.py
-      - hermes_cli/harness_parts/serve/settle_push.py
-      - hermes_cli/harness_parts/serve/shell.py
-      - hermes_cli/harness_parts/serve/subscriptions.py
+      - agent_runtime/serve_process/__init__.py
+      - agent_runtime/serve_process/argv_lane.py
+      - agent_runtime/serve_process/boot.py
+      - hermes_cli/harness_parts/serve_commands.py
+      - agent_runtime/serve_process/constants.py
+      - agent_runtime/serve_process/daemon_shell.py
+      - agent_runtime/serve_process/drain.py
+      - agent_runtime/serve_process/end_reason.py
+      - agent_runtime/serve_process/frames.py
+      - agent_runtime/serve_process/gateway_listener.py
+      - agent_runtime/serve_process/in_memory.py
+      - agent_runtime/serve_process/lanes.py
+      - agent_runtime/serve_process/launcher_supervision.py
+      - agent_runtime/serve_process/liveness.py
+      - agent_runtime/serve_process/manifest.py
+      - agent_runtime/serve_process/operator_interrupt.py
+      - agent_runtime/serve_process/queued_turn_origin.py
+      - agent_runtime/serve_process/queued_turns.py
+      - agent_runtime/serve_process/request_pool.py
+      - agent_runtime/serve_process/reverse_lanes.py
+      - hermes_cli/harness_parts/serve_settle_commands.py
+      - agent_runtime/serve_process/settle_push.py
+      - agent_runtime/serve_process/shell.py
+      - agent_runtime/serve_process/subscriptions.py
       - hermes_cli/harness_parts/skills_commands.py
       - hermes_cli/harness_parts/skills_pending_commands.py
       - hermes_cli/harness_parts/start_time_setup.py
@@ -2851,7 +2856,7 @@ sorts:
       - agent_runtime/agents/identity/edits/settings.py
       - agent_runtime/agents/identity/impact.py
       - agent_runtime/agents/identity/targets.py
-      - agent_runtime/serve/rpc/serve_rpc/identity.py
+      - agent_runtime/rpc_methods/identity.py
     kind: good
     why: "Exact identity, action and realm projections, reviewed edits and recoverable placement through the Agents facade."
     by: identity13

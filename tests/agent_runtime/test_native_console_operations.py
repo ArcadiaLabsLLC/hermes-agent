@@ -1,7 +1,7 @@
 """Paired-device twins use the same stores/guards without global stdout capture."""
 from tests.agent_runtime.test_operator_session_models import placed_agent, qa_persona
 from agent_runtime.serve import RpcContext
-from agent_runtime.serve.rpc.serve_rpc import console_operations as rpc
+from agent_runtime.rpc_methods import console_operations as rpc
 from agent_runtime.serve import method_tier
 from agent_runtime.serve import ERR_INVALID_PARAMS
 

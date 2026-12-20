@@ -28,9 +28,9 @@ readers, and names what the launcher stops decoding once the wire fields go.
   `tests/agent_runtime/test_task_bound_retirement.py::test_phase_0_normalises_steer_rows_archives_mission_rows_once`, deleted in `2c4d611ded` with the task_bound sweep).
   Its only production caller is `agent_runtime/persona_instance_identity.py::reconcile_persona_instances`
   phase 0, whose only caller is `hermes_cli/harness_parts/runtime_commands.py::_cmd_persona_instance_reconcile`.
-  Nothing in `hermes_cli/harness_parts/serve/` reaches it.
+  Nothing in `agent_runtime/serve_process/` reaches it.
 - **Serve boot already runs four fail-open store sweeps before `ready`**, in
-  `hermes_cli/harness_parts/serve/boot_phases.py`: `_prune_stale_records` (serve
+  `agent_runtime/serve_process/boot_phases.py`: `_prune_stale_records` (serve
   registry rows), `_arm_end_reason` (`prune_ended`, `prune_revoked_devices` — "a boot is
   a WRITE moment, and a read must not destroy"), and `_boot_sweeps_and_ready_frame`
   (`repair_orphaned_chat_turns`, ≤50 files; `restore_undelivered_dispatches`). Each is
@@ -118,7 +118,7 @@ gains `test_update_profile_with_a_goal_writes_no_task`: raw JSON after
 `PersonaInstanceStore().update_profile(id, goal_id="g1")` has `goal_id == "g1"`,
 `current_task_id is None`. Row `RT-TASK-BOUND-UPDATE-GOAL-STAMP`.
 
-**S2 — phase 0 at serve boot.** `hermes_cli/harness_parts/serve/boot_phases.py::_boot_sweeps_and_ready_frame`,
+**S2 — phase 0 at serve boot.** `agent_runtime/serve_process/boot_phases.py::_boot_sweeps_and_ready_frame`,
 beside `repair_orphaned_chat_turns`: `PersonaInstanceStore(event_log=…).retire_task_bound_rows(apply=True)`,
 `try/except` fail-open, `self.timeline.mark("task_bound_retire_ms")`, counts onto the
 ready frame the way `orphaned_repaired` rides it. The reconciler's phase 0 and the CLI

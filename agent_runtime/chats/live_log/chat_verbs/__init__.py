@@ -2,11 +2,11 @@
 
 ``harness persona chat history|delete``, ``harness persona instance create``
 and ``harness mission-chat turn-resolve|queue-skill`` (argv) and their
-``runtime.*`` twins (the method lane, ``serve_rpc.chat_verbs``) are the same
+``runtime.*`` twins (the method lane, ``rpc_methods.chat_verbs``) are the same
 operations reached two ways. Each module here owns one decision and returns the
 verb's ROW — the dict the argv verb prints with ``--json``: ``ok`` true or
 false, and on a refusal a typed ``error_kind`` beside the human ``error``. The
-argv handler prints it; the method translates it (``serve_rpc.chat_verbs``).
+argv handler prints it; the method translates it (``rpc_methods.chat_verbs``).
 
 Modules (all ``lanes``):
 

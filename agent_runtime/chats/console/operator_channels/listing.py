@@ -1,7 +1,7 @@
 """The operator channels as Eternia reads them: one row per agent's channel, titles only.
 
 One builder for both calls: ``runtime.operator.channel.list`` answers each channel's lean row
-and ``.get`` one channel's full row (``serve_rpc/workspace_reads.py``), both off the same rows, so the
+and ``.get`` one channel's full row (``rpc_methods/workspace_reads.py``), both off the same rows, so the
 two never answer two channel lists
 (RT-PKG-ETERNIA-LISTS-OPERATOR-CHANNELS-AND-THE-IDENTITY-MAP-WITH-ONE-CALL).
 

@@ -65,7 +65,7 @@ def test_the_register_row_carries_the_namespace(namespaced: Path):
 
 
 def test_the_ready_frame_names_its_namespace(namespaced: Path):
-    from hermes_cli.harness_parts.serve import serve_loop
+    from agent_runtime.serve_process import serve_loop
 
     out = io.StringIO()
     serve_loop(iter([json.dumps({"op": "shutdown"}) + "\n"]), out, dispatch=lambda argv: 0)
@@ -76,7 +76,7 @@ def test_the_ready_frame_names_its_namespace(namespaced: Path):
 
 
 def test_service_log_lines_and_receipts_name_the_namespace(namespaced: Path, capsys, caplog):
-    from hermes_cli.harness_parts.serve.session import ServeSession
+    from agent_runtime.serve_process.session import ServeSession
 
     ServeSession._service_log(object(), {"event": "serve_socket_owner_stale", "pid": 1})
     line = json.loads(capsys.readouterr().err.strip().splitlines()[-1])

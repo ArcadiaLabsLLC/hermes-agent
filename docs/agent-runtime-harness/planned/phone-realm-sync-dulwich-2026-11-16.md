@@ -32,7 +32,7 @@ venv, with a throwaway spike (nothing of it committed); the phone closure walk
   `agent_runtime.realm_revert_version`, `agent_runtime.serve_rpc.realm` are all kept; the realm verbs reach the phone
   through `runtime.realm.*` (`agent_runtime/serve_rpc/realm.py`).
 - The credential is brokered per call: the Launcher passes `credential` inline on each `runtime.realm.*` RPC
-  (`serve_rpc/realm.py::_credential` → `RealmSyncCredential.parse`); `git_extra_config()` renders it as
+  (`rpc_methods/realm.py::_credential` → `RealmSyncCredential.parse`); `git_extra_config()` renders it as
   `http.extraHeader=Authorization: <git_authorization>` (`Basic …` or `Bearer …`), passed as `-c`, never written to
   `.git/config` (Decision 4). Hermes keeps no realm token of its own on any device.
 

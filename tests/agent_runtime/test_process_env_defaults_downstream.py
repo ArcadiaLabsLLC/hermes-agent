@@ -24,7 +24,7 @@ def test_the_serve_composer_carries_the_defaults_its_conversation_engine_reads(m
     so the serve's composer is the one that must write the defaults."""
     import types
 
-    from hermes_cli.harness_parts.serve import commands
+    from hermes_cli.harness_parts import serve_commands as commands
 
     for key in HARNESS_PROCESS_ENV_DEFAULTS:
         monkeypatch.delenv(key, raising=False)

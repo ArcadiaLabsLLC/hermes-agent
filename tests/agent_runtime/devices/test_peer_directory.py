@@ -11,6 +11,7 @@ given? The answers are no, and each no has its own word.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 from agent_runtime.devices.hello_address import install_address
 
@@ -361,7 +362,7 @@ def test_both_verbs_refuse_a_non_peer_with_distinct_codes_from_a_bad_read():
     under; ``thread_unreadable`` is this install's storage answering. A client
     that could not tell them apart would retry the first forever."""
 
-    from agent_runtime.serve import PEER_CHAT_NOT_A_PEER_REASON
+    from agent_runtime.rpc_methods.peer import PEER_CHAT_NOT_A_PEER_REASON
 
     for method, params in (
         ("peer.roster.list", {}),
@@ -407,7 +408,7 @@ def test_a_far_read_that_fails_is_thread_unreadable_and_carries_the_readers_word
         "peer.thread.read", {"target": "dev", "session_id": "persona_chat_x_0123456789ab"}
     )
 
-    assert reply["error"]["data"]["reason"] == serve_rpc.PEER_THREAD_UNREADABLE_REASON
+    assert reply["error"]["data"]["reason"] == rpc_methods.peer.PEER_THREAD_UNREADABLE_REASON
     assert reply["error"]["data"]["error_kind"] == "chat_scope_unresolved"
 
 

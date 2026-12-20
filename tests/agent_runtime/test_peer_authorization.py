@@ -22,6 +22,7 @@ because it is invisible in any test that only asks about console verbs.
 """
 
 from __future__ import annotations
+from agent_runtime import rpc_methods  # noqa: E402
 
 import pytest
 
@@ -344,7 +345,7 @@ def test_the_ping_answers_without_reading_a_store(tmp_path, monkeypatch):
     )
 
     assert reply["result"]["pong"] is True
-    assert reply["result"]["contract"] == serve_rpc.PEER_PING_CONTRACT
+    assert reply["result"]["contract"] == rpc_methods.peer.PEER_PING_CONTRACT
     assert reply["result"]["peer"] == "inst_far_away"
     assert reply["result"]["at"]
 

@@ -54,7 +54,7 @@ from agent_runtime.serve import ServeSocketClient
 from agent_runtime.serve import ServeSocketServer
 from functools import partial
 from agent_runtime.peer_calls import authenticate_hello
-from hermes_cli.harness_parts.serve import serve_loop
+from agent_runtime.serve_process import serve_loop
 from tests._downstream.load_wait import wait_for
 
 WAIT = 20.0

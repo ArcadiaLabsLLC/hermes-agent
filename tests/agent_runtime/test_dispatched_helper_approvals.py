@@ -145,7 +145,7 @@ def test_a_turn_from_a_chat_this_install_does_not_hold_keeps_the_helpers_own_pol
     keeps its own policy. Killing mutation: ``_lead_policy`` stops refusing an owner it cannot find and
     reads the head profile's ``off`` -> the probe runs (red)."""
     from agent_runtime.chat_turn import lower_peer_chat
-    from agent_runtime.serve.rpc.serve_rpc.chat_send_params import read_peer_chat_execute
+    from agent_runtime.rpc_methods.chat_send_params import read_peer_chat_execute
 
     foreign = "persona_chat_on_another_install"
     policy = turn_approval_policy(HELPER, requested_by_session=foreign)

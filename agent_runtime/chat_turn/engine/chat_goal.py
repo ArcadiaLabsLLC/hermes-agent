@@ -5,7 +5,7 @@
 adds two things the runtime needs and upstream does not hold:
 
 * the five operator verbs ``set | status | pause | resume | clear`` as one table (:data:`OPS`),
-  behind ``runtime.chat.goal.<op>`` (``serve_rpc/chat_goal.py``);
+  behind ``runtime.chat.goal.<op>`` (``rpc_methods/chat_goal.py``);
 * a :class:`GoalBinding` per root — which Work run owns the root's goal, the turn template its
   continuations are forged from, and where its gates run — so the after-turn hook
   (``work_store/persona_turn.py``) can continue or settle the run after a restart;

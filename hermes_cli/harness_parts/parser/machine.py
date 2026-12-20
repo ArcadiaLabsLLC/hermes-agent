@@ -25,7 +25,7 @@ verify_commands = lazy_module("hermes_cli.harness_parts.verify_commands")
 builds_commands = lazy_module("hermes_cli.harness_parts.builds_commands")
 observe_commands = lazy_module("hermes_cli.harness_parts.observe_commands")
 work_commands = lazy_module("hermes_cli.harness_parts.work_commands")
-settle_commands = lazy_module("hermes_cli.harness_parts.serve.settle_commands")
+settle_commands = lazy_module("hermes_cli.harness_parts.serve_settle_commands")
 serve_verbs = lazy_module("hermes_cli.harness_parts.serve_verbs")
 
 __layer__ = "wiring"

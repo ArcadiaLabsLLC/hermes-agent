@@ -13,8 +13,8 @@ from types import SimpleNamespace
 from agent_runtime.launcher_supervision import launcher_supervision_games_dir
 from agent_runtime.launcher_supervision import play_sessions
 from agent_runtime.launcher_supervision import GameRecord, Outcome, _write_game_record
-from hermes_cli.harness_parts.serve import handle_message
-from hermes_cli.harness_parts.serve.manifest import ops_manifest
+from agent_runtime.serve_process import handle_message
+from agent_runtime.serve_process.manifest import ops_manifest
 
 NOW = 1_800_000_000.0
 DAY = 24 * 3600.0

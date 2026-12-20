@@ -42,7 +42,7 @@ def test_no_op_or_peer_allowlist_entry_names_introduce():
     # that exists rather than about one that was never built.
     assert PEER_METHOD_ALLOWLIST
 
-    from hermes_cli.harness_parts.serve import ops_manifest
+    from agent_runtime.serve_process.manifest import ops_manifest
 
     ops = list(ops_manifest(transport="gateway")["ops"])
     assert ops, "the gateway ops manifest is empty; this test would pass vacuously"
@@ -84,7 +84,7 @@ def test_the_argv_lane_is_refused_to_a_gateway_connection():
 
     source = "".join(
         _p.read_text(encoding="utf-8", errors="replace")
-        for _p in sorted(pathlib.Path("hermes_cli/harness_parts/serve").glob("*.py"))
+        for _p in sorted(pathlib.Path("agent_runtime/serve_process").glob("*.py"))
     )
     assert "argv_lane_unavailable" in source
 

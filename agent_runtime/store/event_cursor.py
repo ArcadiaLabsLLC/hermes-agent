@@ -14,7 +14,7 @@ its own position needs and the log does not have:
   scanned, so a page of zero matches still makes progress.
 
 It answers offsets and events; which kinds a caller may see and what of their
-payload leaves is the method's (``serve_rpc/events_after.py``).
+payload leaves is the method's (``rpc_methods/events_after.py``).
 """
 
 from __future__ import annotations

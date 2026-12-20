@@ -108,7 +108,7 @@ def test_a_game_ended_relaunch_reason_exists_but_the_budget_only_counts_what_it_
 
 
 def test_the_restart_limit_word_is_a_serve_end_reason():
-    from hermes_cli.harness_parts.serve.end_reason import EndReason
+    from agent_runtime.serve_process.end_reason import EndReason
 
     assert policy.END_LAUNCHER_RESTART_LIMIT == EndReason.LAUNCHER_RESTART_LIMIT
 

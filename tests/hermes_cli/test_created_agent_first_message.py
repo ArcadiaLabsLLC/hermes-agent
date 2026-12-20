@@ -23,6 +23,7 @@ refuse an agent its own freshly minted chat pointer.
 """
 
 from __future__ import annotations
+import agent_runtime.rpc_methods  # noqa: F401  (the serve process registers every RPC family at start-up)
 
 from agent_runtime.upstream_doors import session_record_row
 
