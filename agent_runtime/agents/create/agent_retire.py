@@ -224,8 +224,7 @@ def _sweep_live_placements(
 
 
 def _already_retired_ack(
-    store: Any,
-    instance_id: str,
+    store: Any, instance_id: str,
     tombstone,
     *,
     reason: str,

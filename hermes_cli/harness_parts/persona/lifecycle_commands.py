@@ -213,8 +213,7 @@ def _cmd_persona_instance_create(args) -> int:
             return 2
         try:
             instance = create_operator_chat(
-                PersonaInstanceStore(),
-                persona_id=persona_id,
+                PersonaInstanceStore(), persona_id=persona_id,
                 display_name=display_name or safe_assignment_text(args.title, limit=120) or persona_id,
                 session_id=getattr(args, "session_id", None),
                 client_scope=owner,

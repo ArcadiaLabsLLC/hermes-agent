@@ -122,8 +122,7 @@ def retire(
     # logs could not join the halves of a single operator action — the
     # exact defect EG-2.3 built the token to retire.
     office = _archive_office_placements(
-        store,
-        instance, correlation_id=correlation_id, requested_by=normalized_requested_by
+        store, instance, correlation_id=correlation_id, requested_by=normalized_requested_by
     )
     result = {
         "persona_instance_id": instance.id,
