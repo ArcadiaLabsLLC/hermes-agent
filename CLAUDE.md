@@ -47,6 +47,21 @@ Never run bare `pytest` over a directory; one file is `scripts/run_tests.sh <fil
 test files that import a module it touched, every run under a memory cap
 (`timeout 1200 systemd-run --user --scope -q -p MemoryMax=12G …`).
 
+Which tests exist (owner 2026-12-20, carrying Eternia's IMPLEMENTATION_DISCIPLINE rules of 2026-11-28, 12-09,
+12-10 and 12-11 into this repo):
+- **Only consumer and security tests are kept.** A test drives what a consumer uses (a feature's door, an RPC,
+  a CLI verb, a tool) and asserts what that consumer gets: one test for the intended effect plus a short
+  matrix of the cases that should break it. A test imports an inner module directly only to check security
+  (permissions, account or owner checks, secrets, access refusals) or timing a door cannot reach. Never pin
+  private helpers or in-between steps; no test per file or per helper; no test-only names on a door.
+- **A feature's tests are written once, at its close-out**, after the code, each watched red under a named
+  mutation. A slice before the close-out lands on the existing tests.
+- **Old tests that do not meet this are deleted, not repaired**: a step test, a per-file or helper test, a test
+  that only pinned a removed path, or a broken test of frozen or moved code. Before deleting one, make sure a
+  consumer or security test covers the effect it checked; if none does, write that one test.
+- **Few test lines.** Breaking cases share one setup, no case another test already covers. A hand-back names,
+  per new test file, the consumer use it covers and its line count.
+
 ## Repo facts a session must not re-learn
 
 - `HERMES_HOME` is resolved at call time, never at module scope; read the serve receipt, never assume a

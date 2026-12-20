@@ -107,6 +107,9 @@ read by heading; this file does not restate them:
   `python scripts/fork_feature_map.py --check` stays green (redraw with `--write` after any sort or move).
 - **Tests under the cap.** Hermes tests run through `scripts/run_tests.sh` under
   `timeout 1200 systemd-run --user --scope -q -p MemoryMax=12G`, `-n 8` at most.
+- **Consumer and security tests only** (owner 2026-12-20; the rule is in the repo `CLAUDE.md`, "Tests"): a move
+  cuts the moved feature's tests to consumer-door and security tests before repointing, never repoints a test that
+  goes, and writes any new test once, at the close-out.
 - **Phone copies stay.** Upstream does not build for phones; the phone build is the fork's own design. A fork copy or
   stand-in of upstream code that exists because the phone build switches an upstream module off is sorted good, not
   copy, and no upstream hook PR is sought to fold it back (owner 2026-12-11: "they don't do mobile thats something we
