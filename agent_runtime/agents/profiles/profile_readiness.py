@@ -11,12 +11,9 @@ from agent_runtime.providers import runtime_package_scope
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from agent_runtime.mcp import mcp_server_issues
 from agent_runtime.vocabulary import cached_yaml_file
-from agent_runtime.agents.profiles.mcp_declarations import (
-    configured_mcp_server_names,
-    configured_mcp_servers,
-    effective_required_mcp_servers,
-)
-from agent_runtime.agents.profiles.profile_context import persona_profile_context, resolve_persona_profile
+from agent_runtime.mcp import configured_mcp_server_names, configured_mcp_servers, effective_required_mcp_servers
+from agent_runtime.agents.profiles.profile_context import persona_profile_context
+from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.agents.profiles.provider_readiness import provider_issue, runtime_dependency_issue
 from agent_runtime.agents.profiles.readiness_words import (
     READINESS_AUTH_ATTENTION,

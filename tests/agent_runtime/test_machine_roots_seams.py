@@ -51,8 +51,8 @@ def _bind_profile(tmp_path, monkeypatch, config_text: str, *, registry: dict | N
         (profile_home / MACHINE_ROOTS_FILENAME).write_text(
             json.dumps({"schema_version": 3, "config_roots": registry}), encoding="utf-8"
         )
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "qa")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: profile_home)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "qa")
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: profile_home)
     return profile_home
 
 

@@ -121,8 +121,8 @@ def test_positive_control_the_turn_stamp_still_corrects_a_process_record(heads):
 def test_chat_head_for_is_the_home_the_persona_runs_in(heads, monkeypatch):
     from agent_runtime.agents import profile_context
 
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "alice")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: heads[name])
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "alice")
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: heads[name])
 
     assert chat_head_for(SimpleNamespace(id="qa", hermes_profile="alice")) == heads["alice"]
     assert chat_head_for(SimpleNamespace(id="qa", hermes_profile=None)) == heads["base"]

@@ -18,6 +18,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.chat_turn import run_runtime_root_scope
 from agent_runtime.install_roots import (
     PersonaProfileBinding,
+    profile_secret_fallback,
     active_profile_name,
     get_hermes_auth_home,
     get_hermes_head_home,
@@ -25,11 +26,6 @@ from agent_runtime.install_roots import (
     reset_hermes_auth_home_override,
     reset_hermes_head_home,
     set_hermes_auth_home_override,
-)
-from hermes_cli.profiles import (
-    get_profile_dir,
-    normalize_profile_name,
-    profile_exists,
 )
 
 __layer__ = "stores"
@@ -117,34 +113,6 @@ def _resolved_runtime_root() -> Path | None:
         return None
     text = str(root or "").strip()
     return Path(text) if text else None
-
-def resolve_persona_profile(persona) -> PersonaProfileBinding:
-    if not persona.hermes_profile:
-        return PersonaProfileBinding(
-            persona_id=persona.id,
-            hermes_profile=None,
-            profile_home=None,
-            readiness="ready",
-            summary="inherits active Harness profile",
-        )
-    name = normalize_profile_name(persona.hermes_profile)
-    if not profile_exists(name):
-        return PersonaProfileBinding(
-            persona_id=persona.id,
-            hermes_profile=name,
-            profile_home=None,
-            readiness="missing_profile",
-            summary=f"Hermes profile '{name}' does not exist",
-        )
-    home = get_profile_dir(name)
-    return PersonaProfileBinding(
-        persona_id=persona.id,
-        hermes_profile=name,
-        profile_home=home,
-        readiness="ready",
-        summary="profile exists",
-    )
-
 
 @contextmanager
 def persona_profile_context(
@@ -271,46 +239,6 @@ def persona_profile_context(
         reset_hermes_auth_home_override(auth_token)
         reset_hermes_home_override(token)
         reset_hermes_head_home(head_home_token)
-
-
-@contextmanager
-def profile_secret_fallback(profile_home: Path | str | None) -> Iterator[None]:
-    """The secrets an unscoped read in this run resolves from once the serve multiplexes.
-
-    The serve hosts the in-process turn engine (``operator_gateway_turn``, ``conversations/in_process_peer``):
-    the first session it opens on another profile's store flips the process to fail-closed multi-profile
-    hosting (``tui_gateway.server._profile_home`` -> ``activate_multi_profile_hosting``). From then on
-    ``get_secret`` raises ``UnscopedSecretError`` on every read with no secret scope bound, and a run's
-    work outside the engine's own turn (the runner's runtime resolve, provider refusal records) had none:
-    the turn after an agent request's first turn on a second profile was refused "provider unavailable"
-    (RT-FU-A-HELPERS-FIXTURE-TURN-AND-A-QUEUED-FOLLOW-UP-ARE-REFUSED-AS-PROVIDER-UNAVAILABLE).
-
-    The run's profile owns its secrets, exactly as the engine binds them around its own turn
-    (``tui_gateway.model_switch._profile_runtime_scope_tokens``): the launch profile's own mapping for the
-    serve's home (``profile_home`` None), else that profile's own files (``owner_secret_scope``), never
-    another profile's and never the ambient ``os.environ``. It rides upstream's fail-closed fallback
-    (``agent.secret_scope.set_launch_body_scope``): consulted only while multiplexing is on and no scope is
-    bound, so a single-profile serve reads exactly what it read before and a bound scope still wins.
-    """
-
-    from agent.secret_scope import reset_launch_body_scope, set_launch_body_scope
-    from hermes_constants import get_process_hermes_home
-
-    home = Path(profile_home) if profile_home else get_process_hermes_home()
-    built: list[Any] = []
-
-    def resolve() -> Any:
-        if not built:
-            from tui_gateway.launch_profile_policy import owner_secret_scope
-
-            built.append(owner_secret_scope(home))
-        return built[0]
-
-    token = set_launch_body_scope(resolve)
-    try:
-        yield
-    finally:
-        reset_launch_body_scope(token)
 
 
 def profile_home_for_token(token: str) -> Path | None:

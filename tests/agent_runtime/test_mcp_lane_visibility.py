@@ -255,12 +255,12 @@ def test_unknown_lane_still_reports_the_drop():
 
 
 def _bind_profile(monkeypatch, profile_home):
-    from agent_runtime.agents import profile_context
-    from agent_runtime.agents.profiles import mcp_declarations
+    from agent_runtime.install_roots import persona_profile
+    from agent_runtime.mcp import declarations as mcp_declarations
     from agent_runtime.install_roots import PersonaProfileBinding
 
     monkeypatch.setattr(
-        profile_context,
+        persona_profile,
         "resolve_persona_profile",
         lambda persona: PersonaProfileBinding(
             persona_id=persona.id,
@@ -313,13 +313,12 @@ def test_unbound_persona_does_not_inherit_the_ambient_config(tmp_path, monkeypat
 
 
 def test_declaration_probe_never_raises(monkeypatch):
-    from agent_runtime.agents import profile_context
-    from agent_runtime.agents.profiles import mcp_declarations
+    from agent_runtime.mcp import declarations as mcp_declarations
 
     def _boom(_persona):
         raise RuntimeError("profile resolution exploded")
 
-    monkeypatch.setattr(profile_context, "resolve_persona_profile", _boom)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", _boom)
 
     assert mcp_declarations.declared_mcp_server_names(
         _mcp_declaring_persona("launcher_qa")

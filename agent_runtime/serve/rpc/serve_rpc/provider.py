@@ -115,7 +115,7 @@ def _answer(rid: Any, method_name: str, work: Callable[[], dict]) -> dict:
     from agent_runtime.providers import ProviderRefused
     from agent_runtime.providers import SignInRefused
 
-    from agent_runtime.agents import profile_secret_fallback
+    from agent_runtime.install_roots import profile_secret_fallback
 
     try:
         # A key ``auth set-key`` / ``auth remove`` wrote from another process is seen before the read
@@ -170,7 +170,7 @@ def _signins_or_refuse(rid: Any, method_name: str, context: RpcContext | None) -
 
 
 def _agent_target(params: dict):
-    from agent_runtime.providers import AgentProviderTarget
+    from agent_runtime.serve.rpc.serve_rpc.provider_agent_scope import AgentProviderTarget
 
     return AgentProviderTarget(_text_param(params, "persona_instance_id"), _text_param(params, "persona_id"))
 
@@ -185,7 +185,7 @@ def _runtime_provider_list(rid: Any, params: dict, context: RpcContext | None = 
     Sign-in runs inside this serve, so there is nothing to warm (``prewarm_signin``, which an older
     Eternia still sends, is ignored — RT-PROVIDER-SIGN-IN-RUNS-INSIDE-THE-RUNNING-HERMES)."""
     from agent_runtime.providers import provider_list
-    from agent_runtime.providers import answer_for_agent
+    from agent_runtime.serve.rpc.serve_rpc.provider_agent_scope import answer_for_agent
 
     target = _agent_target(params)
     return _off_reader(rid, "runtime.provider.list", context,
@@ -222,7 +222,8 @@ def _runtime_provider_usage(rid: Any, params: dict, context: RpcContext | None =
     ``persona_id`` optional — answer under that agent's profile, the way its turn runs. ``account.email`` is
     answered to the machine owner only; a paired device or any other remote caller reads it null."""
     from agent_runtime.serve.authorization.callers import is_machine_owner
-    from agent_runtime.providers import answer_for_agent, provider_usage, usage_envelope, without_login_email
+    from agent_runtime.providers import provider_usage, usage_envelope, without_login_email
+    from agent_runtime.serve.rpc.serve_rpc.provider_agent_scope import answer_for_agent
 
     provider = _text_param(params, "provider")
     target = _agent_target(params)

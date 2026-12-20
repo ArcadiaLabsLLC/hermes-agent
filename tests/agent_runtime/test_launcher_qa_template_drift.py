@@ -304,8 +304,8 @@ def _readiness_for_config(tmp_path, monkeypatch, config_yaml: str, *, required: 
     profile_home = tmp_path / "profiles" / "qa"
     profile_home.mkdir(parents=True)
     (profile_home / "config.yaml").write_text(config_yaml, encoding="utf-8")
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "qa")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: profile_home)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "qa")
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: profile_home)
 
     return profile_readiness_for_persona(
         AgentPersona(

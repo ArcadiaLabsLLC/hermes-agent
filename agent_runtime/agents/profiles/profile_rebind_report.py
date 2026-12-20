@@ -27,7 +27,7 @@ def binding_files(persona: AgentPersona) -> dict[str, Any]:
     path the runtime will never load would be a fake affordance.
     """
 
-    from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+    from agent_runtime.install_roots import resolve_persona_profile
 
     binding = resolve_persona_profile(persona)
     home = binding.profile_home

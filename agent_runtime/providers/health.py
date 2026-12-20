@@ -58,7 +58,7 @@ def provider_health_for_models(choices: list[ModelChoice]) -> dict[str, Any]:
     }
 
 
-def runtime_health() -> dict[str, Any]:
+def runtime_health(models: list[ModelChoice]) -> dict[str, Any]:
     """The ``harness health`` block — ONE implementation, two doors.
 
     ``harness health --json`` prints it and ``runtime.health`` (the method lane)
@@ -67,11 +67,10 @@ def runtime_health() -> dict[str, Any]:
     status`` (a ~3 MB projection) for the one key they read. It is the roster
     this runtime would tick, with every persisted persona, checked against the
     interpreter running it — the ``runtime_health`` key ``harness status`` also
-    carries, computed the same way.
+    carries, computed the same way. ``models`` is every persisted agent's model (``agents.persisted_agent_models``),
+    read by the caller: providers import nothing of agents.
     """
-    from agent_runtime.agents import persisted_agent_models
-
-    return provider_health_for_models(persisted_agent_models())
+    return provider_health_for_models(models)
 
 
 def provider_health_for_model(choice: ModelChoice) -> dict[str, Any]:

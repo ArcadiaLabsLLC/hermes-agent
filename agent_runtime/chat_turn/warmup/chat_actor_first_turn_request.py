@@ -54,7 +54,8 @@ def _persona_as_the_turn_folds_it(root: str, instance: Any) -> tuple[Any, Any, A
     """The config, the persona with its instance's skill overrides folded in, the stamped instance and the
     profile binding; refused when the chat has no root, the persona is gone or its profile is missing."""
 
-    from agent_runtime.agents import persona_by_id, resolve_persona_profile
+    from agent_runtime.agents import persona_by_id
+    from agent_runtime.install_roots import resolve_persona_profile
     from agent_runtime.store import load_agent_runtime_config
     from agent_runtime.vocabulary import apply_instance_model_overrides
 

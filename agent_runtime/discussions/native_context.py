@@ -111,7 +111,7 @@ class NativeContext:
 
     @staticmethod
     def _resolve_binding(store, instance, ref, workspace_id, personas, *, require_placement, require_ready):
-        from agent_runtime.agents import resolve_persona_profile
+        from agent_runtime.install_roots import resolve_persona_profile
         from agent_runtime.install_roots import active_profile_name
         from agent_runtime.workspaces import effective_workspace_id
         from agent_runtime.agents import is_runtime_persona

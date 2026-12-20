@@ -21,7 +21,7 @@ from agent_runtime.chat_turn import last_turn_started_by_instance
 from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.summary import persona_instance_mission_fields
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
-from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+from agent_runtime.install_roots import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
 from agent_runtime.agents.profiles.profile_persona_discovery import reconcile_profile_personas
 

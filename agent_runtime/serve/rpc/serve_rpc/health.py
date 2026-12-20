@@ -42,6 +42,7 @@ def _runtime_health(rid: Any, params: dict, context: RpcContext | None = None) -
     if params:
         return err(rid, ERR_INVALID_PARAMS, "runtime.health takes no parameters.",
                    {"reason": HEALTH_UNEXPECTED_PARAMS_REASON})
+    from agent_runtime.agents import persisted_agent_models
     from agent_runtime.providers import runtime_health
 
-    return ok(rid, runtime_health())
+    return ok(rid, runtime_health(persisted_agent_models()))

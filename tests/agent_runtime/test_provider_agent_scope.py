@@ -36,8 +36,8 @@ def agents(tmp_path, monkeypatch):
     patch_where_bound(monkeypatch, runtime_config, "load_agent_runtime_config", lambda: None)
     from agent_runtime import agents as agents_door
     patch_where_bound(monkeypatch, agents_door, "ensure_persisted_personas", lambda _config: personas)
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name in homes)
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: homes[name])
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name in homes)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: homes[name])
     monkeypatch.setattr(profile_context, "_resolved_runtime_root", lambda: tmp_path / "store")
     from agent_runtime.install_roots import roots
     monkeypatch.setattr(roots, "store_root", lambda: tmp_path / "store")

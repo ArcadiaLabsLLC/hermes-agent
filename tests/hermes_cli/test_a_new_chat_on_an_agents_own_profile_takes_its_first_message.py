@@ -50,8 +50,8 @@ def heads(tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(root / "agent-runtime"))
     monkeypatch.setenv("HERMES_HOME", str(base))
     monkeypatch.setenv("HERMES_HEAD_HOME", str(base))
-    monkeypatch.setattr(profile_context, "profile_exists", lambda name: name == "neko")
-    monkeypatch.setattr(profile_context, "get_profile_dir", lambda name: {"neko": neko}[name])
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.profile_exists", lambda name: name == "neko")
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.get_profile_dir", lambda name: {"neko": neko}[name])
     AgentStore().save(AgentPersona(id="neko", display_name="Neko", role="lead", hermes_profile="neko"))
     # Neko's model is her profile's (owner 2026-12-20).
     (neko / "config.yaml").write_text(

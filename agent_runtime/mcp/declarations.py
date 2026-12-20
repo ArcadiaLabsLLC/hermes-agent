@@ -1,8 +1,14 @@
-"""The MCP servers a persona declares: its required list and the servers its bound profile's config names."""
+"""The MCP servers a persona declares: its required list and the servers its bound profile's config names.
+
+MCP's own reading of a persona's declarations (moved from ``agents.profiles.mcp_declarations``, lane
+w1220k-hmdevices): admission, the lane accounting and agents' readiness all read them here.
+"""
 
 from __future__ import annotations
 
 from typing import Any
+
+from agent_runtime.mcp.vocabulary import logger
 
 __layer__ = "stores"
 
@@ -11,6 +17,7 @@ __all__ = [
     "configured_mcp_servers",
     "declared_mcp_server_names",
     "effective_required_mcp_servers",
+    "persona_mcp_servers",
 ]
 
 #: The three accepted spellings of a config's MCP server map, merged in this order.
@@ -59,8 +66,6 @@ def declared_mcp_server_names(persona) -> list[str]:
     visibility resolve.
     """
 
-    from agent_runtime.mcp import persona_mcp_servers
-
     names = set(effective_required_mcp_servers(persona))
     names.update(persona_mcp_servers(persona))
     return sorted(names)
@@ -77,3 +82,22 @@ def effective_required_mcp_servers(persona) -> list[str]:
     """
 
     return list(getattr(persona, "required_mcp_servers", []) or [])
+
+
+def persona_mcp_servers(persona) -> dict[str, Any]:
+    """The persona profile's own ``mcp_servers`` map (never the ambient one); empty for an unbound persona
+    or an unreadable config. The one read of a persona's configured servers: admission spawns from it and
+    :func:`declared_mcp_server_names` reads its keys."""
+
+    from agent_runtime.vocabulary import cached_yaml_file
+    from agent_runtime.install_roots import resolve_persona_profile
+
+    try:
+        binding = resolve_persona_profile(persona)
+        if binding.profile_home is None:
+            return {}
+        raw = cached_yaml_file(binding.profile_home / "config.yaml", default={}) or {}
+        return dict(configured_mcp_servers(raw))
+    except Exception:  # pragma: no cover - defensive; a config fault must not open the gate
+        logger.debug("MCP admission could not read the persona profile config", exc_info=True)
+        return {}

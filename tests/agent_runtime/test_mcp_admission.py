@@ -91,7 +91,7 @@ def _bind_profile(monkeypatch, profile_home):
         readiness="ready",
         summary="profile exists",
     )
-    monkeypatch.setattr(profile_context, "resolve_persona_profile", binding)
+    monkeypatch.setattr("agent_runtime.install_roots.persona_profile.resolve_persona_profile", binding)
 
 
 def _profile_home(tmp_path, config_yaml: str):

@@ -300,7 +300,7 @@ def _lead_policy(lead_root: str) -> TurnApprovalPolicy | None:
     if owner is None:
         return None
     from agent_runtime.chat_tools import approval_policy_mode
-    from agent_runtime.agents import resolve_persona_profile
+    from agent_runtime.install_roots import resolve_persona_profile
     from agent_runtime.install_roots import process_home_scope
     from agent_runtime.install_roots import get_hermes_head_home
     from agent_runtime.agents import AgentStore

@@ -104,7 +104,7 @@ def declared_lane_toolsets(persona: AgentPersona) -> ToolsetDeclaration:
     config_path = None
     try:
         from agent_runtime.vocabulary import cached_yaml_file
-        from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
+        from agent_runtime.install_roots import resolve_persona_profile
 
         binding = resolve_persona_profile(persona)
         profile_name = binding.hermes_profile or profile_name
