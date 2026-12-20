@@ -73,7 +73,7 @@ def build_rows(now: float) -> list[dict[str, Any]]:
 
 
 def registry_home() -> Path | None:
-    from agent_runtime.running_work.running.builds.vocabulary import BUILD_REGISTRY_DIRNAME
+    from agent_runtime.running_work.running.vocabulary import BUILD_REGISTRY_DIRNAME
     from agent_runtime.running_work.running.ownership import _head_home
 
     head, _provenance = _head_home()

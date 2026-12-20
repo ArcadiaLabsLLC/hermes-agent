@@ -36,12 +36,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from agent_runtime.running_work.running.vocabulary import BUILD_REGISTRY_DIRNAME
 from agent_runtime.vocabulary import ProcessIdentity, same_process
 from utils.path_containment import is_within
 
 from agent_runtime.running_work.running.builds.vocabulary import (
     BUILD_OUTCOMES,
-    BUILD_REGISTRY_DIRNAME,
     DEFAULT_STALL_SECONDS,
     FINISHED_RECORD_TTL_SECONDS,
     LIVENESS_DEAD,

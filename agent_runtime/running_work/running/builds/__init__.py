@@ -28,7 +28,6 @@ Stores:
 Lanes:
 
 - ``detect``: scans this machine's processes for Flutter builds running under its bound repo slots (serve only).
-- ``sweep``: the serve's build tick: fails stalled builds, ends finished ones, writes history, clears old records.
 - ``control``: Stop and Restart for every build row, decided per source (agent-started, announced, detected).
 
 The package ``__init__`` deliberately imports no submodule, so ``import

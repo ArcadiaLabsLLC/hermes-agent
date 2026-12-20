@@ -907,7 +907,7 @@ groups:
     goes:
       - "agent_runtime/running_work/running/peek.py: _peek_terminal's inline lookup"
       - "agent_runtime/running_work/running/cancel.py: _cancel_terminal's inline lookup"
-      - "agent_runtime/running_work/running/builds/sweep.py: _end_agent and its outcome read, inline and unguarded"
+      - "agent_runtime/running_work/running/sweep.py: _end_agent and its outcome read, inline and unguarded"
     rec: One shared guarded helper. Found by lane w1219au-hmsplit splitting running_work/running/surface.py.
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: live-tool-call-lookup

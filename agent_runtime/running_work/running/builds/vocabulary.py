@@ -143,8 +143,6 @@ CONTROL_REASONS = (
 )
 
 # ── the announced-job registry (§2) ───────────────────────────────────────────
-#: ``<background-work home>/builds/`` — beside ``processes.json`` and ``mcp_jobs.json``.
-BUILD_REGISTRY_DIRNAME = "builds"
 REGISTRY_SCHEMA_VERSION = 1
 #: Exported into serve's own ``os.environ`` at boot so every child it spawns can announce.
 REGISTRY_DIR_ENV = "HERMES_BUILD_REGISTRY_DIR"
@@ -165,7 +163,7 @@ STOP_REQUEST_SUFFIX = ".stop"
 DEFAULT_STALL_SECONDS = 240.0
 #: Seconds ``stalled`` before an agent/announced build is ENDED (§7); detected builds are only marked.
 DEFAULT_STALL_FAIL_SECONDS = 900.0
-#: EventLog types the serve build sweep emits (``builds.sweep``): an ending, and an in-flight
+#: EventLog types the serve build sweep emits (``running.sweep``): an ending, and an in-flight
 #: build whose wire status moved without any write (running → stalling → stalled, and back on a
 #: new heartbeat). Both move a ``running_work`` row, so the stream re-issues that section on them.
 EVENT_BUILD_ENDED = "build.ended"

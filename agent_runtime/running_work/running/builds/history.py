@@ -2,7 +2,7 @@
 
 ``<background-work home>/builds/history.jsonl``: one line per ENDED build —
 ``{project_root_hash, toolchain, target, mode, duration_ms, outcome, ended_at}`` — appended by
-the serve sweep (``builds.sweep``); the projection only READS it. A row's ``expected_ms`` is
+the serve sweep (``running.sweep``); the projection only READS it. A row's ``expected_ms`` is
 the writer's own declaration when present, else the median of the last
 :data:`MEDIAN_SAMPLES` ``succeeded`` lines for the same ``(project, toolchain, target, mode)``,
 else null with ``history_samples: 0`` — the launcher draws a determinate bar only when it is

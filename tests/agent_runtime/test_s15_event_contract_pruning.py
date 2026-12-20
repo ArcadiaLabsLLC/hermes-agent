@@ -256,7 +256,7 @@ REMOVED_EVENT_TYPES = frozenset(
 # the serve profile's ``model.default`` (``agent_runtime.providers.default_model``).
 # Red at 66 on that commit and moved deliberately.
 # 68 (row H7, 79560dff44, 2026-10-04): ``build.ended``, one event per build
-# ending, emitted by the serve build sweep (``agent_runtime.running_work.running.builds.sweep``).
+# ending, emitted by the serve build sweep (``agent_runtime.running_work.running.sweep``).
 # The commit registered the type but left this counter at 67; moved here.
 # 70 (lane p10-b, 2026-10-19, RT-EMIT-RUNNING-WORK-CHAT): ``running_work.process_started``
 # / ``running_work.process_ended``, a terminal background process entering / leaving the

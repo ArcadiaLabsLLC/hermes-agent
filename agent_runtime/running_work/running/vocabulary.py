@@ -168,3 +168,6 @@ _PROCESS_RESULTS_DIR = ("logs", "process-results")
 REGISTRY_EXITED = "exited"
 DELEGATION_STATE_FINALIZING = "finalizing"
 KILL_NOT_FOUND = "not_found"
+
+#: ``<background-work home>/builds/`` — beside ``processes.json`` and ``mcp_jobs.json``.
+BUILD_REGISTRY_DIRNAME = "builds"
