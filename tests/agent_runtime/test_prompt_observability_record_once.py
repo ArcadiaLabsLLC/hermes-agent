@@ -161,7 +161,6 @@ def _instance(instance_id: str, session_id: str, persona_id: str = "dev"):
         id=instance_id,
         persona_id=persona_id,
         default_chat_session_id=session_id,
-        current_task_id=None,
         goal_id=None,
     )
 

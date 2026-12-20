@@ -368,7 +368,7 @@ class PersonaInstanceStore:
         return self.write(instance, character_change=change)
 
     def event(self, event_type: str, instance: PersonaInstance, payload: dict[str, Any]) -> None:
-        self.event_log.append(Event(ts=now(), type=event_type, task_id=instance.current_task_id, run_id=instance.active_run_id, persona_id=instance.persona_id, payload={**payload, "persona_instance_id": instance.id}))
+        self.event_log.append(Event(ts=now(), type=event_type, task_id=None, run_id=None, persona_id=instance.persona_id, payload={**payload, "persona_instance_id": instance.id}))
 
     # ── verbs other parts call on the writer. Each body is its lane module's function; a method stays
     # here only where moving its callers to the function would widen a gated import edge (the module

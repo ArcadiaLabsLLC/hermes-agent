@@ -12,9 +12,8 @@ import logging
 from collections import Counter
 from typing import Any
 
-from agent_runtime.chats import auxiliary_result_metadata, is_auxiliary_chat
+from agent_runtime.chats import auxiliary_result_metadata
 from agent_runtime.chat_turn.engine.mission_chat_outcome import ExecutionState
-from agent_runtime.chat_turn.engine.mission_chat_finalization import FinalizationWarningKind
 from agent_runtime.chat_turn.engine.mission_chat_phase_vocabulary import TURN_PHASES_KEY as MISSION_CHAT_TURN_PHASES_KEY
 from agent_runtime.chat_turn.engine.mission_chat_turn_timing import (
     TURN_TIMING_KEY as MISSION_CHAT_TURN_TIMING_KEY,
@@ -33,7 +32,6 @@ from agent_runtime.chat_turn.engine.mission_chat_turns.states import (
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 from agent_runtime.chat_turn.engine.reply_cut_off import CUT_OFF_KEY, reply_cut_off
 from agent_runtime.chat_turn.engine.run_budget import turn_run_budget_metadata
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_turn.record.turn_outcome import VERDICT_FAILED
 from agent_runtime.chat_turn.record.turn_visibility import TurnVisibility, printable_reply_text
 from agent_runtime.chat_turn.record.turn_usage import TURN_USAGE_KEY, turn_usage_block
@@ -245,42 +243,6 @@ class _SettlePhases:
         cause = reply_cut_off(getattr(self.chat_result, "raw", None))
         return {CUT_OFF_KEY: cause} if cause else {}
 
-    def _return_instance_to_idle(self) -> None:
-        # Token accounting: NONE here, on purpose. This lane runs the agent
-        # natively bound to the chat session (mission_chat_reply receives
-        # session_id=active_session_id with persist_agent_session=True), so
-        # conversation_loop/codex_runtime already record every API call's usage
-        # onto the bound session row. Adding the turn totals again via
-        # _update_persona_chat_token_counts double-counted every counter
-        # (input/output/cache/reasoning/api_call_count) at exactly 2x — the
-        # per-call runtime writes are the single usage authority on this lane.
-        # The scratch-session assignment lane (session_id=None) keeps its
-        # explicit post-turn write.
-        instance = self.instance
-        try:
-            if not is_auxiliary_chat(instance.id, self.session_id):
-                # FIELD-scoped, on a fresh read: ``self.instance`` was loaded at
-                # admission, and writing that whole copy back reverted a model
-                # pick made mid-turn (2026-10-01, see ``PersonaInstanceStore.update``).
-                self.instance = self.instance_store.patch_fields(
-                    instance.id,
-                    active_run_id=None,
-                    current_assignment_id=None,
-                    state=WorkerSessionState.IDLE,
-                    default_chat_session_id=self.session_id,
-                )
-        except Exception as instance_commit_exc:
-            # NOT silent any more. This write is what returns the agent to idle
-            # and repoints its default thread; swallowing its failure is why a
-            # cockpit could render an agent ``busy`` forever after a completed
-            # turn with nothing anywhere saying so. It still must not fail the
-            # turn — the reply is durable — so it becomes a typed warning.
-            self._warn(
-                FinalizationWarningKind.INSTANCE_STATE_COMMIT_FAILED,
-                type(instance_commit_exc).__name__,
-                step="return_instance_to_idle",
-            )
-
     def _settle_clarify(self) -> Any:
         """The turn's ``clarify_request``, with the token that answers it (the question itself is in the journal)."""
 
@@ -421,10 +383,9 @@ class _SettlePhases:
         }
 
     def _project(self) -> int:
-        """Return the agent to idle, settle clarify, journal ``projected``, emit the terminal frame. Marks ``projected``."""
+        """Settle clarify, journal ``projected``, emit the terminal frame. Marks ``projected``."""
 
         _persona_chat_fault_injection("after_native_commit")
-        self._return_instance_to_idle()
         clarify_request = self._settle_clarify()
         data = self._success_payload(clarify_request)
         reply_text = self.reply_text

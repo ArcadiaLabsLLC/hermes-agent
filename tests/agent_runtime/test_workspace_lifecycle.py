@@ -21,7 +21,6 @@ Task = SimpleNamespace
 from agent_runtime.office import OfficeStore
 from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.realm_sync.pull_accounting import _apply_workspace_tombstones
-from agent_runtime.vocabulary import TaskState
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspace_admin import remove_workspace
 
@@ -43,7 +42,7 @@ def _seed_board_card(workspace_id: str, title: str = "Template card") -> None:
     BoardStore().add_card(workspace_id=workspace_id, title=title, description="seeded", priority="p1")
 
 
-def _task_for(workspace_id: str, task_id: str, state: TaskState = TaskState.CREATED) -> Task:
+def _task_for(workspace_id: str, task_id: str, state: str = "created") -> Task:
     ts = now()
     return Task(
         id=task_id,

@@ -104,7 +104,6 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
     (the retire goes unheard)."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.vocabulary import WorkerSessionState
 
     store = PersonaInstanceStore()
     with running_serve() as handle, client(handle, name="watcher") as (watcher, _):
@@ -116,7 +115,7 @@ def test_an_agent_added_renamed_placed_or_retired_pushes_one_agents_notice(isola
         renamed = _of(_heard(watcher, "a2"), "agents")
         store.patch_fields(agent.id, workspace_id="ws_two")
         moved = _of(_heard(watcher, "a3"), "agents")
-        store.patch_fields(agent.id, state=WorkerSessionState.RUNNING)
+        store.patch_fields(agent.id, token_budget_used=5)
         state_only = _of(_heard(watcher, "a4"), "agents")
         store.retire(agent.id)
         retired = _of(_heard(watcher, "a5"), "agents")

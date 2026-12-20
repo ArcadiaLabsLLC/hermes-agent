@@ -21,7 +21,6 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import canonical_persona_instance_id, persona_instance_id_for
 from agent_runtime.agents import identity_aliases_for_rows
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
 
 
@@ -46,7 +45,6 @@ def _seed_row(
         spawned_by=spawned_by,
         steered_by=list(steered_by or []),
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         mode=mode,
         default_chat_session_id=session_id,
         updated_at=updated_at or now(),
@@ -266,20 +264,15 @@ def test_repair_missing_chat_session_bindings_ignores_blank_legacy_pointers():
 
 
 def test_repair_missing_chat_session_bindings_repairs_a_stored_mission_row():
-    """RT-TASK-BOUND-MISSION-LANES: no ``current_task_id`` skip — the mission lane is
-    gone, so a dangling pointer on a not-yet-archived mission row is stale like any
-    other. Kill-mutation: restore the skip in ``repair_missing_chat_session_bindings``
+    """A dangling pointer on a not-yet-archived mission row is stale like any other.
+    Kill-mutation: skip mission rows in ``repair_missing_chat_session_bindings``
     → the pointer survives, red."""
-    instance = _bind(
+    _bind(
         "personainst_worker",
         persona_id="dev",
         session_id="mission_run_session",
         mode="task_bound",
     )
-    stored = PersonaInstanceStore().get(instance.id)
-    stored.current_task_id = "task_live"
-    PersonaInstanceStore().update(stored)
-
     report = repair_missing_chat_session_bindings(
         PersonaInstanceStore(),
         session_db=_FakeSessionDB(["persona_chat_other"])

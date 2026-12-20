@@ -1,16 +1,14 @@
 from __future__ import annotations
 
 import json
-from datetime import timedelta
 
 from hermes_time import now
 
-from agent_runtime.vocabulary import AgentRun, Event, Incident
+from agent_runtime.vocabulary import Event
 from types import SimpleNamespace
 
 Task = SimpleNamespace
 from agent_runtime.observability import build_observability
-from agent_runtime.vocabulary import RunState, TaskState
 
 
 class Store:
@@ -27,97 +25,6 @@ class EventLogStub:
 
     def tail(self, n):
         return list(self.events)[-n:]
-
-
-def test_observability_flags_stalled_run_and_open_incident_without_leaking_details():
-    # S28 removed the `tasks` / `proofs` / `daemon_status` parameters (both
-    # callers passed literals), so this case lost its stale-daemon and
-    # repeated-context-request halves. Its surviving subject — a stalled run and
-    # an open incident projected redaction-safely — is unchanged and is what the
-    # verb still measures. The daemon-lane pins moved to
-    # tests/agent_runtime/test_s28_status_observe_shrink.py.
-    ts = now()
-    run = AgentRun(
-        id="run_obs",
-        persona_id="dev",
-        task_id="task_obs",
-        stage_id=None,
-        state=RunState.RUNNING,
-        started_at=ts - timedelta(minutes=25),
-        last_heartbeat_at=ts - timedelta(minutes=24),
-    )
-    incident = Incident(
-        id="inc_obs",
-        task_id="task_obs",
-        run_id=run.id,
-        kind="model_invalid_output",
-        summary="private marker should never leak",
-        detail_path="C:/private/path.txt",
-        opened_at=ts - timedelta(minutes=20),
-    )
-
-    obs = build_observability(
-        runs=[run],
-        incidents=[incident],
-        events=[Event(ts=ts, type="run.opened", task_id="task_obs", run_id=run.id, persona_id="dev")],
-        reference_time=ts,
-    )
-
-    assert obs["schema_version"] == 1
-    assert obs["health"]["status"] == "critical"
-    assert obs["signals"]["stalled_running_runs"] == 1
-    assert obs["active_runs"][0]["progress"] is None
-    assert {item["kind"] for item in obs["interventions"]} >= {"run_stalled", "open_incident"}
-    incident_intervention = next(item for item in obs["interventions"] if item["kind"] == "open_incident")
-    assert incident_intervention["ask"] == "Open model_invalid_output incident requires review"
-    assert incident_intervention["risk_if_ignored"]
-    assert incident_intervention["allowed_actions"] == ["answer_intervention", "retry_stage"]
-    assert incident_intervention["expires_at"] is None
-    assert incident_intervention["safe_refs"] == {
-        "task_id": "task_obs",
-        "run_id": run.id,
-        "incident_id": incident.id,
-    }
-    assert obs["recent_events"] == [
-        {
-            "ts": ts,
-            "type": "run.opened",
-            "task_id": "task_obs",
-            "run_id": run.id,
-            "persona_id": "dev",
-            "display_kind": "event",
-            "display_title": "run.opened",
-        }
-    ]
-    encoded = json.dumps(obs, default=str)
-    assert "private marker" not in encoded
-    assert "C:/private" not in encoded
-
-
-def test_delivery_evidence_incidents_project_structured_operator_actions():
-    ts = now()
-    incident = Incident(
-        id="inc_stage_no_progress",
-        task_id="task_stage_no_progress",
-        run_id="run_empty",
-        kind="stage_no_progress",
-        summary="Stage repeated an empty delivery with no new proof evidence.",
-        detail_path=None,
-        opened_at=ts,
-    )
-
-    obs = build_observability(
-        runs=[],
-        incidents=[incident],
-        events=[],
-        reference_time=ts,
-    )
-
-    intervention = obs["interventions"][0]
-    assert intervention["kind"] == "stage_no_progress"
-    assert intervention["severity"] == "high"
-    assert intervention["allowed_actions"] == ["answer_intervention", "cancel_run", "rescope"]
-    assert intervention["safe_refs"]["incident_id"] == incident.id
 
 
 def test_recent_events_include_redaction_safe_progress_summary():
@@ -140,8 +47,6 @@ def test_recent_events_include_redaction_safe_progress_summary():
     )
 
     obs = build_observability(
-        runs=[],
-        incidents=[],
         events=[event],
         reference_time=ts,
     )
@@ -195,8 +100,6 @@ def test_legacy_proof_event_uses_generic_display_but_keeps_safe_quality_fields()
     )
 
     obs = build_observability(
-        runs=[],
-        incidents=[],
         events=[event],
         reference_time=ts,
     )
@@ -246,8 +149,6 @@ def test_recent_events_project_self_test_display_metadata():
     )
 
     obs = build_observability(
-        runs=[],
-        incidents=[],
         events=[event],
         reference_time=ts,
     )
@@ -272,7 +173,7 @@ def test_recent_events_project_historical_run_closed_display_metadata():
         payload={"state": "completed", "reason": "handoff complete"},
     )
 
-    obs = build_observability(runs=[], incidents=[], events=[event], reference_time=ts)
+    obs = build_observability(events=[event], reference_time=ts)
 
     summary = obs["recent_events"][0]
     assert summary["display_kind"] == "run_closed"
@@ -298,8 +199,6 @@ def test_recent_events_shorten_home_paths_and_scrub_credential_values():
     unsafe_values = list(values_and_shown)
 
     obs = build_observability(
-        runs=[],
-        incidents=[],
         events=[
             Event(
                 ts=ts,
@@ -324,8 +223,6 @@ def test_recent_events_shorten_home_paths_and_scrub_credential_values():
 def test_recent_events_shorten_paths_in_new_dev_work_fields():
     ts = now()
     obs = build_observability(
-        runs=[],
-        incidents=[],
         events=[
             Event(
                 ts=ts,
@@ -359,61 +256,6 @@ def test_recent_events_shorten_paths_in_new_dev_work_fields():
     assert "~/private" not in encoded
 
 
-def test_active_runs_include_queued_starting_running_and_waiting_states():
-    ts = now()
-    task = Task(id="task_active", title="Mission", description="d", state=TaskState.RUNNING, created_at=ts, updated_at=ts, requested_by="human")
-    runs = [
-        AgentRun(id="run_queued", persona_id="dev", task_id=task.id, stage_id="stage_1", state=RunState.QUEUED, started_at=ts, last_heartbeat_at=ts),
-        AgentRun(id="run_starting", persona_id="dev", task_id=task.id, stage_id="stage_2", state=RunState.STARTING, started_at=ts, last_heartbeat_at=ts),
-        AgentRun(id="run_running", persona_id="dev", task_id=task.id, stage_id="stage_3", state=RunState.RUNNING, started_at=ts, last_heartbeat_at=ts),
-        AgentRun(id="run_tool", persona_id="dev", task_id=task.id, stage_id="stage_4", state=RunState.WAITING_ON_TOOL, started_at=ts, last_heartbeat_at=ts),
-        AgentRun(id="run_approval", persona_id="qa", task_id=task.id, stage_id="stage_5", state=RunState.WAITING_ON_APPROVAL, started_at=ts, last_heartbeat_at=ts),
-        AgentRun(id="run_done", persona_id="pm", task_id=task.id, stage_id=None, state=RunState.COMPLETED, started_at=ts, last_heartbeat_at=ts, finished_at=ts),
-    ]
-
-    obs = build_observability(runs=runs, incidents=[], reference_time=ts)
-
-    assert obs["signals"]["active_runs"] == 5
-    assert obs["signals"]["queued_runs"] == 1
-    assert obs["signals"]["running_runs"] == 1
-    assert obs["signals"]["waiting_runs"] == 2
-    assert [run["run_id"] for run in obs["active_runs"]] == ["run_queued", "run_starting", "run_running", "run_tool", "run_approval"]
-
-
-def test_active_run_summary_includes_current_tool_command_label():
-    ts = now()
-    task = Task(id="task_active_tool", title="Mission", description="d", state=TaskState.RUNNING, created_at=ts, updated_at=ts, requested_by="human")
-    run = AgentRun(
-        id="run_active_tool",
-        persona_id="dev",
-        task_id=task.id,
-        stage_id="stage_1",
-        state=RunState.RUNNING,
-        started_at=ts,
-        last_heartbeat_at=ts,
-        progress={
-            "type": "run.tool.started",
-            "phase": "tool",
-            "step": "tool_started",
-            "tool_name": "terminal",
-            "status": "started",
-            "summary": "Started tool terminal: flutter analyze lib/features/posts test/features/posts",
-            "command_label": "flutter analyze lib/features/posts test/features/posts",
-        },
-    )
-
-    obs = build_observability(runs=[run], incidents=[], reference_time=ts)
-
-    active = obs["active_runs"][0]
-    assert active["progress"]["command_label"] == "flutter analyze lib/features/posts test/features/posts"
-    assert active["active_tool"] == {
-        "tool_name": "terminal",
-        "status": "started",
-        "summary": "Started tool terminal: flutter analyze lib/features/posts test/features/posts",
-        "command_label": "flutter analyze lib/features/posts test/features/posts",
-    }
-
-
 # S28 retargeted the three daemon-mode cases that stood here
 # (`test_non_offline_daemon_without_heartbeat_is_critical`,
 # `test_manual_mode_does_not_page_stale_idle_daemon_status`,
@@ -431,11 +273,17 @@ def test_active_run_summary_includes_current_tool_command_label():
 
 
 def test_health_is_healthy_with_no_interventions_and_names_its_execution_mode():
-    obs = build_observability(runs=[], incidents=[], execution_mode="manual")
+    obs = build_observability(execution_mode="manual")
 
     assert obs["execution_mode"] == "manual"
     assert obs["interventions"] == []
     assert obs["health"]["status"] == "healthy"
     assert obs["health"]["summary"] == "Mission runtime observability is healthy"
-
-
+    # No run or incident has a writer: every run / incident field keeps its wire name and answers its constant.
+    assert obs["signals"] == {
+        "running_runs": 0, "active_runs": 0, "queued_runs": 0, "waiting_runs": 0, "open_incidents": 0,
+        "stalled_running_runs": 0,
+        "self_heal": {"skill_fanout": 0, "failed_proof_reused": 0, "failed_proof_ignored": 0},
+    }
+    assert obs["active_runs"] == [] and obs["recent_runs"] == []
+    assert obs["freshness"] == {"stalled_run_threshold_seconds": 900}

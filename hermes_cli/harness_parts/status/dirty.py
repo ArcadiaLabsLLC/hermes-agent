@@ -1,4 +1,4 @@
-"""``harness status``'s dirtiness: open runs and incidents, and each repo's ``git status`` through the vocabulary's git door."""
+"""``harness status``'s dirtiness: each repo's ``git status`` through the vocabulary's git door."""
 
 from __future__ import annotations
 
@@ -9,8 +9,6 @@ from typing import Any
 from agent_runtime.install_roots import checkout_bound_enabled
 from agent_runtime.vocabulary import run_git
 from agent_runtime.chat_turn import resolve_affected_repo_workdir, safe_affected_repo_labels
-from agent_runtime.vocabulary import RunState
-from agent_runtime.store import ACTIVE_RUN_STATES
 
 __layer__ = "lanes"
 
@@ -20,31 +18,21 @@ _MAX_STATUS_LINES = 10
 _MAX_STATUS_LINE_CHARS = 180
 
 
-def build_dirty_state(*, runs=None, incidents=None, repos=None) -> dict[str, Any]:
+def build_dirty_state(*, repos=None) -> dict[str, Any]:
     """Return a redaction-safe dirty-state indicator for Mission Control.
 
-    Runtime dirtiness means the Harness still has open work or active/stale run
-    state. Repo dirtiness means a known target worktree has pre-existing git
-    changes; it is reported but never cleaned by the Harness.
-
-    S56 removed the ``workers`` parameter and the four rows it alone fed
-    (``active_worker_sessions`` / ``possessed_worker_sessions`` and their two id
-    lists), plus the ``workers=`` arm of the summary line. With the
-    WorkerSessionStore write lane gone nothing can put a worker into an ACTIVE
-    or POSSESSED state, so all four were constants by construction and could
-    never contribute to ``dirty``.
+    Repo dirtiness means a known target worktree has pre-existing git changes;
+    it is reported but never cleaned by the Harness. No run or incident has a
+    writer, so the ``runtime`` block keeps its wire fields and answers 0 / [] /
+    not dirty.
     """
 
-    runs = list(runs or [])
-    incidents = list(incidents or [])
-    runtime = _runtime_dirty_state(runs=runs, incidents=incidents)
+    runtime = _runtime_dirty_state()
     repo_items = repo_dirty_states(repos or DEFAULT_DIRTY_REPOS)
     repo_dirty = any(item.get("dirty") or item.get("error") for item in repo_items)
-    runtime_dirty = bool(runtime["dirty"])
-    dirty = runtime_dirty or repo_dirty
     return {
-        "dirty": dirty,
-        "summary": _summary(runtime=runtime, repos=repo_items),
+        "dirty": repo_dirty,
+        "summary": _summary(repos=repo_items),
         "runtime": runtime,
         "repos": repo_items,
     }
@@ -95,22 +83,14 @@ def repo_dirty_states(repos) -> list[dict[str, Any]]:
 # S54 removed ``no_product_edit_dirty_check``. ``build_dirty_state`` is the live
 # projection; this per-task variant lost its caller with the mission lane.
 
-def _runtime_dirty_state(*, runs, incidents) -> dict[str, Any]:
-    active_runs = [run for run in runs if _run_state(run) in ACTIVE_RUN_STATES]
-    stale_runs = [run for run in runs if _run_state(run) == RunState.STALE]
-    open_incidents = [incident for incident in incidents if getattr(incident, "closed_at", None) is None]
-    dirty = bool(active_runs or open_incidents or stale_runs)
-    # RT-WRITERLESS-GOAL-LANE-READ-RESIDUE: the ``foreground`` block went. It elected a
-    # "foreground" lane off ``GoalRuntimeInstanceStore``, which has had no writer since S53,
-    # so it could only report the frozen 2026-07-30 migration rows; no reader (hermes or
-    # Launcher) consumed it.
+def _runtime_dirty_state() -> dict[str, Any]:
     return {
-        "dirty": dirty,
-        "active_runs": len(active_runs),
-        "stale_runs": len(stale_runs),
-        "open_incidents": len(open_incidents),
-        "active_run_ids": _ids(active_runs),
-        "stale_run_ids": _ids(stale_runs),
+        "dirty": False,
+        "active_runs": 0,
+        "stale_runs": 0,
+        "open_incidents": 0,
+        "active_run_ids": [],
+        "stale_run_ids": [],
     }
 
 
@@ -152,27 +132,14 @@ def _git_dirty_state(*, label: str, root: Path) -> dict[str, Any]:
     }
 
 
-def _summary(*, runtime: dict[str, Any], repos: list[dict[str, Any]]) -> str:
+def _summary(*, repos: list[dict[str, Any]]) -> str:
     repo_dirty = [repo for repo in repos if repo.get("dirty") or repo.get("error")]
     parts: list[str] = []
-    if runtime.get("active_runs"):
-        parts.append(f"runtime={runtime.get('active_runs', 0)} active run(s)")
-    if runtime.get("open_incidents"):
-        parts.append(f"incidents={runtime.get('open_incidents')} open")
     if repo_dirty:
         labels = ", ".join(repo["label"] for repo in repo_dirty[:4])
         extra = "" if len(repo_dirty) <= 4 else f" +{len(repo_dirty) - 4}"
         parts.append(f"repo_dirty={labels}{extra}")
     return "; ".join(parts) if parts else "clean"
-
-
-def _run_state(run) -> RunState:
-    state = getattr(run, "state", None)
-    return state if isinstance(state, RunState) else RunState(state)
-
-
-def _ids(items) -> list[str]:
-    return [str(getattr(item, "id", "")) for item in items if getattr(item, "id", None)][:20]
 
 
 def _safe_status_line(line: str) -> str:

@@ -37,7 +37,6 @@ from agent_runtime.realm_families import (
 )
 from agent_runtime.realm_families.persona_instance_sync.sidecars import instance_conflict_path
 from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
@@ -85,7 +84,6 @@ def _local(instance_id: str = INSTANCE_ID, **overrides) -> PersonaInstance:
         role="developer",
         display_name="Neko",
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         mode="configured",
         realm_id="realm_home",
         workspace_id="ws_testv4_afb811",
@@ -137,7 +135,6 @@ def test_absent_local_absent_baseline_present_remote_mints(tmp_path):
     assert minted.workspace_id == "ws_testv4_afb811"
     # §1.3: derived HERE, never carried.
     assert minted.runtime_root == str(roots.store_root())
-    assert minted.state == WorkerSessionState.IDLE
     assert minted.default_chat_session_id
     assert minted.default_chat_session_id.startswith(f"persona_chat_{INSTANCE_ID}_")
 
@@ -192,10 +189,9 @@ def test_unchanged_local_moved_remote_adopts_only_travelling_fields(tmp_path):
     _write_remote(tmp_path, _body())
     apply_persona_instance_pull(realm_id, tmp_path)
 
-    # Local runtime state accrues after the mint: a live run binding, a chat
+    # Local runtime state accrues after the mint: a chat
     # head, a goal the operator typed into THIS machine's conversation.
     local = PersonaInstanceStore().get(INSTANCE_ID)
-    local.active_run_id = "run_local_only"
     local.chat_head_home = "alice"
     local.current_chat_goal = "ship the thing"
     local.token_budget_used = 4242
@@ -211,7 +207,6 @@ def test_unchanged_local_moved_remote_adopts_only_travelling_fields(tmp_path):
     assert after.display_name == "Neko II"
     assert after.model == "claude-x"
     # Never touched:
-    assert after.active_run_id == "run_local_only"
     assert after.chat_head_home == "alice"
     assert after.current_chat_goal == "ship the thing"
     assert after.token_budget_used == 4242
@@ -422,7 +417,7 @@ def test_the_store_door_cannot_express_importing_a_live_binding():
     """
 
     _realm_workspace()
-    local = _local(active_run_id="run_local_only", chat_head_home="alice", token_budget_used=7)
+    local = _local(chat_head_home="alice", token_budget_used=7)
     store = PersonaInstanceStore()
 
     store.replicate_instance(
@@ -430,7 +425,6 @@ def test_the_store_door_cannot_express_importing_a_live_binding():
             **_body(),
             "display_name": "Adopted",
             # Every §1.2 field a hostile or buggy caller might hand over:
-            "active_run_id": "run_from_a_peer",
             "chat_head_home": "somebody_elses_profile",
             "default_chat_session_id": "persona_chat_elsewhere_000000000000",
             "runtime_root": "/somebody/elses/box",
@@ -442,7 +436,6 @@ def test_the_store_door_cannot_express_importing_a_live_binding():
 
     after = store.get(INSTANCE_ID)
     assert after.display_name == "Adopted", "the travelling surface did not land"
-    assert after.active_run_id == "run_local_only"
     assert after.chat_head_home == "alice"
     assert after.token_budget_used == 7
     assert after.runtime_root == str(roots.store_root())
@@ -463,7 +456,6 @@ def test_the_mint_arm_cannot_express_importing_a_live_binding_either():
     minted = PersonaInstanceStore().replicate_instance(
         {
             **_body(),
-            "active_run_id": "run_from_a_peer",
             "chat_head_home": "somebody_elses_profile",
             "token_budget_used": 999999,
         },
@@ -472,7 +464,6 @@ def test_the_mint_arm_cannot_express_importing_a_live_binding_either():
 
     after = PersonaInstanceStore().get(INSTANCE_ID)
     assert minted.display_name == after.display_name == "Neko", "the travelling surface did not land"
-    assert after.active_run_id is None
     assert after.chat_head_home != "somebody_elses_profile"
     assert after.token_budget_used != 999999
 

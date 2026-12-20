@@ -149,7 +149,6 @@ def detach_parents(store: PersonaInstanceStore, persona_instance_id: str) -> Per
     updates: dict[str, Any] = {
         "steered_by": [],
         "goal_id": None,
-        "current_task_id": None,
     }
     _commit_steer(store, instance, updates, added=[], removed=removed, detached=True)
     return store.get(instance.id)
@@ -160,8 +159,7 @@ def clear_parents(store: PersonaInstanceStore, persona_instance_id: str) -> Pers
 
     The flow-doc reconcile's "drawn standalone" verb: an operator's chart
     states who steers whom — never goal membership. [detach_parents] above
-    is a different statement ("leave the mission": it also strips goal_id /
-    current_task_id and task-bound mode), and using it for a chart ingest
+    is a different statement ("leave the mission": it also strips goal_id), and using it for a chart ingest
     would unbind a root agent from its live goal. Same single write path
     ([_commit_steer]) and event as every other steer mutation."""
 
@@ -284,7 +282,7 @@ def _apply_steer_edges(
     updates: dict[str, Any] = {
         "steered_by": normalized,
         # A goal is a correlation id the launcher groups agent rooms by, never a
-        # task binding: no mode and no current_task_id (RT-TASK-BOUND-VOCABULARY).
+        # task binding (RT-TASK-BOUND-VOCABULARY).
         "goal_id": resolved_goal,
     }
     added = [pid for pid in normalized if pid not in before]

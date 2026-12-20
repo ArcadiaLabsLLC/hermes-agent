@@ -3,16 +3,13 @@ import json
 
 from hermes_time import now
 
-from agent_runtime.vocabulary import Incident
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.vocabulary import TaskState
-from agent_runtime.store import IncidentStore
 from hermes_cli.harness_parts import entry as harness_cli
 
 
-def _task(task_id: str, state: TaskState = TaskState.CREATED) -> Task:
+def _task(task_id: str, state: str = "created") -> Task:
     ts = now()
     return Task(
         id=task_id,

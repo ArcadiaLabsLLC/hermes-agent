@@ -12,7 +12,6 @@ from agent_runtime.chats.sessions import mission_goals, mission_list
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import RpcContext, serve_rpc
-from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_chat_head_cross_agent_reads import heads
 from tests.agent_runtime.test_identity_edits import INSTANCE, PREVIEW, reason, result, target
 from tests.agent_runtime.test_instance_history import OWNER, OTHER, create
@@ -123,12 +122,7 @@ def test_live_goal_loop_and_running_work(placed_agent):
     goal.resume()
     assert phase() == "unknown"
     result(edit(placed_agent, sid))
-    store = PersonaInstanceStore()
-    seat = store.get(placed_agent["persona_instance_id"])
-    for state, expected in (("waiting_on_human", "awaiting_input"), ("waiting_on_proof", "finalizing"),
-                            ("running", "in_progress"), ("idle", "unknown")):
-        store.update(replace(seat, state=WorkerSessionState(state)))
-        assert phase() == expected
+    assert phase() == "unknown"
     goal.mark_done("success")
     assert phase() == "ready"
 

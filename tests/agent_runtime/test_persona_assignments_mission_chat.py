@@ -25,7 +25,6 @@ from agent_runtime.chat_turn import mission_chat_turn_record, persist_mission_ch
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary, persona_instance_tool_detail
 from agent_runtime.chats import persona_chat_history_summary
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_tools.permission_default import default_permission_mode
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
@@ -1658,7 +1657,7 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
     isolate_agent_runtime_root,
 ):
     from agent_runtime import prompt_observability
-    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance
 
     profile_dir = tmp_path / "alice"
     profile_dir.mkdir()
@@ -1700,7 +1699,6 @@ def test_snapshot_prompt_observability_builds_profile_instance_context(
                 role="profile",
                 display_name="Alice Agent",
                 runtime_root=".",
-                state=WorkerSessionState.IDLE,
                 mode="chat",
                 default_chat_session_id="persona_chat_personainst_profile_alice",
                 # Explicit skill policy overlays through the typed AgentPersona path; a
@@ -1751,7 +1749,6 @@ def test_profile_persona_instance_summary_includes_tool_visibility(isolate_agent
         role="profile",
         display_name="Alice Agent",
         runtime_root=str(REPO_ROOT),
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id="persona_chat_personainst_profile_alice_e898c1dc3794",
     )
@@ -1819,7 +1816,6 @@ def test_profile_persona_instance_preview_reflects_an_operator_restriction(
         role="profile",
         display_name="Alice Agent",
         runtime_root=str(REPO_ROOT),
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,
     )

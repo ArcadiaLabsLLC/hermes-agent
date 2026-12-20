@@ -23,7 +23,6 @@ from agent_runtime.agents.identity.harness_query import core
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore, placed_instance_for
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _history_row
-from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.persona_instance_mint import mint_placed_instance
 
 
@@ -34,7 +33,6 @@ def _row(instance_id: str, persona_id: str, *, workspace_id: str | None = None) 
         role=persona_id,
         display_name=persona_id,
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         mode="configured",
         workspace_id=workspace_id,
         updated_at=now(),

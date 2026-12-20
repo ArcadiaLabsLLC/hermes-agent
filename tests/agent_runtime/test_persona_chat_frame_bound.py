@@ -18,7 +18,6 @@ from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import persona_chat_frame_history
 from agent_runtime.chats import RECENT_CHATS_LIMIT
-from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 from tests.agent_runtime.chat_root_helpers import home
 
@@ -28,7 +27,7 @@ INSTANCE = "personainst_dev_agent_1"
 def _instance(instance_id: str, session_id: str) -> PersonaInstance:
     return PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=instance_id,
-        runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat",
+        runtime_root="test-runtime", mode="chat",
         default_chat_session_id=session_id,
     )
 

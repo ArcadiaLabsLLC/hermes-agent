@@ -1157,7 +1157,6 @@ def _task_bound_goal_instance(goal_id: str = "goal_alpha", persona_id: str = "de
     instance = mint_hidden_copy(store=store, persona=persona)
     instance.mode = "task_bound"
     instance.goal_id = goal_id
-    instance.current_task_id = goal_id
     instance = store.update(instance)
     # Stored task_bound; the decode reads the steer-shaped row as ordinary
     # (RT-TASK-BOUND-VOCABULARY), so the historical shape is checked on disk.

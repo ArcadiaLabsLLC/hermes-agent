@@ -17,7 +17,6 @@ from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.chats.console.operator_channels.conversation import _conversation_contract
 from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.chats import JOURNAL_TRACE_SOURCE
-from agent_runtime.vocabulary import WorkerSessionState
 
 SESSION = "persona_chat_personainst_dev_test_b3e699ad0c12"
 
@@ -29,7 +28,6 @@ def _instance() -> PersonaInstance:
         role="dev",
         display_name="Dev",
         runtime_root="runtime",
-        state=WorkerSessionState.IDLE,
         updated_at=now(),
         mode="chat",
         default_chat_session_id=SESSION,

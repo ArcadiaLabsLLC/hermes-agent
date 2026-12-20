@@ -20,7 +20,6 @@ from agent_runtime.install_roots.namespace_seed import SeedReaders
 from agent_runtime.agents import reference_record, shipped_agent
 from agent_runtime.vocabulary import AgentPersona, OfficeActor, OfficeItem, PersonaInstance
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.install_roots import namespace_layout as ns
 from hermes_cli.namespace_cmd import serve_evidence
 
@@ -56,7 +55,7 @@ def base(tmp_path: Path) -> Path:
     _write(store / "agents" / "base.json", to_jsonable(reference_record(shipped_agent("base"))))
     _write(store / "agents" / "dev.json", to_jsonable(AgentPersona("dev", "Dev", "developer")))
     seat = PersonaInstance(id=HIRED, persona_id=NEKO, role=NEKO, display_name="Neko Mission Lead",
-                           runtime_root=str(store), workspace_id="ws_a", mode="chat", state=WorkerSessionState.IDLE)
+                           runtime_root=str(store), workspace_id="ws_a", mode="chat")
     _write(store / "persona_instances" / f"{HIRED}.json", to_jsonable(seat))
     _write(store / "office" / "ws_a" / "office.json", {"workspace_id": "ws_a"})
     item = OfficeItem(item_id=HIRED, kind="agent", persona_id=NEKO, display_name="x", folder="Agents")

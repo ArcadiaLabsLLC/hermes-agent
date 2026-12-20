@@ -13,7 +13,6 @@ from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
 
@@ -30,7 +29,7 @@ def _instance(instance_id: str, workspace_id: str | None) -> str:
     store = PersonaInstanceStore()
     store.write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=instance_id,
-        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now(),
+        runtime_root=str(roots.store_root()), workspace_id=workspace_id, updated_at=now(),
     ))
     return instance_id
 

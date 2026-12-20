@@ -20,7 +20,6 @@ from agent_runtime.chats import curation, persona_chat_frame_history
 from agent_runtime.chats import chat_dispatch_deliveries
 from agent_runtime.running_work import build_harness_delivery_marker
 from agent_runtime.chats import operator_channel_rows
-from agent_runtime.vocabulary import WorkerSessionState
 from tests._downstream.state_db_scope import open_test_store
 from tests.agent_runtime.test_persona_chat_history_curation import FakeHistorySessionDB
 
@@ -30,7 +29,7 @@ INSTANCE = "personainst_dev_agent_1"
 def _instance(session_id: str) -> PersonaInstance:
     return PersonaInstance(
         id=INSTANCE, persona_id="dev", role="dev", display_name=INSTANCE,
-        runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat",
+        runtime_root="test-runtime", mode="chat",
         default_chat_session_id=session_id,
     )
 

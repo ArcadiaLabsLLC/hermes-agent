@@ -8,7 +8,6 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any
 
-from agent_runtime.vocabulary.states import WorkerSessionState
 
 __layer__ = "models"
 
@@ -206,12 +205,6 @@ class AgentPersona:
         self.autonomy = AutonomyLevel(self.autonomy)
 
 
-# S56 deleted the ``WorkerSession`` dataclass with
-# ``agent_runtime/worker_sessions.py``. Nothing constructs, reads or persists a
-# worker row any more; ``WorkerSessionState`` survives because
-# ``PersonaInstance.state`` is typed on it.
-
-
 #: ``PersonaInstance.chat_head_kind`` values (chat-head-per-profile plan §7.2
 #: decision 1). ``None`` on a record reads as the process kind.
 CHAT_HEAD_KIND_PROCESS = "process"
@@ -230,7 +223,6 @@ class PersonaInstance:
     # once, so a persona rebind moves every placement at once. Rows still carrying the
     # retired key load without it (``serde._coerce`` ignores unknown keys).
     runtime_root: str
-    state: WorkerSessionState
     mode: str = "configured"
     goal_id: str | None = None
     # Scope-provenance pointers: the Mission Control realm/workspace this
@@ -268,9 +260,6 @@ class PersonaInstance:
     reasoning_effort: str | None = None
     # issued_at of the last applied model write; stale writes are superseded.
     model_override_issued_at: datetime | None = None
-    current_assignment_id: str | None = None
-    current_task_id: str | None = None
-    active_run_id: str | None = None
     # Durable pointer to the operator-owned Mission Control chat root.  This is
     # deliberately independent from worker/run sessions: a task bind may come
     # and go without changing which operator conversation opens by default.

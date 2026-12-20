@@ -11,8 +11,8 @@ is carried with:
 * **rebased** — every string value that names the source root (``runtime_root``,
   ``chat_head_home``, any other) re-rooted under the namespace root, keeping its relative tail.
   The match is per path segment and case-insensitive (Windows paths are);
-* **cleared** — :data:`CLEARED` reset to the model's own defaults, ``state`` to ``idle``: the
-  session pointers, the skill hash, the live run/assignment/task/goal bindings, the heartbeat;
+* **cleared** — :data:`CLEARED` reset to the model's own defaults, the
+  session pointers, the skill hash, the goal bindings, the heartbeat;
 * **kept** — every other field (model, provider, api_mode, reasoning, realm, workspace, slots,
   display name, persona, profile, role, mode, spawned_by, steering).
 
@@ -39,7 +39,6 @@ from agent_runtime.vocabulary import PersonaInstance, looks_like_persona_instanc
 from ..roots import safe_path_token
 from .readers import SeedReaders
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
-from agent_runtime.vocabulary import WorkerSessionState
 
 __layer__ = "lanes"
 
@@ -47,10 +46,9 @@ INSTANCES_DIRNAME = "persona_instances"
 #: Store entries this step plans (the store-level allowlist walk leaves them to it). The retired
 #: alias registry is named only so an old install's leftover file is ignored, not reported as unknown.
 HANDLED = frozenset({INSTANCES_DIRNAME, "persona_instance_aliases.json"})
-#: Fields a carried record is born without: reset to the model's default (``state``: idle).
-CLEARED = ("default_chat_session_id", "skill_manifest_hash", "active_run_id",
-           "current_assignment_id", "current_task_id", "current_chat_goal", "goal_id", "last_heartbeat_at",
-           "returned_to", "token_budget_used", "state")
+#: Fields a carried record is born without: reset to the model's default.
+CLEARED = ("default_chat_session_id", "skill_manifest_hash", "current_chat_goal", "goal_id", "last_heartbeat_at",
+           "returned_to", "token_budget_used")
 #: Placement accounting labels.
 PLACED_NO_SOURCE = "placed but no source instance"
 UNPARSEABLE = "not a persona-instance record"
@@ -117,9 +115,9 @@ def _rebase_tree(value: Any, rebase: Rebase, path: str, rebased: dict[str, str],
 
 
 def _cleared_defaults() -> dict[str, Any]:
-    out: dict[str, Any] = {"state": WorkerSessionState.IDLE}
+    out: dict[str, Any] = {}
     for item in fields(PersonaInstance):
-        if item.name in CLEARED and item.name != "state":
+        if item.name in CLEARED:
             out[item.name] = item.default if item.default is not MISSING else item.default_factory()  # type: ignore[misc]
     return out
 

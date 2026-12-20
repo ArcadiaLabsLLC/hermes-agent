@@ -9,12 +9,11 @@ from hermes_cli.harness_parts.status.dirty import build_dirty_state
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.vocabulary import TaskState
 
 
 def test_dirty_state_reports_runtime_temp_state(monkeypatch):
     monkeypatch.setattr("hermes_cli.harness_parts.status.dirty.repo_dirty_states", lambda repos: [])
-    state = build_dirty_state(runs=[], repos=[])
+    state = build_dirty_state(repos=[])
 
     assert state["dirty"] is False
     assert "open_tasks" not in state["runtime"]

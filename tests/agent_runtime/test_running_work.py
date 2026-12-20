@@ -2373,7 +2373,7 @@ def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PE
     """Write one persona instance through the real store."""
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.agents import PersonaInstanceStore
 
     PersonaInstanceStore().write(
@@ -2383,7 +2383,6 @@ def _seed_persona_instance(instance_id=_FIXTURE_INSTANCE, persona_id=_FIXTURE_PE
             role="specialist",
             display_name="Owner Test",
             runtime_root=str(roots.store_root()),
-            state=WorkerSessionState.IDLE,
         )
     )
 

@@ -32,12 +32,12 @@
   },
   {
    "depth": 1,
-   "lines": 119,
+   "lines": 116,
    "unit": "agent_runtime/agents/identity/persona_assignments/retire.py|retire"
   },
   {
    "depth": 1,
-   "lines": 140,
+   "lines": 127,
    "unit": "agent_runtime/agents/identity/persona_assignments/summary.py|persona_instance_summary"
   },
   {
@@ -392,7 +392,7 @@
   },
   {
    "depth": 1,
-   "lines": 118,
+   "lines": 104,
    "unit": "hermes_cli/harness_parts/status/read.py|_build_status_in_runtime_scope"
   },
   {

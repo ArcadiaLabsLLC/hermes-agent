@@ -7,7 +7,6 @@ from agent_runtime.chats import operator_channel_summary
 from agent_runtime.chats.console.operator_channels.conversation import _turn_identity_dropped
 from agent_runtime.vocabulary import ProjectionAccountant
 from agent_runtime.chats import persona_chat_history_summary
-from agent_runtime.vocabulary import WorkerSessionState
 
 
 class _SessionDB:
@@ -45,9 +44,7 @@ def _instance(session_id, *, persona_id="dev", mode="chat", task_id=None):
         role="dev",
         display_name=persona_id,
         runtime_root="runtime",
-        state=WorkerSessionState.IDLE,
         mode=mode,
-        current_task_id=task_id,
         default_chat_session_id=session_id,
     )
 

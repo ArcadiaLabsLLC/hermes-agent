@@ -1,11 +1,8 @@
-from datetime import timedelta
-
 from hermes_time import now
 
 from agent_runtime import vocabulary as runtime_models
-from agent_runtime.vocabulary import AgentPersona, AgentRun, Event, Incident
+from agent_runtime.vocabulary import AgentPersona, Event
 from agent_runtime.vocabulary import from_jsonable, to_jsonable
-from agent_runtime.vocabulary import RunState, TaskState
 
 
 def test_task_model_round_trips_through_strict_jsonable_shape():
@@ -20,28 +17,10 @@ def test_all_stage_one_models_round_trip():
             display_name="PM",
             role="pm",
         ),
-        AgentRun(
-            id="run_1",
-            persona_id="pm",
-            task_id="task_abc",
-            stage_id=None,
-            state=RunState.RUNNING,
-            started_at=ts,
-            last_heartbeat_at=ts + timedelta(seconds=1),
-        ),
         # S27: ``Proof``/``ProofType`` left this set with the record itself --
         # its own docstring scoped it to "until task records leave in S8".
         # See test_s27_proof_record_removal.
         Event(ts=ts, type="persona_instance.created", task_id="task_abc", run_id=None, persona_id=None),
-        Incident(
-            id="inc_1",
-            task_id="task_abc",
-            run_id="run_1",
-            kind="tool_failure",
-            summary="command failed",
-            detail_path="incidents/inc_1.txt",
-            opened_at=ts,
-        ),
     ]
 
     for model in models:

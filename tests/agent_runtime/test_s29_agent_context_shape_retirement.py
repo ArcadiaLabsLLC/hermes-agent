@@ -50,17 +50,6 @@ import inspect
 
 
 
-def test_the_agent_run_model_is_not_collateral():
-    """``context_builder`` imported ``AgentRun`` to annotate the removed shape.
-    The model itself is live across the runtime and stays, while S33 removed
-    persona_runtime's last repo-baseline-only import of it."""
-
-    from agent_runtime.vocabulary import AgentRun
-
-    assert AgentRun is not None
-
-
-
 def test_the_contract_45_situational_hud_observability_field_survives_s39():
     """Retarget the carried S27 gate to the live projection after S39.
 

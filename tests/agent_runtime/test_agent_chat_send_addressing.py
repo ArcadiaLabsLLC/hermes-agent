@@ -120,7 +120,7 @@ def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(handle
     the persona id's prefix when the persona is absent -> the ghost is offered, resolved and sent to."""
     from agent_runtime.agents import ExactInstances, PersonaInstanceStore, offered_persona_instances
     from agent_runtime.install_roots import roots
-    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance
     from hermes_cli.profiles import get_profile_dir
 
     home = get_profile_dir("ghost")
@@ -129,7 +129,7 @@ def test_a_profile_channel_whose_agent_is_gone_shows_as_missing_its_agent(handle
     ghost = "personainst_profile_ghost"
     PersonaInstanceStore().write(PersonaInstance(
         id=ghost, persona_id="profile_ghost", role="profile", display_name="Ghost",
-        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE))
+        runtime_root=str(roots.store_root())))
 
     assert ghost not in [row.id for row in offered_persona_instances()]
     with pytest.raises(Exception) as refused:  # targets.TargetRefused

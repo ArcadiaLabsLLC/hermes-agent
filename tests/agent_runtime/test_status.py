@@ -1,16 +1,10 @@
-from hermes_time import now
 import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
-from agent_runtime.vocabulary import AgentRun, Incident
-from agent_runtime.store import run_path
-import agent_runtime.store as store_module
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.vocabulary import RunState, TaskState
 from hermes_cli.harness_parts.status.read import build_status
-from agent_runtime.store import IncidentStore, RunStore
 
 
 def _assert_no_mission_status() -> None:
@@ -84,22 +78,13 @@ def test_status_surfaces_lanes_repo_locks_and_retired_swarm_budget_shape(isolate
     being dropped, keeping a stale producer from resurrecting a reader.
     """
 
-    runs = RunStore()
-    # The run store is historical/read-only; seed the row directly. This case
-    # covers build_status, not a retired writer.
-    ts = now()
-    run = AgentRun(
-        id="run_lane",
-        persona_id="dev",
-        task_id="task_lane",
-        stage_id=None,
-        state=RunState.RUNNING,
-        started_at=ts,
-        last_heartbeat_at=ts,
-    )
-    store_module._write_model(run_path(run.id), run)
+    s = build_status()
 
-    s = build_status(run_store=runs)
+    # No run or incident has a writer: the counters keep their wire names and answer 0.
+    assert {key: s[key] for key in ("active_runs", "queued_runs", "waiting_runs", "stale_runs", "open_incidents")} == {
+        "active_runs": 0, "queued_runs": 0, "waiting_runs": 0, "stale_runs": 0, "open_incidents": 0}
+    assert s["dirty_state"]["runtime"] == {
+        "dirty": False, "active_runs": 0, "stale_runs": 0, "open_incidents": 0, "active_run_ids": [], "stale_run_ids": []}
 
     # S56: rows retired, pins inverted (superseded-pin-inversion).
     assert "lanes" not in s

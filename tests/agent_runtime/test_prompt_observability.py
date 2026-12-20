@@ -448,7 +448,6 @@ def test_snapshot_omits_mission_hud_even_for_a_bound_task(monkeypatch):
         id="personainst_dev",
         persona_id="dev",
         session_id="persona_chat_dev",
-        current_task_id="task_live",
         goal_id="goal_1",
     )
     snapshot = prompt_observability_section(
@@ -508,7 +507,6 @@ def test_snapshot_includes_situational_hud_for_instance(monkeypatch):
         id="personainst_neko",
         persona_id="neko_supervisor",
         session_id="s",
-        current_task_id=None,
         goal_id=None,
         role="supervisor",
         display_name="Neko Mission Lead",
@@ -543,7 +541,6 @@ def test_snapshot_situational_hud_without_daemon_scope_still_carries_lane(monkey
         id="personainst_dev",
         persona_id="dev",
         session_id="s",
-        current_task_id=None,
         goal_id=None,
         role="dev",
         display_name="Dev",

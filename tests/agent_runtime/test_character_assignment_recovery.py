@@ -19,7 +19,6 @@ from agent_runtime.agents.characters.character_assignment_service import write_c
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents import AgentStore
 from agent_runtime.serve import handle_request
@@ -36,7 +35,7 @@ def recovery_subject(isolate_agent_runtime_root):
     for suffix in ("aabbccdd", "11223344"):
         instance = PersonaInstance(id=f"personainst_recovery_agent_{suffix}", persona_id=persona.id,
             role="dev", display_name=suffix, runtime_root="",
-            current_chat_goal="Keep this goal", skill_overrides=["existing-skill"], state=WorkerSessionState.IDLE)
+            current_chat_goal="Keep this goal", skill_overrides=["existing-skill"])
         store.write(instance)
         instances.append(instance)
     workspace = WorkspaceStore().create(name="Recovery office")

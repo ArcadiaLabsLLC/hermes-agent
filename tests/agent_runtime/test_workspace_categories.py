@@ -11,7 +11,6 @@ from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import CategoryContext, load_category_context
 from agent_runtime.agents import set_instance_slots
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import declared_boards, preferred
 from agent_runtime.workspaces import set_category, set_guidance
@@ -32,7 +31,7 @@ def _setup(tmp_path, *names):
         bind(workspace, name, str(folder), issued_at=T0)
     PersonaInstanceStore().write(PersonaInstance(
         id="personainst_a", persona_id="dev", role="dev", display_name="a",
-        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now()))
+        runtime_root=str(roots.store_root()), workspace_id=workspace, updated_at=now()))
     set_instance_slots("personainst_a", [names[0]], issued_at=T1)
     return workspace
 

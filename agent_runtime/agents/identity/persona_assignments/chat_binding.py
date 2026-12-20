@@ -20,7 +20,7 @@ from hermes_time import now
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents.instance_write_spans import timed_span
-from agent_runtime.vocabulary import InstanceMode, PersonaInstance, PROFILE_PERSONA_PREFIX, WorkerSessionState, holds_chat, safe_assignment_text, safe_assignment_token
+from agent_runtime.vocabulary import InstanceMode, PersonaInstance, PROFILE_PERSONA_PREFIX, holds_chat, safe_assignment_text, safe_assignment_token
 from agent_runtime.agents.identity.persona_assignments.chat_moves import chat_session_is_held_elsewhere
 from agent_runtime.agents.identity.persona_assignments.errors import AgentNotPlacedError, RetiredPersonaInstanceError
 from agent_runtime.vocabulary import (
@@ -260,7 +260,6 @@ def _new_seat(instance_id: str, persona_id: str, *, name: str) -> PersonaInstanc
         role="profile" if channel else persona_id,
         display_name=name or display_name_for_profile(persona_id.removeprefix(PROFILE_PERSONA_PREFIX)),
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         updated_at=ts,
         # A profile's own channel is machine-local from birth: off realm publish, drift, the peer roster and
         # ``peer.thread.read``.

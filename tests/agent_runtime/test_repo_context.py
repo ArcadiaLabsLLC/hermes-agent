@@ -5,13 +5,12 @@ from tests._downstream._seams import repo_execution_context_for_task
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.vocabulary import TaskState
 from hermes_time import now
 
 
 def _task_with_repos(repos):
     ts = now()
-    task = Task(id="task_repo", title="Repo", description="d", state=TaskState.RUNNING, created_at=ts, updated_at=ts, requested_by="tony")
+    task = Task(id="task_repo", title="Repo", description="d", state="running", created_at=ts, updated_at=ts, requested_by="tony")
     task.affected_repos = repos
     return task
 

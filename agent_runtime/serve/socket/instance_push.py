@@ -2,8 +2,8 @@
 
 ``{workspace_id, persona_instance_id, state, working, status}`` (the agents feature's ``instance_change``) goes to
 the connections watching the agent's workspace (``serve_workspace_subscriptions``), once per distinct
-``(state, working)`` per agent. It runs on every ``instance_may_have_changed`` the agents feature fires (a
-turn's start and end, a store write that moved the state); with no subscriber it reads nothing. The marks
+``working`` per agent. It runs on every ``instance_may_have_changed`` the agents feature fires (a
+turn's start and end, a store write that moved the agent); with no subscriber it reads nothing. The marks
 are what this serve process has pushed, so they live with its subscriptions, not in the agents feature.
 """
 
@@ -19,8 +19,8 @@ __layer__ = "lanes"
 __all__ = ["publish_instance_change"]
 
 _LOCK = threading.Lock()
-#: persona instance id -> the (state, working) last pushed for it
-_ANNOUNCED: dict[str, tuple[str, bool]] = {}
+#: persona instance id -> the ``working`` last pushed for it
+_ANNOUNCED: dict[str, bool] = {}
 
 
 def publish_instance_change(persona_instance_id: str) -> int:
@@ -32,7 +32,7 @@ def publish_instance_change(persona_instance_id: str) -> int:
     if change is None or not change["workspace_id"] or not PERSONA_INSTANCE_SUBSCRIPTIONS.watching(
             change["workspace_id"]):
         return 0
-    mark = (change["state"], change["working"])
+    mark = change["working"]
     with _LOCK:
         if _ANNOUNCED.get(change["persona_instance_id"]) == mark:
             return 0

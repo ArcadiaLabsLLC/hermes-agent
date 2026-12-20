@@ -132,7 +132,6 @@ def test_retire_releases_child_backlinks_without_clearing_child_context(
     assert child.steered_by == [remaining.id]
     assert child.goal_id == "goal_live"
     # The goal is a correlation id, never a task binding (RT-TASK-BOUND-VOCABULARY).
-    assert child.current_task_id is None
     assert child.mode != "task_bound"
 
 
@@ -158,7 +157,6 @@ def test_retire_last_parent_preserves_child_mission_context(
     assert child.steered_by == []
     assert child.goal_id == "goal_live"
     # The goal is a correlation id, never a task binding (RT-TASK-BOUND-VOCABULARY).
-    assert child.current_task_id is None
     assert child.mode != "task_bound"
 
 

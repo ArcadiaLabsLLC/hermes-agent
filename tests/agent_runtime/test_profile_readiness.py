@@ -6,7 +6,6 @@ from agent_runtime.agents import profile_readiness_for_persona
 from types import SimpleNamespace
 
 Task = SimpleNamespace
-from agent_runtime.vocabulary import TaskState
 from hermes_time import now
 
 
@@ -127,8 +126,8 @@ def test_profile_readiness_requires_explicit_mcp_declaration_for_visual_scope(mo
         role="custom_reviewer",
         required_mcp_servers=["launcher_qa"],
     )
-    plain_task = Task(id="task_plain", title="Plain", description="Plain", state=TaskState.CREATED, created_at=now(), updated_at=now(), requested_by="test")
-    visual_task = Task(id="task_visual", title="Mission Control", description="needs screenshot", state=TaskState.CREATED, created_at=now(), updated_at=now(), requested_by="test", requires_visual_proof=True)
+    plain_task = Task(id="task_plain", title="Plain", description="Plain", state="created", created_at=now(), updated_at=now(), requested_by="test")
+    visual_task = Task(id="task_visual", title="Mission Control", description="needs screenshot", state="created", created_at=now(), updated_at=now(), requested_by="test", requires_visual_proof=True)
 
     plain = profile_readiness_for_persona(undeclared, task=plain_task)
     visual = profile_readiness_for_persona(undeclared, task=visual_task)

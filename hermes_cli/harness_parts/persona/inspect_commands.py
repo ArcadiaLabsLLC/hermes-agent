@@ -64,7 +64,7 @@ def _cmd_persona_list(args) -> int:
         print(emit_json(data))
     else:
         for instance in data["persona_instances"]:
-            print(f"{instance['persona_instance_id']}: {instance['display_name']} state={instance['state']} assignment={instance['current_assignment_id'] or '-'}")
+            print(f"{instance['persona_instance_id']}: {instance['display_name']} state={instance['state']}")
     return 0
 
 

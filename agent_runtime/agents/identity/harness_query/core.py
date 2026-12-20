@@ -64,13 +64,12 @@ def observer() -> dict[str, Any]:
 def _instance_row(instance: Any, profiles: dict[str, str | None]) -> dict[str, Any]:
     """One instance's row; ``profiles`` is the roster's ``persona_profiles``, read once per answer."""
 
-    state = getattr(instance, "state", None)
     return {
         "persona_instance_id": instance.id,
         "persona_id": instance.persona_id,
         "role": instance.role,
         "display_name": instance.display_name,
-        "state": getattr(state, "value", state),
+        "state": "idle",
         "mode": instance.mode,
         "profile_id": profiles.get(instance.persona_id),
         "workspace_id": instance.workspace_id,

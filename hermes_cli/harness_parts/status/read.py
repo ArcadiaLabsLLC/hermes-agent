@@ -1,11 +1,11 @@
-"""``harness status``'s read: the runtime's runs, incidents, agents, chats, providers and dirtiness in one frame,
+"""``harness status``'s read: the runtime's agents, chats, providers and dirtiness in one frame,
 composed from each feature's door for the status and verify commands."""
 
 from __future__ import annotations
 
 from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
-from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, RunState, contract_hash
+from agent_runtime.vocabulary import CONTRACT_SCHEMA_VERSION, contract_hash
 from hermes_cli.harness_parts.status.dirty import build_dirty_state
 from agent_runtime.store import CachedEventLog, EventLog
 from agent_runtime.observability import build_observability
@@ -16,7 +16,6 @@ from agent_runtime.agents import is_runtime_persona
 from agent_runtime.agents import persona_profile_model, profile_readiness_for_persona
 from agent_runtime.providers import provider_health_for_models
 from agent_runtime.store import effective_config_summary
-from agent_runtime.store import ACTIVE_RUN_STATES, IncidentStore, RunStore
 from agent_runtime.agents import AgentStore
 from agent_runtime.chats import chat_session_db_read_scope
 from agent_runtime.install_roots import runtime_resolution_scope
@@ -24,58 +23,42 @@ from agent_runtime.install_roots import runtime_resolution_scope
 __layer__ = "lanes"
 
 
-def build_status(run_store: RunStore | None = None, incident_store: IncidentStore | None = None, agent_store: AgentStore | None = None, event_log: EventLog | None = None) -> dict:
+def build_status(agent_store: AgentStore | None = None, event_log: EventLog | None = None) -> dict:
     # Owns the chat SessionDB for the life of the status build and closes it —
     # the second of the two call sites MCF-27 named; see
     # ``chats.chat_session_db_read_scope`` for why the release is key-neutral.
     with runtime_resolution_scope(), chat_session_db_read_scope() as session_db:
         return _build_status_in_runtime_scope(
-            run_store=run_store,
-            incident_store=incident_store,
             agent_store=agent_store,
             event_log=event_log,
             session_db=session_db,
         )
 
 
-def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_store: IncidentStore | None = None, agent_store: AgentStore | None = None, event_log: EventLog | None = None, *, session_db) -> dict:
-    run_store = run_store or RunStore()
-    incident_store = incident_store or IncidentStore()
+def _build_status_in_runtime_scope(agent_store: AgentStore | None = None, event_log: EventLog | None = None, *, session_db) -> dict:
     agent_store = agent_store or AgentStore()
     # Status calls persona_chat_trace/for_session dozens of times on the same
     # log; CachedEventLog reads events.jsonl once and serves all of them from
     # memory (same as build_snapshot — this was the 2s hog of a warm status).
     event_log = event_log or CachedEventLog()
-    runs = run_store.list_all()
-    incidents = incident_store.list_all()
     cfg = load_agent_runtime_config()
     # The background Mission Daemon was retired; execution is always operator/
     # goal-runner driven ("manual").
     execution_mode = "manual"
     catalog_agents = agent_store.list_all() or ensure_persisted_personas(cfg)
     agents = [agent for agent in catalog_agents if is_runtime_persona(agent)]
-    active_runs = [r for r in runs if r.state in ACTIVE_RUN_STATES]
-    queued_runs = [r for r in active_runs if r.state == RunState.QUEUED]
-    waiting_runs = [r for r in active_runs if r.state in {RunState.WAITING_ON_TOOL, RunState.WAITING_ON_APPROVAL}]
-    dirty_state = build_dirty_state(runs=runs, incidents=incidents)
+    dirty_state = build_dirty_state()
     recent_events = event_log.tail(20)
     data = {
-        # S28 completed the S21 cut this comment used to defer: `open_tasks` and
-        # `running_runs` are gone, together with the `_cmd_status` print that was
-        # their only reader (hermes_cli/harness_parts/runtime_commands.py). Both
-        # were constants wearing the shape of a measurement — `tasks` is a `[]`
-        # literal, and no production caller constructs an `AgentRun` or opens a
-        # run, so the RUNNING count could never move. The `active_runs` /
-        # `queued_runs` / `waiting_runs` / `stale_runs` counters below stay:
-        # they read the same persisted rows, and a historical row in any of
-        # those states is still information about the store.
+        # No run or incident has a writer: the five counters keep their wire names
+        # and answer 0.
         "event_contract_version": CONTRACT_SCHEMA_VERSION,
         "event_contract_hash": contract_hash(),
-        "active_runs": len(active_runs),
-        "queued_runs": len(queued_runs),
-        "waiting_runs": len(waiting_runs),
-        "stale_runs": len([r for r in runs if r.state == RunState.STALE]),
-        "open_incidents": len([i for i in incidents if i.closed_at is None]),
+        "active_runs": 0,
+        "queued_runs": 0,
+        "waiting_runs": 0,
+        "stale_runs": 0,
+        "open_incidents": 0,
         "dirty": dirty_state["dirty"],
         "dirty_summary": dirty_state["summary"],
         "dirty_state": dirty_state,
@@ -100,7 +83,7 @@ def _build_status_in_runtime_scope(run_store: RunStore | None = None, incident_s
         # the writer-less GoalRuntimeInstanceStore (no writer since S53), so they
         # could only report what the 2026-07-30 migration left on disk. No
         # Launcher reader decodes either key.
-        "observability": build_observability(runs=runs, incidents=incidents, events=recent_events, execution_mode=execution_mode),
+        "observability": build_observability(events=recent_events, execution_mode=execution_mode),
         "agents": [_agent_status(a) for a in agents],
     }
     # S56: the persona-instance roster is UNCONDITIONAL. It used to be gated on

@@ -26,7 +26,7 @@ def instance_rows_for_persona(persona_id: str, *, event_log: EventLog | None = N
             "persona_instance_id": instance.id,
             "persona_id": instance.persona_id,
             "mode": instance.mode,
-            "state": str(getattr(instance.state, "value", instance.state) or "").strip().lower(),
+            "state": "idle",
             "busy_reason": BUSY_LIVE_BINDING if store.turn_in_flight(instance) else None,
         }
         for instance in store.list_all()

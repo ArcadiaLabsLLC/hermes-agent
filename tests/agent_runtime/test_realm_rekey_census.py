@@ -351,7 +351,6 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
         assert (mine.persona_id, mine.display_name, mine.workspace_id, mine.realm_id) == (
             "qa", team[old].display_name, new_first, journal["map"]["realm_new"])
         assert mine.default_chat_session_id not in team_chats and new in mine.default_chat_session_id
-        assert (mine.active_run_id, mine.state.value) == (None, "idle")
     assert live[agents[HELPER]].steered_by == [agents[LEAD]]
     # The desks, the canvas and the schedule of the local copy name the new agents.
     desks = {actor.actor_key: actor for actor in OfficeStore().scan_actors(new_first).actors}

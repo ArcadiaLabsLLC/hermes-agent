@@ -32,7 +32,7 @@ class Root:
     workspace: str
     persona: str
     holder: str
-    members: tuple[tuple[str, str], ...]
+    members: tuple[str, ...]
     raw: str
     goal: Any
     archived: bool
@@ -81,7 +81,7 @@ class _Roster:
         self.members = defaultdict(list)
         for instance in self.instances:
             if instance.goal_id:
-                self.members[instance.goal_id].append((instance.id, instance.state))
+                self.members[instance.goal_id].append(instance.id)
 
     def live(self, key):
         canonical, agent = self.exact.resolve(key)
@@ -118,7 +118,7 @@ class _Roster:
         if place.id != wid:
             raise MissionRefused()
         assigned = tuple(sorted(self.members[sid]))
-        for member, _ in assigned:
+        for member in assigned:
             self.live(member)
         archived = retired or place.archived or bool(row["archived"] and not row["auto_archived"])
         return Root(sid, owner, wid, seat.persona_id, holder, assigned, row["value"], goal, archived)

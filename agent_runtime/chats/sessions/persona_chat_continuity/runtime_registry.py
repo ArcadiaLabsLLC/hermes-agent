@@ -134,9 +134,7 @@ def _record_prewarm_discard(root_session_id: str, components: tuple[str, ...]) -
 
 
 #: The registry's own lifecycle vocabulary, read by name in :meth:`transition`.
-#: Not ``states.TaskState``/``RunState``: ``failed`` is spelled there too, for a
-#: different question (program batch-1 rule: a fork-wide word is named in its
-#: single reader, never enum-ised).
+#: Program batch-1 rule: a fork-wide word is named in its single reader, never enum-ised.
 #: ``busy`` is not here: whether a turn runs is the chat's activity (``chats.chat_turn_running``), resident or
 #: not, and :class:`ServeChatRuntimeObserver` lays it over these.
 RUNTIME_STATES: tuple[str, ...] = ("cold", "hot", "failed")

@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from agent_runtime.vocabulary import AgentPersona, AgentRun
+from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import PersonaInstanceStore, persona_instance_summary
 from agent_runtime.vocabulary import (
     persona_chat_session_id_for,
@@ -23,8 +23,6 @@ from agent_runtime.vocabulary import (
     persona_instance_id_for_placement,
 )
 from agent_runtime.chats import persona_chat_history_summary
-from agent_runtime.vocabulary import RunState, WorkerSessionState
-from agent_runtime.store import RunStore
 from agent_runtime.upstream_doors import session_store
 from hermes_cli.harness_parts.persona import (
     instance_commands,
@@ -36,7 +34,6 @@ from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _FailingTranscriptDB,
     _persona,
-    _seed_run,
     _TranscriptDB,
 )
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -252,7 +249,6 @@ def test_persona_instance_create_without_display_name_refuses_and_mints_nothing(
     assert "free-floating assignment lane is retired" in payload["error"]
     assert "mission-chat message" in payload["next_expected"]
     assert PersonaInstanceStore().list_all() == []
-    assert RunStore().list_all() == []
 
 
 def test_persona_instance_message_verb_is_gone_from_the_parser():
@@ -350,7 +346,6 @@ def test_persona_instance_steer_cli_attaches_parent_and_goal(monkeypatch, isolat
     instance = PersonaInstanceStore().get("personainst_dev")
     assert instance.steered_by == ["personainst_neko_supervisor"]
     assert instance.goal_id == "task_77"
-    assert instance.current_task_id is None  # a goal stamps no task (RT-TASK-BOUND-VOCABULARY)
     assert instance.mode != "task_bound"
 
 
@@ -382,7 +377,6 @@ def test_persona_instance_steer_cli_detaches_to_standalone(monkeypatch, isolate_
     instance = PersonaInstanceStore().get("personainst_dev")
     assert instance.steered_by == []
     assert instance.goal_id is None
-    assert instance.current_task_id is None
     assert instance.mode == "configured"
 
 
@@ -502,9 +496,6 @@ def test_persona_instance_open_chat_binds_old_chat_without_ticking(
     instance = PersonaInstanceStore().get(placed.id)
     assert instance.mode == "chat"
     assert instance.default_chat_session_id == "chat_old_123"
-    assert instance.current_task_id is None
-    assert instance.active_run_id is None
-    assert RunStore().list_all() == []
     assert session_record_row(session_db, instance.default_chat_session_id) is not None
     assert session_store(session_db).sessions.get_title(instance.default_chat_session_id) == f"{instance.display_name} chat"
     payload = json.loads(capsys.readouterr().out)
@@ -892,41 +883,6 @@ def test_add_instance_default_never_overwrites_a_deliberate_name(
         display_name="QA Agent",  # the persona default a later open passes
     )
     assert reopened.display_name == "QA Agent (2)"
-
-
-def _seed_live_run_binding(instance_store) -> AgentRun:
-    """Seed a live execution binding straight onto the instance row.
-
-    S56 deleted the worker session store (and ``update_from_worker``), so the
-    RUN is the only remaining live-binding authority; these two tests seed it
-    directly rather than through a worker projection.
-    """
-
-    run = _seed_run("dev", "task_live", "stage_1", session_id="persona_chat_personainst_dev_live")
-    live = mint_hidden_copy(store=instance_store, persona=_persona("dev"))
-    live.mode = "task_bound"
-    live.state = WorkerSessionState.RUNNING
-    live.current_task_id = "task_live"
-    live.goal_id = None  # mission-shaped: a real task, not a goal (the decode keeps it)
-    live.current_assignment_id = "assign_live"
-    live.active_run_id = run.id
-    instance_store.update(live)
-    return run
-
-
-def test_open_chat_updates_only_default_chat_pointer_during_live_run(isolate_agent_runtime_root):
-    instance_store = PersonaInstanceStore()
-    runs = RunStore()
-    run = _seed_live_run_binding(instance_store)
-
-    instance = instance_store.open_chat(
-        persona_id="dev", session_id="persona_chat_personainst_dev_new"
-    )
-
-    assert instance.default_chat_session_id == "persona_chat_personainst_dev_new"
-    assert instance.active_run_id == run.id
-    assert instance.current_task_id == "task_live"
-    assert runs.get(run.id).state == RunState.RUNNING
 
 
 def test_add_instance_mints_distinct_placement_backed_instance(isolate_agent_runtime_root):

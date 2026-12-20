@@ -24,7 +24,6 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import operator_channel_summary
 from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.chat_turn import AgentRunResult
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.observability import StreamGapReceipt, TurnReasoning, bind_turn_reasoning, observe_stream_event
 from tests.agent_runtime.persona_samples import sample_personas
 from tests.chat_turn_request import unserved_turn
@@ -127,7 +126,7 @@ class _ThinkingRunner:
 def _instance():
     return PersonaInstance(
         id="personainst_neko", persona_id="neko_supervisor", role="supervisor", display_name="Dev",
-        runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat", default_chat_session_id=SESSION,
+        runtime_root="test-runtime", mode="chat", default_chat_session_id=SESSION,
         updated_at="2026-10-06T00:00:00Z",
     )
 

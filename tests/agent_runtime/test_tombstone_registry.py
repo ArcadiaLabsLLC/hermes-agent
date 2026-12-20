@@ -4483,6 +4483,42 @@ TOMBSTONES: tuple[Tombstone, ...] = (
         "agent_runtime.observability.snapshot_build_census",
     ),
     *rows(
+        "s-w1220zm-hmdelA",
+        "HEAD",
+        Form.MODULE,
+        "RT-SM-THE-DEAD-SEAT-STATE-GOES-AND-THE-AGENT-IS-WORKING-GUARD-READS-LIVE-TURNS: the persona instance's "
+        "lane state and the run / incident / task vocabulary were only ever idle or None and had no writer; "
+        "whether an agent works is the turn journal",
+        "agent_runtime.vocabulary.states",
+        "agent_runtime.vocabulary.run_records",
+        "agent_runtime.observability.incidents",
+    ),
+    *rows(
+        "s-w1220zm-hmdelA",
+        "HEAD",
+        Form.ATTR,
+        "RT-SM-THE-DEAD-SEAT-STATE-GOES-AND-THE-AGENT-IS-WORKING-GUARD-READS-LIVE-TURNS: the two run / incident "
+        "stores had get and list_all and no writer",
+        "RunStore",
+        "IncidentStore",
+        "ACTIVE_RUN_STATES",
+        scope=("agent_runtime.store",),
+    ),
+    *rows(
+        "s-w1220zm-hmdelA",
+        "HEAD",
+        Form.ATTR,
+        "RT-SM-THE-DEAD-SEAT-STATE-GOES-AND-THE-AGENT-IS-WORKING-GUARD-READS-LIVE-TURNS: the lane state, the run "
+        "and the incident records left with their only writers",
+        "WorkerSessionState",
+        "ACTIVE_LANE_STATES",
+        "RunState",
+        "TaskState",
+        "AgentRun",
+        "Incident",
+        scope=("agent_runtime.vocabulary",),
+    ),
+    *rows(
         "s-w1218zu-restart",
         "HEAD",
         Form.ATTR,

@@ -23,7 +23,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.console import resolve_situational_hud
-from agent_runtime.vocabulary import WorkerSessionState
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
@@ -55,7 +54,6 @@ def _write_corrupt_row(store: PersonaInstanceStore, instance_id: str, *, steered
         role="supervisor",
         display_name="Neko Mission Lead (2)",
         runtime_root="r",
-        state=WorkerSessionState.IDLE,
         mode="chat",
         steered_by=list(steered_by),
         spawned_by=spawned_by,
@@ -113,7 +111,6 @@ def _hud_instance(**overrides):
         role="supervisor",
         display_name="Neko Mission Lead",
         goal_id=None,
-        current_task_id=None,
         state="idle",
         mode="configured",
     )

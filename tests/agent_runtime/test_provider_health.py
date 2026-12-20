@@ -6,7 +6,7 @@ import pytest
 
 from agent_runtime.providers.runtime_environment import missing_runtime_packages_for, runtime_environment_status
 
-from agent_runtime.vocabulary import AgentPersona, AgentRun
+from agent_runtime.vocabulary import AgentPersona
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -14,7 +14,6 @@ from agent_runtime.agents import GPTPersonaRuntime
 from agent_runtime.vocabulary import ModelChoice
 from agent_runtime.providers.health import provider_health_for_models
 from hermes_cli.harness_parts.status.read import build_status
-from agent_runtime.vocabulary import RunState
 from hermes_time import now
 
 

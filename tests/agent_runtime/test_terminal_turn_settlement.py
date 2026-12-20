@@ -34,7 +34,6 @@ from agent_runtime.chats import (
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.chats.sessions.persona_chat_history.markers import _terminal_turn_marker_rows
 from agent_runtime.chats import TERMINAL_TURN_MARKERS
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chats import TURN_SEQ_TERMINAL
 
 
@@ -57,7 +56,6 @@ def _instance(instance_id: str, *, session_id: str, updated_at: str) -> PersonaI
         role="profile",
         display_name="Alice Agent",
         runtime_root="test-runtime",
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,
         updated_at=updated_at,

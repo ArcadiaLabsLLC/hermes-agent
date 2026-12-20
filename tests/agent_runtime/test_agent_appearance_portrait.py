@@ -15,7 +15,6 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import ProfileAvatarRefused
 from agent_runtime.install_roots import active_profile_name
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.agents import AgentStore
 from hermes_constants import get_hermes_home
 
@@ -36,7 +35,7 @@ def appearance(isolate_agent_runtime_root):
     AgentStore().save(persona, character_change=CharacterAssignmentChange(0, "assigned", "chara:existing", "default"))
     for suffix in ("aabbccdd", "bbccddee"):
         instance = PersonaInstance(id=f"personainst_appearance_agent_{suffix}", persona_id=persona.id,
-            role="dev", display_name="Same profile", runtime_root="", state=WorkerSessionState.IDLE)
+            role="dev", display_name="Same profile", runtime_root="")
         PersonaInstanceStore().write(instance)
     subject = {"kind": "instance", "id": "personainst_appearance_agent_aabbccdd", "persona_id": persona.id}
     return subject, home

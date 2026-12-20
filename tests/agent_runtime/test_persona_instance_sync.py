@@ -42,7 +42,6 @@ from agent_runtime.realm_families.persona_instance_sync.projection import (
     valid_persona_instance_id,
 )
 from agent_runtime.realm_families.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.vocabulary import WorkerSessionState
 
 
 def _placement_instance(**overrides) -> PersonaInstance:
@@ -54,7 +53,6 @@ def _placement_instance(**overrides) -> PersonaInstance:
         role="developer",
         display_name="Neko",
         runtime_root=r"X:\Eternia\.hermes\agent-runtime",
-        state=WorkerSessionState.IDLE,
         realm_id="realm_home",
         workspace_id="ws_testv4_afb811",
     )
@@ -84,7 +82,9 @@ def test_every_persona_instance_field_is_classified():
     # adopted_from_global, local-only (an adopted row never travels).
     # 41 since the chat pointer collapsed to default_chat_session_id: the mirror field session_id is gone.
     # 40 since an instance's profile is its persona's: the profile_id copy is gone.
-    assert len(names) == 40, "the contract classifies every field of the record"
+    # 36 since the lane state and the run / assignment / task bindings are gone: state, active_run_id,
+    # current_assignment_id, current_task_id.
+    assert len(names) == 36, "the contract classifies every field of the record"
 
     # Fields, so the travelling set in FIELD names (one set with the allowlist since
     # RT-WS-RECALL-RENAME-S3-PUBLISH: every field publishes under its own name).
@@ -116,8 +116,8 @@ def test_every_persona_instance_field_is_classified():
     # (RT-AGENTS-THAT-LIVED-NOWHERE-BECOME-ORDINARY-AGENTS-IN-THE-DEFAULT-WORKSPACE).
     # -1 session_id (the mirror field is gone; default_chat_session_id is the one chat pointer).
     # -1 profile_id (an instance's profile is its persona's).
-    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 20
-    assert len(PERSONA_INSTANCE_DERIVED_KEYS) == 5
+    assert len(PERSONA_INSTANCE_NEVER_TRAVELS_KEYS) == 16
+    assert len(PERSONA_INSTANCE_DERIVED_KEYS) == 4
 
 
 def test_the_fields_the_ruling_named_are_on_the_side_it_named():
@@ -131,8 +131,8 @@ def test_the_fields_the_ruling_named_are_on_the_side_it_named():
         assert name in PERSONA_INSTANCE_ALLOWED_KEYS, "the override tier and its clock travel together"
     for name in ("runtime_root", "default_chat_session_id", "chat_head_home"):
         assert name in PERSONA_INSTANCE_NEVER_TRAVELS_KEYS
-    for name in ("active_run_id", "current_task_id", "current_assignment_id", "goal_id", "returned_to"):
-        assert name in PERSONA_INSTANCE_LOCAL_ONLY_KEYS, "a live execution binding is never imported"
+    for name in ("goal_id", "returned_to"):
+        assert name in PERSONA_INSTANCE_LOCAL_ONLY_KEYS, "a binding is never imported"
     # `[AUDIT]` 2026-08-31: ruled never-travels by the survey's own safe-default
     # argument (a wrong "travels" is a clobber; a wrong "never" is an absence).
     assert "current_chat_goal" in PERSONA_INSTANCE_LOCAL_ONLY_KEYS
@@ -177,15 +177,10 @@ def test_the_projection_carries_the_travelling_fields_and_drops_runtime_root():
 
 
 def test_a_live_binding_never_reaches_the_wire():
-    """Importing a peer's run binding would make a replica look busy with a run
-    this machine has never heard of — and ``_has_live_binding`` reads exactly
-    these fields to refuse retiring a working agent."""
+    """A local binding (goal, chat pointer, head) is never published."""
 
     body = project_persona_instance(
         _placement_instance(
-            active_run_id="run_abc",
-            current_task_id="task_abc",
-            current_assignment_id="asg_abc",
             goal_id="goal_abc",
             returned_to="personainst_other",
             default_chat_session_id="persona_chat_x_0123456789ab",

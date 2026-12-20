@@ -25,7 +25,7 @@ re-discover as debt and delete.
 
 from __future__ import annotations
 
-from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
+from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import persona_instance_summary
 
 
@@ -45,16 +45,12 @@ CUT_KEYS = (
 KEPT_KEYS = {
     "token_budget_used": "Launcher token-total fallback (totalTokens ?? tokenBudgetUsed)",
     "last_heartbeat_at": "Launcher roster recency + Agent Gateway state frame + orphan heartbeat HOLD",
-    # The REASON changed on 2026-08-31 (AX2) and the verdict did not, which is
-    # why this row is edited rather than dropped: the roster fold it was kept
-    # for went with the persona_assignments block, but the launcher parses
-    # `current_assignment_id` straight onto MissionAgentInstance
-    # .currentAssignmentId, and hermes' assignment settle verbs write it. A KEPT
-    # row whose named reader has quietly left is the silent-decay shape this
-    # file's own header argues against.
+    # The instance record no longer carries the field; the wire key stays and
+    # answers None, because the launcher parses `current_assignment_id` straight
+    # onto MissionAgentInstance.currentAssignmentId.
     "current_assignment_id": (
         "Launcher MissionAgentInstance.currentAssignmentId (parsed live); "
-        "written by the assignment settle verbs"
+        "answered None: no instance carries an assignment"
     ),
 }
 
@@ -66,7 +62,6 @@ def _instance(**overrides) -> PersonaInstance:
         role="dev",
         display_name="Fixture Dev",
         runtime_root="runtime://fixture",
-        state=WorkerSessionState.IDLE,
         mode="chat",
     )
     base.update(overrides)
@@ -89,16 +84,13 @@ def test_the_writer_less_keys_with_live_readers_stayed():
 
 
 def test_the_alias_cut_kept_the_value():
-    """The whole safety argument for cutting the two aliases.
+    """The canonical keys stay on the wire: ``current_assignment_id`` and
+    ``active_run_id`` answer None (no instance carries either), so a launcher that
+    parses them keeps parsing."""
 
-    A task-bound, assignment-bearing instance must still expose both values under
-    their canonical keys. If a future edit removes the canonical key instead of
-    the alias, or removes both, this goes red where a key-absence assertion would
-    stay green.
-    """
-
-    row = persona_instance_summary(_instance(current_assignment_id="assign_live"))
-    assert row["current_assignment_id"] == "assign_live"
+    row = persona_instance_summary(_instance())
+    assert row["current_assignment_id"] is None
+    assert row["active_run_id"] is None
 
 
 def test_current_task_id_left_both_lanes():
@@ -108,5 +100,5 @@ def test_current_task_id_left_both_lanes():
     ``persona_instance_summary`` -> red here.
     """
 
-    instance = _instance(current_task_id="task_stored")
+    instance = _instance()
     assert "current_task_id" not in persona_instance_summary(instance)

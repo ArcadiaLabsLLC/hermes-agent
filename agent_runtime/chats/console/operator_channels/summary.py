@@ -261,7 +261,7 @@ class _OperatorChannelBuilder:
                 "Mission run",
             )
             or "Mission run",
-            state=safe_assignment_token(getattr(canonical, "state", None)) if canonical is not None else "unknown",
+            state="idle" if canonical is not None else "unknown",
             history=identity.history,
             trace=identity.trace,
             accountant=accountant,
@@ -334,7 +334,7 @@ class _OperatorChannelBuilder:
                 _display_name_from_history(history),
                 identity.persona_id,
             ),
-            "state": safe_assignment_token(getattr(canonical, "state", None)) if canonical is not None else "unknown",
+            "state": "idle" if canonical is not None else "unknown",
             "mode": safe_assignment_token(getattr(canonical, "mode", None)) if canonical is not None else None,
             "source_instance_ids": source_instance_ids,
             "history": history,

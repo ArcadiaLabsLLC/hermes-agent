@@ -209,22 +209,6 @@ def test_config_reader_reads_the_per_persona_key(tmp_path):
     assert Path(mission_chat_workdir("dev", cfg)) == Path(repo.as_posix())
 
 
-def test_config_reader_honors_the_alice_neko_alias(tmp_path):
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    path = _write_config(
-        f"""
-        agent_runtime:
-          personas:
-            alice_supervisor:
-              workdir: {repo.as_posix()}
-        """
-    )
-    cfg = load_agent_runtime_config(config_path=path)
-
-    assert mission_chat_workdir("neko_supervisor", cfg) is not None
-
-
 def test_config_reader_absent_is_none():
     path = _write_config("agent_runtime:\n  personas: {}\n")
     cfg = load_agent_runtime_config(config_path=path)

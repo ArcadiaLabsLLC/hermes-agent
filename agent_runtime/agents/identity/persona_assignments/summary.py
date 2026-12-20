@@ -65,7 +65,7 @@ def _chat_lane_tool_options(instance: PersonaInstance, visibility_persona: Agent
     tool_options = permission_options_for_chat(
         visibility_persona,
         session_id=instance.default_chat_session_id,
-        task_id=instance.current_task_id,
+        task_id=None,
         goal_id=instance.goal_id,
         runtime_root=instance.runtime_root,
     )
@@ -81,17 +81,14 @@ def _chat_lane_tool_options(instance: PersonaInstance, visibility_persona: Agent
     return tool_options
 
 
-def _state_value(instance: PersonaInstance) -> str:
-    return instance.state.value if hasattr(instance.state, "value") else str(instance.state)
-
-
 def persona_instance_mission_fields(instance: PersonaInstance) -> dict[str, Any]:
-    """An instance's mission keys (``state``, ``goal_id``, ``current_chat_goal``), read from the stored
-    instance: the one builder the frame's summary row and ``runtime.agent.directory`` both spread, so
+    """An instance's mission keys (``state``, ``goal_id``, ``current_chat_goal``): ``state`` answers
+    ``"idle"`` (no instance carries a lane state; whether an agent works is :func:`instance_activity`),
+    the others are read from the stored instance. The one builder the frame's summary row and ``runtime.agent.directory`` both spread, so
     the two answers cannot differ."""
 
     return {
-        "state": _state_value(instance),
+        "state": "idle",
         "goal_id": instance.goal_id,
         "current_chat_goal": instance.current_chat_goal,
     }
@@ -248,22 +245,9 @@ def persona_instance_summary(
         "realm_id": instance.realm_id,
         "steered_by": list(instance.steered_by),
         "returned_to": instance.returned_to,
-        # S70 removed the two duplicate ALIASES this row used to carry
-        # (contract 54): ``current_work_assignment_id`` and ``attached_task_id``
-        # projected byte-identical values to the canonical keys below them, so a
-        # reader could never distinguish them. No Launcher code read either name;
-        # the only reader was the orphan classifier's own alias slot, which reads
-        # the canonical key in the same predicate. Note the asymmetry the ledger
-        # missed: ``attached_task_id`` was NOT writer-less — ``current_task_id``
-        # is written live by the steer/goal-id lane — it was merely redundant.
-        "current_assignment_id": instance.current_assignment_id,
-        # RT-TASK-BOUND-WIRE-PRUNE removed ``current_task_id``: stored-only and always
-        # null on a live row since RT-TASK-BOUND-MISSION-LANES, and the launcher decodes
-        # it no more (MC-TASK-BOUND-WIRE-READERS).
-        # S56 removed ``active_worker_session_id`` from this row (contract 47).
-        # Its only writer was ``update_from_worker``, which went with the worker
-        # session store; the field could never be non-null again.
-        "active_run_id": instance.active_run_id,
+        # Wire fields kept, constant: no instance carries an assignment or a run.
+        "current_assignment_id": None,
+        "active_run_id": None,
         "default_chat_session_id": instance.default_chat_session_id,
         "chat_session_id": instance.default_chat_session_id,
         "session_id": instance.default_chat_session_id,
@@ -358,7 +342,7 @@ def persona_instance_tool_detail(
     tool_options = permission_options_for_chat(
         visibility_persona,
         session_id=instance.default_chat_session_id,
-        task_id=instance.current_task_id,
+        task_id=None,
         goal_id=instance.goal_id,
         runtime_root=instance.runtime_root,
     )
@@ -432,7 +416,7 @@ def instance_activity(instance: PersonaInstance, in_turn: frozenset[str], *,
     :func:`instances_in_turn`)."""
 
     working = instance_id in in_turn or instance.id in in_turn
-    return {"state": _state_value(instance), "working": working, "status": "running" if working else "idle"}
+    return {"state": "idle", "working": working, "status": "running" if working else "idle"}
 
 
 def profile_visibility_persona(

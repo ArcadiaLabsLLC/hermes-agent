@@ -277,13 +277,12 @@ class SectionBuild:
             if persona is None:
                 continue
             effective_persona = apply_instance_model_overrides(persona, instance)
-            task_id = getattr(instance, "current_task_id", None)
             contexts.append(
                 mission_chat_prompt_observability(
                     persona=effective_persona,
                     persona_instance_id=_persona_instance_id(instance),
                     session_id=getattr(instance, "default_chat_session_id", None),
-                    task_id=task_id,
+                    task_id=None,
                     goal_id=getattr(instance, "goal_id", None),
                     surface_prompt="",
                     limiting_wrapper_active=False,

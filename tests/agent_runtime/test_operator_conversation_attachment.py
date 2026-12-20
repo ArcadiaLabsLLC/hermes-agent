@@ -14,7 +14,6 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import persist_mission_chat_turn
-from agent_runtime.vocabulary import WorkerSessionState
 from tests._downstream.state_db_scope import open_test_store
 
 
@@ -29,7 +28,7 @@ def fixture(home, monkeypatch, name, *, persona_id="builder"):
     store = PersonaInstanceStore()
     store.write(PersonaInstance(id=instance, persona_id=persona_id, role="builder",
         display_name=name, runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
+        workspace_id="ws", default_chat_session_id=session))
     with closing(open_test_store(db_path=home / "state.db")) as db:
         db.sessions.create(NewSession(session_id=session, source="mission_chat"))
         for i in range(44):

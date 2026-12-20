@@ -16,7 +16,6 @@ from agent_runtime.chat_turn import persist_mission_chat_turn, transition_missio
 from tests.agent_runtime.test_operator_conversation_attachment import ask
 from agent_runtime.chats import suggestion_context, validate_operator_conversation
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
-from agent_runtime.vocabulary import WorkerSessionState
 from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.serve_process.suggestion_wiring import suggestion_install_id
 
@@ -33,7 +32,7 @@ def native(tmp_path, monkeypatch):
     session = f"persona_chat_{instance}_123456abcdef"
     PersonaInstanceStore().write(PersonaInstance(id=instance, persona_id="builder", role="builder",
         display_name="Persona", runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE, workspace_id="ws", default_chat_session_id=session))
+        workspace_id="ws", default_chat_session_id=session))
     scope = "a" * 64
     with closing(open_test_store(db_path=home / "state.db")) as db:
         db.sessions.create(

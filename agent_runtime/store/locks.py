@@ -42,13 +42,6 @@ def chat_history_mutation_lock(session_scope: str) -> Iterator[None]:
 
 # S54 removed ``tick_lock``: the ticker it guarded went with the mission lane.
 # ``task_lock`` stays -- it still has callers.
-#
-# S66 removed ``run_lock`` and ``incident_lock``. They were orphaned by S65's
-# own cuts, not by an older wave: ``RunStore``/``IncidentStore`` became
-# historical READERS there (``update`` / ``list_for_task`` / ``open`` / ``close``
-# retired), and a reader needs no write lock. Receiver-aware scan at that HEAD
-# found zero references to either name outside its own definition — not even a
-# test.
 
 @contextlib.contextmanager
 def task_lock(task_id: str) -> Iterator[None]:

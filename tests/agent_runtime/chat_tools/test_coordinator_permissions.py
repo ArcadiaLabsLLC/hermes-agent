@@ -4,7 +4,6 @@ from agent_runtime.chat_tools.coordinator_permissions import (
     scope_for_persona,
 )
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-from agent_runtime.vocabulary import WorkerSessionState
 
 
 def _instance(spawned_by: str | None) -> PersonaInstance:
@@ -14,7 +13,6 @@ def _instance(spawned_by: str | None) -> PersonaInstance:
         role="dev",
         display_name="Dev",
         runtime_root="runtime",
-        state=WorkerSessionState.IDLE,
         spawned_by=spawned_by,
     )
 

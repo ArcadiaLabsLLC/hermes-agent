@@ -47,13 +47,6 @@ caller, which is the same defect class this wave exists to retire. Cut as ruled;
 the durability property its tests checked is now asserted directly off
 ``load_persisted_context_row``, which is live.
 
-**A name deliberately KEPT that a reference count calls dead.**
-``incidents.MODEL_INVALID_OUTPUT``. Nothing reads the NAME -- but its VALUE is
-live, as a bare string literal in ``observability.py`` and two tests. Cutting
-the constant would leave a live concept addressed only by a duplicated literal.
-That is a single-name-authority weakness to fix at the observability end, not a
-dead symbol to delete here. Pinned below so it stays visible.
-
 **Three prior pins INVERTED, never weakened** (the S47 precedent):
 ``stagec_artifacts_dir`` was KEPT by S23 and again by S43 -- correctly, both
 times, since only its ``_task_dir`` leaf was dead then. By S54 the directory
@@ -94,9 +87,6 @@ which a removal registry can express:
   ``test_the_delivery_directive_janitor_still_builds_real_worktrees`` pin where
   the lane lives now, including the wire from the janitor suite to the
   constructor in the test seam.
-* ``test_the_kept_incident_constant_is_addressed_by_value_somewhere_live``
-  records why ``incidents.MODEL_INVALID_OUTPUT`` is deliberately NOT a
-  tombstone — its value is live as a bare literal in ``observability.py``.
 * ``test_s54_moved_no_event_contract`` is a count pin against S15's single
   authority.
 """
@@ -130,12 +120,6 @@ REMOVED = {
         "_line_is_compacted_event",
     ),
     "agent_runtime.flow_charts.flow_graph": ("desired_parents_by_agent",),
-    "agent_runtime.observability.incidents": (
-        "classify_exception",
-        "IncidentClassification",
-        "_safe_budget_summary",
-        "_safe_exception_summary",
-    ),
     "agent_runtime.store.locks": ("tick_lock",),
     "agent_runtime.install_roots.roots": ("stagec_artifacts_dir",),
     "agent_runtime.agents.profiles.profile_context": (
@@ -164,7 +148,6 @@ KEPT = {
     "hermes_cli.harness_parts.status.dirty": ("build_dirty_state",),
     "agent_runtime.store.events": ("EventLog", "events_lock"),
     "agent_runtime.store.event_summary": ("operator_event_summary", "event_with_operator_summary"),
-    "agent_runtime.observability.incidents": ("MODEL_INVALID_OUTPUT", "CRITICAL_INCIDENT_KINDS"),
     "agent_runtime.store.locks": ("task_lock",),
     "agent_runtime.install_roots.roots": ("store_root",),
     "agent_runtime.agents.profiles.skill_readiness": ("missing_skill_ids", "resolve_skill_names"),
@@ -255,42 +238,6 @@ def test_the_delivery_directive_janitor_still_builds_real_worktrees(
     # uncaptured diff" guarantee lands. A janitor that no longer knows where to
     # put a patch has lost the protection the two live incidents bought.
     assert result["capture_dir"].endswith("wt_reaped_patches")
-
-
-def test_the_kept_incident_constant_is_addressed_by_value_somewhere_live():
-    """``MODEL_INVALID_OUTPUT`` is KEPT because its VALUE is live.
-
-    REWRITTEN 2026-08-19 (dead-code audit pass 2, HA-4). This used to assert
-    ``"model_invalid_output" in inspect.getsource(observability)`` — source-grep
-    debt line 65, an assertion that proves characters exist and nothing else.
-    It also described a situation that no longer holds: `observability` spelled
-    the value as a bare literal in a one-element set, so the constant had zero
-    NAME references and the pin existed to explain why that was tolerable. The
-    module now imports the constant, so the two-spellings problem is gone and
-    the honest pin is the BEHAVIOUR: an incident of this kind is severity
-    "high". Delete the constant or the arm and this goes red for the right
-    reason.
-    """
-
-    from datetime import datetime, timezone
-
-    import agent_runtime.observability.incidents as incidents
-    import agent_runtime.observability.health as observability
-    from agent_runtime.vocabulary import Incident
-
-    assert incidents.MODEL_INVALID_OUTPUT == "model_invalid_output"
-
-    now = datetime.now(UTC)
-    incident = Incident(
-        id="inc_severity_pin",
-        task_id="task_severity_pin",
-        run_id=None,
-        kind=incidents.MODEL_INVALID_OUTPUT,
-        summary="model returned unparseable output",
-        detail_path=None,
-        opened_at=now,
-    )
-    assert observability._severity_for_incident(incident) == "high"
 
 
 def test_s54_moved_no_event_contract():

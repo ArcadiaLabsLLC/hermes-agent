@@ -134,15 +134,9 @@ class FinalizationWarningKind(StrEnum):
     """Why a turn's POST-REPLY bookkeeping did not complete cleanly.
 
     The reply is durable by the time any of these can happen, so none of them
-    fails the turn — but none of them may be silent either, which is what they
-    were: the instance-state commit that returns the agent to ``idle`` and
-    repoints its default chat thread sat inside a bare ``except Exception:
-    pass``, in three places. A cockpit showing an agent stuck ``busy`` after a
-    completed turn had no record anywhere of why.
+    fails the turn — but none of them may be silent either.
     """
 
-    #: The instance row could not be returned to idle / repointed at the thread.
-    INSTANCE_STATE_COMMIT_FAILED = "instance_state_commit_failed"
     #: A turn-journal transition returned a non-``persisted`` outcome.
     TURN_RECORD_NOT_PERSISTED = "turn_record_not_persisted"
     #: A steer left over after the final tool drain could not be queued as the next turn.

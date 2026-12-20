@@ -13,7 +13,6 @@ from agent_runtime.install_roots.namespace_seed import SeedReaders
 from agent_runtime.vocabulary import OfficeActor, OfficeItem, PersonaInstance
 from agent_runtime.install_roots import instances as carry
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.install_roots import namespace_layout as ns
 from hermes_cli.namespace_cmd import serve_evidence
 
@@ -39,16 +38,18 @@ def _write(path: Path, body: object) -> None:
 def _instance(base: Path, instance_id: str, **overrides) -> dict:
     record = PersonaInstance(
         id=instance_id, persona_id="neko_supervisor", role="neko_supervisor", display_name="Neko Mission Lead",
-        runtime_root=str(base / "agent-runtime"), state=WorkerSessionState.RUNNING,
+        runtime_root=str(base / "agent-runtime"),
         mode="chat", realm_id="realm-1", workspace_id="ws_a", spawned_by="operator", model="claude-opus-5-5",
         provider="anthropic", api_mode="anthropic_messages", reasoning_effort="high", assigned_slots=["app"],
         primary_slot="app", default_chat_session_id=f"persona_chat_{instance_id}_1",
         # a Windows path is case-insensitive: the source root spelled in another case and separator is still it
         chat_head_home=str(base / "profiles" / "base").upper().replace("\\", "/"),
-        skill_manifest_hash="abc", active_run_id="run_1", current_assignment_id="asg_1", current_task_id="task_1",
+        skill_manifest_hash="abc",
         current_chat_goal="ship it", goal_id="goal_1", returned_to=CANONICAL, token_budget_used=4200,
     )
-    return {**to_jsonable(record), "last_heartbeat_at": "2026-10-19T00:00:00.000000Z", **overrides}
+    # An old row still carrying the retired lane keys: they load without them and are never written back.
+    legacy = {"state": "running", "active_run_id": "run_1", "current_assignment_id": "asg_1", "current_task_id": "task_1"}
+    return {**to_jsonable(record), **legacy, "last_heartbeat_at": "2026-10-19T00:00:00.000000Z", **overrides}
 
 
 def _actor(instance_id: str) -> dict:
@@ -89,7 +90,8 @@ def test_a_carried_record_is_rebased_cleared_and_keeps_its_definition(base: Path
     assert row["runtime_root"] == str(item.store_root)
     assert row["chat_head_home"] == str(item.root / "PROFILES" / "BASE")  # the tail keeps its own spelling
     assert {name: row[name] for name in carry.CLEARED} == {
-        **dict.fromkeys(set(carry.CLEARED) - {"state", "token_budget_used"}), "state": "idle", "token_budget_used": 0}
+        **dict.fromkeys(set(carry.CLEARED) - {"token_budget_used"}), "token_budget_used": 0}
+    assert not {"state", "active_run_id", "current_assignment_id", "current_task_id"} & row.keys()
     kept = {"model": "claude-opus-5-5", "provider": "anthropic", "api_mode": "anthropic_messages",
             "reasoning_effort": "high", "realm_id": "realm-1", "workspace_id": "ws_a", "assigned_slots": ["app"],
             "primary_slot": "app", "display_name": "Neko Mission Lead", "persona_id": "neko_supervisor",

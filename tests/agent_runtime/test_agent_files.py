@@ -35,7 +35,6 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import set_instance_slots
 from agent_runtime.serve import RpcContext
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import bind
 from agent_runtime.workspace_admin.workspace_slot_declare import declare
@@ -61,7 +60,7 @@ def _agent(tmp_path, assigned: dict[str, str], unassigned: dict[str, str] | None
         bind(workspace, name, folder, issued_at=T0)
     PersonaInstanceStore().write(PersonaInstance(
         id=INSTANCE, persona_id="dev", role="dev", display_name="files",
-        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace,
+        runtime_root=str(roots.store_root()), workspace_id=workspace,
         updated_at=now()))
     set_instance_slots(INSTANCE, list(assigned), issued_at=T1)
     return workspace

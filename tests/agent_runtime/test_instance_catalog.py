@@ -7,7 +7,6 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents import AgentStore
-from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli import profiles
 from tests.agent_runtime.test_serve_rpc_open_chat import qa_persona, placed_agent, PERSONA
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
@@ -28,7 +27,7 @@ def test_native_directory_keeps_authored_canonical_and_placed_identity(placed_ag
     personas.save(authored)
     store = PersonaInstanceStore()
     canonical = mint_hidden_copy(store=store, persona=authored)
-    store.update(replace(canonical, state=WorkerSessionState.RUNNING, token_budget_used=42))
+    store.update(replace(canonical, token_budget_used=42))
     before = {row.id: row for row in store.list_all()}
     first = call("runtime.agent.directory")["result"]
     second = call("runtime.agent.directory")["result"]

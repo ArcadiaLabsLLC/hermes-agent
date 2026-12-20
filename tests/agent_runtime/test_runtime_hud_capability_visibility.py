@@ -101,7 +101,6 @@ def _instance(**overrides):
         role="dev",
         display_name="Launcher Dev",
         goal_id=None,
-        current_task_id=None,
         state="idle",
         mode="configured",
     )

@@ -20,7 +20,6 @@ from agent_runtime.chat_tools import launcher_invocation
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import fold_shared_chat_folder
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.chats import recall_session_search
 from agent_runtime.workspaces import set_category
@@ -33,7 +32,7 @@ REPO = Path(__file__).resolve().parents[2]
 def _instance(instance_id, workspace_id, name):
     PersonaInstanceStore().write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=name,
-        runtime_root=str(roots.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace_id, updated_at=now()))
+        runtime_root=str(roots.store_root()), workspace_id=workspace_id, updated_at=now()))
 
 
 @pytest.fixture

@@ -12,7 +12,6 @@ Words
 - ``errors``: The runtime's typed errors, each carrying the reason a reply names.
 - ``skill_pointer``: Where one of an agent's skills lives: ``local/<skill>`` or ``realm/<realm>/<skill>`` (row
   ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``).
-- ``states``: The task, run, worker-session and lane states, as string enums.
 - ``permission_modes``: The permission-mode vocabulary, as a dependency-free leaf.
 - ``stage42_envelopes``: The stage-42 one-object and list envelopes every ``--json`` answer carries, and its ``--sort`` order.
 - ``flag_binding``: The argparse -> store seam: an absent flag is not an empty one (``flag_given``,
@@ -40,7 +39,6 @@ Words
   modes.
 - ``board_records``: A board's record: its columns and cards.
 - ``office_records``: An office surface's record: its items and actors.
-- ``run_records``: A run's record and an incident's.
 - ``projection_accountant``: What one snapshot projection considered, included and dropped, and why: each drop
   reason declared by-design (a deliberate bound) or anomalous (lost data).
 - ``sync_take``: Which side a sync conflict resolution takes.
@@ -112,14 +110,12 @@ _LAZY_EXPORTS: dict[str, str] = {
     "__version__": "agent_runtime",
     "_coerce": "agent_runtime.vocabulary.serde",
     "_METHOD_NOT_FOUND": "agent_runtime.vocabulary.client_requests",
-    "ACTIVE_LANE_STATES": "agent_runtime.vocabulary.states",
     "ActorArchived": "agent_runtime.vocabulary.errors",
     "ActorsUnreadable": "agent_runtime.vocabulary.errors",
     "Address": "agent_runtime.vocabulary.address",
     "address": "agent_runtime.vocabulary.address",
     "AddressError": "agent_runtime.vocabulary.address",
     "AgentPersona": "agent_runtime.vocabulary.persona_records",
-    "AgentRun": "agent_runtime.vocabulary.run_records",
     "AgentRuntimeError": "agent_runtime.vocabulary.errors",
     "allowed_event_types": "agent_runtime.vocabulary.event_contracts",
     "AlreadyExists": "agent_runtime.vocabulary.errors",
@@ -224,7 +220,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "host_tools": "agent_runtime.vocabulary.host_tools",
     "IdempotencyKeyVerbMismatch": "agent_runtime.vocabulary.errors",
     "IdempotentReplayUnresolved": "agent_runtime.vocabulary.errors",
-    "Incident": "agent_runtime.vocabulary.run_records",
     "is_hex": "agent_runtime.vocabulary.serde",
     "is_profile_subject": "agent_runtime.vocabulary.permission_modes",
     "is_response_frame": "agent_runtime.vocabulary.client_requests",
@@ -373,8 +368,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "RpcCaller": "agent_runtime.vocabulary.callers",
     "retry_sync_on_sharing_violation": "agent_runtime.vocabulary.uv_retry",
     "run_git": "agent_runtime.vocabulary.git_cmd",
-    "run_records": "agent_runtime.vocabulary.run_records",
-    "RunState": "agent_runtime.vocabulary.states",
     "RUNTIME_CONTEXT_CODEC": "agent_runtime.vocabulary.row_envelopes",
     "runtime_context_delivery": "agent_runtime.vocabulary.row_envelopes",
     "RUNTIME_CONTEXT_DELIVERY_SNAPSHOT": "agent_runtime.vocabulary.row_envelopes",
@@ -410,7 +403,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "STAGE42_SCHEMA_VERSION": "agent_runtime.vocabulary.stage42_envelopes",
     "StaleRevision": "agent_runtime.vocabulary.errors",
     "stamp_passed": "agent_runtime.vocabulary.clock",
-    "states": "agent_runtime.vocabulary.states",
     "STDIO_OWNER": "agent_runtime.vocabulary.callers",
     "StoreCorrupt": "agent_runtime.vocabulary.errors",
     "strict_int": "agent_runtime.vocabulary.serde",
@@ -421,7 +413,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "sync_merge": "agent_runtime.vocabulary.sync_merge",
     "SyncConflict": "agent_runtime.vocabulary.errors",
     "SyncTake": "agent_runtime.vocabulary.sync_take",
-    "TaskState": "agent_runtime.vocabulary.states",
     "TEXT_SECRET_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
     "TEXT_SECRET_KEYS": "agent_runtime.vocabulary.redaction",
     "TEXT_SECRET_VALUE_ASSIGNMENT_RE": "agent_runtime.vocabulary.redaction",
@@ -443,7 +434,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "validate_event_payload": "agent_runtime.vocabulary.event_contracts",
     "WINDOWS_PATH_SEP": "agent_runtime.vocabulary.windows_system_path",
     "windows_system_path_dirs": "agent_runtime.vocabulary.windows_system_path",
-    "WorkerSessionState": "agent_runtime.vocabulary.states",
     "Workspace": "agent_runtime.vocabulary.place_records",
     "WorkspaceDeleteBlocked": "agent_runtime.vocabulary.errors",
     "WorkspaceLift": "agent_runtime.vocabulary.place_records",

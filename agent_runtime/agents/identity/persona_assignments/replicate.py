@@ -31,8 +31,7 @@ from agent_runtime.vocabulary import (
     persona_chat_session_id_for,
 )
 from agent_runtime.agents.identity.request_actor import REALM_SYNC_ACTOR, removal_activity
-from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text, safe_optional_token
-from agent_runtime.vocabulary import WorkerSessionState
+from agent_runtime.vocabulary import dedupe_tokens, safe_assignment_text
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -161,7 +160,6 @@ def _replica_row(store: PersonaInstanceStore, instance_id: str, persona_id: str,
         role=str(_role_for_persona_or_template(persona_id, ensure_persisted_personas) or ""),
         display_name=display_name,
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         default_chat_session_id=_durable_chat_root(
             persona_chat_session_id_for(instance_id),
             persona_id=persona_id,
@@ -209,7 +207,6 @@ def retire_replica(
             "instance_active",
             f"{instance.id} has a turn in flight; never archive a working agent",
             persona_instance_id=instance.id,
-            detail={"active_run_id": safe_optional_token(instance.active_run_id)},
         )
 
     archive_dir = (
@@ -258,7 +255,6 @@ def park_replica(store: PersonaInstanceStore, persona_instance_id: str, parked_d
             "instance_active",
             f"{instance.id} has a turn in flight; never park a working agent",
             persona_instance_id=instance.id,
-            detail={"active_run_id": safe_optional_token(instance.active_run_id)},
         )
     live = persona_instance_path(persona_instance_id)
     parked_dir.mkdir(parents=True, exist_ok=True)

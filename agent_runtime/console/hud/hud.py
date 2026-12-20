@@ -36,9 +36,8 @@ def _lane_block(instance: Any) -> dict[str, Any]:
         "persona_id": optional_text(getattr(instance, "persona_id", None)),
         "role": optional_text(getattr(instance, "role", None)),
         "mode": optional_text(getattr(instance, "mode", None)),
-        "state": optional_text(getattr(instance, "state", None)),
+        "state": "idle",
         "goal_id": optional_text(getattr(instance, "goal_id", None)),
-        "current_task_id": optional_text(getattr(instance, "current_task_id", None)),
     }
     return {key: value for key, value in lane.items() if _clean(value)}
 

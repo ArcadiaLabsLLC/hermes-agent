@@ -288,12 +288,8 @@ def _cmd_observe(args) -> int:
     # literals holding three dead parameters open on `build_observability`; they
     # and everything they alone fed are gone. The unread `load_agent_runtime_config`
     # call went with them — it was assigned and never used.
-    runs = []
-    incidents = []
     execution_mode = "manual"
     data = build_observability(
-        runs=runs,
-        incidents=incidents,
         events=EventLog().tail(20),
         execution_mode=execution_mode,
     )

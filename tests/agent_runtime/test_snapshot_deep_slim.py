@@ -115,7 +115,6 @@ def test_chat_contexts_keeps_live_roster_row(isolate_agent_runtime_root):
         id="personainst_live_keep",
         persona_id="dev",
         session_id="session_live_keep",
-        current_task_id=None,
         goal_id=None,
     )
     section = prompt_observability_section(personas=[persona], persona_instances=[live])

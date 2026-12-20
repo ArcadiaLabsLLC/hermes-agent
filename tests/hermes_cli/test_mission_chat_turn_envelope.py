@@ -262,52 +262,6 @@ def test_a_clean_turn_carries_no_finalization_warnings(
     assert "finalization_warnings" not in payload
 
 
-def test_a_failed_instance_state_commit_is_reported_not_swallowed(
-    monkeypatch, capsys, isolate_agent_runtime_root
-):
-    """The worst of the silent-swallow cluster.
-
-    This write returns the agent to ``idle`` and repoints its default chat
-    thread. It lived inside ``except Exception: pass``, so a cockpit showing an
-    agent stuck ``busy`` after a completed turn had no record anywhere of why.
-    It still must not fail the turn — the reply is durable — so it surfaces as a
-    typed warning on an otherwise-``ok`` envelope.
-    """
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    state = {"armed": False}
-
-    class _ArmingProvider(_ReplyProvider):
-        def mission_chat_reply(self, *args, **kwargs):
-            result = super().mission_chat_reply(*args, **kwargs)
-            # Arm only the POST-reply write. Every earlier instance write on the
-            # turn (the open_chat bind, the skill-manifest stamp) must still
-            # succeed, or this row would be testing a different failure.
-            state["armed"] = True
-            return result
-
-    _seed(monkeypatch, _ArmingProvider)
-    real_update = PersonaInstanceStore.update
-
-    def _update(self, instance, *args, **kwargs):
-        if state["armed"]:
-            raise OSError("instance row is unwritable")
-        return real_update(self, instance, *args, **kwargs)
-
-    monkeypatch.setattr(PersonaInstanceStore, "update", _update)
-
-    assert chat_turn_message._cmd_mission_chat_message(unserved_turn(_args("swallow_turn"))) == 0
-    payload = json.loads(capsys.readouterr().out)
-
-    assert payload["ok"] is True, "a bookkeeping failure must not fail the turn"
-    warnings = payload["finalization_warnings"]
-    assert len(warnings) == 1
-    assert warnings[0]["kind"] == FinalizationWarningKind.INSTANCE_STATE_COMMIT_FAILED
-    assert warnings[0]["step"] == "return_instance_to_idle"
-    assert warnings[0]["detail"] == "OSError"
-
-
 def test_a_non_clean_turn_journal_write_is_accounted_for(
     monkeypatch, capsys, isolate_agent_runtime_root
 ):

@@ -5,293 +5,54 @@ from typing import Any, Callable
 
 from hermes_time import now
 
-from agent_runtime.observability.incidents import CRITICAL_INCIDENT_KINDS, MODEL_INVALID_OUTPUT
-from agent_runtime.vocabulary import Event, Incident
+from agent_runtime.vocabulary import Event
 from agent_runtime.vocabulary import clip_display_text, safe_file_labels, scrub_display_text
-from agent_runtime.vocabulary import RunState
-from agent_runtime.store import ACTIVE_RUN_STATES
 
 __layer__ = "stores"
 
 DEFAULT_RUN_STALLED_AFTER_SECONDS = 900
-DELIVERY_EVIDENCE_INCIDENT_KINDS = frozenset({"patch_landed_nowhere", "stage_no_progress"})
-
-# S28 removed the three parameters both callers passed as literals -- ``tasks``
-# (a ``[]`` since S8), ``proofs`` (a ``[]`` since the S6 store removal), and
-# ``daemon_status`` (``None``; the Mission Daemon was retired before this wave).
-# With them went every row they alone fed: ``signals.open_tasks`` /
-# ``proofs_total`` / ``stale_daemon`` / ``repeated_context_request_tasks`` /
-# ``untriaged_issue_discoveries``, the whole ``freshness.daemon_*`` block, the
-# daemon / context-request / issue-discovery intervention families and their
-# ``_risk_if_ignored`` / ``_allowed_actions`` arms, ``_latest_context_request``,
-# the ``scope_control.untriaged_issue_discoveries`` import, and the task half of
-# ``_self_heal_signals``. S21 (``c12e6850d``) identified this cut and deferred
-# it only because ``_cmd_observe`` owned the keywords from another lane.
 
 
 def build_observability(
     *,
-    runs: list[Any],
-    incidents: list[Incident],
     events: list[Event] | None = None,
     reference_time: datetime | None = None,
-    run_stalled_after_seconds: int = DEFAULT_RUN_STALLED_AFTER_SECONDS,
     execution_mode: str = "manual",
 ) -> dict[str, Any]:
     """Build redaction-safe Mission Control observability envelope.
 
-    This envelope is intended for Launcher and CLI health surfaces. It exposes
-    counts, freshness, and concrete intervention handles, but never raw model
-    outputs, incident summaries, file paths, proof artifact paths, or secrets.
+    This envelope is intended for Launcher and CLI health surfaces. It never
+    exposes raw model outputs, file paths, proof artifact paths, or secrets.
+    No run or incident has a writer, so every run / incident field keeps its
+    wire name and answers its constant: counts 0, lists empty, health healthy.
     """
 
     ref = reference_time or now()
-    open_incidents = [incident for incident in incidents if incident.closed_at is None]
-    active_runs = [run for run in runs if run.state in ACTIVE_RUN_STATES]
-    running_runs = [run for run in active_runs if run.state == RunState.RUNNING]
-    queued_runs = [run for run in active_runs if run.state == RunState.QUEUED]
-    waiting_runs = [run for run in active_runs if run.state in {RunState.WAITING_ON_TOOL, RunState.WAITING_ON_APPROVAL}]
-
-    stalled_runs = [
-        run
-        for run in active_runs
-        if _run_age_seconds(ref, run) is not None and _run_age_seconds(ref, run) > run_stalled_after_seconds
-    ]
-    interventions: list[dict[str, Any]] = []
-    for incident in open_incidents:
-        intervention_kind = incident.kind if incident.kind in DELIVERY_EVIDENCE_INCIDENT_KINDS else "open_incident"
-        interventions.append(
-            _intervention(
-                intervention_kind,
-                _severity_for_incident(incident),
-                "incident",
-                incident.task_id,
-                incident.run_id,
-                f"Open {incident.kind} incident requires review",
-                incident_id=incident.id,
-                incident_kind=incident.kind,
-            )
-        )
-
-    for run in stalled_runs:
-        interventions.append(
-            _intervention(
-                "run_stalled",
-                "high",
-                "run",
-                run.task_id,
-                run.id,
-                "Running agent has exceeded the stalled-run threshold",
-                persona_id=run.persona_id,
-                age_seconds=_run_age_seconds(ref, run),
-            )
-        )
-    health_status = _health_status(interventions)
     return {
         "schema_version": 1,
         "execution_mode": execution_mode,
         "generated_at": ref,
         "health": {
-            "status": health_status,
-            "summary": _health_summary(health_status, interventions),
+            "status": "healthy",
+            "summary": "Mission runtime observability is healthy",
         },
         "freshness": {
-            "stalled_run_threshold_seconds": run_stalled_after_seconds,
+            "stalled_run_threshold_seconds": DEFAULT_RUN_STALLED_AFTER_SECONDS,
         },
         "signals": {
-            "running_runs": len(running_runs),
-            "active_runs": len(active_runs),
-            "queued_runs": len(queued_runs),
-            "waiting_runs": len(waiting_runs),
-            "open_incidents": len(open_incidents),
-            "stalled_running_runs": len(stalled_runs),
-            "self_heal": _self_heal_signals(runs),
+            "running_runs": 0,
+            "active_runs": 0,
+            "queued_runs": 0,
+            "waiting_runs": 0,
+            "open_incidents": 0,
+            "stalled_running_runs": 0,
+            "self_heal": {"skill_fanout": 0, "failed_proof_reused": 0, "failed_proof_ignored": 0},
         },
-        "interventions": interventions,
-        "active_runs": [_run_summary(run) for run in active_runs],
+        "interventions": [],
+        "active_runs": [],
         "recent_events": [_event_summary(event) for event in (events or [])],
-        "recent_runs": [_run_summary(run) for run in sorted(runs, key=lambda item: getattr(item, "started_at", ref), reverse=True)[:10]],
+        "recent_runs": [],
     }
-
-
-def _health_status(interventions: list[dict[str, Any]]) -> str:
-    severities = {item.get("severity") for item in interventions}
-    if severities & {"critical", "high"}:
-        return "critical"
-    if interventions:
-        return "degraded"
-    return "healthy"
-
-
-def _health_summary(status: str, interventions: list[dict[str, Any]]) -> str:
-    if status == "healthy":
-        return "Mission runtime observability is healthy"
-    return f"{len(interventions)} observability intervention(s) require attention"
-
-
-def _intervention(
-    kind: str,
-    severity: str,
-    subject: str,
-    task_id: str | None,
-    run_id: str | None,
-    summary: str,
-    **extra: Any,
-) -> dict[str, Any]:
-    expires_at = extra.pop("expires_at", None)
-    data = {
-        "kind": kind,
-        "severity": severity,
-        "subject": subject,
-        "task_id": task_id,
-        "run_id": run_id,
-        "summary": summary,
-        "ask": summary,
-        "risk_if_ignored": _risk_if_ignored(severity),
-        "allowed_actions": _allowed_actions(kind, subject),
-        "expires_at": expires_at,
-        # S28: ``context_request_id`` / ``discovery_id`` were only ever supplied
-        # by the two task-sourced intervention families, so they could no longer
-        # be non-``None`` for any surviving caller.
-        "safe_refs": {
-            key: value
-            for key, value in {
-                "task_id": task_id,
-                "run_id": run_id,
-                "incident_id": extra.get("incident_id"),
-                # S56: ``worker_session_id`` stood here. The
-                # ``worker_stale_heartbeat`` family was its only supplier.
-            }.items()
-            if value
-        },
-    }
-    data.update(extra)
-    return data
-
-
-def _risk_if_ignored(severity: str) -> str:
-    # S28: the context-request arm went with the task-sourced interventions that
-    # were its only producers.
-    if severity in {"critical", "high"}:
-        return "Mission progress can remain blocked or drift from Harness truth."
-    return "Mission Control may remain degraded until this is resolved."
-
-
-def _allowed_actions(kind: str, subject: str) -> list[str]:
-    # S28: the daemon, context-request, and issue-discovery arms went with the
-    # intervention families that produced those kinds. S56 took the
-    # ``worker_session`` arm the same way — its only producer was the
-    # ``worker_stale_heartbeat`` family. Every arm below is reachable from a
-    # live parameter (``incidents``, ``runs``).
-    if kind in DELIVERY_EVIDENCE_INCIDENT_KINDS:
-        return ["answer_intervention", "cancel_run", "rescope"]
-    if kind == "open_incident":
-        return ["answer_intervention", "retry_stage"]
-    if subject == "run":
-        return ["cancel_run", "retry_stage"]
-    return ["answer_intervention"]
-
-
-def _severity_for_incident(incident: Incident) -> str:
-    if incident.kind in CRITICAL_INCIDENT_KINDS:
-        return "critical"
-    if incident.kind in DELIVERY_EVIDENCE_INCIDENT_KINDS:
-        return "high"
-    if incident.kind == MODEL_INVALID_OUTPUT:
-        return "high"
-    return "medium"
-
-
-def _run_summary(run: Any) -> dict[str, Any]:
-    final_decision = getattr(run, "final_decision", None)
-    decision_type = final_decision.get("type") if isinstance(final_decision, dict) else None
-    progress = _safe_progress(getattr(run, "progress", None))
-    return {
-        "run_id": getattr(run, "id", None),
-        "persona_id": getattr(run, "persona_id", None),
-        "task_id": getattr(run, "task_id", None),
-        "stage_id": getattr(run, "stage_id", None),
-        "state": str(getattr(run, "state", "")),
-        "started_at": getattr(run, "started_at", None),
-        "last_heartbeat_at": getattr(run, "last_heartbeat_at", None),
-        "finished_at": getattr(run, "finished_at", None),
-        "decision_type": decision_type,
-        "session_id": getattr(run, "session_id", None),
-        "progress": progress,
-        "active_tool": _active_tool_summary(progress),
-    }
-
-
-def _safe_progress(progress: Any) -> dict[str, Any] | None:
-    if not isinstance(progress, dict):
-        return None
-    allowed = {
-        "type", "state", "tool", "tool_name", "status", "summary", "elapsed_seconds", "api_calls",
-        "phase", "step", "command_label", "autonomy_packet_id", "context_receipt_id", "read_search_limit",
-        "timing_key", "duration_ms",
-        "proof_retry_limit", "proof_command_limit", "skill_load_limit", "selected_skill_count",
-        "rejected_skill_count", "context_event_count", "context_proof_count",
-        "context_incident_count", "environment_fingerprint_status", "loop_warning",
-        "worker_session_id", "worker_state", "worker_heartbeat_age_seconds",
-        "possession_state", "same_session_continuation",
-        "patch_count", "test_count", "proof_count", "read_search_count",
-        "new_evidence_count", "packet_repair_count", "invalid_packet_count",
-        "malformed_packet_count", "recovery_action", "recovery_reason",
-        "scope_recovery", "handoff_target", "waiting_on_persona_id",
-    }
-    return {key: progress.get(key) for key in allowed if isinstance(progress.get(key), (str, int, float, bool))}
-
-
-def _active_tool_summary(progress: dict[str, Any] | None) -> dict[str, Any] | None:
-    if not isinstance(progress, dict):
-        return None
-    if progress.get("phase") != "tool" or progress.get("step") != "tool_started":
-        return None
-    tool_name = progress.get("tool_name")
-    if not isinstance(tool_name, str) or not tool_name:
-        return None
-    summary: dict[str, Any] = {
-        "tool_name": tool_name,
-        "status": progress.get("status") or "started",
-        "summary": progress.get("summary") or f"Started tool {tool_name}",
-    }
-    command_label = progress.get("command_label")
-    if isinstance(command_label, str) and command_label:
-        summary["command_label"] = command_label
-    return summary
-
-
-def _self_heal_signals(runs: list[Any]) -> dict[str, Any]:
-    # S28: seven counters (``scope_update``, ``same_stage_retry``,
-    # ``read_search_after_failed_proof``, ``env_fingerprint_changed``, and the
-    # three ``self_heal_*`` rows) were summed over ``task.harness_self_heal``
-    # stage state. The task list has been a ``[]`` literal in both callers since
-    # S8, so those seven could only ever report 0. The three below read
-    # ``run.progress`` and still move.
-    totals = {
-        "skill_fanout": 0,
-        "failed_proof_reused": 0,
-        "failed_proof_ignored": 0,
-    }
-    for run in runs:
-        progress = getattr(run, "progress", None)
-        if not isinstance(progress, dict):
-            continue
-        totals["skill_fanout"] += _safe_counter(progress.get("skill_fanout_count"))
-        if progress.get("failed_proof_reused"):
-            totals["failed_proof_reused"] += 1
-        if progress.get("failed_proof_ignored"):
-            totals["failed_proof_ignored"] += 1
-    return totals
-
-
-def _safe_counter(value: Any) -> int:
-    if isinstance(value, bool):
-        return 0
-    try:
-        return max(0, int(value or 0))
-    except (TypeError, ValueError):
-        return 0
 
 
 def _event_summary(event: Event) -> dict[str, Any]:
@@ -430,46 +191,3 @@ _SHAPED_PAYLOAD_FIELDS: dict[str, tuple[type, Callable[[Any], Any]]] = {
     "changed_files": (list, lambda value: safe_file_labels(value)[:12]),
     "reasoning_summary": (str, lambda value: clip_display_text(value, ellipsis="…")),
 }
-
-
-def _run_age_seconds(reference_time: datetime, run: Any) -> float | None:
-    heartbeat = _coerce_datetime(getattr(run, "last_heartbeat_at", None))
-    started = _coerce_datetime(getattr(run, "started_at", None))
-    return _age_seconds(reference_time, heartbeat or started)
-
-
-# S56 removed the whole worker half of this envelope with the write lane that
-# was its only producer: the ``worker_sessions`` parameter (``_cmd_observe``
-# already passed a ``[]`` literal, and ``status.py`` was the only caller that
-# passed rows), the ``worker_stale_heartbeat`` intervention family, the
-# ``active_worker_sessions`` / ``stale_worker_sessions`` signals, the
-# ``worker_sessions`` row list, and the three helpers only they reached
-# (``_worker_summary``, ``_worker_is_active``, ``_worker_age_seconds``). No
-# worker can reach an ACTIVE state now that nothing writes one, so every one of
-# those was a constant by construction.
-
-
-def _age_seconds(reference_time: datetime, timestamp: datetime | None) -> float | None:
-    if timestamp is None:
-        return None
-    ref = reference_time
-    ts = timestamp
-    if ref.tzinfo is None and ts.tzinfo is not None:
-        ref = ref.replace(tzinfo=ts.tzinfo)
-    elif ref.tzinfo is not None and ts.tzinfo is None:
-        ts = ts.replace(tzinfo=ref.tzinfo)
-    return max(0.0, (ref - ts).total_seconds())
-
-
-def _coerce_datetime(value: Any) -> datetime | None:
-    if isinstance(value, datetime):
-        return value
-    if isinstance(value, str) and value.strip():
-        raw = value.strip()
-        if raw.endswith("Z"):
-            raw = raw[:-1] + "+00:00"
-        try:
-            return datetime.fromisoformat(raw)
-        except ValueError:
-            return None
-    return None

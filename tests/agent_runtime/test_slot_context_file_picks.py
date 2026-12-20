@@ -19,7 +19,6 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.prompt_observability import load_workspace_agents_context
 from agent_runtime.workspaces import load_slot_context
-from agent_runtime.vocabulary import WorkerSessionState
 
 T1 = "2026-11-01T13:00:00+00:00"
 T2 = "2026-11-01T14:00:00+00:00"
@@ -49,7 +48,7 @@ def _workspace(tmp_path, files_by_slot, *, context_files=None):
 def _instance(workspace: str, instance_id: str = "personainst_picks") -> str:
     PersonaInstanceStore().write(PersonaInstance(
         id=instance_id, persona_id="dev", role="dev", display_name=instance_id,
-        runtime_root=str(install_roots_paths.store_root()), state=WorkerSessionState.IDLE, workspace_id=workspace, updated_at=now(),
+        runtime_root=str(install_roots_paths.store_root()), workspace_id=workspace, updated_at=now(),
     ))
     return instance_id
 

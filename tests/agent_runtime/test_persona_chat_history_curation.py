@@ -25,7 +25,6 @@ from agent_runtime.chats import (
 )
 from agent_runtime.chats.sessions.persona_chat_history.history_rows import _safe_recent_messages
 from agent_runtime.vocabulary import iso_timestamp
-from agent_runtime.vocabulary import WorkerSessionState
 
 
 class FakeSessionDB:
@@ -558,10 +557,8 @@ def test_persona_chat_history_emits_no_mission_row_for_a_stored_mission_instance
         role="dev",
         display_name="Dev",
         runtime_root="test-runtime",
-        state=WorkerSessionState.IDLE,
         mode="task_bound",
         default_chat_session_id="mission_dev",
-        current_task_id="task_1",
     )
 
     rows = persona_chat_history_summary(
@@ -1606,7 +1603,6 @@ def test_persona_chat_trace_projects_canonical_profile_persona():
         role="alice_supervisor",
         display_name="Alice Agent",
         runtime_root="test-runtime",
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id="persona_chat_alice",
     )
@@ -1688,7 +1684,6 @@ def _persona_instance(instance_id: str, persona_id: str, session_id: str) -> Per
         role="dev",
         display_name=persona_id,
         runtime_root="test-runtime",
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,
     )
@@ -1701,7 +1696,6 @@ def _chat_persona_instance(instance_id: str, persona_id: str, session_id: str) -
         role="alice_supervisor",
         display_name=persona_id,
         runtime_root="test-runtime",
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,
     )
@@ -1846,7 +1840,6 @@ def test_snapshot_chat_row_marks_an_unread_tail_instead_of_certifying_it_safe():
         role="dev",
         display_name="Dev",
         runtime_root="",
-        state=WorkerSessionState.IDLE,
         mode="chat",
     )
     row = _history_row(
@@ -1872,7 +1865,6 @@ def test_snapshot_chat_row_omits_the_marker_when_the_tail_was_read():
         role="dev",
         display_name="Dev",
         runtime_root="",
-        state=WorkerSessionState.IDLE,
         mode="chat",
     )
     db = FakeSessionDB(

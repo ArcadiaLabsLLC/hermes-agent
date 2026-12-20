@@ -73,7 +73,6 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
 
     from agent_runtime.vocabulary import PersonaInstance
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.vocabulary import WorkerSessionState
 
     base = dict(
         id=instance_id,
@@ -81,7 +80,6 @@ def _mint_instance(instance_id: str = INSTANCE_ID, *, persona_id: str = "dev", *
         role="developer",
         display_name="Neko",
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
     )
     base.update(overrides)
     instance = PersonaInstance(**base)

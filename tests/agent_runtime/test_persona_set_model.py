@@ -156,7 +156,6 @@ def test_overlay_none_instance_returns_persona():
 
 def test_overlay_empty_override_returns_persona():
     from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()
 
@@ -166,14 +165,12 @@ def test_overlay_empty_override_returns_persona():
         role="dev",
         display_name="x",
         runtime_root="r",
-        state=WorkerSessionState.IDLE,
     )
     assert apply_instance_model_overrides(persona, blank) is persona
 
 
 def test_overlay_instance_skill_assignment_matches_execution_persona():
     from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.vocabulary import WorkerSessionState
 
     persona = _persona()
     persona.skills = ["harness-dev-delivery"]
@@ -183,7 +180,6 @@ def test_overlay_instance_skill_assignment_matches_execution_persona():
         role="dev",
         display_name="x",
         runtime_root="r",
-        state=WorkerSessionState.IDLE,
         skill_overrides=["launcher-analyze-proof"],
     )
 

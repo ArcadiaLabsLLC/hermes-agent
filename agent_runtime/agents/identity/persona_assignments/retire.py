@@ -14,7 +14,7 @@ from agent_runtime.agents.identity.persona_assignments.retire_archive import _ar
 from agent_runtime.agents.identity.persona_assignments.retire_office import _archive_office_placements
 from agent_runtime.agents.identity.persona_assignments.retire_receipt import _write_retire_receipt
 from agent_runtime.agents.identity.request_actor import removal_activity, request_actor
-from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
+from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token
 
 if TYPE_CHECKING:
     from agent_runtime.agents.identity.persona_assignments.store import PersonaInstanceStore
@@ -82,9 +82,6 @@ def retire(
             "instance_active",
             f"{instance.id} has a turn in flight; never retire a working agent",
             persona_instance_id=instance.id,
-            detail={
-                "active_run_id": safe_optional_token(instance.active_run_id),
-            },
         )
 
     archive_dir = new_retire_batch_dir()

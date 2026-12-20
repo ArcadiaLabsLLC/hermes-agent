@@ -1,7 +1,6 @@
 """The store's floor: the model files (read / write / list — ``_write_model`` is
 the ONE model writer), the slug and display-name bounds, the active-pointer
-compare-and-set, and the two thin stores over the
-files (``RunStore``, ``IncidentStore``) with ``ACTIVE_RUN_STATES``.
+compare-and-set.
 """
 
 from __future__ import annotations
@@ -14,20 +13,15 @@ from typing import TypeVar
 from hermes_time import now
 from utils import atomic_json_write
 
-from agent_runtime.store.locations import incident_path, incidents_dir, run_path, runs_dir
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.store.events import EventLog
-from agent_runtime.vocabulary import AgentRun, Incident
 from agent_runtime.vocabulary import from_jsonable, read_json, safe_id, to_jsonable
-from agent_runtime.vocabulary import RunState
 from agent_runtime.store.store_events import emit_store_event
 
 __layer__ = "stores"
 
 
 T = TypeVar("T")
-
-ACTIVE_RUN_STATES = frozenset({RunState.QUEUED, RunState.STARTING, RunState.RUNNING, RunState.WAITING_ON_TOOL, RunState.WAITING_ON_APPROVAL})
 
 
 def _safe_display_name(value) -> str:
@@ -180,19 +174,3 @@ def _list_models(cls: type[T], directory: Path) -> list[T]:
             # a file can disappear after glob() and before read_text().
             continue
     return sorted(items, key=lambda item: item.id)
-
-
-class RunStore:
-    def get(self, run_id: str) -> AgentRun:
-        return _read_model(AgentRun, run_path(run_id))
-
-    def list_all(self) -> list[AgentRun]:
-        return _list_models(AgentRun, runs_dir())
-
-
-class IncidentStore:
-    def get(self, incident_id: str) -> Incident:
-        return _read_model(Incident, incident_path(incident_id))
-
-    def list_all(self) -> list[Incident]:
-        return _list_models(Incident, incidents_dir())

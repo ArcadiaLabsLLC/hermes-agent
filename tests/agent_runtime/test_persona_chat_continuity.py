@@ -25,7 +25,6 @@ from agent_runtime.chats import (
     safe_native_message,
     tool_execution_scope,
 )
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_turn.engine.resident_chat_agent import _finish_resident_persona_chat_agent
 from tests._downstream.state_db_scope import open_test_store
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_history_writes
@@ -39,7 +38,6 @@ def _instance(**overrides) -> PersonaInstance:
         "display_name": "Dev",
         "profile_id": "dev",
         "runtime_root": "runtime",
-        "state": WorkerSessionState.IDLE,
     }
     values.update(overrides)
     return PersonaInstance(**values)

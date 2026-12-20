@@ -103,19 +103,6 @@ def test_the_shared_progress_import_line_keeps_its_live_sibling():
     assert "ChatProgressSink(" in inspect.getsource(persona_runtime)
 
 
-def test_the_llm_metadata_cluster_was_retired_with_its_writerless_field():
-    """S34 removed the sole writer, its exclusive callees, field, and readers
-    as one lockstep contract."""
-
-
-    from agent_runtime.vocabulary import AgentRun
-
-    assert "llm" not in AgentRun.__dataclass_fields__
-    assert "run.llm" not in inspect.getsource(persona_runtime)
-
-
-
-
 def test_no_module_level_name_is_unreachable_from_the_external_surface():
     """The S29 reachability gate, re-run with the S32 delta applied.
 

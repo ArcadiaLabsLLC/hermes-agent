@@ -74,7 +74,6 @@ def test_the_chain_still_works_end_to_end(isolate_agent_runtime_root):
         role="supervisor",
         display_name="Neko Mission Lead",
         goal_id=None,
-        current_task_id=None,
         state="idle",
         mode="configured",
     )

@@ -11,7 +11,6 @@ from agent_runtime.chat_turn import InstanceReadEpoch
 from agent_runtime.skills import SkillPreparationEpoch
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.skills import SkillResolutionCandidate, skill_runtime_compatibility
 
@@ -19,7 +18,7 @@ from agent_runtime.skills import SkillResolutionCandidate, skill_runtime_compati
 def seed(root, name, **fields):
     root.mkdir(parents=True, exist_ok=True)
     row = PersonaInstance(id=name, persona_id=name, role="developer", display_name=name,
-                          runtime_root=str(root), state=WorkerSessionState.IDLE, **fields)
+                          runtime_root=str(root), **fields)
     (root / f"{name}.json").write_text(json.dumps(to_jsonable(row)), encoding="utf-8")
     return row
 

@@ -38,7 +38,7 @@ class ChatProgressSink:
     """Record redaction-safe tool/progress trace events for a conversational
     (non-task) persona chat turn.
 
-    There is no backing :class:`AgentRun`: an operator chat turn runs free of
+    An operator chat turn runs free of
     the retired task/decision pipeline, so there is no
     run row to update and no ``task_id`` to key on. Events are appended to the
     :class:`EventLog` keyed on ``session_id`` + ``persona_id`` instead, which is

@@ -41,7 +41,6 @@ from agent_runtime.realms import (
 from agent_runtime.realm_sync import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_sync.drift import _persona_instance_store_drift_items
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore
 
 INSTANCE_ID = "personainst_dev_agent_9682caf4"
@@ -102,7 +101,6 @@ def _local(ws: str, instance_id: str = INSTANCE_ID, **overrides) -> PersonaInsta
         role="developer",
         display_name="Neko",
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         mode="configured",
         workspace_id=ws,
     )

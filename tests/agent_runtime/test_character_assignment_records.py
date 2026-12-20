@@ -8,7 +8,6 @@ from agent_runtime.agents import agent_path, persona_instance_path
 from agent_runtime.agents import CharacterAssignmentChange, CharacterAssignmentRefused, resolve_character_assignment
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.agents import AgentStore
 
 
@@ -17,7 +16,7 @@ def character_records(isolate_agent_runtime_root):
     persona = AgentPersona(id="profile_character_test", display_name="Character Test", role="dev")
     AgentStore().save(persona)
     store = PersonaInstanceStore()
-    instance = PersonaInstance(id="personainst_character_agent_aabbccdd", persona_id=persona.id, role="dev", display_name="First", runtime_root="", state=WorkerSessionState.IDLE)
+    instance = PersonaInstance(id="personainst_character_agent_aabbccdd", persona_id=persona.id, role="dev", display_name="First", runtime_root="")
     store.write(instance)
     return persona, instance
 
@@ -39,7 +38,7 @@ def test_inheritance_tracks_persona_but_a_sibling_override_does_not(character_re
     persona, instance = character_records
     store = PersonaInstanceStore()
     inherited = store.set_character_assignment(instance.id, CharacterAssignmentChange(0, "inherit", None, "inherit"))
-    sibling = PersonaInstance(id="personainst_character_agent_11223344", persona_id=persona.id, role="dev", display_name="Sibling", runtime_root="", state=WorkerSessionState.IDLE)
+    sibling = PersonaInstance(id="personainst_character_agent_11223344", persona_id=persona.id, role="dev", display_name="Sibling", runtime_root="")
     store.write(sibling)
     fixed = store.set_character_assignment(sibling.id, CharacterAssignmentChange(0, "assigned", "other", "sibling"))
     for revision, asset in enumerate(["amelia", "chara:aura"]):
@@ -154,12 +153,12 @@ def test_realm_adoption_preserves_local_state_and_old_peer_omission(character_re
     body["display_name"] = "Peer name"
     # The snapshot used by the pull predates a local execution-state update.
     running = store.get(instance.id)
-    running.active_run_id = "local-run"
+    running.token_budget_used = 99
     store.update(running)
     store.replicate_instance(body, realm_id="realm_character", adopt_existing=assigned)
     reloaded = store.get(instance.id)
     assert reloaded.character_assignment == assigned.character_assignment
-    assert reloaded.active_run_id == "local-run"
+    assert reloaded.token_budget_used == 99
     assert reloaded.display_name == "Peer name"
 
 

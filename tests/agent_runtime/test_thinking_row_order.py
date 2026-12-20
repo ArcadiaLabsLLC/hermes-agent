@@ -31,7 +31,6 @@ from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.chats import operator_channel_summary
 from agent_runtime.chats import persona_chat_trace_summary
 from agent_runtime.agents import ChatProgressSink
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.chat_turn.engine import chat_frame_emitter
 
 SESSION = "persona_chat_personainst_dev_thinking_order"
@@ -59,7 +58,7 @@ def _tool(phase, name, call_id):
 def _instance():
     return PersonaInstance(
         id="personainst_dev", persona_id="dev", role="dev", display_name="Dev",
-        runtime_root="test-runtime", state=WorkerSessionState.IDLE, mode="chat", default_chat_session_id=SESSION,
+        runtime_root="test-runtime", mode="chat", default_chat_session_id=SESSION,
         updated_at="2026-10-03T00:00:00Z",
     )
 

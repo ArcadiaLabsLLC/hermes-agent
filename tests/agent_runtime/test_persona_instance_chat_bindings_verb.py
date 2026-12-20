@@ -28,7 +28,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.vocabulary import WorkerSessionState
 from hermes_cli.harness_parts.parser import build_parser
 
 pytestmark = pytest.mark.usefixtures("isolate_agent_runtime_root")
@@ -75,7 +74,6 @@ def _bind(instance_id: str, *, persona_id: str, session_id: str):
         role=persona_id,
         display_name=instance_id,
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,
         updated_at=now(),

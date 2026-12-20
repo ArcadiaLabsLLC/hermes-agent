@@ -31,13 +31,9 @@ __all__ = [
     "events_journal_path",
     "events_manifest_path",
     "events_path",
-    "incident_path",
-    "incidents_dir",
     "lock_dir",
     "realm_path",
     "realms_dir",
-    "run_path",
-    "runs_dir",
     "workspace_path",
     "workspaces_dir",
 ]
@@ -79,22 +75,6 @@ def active_realm_path() -> Path:
 def default_realm_path() -> Path:
     """The account's default-realm pointer (RT-ACCOUNT-DEFAULT-REALM)."""
     return install_roots.store_root() / "default_realm.json"
-
-
-def runs_dir() -> Path:
-    return install_roots.store_root() / "runs"
-
-
-def run_path(run_id: str) -> Path:
-    return runs_dir() / f"{run_id}.json"
-
-
-def incidents_dir() -> Path:
-    return install_roots.store_root() / "incidents"
-
-
-def incident_path(incident_id: str) -> Path:
-    return incidents_dir() / f"{incident_id}.json"
 
 
 def events_path() -> Path:

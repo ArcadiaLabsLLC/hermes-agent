@@ -419,7 +419,6 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
     assert updated.display_name == "Alice Mission Lead"
     assert updated.current_chat_goal == "Keep the operator channel warm."
     assert updated.goal_id == "task_123"
-    assert updated.current_task_id is None  # RT-TASK-BOUND-UPDATE-GOAL-STAMP: the goal is not a task
     assert updated.skill_overrides == ["local/agent-runtime-harness", "local/technical-writing"]
 
     summary = persona_instance_summary(updated, roster=ensure_persisted_personas)
@@ -436,7 +435,6 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
 
 def test_persona_chat_history_summary_ignores_task_bound_worker_sessions(isolate_agent_runtime_root):
     from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.vocabulary import WorkerSessionState
 
     task_bound = PersonaInstance(
         id="personainst_dev_agent_1",
@@ -444,7 +442,6 @@ def test_persona_chat_history_summary_ignores_task_bound_worker_sessions(isolate
         role="dev",
         display_name="Launcher Dev Agent",
         runtime_root="runtime",
-        state=WorkerSessionState.IDLE,
         mode="task_bound",
     )
 
@@ -471,7 +468,6 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
     isolate_agent_runtime_root,
 ):
     from agent_runtime.vocabulary import PersonaInstance
-    from agent_runtime.vocabulary import WorkerSessionState
 
     task_bound = PersonaInstance(
         id="personainst_qa_agent_1",
@@ -479,7 +475,6 @@ def test_persona_chat_history_summary_projects_builtin_chat_source_when_worker_o
         role="qa",
         display_name="QA Agent",
         runtime_root="runtime",
-        state=WorkerSessionState.IDLE,
         mode="task_bound",
     )
 

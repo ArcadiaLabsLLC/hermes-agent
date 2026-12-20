@@ -18,7 +18,6 @@ from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents import BINDING_SOURCE_CONFIG, BINDING_SOURCE_STORE, BINDING_SOURCE_UNBOUND, BUSY_LIVE_BINDING, REBIND_EVENT_TYPE, PersonaProfileRebindError, binding_files, binding_index, rebind_persona_profile, resolve_effective_binding
-from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.realm_sync import resolve_realm_sync_artifacts
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.agents import AgentStore
@@ -70,7 +69,6 @@ def _seed(persona: AgentPersona, *, placements: tuple[str, ...] = ("agent_aaa", 
                 role=saved.role,
                 display_name=saved.display_name,
                 runtime_root=str(roots.store_root()),
-                state=WorkerSessionState.IDLE,
                 mode="chat",
                 updated_at=now(),
             )

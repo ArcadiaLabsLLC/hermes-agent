@@ -7,10 +7,9 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from hermes_time import now
 
 from agent_runtime.store import EventLog
-from agent_runtime.vocabulary import AgentRun, Event
+from agent_runtime.vocabulary import Event
 from types import SimpleNamespace
 
 Task = SimpleNamespace
@@ -20,7 +19,6 @@ from agent_runtime.agents import REGISTRY_HYGIENE_BLOCKED_TOOLS
 from agent_runtime.agents import effective_toolsets
 from tests.agent_runtime.persona_samples import sample_personas
 from agent_runtime.chat_tools.tool_permissions import ChatToolPermissionStore
-from agent_runtime.vocabulary import RunState, TaskState
 
 
 @pytest.fixture(autouse=True)
@@ -77,31 +75,6 @@ class FakeAIAgent:
             "total_tokens": 120,
             "turn_exit_reason": "text_response(finish_reason=stop)",
         }
-
-
-def make_task_and_run():
-    ts = now()
-    task = Task(
-        id="task_abc",
-        title="Build harness",
-        description="Make agent runtime reliable",
-        state=TaskState.RUNNING,
-        created_at=ts,
-        updated_at=ts,
-        requested_by="tony",
-    )
-    run = AgentRun(
-        id="run_abc",
-        persona_id="dev",
-        task_id=task.id,
-        stage_id=None,
-        state=RunState.RUNNING,
-        started_at=ts,
-        last_heartbeat_at=ts,
-        iteration_budget=12,
-        session_id="session_existing",
-    )
-    return task, run
 
 
 def _unbounded_chat_toolsets(persona):

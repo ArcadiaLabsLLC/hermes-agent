@@ -11,7 +11,6 @@ import time
 
 from agent_runtime.chats.sessions.conversation_owner import request_client_scope
 from agent_runtime.chats.sessions.mission_goals import MissionRefused, Root, installation, roots
-from agent_runtime.vocabulary import ACTIVE_LANE_STATES, WorkerSessionState as State
 
 __layer__ = "lanes"
 
@@ -50,23 +49,22 @@ def _waiting(sessions):
     return waiting
 
 
-def _phase(goal, work, states, waiting):
+def _phase(goal, work, waiting):
     """Judge pauses and current attempts outrank stale activity. A machine wait is never a human ask."""
     paused = goal.status == "paused"
     if goal.status == "done":
         return "finalizing" if work == "finalizing" else "ready"
     judge_failed = paused and (goal.consecutive_parse_failures or goal.consecutive_transport_failures)
     barrier = goal.waiting_on_pid or goal.waiting_on_session or goal.waiting_until
-    active = states & (ACTIVE_LANE_STATES - {State.WAITING_ON_PROOF})
     # Resolve current evidence before applying the display order. Uncertain outcomes veto
     # a worker that still claims to be running, and a resume invalidates the old verdict.
     evidence = (
-        ("awaiting_input", waiting or State.WAITING_ON_HUMAN in states),
+        ("awaiting_input", waiting),
         ("failed", work == "failed" or judge_failed),
-        ("blocked", State.BLOCKED in states or (paused and goal.last_verdict == "blocked")),
+        ("blocked", paused and goal.last_verdict == "blocked"),
         ("unknown", paused or work in {"unknown", "stopped", "lost"}),
-        ("in_progress", work == "running" or active),
-        ("finalizing", work == "finalizing" or State.WAITING_ON_PROOF in states),
+        ("in_progress", work == "running"),
+        ("finalizing", work == "finalizing"),
         ("in_progress", barrier),
     )
     return next((phase for phase, holds in evidence if holds), "unknown")
@@ -76,7 +74,7 @@ def _mission_item(root: Root, install, scope, waiting):
     from agent_runtime.running_work import root_work
 
     stamp, work = root_work(root.session, root.goal.created_at)
-    phase = _phase(root.goal, work, {state for _, state in root.members}, waiting)
+    phase = _phase(root.goal, work, waiting)
     destination = {"install_id": install, "workspace_id": root.workspace}
     target = None
     if phase != "unknown" and not root.archived:

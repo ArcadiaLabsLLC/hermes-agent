@@ -101,7 +101,7 @@ PERSONA_INSTANCE_TRAVEL_FIELDS: frozenset[str] = PERSONA_INSTANCE_ALLOWED_KEYS
 
 #: Never travels, and RE-DERIVED locally by the mint (plan §1.3).
 #:
-#: Distinct from :data:`PERSONA_INSTANCE_LOCAL_ONLY_KEYS` because these five are
+#: Distinct from :data:`PERSONA_INSTANCE_LOCAL_ONLY_KEYS` because these four are
 #: not merely withheld — a replica that left them empty would not be a working
 #: agent. ``role`` is derived rather than carried on purpose: travelling it would
 #: let a stale copy shadow the persona definition that arrived in the SAME pull.
@@ -110,29 +110,21 @@ PERSONA_INSTANCE_DERIVED_KEYS: frozenset[str] = frozenset(
         "default_chat_session_id",
         "role",
         "runtime_root",
-        "state",
         "updated_at",
     }
 )
 
 #: Never travels and never re-derived: born at the dataclass default (plan §1.2).
 #:
-#: Live execution bindings (``active_run_id`` and its four siblings) are the
-#: sharp ones — ``has_live_run`` reads them to refuse retiring a working
-#: agent, so importing a peer's binding would make a replica look busy with a
-#: run this machine has never heard of. ``current_chat_goal`` is here by the
-#: 2026-08-31 ruling (`[AUDIT]` in the plan): it is conversation-adjacent like
+#: ``current_chat_goal`` is here by the 2026-08-31 ruling (`[AUDIT]` in the plan): it is conversation-adjacent like
 #: ``chat_head_home``, and a wrong "travels" is a clobber where a wrong "never"
 #: is only an absence.
 PERSONA_INSTANCE_LOCAL_ONLY_KEYS: frozenset[str] = frozenset(
     {
-        "active_run_id",
         "adopted_from_global",
         "chat_head_home",
         "chat_head_kind",
-        "current_assignment_id",
         "current_chat_goal",
-        "current_task_id",
         "display_name_custom",
         "goal_id",
         "last_heartbeat_at",
@@ -202,7 +194,6 @@ def cleared_travel_value(name: str) -> Any:
 REFUSAL_INVALID_INSTANCE_ID = "invalid_instance_id"
 #: A key outside :data:`PERSONA_INSTANCE_ALLOWED_KEYS`. The session/run family
 #: (``default_chat_session_id``, ``chat_head_home``,
-#: ``active_run_id``, ``current_task_id``, ``current_assignment_id``,
 #: ``goal_id``) lands here.
 REFUSAL_UNEXPECTED_KEY = "unexpected_key"
 #: A persona's own channel id is reserved on every machine. A peer cannot supply it.

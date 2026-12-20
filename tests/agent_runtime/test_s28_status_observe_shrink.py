@@ -52,11 +52,8 @@ import pytest
 
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
-from hermes_time import now
 
-from agent_runtime.vocabulary import AgentRun, Incident
 from agent_runtime.observability import build_observability
-from agent_runtime.vocabulary import RunState
 from hermes_cli.harness_parts.status.read import build_status
 
 
@@ -97,7 +94,7 @@ def test_status_keeps_the_run_counters_a_reader_can_still_learn_from(isolate_age
 def test_build_observability_no_longer_accepts_the_literal_fed_parameters():
     parameters = inspect.signature(build_observability).parameters
 
-    for name in ("tasks", "proofs", "daemon_status"):
+    for name in ("tasks", "proofs", "daemon_status", "runs", "incidents"):
         assert name not in parameters, f"build_observability still accepts {name!r}"
     # The thresholds that only the removed lanes read go with them.
     for name in ("daemon_stale_after_seconds", "repeated_context_requests_threshold"):
@@ -109,15 +106,15 @@ def test_passing_a_removed_parameter_is_a_hard_error():
     daemon lane must break, not read a fabricated ``offline``."""
 
     with pytest.raises(TypeError):
-        build_observability(runs=[], incidents=[], daemon_status={"state": "running"})
+        build_observability(daemon_status={"state": "running"})
     with pytest.raises(TypeError):
-        build_observability(runs=[], incidents=[], tasks=[])
+        build_observability(tasks=[])
     with pytest.raises(TypeError):
-        build_observability(runs=[], incidents=[], proofs=[])
+        build_observability(proofs=[])
 
 
 def test_the_envelope_drops_every_row_those_parameters_fed():
-    envelope = build_observability(runs=[], incidents=[])
+    envelope = build_observability()
 
     for key in ("open_tasks", "proofs_total", "stale_daemon", "repeated_context_request_tasks", "untriaged_issue_discoveries"):
         assert key not in envelope["signals"], f"signals still publishes constant {key!r}"
@@ -132,74 +129,10 @@ def test_the_self_heal_signal_keeps_only_its_run_sourced_counters():
     ten counters. With no task list, only the three progress-sourced counters
     can still move."""
 
-    envelope = build_observability(runs=[], incidents=[])
+    envelope = build_observability()
     self_heal = envelope["signals"]["self_heal"]
 
     assert set(self_heal) == {"skill_fanout", "failed_proof_reused", "failed_proof_ignored"}
-
-
-def test_the_run_sourced_self_heal_counters_still_count():
-    ts = now()
-    run = AgentRun(
-        id="run_s28",
-        persona_id="dev",
-        task_id=None,
-        stage_id=None,
-        state=RunState.RUNNING,
-        started_at=ts,
-        last_heartbeat_at=ts,
-        progress={"skill_fanout_count": 2, "failed_proof_reused": True},
-    )
-
-    self_heal = build_observability(runs=[run], incidents=[], reference_time=ts)["signals"]["self_heal"]
-
-    assert self_heal == {"skill_fanout": 2, "failed_proof_reused": 1, "failed_proof_ignored": 0}
-
-
-
-
-def test_the_surviving_interventions_still_fire():
-    """Keep-side: incidents and stalled runs are fed by live parameters and are
-    the whole reason ``harness observe`` exists. (S56 removed the third member of
-    this set, the ``worker_stale_heartbeat`` family, with the ``worker_sessions=``
-    parameter that fed it.)"""
-
-    ts = now()
-    incident = Incident(
-        id="inc_s28",
-        task_id=None,
-        run_id=None,
-        kind="model_invalid_output",
-        summary="private marker should never leak",
-        detail_path=None,
-        opened_at=ts,
-    )
-
-    envelope = build_observability(runs=[], incidents=[incident], reference_time=ts)
-
-    assert [item["kind"] for item in envelope["interventions"]] == ["open_incident"]
-    assert envelope["health"]["status"] == "critical"
-    assert envelope["signals"]["open_incidents"] == 1
-
-
-def test_the_live_run_signals_are_untouched():
-    ts = now()
-    runs = [
-        AgentRun(id="run_q", persona_id="dev", task_id=None, stage_id=None, state=RunState.QUEUED, started_at=ts, last_heartbeat_at=ts),
-        AgentRun(id="run_r", persona_id="dev", task_id=None, stage_id=None, state=RunState.RUNNING, started_at=ts, last_heartbeat_at=ts),
-    ]
-
-    signals = build_observability(runs=runs, incidents=[], reference_time=ts)["signals"]
-
-    assert signals["active_runs"] == 2
-    assert signals["queued_runs"] == 1
-    assert signals["running_runs"] == 1
-    # INVERTED at S56 (was `signals["active_worker_sessions"] == 0`). The
-    # `worker_sessions=` parameter and both worker signals went with the
-    # WorkerSessionStore write lane; the run signals beside them are the live
-    # half this case exists to protect and are unchanged.
-    assert "active_worker_sessions" not in signals
-    assert "stale_worker_sessions" not in signals
 
 
 def test_status_still_embeds_a_working_observability_envelope(isolate_agent_runtime_root):

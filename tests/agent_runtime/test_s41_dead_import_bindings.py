@@ -19,8 +19,7 @@ Scope rules used to verify every entry here:
   (``from agent_runtime.<module> import <name>`` and ``<module>.<name>``: zero).
 
 Source symbols are untouched. ``LANE_MISSION_WORKER`` still lives in
-``terminal_envelope``; ``TaskState`` / ``RunState`` still live in ``states`` and
-are still imported directly by their real users.
+``terminal_envelope``.
 
 No event contract moves: ``event_catalog()`` stays at 88.
 
@@ -125,9 +124,6 @@ RETAINED_BINDINGS = {
     # harness.py's shared ``agent_runtime.vocabulary.cli_format`` line moved with the verb
     # bodies that read it (lane H2); the usage verb is its first reader.
     "hermes_cli/harness_parts/usage/commands.py": {"emit_json"},
-    # Its only reader is the turn commit's settle phase, which imports it itself
-    # (lanes H1, H3 — H3 moved the line out of the package ``__init__``).
-    "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_commit/settle.py": {"WorkerSessionState"},
     # ``TYPE_CHECKING`` left with ``apply_chat_lane_tool_scope`` (lane L5 moved the
     # chat-lane scope family to ``chat_lane_bundle``; its annotation was the only reader).
     "agent_runtime/agents/identity/persona_runtime.py": {"Callable"},
@@ -230,27 +226,22 @@ def test_every_source_symbol_the_bindings_pointed_at_is_untouched():
     and for the same reason: this pin asserted ``worker_session_summary`` was
     still a callable definition whose ``Path`` binding S41 had merely unbound.
     S56 deleted ``agent_runtime/worker_sessions.py`` whole, so the module is
-    asserted ABSENT rather than the pin being dropped. ``states``' companion
-    ``WorkerSessionState`` deliberately SURVIVES the cut (``PersonaInstance``
-    still types its ``state`` on it) and is pinned below so the two are not
-    confused for one another.
+    asserted ABSENT rather than the pin being dropped.
     """
 
     from importlib.util import find_spec
 
-    from agent_runtime.vocabulary import states
     from agent_runtime.chat_tools import terminal_envelope
     from agent_runtime.chat_turn import RunBudgetExceeded
 
     assert find_spec("agent_runtime.worker_sessions") is None
-    assert states.WorkerSessionState  # the survivor, not the deleted store
     assert find_spec("agent_runtime.operator_control") is None
     assert find_spec("agent_runtime.launcher_process_hygiene") is None
     assert find_spec("agent_runtime.scope_control") is None
     assert find_spec("agent_runtime.decision_schema") is None
     assert issubclass(RunBudgetExceeded, Exception)
     assert terminal_envelope.LANE_MISSION_CHAT
-    assert states.TaskState and states.RunState
+    assert find_spec("agent_runtime.vocabulary.states") is None
 
 
 def test_every_touched_module_still_imports():

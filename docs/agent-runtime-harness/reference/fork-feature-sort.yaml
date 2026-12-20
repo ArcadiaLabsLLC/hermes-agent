@@ -735,7 +735,6 @@ sorts:
       - agent_runtime/vocabulary/place_records.py
       - agent_runtime/vocabulary/board_records.py
       - agent_runtime/vocabulary/office_records.py
-      - agent_runtime/vocabulary/run_records.py
       - agent_runtime/vocabulary/event_model.py
     kind: good
     why: "Split out of the 810-line models.py by record family (workspace and realm, board, office, run and incident, event), one family per file, standard library and vocabulary only."
@@ -786,7 +785,6 @@ sorts:
       - agent_runtime/vocabulary/serve_scope.py
       - agent_runtime/vocabulary/turn_binding.py
       - agent_runtime/install_roots/runtime_resolution.py
-      - agent_runtime/vocabulary/states.py
       - agent_runtime/store/store_events.py
       - agent_runtime/store/owner.py
       - agent_runtime/vocabulary/windows_system_path.py
@@ -2217,7 +2215,6 @@ sorts:
       - agent_runtime/observability/context_build_receipt.py
       - agent_runtime/observability/conversation.py
       - agent_runtime/observability/correlation_acceptance.py
-      - agent_runtime/observability/incidents.py
       - agent_runtime/observability/agent_init.py
       - agent_runtime/vocabulary/redaction.py
       - agent_runtime/observability/send_prep_receipt.py

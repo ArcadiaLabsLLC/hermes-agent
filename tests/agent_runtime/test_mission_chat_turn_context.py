@@ -451,7 +451,6 @@ def _live_records():
     """
 
     from agent_runtime.vocabulary import AgentPersona, PersonaInstance
-    from agent_runtime.vocabulary import WorkerSessionState
 
     persona = AgentPersona(
         id="dev",
@@ -465,7 +464,6 @@ def _live_records():
         role="dev",
         display_name="Launcher Dev",
         runtime_root="X:/test/root",
-        state=WorkerSessionState.IDLE,
     )
     return persona, instance
 
@@ -488,23 +486,18 @@ def test_the_reuse_key_survives_a_turn_of_row_liveness():
 
     from datetime import datetime, timedelta, timezone
 
-    from agent_runtime.vocabulary import WorkerSessionState
 
     persona, instance = _live_records()
-    instance.state = WorkerSessionState.RUNNING
     instance.updated_at = datetime(2026, 8, 23, 14, 44, tzinfo=UTC)
     instance.last_heartbeat_at = instance.updated_at
     instance.skill_manifest_hash = "manifest-turn-1"
-    instance.active_run_id = "run_turn_1"
     instance.token_budget_used = 17_633
     before = _build(persona=persona, instance=instance).runtime_signature
 
     # ...one turn later.
-    instance.state = WorkerSessionState.IDLE
     instance.updated_at = instance.updated_at + timedelta(seconds=45)
     instance.last_heartbeat_at = instance.updated_at
     instance.skill_manifest_hash = "manifest-turn-2"
-    instance.active_run_id = "run_turn_2"
     instance.token_budget_used = 21_004
     persona.readiness = {"readiness": "ready", "checked_at": "2026-08-23T14:45:14Z"}
     after = _build(persona=persona, instance=instance).runtime_signature
@@ -814,13 +807,11 @@ def test_two_consecutive_turn_builds_of_one_chat_move_no_component(tmp_path):
     from datetime import datetime, timedelta, timezone
 
     from agent_runtime.prompt_observability import load_workspace_agents_context
-    from agent_runtime.vocabulary import WorkerSessionState
 
     agents_file = tmp_path / "AGENTS.md"
     agents_file.write_text("# Workspace\nBuild the launcher.\n", encoding="utf-8")
 
     persona, instance = _live_records()
-    instance.state = WorkerSessionState.RUNNING
     instance.updated_at = datetime(2026, 8, 23, 19, 3, 10, tzinfo=UTC)
     instance.last_heartbeat_at = instance.updated_at
     instance.skill_manifest_hash = "manifest-turn-1"
@@ -847,7 +838,6 @@ def test_two_consecutive_turn_builds_of_one_chat_move_no_component(tmp_path):
     before = first.runtime_signature_digests
 
     # ...one turn happens.
-    instance.state = WorkerSessionState.IDLE
     instance.updated_at = instance.updated_at + timedelta(seconds=13)
     instance.last_heartbeat_at = instance.updated_at
     instance.skill_manifest_hash = "manifest-turn-2"

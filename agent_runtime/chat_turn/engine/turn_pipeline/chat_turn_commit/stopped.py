@@ -112,7 +112,6 @@ class _StoppedPhases:
                 client_message_id=self.client_message_id, turn_id=stream_emitter.turn_id,
             )
         self._queue_leftover_steer()
-        self._return_instance_to_idle()
         try:
             clarify_request = self._settle_clarify()
         except Exception as exc:

@@ -48,7 +48,6 @@ from agent_runtime.chats import (
     persona_chat_history_summary,
 )
 from agent_runtime.vocabulary import ProjectionAccountant
-from agent_runtime.vocabulary import WorkerSessionState
 
 
 @pytest.fixture
@@ -98,7 +97,6 @@ def _instance(session_id: str) -> PersonaInstance:
         role="qa",
         display_name="QA Agent",
         runtime_root="test-runtime",
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,
     )

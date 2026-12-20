@@ -15,7 +15,6 @@ from agent_runtime.vocabulary import AgentPersona, PersonaInstance, PROFILE_PERS
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import display_name_for_profile, persona_instance_id_for
 from agent_runtime.vocabulary import safe_assignment_token
-from agent_runtime.vocabulary import WorkerSessionState
 
 
 def _identity(persona_or_template: AgentPersona | str) -> tuple[str, str, str]:
@@ -52,7 +51,6 @@ def mint_instance(
         role=role,
         display_name=display_name,
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         updated_at=now(),
     )
     store.write(instance)
@@ -82,7 +80,6 @@ def mint_placed_instance(
         role=persona_id,
         display_name=display_name or persona_id,
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         mode="configured",
         workspace_id=workspace_id,
         updated_at=now(),
@@ -111,7 +108,6 @@ def mint_hidden_copy(
         role=str(persona.role),
         display_name=persona.display_name,
         runtime_root=str(roots.store_root()),
-        state=WorkerSessionState.IDLE,
         updated_at=now(),
         **({"adopted_from_global": "2026-11-21"} if held else {}),
         **fields,

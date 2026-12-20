@@ -418,7 +418,7 @@ def test_layer_body_eviction_is_the_frame_shrink_it_claims():
 # Integration through prompt_observability_section + ref→content parity.
 # --------------------------------------------------------------------------- #
 def _profile_instance(session_id: str):
-    from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
+    from agent_runtime.vocabulary import PersonaInstance
 
     return PersonaInstance(
         id="personainst_profile_alice",
@@ -426,7 +426,6 @@ def _profile_instance(session_id: str):
         role="profile",
         display_name="Alice Agent",
         runtime_root=".",
-        state=WorkerSessionState.IDLE,
         mode="chat",
         default_chat_session_id=session_id,
     )
@@ -557,7 +556,6 @@ def test_fresh_live_context_advertises_only_collectable_catalog_refs(
         id="personainst_dev",
         persona_id="dev",
         default_chat_session_id="sess_fresh",
-        current_task_id=None,
         goal_id=None,
     )
     catalogs = {}

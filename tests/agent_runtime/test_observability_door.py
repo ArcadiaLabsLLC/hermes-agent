@@ -42,8 +42,8 @@ def test_the_door_loads_a_module_only_when_its_name_is_read(tmp_path):
     """, tmp_path)
 
     assert seen["at_import"] == []
-    # health and the one module health itself imports (its incident kinds); nothing else of the feature.
-    assert seen["after_read"] == ["agent_runtime.observability.health", "agent_runtime.observability.incidents"]
+    # health; nothing else of the feature.
+    assert seen["after_read"] == ["agent_runtime.observability.health"]
 
 
 # MUTATION: delete the ``_run_request_sent(agent, window)`` call in ``phase_trace_for`` -> the held persist
@@ -79,7 +79,7 @@ def test_the_health_envelope_labels_a_tool_call_and_a_delivery():
     def event(kind: str, payload: dict) -> Event:
         return Event(ts=datetime.now(UTC), type=kind, task_id=None, run_id=None, persona_id=None, payload=payload)
 
-    envelope = build_observability(runs=[], incidents=[], events=[
+    envelope = build_observability(events=[
         event("run.tool.completed", {"tool_name": "grep"}),
         event("packet.recorded", {"packet_type": "delivery"}),
     ])

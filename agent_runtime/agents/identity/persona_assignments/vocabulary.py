@@ -1,6 +1,5 @@
-"""The persona-assignment vocabulary: the typed reasons the lane spends. (The
-assignment state sets live beside the worker states they overlap, in
-``agent_runtime.vocabulary.states``; an instance's mode words beside its record, in
+"""The persona-assignment vocabulary: the typed reasons the lane spends. (An
+instance's mode words live beside its record, in
 ``agent_runtime.vocabulary.persona_records``.)
 
 Separate because every other module of the package reads these words and none

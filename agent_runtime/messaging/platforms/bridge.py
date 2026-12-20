@@ -62,10 +62,8 @@ def _root_busy(root: str) -> bool:
 
 def _instances() -> list[Any]:
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.vocabulary import WorkerSessionState
 
-    return [i for i in PersonaInstanceStore().list_all()
-            if instance_runs_here(getattr(i, "runtime_root", "")) and i.state != WorkerSessionState.CLOSED]
+    return [i for i in PersonaInstanceStore().list_all() if instance_runs_here(getattr(i, "runtime_root", ""))]
 
 
 class MessagingBridge:

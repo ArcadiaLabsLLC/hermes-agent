@@ -33,7 +33,6 @@ def seeded(qa_persona, dev_persona):
     archived), a placed agent, a busy instance and an instance whose profile is gone (stored, never offered)."""
 
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.vocabulary import WorkerSessionState
     from agent_runtime.store import RealmStore, WorkspaceStore
     from agent_runtime.agents import AgentStore
 
@@ -50,8 +49,6 @@ def seeded(qa_persona, dev_persona):
         "persona_id": "dev", "idempotency_key": "unseated", "display_name": "Unseated Agent"})
     store = PersonaInstanceStore()
     busy = store.add_instance(persona_id="dev", placement_id="busy_agent_1", display_name="Busy Agent")
-    busy.state = WorkerSessionState.RUNNING
-    store.update(busy)
     orphan = store.add_instance(persona_id="dev", placement_id="listorphan_agent_7", display_name="Orphan Agent")
     orphan.role, orphan.persona_id = "profile", "profile_base_agent_gone"
     store.update(orphan)

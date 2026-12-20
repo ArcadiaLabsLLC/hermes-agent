@@ -5,45 +5,11 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-import uuid
 from pathlib import Path
 
-from agent_runtime.store import run_path
 from agent_runtime.store import AgentRuntimeConfig
-from agent_runtime.vocabulary import AgentPersona, AgentRun
-from agent_runtime.vocabulary import to_jsonable
-from agent_runtime.vocabulary import RunState
+from agent_runtime.vocabulary import AgentPersona
 from tests._downstream.state_db_scope import open_test_store
-from hermes_time import now
-from utils import atomic_json_write
-
-
-def _seed_run(
-    persona_id: str,
-    task_id: str,
-    stage_id: str | None = None,
-    *,
-    session_id: str | None = None,
-) -> AgentRun:
-    """Persist a run row without ``RunStore.open_run``.
-
-    The run store is now historical/read-only. Tests that exercise projections
-    seed a representative historical row directly.
-    """
-
-    ts = now()
-    run = AgentRun(
-        id=f"run_{uuid.uuid4().hex[:12]}",
-        persona_id=persona_id,
-        task_id=task_id,
-        stage_id=stage_id,
-        state=RunState.RUNNING,
-        started_at=ts,
-        last_heartbeat_at=ts,
-        session_id=session_id,
-    )
-    atomic_json_write(run_path(run.id), to_jsonable(run), indent=2, sort_keys=True)
-    return run
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
