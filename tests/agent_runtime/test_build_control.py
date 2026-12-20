@@ -19,7 +19,7 @@ from agent_runtime.vocabulary import ProcessIdentity
 from agent_runtime.serve import serve_rpc
 from agent_runtime.running_work import control
 from agent_runtime.running_work import new_record
-from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import write_machine_roots
 from agent_runtime.running_work import lanes_build, lanes_process, ownership
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime._build_rows_fixture import write_record
@@ -128,7 +128,6 @@ def slot(tmp_path):
     from agent_runtime.workspaces import set_slot_fill
     from agent_runtime.workspaces import declare
 
-    machine_roots_cache_clear()
     workspace = WorkspaceStore().create(name="Builds").id
     checkout = tmp_path / "launcher"
     checkout.mkdir()

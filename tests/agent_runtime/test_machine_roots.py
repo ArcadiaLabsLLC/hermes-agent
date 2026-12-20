@@ -28,7 +28,6 @@ from agent_runtime.install_roots import (
     contains_path_tokens,
     expand_config_paths,
     load_machine_roots,
-    machine_roots_cache_clear,
     path_token_issues,
     platform_supported,
     resolve_mcp_servers,
@@ -36,13 +35,6 @@ from agent_runtime.install_roots import (
 )
 from agent_runtime.mcp import mcp_server_issues
 from agent_runtime.mcp.server_templates import mcp_servers_in_issue_scope
-
-
-@pytest.fixture(autouse=True)
-def _clear_roots_cache():
-    machine_roots_cache_clear()
-    yield
-    machine_roots_cache_clear()
 
 
 def _roots(tmp_path: Path, name: str = "eternia_launcher") -> tuple[MachineRoots, Path]:
@@ -333,14 +325,12 @@ def test_registry_round_trips_through_hermes_home(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
 
     result = write_machine_roots({"eternia_launcher": str(tmp_path)}, dry_run=False)
     assert result["written"] is True
     payload = json.loads(Path(result["path"]).read_text(encoding="utf-8"))
     assert payload["config_roots"] == {"eternia_launcher": str(tmp_path)}
 
-    machine_roots_cache_clear()
     assert load_machine_roots(refresh=True).roots["eternia_launcher"] == str(tmp_path)
 
 
@@ -348,7 +338,6 @@ def test_registry_write_honours_dry_run_at_the_store_chokepoint(tmp_path, monkey
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
 
     result = write_machine_roots({"eternia_launcher": str(tmp_path)}, dry_run=True)
     assert result["dry_run"] is True
@@ -368,7 +357,6 @@ def test_profile_registry_overrides_machine_registry_per_key(tmp_path, monkeypat
         json.dumps({"schema_version": 3, "config_roots": {"b": "/profile/b"}}), encoding="utf-8"
     )
     monkeypatch.setenv("HERMES_HOME", str(profile))
-    machine_roots_cache_clear()
 
     roots = load_machine_roots(refresh=True)
     assert roots.roots == {"a": "/machine/a", "b": "/profile/b"}
@@ -379,7 +367,6 @@ def test_unreadable_registry_is_reported_not_swallowed(tmp_path, monkeypatch):
     home.mkdir()
     (home / MACHINE_ROOTS_FILENAME).write_text("{not json", encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
 
     roots = load_machine_roots(refresh=True)
     assert roots.roots == {}
@@ -421,7 +408,6 @@ def test_registry_round_trips_both_maps_and_a_none_write_keeps_the_scoped_map(tm
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
 
     scoped = {"ws_one": {"brain": str(tmp_path / "one")}, "ws_two": {"brain": str(tmp_path / "two")}}
     result = write_machine_roots({"eternia_launcher": str(tmp_path)}, workspace_roots=scoped, dry_run=False)

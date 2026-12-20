@@ -51,7 +51,6 @@ def test_an_older_shape_roots_file_is_refused_with_a_re_set_hint_and_a_write_car
     from agent_runtime.install_roots import (
         MACHINE_ROOTS_FILENAME,
         load_machine_roots,
-        machine_roots_cache_clear,
         write_machine_roots,
     )
 
@@ -59,7 +58,6 @@ def test_an_older_shape_roots_file_is_refused_with_a_re_set_hint_and_a_write_car
     registry = tmp_path / MACHINE_ROOTS_FILENAME
     registry.write_text(json.dumps({"schema_version": 2, "roots": {"brain": str(tmp_path)},
                                     "workspace_roots": {"ws_one": {"brain": str(tmp_path)}}}), encoding="utf-8")
-    machine_roots_cache_clear()
 
     loaded = load_machine_roots(refresh=True)
     assert loaded.roots == {} and loaded.workspace_roots == {}

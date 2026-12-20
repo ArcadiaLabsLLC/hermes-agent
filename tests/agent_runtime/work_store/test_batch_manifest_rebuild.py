@@ -29,7 +29,6 @@ from agent_runtime.work import (
 from agent_runtime.work import Member
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.work import service
 from agent_runtime.work import synced
@@ -115,7 +114,6 @@ def test_the_engine_skips_a_row_a_batch_lane_holds(tmp_path):
 
 
 def test_the_manifest_lives_in_the_default_brain_through_the_writer():
-    machine_roots_cache_clear()
     ws = WorkspaceStore().create(name="Desk").id
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)

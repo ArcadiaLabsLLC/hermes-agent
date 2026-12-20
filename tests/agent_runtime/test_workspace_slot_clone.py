@@ -22,7 +22,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.workspaces import workspace_slot_setup
-from agent_runtime.install_roots import load_machine_roots, machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import load_machine_roots, write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import text_carries_credential
 from agent_runtime.workspaces import all_runs, runs_path
@@ -68,7 +68,6 @@ def _decl(name="launcher", url=CLONE_URL) -> dict:
 
 @pytest.fixture
 def workspace():
-    machine_roots_cache_clear()
     workspace_id = WorkspaceStore().create(name="Clone").id
     reply = call("runtime.workspace.slots.declare", {"workspace_id": workspace_id, "slots": [_decl(), _decl("backend")],
                                                       "issued_at": ISSUED})

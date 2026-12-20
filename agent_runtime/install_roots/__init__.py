@@ -208,7 +208,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "root_issues": "agent_runtime.install_roots.root_issues",
     "root_platforms": "agent_runtime.install_roots.root_platforms",
     "root_tokens": "agent_runtime.install_roots.root_tokens",
-    "machine_roots_cache_clear": "agent_runtime.install_roots.machine_roots",
     "machine_roots_registry_paths": "agent_runtime.install_roots.machine_roots",
     "model_downloads": "agent_runtime.install_roots.bundle_profiles.model_downloads",
     "module_presence": "agent_runtime.install_roots.module_presence",

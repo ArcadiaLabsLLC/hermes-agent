@@ -13,16 +13,9 @@ import json
 import pytest
 
 from agent_runtime.install_roots import root_platforms
-from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME, machine_roots_cache_clear
+from agent_runtime.install_roots import MACHINE_ROOTS_FILENAME
 from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.agents import profile_readiness_for_persona
-
-
-@pytest.fixture(autouse=True)
-def _clear_roots_cache():
-    machine_roots_cache_clear()
-    yield
-    machine_roots_cache_clear()
 
 
 # The readiness seams below are about BINDING (unbound root, vanished target,
@@ -193,7 +186,6 @@ def test_persona_repo_scope_expands_at_config_load(tmp_path, monkeypatch):
         json.dumps({"schema_version": 3, "config_roots": {"eternia_launcher": str(repo)}}), encoding="utf-8"
     )
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
 
     assert (
         runtime_config._expand_machine_root_tokens("${roots.eternia_launcher}", field="x")
@@ -207,7 +199,6 @@ def test_persona_repo_scope_keeps_the_literal_token_when_unresolvable(tmp_path, 
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
 
     # Not blanked (that would read as "no scope"), not guessed (that would be a
     # fabricated workdir) — left literal so readiness can name the real fix.
@@ -221,7 +212,6 @@ def test_persona_repo_scope_without_tokens_is_untouched(tmp_path, monkeypatch):
     from agent_runtime.store import config as runtime_config
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    machine_roots_cache_clear()
     plain = r"X:\Unreal Engine\Engine\Launcher\EterniaLauncher"
     assert runtime_config._expand_machine_root_tokens(plain, field="x") == plain
     assert runtime_config._expand_machine_root_tokens(None, field="x") is None
@@ -250,7 +240,6 @@ def test_runtime_mcp_loader_drops_an_unresolvable_server(tmp_path, monkeypatch):
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
 
     resolved = mcp_environment.resolve_machine_root_tokens(
         {
@@ -266,7 +255,6 @@ def test_runtime_mcp_loader_is_a_no_op_for_tokenless_configs(tmp_path, monkeypat
     import agent_runtime.mcp.environment as mcp_environment
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    machine_roots_cache_clear()
     servers = {"launcher_qa": {"command": r"X:\repo\tool\server.exe", "args": []}}
     assert mcp_environment.resolve_machine_root_tokens(servers) == servers
 
@@ -276,7 +264,6 @@ def test_cli_probe_path_refuses_to_spawn_an_unresolved_token(tmp_path, monkeypat
     from agent_runtime.install_roots import MachineRootError
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    machine_roots_cache_clear()
 
     with pytest.raises(MachineRootError):
         mcp_config._resolve_mcp_server_config({"command": "${roots.eternia_launcher}/tool/x"})
@@ -286,7 +273,6 @@ def test_cli_probe_path_is_unchanged_for_tokenless_entries(tmp_path, monkeypatch
     from hermes_cli import mcp_config
 
     monkeypatch.setenv("HERMES_HOME", str(tmp_path))
-    machine_roots_cache_clear()
 
     entry = {"command": r"X:\repo\tool\server.exe", "args": ["--flag"]}
     assert mcp_config._resolve_mcp_server_config(entry) == entry

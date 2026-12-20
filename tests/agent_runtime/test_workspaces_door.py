@@ -12,7 +12,7 @@ from __future__ import annotations
 import types
 
 import agent_runtime.workspaces as door
-from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import write_machine_roots
 from agent_runtime.store import WorkspaceStore
 
 
@@ -33,7 +33,6 @@ def test_show_reads_default_context_files_through_the_callers_loader(tmp_path):
     """The slots show answers which context file loads with no pick, read through the loader its
     caller passes (the turn's prompt-observability loader in production), never one it imports."""
 
-    machine_roots_cache_clear()
     workspace = WorkspaceStore().create(name="Door").id
     checkout = tmp_path / "launcher"
     checkout.mkdir()

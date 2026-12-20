@@ -23,6 +23,7 @@ MCP binding (persona ``required_mcp_servers`` is the portable capability;
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import re
@@ -45,7 +46,6 @@ __all__ = [
     "MachineRootError",
     "MachineRoots",
     "load_machine_roots",
-    "machine_roots_cache_clear",
     "machine_roots_registry_paths",
     "write_machine_roots",
 ]
@@ -140,15 +140,6 @@ def machine_roots_registry_paths() -> tuple[Path, ...]:
     return tuple(paths)
 
 
-_roots_cache: dict[tuple[Any, ...], MachineRoots] = {}
-
-
-def machine_roots_cache_clear() -> None:
-    """Test hook — drop the registry read memo."""
-
-    _roots_cache.clear()
-
-
 def _registry_stamp(path: Path) -> tuple[Any, ...]:
     try:
         stat = path.stat()
@@ -158,14 +149,22 @@ def _registry_stamp(path: Path) -> tuple[Any, ...]:
 
 
 def load_machine_roots(*, refresh: bool = False) -> MachineRoots:
-    """Read the machine-root registry (memoized on file mtime/size)."""
+    """Read the machine-root registry, memoized on each registry file's path, mtime and size.
 
-    paths = machine_roots_registry_paths()
-    key = tuple(_registry_stamp(path) for path in paths)
-    if not refresh:
-        cached = _roots_cache.get(key)
-        if cached is not None:
-            return cached
+    ``refresh`` drops the memo first: a writer whose rewrite may keep a file's size and mtime tick reads back
+    through it.
+    """
+
+    if refresh:
+        _registry_at.cache_clear()
+    return _registry_at(tuple(_registry_stamp(path) for path in machine_roots_registry_paths()))
+
+
+@functools.lru_cache(maxsize=8)
+def _registry_at(stamps: tuple[tuple[Any, ...], ...]) -> MachineRoots:
+    """The registry the files ``stamps`` name hold, in lookup order; a pure read of those file versions."""
+
+    paths = [Path(stamp[0]) for stamp in stamps]
     roots: dict[str, str] = {}
     scoped: dict[str, dict[str, str]] = {}
     sources: list[str] = []
@@ -179,9 +178,7 @@ def load_machine_roots(*, refresh: bool = False) -> MachineRoots:
         roots.update(parsed.roots)
         for workspace_id, slots in parsed.workspace_roots.items():
             scoped.setdefault(workspace_id, {}).update(slots)
-    resolved = MachineRoots(roots=roots, sources=tuple(sources), issues=tuple(issues), workspace_roots=scoped)
-    _roots_cache[key] = resolved
-    return resolved
+    return MachineRoots(roots=roots, sources=tuple(sources), issues=tuple(issues), workspace_roots=scoped)
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,6 +318,6 @@ def write_machine_roots(
     tmp = target.with_suffix(target.suffix + ".tmp")
     tmp.write_text(after, encoding="utf-8")
     os.replace(tmp, target)
-    machine_roots_cache_clear()
+    _registry_at.cache_clear()
     result["written"] = True
     return result

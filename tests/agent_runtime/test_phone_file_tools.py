@@ -17,7 +17,6 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.phone import file_tools as tools
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import bind, declare
 
@@ -32,7 +31,6 @@ def _call(tool, **args) -> dict:
 def project(tmp_path, monkeypatch) -> Path:
     """A phone project folder ``notes`` bound on this device, holding two files."""
 
-    machine_roots_cache_clear()
     root = tmp_path / "repos" / "local" / "notes"
     (root / "docs").mkdir(parents=True)
     (root / "TODO.md").write_text("# Notes\n- buy milk\n- call mum\n", encoding="utf-8", newline="")  # LF bytes: write_text writes CRLF on Windows

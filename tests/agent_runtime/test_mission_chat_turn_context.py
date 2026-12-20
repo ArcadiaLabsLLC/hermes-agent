@@ -1509,11 +1509,10 @@ BOTH = ["CLAUDE.md", "AGENTS.md"]
 
 
 def _slot_workspace(tmp_path, files_by_slot, *, context_files=None):
-    from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
+    from agent_runtime.install_roots import write_machine_roots
     from agent_runtime.store import WorkspaceStore
     from agent_runtime.workspaces import declare
 
-    machine_roots_cache_clear()
     workspace = WorkspaceStore().create(name="Full stack").id
     roots = {}
     for slot, files in files_by_slot.items():

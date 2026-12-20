@@ -15,7 +15,6 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.workspaces import repos_root
 
@@ -36,7 +35,6 @@ def _realm(name: str, realm_id: str) -> str:
 
 
 def _workspace(realm_id: str | None, slots: list[dict], name: str = "Slots") -> str:
-    machine_roots_cache_clear()
     workspace_id = WorkspaceStore().create(name=name, realm_id=realm_id).id
     call("runtime.workspace.slots.declare", {"workspace_id": workspace_id, "slots": slots, "issued_at": ISSUED})
     return workspace_id

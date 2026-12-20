@@ -9,11 +9,9 @@ from __future__ import annotations
 
 import pytest
 
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 
 
 @pytest.fixture
 def workspace() -> str:
-    machine_roots_cache_clear()
     return WorkspaceStore().create(name="Work").id

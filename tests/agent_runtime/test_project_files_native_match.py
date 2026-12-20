@@ -28,7 +28,6 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.phone import file_tools as tools
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.workspaces import fallback_match, native_match
 from agent_runtime.workspaces import Deadline
 from agent_runtime.workspaces import ProjectFileRefusal
@@ -54,7 +53,6 @@ def _call(tool, **args) -> dict:
 def project(tmp_path, monkeypatch) -> Path:
     """A phone project folder ``code`` bound on this device."""
 
-    machine_roots_cache_clear()
     root = tmp_path / "repos" / "local" / "code"
     (root / "src").mkdir(parents=True)
     (root / "src" / "main.rs").write_text("fn main() {\n    helper(1);\n}\n\nfn helper(a: u8) {}\n", encoding="utf-8")

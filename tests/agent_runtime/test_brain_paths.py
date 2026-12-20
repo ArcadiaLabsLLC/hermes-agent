@@ -18,7 +18,6 @@ import pytest
 
 from agent_runtime.store import workspace_path
 from agent_runtime.work import brain_paths
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import remove_workspace
 from agent_runtime.work import PERSONAL_BOARD_ID
@@ -56,7 +55,6 @@ def _slot(name: str) -> dict:
 def namespace(tmp_path: Path) -> dict[str, str]:
     """The fixture's namespace; answers ``{real path: placeholder}``."""
 
-    machine_roots_cache_clear()
     WorkspaceStore().create(name="Alpha", workspace_id="ws-alpha")
     WorkspaceStore().create(name="Beta", workspace_id="ws-beta")
     personal = ensure_default_brain(PERSONAL_BOARD_ID, issued_at=T0)

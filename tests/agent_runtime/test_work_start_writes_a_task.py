@@ -33,7 +33,6 @@ from agent_runtime.work import default_brain_dir
 from agent_runtime.office import office_surface_path
 from agent_runtime.vocabulary import STDIO_OWNER
 from agent_runtime.devices.gateway_identity import ensure_install_identity
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.serve import handle_request
 from agent_runtime.serve import DEFERRED, RpcContext
 from agent_runtime.store import WorkspaceStore
@@ -55,7 +54,6 @@ def rpc(method: str, params: dict) -> dict:
 
 @pytest.fixture
 def desk():
-    machine_roots_cache_clear()
     ws = WorkspaceStore().create(name="Desk").id
     surface = office_surface_path(ws)
     surface.parent.mkdir(parents=True, exist_ok=True)

@@ -83,11 +83,9 @@ def test_a_workspace_with_a_brain_slot_still_gets_its_own(workspace, tmp_path):
 
 
 def test_a_server_bound_realm_builds_its_brain_without_the_publish_right(monkeypatch):
-    from agent_runtime.install_roots import machine_roots_cache_clear
     from agent_runtime.realms import MembershipDecision, RealmMembershipProvider
     from agent_runtime.store import RealmStore, WorkspaceStore
 
-    machine_roots_cache_clear()
     realm = RealmStore().create(name="Server realm")
     gated = WorkspaceStore().create(name="In realm", realm_id=realm.id).id
     monkeypatch.setattr(RealmMembershipProvider, "authorize",
@@ -107,10 +105,8 @@ def test_the_binding_can_carry_a_remote(workspace):
 
 
 def test_a_server_less_realm_gets_its_brain(monkeypatch):
-    from agent_runtime.install_roots import machine_roots_cache_clear
     from agent_runtime.store import RealmStore, WorkspaceStore
 
-    machine_roots_cache_clear()
     realm = RealmStore().create(name="Local realm")
     local = WorkspaceStore().create(name="In local realm", realm_id=realm.id).id
     assert default_brain.ensure_default_brain(local, issued_at=ISSUED).is_default

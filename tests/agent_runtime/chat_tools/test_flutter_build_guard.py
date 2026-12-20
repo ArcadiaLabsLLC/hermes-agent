@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.chat_tools.flutter_build_guard import flutter_builds
-from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import write_machine_roots
 
 BUILD = "flutter build windows --debug --target lib/main_marionette.dart"
 
@@ -62,11 +62,9 @@ def primary(tmp_path, monkeypatch):
     home = tmp_path / "hermes_home"
     home.mkdir()
     monkeypatch.setenv("HERMES_HOME", str(home))
-    machine_roots_cache_clear()
     root = _checkout(tmp_path / "Launcher Primary")
     write_machine_roots({"eternia_launcher": str(root)}, dry_run=False)
     yield root
-    machine_roots_cache_clear()
 
 
 def _call(hook, command, workdir):
@@ -152,7 +150,6 @@ def _only_these_processes(monkeypatch, *pids: int) -> None:
 @pytest.mark.skipif(sys.platform == "darwin", reason="macOS output layout is a bundle; covered on win/linux")
 def test_a_build_whose_output_binary_is_running_is_refused(hook, tmp_path, monkeypatch):
     monkeypatch.setenv("HERMES_HOME", str(tmp_path / "no_roots_home"))  # no primary bound: this test alone
-    machine_roots_cache_clear()
     lane = _checkout(tmp_path / "worktrees" / "qa-lane", worktree=True)
     target = "windows" if os.name == "nt" else "linux"
     debug_dir = (lane / "build" / "windows" / "x64" / "runner" / "Debug") if os.name == "nt" else (

@@ -16,7 +16,6 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.serve import serve_rpc
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import readiness
 from agent_runtime.workspaces import read_recipe
@@ -63,7 +62,6 @@ def _checkout(path: Path) -> Path:
 
 @pytest.fixture
 def workspace():
-    machine_roots_cache_clear()
     workspace_id = WorkspaceStore().create(name="Recipe").id
     reply = call("runtime.workspace.slots.declare", {"workspace_id": workspace_id, "slots": [_decl(), _decl("backend")],
                                                       "issued_at": ISSUED})
@@ -309,7 +307,6 @@ def test_a_never_reported_machine_reads_unknown_not_ready(workspace):
 
 
 def test_the_report_status_is_the_readiness_answer(tmp_path):
-    machine_roots_cache_clear()
     workspace_id = WorkspaceStore().create(name="Probe").id
     bare = {"name": "launcher", "repo": {"clone_url": CLONE_URL}}
     call("runtime.workspace.slots.declare", {"workspace_id": workspace_id, "slots": [bare], "issued_at": ISSUED})
@@ -332,7 +329,6 @@ def test_a_bound_local_folder_reports_its_real_readiness_and_offers_only_locate(
     """RT-PROJECT-LOCAL-FOLDER-READINESS. Mutations: probe ``.git`` before ``repo.local`` in
     ``_SlotProbe.checkout`` -> ``not_a_repo`` / needs_setup, red; keep ``clone`` in a local slot's
     actions -> red."""
-    machine_roots_cache_clear()
     workspace_id = WorkspaceStore().create(name="Notes").id
     local = {"name": "notes", "repo": {"local": True}}
     call("runtime.workspace.slots.declare", {"workspace_id": workspace_id, "slots": [local], "issued_at": ISSUED})

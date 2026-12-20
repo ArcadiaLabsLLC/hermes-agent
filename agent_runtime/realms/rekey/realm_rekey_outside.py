@@ -42,7 +42,7 @@ def _machine_files() -> list[Path]:
 
 
 def _rekey_machine_files(mapping: Any) -> None:
-    from agent_runtime.install_roots import machine_roots_cache_clear
+    from agent_runtime.install_roots import load_machine_roots
     from agent_runtime.realms.rekey.realm_rekey import rewrite_json
 
     forms = mapping.forms()
@@ -54,7 +54,7 @@ def _rekey_machine_files(mapping: Any) -> None:
         after = rewrite_json(before, forms)
         if after != before:
             atomic_json_write(path, after, indent=2, sort_keys=True)
-    machine_roots_cache_clear()
+    load_machine_roots(refresh=True)  # a rewrite can keep a registry's size and mtime tick
 
 
 def _rekey_lens(mapping: Any) -> None:

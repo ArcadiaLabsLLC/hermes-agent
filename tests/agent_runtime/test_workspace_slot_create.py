@@ -24,7 +24,6 @@ import pytest
 from agent_runtime.serve import serve_rpc
 from agent_runtime.workspaces import workspace_slot_setup
 from agent_runtime.chat_tools import LOCAL_CONSOLE_METHODS
-from agent_runtime.install_roots import machine_roots_cache_clear
 from agent_runtime.workspaces import _admissible
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import repos_root
@@ -43,7 +42,6 @@ def call(method: str, params: dict) -> dict:
 
 
 def _workspace(slots: list[dict]) -> str:
-    machine_roots_cache_clear()
     workspace_id = WorkspaceStore().create(name="Phone").id
     reply = call("runtime.workspace.slots.declare", {"workspace_id": workspace_id, "slots": slots, "issued_at": ISSUED})
     assert "result" in reply, reply

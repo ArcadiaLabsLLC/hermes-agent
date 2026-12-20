@@ -15,7 +15,7 @@ import os
 
 import pytest
 
-from agent_runtime.install_roots import machine_roots_cache_clear, write_machine_roots
+from agent_runtime.install_roots import write_machine_roots
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.workspaces import set_slot_fill, slot_env_path
 from agent_runtime.workspaces import SlotBinding, env_overlay, slot_env_scope
@@ -27,7 +27,6 @@ ISSUED = "2026-10-04T12:00:00+00:00"
 
 @pytest.fixture
 def slot(tmp_path):
-    machine_roots_cache_clear()
     workspace = WorkspaceStore().create(name="Env").id
     checkout = tmp_path / "launcher"
     (checkout / "lib").mkdir(parents=True)
