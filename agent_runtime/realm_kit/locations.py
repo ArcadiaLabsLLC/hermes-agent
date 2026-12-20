@@ -1,6 +1,6 @@
 """Where realm sync's tree sits under the store root: the one folder every realm's baselines, conflict copies and
-clones live under. Each feature that syncs a family names its own baseline and conflict paths beneath it (office
-and lens in their ``locations``, realms in its own).
+clones live under. Office and lens name their families' baseline and conflict paths beneath it in their own
+``locations``; every other family's are in ``realm_locations`` beside this module.
 """
 
 from __future__ import annotations

@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
 from agent_runtime.agents import persona_instance_path
-from agent_runtime.realms.sync.sync_admission import Refusal
+from agent_runtime.realm_kit import Refusal
 from agent_runtime.vocabulary import (
     REASON_ARCHIVE_VS_EDIT,
     REASON_ARCHIVED_LOCAL,
@@ -605,7 +605,7 @@ def restore_parked_agents(realm_id: str, *, only: set[str] | None = None) -> lis
     was away would read as "both sides added it" and be held as a conflict. With it the team's body is adopted.
     Returns the ids restored."""
     from agent_runtime.agents import PersonaInstanceStore, persona_instances_dir
-    from agent_runtime.realms.locations import parked_agents_dir
+    from agent_runtime.realm_kit import parked_agents_dir
     from agent_runtime.realms.sync.persona_instance_sync.sidecars import (
         instance_baseline_key,
         read_persona_instance_baseline,

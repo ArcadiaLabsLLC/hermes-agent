@@ -22,7 +22,12 @@ import pytest
 from agent_runtime import realm_kit
 from agent_runtime.realms.sync import realm_sync
 from agent_runtime.realms.sync.profile_artifact_sync import resolve_profile_artifact
-from agent_runtime.realms import board_baseline_path, office_baseline_path, persona_config_baseline_path, profile_artifact_baseline_path
+from agent_runtime.realm_kit import (
+    board_baseline_path,
+    office_baseline_path,
+    persona_config_baseline_path,
+    profile_artifact_baseline_path,
+)
 from agent_runtime.store import realms_dir, workspaces_dir
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.realms import (

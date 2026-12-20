@@ -896,7 +896,6 @@ features:
         commands:
           - harness realm sync *
         paths:
-          - agent_runtime/realms/locations.py
           - agent_runtime/realms/sync/
       - id: realms.rekey
         name: Re-keying a realm

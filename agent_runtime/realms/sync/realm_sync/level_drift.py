@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from agent_runtime.realms.locations import level_conflict_path
+from agent_runtime.realm_kit import level_conflict_path
 from agent_runtime.vocabulary import Workspace
 from agent_runtime.realm_kit import SyncFamily
 

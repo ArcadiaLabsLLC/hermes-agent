@@ -13,15 +13,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from agent_runtime.realms import (
-    PROSE_KEYS,
-    content_refusal,
-    path_refusal,
-    payload_refusal,
-    prune_prose,
-    refuse_entity,
-    refuse_package,
-)
+from agent_runtime.realm_kit.sync_admission import PROSE_KEYS, prune_prose
+from agent_runtime.realm_kit import content_refusal, path_refusal, payload_refusal, refuse_entity, refuse_package
 
 
 # ── posture ────────────────────────────────────────────────────────────────

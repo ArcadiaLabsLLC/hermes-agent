@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import roots as runtime_paths
-from agent_runtime.realms import realm_sync_clone_dir
+from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import RealmSyncCredential
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError

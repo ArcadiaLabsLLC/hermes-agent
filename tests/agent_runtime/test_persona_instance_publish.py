@@ -17,7 +17,7 @@ from __future__ import annotations
 from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import persona_instance_baseline_path
+from agent_runtime.realm_kit import persona_instance_baseline_path
 from agent_runtime.agents import persona_instance_path
 from agent_runtime.office import office_actor_path
 from agent_runtime.office import OfficeStore

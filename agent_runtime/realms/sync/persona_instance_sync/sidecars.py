@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agent_runtime.realms.locations import persona_instance_baseline_path, persona_instance_dropped_steering_path
+from agent_runtime.realm_kit import persona_instance_baseline_path, persona_instance_dropped_steering_path
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
 from agent_runtime.vocabulary import yaml_io

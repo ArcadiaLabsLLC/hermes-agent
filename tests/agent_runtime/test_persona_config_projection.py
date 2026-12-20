@@ -26,7 +26,8 @@ from agent_runtime.vocabulary import yaml_io
 
 from agent_runtime.realms import PERSONA_DEF_ALLOWED_KEYS, project_persona_definitions
 from agent_runtime.realms.sync.persona_config_projection import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
-from agent_runtime.realms import find_nonportable_values, nonportable_reason
+from agent_runtime.realm_kit import find_nonportable_values
+from agent_runtime.realm_kit.sync_admission import nonportable_reason
 from agent_runtime.realms import publish_realm_sync, resolve_realm_sync_artifacts
 from agent_runtime.realm_kit import RealmSyncArtifact, RealmSyncError
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import (

@@ -16,7 +16,7 @@ if TYPE_CHECKING:
     from agent_runtime.realm_kit import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import realm_sync_clone_dir
+from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.vocabulary import Realm
 from agent_runtime.realm_kit import _credential_git_config, _git_state, _looks_like_remote, _merge_remote, sync_git
 from agent_runtime.realm_kit import _redact_text, scrub_config_values

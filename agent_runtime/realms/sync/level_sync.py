@@ -41,7 +41,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import levels_root, level_path, level_baseline_path, level_conflict_path
+from agent_runtime.realm_kit import levels_root, level_path, level_baseline_path, level_conflict_path
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realm_kit import (

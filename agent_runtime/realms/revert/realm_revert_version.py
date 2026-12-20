@@ -37,7 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import level_conflict_path
+from agent_runtime.realm_kit import level_conflict_path
 from agent_runtime.realms.revert.realm_revert import (
     admission_refusal,
     apply_revert,

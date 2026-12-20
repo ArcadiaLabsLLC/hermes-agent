@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, NamedTuple
 
 from agent_runtime.office import defaults as office_models
-from agent_runtime.realms.locations import office_baseline_path
+from agent_runtime.realm_kit import office_baseline_path
 from agent_runtime.realms.sync.baseline_holds import held_baseline_entries
 from agent_runtime.office import office_conflict_path
 from agent_runtime.store import EventLog, read_sync_baseline, write_sync_baseline
@@ -630,7 +630,7 @@ def apply_office_pull(realm_id: str, subtree: Path, *, event_log: EventLog | Non
     sidecars. Never a silent overwrite of local changes.
     """
 
-    from agent_runtime.realms.sync.sync_admission import refuse_entity
+    from agent_runtime.realm_kit import refuse_entity
 
     store = OfficeStore(event_log=event_log)
     baseline = read_office_baseline(realm_id)

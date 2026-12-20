@@ -15,7 +15,7 @@ import json
 
 import pytest
 
-from agent_runtime.realms import level_path
+from agent_runtime.realm_kit import level_path
 from agent_runtime.realms import LevelStore
 from agent_runtime.store import WorkspaceStore
 

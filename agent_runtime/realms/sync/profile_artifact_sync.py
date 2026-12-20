@@ -30,7 +30,7 @@ Two adjacent defects are fixed in the same pass:
 
 (b) **Pull-side secret scanning had a hole.** ``_assert_no_secret_artifacts``
     only covers the artifacts the generic loop maps; every specialized applier
-    bypassed it. Closed by :mod:`agent_runtime.realms.sync.sync_admission`, which this lane
+    bypassed it. Closed by :mod:`agent_runtime.realm_kit.sync_admission`, which this lane
     and the board / office / skill lanes all now run.
 
 Design
@@ -82,7 +82,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.realms.locations import profile_artifact_baseline_path
+from agent_runtime.realm_kit import profile_artifact_baseline_path
 from agent_runtime.agents import shipped_profile_tokens
 from agent_runtime.realm_kit import PROFILE_FILES_ROOT, classify_destination, content_hash, entity_key, split_entity_key
 from agent_runtime.store import read_sync_baseline, write_sync_baseline
@@ -131,7 +131,7 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
 
     from agent_runtime.chat_media import handle_for_bytes
     from agent_runtime.agents import ProfileAvatarRefused, portrait_png
-    from agent_runtime.realms.sync.sync_admission import content_refusal
+    from agent_runtime.realm_kit import content_refusal
 
     found = content_refusal(data)
     if found is not None or kind != "profile_portrait":
@@ -148,7 +148,7 @@ def _profile_file_content_refusal(kind: str, dest: str, data: bytes) -> tuple[st
 def _admit_remote_file(profile: str, dest: str, source_path: Path):
     """One published file through the guarded door: a :class:`RemoteProfileFile`, or the ``Refusal`` that stops it."""
 
-    from agent_runtime.realms.sync.sync_admission import Refusal, path_refusal
+    from agent_runtime.realm_kit import Refusal, path_refusal
 
     key = entity_key(profile, dest)
     kind = classify_destination(dest)
@@ -184,7 +184,7 @@ def read_remote_profile_files(
     published", never "removed".
     """
 
-    from agent_runtime.realms.sync.sync_admission import Refusal
+    from agent_runtime.realm_kit import Refusal
 
     root = Path(subtree).joinpath(*PROFILE_FILES_ROOT.split("/"))
     profile_dirs = sorted(p for p in root.iterdir() if p.is_dir()) if root.is_dir() else []

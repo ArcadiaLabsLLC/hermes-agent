@@ -36,7 +36,7 @@ import json
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import level_path
+from agent_runtime.realm_kit import level_path
 from agent_runtime.store import workspace_path
 from agent_runtime.realms import LevelStore
 from tests.agent_runtime.office_seed import seed_workspace_record

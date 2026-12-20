@@ -40,7 +40,7 @@ from typing import Any
 
 from utils import rmtree_readonly as _remove_tree
 
-from agent_runtime.realms.locations import realm_sync_clone_dir
+from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey import owe_rekey
 from agent_runtime.realm_kit import (

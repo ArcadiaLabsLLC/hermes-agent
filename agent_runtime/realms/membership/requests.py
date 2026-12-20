@@ -5,7 +5,7 @@ import hashlib
 
 from agent_runtime.store import realm_write_lock
 from agent_runtime.realm_kit import _authorize
-from agent_runtime.realms.locations import record_baseline_path
+from agent_runtime.realm_kit import record_baseline_path
 from agent_runtime.realm_kit import compare, digest, pinned, seal, tips, tree_digest
 from agent_runtime.realms.sync.realm_sync.history import realm_sync_history, require_history_version
 from agent_runtime.realms.sync.realm_sync.holds import live_holds, offer, resolve

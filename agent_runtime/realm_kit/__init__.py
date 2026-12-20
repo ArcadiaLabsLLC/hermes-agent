@@ -8,6 +8,10 @@ verb. Upstream code, the serve's RPC methods and every other fork feature, realm
 first:
 
 - ``locations``: where realm sync's tree sits under the store root, the folder every family's baselines go under.
+- ``realm_locations``: where realm sync keeps its files under that root: each family's baselines and conflict
+  sidecars, the sync and publishing clones, the level and map stores, the re-key journal, the adoption binding and
+  the parked agents.
+- ``sync_admission``: what may travel through a realm: the one per-entity admission guard every pull applier runs.
 - ``realm_held``: who archived each key of a resurrection-guard ledger, this machine or the realm.
 - ``models``: realm sync's error type, the artifact record, the membership boundary, secret and state path sets and
   the LF pin.
@@ -190,6 +194,40 @@ _LAZY_EXPORTS: dict[str, str] = {
     "verify_fetch": "agent_runtime.realm_kit.review_pin",
     "write_document_baseline": "agent_runtime.realm_kit.document_family",
     "write_realm_shared_from": "agent_runtime.realm_kit.revocation",
+    "LEVELS_DIRNAME": "agent_runtime.realm_kit.realm_locations",
+    "NONPORTABLE_HINT": "agent_runtime.realm_kit.sync_admission",
+    "PARKED_DIRNAME": "agent_runtime.realm_kit.realm_locations",
+    "REKEY_JOURNAL_DIRNAME": "agent_runtime.realm_kit.realm_locations",
+    "Refusal": "agent_runtime.realm_kit.sync_admission",
+    "board_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "content_refusal": "agent_runtime.realm_kit.sync_admission",
+    "find_nonportable_values": "agent_runtime.realm_kit.sync_admission",
+    "flow_graph_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "flow_graph_conflict_path": "agent_runtime.realm_kit.realm_locations",
+    "level_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "level_conflict_path": "agent_runtime.realm_kit.realm_locations",
+    "level_path": "agent_runtime.realm_kit.realm_locations",
+    "levels_root": "agent_runtime.realm_kit.realm_locations",
+    "map_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "map_conflict_path": "agent_runtime.realm_kit.realm_locations",
+    "map_path": "agent_runtime.realm_kit.realm_locations",
+    "maps_root": "agent_runtime.realm_kit.realm_locations",
+    "office_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "parked_agents_dir": "agent_runtime.realm_kit.realm_locations",
+    "path_refusal": "agent_runtime.realm_kit.sync_admission",
+    "payload_refusal": "agent_runtime.realm_kit.sync_admission",
+    "persona_config_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "persona_instance_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "persona_instance_dropped_steering_path": "agent_runtime.realm_kit.realm_locations",
+    "profile_artifact_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "realm_binding_path": "agent_runtime.realm_kit.realm_locations",
+    "realm_publishing_clone_dir": "agent_runtime.realm_kit.realm_locations",
+    "realm_sync_clone_dir": "agent_runtime.realm_kit.realm_locations",
+    "record_baseline_path": "agent_runtime.realm_kit.realm_locations",
+    "record_conflict_path": "agent_runtime.realm_kit.realm_locations",
+    "record_conflicts_root": "agent_runtime.realm_kit.realm_locations",
+    "refuse_entity": "agent_runtime.realm_kit.sync_admission",
+    "refuse_package": "agent_runtime.realm_kit.sync_admission",
 }
 
 __all__ = sorted(_LAZY_EXPORTS)

@@ -238,7 +238,7 @@ def project_persona_instances(
     """
 
     from agent_runtime.agents import is_machine_local_instance
-    from agent_runtime.realms.sync.sync_admission import find_nonportable_values
+    from agent_runtime.realm_kit import find_nonportable_values
 
     records = records or {}
     if local_ids is None:
@@ -351,7 +351,7 @@ def valid_persona_instance_id(instance_id: str) -> bool:
     """
 
     from agent_runtime.install_roots import roots
-    from agent_runtime.realms.sync.sync_admission import path_refusal
+    from agent_runtime.realm_kit import path_refusal
 
     text = str(instance_id or "")
     if not looks_like_persona_instance_id(text):
@@ -381,7 +381,7 @@ def refuse_persona_instance(instance_id: str, body: Any):
     """
 
     from agent_runtime.agents import InstanceKind
-    from agent_runtime.realms.sync.sync_admission import Refusal, refuse_entity
+    from agent_runtime.realm_kit import Refusal, refuse_entity
 
     if not valid_persona_instance_id(instance_id):
         return Refusal(

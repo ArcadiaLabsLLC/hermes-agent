@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import record_conflict_path, record_conflicts_root, record_baseline_path
+from agent_runtime.realm_kit import record_conflict_path, record_conflicts_root, record_baseline_path
 from agent_runtime.realms.sync import profile_artifact_sync as profiles
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.vocabulary import NotFound

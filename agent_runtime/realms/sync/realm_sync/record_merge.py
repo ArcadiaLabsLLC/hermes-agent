@@ -38,7 +38,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Final
 
-from agent_runtime.realms.locations import record_baseline_path, record_conflicts_root, record_conflict_path
+from agent_runtime.realm_kit import record_baseline_path, record_conflicts_root, record_conflict_path
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 from agent_runtime.vocabulary import SyncTake

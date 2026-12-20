@@ -23,7 +23,7 @@ from typing import Any
 
 from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instance_path
-from agent_runtime.realms.locations import parked_agents_dir
+from agent_runtime.realm_kit import parked_agents_dir
 from agent_runtime.vocabulary import DELIBERATE_PLACEMENT_SUFFIX, PERSONA_INSTANCE_ID_PREFIX
 from agent_runtime.office import actor_file_token
 from agent_runtime.vocabulary import safe_assignment_token

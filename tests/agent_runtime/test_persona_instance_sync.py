@@ -346,7 +346,7 @@ def test_the_door_scans_display_name_because_an_instance_body_is_all_wiring():
     here would leave the one authored free-text field on the record as an
     unscanned channel for a machine path."""
 
-    from agent_runtime.realms import PROSE_KEYS
+    from agent_runtime.realm_kit.sync_admission import PROSE_KEYS
 
     assert "display_name" in PROSE_KEYS, "the shared default exempts it; this lane must not"
     refusal = refuse_persona_instance(

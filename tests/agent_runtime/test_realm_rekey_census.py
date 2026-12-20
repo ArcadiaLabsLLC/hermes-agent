@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import roots as runtime_paths
-from agent_runtime.realms import realm_sync_clone_dir, level_path
+from agent_runtime.realm_kit import realm_sync_clone_dir, level_path
 from agent_runtime.board import boards_root, board_cards_dir, board_card_path
 from agent_runtime.work import work_workspace_dir, default_brain_dir, work_worktrees_dir, work_worktree_dir
 from agent_runtime.office import office_dir
@@ -34,7 +34,8 @@ from agent_runtime.vocabulary import AgentPersona
 from agent_runtime.office import OfficeStore
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import default_persona_session_db
-from agent_runtime.realms import parked_agents_dir, restore_parked_agents
+from agent_runtime.realm_kit import parked_agents_dir
+from agent_runtime.realms import restore_parked_agents
 from agent_runtime.realms import PlaceClass, RekeyState, leftover_ids, owe_rekey, place_class, rekey_realm
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import read_realm_shared_from

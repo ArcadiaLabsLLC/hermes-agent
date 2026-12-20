@@ -28,7 +28,7 @@ import pytest
 pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 
 from agent_runtime.install_roots import roots as runtime_paths
-from agent_runtime.realms import level_path
+from agent_runtime.realm_kit import level_path
 from agent_runtime.realms import (
     LevelStore,
     level_baseline_key,

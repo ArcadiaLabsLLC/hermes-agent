@@ -44,7 +44,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping
 
-from agent_runtime.realms.locations import flow_graph_baseline_path, flow_graph_conflict_path
+from agent_runtime.realm_kit import flow_graph_baseline_path, flow_graph_conflict_path
 from agent_runtime.vocabulary import PullAction, canonical_json_sha256, yaml_io
 
 from agent_runtime.store import realm_write_lock

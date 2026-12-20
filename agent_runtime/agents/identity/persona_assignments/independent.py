@@ -24,7 +24,7 @@ from agent_runtime.chats import PersonaChatPersistenceError
 from agent_runtime.vocabulary import MODEL_SELECTION_KEYS, is_secret_field_name
 from agent_runtime.store import WorkspaceStore
 from agent_runtime.agents.identity.agent_store import AgentStore
-from agent_runtime.realms import content_refusal, payload_refusal
+from agent_runtime.realm_kit import content_refusal, payload_refusal
 from agent_runtime.agents.identity.persona_assignments.chat_binding import assert_bindable
 from agent_runtime.agents.identity.persona_assignments.errors import RetiredPersonaInstanceError
 from agent_runtime.agents.identity.persona_assignments.identity import persona_chat_session_id_for, persona_instance_id_for_placement

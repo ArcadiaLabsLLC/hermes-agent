@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms import realm_sync_clone_dir
+from agent_runtime.realm_kit import realm_sync_clone_dir
 from agent_runtime.realm_kit import realm_sync_root
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realm_kit import RealmSyncError

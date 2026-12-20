@@ -7,7 +7,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
-from agent_runtime.realms.locations import persona_config_baseline_path
+from agent_runtime.realm_kit import persona_config_baseline_path
 from agent_runtime.realms.sync.persona_config_local import load_raw_config, raw_persona_overrides
 from agent_runtime.realms.sync.persona_config_projection import (
     PERSONA_DEF_ALLOWED_KEYS,
@@ -316,7 +316,7 @@ def persona_def_admission_refusal(persona_id: str, remote_body: dict[str, Any]):
     """The shared ``sync_admission.Refusal`` for one incoming definition, or
     ``None`` — the door the pull holds, in the shape the revert lane reads."""
 
-    from agent_runtime.realms.sync.sync_admission import Refusal, refuse_entity
+    from agent_runtime.realm_kit import Refusal, refuse_entity
     from agent_runtime.agents import CharacterAssignmentRefused, validate_character_record
 
     try:

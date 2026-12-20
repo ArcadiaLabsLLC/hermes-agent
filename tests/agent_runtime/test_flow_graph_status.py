@@ -24,7 +24,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from agent_runtime.realms import flow_graph_conflict_path
+from agent_runtime.realm_kit import flow_graph_conflict_path
 from agent_runtime.board import FlowGraphStore, parse_flow_graph_doc
 from agent_runtime.realms import update_flow_graph_baseline_after_publish
 from agent_runtime.office import OfficeStore

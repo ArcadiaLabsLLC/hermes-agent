@@ -23,7 +23,7 @@ from typing import Any
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import realm_sync_clone_dir
+from agent_runtime.realm_kit import realm_sync_clone_dir
 
 __layer__ = "lanes"
 __all__ = ["step_outside"]

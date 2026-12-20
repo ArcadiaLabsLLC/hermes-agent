@@ -21,7 +21,7 @@ import json
 
 import pytest
 
-from agent_runtime.realms import level_path, level_conflict_path
+from agent_runtime.realm_kit import level_path, level_conflict_path
 from agent_runtime.realms import (
     MAX_LEVEL_DOCUMENT_BYTES,
     LevelDocumentError,

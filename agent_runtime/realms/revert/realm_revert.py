@@ -57,7 +57,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.realms.locations import board_baseline_path
+from agent_runtime.realm_kit import board_baseline_path
 from agent_runtime.realms.revert.realm_revert_decision import (
     REFUSED_ADMISSION,
     REFUSED_STORE_ERROR,
@@ -402,7 +402,7 @@ def admission_refusal(item: StoreDriftItem, entity, key: str):
     door = FAMILY_ARMS[item.family].refuse_door
     if door is not None:
         return door(item.item_key, entity)
-    from agent_runtime.realms.sync.sync_admission import refuse_entity
+    from agent_runtime.realm_kit import refuse_entity
 
     return refuse_entity(key, payload=to_jsonable(entity))
 

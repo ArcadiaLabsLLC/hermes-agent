@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import REKEY_JOURNAL_DIRNAME, realm_binding_path
+from agent_runtime.realm_kit import REKEY_JOURNAL_DIRNAME, realm_binding_path
 from agent_runtime.store import RealmStore, WorkspaceStore, workspace_realm_assign_lock
 from agent_runtime.vocabulary import NotFound, PersonaInstance, Realm, looks_like_persona_instance_id, read_json
 from utils import atomic_json_write

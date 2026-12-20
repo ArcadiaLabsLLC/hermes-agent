@@ -49,7 +49,7 @@ import shutil
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from agent_runtime.realms.locations import realm_publishing_clone_dir
+from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
 from agent_runtime.realm_kit import CredentialSubject, RealmSyncCredential, ask_backend_permission

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from agent_runtime import install_roots
 from agent_runtime.install_roots import roots
-from agent_runtime.realm_kit import realm_sync_root
+from agent_runtime.realm_kit.locations import realm_sync_root
 
 __layer__ = "models"
 

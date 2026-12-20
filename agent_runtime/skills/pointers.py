@@ -6,7 +6,7 @@ pointer is resolved in its one folder only, so a local and a realm skill with on
 (row ``RT-PKG-AN-AGENTS-SKILLS-POINT-AT-WHERE-EACH-SKILL-LIVES``, owner ruling 2026-12-11).
 
 A realm's folder is written by other members' publishes, so a realm package is admitted here, at resolution:
-one the realm-sync admission scan refuses (:func:`agent_runtime.realms.sync.sync_admission.refuse_package`: a secret or a
+one the realm-sync admission scan refuses (:func:`agent_runtime.realm_kit.sync_admission.refuse_package`: a secret or a
 forbidden path among its files) resolves ``refused`` and no agent loads it, and so does a bare ``<name>.md``
 file there (the realm folder holds packages only).
 """
@@ -27,7 +27,7 @@ from agent_runtime.skills.root_freshness import TurnRootRegistries
 from agent_runtime.vocabulary import NotFound, SkillPointer, SkillPointerError, parse_skill_pointer, register_process_state
 
 if TYPE_CHECKING:
-    from agent_runtime.realms import Refusal
+    from agent_runtime.realm_kit import Refusal
     from agent_runtime.skills.root_registry import SkillRootRegistry
 
 __layer__ = "stores"
@@ -76,7 +76,7 @@ def package_admission_refusal(skill: str, package_dir: Path) -> "Refusal | None"
     content = skill_package_content_hash(package_dir, package_dir / "SKILL.md")
     if content in _ADMISSION_CACHE:
         return _ADMISSION_CACHE[content]
-    from agent_runtime.realms import refuse_package
+    from agent_runtime.realm_kit import refuse_package
 
     refusal = refuse_package(skill, package_dir)
     if len(_ADMISSION_CACHE) >= _ADMISSION_CACHE_MAX:

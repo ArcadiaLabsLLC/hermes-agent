@@ -427,7 +427,7 @@ def _assert_portable_artifacts(artifacts: list[RealmSyncArtifact]) -> None:
     """
 
     from agent_runtime.realms.sync.persona_config_local import raw_persona_overrides
-    from agent_runtime.realms.sync.sync_admission import NONPORTABLE_HINT, find_nonportable_values
+    from agent_runtime.realm_kit import NONPORTABLE_HINT, find_nonportable_values
 
     offenders: list[dict[str, str]] = []
     for artifact in artifacts:

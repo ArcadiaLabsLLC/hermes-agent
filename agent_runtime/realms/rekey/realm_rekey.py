@@ -46,7 +46,7 @@ from hermes_time import now
 from utils import atomic_json_write
 
 from agent_runtime.install_roots import roots
-from agent_runtime.realms.locations import LEVELS_DIRNAME
+from agent_runtime.realm_kit import LEVELS_DIRNAME
 from agent_runtime.realm_kit import REALM_SYNC_DIRNAME, realm_sync_root
 from agent_runtime.lens import LENS_RECIPES_DIRNAME
 from agent_runtime.board import boards_root, board_cards_dir, board_archive_dir
@@ -62,7 +62,7 @@ from agent_runtime.realms.rekey.realm_rekey_journal import (
 from agent_runtime.realms.rekey.realm_rekey_text import rewrite_json, token_pattern
 from agent_runtime.realms.rekey.realm_rekey_git import LANE_WORKTREES_DIRNAME, step_git
 from agent_runtime.realms.rekey.realm_rekey_outside import step_outside
-from agent_runtime.realms.locations import PARKED_DIRNAME, REKEY_JOURNAL_DIRNAME
+from agent_runtime.realm_kit import PARKED_DIRNAME, REKEY_JOURNAL_DIRNAME
 from agent_runtime.realms.rekey.realm_rekey_agents import agent_forms, agent_name_forms, agents_of, fresh_agent_id, step_agents
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.store import emit_store_event

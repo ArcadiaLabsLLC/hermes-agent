@@ -17,7 +17,7 @@ import pytest
 
 from agent_runtime.serve import serve_rpc
 from agent_runtime.realm_kit import realm_membership
-from agent_runtime.realms import realm_publishing_clone_dir
+from agent_runtime.realm_kit import realm_publishing_clone_dir
 from agent_runtime.realm_kit import RealmSyncCredential
 from agent_runtime.realms import publish_folder
 from agent_runtime.realm_kit import RealmSyncError

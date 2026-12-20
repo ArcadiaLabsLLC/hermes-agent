@@ -41,7 +41,7 @@ def _refuse_flow_graph(body):
 
     from agent_runtime.board import FlowGraphDocError, parse_flow_graph_doc
     from agent_runtime.realms.sync.flow_graph_sync import REFUSAL_INVALID_REMOTE_DOCUMENT
-    from agent_runtime.realms.sync.sync_admission import Refusal
+    from agent_runtime.realm_kit import Refusal
 
     graph_id = str((body or {}).get("graph_id") or "") if isinstance(body, dict) else ""
     try:
