@@ -384,12 +384,10 @@ def test_the_local_copy_gets_new_agents_at_the_same_desks_and_the_teams_agents_w
 
 def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
     """Plan §10: does any sweep delete parked data whose workspace or agent is absent? The boot sweeps
-    (``boot_sweeps.run_boot_sweeps``), the chat-receipt repair and the persona-instance reconcile, for real."""
+    (``boot_sweeps.run_boot_sweeps``), the chat-receipt repair, for real."""
     from agent_runtime.chat_turn import repair_orphaned_chat_receipts
-    from agent_runtime.agents import reconcile_persona_instances
 
     repair_orphaned_chat_receipts()
-    reconcile_persona_instances(apply=True)
 
 
 def test_the_brain_and_its_worktrees_follow_the_new_ids_and_the_past_is_not_rewritten(tmp_path):

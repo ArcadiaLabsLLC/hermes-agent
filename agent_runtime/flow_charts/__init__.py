@@ -20,9 +20,7 @@ __layer__ = "stores"
 _LAZY_EXPORTS: dict[str, str] = {
     "FlowGraphDocError": "agent_runtime.flow_charts.flow_graph",
     "FlowGraphStore": "agent_runtime.flow_charts.flow_graph",
-    "GRAPH_HELD_REASON_OWNER_ALIASED": "agent_runtime.flow_charts.flow_graph",
     "bound_agent_ids_of_stored": "agent_runtime.flow_charts.flow_graph",
-    "classify_graph_owner_liveness": "agent_runtime.flow_charts.flow_graph",
     "flow_chart_access": "agent_runtime.flow_charts.flow_graph_reads",
     "flow_chart_edge_origins": "agent_runtime.flow_charts.flow_graph_reads",
     "flow_inventory_failure": "agent_runtime.flow_charts.flow_graph",

@@ -18,8 +18,7 @@ is carried with:
 
 A carried value that STILL names the source root after the rebase (a path inside a sentence, say)
 refuses the whole seed typed (``namespace_instance_not_rebased``) before anything is copied.
-The aliases registry (``persona_instance_aliases.json``) is carried through the same rebase,
-because ``PersonaInstanceStore.get`` resolves a legacy id only through it. A record the target
+A record the target
 already holds stays the target's. The plan also reads the source office through the caller's
 :class:`~.readers.SeedReaders` (``placed_instance_ids``) and lists each
 live placement as resolved or "placed but no source instance".
@@ -45,9 +44,9 @@ from agent_runtime.vocabulary import WorkerSessionState
 __layer__ = "lanes"
 
 INSTANCES_DIRNAME = "persona_instances"
-ALIASES_NAME = "persona_instance_aliases.json"
-#: Store entries this step plans (the store-level allowlist walk leaves them to it).
-HANDLED = frozenset({INSTANCES_DIRNAME, ALIASES_NAME})
+#: Store entries this step plans (the store-level allowlist walk leaves them to it). The retired
+#: alias registry is named only so an old install's leftover file is ignored, not reported as unknown.
+HANDLED = frozenset({INSTANCES_DIRNAME, "persona_instance_aliases.json"})
 #: Fields a carried record is born without: reset to the model's default (``state``: idle).
 CLEARED = ("default_chat_session_id", "skill_manifest_hash", "active_run_id",
            "current_assignment_id", "current_task_id", "current_chat_goal", "goal_id", "last_heartbeat_at",
@@ -129,9 +128,7 @@ def _decode_instance(path: Path) -> PersonaInstance | None:
     """The record at ``path`` through the model's decoder, or ``None`` when it is not one (or is misfiled)."""
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-        from agent_runtime.vocabulary import stored_instance_body
-
-        record = from_jsonable(PersonaInstance, stored_instance_body(raw)) if isinstance(raw, dict) else None
+        record = from_jsonable(PersonaInstance, raw) if isinstance(raw, dict) else None
     except (OSError, ValueError, TypeError, KeyError):
         return None
     if record is None or not looks_like_persona_instance_id(record.id):
@@ -157,13 +154,11 @@ class CarriedInstance:
 class InstancePlan:
     carried: tuple[CarriedInstance, ...]
     skipped: tuple[dict[str, str], ...]
-    aliases: tuple[Path, Path, dict[str, Any]] | None
     resolved: tuple[str, ...]
     orphaned: tuple[str, ...]
 
     def payload(self) -> dict[str, Any]:
         return {"carried": [item.row() for item in self.carried], "skipped": list(self.skipped),
-                "aliases": f"{STORE_DIRNAME}/{ALIASES_NAME}" if self.aliases else None,
                 "placements": {"resolved": list(self.resolved),
                                "orphaned": [{"id": i, "reason": PLACED_NO_SOURCE} for i in self.orphaned]}}
 
@@ -205,31 +200,15 @@ def plan_instances(src_root: Path, item: Layout, *, readers: SeedReaders) -> Ins
             held.add(record.id)
         else:
             carried.append(_carry(path, record, rebase, dst_dir / path.name))
-    aliases = None
-    alias_file = src_store / ALIASES_NAME
-    if (item.store_root / ALIASES_NAME).exists():
-        skipped.append({"path": f"{STORE_DIRNAME}/{ALIASES_NAME}", "reason": TARGET_HOLDS})
-    elif alias_file.is_file() and not alias_file.is_symlink():
-        leftovers: list[str] = []
-        try:
-            body = _rebase_tree(json.loads(alias_file.read_text(encoding="utf-8")), rebase, "", {}, leftovers)
-        except (OSError, ValueError):
-            skipped.append({"path": f"{STORE_DIRNAME}/{ALIASES_NAME}", "reason": "unreadable"})
-        else:
-            _refuse_leftovers(f"{STORE_DIRNAME}/{ALIASES_NAME}", leftovers, rebase)
-            aliases = (alias_file, item.store_root / ALIASES_NAME, body)
     known = {c.id for c in carried} | held
-    alias_map = aliases[2] if aliases and isinstance(aliases[2], dict) else {}
     resolved, orphaned = [], []
     for placed in readers.placed_instance_ids(src_store):
-        (resolved if placed in known or alias_map.get(placed) in known else orphaned).append(placed)
-    return InstancePlan(tuple(carried), tuple(skipped), aliases, tuple(resolved), tuple(orphaned))
+        (resolved if placed in known else orphaned).append(placed)
+    return InstancePlan(tuple(carried), tuple(skipped), tuple(resolved), tuple(orphaned))
 
 
 def write_instances(plan: InstancePlan) -> None:
-    """Write the carried records and the aliases registry. The plan already left every id the target holds."""
+    """Write the carried records. The plan already left every id the target holds."""
     for carried in plan.carried:
         carried.destination.parent.mkdir(parents=True, exist_ok=True)
         atomic_json_write(carried.destination, carried.body, indent=2, sort_keys=True)
-    if plan.aliases:
-        atomic_json_write(plan.aliases[1], plan.aliases[2], indent=2, sort_keys=True)

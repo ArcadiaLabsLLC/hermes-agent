@@ -30,14 +30,6 @@ lead's canvas) are the operator's local layout on that map; they are reported
 (never silently dropped) and never applied — the referenced parent's OWN
 blueprint is where such an edge becomes steering.
 
-**Owner-liveness reaping (2026-07-30).** Because graph identity IS the owner
-instance's id, a stored doc outlives its owner: reaping the instance leaves the
-map behind, addressed to an agent that no longer exists. The persona-instance
-reconciler's last phase settles that (see [classify_graph_owner_liveness] and
-[FlowGraphStore.archive]) — archive into ``flow_graphs_stale/``, never delete,
-and strictly on OWNER liveness: an empty launcher-created canvas whose owner is
-live is intended, not garbage.
-
 Wire format (exactly the launcher flow store's persisted shape, plus the store
 key): ``{"graph_id": str, "nodes": [{"id": str, "agent": str|null, ...}],
 "edges": [{"from": str, "to": str}]}``. Unknown node keys (x/y layout, future
@@ -52,7 +44,7 @@ import json
 import os
 from contextlib import contextmanager
 import shutil
-from collections.abc import Collection, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -71,16 +63,6 @@ __layer__ = "stores"
 
 # A flow doc is a small authored drawing; anything near this size is not one.
 MAX_FLOW_DOC_BYTES = 256 * 1024
-
-# Owner-liveness reap reasons (typed, single-sourced — the reconciler reports
-# them verbatim, no boolean soup). A graph is one instance's blueprint, so the
-# only question asked of a stored doc is whether its owner still resolves.
-GRAPH_PRUNE_REASON_OWNER_NOT_LIVE = "graph-owner-not-live"
-GRAPH_HELD_REASON_OWNER_LIVE = "graph-owner-live"
-# Held by the reconciler's belt: the owner is absent from the literal live-id
-# set but the store still RESOLVES it through the identity aliases (a canvas
-# saved under an actor-token / legacy spelling of a live instance).
-GRAPH_HELD_REASON_OWNER_ALIASED = "graph-owner-resolves-through-alias"
 
 
 class FlowGraphDocError(ValueError):
@@ -196,48 +178,6 @@ def owner_instance_id_of(graph_id: str) -> str:
         if token.startswith(prefix):
             return token[len(prefix):].strip()
     return token
-
-
-def classify_graph_owner_liveness(
-    graph_ids: Iterable[str],
-    *,
-    live_instance_ids: Collection[str],
-) -> dict[str, list[dict[str, Any]]]:
-    """Pure: split stored graph ids into ``stale`` and ``held`` on OWNER LIVENESS
-    ALONE, each entry carrying a typed reason.
-
-    Graph identity IS the owner instance's id ([owner_instance_id_of]), so a
-    stored doc whose owner no longer resolves is an operator canvas addressed to
-    an agent the runtime already archived: the launcher can still open it, and
-    every consumer that reads it re-materializes a departed agent. That is the
-    whole rule.
-
-    **Emptiness is never a signal.** The launcher auto-creates a single
-    self-node, zero-edge graph (``requested_by: launcher``) the moment an
-    operator opens an agent's canvas — that doc is intended, and reaping
-    "empty-looking" graphs would delete a live agent's canvas in the window
-    between opening it and drawing the first edge. A graph whose owner resolves
-    is ALWAYS held however empty; a graph whose owner does not is stale however
-    richly drawn.
-
-    ``live_instance_ids`` is the caller's settled live-row set. This function
-    does no id resolution of its own: a caller holding a store can hold back a
-    candidate whose owner resolves only through the identity aliases (see
-    [GRAPH_HELD_REASON_OWNER_ALIASED]) — the keep side is deliberately the
-    forgiving one.
-    """
-
-    live = set(live_instance_ids or ())
-    stale: list[dict[str, Any]] = []
-    held: list[dict[str, Any]] = []
-    for graph_id in sorted(graph_ids or []):
-        owner = owner_instance_id_of(graph_id)
-        entry = {"graph_id": graph_id, "owner_instance_id": owner}
-        if owner and owner in live:
-            held.append({**entry, "reason": GRAPH_HELD_REASON_OWNER_LIVE})
-        else:
-            stale.append({**entry, "reason": GRAPH_PRUNE_REASON_OWNER_NOT_LIVE})
-    return {"stale": stale, "held": held}
 
 
 def bound_agent_ids(doc: FlowGraphDoc) -> set[str]:

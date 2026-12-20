@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from enum import StrEnum
 
-from agent_runtime.vocabulary import AgentPersona, AutonomyLevel, persona_id_aliases  # AutonomyLevel lives beside its field
+from agent_runtime.vocabulary import AgentPersona, AutonomyLevel  # AutonomyLevel lives beside its field
 
 __layer__ = "models"
 
@@ -336,20 +336,6 @@ def all_registered_toolsets() -> list[str]:
     from tools.registry import registry
 
     return [str(name) for name in registry.get_registered_toolset_names()]
-
-
-_CANONICAL_ALIASED_ID = "alice_supervisor"
-
-
-def canonical_persona_id(persona_id: str) -> str:
-    """The canonical spelling of a ruled alias; any other id unchanged. One-way:
-    the direction a permission table resolves in (the terminal envelope's grant
-    table), so an alias added to
-    :data:`agent_runtime.vocabulary.persona_records._PERSONA_ID_ALIASES` widens who a grant
-    applies to — do not add one without a ruling that names it (S66 removed an
-    un-ruled third entry for exactly that reason)."""
-
-    return _CANONICAL_ALIASED_ID if _CANONICAL_ALIASED_ID in (persona_id, *persona_id_aliases(persona_id)) else persona_id
 
 
 def role_or_attr(persona: object) -> str:

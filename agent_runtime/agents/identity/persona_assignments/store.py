@@ -34,10 +34,8 @@ from agent_runtime.vocabulary import Event, PersonaInstance
 from agent_runtime.agents.identity.persona_instance_changes import instance_listing_changed
 from agent_runtime.agents.identity.persona_assignments import chat_binding, profile_writes, replicate, retire as retire_lane, retired_ids, steering
 from agent_runtime.agents.identity.persona_assignments.chat_binding import _durable_chat_root
-from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, load_persona_instance_aliases
 from agent_runtime.vocabulary import (
     _normalize_instance_source_persona,
-    canonical_persona_instance_id,
     persona_chat_session_id_for,
     persona_instance_id_for_placement,
 )
@@ -136,60 +134,8 @@ class PersonaInstanceStore:
 
     def get(self, persona_instance_id: str) -> PersonaInstance:
         path = persona_instance_path(persona_instance_id)
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except FileNotFoundError:
-            # The literal file wins (canonical ids are read verbatim — zero
-            # behaviour change). Only when it is missing do we resolve the same
-            # id-scheme drift the identity module already defines, so a caller
-            # that hands us a legacy/actor-token id (the Launcher graph save, a
-            # replayed spec, a CLI verb) reaches the real row instead of a hard
-            # "not found". Re-raise the original error for a genuinely absent id.
-            resolved = self._resolve_stored_instance_id(persona_instance_id)
-            if resolved is None:
-                raise
-            raw = json.loads(persona_instance_path(resolved).read_text(encoding="utf-8"))
+        raw = json.loads(path.read_text(encoding="utf-8"))
         return decode_stored_instance(raw)
-
-    def _resolve_stored_instance_id(self, raw_id: str) -> str | None:
-        """Resolve a caller-supplied id to the id of the row actually on disk.
-
-        Tolerates exactly the drift :mod:`identity_lookup` already
-        knows how to collapse: structural actor-token drift
-        (``persona_personainst_x`` -> ``personainst_x`` /
-        ``persona:<persona>`` -> canonical channel, via
-        :func:`canonical_persona_instance_id`) and the durable
-        legacy->canonical alias registry (the operator-hash schemes the store
-        reconciler records). Returns a stored id whose file exists, or ``None``
-        so the caller raises on a genuinely missing row. Read-only: it never
-        mints or rewrites a row — the reconciler remains the durable cleanup.
-        The asked id may also be an agent's canonical id whose record is
-        stored under an alias (``identity_lookup.instance_for_id``).
-        """
-        candidates: list[str] = []
-
-        def _add(candidate: str | None) -> None:
-            if candidate and candidate != raw_id and candidate not in candidates:
-                candidates.append(candidate)
-
-        structural = canonical_persona_instance_id(raw_id)
-        _add(structural)
-        try:
-            aliases = load_persona_instance_aliases()
-        except Exception:
-            aliases = {}
-        _add(aliases.get(raw_id))
-        if structural:
-            _add(aliases.get(structural))
-        for candidate in candidates:
-            if persona_instance_path(candidate).exists():
-                return candidate
-        # The other way round: an agent's canonical id -- the id every lean call names it by -- reaches
-        # its record still stored under an alias (RT-FU-EVERY-AGENT-CALL-NAMES-AN-AGENT-BY-THE-SAME-ID).
-        # MUTATION: return ``None`` here and test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record
-        # reddens.
-        found = instance_for_id(raw_id, self.list_all())
-        return None if found is None else found[1].id
 
     def update(self, instance: PersonaInstance) -> PersonaInstance:
         """Write a whole row back. A clocked lane the copy holds older than the

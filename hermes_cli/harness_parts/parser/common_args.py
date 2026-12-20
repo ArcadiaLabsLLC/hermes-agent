@@ -18,7 +18,6 @@ def _add_stage42_global_args(
     parser,
     *,
     controls: frozenset[str] = frozenset(),
-    omit: frozenset[str] = frozenset(),
 ) -> None:
     """The flags EVERY stage42 verb accepts.
 
@@ -63,20 +62,9 @@ def _add_stage42_global_args(
     ``read --since-offset`` is a different, live flag.) A control token with no
     caller is the same defect as an unread flag, one level up: it advertises
     that a verb COULD opt in, and none can.
-
-    ``omit`` names flags a verb genuinely does not implement, so they are never
-    advertised on it. This is the SAME ruling that removed ``--filter`` and
-    ``--watch`` from the whole surface, applied per-verb instead of globally:
-    an accepted-but-ignored flag is a wrong answer believed. It defaults empty,
-    so every existing call site is unchanged; a call site that passes it owes a
-    comment saying what the verb cannot do. Use it sparingly — the point of this
-    helper is a uniform surface, and a verb that omits half the contract should
-    prompt the question of whether it belongs on this lane at all.
     """
 
     def add(*flags, **kwargs):
-        if any(flag in omit for flag in flags):
-            return
         if any(flag in parser._option_string_actions for flag in flags):  # argparse has no public query
             return
         parser.add_argument(*flags, **kwargs)

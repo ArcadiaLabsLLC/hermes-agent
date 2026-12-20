@@ -12,7 +12,7 @@ from contextlib import contextmanager
 import pytest
 
 from tests.agent_runtime.realm_reviews import reviewed
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_aliases_path
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import WORKDIR_LOCK
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.devices.hello_address import hello_fields
@@ -37,7 +37,6 @@ SOURCE = "realm_team"
 WORKSPACE = "ws_shared"
 SCOPE = "d" * 64
 OTHER = "e" * 64
-ALIAS = "personainst_qa_agent_9"
 
 
 def _pair(scope=SCOPE):
@@ -153,14 +152,11 @@ def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_
         assert first["state"] == "done", first["state"]
         assert _rpc(connection, "runtime.persona.instance.resolve",
                     {"persona_instance_ids": [LEAD]})["result"]["canonical"] == {LEAD: LEAD}
-        alias_file = persona_instance_aliases_path()
-        alias_file.write_text(json.dumps({ALIAS: LEAD}), encoding="utf-8")
-        assert _rows(connection, LEAD, ALIAS, HELPER) == [
-            _expected(first), _expected(first, requested=ALIAS), _expected(first, HELPER, HELPER)]
+        assert _rows(connection, LEAD, HELPER) == [_expected(first), _expected(first, HELPER, HELPER)]
         copy = first["map"]["agents"][LEAD]
         assert _rpc(connection, "runtime.persona.instance.resolve",
-                    {"persona_instance_ids": [LEAD, ALIAS, copy]})["result"]["canonical"] == {
-                        LEAD: LEAD, ALIAS: LEAD, copy: copy}
+                    {"persona_instance_ids": [LEAD, copy]})["result"]["canonical"] == {
+                        LEAD: LEAD, copy: copy}
         detail = _rpc(connection, "runtime.persona.instance.detail", {"instance_id": copy})
         new_chat = detail["result"]["persona_instance"]["default_chat_session_id"]
         assert new_chat == PersonaInstanceStore().get(copy).default_chat_session_id
@@ -176,7 +172,6 @@ def test_persisted_leave_restart_rejoin_and_repeat(gateway_on, monkeypatch, tmp_
         _adopt(connection)
         assert _rows(connection) == [{"status": "ambiguous", "requested_id": LEAD}]
         assert "result" in _rpc(connection, "runtime.realm.sync.pull", {"realm_id": SOURCE})
-        assert _rows(connection, ALIAS) == [{"status": "original_live", "requested_id": ALIAS}]
         assert PersonaInstanceStore().get(LEAD).default_chat_session_id == chat
         assert _rpc(connection, "runtime.realm.get", {"realm_id": SOURCE})["result"]["realm"]["rekeyed_from"] is None
         with loopback_client(handle) as operator:

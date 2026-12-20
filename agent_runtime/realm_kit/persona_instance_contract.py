@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import MISSING, dataclass, field, fields
 from typing import Any
 
-from agent_runtime.vocabulary import PERSONA_INSTANCE_KEY_ALIASES, PersonaInstance
+from agent_runtime.vocabulary import PersonaInstance
 
 __layer__ = "models"
 
@@ -78,25 +78,6 @@ PERSONA_INSTANCE_ALLOWED_KEYS: frozenset[str] = frozenset(
         "workspace_id",
     }
 )
-
-def canonical_instance_body(body: Any) -> Any:
-    """``body`` with each :data:`PERSONA_INSTANCE_KEY_ALIASES` spelling read as its canonical key.
-
-    A body carrying BOTH spellings with different values is returned unchanged, so the alias stays
-    outside the allowlist and the door refuses it ``unexpected_key`` — two answers for one fact.
-    A non-mapping is returned as is (the door refuses it)."""
-
-    if not isinstance(body, dict) or not any(alias in body for alias in PERSONA_INSTANCE_KEY_ALIASES):
-        return body
-    canonical = dict(body)
-    for alias, key in PERSONA_INSTANCE_KEY_ALIASES.items():
-        if alias not in canonical:
-            continue
-        if key in canonical and canonical[key] != canonical[alias]:
-            return body
-        canonical[key] = canonical.pop(alias)
-    return canonical
-
 
 #: A published key → the spelling the projection HASH reads it under. The hash keeps the Project
 #: edition's spelling for good (S3): every baseline an S1 or S2 edition wrote, and every S1/S2

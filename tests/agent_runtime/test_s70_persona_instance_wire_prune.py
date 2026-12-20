@@ -27,7 +27,6 @@ from __future__ import annotations
 
 from agent_runtime.vocabulary import PersonaInstance, WorkerSessionState
 from agent_runtime.agents import persona_instance_summary
-from agent_runtime.agents import HELD_REASON_ACTIVE, classify_orphan_persona_instances
 
 
 #: Left the row at contract 54.
@@ -111,26 +110,3 @@ def test_current_task_id_left_both_lanes():
 
     instance = _instance(current_task_id="task_stored")
     assert "current_task_id" not in persona_instance_summary(instance)
-
-
-def test_the_orphan_hold_still_protects_a_row_with_live_pointers():
-    """The alias slots left ``classify_orphan_persona_instances`` in this wave.
-
-    They were unreachable afterwards (both callers pass rows keyed on the
-    canonical names), and both always equalled the canonical key beside them — so
-    an active row must still be HELD, never pruned. This is the assertion that
-    catches removing an alias slot whose canonical twin was not in the predicate.
-    """
-
-    row = persona_instance_summary(
-        _instance(id="personainst_orphan", persona_id="ghost", role="ghost", current_assignment_id="assign_live")
-    )
-    result = classify_orphan_persona_instances(
-        [row],
-        backed_persona_ids=(),
-        backed_profile_names=(),
-        profile_catalog_authoritative=True,
-    )
-    assert [entry["persona_instance_id"] for entry in result["held"]] == ["personainst_orphan"]
-    assert result["prunable"] == []
-    assert result["held"][0]["reason"] == HELD_REASON_ACTIVE

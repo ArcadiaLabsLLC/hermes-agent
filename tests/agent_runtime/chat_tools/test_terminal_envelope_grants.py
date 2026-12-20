@@ -838,19 +838,6 @@ def test_explain_is_a_complete_operator_answer():
     assert view["config_key"] == "agent_runtime.terminal_envelope.grants.dev.mission_chat"
 
 
-def test_supervisor_role_alias_is_honored():
-    """The role is spelled ``alice_supervisor``; the live persona is Neko."""
-
-    cfg = _cfg(neko_supervisor={LANE_MISSION_CHAT: [GIT_PUSH]})
-    grants = resolve_terminal_envelope_grants(
-        role="alice_supervisor", lane=LANE_MISSION_CHAT, cfg=cfg
-    )
-    assert grants.classes == frozenset({GIT_PUSH})
-    assert grants.config_key == (
-        "agent_runtime.terminal_envelope.grants.alice_supervisor.mission_chat"
-    )
-
-
 def test_a_config_grant_and_a_mode_grant_carry_their_own_provenance(tmp_path):
     """Positive control (layout sheet ``terminal_envelope.md`` §6.1): BOTH grant
     arms of ``envelope_decision`` in one test, each on the fields only its own
@@ -910,21 +897,6 @@ def test_a_grant_for_a_hard_floor_class_is_a_typed_issue_that_grants_nothing(mon
     assert [(issue.code, issue.subject) for issue in grants.issues] == [
         (te.GRANT_CLASS_NOT_GRANTABLE, GIT_PUSH)
     ]
-
-
-def test_the_ruled_supervisor_alias_resolves_one_way_through_its_owner():
-    """``canonical_role`` reads the ONE alias owner (``personas``): the ruled
-    alias canonicalizes, the canonical spelling stays, an un-ruled near-miss
-    (bare ``neko``, removed at S66) does not widen."""
-
-    from agent_runtime.vocabulary import persona_id_aliases
-    from agent_runtime.chat_tools.terminal_envelope import canonical_role
-
-    assert canonical_role(" Neko_Supervisor ") == "alice_supervisor"
-    assert canonical_role("alice_supervisor") == "alice_supervisor"
-    assert canonical_role("neko") == "neko"
-    assert persona_id_aliases("neko_supervisor") == ("alice_supervisor",)
-    assert persona_id_aliases("dev") == ()
 
 
 def test_role_or_attr_reads_the_role_vocabulary_and_never_raises():

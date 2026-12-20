@@ -178,10 +178,9 @@ def root_only_knob_issues(persona_id: str) -> tuple[DeclarationIssue, ...]:
 
     from hermes_constants import get_config_path
 
-    from agent_runtime.vocabulary import persona_id_aliases
     from agent_runtime.store import _profile_config_paths, scan_misplaced_root_only_keys
 
-    ids = {persona_id, *persona_id_aliases(persona_id)}
+    ids = {persona_id}
     paths = _profile_config_paths()
     active = get_config_path()
     if active not in paths:
@@ -320,6 +319,3 @@ def promote_profile_to_persona(
         seed_persona_profile(home)
     return saved
 
-
-#: The canonical spelling of the ruled ``alice_supervisor`` / ``neko_supervisor``
-#: pair (``vocabulary.persona_records._PERSONA_ID_ALIASES`` owns the pair itself).

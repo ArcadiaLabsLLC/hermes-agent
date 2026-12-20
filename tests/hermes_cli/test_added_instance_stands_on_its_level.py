@@ -9,13 +9,11 @@ store, read beside the instance store, through the real argparse tree.
 
 Since RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT (review w1118a.74) the argv door IS the
 place: ``--add-instance`` runs ``runtime.agent.place``'s sequence, which writes the seat with the instance
-and refuses an unknown workspace before either; ``open-chat --add-instance`` no longer places. The
-repair (``seat-unseated``) still seats what the old doors left.
+and refuses an unknown workspace before either; ``open-chat --add-instance`` no longer places.
 
 MUTATIONS (each seen red, then restored):
 - send ``--add-instance`` back to ``PersonaInstanceStore().add_instance`` -> the create-door test reds
-  (no actor, no ``actor_key``);
-- drop the ``_stands_in`` check in ``seat_added_instance`` -> the re-seat test reds (a second write).
+  (no actor, no ``actor_key``).
 """
 
 from __future__ import annotations
@@ -69,21 +67,6 @@ def test_instance_create_add_instance_seats_it_on_its_workspace_level(qa_persona
     assert (data["actor_key"], data["workspace_id"]) == (actor.actor_key, WORKSPACE)
 
 
-def test_a_reseat_of_a_standing_instance_writes_nothing(qa_persona, capsys):
-    from agent_runtime.agents import seat_added_instance
-    from agent_runtime.office import OfficeStore
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed()
-    data = _create(capsys, "--placement-id", "qa_agent_5e1f0a2b")
-    (actor,) = _standing(data["persona_instance_id"])
-
-    again = seat_added_instance(PersonaInstanceStore().get(data["persona_instance_id"]))
-
-    assert again.reason == "already_seated"
-    assert OfficeStore().get_actor(WORKSPACE, actor.actor_key).revision == actor.revision
-
-
 def test_an_add_with_no_known_workspace_is_refused_and_writes_nothing(qa_persona, capsys):
     from agent_runtime.agents import PersonaInstanceStore
 
@@ -96,26 +79,3 @@ def test_an_add_with_no_known_workspace_is_refused_and_writes_nothing(qa_persona
 
     assert (code, data["ok"], data["error_kind"]) == (2, False, "workspace_not_found")
     assert {row.id for row in PersonaInstanceStore().list_all()} == before
-
-
-def test_seat_unseated_lists_on_a_dry_run_then_seats_what_the_old_door_left(qa_persona, capsys):
-    from agent_runtime.agents import PersonaInstanceStore
-
-    _seed()
-    # What the argv door wrote before this fix: the record, no actor.
-    old = PersonaInstanceStore().add_instance(
-        persona_id="qa", placement_id="qa_agent_01d5ea7e", display_name="QA Agent", workspace_id=WORKSPACE,
-    )
-    assert _standing(old.id) == []
-
-    dry = _run(capsys, ["harness", "persona", "seat-unseated", "--dry-run", "--json"])
-    dry.pop("resolution")  # the store root it read (59f30ab791), not a seat
-    assert dry == {"dry_run": True, "seats": [
-        {"instance_id": old.id, "workspace_id": WORKSPACE, "seated": False, "reason": "would_seat"},
-    ]}
-    assert _standing(old.id) == []
-
-    applied = _run(capsys, ["harness", "persona", "seat-unseated", "--json"])
-    assert [seat["reason"] for seat in applied["seats"]] == ["seated"]
-    assert len(_standing(old.id)) == 1
-    assert _run(capsys, ["harness", "persona", "seat-unseated", "--dry-run", "--json"])["seats"] == []

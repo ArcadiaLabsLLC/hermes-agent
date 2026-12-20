@@ -12,7 +12,6 @@ from agent_runtime.store.config.schema import OBSERVE, STRICT, normalize_dispatc
 from agent_runtime.store.runtime_config import MissionChatConfig
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import persona_id_aliases
 from agent_runtime.vocabulary import stripped_str
 from agent_runtime.store.config.loader import (
     harness_root_config_path,
@@ -72,8 +71,7 @@ def chat_lane_restore_toolsets(persona_id: str, cfg: AgentRuntimeConfig | None =
     ``personas.validate_toolsets`` carries no role ceiling, so the intersection
     IS the whole guarantee. See ``chat_lane_toolsets``' module docstring.
 
-    Honors the legacy ``alice_supervisor`` ⇄ ``neko_supervisor`` alias so an
-    older config keyed on either name is respected. Absent / malformed → ``[]``
+    Absent / malformed → ``[]``
     (the default policy applies unchanged)."""
 
     persona_id = str(persona_id or "").strip()
@@ -81,8 +79,7 @@ def chat_lane_restore_toolsets(persona_id: str, cfg: AgentRuntimeConfig | None =
         return []
     cfg = cfg or load_agent_runtime_config(harness_root_config_path())
     personas = cfg.personas if isinstance(getattr(cfg, "personas", None), dict) else {}
-    keys = [persona_id, *persona_id_aliases(persona_id)]
-    for key in keys:
+    for key in (persona_id,):
         raw = personas.get(key)
         if isinstance(raw, dict) and "chat_lane_restore_toolsets" in raw:
             return _string_list(raw.get("chat_lane_restore_toolsets"))
@@ -105,7 +102,7 @@ def chat_lane_defer_tools(persona_id: str, cfg: AgentRuntimeConfig | None = None
         return []
     cfg = cfg or load_agent_runtime_config(harness_root_config_path())
     personas = cfg.personas if isinstance(getattr(cfg, "personas", None), dict) else {}
-    for key in (persona_id, *persona_id_aliases(persona_id)):
+    for key in (persona_id,):
         raw = personas.get(key)
         if isinstance(raw, dict) and "chat_lane_defer_tools" in raw:
             return _fold_renamed_tools(_string_list(raw.get("chat_lane_defer_tools")))
@@ -319,7 +316,6 @@ def mission_chat_workdir(persona_id: str, cfg: AgentRuntimeConfig | None = None)
     across machines; an unresolvable token is left literal and surfaces as a
     typed ``mission_chat_workdir_unresolved`` row rather than a fabricated path.
 
-    Honors the legacy ``alice_supervisor`` ⇄ ``neko_supervisor`` alias.
     Absent / blank → ``None`` (the lane keeps the process cwd, unchanged).
     Resolution of the whole ladder (config → workspace pointer → repo_scope →
     cwd) lives in :mod:`agent_runtime.chat_turn.engine.mission_chat_workdir`; this only reads the
@@ -330,8 +326,7 @@ def mission_chat_workdir(persona_id: str, cfg: AgentRuntimeConfig | None = None)
         return None
     cfg = cfg or load_agent_runtime_config(harness_root_config_path())
     personas = cfg.personas if isinstance(getattr(cfg, "personas", None), dict) else {}
-    keys = [persona_id, *persona_id_aliases(persona_id)]
-    for key in keys:
+    for key in (persona_id,):
         raw = personas.get(key)
         if isinstance(raw, dict) and "workdir" in raw:
             value = stripped_str(raw.get("workdir"))

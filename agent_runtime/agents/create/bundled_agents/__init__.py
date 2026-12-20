@@ -8,10 +8,7 @@ Module map:
   directory and feeds a turn its SOUL.
 - ``realm``: how a realm carries a shipped agent: publishes only a reference, and a pull never writes a definition
   over a shipped id.
-- ``sort_existing``: sorts the records an older install holds under a shipped id, once, by explicit run: adopt,
-  copy aside then reference, or place.
-- ``fold_discovered``: folds the unedited persona profile discovery made over a shipped agent's profile into the
-  shipped agent, re-pointing its instances.
+- ``sort_existing``: stages a shipped agent's profile and places its reference.
 
 Callers: ``agents.identity.agent_store.AgentStore`` (load / save), ``mission_chat_prompts`` (SOUL),
 ``instance_catalog`` and ``persona_assignments.summary`` (directory fields),

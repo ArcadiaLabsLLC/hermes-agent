@@ -11,9 +11,8 @@ were out of step with what the runtime can actually report:
   parameters alive on the other side of the call.
 
 The rule these share: the human line must mention exactly what the verb can
-still measure -- no constant dressed as a count. The third render fixed in this
-wave, ``_cmd_persona_instance_reconcile``'s silent graph-prune phase, is a
-separate concern and lives in ``test_s28_reconcile_graph_render.py``.
+still measure -- no constant dressed as a count. (A third render fixed in this
+wave, the reconcile verb's graph-prune phase, left with that verb.)
 """
 
 from __future__ import annotations

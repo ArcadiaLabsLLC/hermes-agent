@@ -164,19 +164,6 @@ def persona_chat_session_owner(session_db, session_id: str | None) -> str | None
     if not owner:
         return None
 
-    # Retired singleton/operator ids are recorded as durable aliases during
-    # persona-instance reconciliation.  Resolve those aliases here so history,
-    # open and send all name the same current instance authority.
-    try:
-        from agent_runtime.agents import load_persona_instance_aliases
-
-        aliases = load_persona_instance_aliases()
-    except Exception:
-        aliases = {}
-    seen: set[str] = set()
-    while owner in aliases and owner not in seen:
-        seen.add(owner)
-        owner = aliases[owner]
     return canonical_persona_instance_id(owner) or owner
 
 

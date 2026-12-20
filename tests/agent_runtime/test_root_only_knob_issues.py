@@ -214,22 +214,3 @@ def test_every_root_knob_name_is_on_the_root_only_list():
     assert len(names) == 6, sorted(names)
     listed = {path[1] for path, _reader in ROOT_ONLY_CONFIG_KEYS if path[0] == "mission_chat" and len(path) == 2}
     assert names <= listed, sorted(names - listed)
-
-
-@pytest.mark.parametrize("key", ["chat_lane_restore_toolsets", "chat_lane_defer_tools"])
-def test_the_live_shape_launcher_qa_copy_is_named(monkeypatch, key):
-    """The 2026-10 live profile's own copy is the shape this row was filed from."""
-
-    _root_and_profile(
-        monkeypatch,
-        root=_ROOT_CLEAN,
-        profile=f"""
-        agent_runtime:
-          personas:
-            alice_supervisor:
-              {key}: [file]
-        """,
-    )
-
-    # Filed under the legacy alias, it is still Neko's.
-    assert [issue.detail for issue in _issues(_neko())] == [f"agent_runtime.personas.alice_supervisor.{key}"]

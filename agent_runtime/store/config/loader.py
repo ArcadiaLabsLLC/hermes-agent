@@ -10,7 +10,6 @@ from pathlib import Path
 from typing import Any
 
 from hermes_constants import get_config_path
-from agent_runtime.vocabulary import persona_id_aliases
 from agent_runtime.vocabulary import positive_int, stripped_str
 from agent_runtime.store.config.schema import (
     ROOT_ONLY_CONFIG_KEYS,
@@ -136,8 +135,7 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
     ``model_authority`` block, so the "shadowing vs redundant vs stale pin"
     classification is never re-derived divergently.
 
-    ``persona_pins[].persona_id`` is the key AS PERSISTED. Where that key has a
-    historical spelling, ``persona_id_alias`` carries it (``None`` otherwise).
+    ``persona_pins[].persona_id`` is the key AS PERSISTED.
     """
     from agent_runtime.vocabulary import cached_yaml_file
 
@@ -172,12 +170,8 @@ def describe_runtime_default_authority(config_path: Path | None = None) -> dict[
             # name the report gave them. The alias is still surfaced, but as a
             # separate, clearly-labelled field rather than by falsifying the
             # first one.
-            # The historical spelling (vocabulary.persona_id_aliases) is reported
-            # ALONGSIDE the persisted key, never substituted for it.
-            alias = next(iter(persona_id_aliases(pid)), None)
             persona_pins.append({
                 "persona_id": pid,
-                "persona_id_alias": alias,
                 "model": pin_model,
                 "provider": pin_provider,
                 # None when the pin sets no model (provider-only pin); otherwise

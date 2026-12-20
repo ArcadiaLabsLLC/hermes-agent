@@ -78,7 +78,7 @@ class ExactInstances:
             scan = scan if scan is not None else PersonaInstanceStore().scan_all()
             if scan.unreadable:
                 return
-            self.aliases = _aliases(scan.instances, strict=True)
+            self.aliases = _aliases(scan.instances)
         except (OSError, ValueError):
             return
         self.unavailable = False

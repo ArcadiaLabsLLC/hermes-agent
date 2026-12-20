@@ -3,8 +3,7 @@
 Seen 2026-11-20 on the owner's install (launcher rows
 ``MC-OFFICE-SEATS-STILL-NAME-THE-SHIPPED-NEKO-AFTER-THE-SORT`` and
 ``MC-SHIPPED-NEKO-CHAT-HISTORY-LISTS-THE-BETA-COPYS-CHATS``): re-pointing a seat at
-another agent (``agent_duplicate._repoint``, which ``persona sort-shipped``'s
-``copy`` runs) patched only the instance record. The seat's office actor kept the
+another agent (``agent_duplicate._repoint``) patched only the instance record. The seat's office actor kept the
 old agent's ``persona_id`` and name, and its chats kept the old agent's
 ``model_config.persona_id`` stamp — the stamp the history list filters an agent's
 chats by (``instance_history._history_page``) — so the Beta seats' desks named the
@@ -12,9 +11,8 @@ shipped Neko and their chats listed under her.
 
 The instance record is the authority. :func:`follow_seat` brings the seat's office
 actors (the actor's and its items' ``persona_id``, the agent item's name) and its
-chats' stamps to it; :func:`stray_seats` is the read-only scan for seats already
-out of step (an install sorted before this landed), which ``persona sort-shipped``
-plans and applies. A chat with no stamp already follows the roster and is left
+chats' stamps to it; :func:`seat_drift` is the read-only measure of a seat already
+out of step. A chat with no stamp already follows the roster and is left
 alone; nothing is deleted.
 """
 
@@ -27,7 +25,7 @@ from typing import Any
 
 __layer__ = "stores"
 
-__all__ = ["SeatDrift", "follow_seat", "seat_drift", "stray_seats"]
+__all__ = ["SeatDrift", "follow_seat", "seat_drift"]
 
 
 @dataclass(frozen=True)
@@ -146,17 +144,6 @@ def seat_drift(instance: Any, *, office: Any = None) -> SeatDrift:
     chats = [chat for _, ids in _stale_chats(instance, _moved_from(instance)) for chat in ids]
     return SeatDrift(instance.id, instance.persona_id,
                      tuple(f"{actor.workspace_id}/{actor.actor_key}" for actor in actors), tuple(sorted(chats)))
-
-
-def stray_seats() -> list[SeatDrift]:
-    """Read only: every seat whose office actor or chats name another agent than its record."""
-
-    from agent_runtime.office import OfficeStore
-    from agent_runtime.agents.identity.persona_assignments import PersonaInstanceStore
-
-    office = OfficeStore()
-    drifts = (seat_drift(instance, office=office) for instance in PersonaInstanceStore().scan_all().instances)
-    return sorted((drift for drift in drifts if drift), key=lambda drift: drift.instance_id)
 
 
 def _follow_actor(office: Any, actor: Any, instance: Any) -> None:

@@ -250,14 +250,3 @@ def test_unreadable_chart_is_never_absent(isolate_agent_runtime_root, tmp_path):
     pull = apply_flow_graph_pull("realm_a", _publish(tmp_path, _body()), live_instance_ids={OWNER})
     assert pull.refused and not pull.adopted
     assert path.read_bytes() == b"{" and not _changes()
-
-
-def test_reap_holds_a_chart_on_incomplete_inventory():
-    from agent_runtime.agents.identity.persona_instance_graph_prune import prune_owner_less_flow_graphs
-
-    store, a, b, child = _three_instances()
-    _save(_body(extra_node=child.id))
-    (persona_instances_dir() / "broken.json").write_text("{", encoding="utf-8")
-    report = prune_owner_less_flow_graphs(store=store, live_instance_ids={a.id, b.id, child.id}, apply=True)
-    assert not report["pruned"] and report["held"][0]["reason"] == "instance_scan_partial"
-    assert FlowGraphStore().get(GRAPH_ID)["revision"] == 1

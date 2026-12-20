@@ -18,12 +18,10 @@ __layer__ = "lanes"
 # Two stores answer two different questions and neither is folded into the
 # other: the persona-instance row answers "does this agent exist" (a row with
 # no workspace is never placed; one added to a workspace is seated by every
-# door since 2026-11-20, and ``persona seat-unseated`` seats one added before),
-# and the instance-keyed
+# door since 2026-11-20), and the instance-keyed
 # office actor answers "is it on this level". Nothing had ever looked at the
 # JOIN — ``harness doctor`` reported six sections and none of them was this
-# one, and ``persona instance reconcile`` prunes orphan ROWS without ever
-# opening the office. So a half-state (a retired instance whose actor survived,
+# one. So a half-state (a retired instance whose actor survived,
 # a placement whose compensation archived the row and not the actor) was
 # representable, durable, and invisible to the tool an operator runs to find it.
 #
@@ -42,8 +40,7 @@ def _census_instance_key(raw_id: Any, *, persona_id: Any = None) -> str:
     roster row still carrying a legacy spelling would read as an orphan against
     its own actor if the two sides were compared raw. Routing BOTH sides through
     the single derivation authority is what keeps this census from inventing
-    findings out of the id drift that ``persona instance reconcile`` exists to
-    fold.
+    findings out of id drift.
 
     **Both sides means both.** Until H-H11 only the roster side was routed
     through here, and the actor side was read raw off the file — which is not
@@ -577,11 +574,9 @@ CENSUS_REMEDIATION = (
     "or `runtime.office.remove` alone (drop --local-only only if you "
     "mean to delete the placement realm-wide, which is what the "
     "launcher's own delete does); an unplaced row holding a workspace is "
-    "an agent its office level does not show: seat it with `harness "
-    "persona seat-unseated` (`--dry-run` lists them first) — one whose "
-    "desk was deleted is refused there as actor_archived, and is brought "
-    "back with `harness office actor-restore --workspace <ws> --actor "
-    "<key>` or ended with `persona instance retire` — while one with no "
+    "an agent its office level does not show: end it with `persona "
+    "instance retire`, or bring a deleted desk back with `harness office "
+    "actor-restore --workspace <ws> --actor <key>` — while one with no "
     "workspace stands on no level by design; "
     "a duplicate_placements row reading "
     "same_instance is one instance's placement claimed by two live actor "
@@ -600,9 +595,8 @@ def _placement_census_report(_context: _DoctorProbeContext | None = None) -> dic
       names a LIVE roster row. Both halves present is the only whole shape.
     * ``unplaced_rows`` — a live placement-backed row (one standing in a
       workspace) that no live actor references. Reported as a ``notice`` and not repaired here: a row with no
-      workspace is never placed, and one holding a workspace is seated by the
-      operator's ``persona seat-unseated`` (every adding door seats since
-      2026-11-20).
+      workspace is never placed, and one holding a workspace is retired by the operator (every adding door
+      seats since 2026-11-20).
     * ``orphan_actors`` — a live instance-keyed actor whose instance is retired
       or missing. A DEFECT: it renders on the level as an agent nothing can
       message. Each row carries a ``reason`` (H-H4), one of the three

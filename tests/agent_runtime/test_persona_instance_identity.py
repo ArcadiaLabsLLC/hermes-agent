@@ -1,11 +1,11 @@
-"""Persona-instance identity: canonical-id chokepoint + store reconciliation."""
+"""Persona-instance identity: canonical-id chokepoint and chat-binding repair."""
 
 from __future__ import annotations
 
 from tests._downstream.state_db_scope import session_record, list_entries
 
 import json
-from datetime import datetime, timezone, UTC
+from datetime import datetime, UTC
 
 import pytest
 
@@ -14,12 +14,12 @@ pytestmark = pytest.mark.usefixtures("persisted_persona_samples")
 from hermes_time import now
 
 from agent_runtime.install_roots import roots
-from agent_runtime.agents import persona_instances_dir, persona_instance_path, persona_instances_archive_dir
+from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.vocabulary import canonical_persona_instance_id, persona_instance_id_for
-from agent_runtime.agents import backed_persona_identity, classify_orphan_persona_instances, duplicate_persona_instance_groups, identity_aliases_for_rows, reconcile_persona_instances
+from agent_runtime.agents import identity_aliases_for_rows
 from agent_runtime.vocabulary import to_jsonable
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_chat_session_bindings
@@ -95,29 +95,6 @@ def test_open_chat_cannot_mint_actor_token_drift_rows():
     assert "persona_personainst_neko_supervisor_agent_1" not in _live_row_ids()
 
 
-def test_reconcile_repairs_missing_steering_foreign_keys_and_is_idempotent():
-    missing = "personainst_neko_supervisor_agent_gone"
-    child = _seed_row(
-        "personainst_dev_agent_live",
-        persona_id="dev",
-        display_name="Dev",
-        mode="chat",
-        spawned_by=missing,
-        steered_by=[missing],
-    )
-
-    report = reconcile_persona_instances(event_log=EventLog())
-    repaired = PersonaInstanceStore().get(child.id)
-
-    assert report["steering_repaired_count"] == 1
-    assert report["steering_repairs"][0]["missing_parent_ids"] == [missing]
-    assert repaired.steered_by == []
-    assert repaired.mode == "chat"
-
-    again = reconcile_persona_instances(event_log=EventLog())
-    assert again["steering_repaired_count"] == 0
-
-
 def test_identity_alias_helpers_are_pure_over_rows():
     rows = [
         {"persona_instance_id": "personainst_profile_alice", "persona_id": "profile_alice", "mode": "chat"},
@@ -127,16 +104,6 @@ def test_identity_alias_helpers_are_pure_over_rows():
     aliases = identity_aliases_for_rows(rows)
     assert aliases["persona_personainst_profile_alice"] == "personainst_profile_alice"
     assert "personainst_task_x_dev" not in aliases
-    groups = duplicate_persona_instance_groups(rows)
-    assert groups == [
-        {
-            "canonical_id": "personainst_profile_alice",
-            "instance_ids": [
-                "persona_personainst_profile_alice",
-                "personainst_profile_alice",
-            ],
-        }
-    ]
 
 
 def _event_type(event) -> str:
@@ -160,152 +127,6 @@ def test_persona_instance_id_for_matches_canonical_of_selector():
 _FIXED_NOW = datetime(2026, 7, 12, 20, 0, 0, tzinfo=UTC)
 _STALE = datetime(2026, 6, 1, 0, 0, 0, tzinfo=UTC)  # ~6 weeks old
 _FRESH = datetime(2026, 7, 12, 19, 30, 0, tzinfo=UTC)  # 30 min old
-
-
-def _backed_universe():
-    from tests.agent_runtime.persona_samples import sample_personas
-
-    return backed_persona_identity(
-        agents=sample_personas(), profile_names=["alice", "base", "backend-dev"]
-    )
-
-
-def _orphan_row(instance_id, **over):
-    row = {
-        "persona_instance_id": instance_id,
-        "persona_id": "profile_ghost",
-        "role": "profile",
-        "profile_id": "ghost",
-        "mode": "configured",
-        "updated_at": _STALE.isoformat(),
-        "last_heartbeat_at": None,
-        "active_worker_session_id": None,
-        "active_run_id": None,
-        "current_assignment_id": None,
-        "current_task_id": None,
-    }
-    row.update(over)
-    return row
-
-
-def test_classify_orphan_truth_table():
-    backed_ids, backed_profiles = _backed_universe()
-    rows = [
-        # Prunable orphans.
-        _orphan_row("codex", persona_id="profile_codex_create_probe", profile_id="codex_create_probe"),
-        _orphan_row("pm", persona_id="pm", role="pm", profile_id="pm"),
-        # Real product agents — never orphaned, not even held.
-        _orphan_row("dev", persona_id="dev", role="dev", profile_id=None),
-        _orphan_row("qa", persona_id="qa", role="qa", profile_id=None),
-        _orphan_row("neko", persona_id="neko_supervisor", role="neko_supervisor", profile_id=None),
-        _orphan_row("bdev", persona_id="backend_dev", role="dev", profile_id=None),
-        _orphan_row("base", persona_id="base", role="profile", profile_id="base"),
-        _orphan_row("alice", persona_id="profile_alice", role="profile", profile_id="alice"),
-        # S56: the fixture still SENDS active_worker_session_id (a stale producer
-        # can), but the reader no longer honors it — the row is a plain orphan now.
-        _orphan_row("stale_worker_session_field", active_worker_session_id="ws_1"),
-        # Orphan-shaped but PROTECTED → held, not pruned.
-        _orphan_row("held_run", active_run_id="run_1"),
-        _orphan_row("held_assign", current_assignment_id="a_1"),
-        # task_bound mode alone no longer holds (RT-TASK-BOUND-VOCABULARY).
-        _orphan_row("taskbound_mode_only", mode="task_bound"),
-        _orphan_row("held_heartbeat", last_heartbeat_at=_FRESH.isoformat()),
-        _orphan_row("held_recent", updated_at=_FRESH.isoformat()),
-    ]
-    res = classify_orphan_persona_instances(
-        rows, backed_persona_ids=backed_ids, backed_profile_names=backed_profiles, now=_FIXED_NOW
-    )
-
-    prunable = {e["persona_instance_id"]: e["reason"] for e in res["prunable"]}
-    held = {e["persona_instance_id"]: e["reason"] for e in res["held"]}
-
-    assert prunable == {
-        "codex": "orphan-no-profile",
-        "pm": "legacy-role",
-        # S56: a dead active_worker_session_id no longer protects a row.
-        "stale_worker_session_field": "orphan-no-profile",
-        "taskbound_mode_only": "orphan-no-profile",
-    }
-    # No real agent appears anywhere.
-    for real in ("dev", "qa", "neko", "bdev", "base", "alice"):
-        assert real not in prunable and real not in held
-    assert held == {
-        "held_run": "active-binding",
-        "held_assign": "active-binding",
-        "held_heartbeat": "fresh-heartbeat",
-        "held_recent": "recently-updated",
-    }
-
-
-def test_classify_legacy_role_still_seeded_is_prunable():
-    # The lifecycle predicate prevents runtime rematerialization, so an
-    # administratively visible retired definition no longer needs a hold.
-    backed_ids, backed_profiles = _backed_universe()
-    backed_ids = set(backed_ids) | {"pm"}
-    res = classify_orphan_persona_instances(
-        [_orphan_row("pm", persona_id="pm", role="pm", profile_id="pm")],
-        backed_persona_ids=backed_ids,
-        backed_profile_names=backed_profiles,
-        now=_FIXED_NOW,
-    )
-    assert res["prunable"] == [
-        {
-            "persona_instance_id": "pm",
-            "persona_id": "pm",
-            "role": "pm",
-            "profile_id": "pm",
-            "updated_at": _STALE.isoformat(),
-            "reason": "legacy-role",
-        }
-    ]
-    assert res["held"] == []
-
-
-def test_reconcile_prunes_orphans_holds_and_is_idempotent(monkeypatch):
-    monkeypatch.setattr(
-        "agent_runtime.agents.identity.persona_instance_identity._profile_template_names",
-        lambda: ["alice", "base", "backend-dev"],
-    )
-    # Two true orphans (weeks stale), one held orphan (fresh), and real agents kept.
-    _seed_row(
-        "personainst_profile_codex_create_probe",
-        persona_id="profile_codex_create_probe",
-        display_name="Codex Create Probe",
-        mode="configured",
-        updated_at=_STALE,
-    )
-    _seed_row("personainst_pm", persona_id="pm", display_name="Pm", mode="configured", updated_at=_STALE)
-    _seed_row("personainst_profile_ghost", persona_id="profile_ghost", display_name="Ghost", mode="configured", updated_at=now())
-    _seed_row("personainst_dev", persona_id="dev", display_name="Dev", updated_at=_STALE)
-    _seed_row("personainst_base", persona_id="base", display_name="Base", updated_at=_STALE)
-
-    before_ids = _live_row_ids()
-
-    # Dry-run writes nothing.
-    dry = reconcile_persona_instances(apply=False, event_log=EventLog())
-    assert dry["pruned_count"] == 2
-    assert {p["persona_instance_id"]: p["reason"] for p in dry["pruned"]} == {
-        "personainst_profile_codex_create_probe": "orphan-no-profile",
-        "personainst_pm": "legacy-role",
-    }
-    assert {h["persona_instance_id"] for h in dry["held"]} == {"personainst_profile_ghost"}
-    assert dry["held"][0]["reason"] == "recently-updated"
-    assert _live_row_ids() == before_ids  # nothing moved
-
-    applied = reconcile_persona_instances(apply=True, event_log=EventLog())
-    assert applied["pruned_count"] == 2
-    assert _live_row_ids() == {"personainst_profile_ghost", "personainst_dev", "personainst_base"}
-    prune_dir = persona_instances_archive_dir()
-    archived = {p.name for p in prune_dir.rglob("*.json")}
-    assert "personainst_profile_codex_create_probe.json" in archived
-    assert "personainst_pm.json" in archived
-
-    events = [_event_type(e) for e in EventLog().tail(50)]
-    assert events.count("persona_instance.pruned") == 2
-
-    # Second apply is a no-op.
-    again = reconcile_persona_instances(apply=True, event_log=EventLog())
-    assert again["pruned_count"] == 0
 
 
 # --- Phase 4: stale chat-session bindings (the ``session_not_in_db`` class) ----
@@ -519,34 +340,3 @@ def test_repair_skips_when_head_home_is_not_authoritative(monkeypatch):
     assert PersonaInstanceStore().get("personainst_gone").default_chat_session_id == "persona_chat_gone"
     assert _binding_cleared_events() == []
 
-
-def test_reconcile_repairs_stale_chat_bindings_and_dry_run_is_inert(monkeypatch):
-    import os
-
-    from agent_runtime.chats.sessions import chat_session_db
-
-    _bind("personainst_gone", persona_id="dev", session_id="persona_chat_gone")
-    # The presence probe fails closed without an explicit head authority; the
-    # repair path under test assumes correctly-routed maintenance.
-    monkeypatch.setenv("HERMES_HEAD_HOME", os.environ.get("HERMES_HOME", ""))
-    monkeypatch.setattr(
-        chat_session_db,
-        "open_chat_session_db",
-        lambda *_args, **_access: _FakeSessionDB(["persona_chat_live"]),
-    )
-
-    dry = reconcile_persona_instances(apply=False, event_log=EventLog())
-    assert dry["session_binding_repaired_count"] == 1
-    assert PersonaInstanceStore().get("personainst_gone").default_chat_session_id == (
-        "persona_chat_gone"
-    )
-    assert _binding_cleared_events() == []
-
-    applied = reconcile_persona_instances(event_log=EventLog())
-    assert applied["session_binding_repaired_count"] == 1
-    assert PersonaInstanceStore().get("personainst_gone").default_chat_session_id is None
-    assert len(_binding_cleared_events()) == 1
-
-    # Idempotent: the second pass has nothing left to repair.
-    again = reconcile_persona_instances(event_log=EventLog())
-    assert again["session_binding_repaired_count"] == 0

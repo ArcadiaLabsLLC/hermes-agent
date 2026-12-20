@@ -15,8 +15,6 @@ from __future__ import annotations
 
 from persistence.conversation.messages import NewMessage
 
-import argparse
-import json
 from contextlib import closing
 
 import pytest
@@ -86,70 +84,11 @@ def owner_shaped_root():
     return {"personal": personal, "seats": seats, "chats": chats}
 
 
-def _sort(capsys, *flags: str) -> dict:
-    from hermes_cli.harness_parts import parser as harness_tree
-
-    root = argparse.ArgumentParser(prog="hermes")
-    harness_tree.build_parser(root.add_subparsers(dest="command"))
-    args = root.parse_args(["harness", "persona", "sort-shipped", *flags, "--json"])
-    capsys.readouterr()
-    assert args.func(args) == 0
-    return json.loads(capsys.readouterr().out)
-
-
 def _history(persona_id: str) -> set[str]:
     install = ensure_install_identity(roots.store_root()).install_id
     page = list_instance_conversations({"install_id": install, "all_accounts": True, "limit": 50,
                                         "persona_id": persona_id})
     return {row["session_id"] for row in page["conversations"]}
-
-
-def test_the_sort_moves_each_seats_desk_to_the_beta_copy(owner_shaped_root, capsys):
-    out = _sort(capsys)
-
-    beta = next(entry for entry in out["plan"] if entry["persona_id"] == NEKO)["copy_id"]
-    assert beta == BETA
-    for ws, seat in owner_shaped_root["seats"].items():
-        actor = OfficeStore().get_actor(ws, seat.id)
-        assert actor.persona_id == BETA
-        assert [(item.persona_id, item.display_name) for item in actor.items] == [(BETA, "Neko Mission Lead Beta")]
-
-
-def test_the_shipped_nekos_history_lists_only_her_own_chats_and_beta_lists_the_seats(owner_shaped_root, capsys):
-    _sort(capsys)
-
-    chats, seats = owner_shaped_root["chats"], owner_shaped_root["seats"].values()
-    seat_chats = {row for row in _history(BETA) if any(row.startswith(f"persona_chat_{seat.id}_") for seat in seats)}
-    assert _history(NEKO) == {chats["personal"]}
-    assert _history(BETA) == seat_chats >= {chats["ws_testv4"], chats["ws_default"]}
-
-
-def test_an_install_sorted_before_seats_followed_is_repaired_by_a_second_run(owner_shaped_root, capsys):
-    from agent_runtime.agents import agent_duplicate
-    from hermes_cli.harness_parts.persona import shipped_commands
-
-    # The sort as it ran on the owner's install: the seat record moved, nothing else.
-    with pytest.MonkeyPatch.context() as patched:
-        from agent_runtime.agents.identity.seat_follow import SeatDrift
-        patched.setattr(agent_duplicate, "follow_seat", lambda instance_id, **_: SeatDrift(instance_id, BETA))
-        patched.setattr(shipped_commands, "stray_seats", list)
-        _sort(capsys)
-    assert _history(NEKO) >= set(owner_shaped_root["chats"].values())
-
-    seats = owner_shaped_root["seats"]
-    dry = _sort(capsys, "--dry-run")
-    assert {entry["persona_id"]: entry["action"] for entry in dry["plan"]}[NEKO] == "none"
-    assert dry["seats"] == [
-        {"instance_id": seats[ws].id, "persona_id": BETA, "office_actors": [f"{ws}/{seats[ws].id}"], "chats": 2}  # its default chat and ours
-        for ws in sorted(seats, key=lambda ws: seats[ws].id)
-    ]
-    assert OfficeStore().get_actor("ws_default", seats["ws_default"].id).persona_id == NEKO  # dry run wrote nothing
-
-    applied = _sort(capsys)
-    assert applied["seats"] == dry["seats"]
-    assert _history(NEKO) == {owner_shaped_root["chats"]["personal"]}
-    assert OfficeStore().get_actor("ws_default", seats["ws_default"].id).persona_id == BETA
-    assert _sort(capsys, "--dry-run")["seats"] == []
 
 
 def test_copying_an_agent_onto_one_seat_moves_that_seats_desk_and_chats(owner_shaped_root):
@@ -185,19 +124,6 @@ def test_a_refused_desk_is_named_and_the_seats_chats_still_move(owner_shaped_roo
     assert owner_shaped_root["chats"]["ws_testv4"] in _history(copy.id)
     drift = seat_follow.seat_drift(PersonaInstanceStore().get(seat.id))
     assert drift.office_actors == (f"ws_testv4/{seat.id}",) and drift.chats == ()
-
-
-def test_a_seat_chat_stamped_with_a_third_agent_is_left_where_it_is(owner_shaped_root, capsys):
-    # Seen 2026-11-20: a probe instance's chat bound by an id-prefix match to another seat.
-    seat = owner_shaped_root["seats"]["ws_default"]
-    stray = f"persona_chat_{seat.id}_0000000000ff"
-    _chat(stray, "qa_agent")
-
-    _sort(capsys)
-
-    assert stray in _history("qa_agent")
-    assert stray not in _history(BETA)
-    assert _sort(capsys, "--dry-run")["seats"] == []
 
 
 def test_a_seat_moved_to_an_agent_with_no_based_on_still_takes_its_chats(owner_shaped_root):

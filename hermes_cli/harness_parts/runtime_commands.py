@@ -27,7 +27,6 @@ __all__ = [
     "_cmd_observe",
     "_cmd_persona_chat_history",
     "_cmd_persona_instance_chat_bindings",
-    "_cmd_persona_instance_reconcile",
     "_cmd_status",
     "_cmd_worktree_reap",
 ]
@@ -63,12 +62,9 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
     ``persona_chat_history`` is a READ-ONLY projection, so it can only hide the
     row and account a permanent parity drop, and until H3 the drop shipped with
     no sample at all. Answering it used to mean a Python join over a saved
-    snapshot, or ``persona-instance reconcile --dry-run`` — a verb that DEFAULTS
-    TO APPLY and runs five phases that archive rows, prune flow graphs and append
-    events the moment the flag is forgotten.
+    snapshot.
 
-    So this verb has no write mode to forget. It is phase 4's probe and nothing
-    else, called with ``apply=False``, which the store method's own tests pin as
+    This verb has no write mode. It is the chat-binding probe alone, called with ``apply=False``, which the store method's own tests pin as
     writing no row and emitting no event.
 
     THE SKIP IS THE POINT, not an error path. ``repair_missing_chat_session_
@@ -144,95 +140,7 @@ def _cmd_persona_instance_chat_bindings(args) -> int:
                 f"  - held ({item['reason']}): {item['persona_instance_id']} "
                 f"-> {item['session_id']}"
             )
-        if stale:
-            print(
-                "  repair with: hermes harness persona-instance reconcile "
-                "(this verb never writes)"
-            )
     return 1 if skipped else 0
-
-
-def _cmd_persona_instance_reconcile(args) -> int:
-    from agent_runtime.agents import reconcile_persona_instances
-
-    data = reconcile_persona_instances(apply=not bool(getattr(args, "dry_run", False)))
-    if getattr(args, "json", False):
-        print(emit_json(data))
-    else:
-        mode = "applied" if data["applied"] else "dry-run"
-        print(
-            f"persona-instance reconcile ({mode}): "
-            f"pruned={data.get('pruned_count', 0)} held={data.get('held_count', 0)} "
-            f"unplaced_pruned={data.get('unplaced_pruned_count', 0)} "
-            f"unplaced_held={data.get('unplaced_held_count', 0)} "
-            f"steering_repaired={data.get('steering_repaired_count', 0)} "
-            f"chat_bindings_cleared={data.get('session_binding_repaired_count', 0)} "
-            f"graphs_pruned={data.get('graphs_pruned_count', 0)} "
-            f"graphs_held={data.get('graphs_held_count', 0)} "
-            f"graph_steering_settled={data.get('graph_departed_steering_count', 0)}"
-        )
-        for item in data.get("pruned") or []:
-            print(f"  - pruned ({item['reason']}): {item['persona_instance_id']}")
-        for item in data.get("held") or []:
-            print(f"  - held ({item['reason']}): {item['persona_instance_id']}")
-        # Phase 2b, rendered as its own lane. The instance id alone is not the
-        # operator's question here — "which floor did this character leave" is —
-        # so the workspace rides the line.
-        for item in data.get("unplaced_pruned") or []:
-            print(
-                f"  - pruned ({item['reason']}): {item['persona_instance_id']} "
-                f"(no placement left in {item.get('workspace_id')})"
-            )
-        for item in data.get("unplaced_held") or []:
-            print(
-                f"  - unplaced held ({item['reason']}): {item['persona_instance_id']} "
-                f"(in {item.get('workspace_id')})"
-            )
-        for item in data.get("unplaced_skipped") or []:
-            # A skipped phase and a clean phase both print no prunes above. This
-            # is the line that tells them apart, and it must never be silent:
-            # the classifier refuses the whole phase on a short office read
-            # because its central question is a NEGATIVE one.
-            print(
-                f"  - unplaced prune SKIPPED ({item['reason']}): the office store "
-                "could not be enumerated completely, so no row was classified"
-            )
-        for item in data.get("steering_repairs") or []:
-            print(
-                f"  - steering repaired: {item['persona_instance_id']} "
-                f"removed {item['missing_parent_ids']}"
-            )
-        for item in data.get("session_binding_repairs") or []:
-            print(
-                f"  - chat binding cleared: {item['persona_instance_id']} "
-                f"-> missing session {item['session_id']} ({', '.join(item.get('cleared_fields') or [])})"
-            )
-        for item in data.get("session_binding_held") or []:
-            print(
-                f"  - chat binding held ({item['reason']}): {item['persona_instance_id']} "
-                f"-> {item['session_id']}"
-            )
-        if data.get("session_binding_skipped"):
-            print(f"  - chat binding repair skipped: {data['session_binding_skipped']}")
-        # The graph-prune phase (6c5040ed2) archives owner-less runtime graphs
-        # and emits `flow_graph.pruned`. It reported only through `--json` until
-        # S28; a phase that moves files and appends events must be legible to the
-        # operator reading the human render too.
-        for item in data.get("graphs_pruned") or []:
-            print(
-                f"  - graph pruned ({item['reason']}): {item['graph_id']} "
-                f"(drew {item.get('drawn_agent_count', 0)} agent(s))"
-            )
-        for item in data.get("graphs_held") or []:
-            print(f"  - graph held ({item['reason']}): {item['graph_id']}")
-        for item in data.get("graph_departed_steering") or []:
-            if not item.get("changed"):
-                continue
-            print(
-                f"  - graph steering settled: {item['persona_instance_id']} "
-                f"-> removed {item['owner']} ({item['graph_id']})"
-            )
-    return 0
 
 
 # S54 removed ``_archived_task_summary``: an archived-task formatter left over

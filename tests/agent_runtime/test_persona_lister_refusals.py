@@ -29,8 +29,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from agent_runtime.store import workspace_path
 from agent_runtime.vocabulary import PersonaInstancesUnreadable, WorkspaceDeleteBlocked
-from agent_runtime.agents import PERSONA_ROWS_UNREADABLE, PersonaInstanceStore
-from agent_runtime.agents.identity.persona_assignments.repair import repair_missing_steering_references
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.agents.identity.persona_assignments.steering import _release_parent_references, _validate_no_steering_cycle, set_parents
 
 
@@ -89,110 +88,6 @@ def _instance_row_bytes() -> dict[str, bytes]:
     if not directory.exists():
         return {}
     return {path.name: path.read_bytes() for path in sorted(directory.glob("*.json"))}
-
-
-# --- site 1: the steering repair (a delete-shaped write) -----------------
-
-
-@pytest.mark.parametrize("corrupt_count", [1, 2])
-def test_steering_repair_refuses_typed_when_a_row_will_not_decode(
-    isolate_agent_runtime_root, corrupt_count
-):
-    """The strip is derived by SUBTRACTION from ``live_ids``, so an unreadable
-    row reads as a retired parent and every child edge naming it is destroyed.
-
-    Driven with two counts because the refusal must carry the REAL number, not a
-    constant a mutant could mint without scanning.
-    """
-
-    store = PersonaInstanceStore()
-    parent = _instance("steer_parent_agent_1")
-    child = _instance("steer_child_agent_1", display_name="Child")
-    set_parents(store, child.id, [parent.id])
-
-    # The parent is live and readable; the corruption is elsewhere entirely.
-    # That is the point: the repair's answer for THIS child is poisoned by a row
-    # that has nothing to do with it, because the predicate is set membership.
-    _corrupt_instance_rows(corrupt_count)
-
-    before = _instance_row_bytes()
-    result = repair_missing_steering_references(store, apply=True)
-
-    assert result["applied"] is False
-    assert result["repaired"] == []
-    assert result["repaired_count"] == 0
-    assert result["refused"] == {
-        "scope": "persona_instances",
-        "reason": PERSONA_ROWS_UNREADABLE,
-        "unreadable": corrupt_count,
-    }
-
-    # Nothing was written. The recorder is the half of this gate that a mutant
-    # cannot satisfy by refusing after the fact.
-    assert _instance_row_bytes() == before
-    assert PersonaInstanceStore().get(child.id).steered_by == [parent.id]
-
-
-def test_steering_repair_destroys_no_edge_it_cannot_prove_is_dangling(
-    isolate_agent_runtime_root,
-):
-    """The RECORDER half, deliberately on its own gate.
-
-    Witness diversity (C5/C16): the gate above asserts the refusal's SHAPE, so a
-    mutant reverting to the short lister fails it on the shape alone — which
-    would leave the actually-serious claim, that the old code performed a
-    DELETE-SHAPED WRITE, unwitnessed. This gate asserts only the store: the
-    child's live edge, byte for byte. Under the short lister it goes red because
-    the edge is genuinely stripped, which is the defect ML-15 is about.
-    """
-
-    store = PersonaInstanceStore()
-    parent = _instance("recorder_parent_agent_1")
-    child = _instance("recorder_child_agent_1", display_name="Child")
-    set_parents(store, child.id, [parent.id])
-
-    # THE PARENT ITSELF is the row that will not decode, which is the scenario
-    # that actually destroys data: ``live_ids`` is built by reading rows, so a
-    # parent that will not decode is absent from it, and the child's edge to it
-    # is stripped as dangling. Corrupting an unrelated bystander row does NOT
-    # exercise this — an earlier draft of this gate did exactly that and passed
-    # against the mutant, because nothing pointed at the row it corrupted.
-    persona_instance_path(parent.id).write_text(
-        '{"id": "personainst_recorder_parent_agent_1"', encoding="utf-8"
-    )
-
-    before = _instance_row_bytes()
-    try:
-        repair_missing_steering_references(store, apply=True)
-    except Exception:  # a raising arm is still an arm that wrote nothing
-        pass
-
-    assert _instance_row_bytes() == before
-    assert PersonaInstanceStore().get(child.id).steered_by == [parent.id]
-
-
-def test_steering_repair_still_strips_a_genuinely_dangling_parent(
-    isolate_agent_runtime_root,
-):
-    """The refusal must not have retired the repair itself.
-
-    A store that reads cleanly still strips an edge whose parent is truly gone —
-    otherwise the fix would have bought its safety by disabling the feature, and
-    the gate above would pass against a repair that refuses unconditionally.
-    """
-
-    store = PersonaInstanceStore()
-    parent = _instance("gone_parent_agent_1")
-    child = _instance("live_child_agent_1", display_name="Child")
-    set_parents(store, child.id, [parent.id])
-    persona_instance_path(parent.id).unlink()
-
-    result = repair_missing_steering_references(store, apply=True)
-
-    assert result["applied"] is True
-    assert result["refused"] is None
-    assert result["repaired_count"] == 1
-    assert PersonaInstanceStore().get(child.id).steered_by == []
 
 
 # --- site 2: the retire's ASSIGNMENT arms, RETIRED (AX2, 2026-08-31) -----

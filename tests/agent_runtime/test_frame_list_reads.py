@@ -127,29 +127,6 @@ def test_a_rekeyed_agent_is_named_by_its_canonical_id_in_every_call(seeded):
     assert _result("runtime.persona.instance.detail", {"instance_id": "personainst_nobody"})["found"] is False
 
 
-def test_a_verb_given_a_rekeyed_agents_canonical_id_reaches_its_record(seeded):
-    """Reads reach a uniquely aliased agent. A protected write needs a physical canonical record.
-    A missing canonical record is never minted as a side effect of a stale alias.
-
-    KILLING MUTATION (lane w1127m-hmid, seen red): ``_resolve_stored_instance_id`` returning ``None`` after
-    the alias candidates (the canonical id is not found)."""
-
-    from agent_runtime.agents import PersonaInstanceStore
-
-    ids = _named_once(seeded)
-    store = PersonaInstanceStore()
-    for asked in (ids["solo"], ids["solo_alias"]):
-        assert store.get(asked).display_name == "Solo Agent"
-        refused = _call("runtime.persona.instance.update_profile",
-                        {"persona_instance_id": asked, "display_name": "Solo Renamed"})
-        assert refused["error"]["data"]["reason"] == "target_mismatch"
-        assert _result("runtime.persona.instance.detail", {"instance_id": ids["solo"]})[
-            "persona_instance"]["display_name"] == "Solo Agent"
-    assert [i.id for i in PersonaInstanceStore().list_all() if "solo" in i.id] == [ids["solo_alias"]]
-    assert _call("runtime.persona.instance.update_profile",
-                 {"persona_instance_id": "personainst_nobody", "display_name": "x"}).get("error")
-
-
 def _workspace_in(realm_id: str, name: str, used: str | None) -> str:
     from datetime import datetime
 

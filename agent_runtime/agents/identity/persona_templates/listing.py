@@ -44,7 +44,6 @@ __all__ = [
     "ORIGIN_FIELDS",
     "PERSONA_LIST_FIELDS",
     "persona_readiness",
-    "persona_template_rows",
     "profile_placements",
     "read_persona_list",
     "read_persona_list_with_new_profiles",
@@ -99,26 +98,6 @@ def persona_readiness(
             for agent in agents
         }
     return home, readiness
-
-
-def persona_template_rows(
-    agents: Iterable[AgentPersona],
-    readiness_by_persona_id: Mapping[str, dict[str, Any]],
-    *,
-    home_agent_persona_id: str | None,
-) -> list[dict[str, Any]]:
-    """One ``_agent_summary`` row per runtime persona, tool scalars included."""
-
-    return [
-        rows._agent_summary(
-            agent,
-            include_tool_details=True,
-            readiness=readiness_by_persona_id.get(_persona_id(agent)),
-            home_agent=_persona_id(agent) == home_agent_persona_id,
-        )
-        for agent in agents
-    ]
-
 
 
 def _gateway_running(profile: str | None, observed: dict[Path, bool]) -> bool:

@@ -7,8 +7,6 @@ principal into ``spawned_by``), which the launcher HUD rendered as a phantom
 
   * the CHOKEPOINT — ``set_parents`` / ``_apply_steer_edges`` reject a
     non-instance-shaped parent loudly with the reason;
-  * the REPAIR verb — strips non-instance entries out of the steering fields,
-    honoring dry-run (byte-identical store + no event) vs real (mutates + emits);
   * the HUD — a phantom principal is dropped from the steering block while a
     resolved persona/role ref and an instance-shaped "off level" ref are kept.
 
@@ -16,21 +14,17 @@ Autouse conftest fixtures isolate the runtime root.
 """
 from __future__ import annotations
 
-from argparse import Namespace
 from types import SimpleNamespace
 
 import pytest
 
-from agent_runtime.agents import persona_instance_path
 from agent_runtime.store import AgentRuntimeConfig
 from agent_runtime.store import EventLog
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.console import resolve_situational_hud
 from agent_runtime.vocabulary import WorkerSessionState
-from hermes_cli.harness_parts.persona import instance_commands, lifecycle_commands
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy
-from agent_runtime.agents.identity.persona_assignments.repair import repair_non_instance_steering
 from agent_runtime.agents.identity.persona_assignments.steering import set_parents
 
 
@@ -109,70 +103,6 @@ def test_set_parents_still_accepts_a_real_instance_parent():
 # ── repair verb: dry-run vs real ─────────────────────────────────────────────
 
 
-def test_repair_dry_run_is_byte_identical_and_eventless():
-    store = PersonaInstanceStore()
-    iid = "personainst_neko_supervisor_agent_2"
-    _write_corrupt_row(store, iid, steered_by=["operator"], spawned_by="operator")
-    path = persona_instance_path(iid)
-    before_bytes = path.read_bytes()
-    before_events = _event_count()
-
-    result = repair_non_instance_steering(store, iid, apply=False)
-
-    assert result["dry_run"] is True
-    assert result["repaired_count"] == 1
-    rec = result["repaired"][0]
-    assert rec["persona_instance_id"] == iid
-    assert rec["steered_by_before"] == ["operator"]
-    assert rec["steered_by_after"] == []
-    assert rec["removed_steered_by"] == ["operator"]
-    # Dry-run mutates nothing and emits nothing.
-    assert path.read_bytes() == before_bytes
-    assert _event_count() == before_events
-
-
-def test_repair_real_strips_principal_and_emits_event():
-    store = PersonaInstanceStore()
-    iid = "personainst_neko_supervisor_agent_2"
-    _write_corrupt_row(store, iid, steered_by=["operator"], spawned_by="operator")
-    before_events = _event_count()
-
-    result = repair_non_instance_steering(store, iid, apply=True)
-
-    assert result["applied"] is True
-    assert result["repaired_count"] == 1
-    repaired = store.get(iid)
-    assert repaired.steered_by == []
-    # Chat mode / other fields are NOT changed — this is a steering repair.
-    assert repaired.mode == "chat"
-    types = [evt.type for _, evt in EventLog().iter_from_offset(0)]
-    assert "persona_instance.steered" in types
-    assert _event_count() > before_events
-
-
-def test_repair_keeps_instance_parents_and_repoints_mirror():
-    store = PersonaInstanceStore()
-    parent = mint_hidden_copy(store=store, persona=_persona("dev"))
-    iid = "personainst_neko_supervisor_agent_2"
-    _write_corrupt_row(store, iid, steered_by=[parent.id, "operator"], spawned_by="operator")
-
-    result = repair_non_instance_steering(store, iid, apply=True)
-
-    assert result["repaired_count"] == 1
-    repaired = store.get(iid)
-    assert repaired.steered_by == [parent.id]  # real parent kept
-
-
-def test_repair_scan_all_finds_and_skips_clean_rows():
-    store = PersonaInstanceStore()
-    mint_hidden_copy(store=store, persona=_persona("qa"))  # clean
-    _write_corrupt_row(store, "personainst_neko_supervisor_agent_2", steered_by=["operator"], spawned_by="operator")
-
-    dry = repair_non_instance_steering(store, None, apply=False)
-    ids = {rec["persona_instance_id"] for rec in dry["repaired"]}
-    assert ids == {"personainst_neko_supervisor_agent_2"}  # only the corrupt row
-
-
 # ── HUD: phantom principal dropped, real refs kept ───────────────────────────
 
 
@@ -220,35 +150,3 @@ def test_hud_keeps_resolved_persona_ref_and_offlevel_instance_ref():
 
 
 # ── CLI verb: argparse wiring + dry-run/real through the handler ─────────────
-
-
-def _repair_args(persona_instance_id=None, *, scan_all=False, dry_run=False):
-    return Namespace(persona_instance_id=persona_instance_id, all=scan_all, dry_run=dry_run, json=True)
-
-
-def test_cli_repair_steering_dry_run_then_real(monkeypatch, capsys):
-    import json as _json
-
-    monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
-    store = PersonaInstanceStore()
-    iid = "personainst_neko_supervisor_agent_2"
-    _write_corrupt_row(store, iid, steered_by=["operator"], spawned_by="operator")
-
-    code = instance_commands._cmd_persona_instance_repair_steering(_repair_args(iid, dry_run=True))
-    out = capsys.readouterr().out
-    data = _json.loads(out[out.index("{"): out.rindex("}") + 1])
-    assert code == 0 and data["dry_run"] is True
-    assert store.get(iid).steered_by == ["operator"]  # dry-run mutated nothing
-
-    code = instance_commands._cmd_persona_instance_repair_steering(_repair_args(iid))
-    assert code == 0
-    assert store.get(iid).steered_by == []
-
-
-def test_cli_repair_steering_requires_a_target_or_all(monkeypatch, capsys):
-
-    monkeypatch.setattr(instance_commands, "load_agent_runtime_config", _assignment_config)
-    monkeypatch.setattr(lifecycle_commands, "load_agent_runtime_config", _assignment_config)
-    code = instance_commands._cmd_persona_instance_repair_steering(_repair_args(None))
-    assert code == 2

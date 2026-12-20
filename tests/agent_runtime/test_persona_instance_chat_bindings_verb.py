@@ -5,10 +5,7 @@ Plan: ``docs/agent-runtime-harness/archive/realm-pull-live-projection.md``.
 The verb answers the ONE question behind Mission Control's amber
 ``projection drops N`` chip when the reason code is ``session_not_in_db``:
 which persona instance points at a chat session SessionDB no longer holds.
-Before it existed the answers were a Python join over a saved snapshot, or
-``persona-instance reconcile --dry-run`` — a verb that DEFAULTS TO APPLY and
-runs five phases that archive rows, prune flow graphs and append events the
-moment the flag is forgotten.
+Before it existed the answers were a Python join over a saved snapshot.
 
 So the pin here is not "it prints the right line". It is that the verb HAS NO
 WRITE MODE: no ``--apply``, no ``--dry-run``, and a run over a store with a
@@ -162,8 +159,7 @@ def test_the_verb_mutates_nothing(one_stale_two_healthy, capsys):
 
 
 def test_the_verb_has_no_write_mode_to_forget(one_stale_two_healthy):
-    """``reconcile`` defaults to APPLY, which is why this verb exists beside it.
-    A verb whose whole safety property is "it cannot write" must not grow the
+    """A verb whose whole safety property is "it cannot write" must not grow the
     flag that would let it."""
 
     for flag in ("--apply", "--dry-run"):
@@ -179,7 +175,6 @@ def test_the_human_render_names_the_instance_and_the_repair(one_stale_two_health
     assert "stale=1 held=0" in out
     assert "nothing was written" in out
     assert "- stale: personainst_gone -> missing session persona_chat_gone" in out
-    assert "persona-instance reconcile" in out
 
 
 def test_a_question_it_cannot_answer_is_not_reported_as_a_clean_store(monkeypatch, capsys):

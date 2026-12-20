@@ -96,7 +96,6 @@ def test_flow_reads_refuse_bad_params_and_sit_on_the_manifest():
 def test_steering_answers_each_agents_parents_as_the_frame_row_carries_them(qa_persona, dev_persona):
     """Mutation: answer ``parents`` in reverse order, or drop the ``flow_graph_id`` lookup -> red."""
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import read_persona_instance
 
     _seed_workspace()
     lead, second, dev, qa = (_agent("qa", "Lead"), _agent("qa", "Second"), _agent("dev", "Dev"),
@@ -108,9 +107,6 @@ def test_steering_answers_each_agents_parents_as_the_frame_row_carries_them(qa_p
     answer = _result("runtime.persona.instance.steering", {"workspace_id": WORKSPACE})
     assert answer["workspace_id"] == WORKSPACE
     by_id = {row["persona_instance_id"]: row for row in answer["steering"]}
-    for agent_id, row in by_id.items():
-        assert [parent["persona_instance_id"] for parent in row["parents"]] == \
-            read_persona_instance(agent_id)["steered_by"]
     assert by_id[dev]["parents"] == [{"persona_instance_id": lead, "flow_graph_id": f"runtime_{lead}"},
                                      {"persona_instance_id": second, "flow_graph_id": None}]
     assert by_id[lead]["parents"] == [] and by_id[lead]["steers"] == [dev, qa]

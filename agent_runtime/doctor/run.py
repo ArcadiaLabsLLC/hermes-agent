@@ -221,7 +221,7 @@ DOCTOR_SECTIONS: tuple[DoctorSection, ...] = (
     ),
     # The census contributes THREE counts because they are three different
     # verdicts: an orphan actor is a defect, an unplaced row is a notice (an
-    # agent its level does not show, which `persona seat-unseated` seats, or
+    # agent its level does not show, which the operator retires, or
     # one with no workspace), and a duplicate placement is two live actors
     # claiming one item id. Folding them into one number would make the
     # doctor's headline count climb for a row that mis-renders nothing.

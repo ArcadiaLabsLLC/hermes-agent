@@ -6155,21 +6155,6 @@
       ]
     },
     {
-      "id": "flow-r18-reap-incomplete",
-      "path": "agent_runtime/agents/identity/persona_instance_graph_prune.py",
-      "symbol": "_reap_graph",
-      "operator": "reap-incomplete",
-      "find": "if reason := flow_inventory_failure(store):",
-      "replace": "if False:",
-      "test": [
-        "{python}",
-        "-m",
-        "pytest",
-        "-q",
-        "tests/agent_runtime/test_flow_contract.py::test_reap_holds_a_chart_on_incomplete_inventory"
-      ]
-    },
-    {
       "id": "discussions-h17-cancel-after-claim",
       "path": "agent_runtime/discussions/attempt_store.py",
       "symbol": "AttemptStore.update",

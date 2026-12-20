@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from agent_runtime.agents.locations import persona_instance_path
-from agent_runtime.vocabulary import PersonaInstance, from_jsonable, stored_instance_body
+from agent_runtime.vocabulary import PersonaInstance, from_jsonable
 from agent_runtime.agents.identity.persona_assignments.vocabulary import PERSONA_ROWS_UNREADABLE
 
 __layer__ = "stores"
@@ -29,8 +29,7 @@ __all__ = [
 
 def decode_stored_instance(raw: dict[str, Any]) -> PersonaInstance:
     """THE decode of one stored row; ``get`` and ``scan_all`` both go through it."""
-    # A row written by an edition that stored the Project spelling (RT-WS-RECALL-RENAME-S2-FIELD).
-    return from_jsonable(PersonaInstance, stored_instance_body(raw))
+    return from_jsonable(PersonaInstance, raw)
 
 
 def read_instance_row(path: Path) -> PersonaInstance:

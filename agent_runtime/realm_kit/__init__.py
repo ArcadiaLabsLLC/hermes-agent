@@ -265,7 +265,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "REFUSAL_INVALID_INSTANCE_ID": "agent_runtime.realm_kit.persona_instance_contract",
     "REFUSAL_STEERING_SHAPE": "agent_runtime.realm_kit.persona_instance_contract",
     "REFUSAL_UNEXPECTED_KEY": "agent_runtime.realm_kit.persona_instance_contract",
-    "canonical_instance_body": "agent_runtime.realm_kit.persona_instance_contract",
     "cleared_travel_value": "agent_runtime.realm_kit.persona_instance_contract",
     "hash_spelled_body": "agent_runtime.realm_kit.persona_instance_contract",
 }

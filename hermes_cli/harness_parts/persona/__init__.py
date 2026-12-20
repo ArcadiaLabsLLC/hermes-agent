@@ -21,7 +21,7 @@ Lanes:
   instance's detail and assignments.
 - ``lifecycle_commands``: ``persona instance create`` through the agents door, and the retire outcome the
   retire verbs share.
-- ``instance_commands``: the persona-instance verbs: retire, repair-steering, steer, return-summary and
+- ``instance_commands``: the persona-instance verbs: retire, steer, return-summary and
   update-profile.
 - ``model_and_skills_commands``: ``set-model`` for a persona or instance and ``set-skills`` for a persona's
   default skills.
@@ -35,9 +35,6 @@ Lanes:
   audit.
 - ``chat_serve_route``: ``mission-chat message`` from a shell hands the turn to the live serve, or runs it here
   inside a serve request.
-- ``seat_commands``: ``persona seat-unseated``: seats the agent instances a workspace's office level does not show.
-- ``shipped_commands``: ``persona sort-shipped``: sorts the records an install already holds under a shipped
-  agent's id.
 - ``slots_commands``: ``persona slots show`` and ``set``: the argv mirror of the persona-instance repo-slot RPCs.
 
 The turn itself — its front door, admission, send queue, target, request refusals, reply stamps,

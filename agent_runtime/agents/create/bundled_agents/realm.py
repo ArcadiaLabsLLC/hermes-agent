@@ -88,8 +88,7 @@ def is_shipped_profile_path(rel: str) -> bool:
 
     No publish sends one, so in a team copy it is only an older build's upload
     (RT-SHIPPED-NEKO-FILES-LISTED-AS-CHANGES-TO-PUSH): never this member's change
-    to push. Both layouts: ``store/profile_files/<home>/…`` and the legacy
-    ``profiles/<home>/…``.
+    to push. Layout: ``store/profile_files/<home>/…``.
     """
 
     from agent_runtime.realm_kit import PROFILE_FILES_ROOT
@@ -98,8 +97,6 @@ def is_shipped_profile_path(rel: str) -> bool:
     root = PROFILE_FILES_ROOT.split("/")
     if parts[: len(root)] == root and len(parts) > len(root) + 1:
         home = parts[len(root)]
-    elif parts[0] == "profiles" and len(parts) > 2:
-        home = parts[1]
     else:
         return False
     return home in shipped_profile_tokens()

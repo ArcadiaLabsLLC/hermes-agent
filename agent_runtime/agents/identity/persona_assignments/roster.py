@@ -4,7 +4,7 @@ The calls build their rows here (``rpc_methods/agent_reads.py``):
 ``runtime.persona.instance.list`` answers lean rows (``persona_instance_list_row``) for one
 workspace, or the :data:`UNSCOPED_RECENT_INSTANCES` most recently updated when unscoped
 (owner 2026-12-03); ``runtime.persona.instance.detail`` carries one agent's full row
-(:func:`read_persona_instance`). One roster, one row builder per shape
+(``persona_instance_summary``). One roster, one row builder per shape
 (RT-PKG-LIST-CALLS-RETURN-IDS-AND-A-SHORT-SUMMARY-SCOPED-TO-WHAT-A-SCREEN-SHOWS).
 """
 
@@ -15,8 +15,8 @@ from typing import Any
 
 from agent_runtime.agents.identity.roster import ensure_persisted_personas, persona_profiles
 from agent_runtime.vocabulary import AgentPersona, PersonaInstance, looks_like_persona_instance_id
-from agent_runtime.agents.identity.persona_assignments.identity_lookup import instance_for_id, instances_by_identity, resolve_persona_instance_ids
-from agent_runtime.agents.identity.persona_assignments.summary import PersonaRoster, instances_in_turn, persona_instance_list_row, persona_instance_summary
+from agent_runtime.agents.identity.persona_assignments.identity_lookup import instances_by_identity, resolve_persona_instance_ids
+from agent_runtime.agents.identity.persona_assignments.summary import instances_in_turn, persona_instance_list_row
 from agent_runtime.agents.identity.persona_lifecycle import is_runtime_persona
 from agent_runtime.agents.identity.roster_reach import offered
 from agent_runtime.vocabulary import to_jsonable
@@ -28,8 +28,6 @@ __layer__ = "stores"
 __all__ = [
     "UNSCOPED_RECENT_INSTANCES",
     "offered_persona_instances",
-    "persona_instance_rows",
-    "read_persona_instance",
     "read_persona_instance_list",
     "read_persona_instance_steering",
     "runtime_personas_by_id",
@@ -54,24 +52,6 @@ def runtime_personas_by_id(agents: Iterable[AgentPersona] | None = None) -> dict
     if agents is None:
         agents = [agent for agent in AgentStore().list_all() if is_runtime_persona(agent)]
     return {str(getattr(agent, "id", "") or ""): agent for agent in agents}
-
-
-def persona_instance_rows(
-    instances: Iterable[PersonaInstance],
-    personas_by_id: Mapping[str, AgentPersona],
-    *,
-    roster: PersonaRoster = ensure_persisted_personas,
-) -> list[dict[str, Any]]:
-    """One ``persona_instance_summary`` row per instance, in the instances' order."""
-
-    return [
-        persona_instance_summary(
-            instance,
-            personas_by_id.get(str(getattr(instance, "persona_id", "") or "")),
-            roster=roster,
-        )
-        for instance in instances
-    ]
 
 
 def _persona_for(instance: PersonaInstance, personas_by_id: Mapping[str, AgentPersona]) -> AgentPersona | None:
@@ -127,18 +107,6 @@ def read_persona_instance_list(*, workspace_id: str | None = None, realm_id: str
         # MUTATION: drop ``working`` and test_the_list_says_which_agent_is_mid_turn reddens.
         rows.append(row)
     return rows
-
-
-def read_persona_instance(instance_id: str) -> dict[str, Any] | None:
-    """One offered agent's full row (``persona_instance_summary``), named by its
-    canonical id; *instance_id* may be that id or an alias of it. ``None`` when none."""
-
-    found = instance_for_id(instance_id, offered_persona_instances())
-    if found is None:
-        return None
-    agent_id, instance = found
-    return persona_instance_summary(instance, _persona_for(instance, runtime_personas_by_id()),
-                                    roster=ensure_persisted_personas, instance_id=agent_id)
 
 
 def read_persona_instance_steering(workspace_id: str, *, check: Any = None) -> dict[str, Any]:

@@ -17,7 +17,6 @@ __all__ = [
     "agent_path",
     "agents_dir",
     "persona_chat_moves_path",
-    "persona_instance_aliases_path",
     "persona_instance_path",
     "persona_instances_archive_dir",
     "persona_instances_dir",
@@ -42,15 +41,6 @@ def persona_instance_path(persona_instance_id: str) -> Path:
 
 def persona_instances_archive_dir() -> Path:
     return install_roots.store_root() / "persona_instances_archive"
-
-
-def persona_instance_aliases_path() -> Path:
-    """Durable legacy-id -> canonical-id registry written by the reconciler.
-
-    Emitted as ``identity_map`` on the snapshot/stream so consumers can
-    collapse rows persisted under retired id schemes without heuristics.
-    """
-    return install_roots.store_root() / "persona_instance_aliases.json"
 
 
 def persona_chat_moves_path() -> Path:

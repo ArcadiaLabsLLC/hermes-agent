@@ -25,8 +25,6 @@ lifecycle_commands = lazy_module("hermes_cli.harness_parts.persona.lifecycle_com
 model_and_skills_commands = lazy_module("hermes_cli.harness_parts.persona.model_and_skills_commands")
 query_commands = lazy_module("hermes_cli.harness_parts.query_commands")
 runtime_commands = lazy_module("hermes_cli.harness_parts.runtime_commands")
-shipped_commands = lazy_module("hermes_cli.harness_parts.persona.shipped_commands")
-seat_commands = lazy_module("hermes_cli.harness_parts.persona.seat_commands")
 slots_commands = lazy_module("hermes_cli.harness_parts.persona.slots_commands")
 
 __layer__ = "wiring"
@@ -216,15 +214,6 @@ def _add_persona_chat_and_model_verbs(persona_subs) -> None:
     persona_set_context.add_argument("--profile-memory", dest="profile_memory", choices=("on", "off"), default=None, help="Load the bound profile's MEMORY.md / USER.md into every turn: the persona inherits that profile's memory")
     persona_set_context.add_argument("--json", action="store_true")
     persona_set_context.set_defaults(func=context_memory_commands._cmd_persona_set_context)
-    sort_shipped = persona_subs.add_parser("sort-shipped", help="Once per install: turn records held under a shipped agent's id into references, keeping a changed one as a named copy; a seat whose office desk or chats still name another agent than its record follows its record")
-    sort_shipped.add_argument("--dry-run", action="store_true", help="Print the plan and write nothing")
-    sort_shipped.add_argument("--name", dest="names", action="append", default=None, metavar="ID=NAME", help="The copy's name for a changed record (default '<shipped name> Beta'; a taken name refuses that record)")
-    sort_shipped.add_argument("--json", action="store_true")
-    sort_shipped.set_defaults(func=shipped_commands._cmd_persona_sort_shipped)
-    seat_unseated = persona_subs.add_parser("seat-unseated", help="Seat every agent instance added to a workspace that its office level does not show (an instance an argv --add-instance added before seating landed)")
-    seat_unseated.add_argument("--dry-run", action="store_true", help="List the instances it would seat and write nothing")
-    seat_unseated.add_argument("--json", action="store_true")
-    seat_unseated.set_defaults(func=seat_commands._cmd_persona_seat_unseated)
 
 
 def _add_persona_instance_verbs(persona_subs) -> None:
@@ -319,7 +308,7 @@ def _add_persona_instance_lifecycle_verbs(persona_instance_subs) -> None:
 
 
 def _add_persona_instance_steering_verbs(persona_instance_subs) -> None:
-    """``hermes harness persona instance steer / repair-steering / return-summary / update-profile / set-model``."""
+    """``hermes harness persona instance steer / return-summary / update-profile / set-model``."""
     # No `sweep-orphans`: S65 retired the owning-task release inference the
     # janitor decided on (and de-registered the `persona_instance.reaped` event
     # it emitted), leaving only this registration and a handler that raised
@@ -337,18 +326,6 @@ def _add_persona_instance_steering_verbs(persona_instance_subs) -> None:
     _add_coordinator_permission_args(persona_instance_steer)
     persona_instance_steer.add_argument("--json", action="store_true")
     persona_instance_steer.set_defaults(func=instance_commands._cmd_persona_instance_steer)
-    persona_instance_repair = persona_instance_subs.add_parser(
-        "repair-steering",
-        help="Strip non-instance principals (e.g. the operator) out of a persona instance's steering fields; --dry-run previews without writing or emitting",
-    )
-    persona_instance_repair.add_argument("persona_instance_id", nargs="?", default=None, help="Target one row; omit and pass --all to scan every row")
-    persona_instance_repair.add_argument("--all", action="store_true", help="Scan and repair every persona-instance row")
-    _add_stage42_global_args(
-        persona_instance_repair,
-        controls=frozenset({"dry_run"}),
-        omit=frozenset({"--output", "--quiet", "--fields"}),
-    )
-    persona_instance_repair.set_defaults(func=instance_commands._cmd_persona_instance_repair_steering)
     persona_instance_return = persona_instance_subs.add_parser("return-summary", help="Post a bounded child summary back into a parent chat session")
     persona_instance_return.add_argument("persona_instance_id")
     persona_instance_return.add_argument("--parent-session-id", required=True)
@@ -478,37 +455,13 @@ def add_persona_instance(subs) -> None:
     persona_instance_subs = persona_instance.add_subparsers(
         dest="persona_instance_command", required=True
     )
-    persona_instance_reconcile = persona_instance_subs.add_parser(
-        "reconcile",
-        help=(
-            "Prunes orphan rows; repairs missing steering parents and chat-session "
-            "bindings whose session SessionDB no longer has"
-        ),
-    )
-    persona_instance_reconcile.add_argument(
-        "--dry-run",
-        action="store_true",
-        help=(
-            "Report actions without mutating the store. To ONLY ask which chat "
-            "bindings are stale, prefer `persona-instance chat-bindings`, which "
-            "has no write mode at all"
-        ),
-    )
-    persona_instance_reconcile.add_argument("--json", action="store_true")
-    persona_instance_reconcile.set_defaults(func=runtime_commands._cmd_persona_instance_reconcile)
-
-    # H4 (plan realm-pull-live-projection). `reconcile` DEFAULTS TO APPLY and
-    # runs five phases; asking it "which instance is the amber chip" means
-    # remembering --dry-run on a verb that archives rows, prunes graphs and
-    # appends events when you forget. This verb has NO write mode to forget: it
-    # is the phase-4 probe alone, read-only by construction.
+    # H4 (plan realm-pull-live-projection). Read-only by construction: it has no write mode.
     persona_instance_chat_bindings = persona_instance_subs.add_parser(
         "chat-bindings",
         help=(
             "READ-ONLY: name every persona instance whose bound chat session "
             "SessionDB no longer holds — the producer of the snapshot's "
-            "`session_not_in_db` parity drop. Never writes; `persona-instance "
-            "reconcile` is the repair"
+            "`session_not_in_db` parity drop. Never writes"
         ),
     )
     persona_instance_chat_bindings.add_argument("--json", action="store_true")

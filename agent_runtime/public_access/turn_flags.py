@@ -46,7 +46,6 @@ _AGENT_MANAGEMENT_VERBS = frozenset({
     ("persona", "set-context"),
     ("persona", "permission", "set"),
     ("persona", "slots", "set"),
-    ("persona", "seat-unseated"),
     ("agent", "set-profile"),
     ("realm", "agents", "set"),
 })

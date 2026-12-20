@@ -17,7 +17,7 @@ from agent_runtime.vocabulary import (
     PullAction,
     classify_three_way_pull,
 )
-from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary, canonical_instance_body
+from agent_runtime.realm_kit import PROJECTION_RELATIVE_PATH, PersonaInstancePullSummary
 from agent_runtime.realm_families.persona_instance_sync.projection import persona_instance_def_hash, project_persona_instance, refuse_persona_instance
 from agent_runtime.store import park_conflict_sidecar
 from agent_runtime.realm_families.persona_instance_sync.sidecars import (
@@ -267,7 +267,7 @@ def settle_reverted_instance(realm_id: str, store, instance_id: str, remote_body
     parents = [str(item) for item in (remote_body.get("steered_by") or [])]
     _applied, dropped = store.apply_replicated_steering(instance_id, parents, realm_id=realm_id)
     ledger = read_dropped_steering_ledger(realm_id)
-    _record_still_absent(store, ledger, instance_id, canonical_instance_body(remote_body), dropped)
+    _record_still_absent(store, ledger, instance_id, remote_body, dropped)
     write_dropped_steering_ledger(realm_id, ledger)
 
 
@@ -358,8 +358,6 @@ class PullPass:
         """The row, or ``None`` when it was refused or is the upstream-absent arm."""
 
         if remote_body is not None:
-            # The next edition's spelling read as this one's, BEFORE the door and the hash.
-            remote_body = canonical_instance_body(remote_body)
             refusal = refuse_persona_instance(instance_id, remote_body)
             if refusal is not None:
                 # Untouched, named, and the pull continues — the store never

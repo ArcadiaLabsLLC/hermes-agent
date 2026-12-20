@@ -15,7 +15,6 @@ from dataclasses import dataclass
 from typing import Any, Iterator
 
 from agent_runtime.vocabulary import permission_mode_is_unbounded
-from agent_runtime.agents import canonical_persona_id
 
 from agent_runtime.chat_tools.terminal_envelope.classes import GOVERNED_LANES, LANE_MISSION_CHAT
 
@@ -204,19 +203,9 @@ class TerminalEnvelopeDecision:
 # ── config (ROOT only) ──────────────────────────────────────────────────────
 
 def canonical_role(role: str) -> str:
-    """A grant-table role key, lower-cased, with the S64-ruled alias
-    (``neko_supervisor`` -> ``alice_supervisor``) resolved one way through its
-    ONE owner, :func:`agent_runtime.agents.identity.personas.canonical_persona_id`.
+    """A grant-table role key, lower-cased; no alias is resolved."""
 
-    Retained as wire/config compatibility so persisted role-envelope keys and
-    historical decision-contract values still decode. S66 removed a THIRD entry,
-    bare ``"neko" -> "alice_supervisor"``, which the S64 ruling never covered:
-    this feeds a PERMISSION path (``resolve_terminal_envelope_grants``), so an
-    un-ruled alias silently widens who a grant applies to. The owner carries the
-    same warning.
-    """
-
-    return canonical_persona_id(str(role or "").strip().lower())
+    return str(role or "").strip().lower()
 
 
 def grant_config_key(*, role: str, lane: str) -> str:

@@ -8,7 +8,6 @@ randomly allocated chat id distinguishes even two otherwise identical seats.
 
 from __future__ import annotations
 
-import hashlib
 import json
 from contextlib import nullcontext
 from dataclasses import replace
@@ -19,7 +18,7 @@ from agent_runtime.agents.create.agent_create.outcome import (
     ERR_CONFLICT, ERR_HANDLER_FAILED, PHASE_INSTANCE, PHASE_PLACEMENT, refused,
 )
 from agent_runtime.agents.create.agent_create_reservations import (
-    AgentCreateReservationError, STATE_DONE, STATE_INSTANCE_MINTED, STATE_PLACED,
+    AgentCreateReservationError, _checksum, STATE_DONE, STATE_INSTANCE_MINTED, STATE_PLACED,
     STATE_RESERVED, STATE_ROLLED_BACK,
 )
 from agent_runtime.vocabulary import persona_chat_session_id_for
@@ -32,14 +31,10 @@ from agent_runtime.vocabulary import NotFound, to_jsonable
 __layer__ = "stores"
 
 
-def _hash(value: Any) -> str:
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
 def _intent(attempt, method: str, caller) -> str:
     request = attempt.request
     principal = caller
-    return _hash([
+    return _checksum([
         method, attempt.requested_by, request.install_id, request.client_scope,
         [getattr(principal, name, None) for name in (
             "kind", "device_id", "peer_install_id", "computer_id", "machine_id", "namespace",
@@ -52,11 +47,11 @@ def _intent(attempt, method: str, caller) -> str:
 def placement_lock(request):
     if not request.seated:
         return nullcontext()
-    return agent_create_lock("placement-" + _hash(request.persona_instance_id.casefold()))
+    return agent_create_lock("placement-" + _checksum(request.persona_instance_id.casefold()))
 
 
 def _claim_path(instance_id: str):
-    return identity_data_path("placements", _hash(instance_id.casefold()))
+    return identity_data_path("placements", _checksum(instance_id.casefold()))
 
 
 def _claim(record) -> dict:
@@ -149,7 +144,7 @@ def admit(attempt, *, method: str, caller, independent: bool):
         })
         record = reservation.record
     attempt.request = replace(request, session_id=record.artifacts["session_id"],
-                              reservation_owner=_hash([record.key_digest, intent]))
+                              reservation_owner=_checksum([record.key_digest, intent]))
     if not request.seated:
         return None
     path = _claim_path(record.persona_instance_id)
@@ -240,7 +235,7 @@ def journal_instance(attempt, instance):
 
     with timed_create_subphase("spawned_by_write_ms"):
         instance.record_creator(attempt.requested_by)
-        attempt.reservation.journal(instance_hash=_hash(to_jsonable(instance)))
+        attempt.reservation.journal(instance_hash=_checksum(to_jsonable(instance)))
 
 
 def require_owned(record, instance, *, unchanged=True):
@@ -248,7 +243,7 @@ def require_owned(record, instance, *, unchanged=True):
         raise ValueError("Unverified instance owner.")
     if unchanged:
         raw = json.loads(persona_instance_path(instance.id).read_text(encoding="utf-8"))
-        if _hash(raw) != record.artifacts["instance_hash"]:
+        if _checksum(raw) != record.artifacts["instance_hash"]:
             raise ValueError("The reserved instance changed.")
 
 
@@ -257,7 +252,7 @@ def journal_actor(attempt, actor):
     if (actor.actor_key != record.persona_instance_id or actor.persona_instance_id != actor.actor_key or
             actor.persona_id != record.artifacts["persona_id"] or actor.workspace_id != record.workspace_id):
         raise ValueError("The office resolved a different actor.")
-    attempt.reservation.journal(actor_key=actor.actor_key, actor_hash=_hash(to_jsonable(actor)))
+    attempt.reservation.journal(actor_key=actor.actor_key, actor_hash=_checksum(to_jsonable(actor)))
 
 
 def observed_actor(attempt):
@@ -268,7 +263,7 @@ def observed_actor(attempt):
         if not attempt.store.actor_exists(record.workspace_id, record.persona_instance_id):
             return None
         actor = attempt.store.get_actor(record.workspace_id, record.persona_instance_id)
-        if _hash(to_jsonable(actor)) != record.artifacts["actor_hash"]:
+        if _checksum(to_jsonable(actor)) != record.artifacts["actor_hash"]:
             raise ValueError("The actor changed before placement was acknowledged.")
         return actor
 
@@ -290,4 +285,4 @@ def retire_owned(reservation, instance_id: str, placement_id: str):
         store.retire(instance_id, reason="runtime.agent.create placement failed", requested_by="runtime.agent.create")
     if record.artifacts["independent"]:
         archive_failed_placement_identity(store, instance, placement_id,
-                                          reservation_owner=_hash([record.key_digest, record.intent]))
+                                          reservation_owner=_checksum([record.key_digest, record.intent]))

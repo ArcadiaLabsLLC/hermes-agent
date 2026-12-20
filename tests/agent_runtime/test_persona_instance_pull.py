@@ -827,19 +827,6 @@ def test_the_pull_ack_carries_the_summary_under_the_contract_key():
     assert all(shape[key] == [] for key in shape if key != "source")
 
 
-def test_a_body_spelled_with_either_editions_recall_key_replicates_as_this_ones(tmp_path):
-    """RT-WS-RECALL-RENAME-S1-ALIAS (plan recall-field-rename-mixed-editions-2026-11-06 S1, flipped by
-    S3): this edition publishes ``recall_shared_workspaces`` and reads a Project edition's
-    ``recall_shared_projects`` as it. KILLING MUTATION: drop the ``canonical_instance_body`` call in
-    ``PullPass._row_context`` → the old-key body refuses ``unexpected_key`` and ``replicated`` is empty."""
-
-    realm_id, ws = _realm_workspace()
-    _write_remote(tmp_path, _body(workspace_id=ws, recall_shared_projects=True))
-    summary = apply_persona_instance_pull(realm_id, tmp_path)
-    assert summary.replicated == [INSTANCE_ID] and summary.refused == []
-    assert PersonaInstanceStore().get(INSTANCE_ID).recall_shared_workspaces is True
-
-
 def test_a_body_spelled_with_this_editions_recall_key_replicates_with_zero_drift(tmp_path):
     """The S1 test's original body (the then-next spelling), kept: it replicates and its baseline
     is the hash this edition projects."""
@@ -859,24 +846,6 @@ def test_a_body_spelled_with_this_editions_recall_key_replicates_with_zero_drift
         persona_instance_def_hash(older)) == persona_instance_def_hash(project_persona_instance(minted))
 
 
-def test_two_spellings_disagreeing_are_refused_and_a_stored_new_spelling_loads(tmp_path):
-    """KILLING MUTATION: drop ``stored_instance_body`` from ``store.decode_stored_instance`` →
-    a row an S1-or-older edition stored (the Project spelling) loads recall OFF and the last assertion reds."""
-
-    realm_id, ws = _realm_workspace()
-    _write_remote(tmp_path, _body(workspace_id=ws, recall_shared_workspaces=True, recall_shared_projects=False))
-    summary = apply_persona_instance_pull(realm_id, tmp_path)
-    assert summary.replicated == [] and [r["code"] for r in summary.refused] == ["unexpected_key"]
-
-    from agent_runtime.agents import decode_stored_instance
-
-    from agent_runtime.vocabulary import to_jsonable
-
-    stored = {k: v for k, v in to_jsonable(_local()).items() if k != "recall_shared_workspaces"}
-    assert decode_stored_instance({**stored, "recall_shared_workspaces": True}).recall_shared_workspaces is True
-    assert decode_stored_instance({**stored, "recall_shared_projects": True}).recall_shared_workspaces is True
-
-
 def test_the_projection_publishes_the_workspace_key_and_an_s1_reader_hashes_it_unmoved(tmp_path):
     """RT-WS-RECALL-RENAME-S3-PUBLISH (plan S3, after S2's ``…_stored_new_and_published_old…``): the
     store and the wire both say ``recall_shared_workspaces``; an S1/S2 member — whose door reads that
@@ -894,7 +863,7 @@ def test_the_projection_publishes_the_workspace_key_and_an_s1_reader_hashes_it_u
     from agent_runtime.realm_kit import PERSONA_INSTANCE_ALLOWED_KEYS
 
     realm_id, ws = _realm_workspace()
-    _write_remote(tmp_path, _body(workspace_id=ws, recall_shared_projects=True))
+    _write_remote(tmp_path, _body(workspace_id=ws, recall_shared_workspaces=True))
     assert apply_persona_instance_pull(realm_id, tmp_path).replicated == [INSTANCE_ID]
     stored = json.loads(persona_instance_path(INSTANCE_ID).read_text(encoding="utf-8"))
     assert stored["recall_shared_workspaces"] is True and "recall_shared_projects" not in stored

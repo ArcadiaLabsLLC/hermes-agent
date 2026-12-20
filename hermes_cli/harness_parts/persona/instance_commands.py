@@ -1,4 +1,4 @@
-"""Persona-instance verbs: retire, repair-steering, steer, return-summary, update-profile.
+"""Persona-instance verbs: retire, steer, return-summary, update-profile.
 
 Separate because they act on one placed instance and its steering edges.
 """
@@ -12,7 +12,7 @@ from agent_runtime.store import load_agent_runtime_config
 from agent_runtime.agents import ensure_persisted_personas
 from agent_runtime.agents import return_summary_to_parent_session
 from agent_runtime.chat_tools import review_coordinator_budget
-from agent_runtime.agents import PersonaInstanceStore, add_parent, detach_parents, persona_instance_summary, remove_parent, repair_non_instance_steering, set_parents
+from agent_runtime.agents import PersonaInstanceStore, add_parent, detach_parents, persona_instance_summary, remove_parent, set_parents
 from agent_runtime.vocabulary import safe_assignment_text, safe_assignment_token, safe_optional_token
 from agent_runtime.vocabulary import list_flag_or_absent, list_flag_or_empty
 from .chat_coordinator import (
@@ -26,7 +26,6 @@ from .lifecycle_commands import _agent_retire_outcome
 
 __layer__ = "lanes"
 __all__ = [
-    "_cmd_persona_instance_repair_steering",
     "_cmd_persona_instance_retire",
     "_cmd_persona_instance_return_summary",
     "_cmd_persona_instance_steer",
@@ -106,45 +105,6 @@ def _cmd_persona_instance_retire(args) -> int:
 # `persona_instance.reaped`, which the same wave DE-REGISTERED, so
 # `EventLog.append` would now refuse it. Retiring a placement is
 # `persona instance retire`, which is live and untouched.
-
-
-def _cmd_persona_instance_repair_steering(args) -> int:
-    """Strip non-instance principals (e.g. the operator) out of a persona
-    instance's steering set. A steering parent is a persona-instance id; a
-    principal that leaked into ``steered_by`` via a legacy mint
-    renders as a phantom "steered by <principal>" edge. Honors --dry-run
-    (validate + preview, write nothing, emit nothing)."""
-    target = safe_optional_token(getattr(args, "persona_instance_id", None))
-    scan_all = bool(getattr(args, "all", False))
-    if not target and not scan_all:
-        data = {"ok": False, "error": "pass a persona_instance_id or --all"}
-        print(emit_json(data) if args.json else data["error"])
-        return 2
-    if target and scan_all:
-        data = {"ok": False, "error": "pass either a persona_instance_id or --all, not both"}
-        print(emit_json(data) if args.json else data["error"])
-        return 2
-    dry_run = bool(getattr(args, "dry_run", False))
-    store = PersonaInstanceStore()
-    try:
-        result = repair_non_instance_steering(store, target or None, apply=not dry_run)
-    except Exception as exc:
-        data = {"ok": False, "error": safe_assignment_text(str(exc), limit=240) or "repair failed"}
-        print(emit_json(data) if args.json else data["error"])
-        return 2
-    data = {"ok": True, "dry_run": dry_run, "persona_instance_steering_repair": result}
-    if args.json:
-        print(emit_json(data))
-    else:
-        verb = "would repair" if dry_run else "repaired"
-        print(f"{verb} {result['repaired_count']} row(s) with non-instance steering entries")
-        for rec in result["repaired"]:
-            print(
-                f"  {rec['persona_instance_id']}: "
-                f"steered_by {rec['steered_by_before']} -> {rec['steered_by_after']}; "
-                f"removed {rec['removed_steered_by']}"
-            )
-    return 0
 
 
 #: The steer vocabulary: each operation's name -> what it does to the store.

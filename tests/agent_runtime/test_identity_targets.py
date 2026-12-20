@@ -1,10 +1,9 @@
 """Exact agent identity at the RPC door. A list row or an alias is never sufficient proof."""
 
-import json
 
 import pytest
 
-from agent_runtime.agents import PersonaInstanceStore, persona_instance_aliases_path
+from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.serve import serve_rpc
@@ -64,22 +63,6 @@ def test_child_requires_its_actual_steering_edge(installation):
     assert row["target"]["persona_instance_id"] == seat
     assert [edge["persona_instance_id"] for edge in row["parents"]] == leads
     assert wrong["reason"] == stale["reason"] == "child_not_found"
-
-
-def test_alias_cycles_and_ambiguous_rows_do_not_choose_a_winner(installation):
-    seat, other = _seat(1), _seat(2)
-    aliases = persona_instance_aliases_path()
-    aliases.write_text(json.dumps({"x": "y", "y": "x", "a": "b", "b": seat}), encoding="utf-8")
-    request = {"kind": "instance", "persona_instance_id": "a"}
-    rows = _resolve(installation, request, dict(request, persona_instance_id="x"), request,
-                    dict(request, persona_instance_id="not_a_real_instance"))
-    assert [r["index"] for r in rows] == [0, 1, 2, 3]
-    assert [r["status"] for r in rows] == ["resolved", "ambiguous", "resolved", "missing"]
-    assert rows[0]["target"]["persona_instance_id"] == seat
-    aliases.write_text(json.dumps({other: seat}), encoding="utf-8")
-    assert _resolve(installation, dict(request, persona_instance_id=seat))[0]["status"] == "ambiguous"
-    aliases.write_text("{", encoding="utf-8")
-    assert _resolve(installation, dict(request, persona_instance_id=seat))[0]["status"] == "unavailable"
 
 
 def test_exact_batch_is_exclusive_scoped_and_redacted(installation):

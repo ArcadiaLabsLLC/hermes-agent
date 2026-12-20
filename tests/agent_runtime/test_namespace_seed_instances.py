@@ -24,7 +24,6 @@ ACCT = "acct-0123456789abcdef"
 HIRED = "personainst_neko_supervisor_agent_07c76f93"
 CANONICAL = "personainst_neko_supervisor"
 ORPHAN = "personainst_dev_agent_8b319ebf"  # placed in the office; the source holds no record
-LEGACY = "personainst_operator_c2728fe710acb898"  # an alias-registry id
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +67,6 @@ def base(tmp_path: Path) -> Path:
     _write(store / "persona_instances" / f"{HIRED}.json", _instance(root, HIRED))
     _write(store / "persona_instances" / f"{CANONICAL}.json", _instance(root, CANONICAL))
     _write(store / "persona_instances" / "personainst_broken.json", {})
-    _write(store / "persona_instance_aliases.json", {LEGACY: CANONICAL})
     _write(store / "office" / "ws_a" / "office.json", {"workspace_id": "ws_a"})
     for placed in (HIRED, CANONICAL, ORPHAN):
         _write(store / "office" / "ws_a" / "actors" / f"{placed}.json", _actor(placed))
@@ -101,22 +99,17 @@ def test_a_carried_record_is_rebased_cleared_and_keeps_its_definition(base: Path
 
 
 def test_placed_instances_resolve_in_the_seeded_namespace_and_orphans_do_not(base: Path, monkeypatch):
-    """Red when the carried records (or the alias registry) are not written where the runtime's store reads them."""
+    """Red when the carried records are not written where the runtime's store reads them."""
     out, item = _seeded(base)
     assert out["instances"]["placements"] == {
         "resolved": [CANONICAL, HIRED], "orphaned": [{"id": ORPHAN, "reason": "placed but no source instance"}]}
     monkeypatch.setenv("HERMES_AGENT_RUNTIME_ROOT", str(item.store_root))
     monkeypatch.setenv("HERMES_HOME", str(item.head_home))
-    from agent_runtime.office import OfficeStore
     from agent_runtime.agents import PersonaInstanceStore
-    from agent_runtime.agents import office_placement_evidence
 
-    live, _archived = office_placement_evidence(OfficeStore())  # the placements the office projection reads
-    assert live == {HIRED, CANONICAL, ORPHAN}
     store = PersonaInstanceStore()
     assert {row.id for row in store.list_all()} >= {HIRED, CANONICAL}
     assert store.get(HIRED).id == HIRED and store.get(CANONICAL).id == CANONICAL
-    assert store.get(LEGACY).id == CANONICAL  # a legacy id resolves only through the carried alias registry
     with pytest.raises(FileNotFoundError):
         store.get(ORPHAN)
 
@@ -146,7 +139,6 @@ def test_the_dry_run_shows_the_carried_group_and_writes_nothing(base: Path):
     assert rows[HIRED]["cleared"] == list(carry.CLEARED)
     assert group["skipped"] == [{"path": "agent-runtime/persona_instances/personainst_broken.json",
                                  "reason": "not a persona-instance record"}]
-    assert group["aliases"] == "agent-runtime/persona_instance_aliases.json"
 
 
 def test_a_record_the_target_already_holds_stays_the_target_s(base: Path):

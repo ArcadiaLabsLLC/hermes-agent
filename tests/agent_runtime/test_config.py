@@ -563,22 +563,6 @@ def test_a_knob_degrades_to_the_built_in_default_on_a_root_fault(monkeypatch, tm
     assert getattr(config, reader)() == getattr(MissionChatConfig(), line.split(":", 1)[0])
 
 
-@pytest.mark.parametrize("keyed,asked", [("neko_supervisor", "alice_supervisor"), ("alice_supervisor", "neko_supervisor")])
-def test_the_supervisor_alias_is_honoured_in_both_directions(tmp_path, keyed, asked):
-    from agent_runtime.store import chat_lane_restore_toolsets, mission_chat_workdir
-
-    p = tmp_path / "config.yaml"
-    p.write_text(
-        f"agent_runtime:\n  personas:\n    {keyed}:\n"
-        f"      chat_lane_restore_toolsets: [file]\n      workdir: {tmp_path.as_posix()}\n",
-        encoding="utf-8",
-    )
-    cfg = load_agent_runtime_config(p)
-    assert chat_lane_restore_toolsets(asked, cfg) == ["file"]
-    assert mission_chat_workdir(asked, cfg) == tmp_path.as_posix()
-    assert chat_lane_restore_toolsets("dev", cfg) == []
-
-
 def test_the_section_table_has_one_row_per_config_section():
     """``SECTION_PARSERS`` is what the loader iterates: a section with no row keeps
     its dataclass default silently, so its keys are pinned to the dataclass."""

@@ -108,19 +108,6 @@ def test_a_users_own_neko_profile_on_a_root_with_agents_keeps_neko_out(capsys):
     assert _tree(home) == before
 
 
-def test_a_discovery_over_the_seeds_own_profile_folds_into_neko(capsys):
-    """A run interrupted between staging Neko's profile and saving her leaves the seed's marker; discovery's
-    record over that profile is folded into Neko (place_shipped), not listed beside her."""
-    AgentStore().save(AgentPersona("someone", "Someone", "agent"))
-    fresh_install_seed._stage_neko_profile(get_profile_dir("neko"))
-    _discovered_neko()
-
-    data = _init(capsys)
-
-    assert "neko_supervisor" in data["personas"]
-    assert "profile_neko" not in data["personas"]
-
-
 def test_a_neko_profile_the_seed_did_not_stage_is_never_overwritten(capsys):
     home = get_profile_dir("neko")
     home.mkdir(parents=True)
