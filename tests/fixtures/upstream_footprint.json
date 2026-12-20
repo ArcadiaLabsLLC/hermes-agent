@@ -1,8 +1,8 @@
 {
   "measured_at": "2026-12-20",
   "base": "364f658202",
-  "files": 235,
-  "deleted_lines": 887,
+  "files": 236,
+  "deleted_lines": 888,
   "heavy": 2,
   "reasons": [
     {
@@ -1789,11 +1789,11 @@
         "heavy": 2
       },
       "after": {
-        "files": 235,
-        "deleted_lines": 887,
+        "files": 236,
+        "deleted_lines": 888,
         "heavy": 2
       },
-      "reason": "A shrink: the fork counts checkpoint candidates through the staging index, so it had deleted upstream's file-walk _dir_file_count (and its fnmatch import); upstream's own test imports that helper, which held the fork's checkpoint tests inside upstream's test file. The helper returns at upstream's bytes (unreached in production, kept so upstream edits to it merge cleanly), and the fork's seven checkpoint tests move to tests/agent/checkpoints/test_checkpoint_manager_downstream.py unchanged.",
+      "reason": "A shrink: the fork counts checkpoint candidates through the staging index, so it had deleted upstream's file-walk _dir_file_count (and its fnmatch import); upstream's own test imports that helper, which held the fork's checkpoint tests inside upstream's test file. The helper returns at upstream's bytes (unreached in production, kept so upstream edits to it merge cleanly), and the fork's seven checkpoint tests move to tests/agent/checkpoints/test_checkpoint_manager_downstream.py unchanged. Measured on rebase over e4e0857975, which edited upstream's tests/gateway/test_resume_omit_messages.py (+3/-1) without a fixture move (main read 237/935 against a 236/934 fixture): the numbers here are the tree's, 236/888, and that file is the next slice of this row.",
       "owner_ruling": "2026-12-20 \u00b7 owner go in the coordinator session for lane w1220r-hmfootprint (brief _w1217k/briefs/hm_footprint.md): take fork code back out of upstream files so they return to upstream bytes; every slice lowers the ledger and none raises it"
     }
   ]
