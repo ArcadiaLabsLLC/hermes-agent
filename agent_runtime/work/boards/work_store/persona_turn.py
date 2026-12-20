@@ -23,7 +23,7 @@ Pinned by ``tests/agent_runtime/work_store/test_origin_listener_table.py`` and
 ``tests/agent_runtime/messaging/test_bridge_inbound.py``.
 
 ``Assignment.skills`` (a row's ``skills:`` segment, p10-work S1): before anything is armed or queued the
-skills are queued for the run's turn on the root (``chat_verbs.queue_skill.queue_skills_next_turn``, the
+skills are queued for the run's turn on the root (``chats.sessions.queue_skill.queue_skills_next_turn``, the
 ``runtime.chat.queue_skill`` row); one unloadable skill refuses the run ``skills_not_loadable`` with nothing
 enqueued. The origin carries them, so every ``UNTIL_DONE`` continuation re-queues them (``goal_turns``).
 """

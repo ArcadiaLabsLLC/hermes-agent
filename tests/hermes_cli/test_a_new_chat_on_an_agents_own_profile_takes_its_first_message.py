@@ -24,8 +24,8 @@ from types import SimpleNamespace
 import pytest
 
 from agent_runtime.vocabulary import CHAT_HEAD_KIND_PER_PROFILE
-from agent_runtime.chats.live_log.chat_verbs import open_chat
-from agent_runtime.chats.live_log.chat_verbs.open_chat import OpenChatAsk
+from agent_runtime.chats.sessions import open_chat
+from agent_runtime.chats.sessions.open_chat import OpenChatAsk
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from tests.agent_runtime.persona_instance_mint import mint_hidden_copy

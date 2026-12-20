@@ -181,7 +181,7 @@ HARNESS_NAMESPACE = (
     "agent_runtime.chat_turn.engine.chat_frame_tools",
     "agent_runtime.chat_turn.engine.persona_chat_events",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_history_writes",
-    "agent_runtime.chats.live_log.chat_verbs.open_chat",
+    "agent_runtime.chats.sessions.open_chat",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_reply_stamps",
     "agent_runtime.chat_turn.engine.turn_pipeline.chat_request",
     "agent_runtime.chats.sessions.persona_chat_session",

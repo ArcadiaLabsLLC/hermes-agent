@@ -1208,7 +1208,7 @@ def _prewarm_call_sites() -> set[str]:
     import ast
     import pathlib
 
-    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from agent_runtime.chats.sessions import open_chat
 
     tree = ast.parse(pathlib.Path(open_chat.__file__).read_text(encoding="utf-8"))
     sites: set[str] = set()
@@ -1260,7 +1260,7 @@ def test_the_open_chat_helper_can_never_fail_an_open(monkeypatch):
     """Best effort by contract: an operator's chat must open even when the warm
     cannot be queued at all."""
 
-    from agent_runtime.chats.live_log.chat_verbs.open_chat import _prewarm_chat_actor_for_open
+    from agent_runtime.chats.sessions.open_chat import _prewarm_chat_actor_for_open
 
     seen: list[str] = []
     monkeypatch.setattr(

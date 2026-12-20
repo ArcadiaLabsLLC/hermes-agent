@@ -42,7 +42,13 @@ One chat's session and settings:
 Opening, moving and listing chats:
 
 - ``persona_open_chat.py``: the ``runtime.persona.instance.open_chat`` method: reads its params and runs the
-  open-chat sequence (``chat_verbs.open_chat``).
+  open-chat sequence (``open_chat.py``).
+- ``open_chat.py``: the open-chat sequence every door runs (``OpenChatAsk`` in, ``VerbAnswer`` out), picking or
+  minting its session and answering its first page.
+- ``queue_skill.py``: checks the skills asked for and queues them to load on the chat's next turn only.
+- ``session_controls.py``: decides a conversation's approval and speed policy (pending approvals, expiry, speed
+  options) and routes approvals to off-desktop notifiers.
+- ``session_control_store.py``: stores a conversation's settings apart from the native session metadata.
 - ``persona_chat_move.py``: moves a saved chat to another instance of its agent, the one rebind owner.
 - ``home_next_chat.py``: keeps Home's one ready next chat warm so a first message starts at once, and promotes
   it on send.

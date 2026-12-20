@@ -1,7 +1,7 @@
 """Delete a persona chat: the sequence behind ``persona chat delete`` and ``runtime.persona.chat.delete``.
 
 One implementation, every door: the CLI verb reads its words into a :class:`DeleteChatAsk` and prints the
-:class:`~agent_runtime.chats.live_log.chat_verbs.open_chat.VerbAnswer`; the method (``delete``) answers its row.
+:class:`~agent_runtime.chats.sessions.open_chat.VerbAnswer`; the method (``delete``) answers its row.
 The one verb that retires a chat's history and bindings: the not-found, account and persona fences, the root
 lease, the compression-lineage delete, every dangling binding cleared and the ``persona_chat.deleted`` event.
 """
@@ -17,7 +17,7 @@ from agent_runtime.agents import (
     normalize_persona_or_template_id,
     personas_equal,
 )
-from agent_runtime.chats.live_log.chat_verbs.open_chat import VerbAnswer
+from agent_runtime.chats.sessions.open_chat import VerbAnswer
 from agent_runtime.chats.sessions.chat_heads import resolve_conversation_chat_scope
 from agent_runtime.chats.sessions.chat_list_moves import announce_chat_deleted
 from agent_runtime.chats.sessions.chat_session_writer import with_chat_session_writer_owner

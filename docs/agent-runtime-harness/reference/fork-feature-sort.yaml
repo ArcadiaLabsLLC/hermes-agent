@@ -52,7 +52,7 @@ sorts:
     why: "w1219aj-hmmods3: harness status's read, moved home into its only consumers' feature (the status and verify commands); it composes eight features' doors and imports no snapshot (the old verdict's premise was gone) and no inner module"
     by: lane w1219aj-hmmods3
   - paths:
-      - agent_runtime/chats/live_log/chat_verbs/open_chat.py
+      - agent_runtime/chats/sessions/open_chat.py
       - agent_runtime/chats/live_log/chat_verbs/chat_delete.py
       - hermes_cli/harness_parts/persona/chat_commands.py
     kind: good
@@ -995,7 +995,7 @@ sorts:
     why: 'In-process worker evidence lives in one _InProcessWorkers owner, one per process (this pid and a generation).'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
   - paths:
-      - agent_runtime/chats/console/session_controls.py
+      - agent_runtime/chats/sessions/session_controls.py
     kind: good
     why: 'A chat''s session controls; approval notifiers live in one ApprovalNotifiers owner keyed by chat root.'
     by: design sweep (w1127m-hmsort1); rebuilt by w1127m-hmdoors-chats-2
@@ -1126,7 +1126,7 @@ sorts:
       - agent_runtime/chats/console/operator_conversation.py
       - agent_runtime/chats/console/operator_session_controls.py
       - agent_runtime/chats/console/operator_session_inspection.py
-      - agent_runtime/chats/console/session_control_store.py
+      - agent_runtime/chats/sessions/session_control_store.py
       - agent_runtime/chats/history/checkpoint_config.py
       - agent_runtime/chats/history/history_cancellation.py
       - agent_runtime/chats/history/history_controls.py
@@ -1148,7 +1148,7 @@ sorts:
       - agent_runtime/chats/live_log/chat_verbs/door.py
       - agent_runtime/chats/live_log/chat_verbs/history.py
       - agent_runtime/chats/live_log/chat_verbs/instance_create.py
-      - agent_runtime/chats/live_log/chat_verbs/queue_skill.py
+      - agent_runtime/chats/sessions/queue_skill.py
       - agent_runtime/chats/live_log/chat_verbs/rename.py
       - agent_runtime/chats/live_log/chat_verbs/saved_chat.py
       - agent_runtime/chats/live_log/chat_verbs/turn_audit.py

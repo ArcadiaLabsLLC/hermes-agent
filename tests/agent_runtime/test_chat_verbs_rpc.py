@@ -34,7 +34,8 @@ from hermes_cli.harness_parts.persona import (
     chat_tickets_commands,
     lifecycle_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
+from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chats.sessions import open_chat
 from hermes_cli.harness_parts import runtime_commands
 from tests.agent_runtime.test_persona_assignments import _TranscriptDB, _assignment_config
 from tests.agent_runtime.persona_samples import save_discovered_profile_persona

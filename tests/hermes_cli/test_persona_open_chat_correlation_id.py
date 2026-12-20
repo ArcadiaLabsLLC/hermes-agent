@@ -22,7 +22,7 @@ from agent_runtime.store import EventLog
 from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import open_chat
+from agent_runtime.chats.sessions import open_chat
 
 TOKEN = "g-office-open-1"
 

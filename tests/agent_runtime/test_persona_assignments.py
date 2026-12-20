@@ -26,7 +26,7 @@ from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
     chat_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import open_chat
+from agent_runtime.chats.sessions import open_chat
 from tests.agent_runtime.persona_assignments_helpers import (
     _assignment_config,
     _FailingTranscriptDB,

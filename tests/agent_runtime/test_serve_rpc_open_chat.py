@@ -57,7 +57,7 @@ from agent_runtime.serve import (
     RpcContext,
 )
 from tests.agent_runtime.office_seed import seed_workspace_record
-from agent_runtime.chats.live_log.chat_verbs import open_chat
+from agent_runtime.chats.sessions import open_chat
 
 WORKSPACE = "ws_open_chat_test"
 PERSONA = "qa"

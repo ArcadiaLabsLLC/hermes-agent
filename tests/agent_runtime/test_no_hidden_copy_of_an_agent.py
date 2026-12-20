@@ -72,7 +72,7 @@ def test_a_cli_open_on_an_agents_bare_name_says_it_is_not_placed(monkeypatch, ca
     import json
     from argparse import Namespace
 
-    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from agent_runtime.chats.sessions import open_chat
     from hermes_cli.harness_parts.persona import chat_commands, lifecycle_commands
     from tests.agent_runtime.persona_assignments_helpers import _assignment_config, _TranscriptDB
 

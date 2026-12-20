@@ -9,10 +9,10 @@ launcher's only lowering was argv, and the argv lane is refused to a remote aim
 on purpose (it would open a chat on the machine the operator is sitting at,
 under a gesture aimed at the other one).
 
-**One sequence, every door.** The open itself is ``chat_verbs.open_chat.open_persona_chat`` (``add_instance``
+**One sequence, every door.** The open itself is ``open_chat.open_persona_chat`` (``add_instance``
 refused, the retirement tombstone, the ``foreign_chat_session`` ownership
 fence, the ``new_session`` mint reservation and the actor prewarm); this method reads its params into that
-sequence's :class:`~agent_runtime.chats.live_log.chat_verbs.open_chat.OpenChatAsk`, as the CLI verb reads its
+sequence's :class:`~agent_runtime.chats.sessions.open_chat.OpenChatAsk`, as the CLI verb reads its
 words, and answers the row the CLI prints.
 
 The dispatcher verifies the console tier. On an explicit seat, the Agents
@@ -143,7 +143,7 @@ def _open_chat_ask(params: dict, persona_id: str, owner: Any, caller: Any | None
                    lens_monitor_id: str | None):
     """The open this method asks for; the minting arm stays closed (see the docstring)."""
 
-    from agent_runtime.chats.live_log.chat_verbs.open_chat import OpenChatAsk
+    from agent_runtime.chats.sessions.open_chat import OpenChatAsk
 
     return OpenChatAsk(
         persona_id=persona_id,
@@ -189,7 +189,7 @@ def perform_persona_instance_open_chat(
     params: dict, *, authority: Any | None = None, select_session: bool = True,
     lens_monitor_id: str | None = None,
 ) -> PersonaOpenChatOutcome:
-    """The method lane's door onto the open (``chat_verbs.open_chat``), the one ``harness persona instance open-chat`` runs.
+    """The method lane's door onto the open (``open_chat``), the one ``harness persona instance open-chat`` runs.
 
     Params: ``persona_id`` (required); ``persona_instance_id``, ``session_id``,
     ``new_session``, ``idempotency_key`` (alias
@@ -271,7 +271,7 @@ def perform_persona_instance_open_chat(
     refusal = _exact_open_refusal(params, args, persona_id, owner, authority)
     if refusal:
         return refusal
-    from agent_runtime.chats.live_log.chat_verbs.open_chat import open_persona_chat
+    from agent_runtime.chats.sessions.open_chat import open_persona_chat
 
     exit_code, row, _plain = open_persona_chat(args)
     row = dict(to_jsonable(row))

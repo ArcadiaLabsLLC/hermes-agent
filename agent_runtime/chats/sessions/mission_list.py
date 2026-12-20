@@ -42,7 +42,7 @@ def _digest(*parts):
 
 def _waiting(sessions):
     from agent_runtime.chat_turn import clarify_question_moved_past
-    from agent_runtime.chats.console.session_controls import pending_session_approvals
+    from agent_runtime.chats.sessions.session_controls import pending_session_approvals
 
     tickets, unreadable = PersonaChatClarifyTicketStore().scan_records()
     if unreadable:

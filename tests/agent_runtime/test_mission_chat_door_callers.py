@@ -55,7 +55,7 @@ def test_native_turn_bound_hands_the_last_payload_to_the_worker(monkeypatch):
 
 
 def test_open_chat_answers_with_the_opens_row(monkeypatch):
-    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from agent_runtime.chats.sessions import open_chat
 
     seen = []
 

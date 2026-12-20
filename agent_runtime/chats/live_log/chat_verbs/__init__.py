@@ -10,8 +10,6 @@ argv handler prints it; the method translates it (``serve_rpc.chat_verbs``).
 
 Modules (all ``lanes``):
 
-- ``open_chat``: opens a persona chat for Eternia (the open-chat sequence, ``OpenChatAsk`` in,
-  ``VerbAnswer`` out), picking or minting its session and answering its first page.
 - ``history``: answers one chat's transcript page, its history search, its pending send queue and one tool
   call's input and output.
 - ``chat_delete``: the delete sequence: fences ownership, deletes the chat's compression lineage, clears every
@@ -24,7 +22,6 @@ Modules (all ``lanes``):
 - ``instance_create``: mints an operator chat channel for a known agent through the CLI handler
   (``mission_chat_door``).
 - ``door``: runs a CLI-owned chat verb's argparse handler and hands back its row, and names the requester.
-- ``queue_skill``: checks the skills asked for and queues them to load on the chat's next turn only.
 - ``turn_resolve``: dismisses one exact turn's notice.
 - ``turn_audit``: reads what a persona's or chat's turns did from the turn journal: tool calls, files written,
   worktrees, branches, commits, model and tokens, newest first.

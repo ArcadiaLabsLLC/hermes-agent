@@ -120,7 +120,7 @@ def test_an_unarmed_turn_and_another_turns_calls_are_not_counted():
 
 @pytest.fixture
 def door(monkeypatch):
-    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from agent_runtime.chats.sessions import open_chat
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
 
     bound, opener = _Door(), _OpenChat()

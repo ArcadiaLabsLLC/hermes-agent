@@ -15,7 +15,7 @@ from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from agent_runtime.chats.console.session_control_store import SessionControlStore
+from agent_runtime.chats.sessions.session_control_store import SessionControlStore
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"

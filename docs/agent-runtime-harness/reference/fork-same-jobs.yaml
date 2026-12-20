@@ -858,7 +858,7 @@ groups:
     goes:
       - "agent_runtime/chat_turn/engine/turn_pipeline/chat_turn_root.py: _mint_send_root's refusal mapping and _mint_title's default title; open_turn_session_db and _mint_send_root also build two near-identical chat_session_persist_failed refusals"
       - "agent_runtime/chat_turn/engine/first_send_start.py: _start_mint's refusal mapping"
-      - "agent_runtime/chats/live_log/chat_verbs/open_chat.py: the refusal mapping (~l.516) and the default title (~l.134, l.523)"
+      - "agent_runtime/chats/sessions/open_chat.py: the refusal mapping (~l.516) and the default title (~l.134, l.523)"
     rec: The chats feature answers the mint's refusals and the default title once (a refusal shape on its door); the three callers pass it through (found by lane w1219au-hmsplit splitting chat_turn_message.py).
     waits: TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES (owner 2026-12-19, fixes after everything is split)
   - id: idempotent-replay-envelope

@@ -22,8 +22,9 @@ from hermes_cli.harness_parts.persona import (
     model_and_skills_commands,
     chat_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
-from agent_runtime.chats.live_log.chat_verbs.open_chat import OpenChatAsk
+from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chats.sessions import open_chat
+from agent_runtime.chats.sessions.open_chat import OpenChatAsk
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_anchor, chat_turn_message, chat_turn_root
 from agent_runtime.chat_turn.engine.turn_pipeline.chat_turn_commit import run as commit_run
 from hermes_cli.harness_parts import runtime_commands

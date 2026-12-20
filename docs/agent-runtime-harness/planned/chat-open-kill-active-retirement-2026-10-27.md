@@ -20,7 +20,7 @@ Owner doc: [`../01-system-architecture.md`](../01-system-architecture.md).
   (accepted keys), `agent_runtime/persona_chat_continuity/mint_receipts.py` (a receipt
   field), and the CLI's `--kill-active` on create and open-chat
   (`hermes_cli/harness_parts/persona/lifecycle_commands.py`,
-  `agent_runtime/chats/live_log/chat_verbs/open_chat.py`).
+  `agent_runtime/chats/sessions/open_chat.py`).
 - **Reported as done.** `"killed_previous": bool(kill_active)` is an echo of the
   caller's own flag in `lifecycle_commands.py` and twice in `open_chat.py`.
 - **It now opens a review that guards nothing.** In `open_chat.py`, a coordinator
@@ -55,7 +55,7 @@ Owner doc: [`../01-system-architecture.md`](../01-system-architecture.md).
 
 **S1 — no more `killed_previous`, no review, key ignored** (row `RT-CHAT-SWAP-KILL-ACTIVE-NOOP`, shipped)
 
-- `agent_runtime/chats/live_log/chat_verbs/open_chat.py` — delete the `kill_active` coordinator
+- `agent_runtime/chats/sessions/open_chat.py` — delete the `kill_active` coordinator
   branch and both `killed_previous` keys; `--kill-active` stays parsed but unread.
 - `hermes_cli/harness_parts/persona/lifecycle_commands.py` — delete `killed_previous`
   and the forwarding.

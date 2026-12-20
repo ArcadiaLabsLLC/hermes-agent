@@ -9,9 +9,6 @@
   and memory.
 - ``operator_session_models.py``: lists the models a console session may use and selects one for an instance,
   a chat or a team member.
-- ``session_controls.py``: decides a conversation's approval and speed policy (pending approvals, expiry, speed
-  options) and routes approvals to off-desktop notifiers.
-- ``session_control_store.py``: stores a conversation's settings apart from the native session metadata.
 
 Outside code imports ``agent_runtime.chats``, never this folder.
 """

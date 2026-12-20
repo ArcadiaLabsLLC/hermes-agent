@@ -290,7 +290,7 @@ class _OpenChat:
 
 @pytest.fixture
 def door(monkeypatch):
-    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from agent_runtime.chats.sessions import open_chat
     from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_message
     from hermes_constants import get_hermes_home
 
@@ -371,7 +371,7 @@ def test_the_forged_turn_runs_on_a_chat_already_held_read_only(door):
 
 def test_a_refused_open_forges_no_turn(door, monkeypatch):
     from agent_runtime.chats import VerbAnswer
-    from agent_runtime.chats.live_log.chat_verbs import open_chat
+    from agent_runtime.chats.sessions import open_chat
 
     store = _armed(_monitor())
 

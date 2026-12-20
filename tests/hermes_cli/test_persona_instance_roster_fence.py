@@ -29,7 +29,8 @@ from agent_runtime.agents import persona_instances_dir, persona_instance_path
 from hermes_cli.harness_parts.persona import (
     lifecycle_commands,
 )
-from agent_runtime.chats.live_log.chat_verbs import chat_delete, open_chat
+from agent_runtime.chats.live_log.chat_verbs import chat_delete
+from agent_runtime.chats.sessions import open_chat
 from agent_runtime.chat_turn.engine.turn_pipeline import chat_turn_root
 
 
