@@ -10,9 +10,6 @@ from agent_runtime.install_roots import get_hermes_head_home
 
 
 _PRODUCTION_WORKTREE_BASE_DIR = _repo_context._worktree_base_dir
-_PRODUCTION_LEGACY_WORKTREE_BASE_DIR = (
-    _repo_context.legacy_harness_worktree_base_dir
-)
 
 
 # The teardown tripwire that used to live here — a per-test sentinel minted
@@ -237,11 +234,6 @@ def isolate_agent_runtime_root(tmp_path, monkeypatch):
     monkeypatch.setattr(
         _repo_context, "_worktree_base_dir", lambda: tmp_path / "worktrees"
     )
-    monkeypatch.setattr(
-        _repo_context,
-        "legacy_harness_worktree_base_dir",
-        lambda: tmp_path / "legacy-worktrees",
-    )
     yield root
 
 
@@ -324,7 +316,7 @@ def assert_root_config_resolution_is_hermetic(tmp_path, _hermetic_environment):
 def production_worktree_base_functions():
     """Explicit opt-in for tests that characterize production base selection."""
 
-    return _PRODUCTION_WORKTREE_BASE_DIR, _PRODUCTION_LEGACY_WORKTREE_BASE_DIR
+    return _PRODUCTION_WORKTREE_BASE_DIR
 
 
 # S7-B RULING-0 COMPAT STRIP (2026-07-16): the ``history_in_frame_config`` and

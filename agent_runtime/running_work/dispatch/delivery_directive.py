@@ -39,7 +39,6 @@ def reap_orphan_worktrees(
     min_age_seconds: int = 3600,
     event_log: EventLog | None = None,
     dry_run: bool = False,
-    include_legacy_temp: bool = False,
 ) -> dict[str, Any]:
     """Capture-then-reap harness worktrees no open task run owns.
 
@@ -51,17 +50,12 @@ def reap_orphan_worktrees(
 
     import time as _time
 
-    from agent_runtime.chat_turn import harness_worktree_inventory, current_harness_worktree_base_dir, legacy_harness_worktree_base_dir, remove_orphan_worktree, worktree_source_root
-    candidate_bases = [current_harness_worktree_base_dir()]
-    if include_legacy_temp:
-        candidate_bases.append(legacy_harness_worktree_base_dir())
+    from agent_runtime.chat_turn import harness_worktree_inventory, remove_orphan_worktree, worktree_source_root
     capture_dir = roots.store_root() / "wt_reaped_patches"
     now_ts = _time.time()
     reaped: list[dict[str, Any]] = []
     kept: list[dict[str, Any]] = []
-    for worktree, candidate_base, source, unsafe_reason in harness_worktree_inventory(
-        include_legacy_temp=include_legacy_temp
-    ):
+    for worktree, candidate_base, source, unsafe_reason in harness_worktree_inventory():
         entry: dict[str, Any] = {
             "worktree": worktree.name,
             "base": str(candidate_base),
@@ -148,7 +142,6 @@ def reap_orphan_worktrees(
         "kept": kept,
         "capture_dir": str(capture_dir),
         "dry_run": dry_run,
-        "include_legacy_temp": include_legacy_temp,
     }
 
 

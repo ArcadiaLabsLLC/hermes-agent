@@ -247,7 +247,6 @@ def test_the_delivery_directive_janitor_still_builds_real_worktrees(
         "kept",
         "capture_dir",
         "dry_run",
-        "include_legacy_temp",
     }, result
     assert result["dry_run"] is True, "dry_run must never be silently downgraded"
     assert isinstance(result["reaped"], list)

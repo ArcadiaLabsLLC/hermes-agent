@@ -241,7 +241,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "effective_toolsets": "agent_runtime.agents.profiles.persona_profiles",
     "EffectiveBinding": "agent_runtime.agents.profiles.profile_binding_index",
     "EIGHT_WAY": "agent_runtime.agents.characters.charsheet.spec",
-    "emit_child_returned": "agent_runtime.agents.subagents.child_events",
     "return_summary_to_parent_session": "agent_runtime.agents.subagents.return_summary",
     "display_name_for_profile": "agent_runtime.agents.identity.persona_assignments.identity",
     "ensure_persisted_personas": "agent_runtime.agents.identity.roster",

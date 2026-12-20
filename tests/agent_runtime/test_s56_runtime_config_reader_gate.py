@@ -19,8 +19,7 @@ attribute access is not the only spelling:
   (``hermes_cli/harness_parts/persona_commands.py``), and a pure-attribute scan
   reports that live block as dead. A gate that fires on a live field is worse
   than no gate.
-* Nested block fields (``supervision.child_events_enabled``) are resolved the
-  same way, one level down.
+* Nested block fields are resolved the same way, one level down.
 
 **What does NOT count.** The definition module, plus two functions that touch
 every field by construction: ``config.report.validate_runtime_config`` (a range
@@ -291,8 +290,3 @@ def test_the_gate_would_have_named_each_block_s56_removed(name):
     )
     assert name not in REPORT_ONLY
 
-
-def test_the_surviving_supervision_field_is_not_in_the_red_proof():
-    """``supervision.child_events_enabled`` is LIVE (continuity.py reads it).
-    It must resolve as read, or the gate is proving the wrong thing."""
-    assert "child_events_enabled" in _REFERENCED

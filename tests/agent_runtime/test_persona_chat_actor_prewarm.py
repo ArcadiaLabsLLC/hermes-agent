@@ -514,7 +514,6 @@ def test_prewarm_then_two_turns_REUSE_across_an_ambient_config_reresolve(
         "agent_runtime:\n"
         f"{defaults}\n"
         "  mission_chat:\n    default_max_seconds: 900\n"
-        "  supervision:\n    child_events_enabled: true\n"
         "  personas:\n    walked_only:\n      display_name: Walked\n",
         encoding="utf-8",
     )

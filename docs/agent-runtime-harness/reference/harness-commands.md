@@ -3508,16 +3508,13 @@ options:
 ## hermes harness worktree reap
 
 ```text
-usage: hermes harness worktree reap [-h] [--min-age-seconds MIN_AGE_SECONDS] [--dry-run]
-                                    [--include-legacy-temp] [--json]
+usage: hermes harness worktree reap [-h] [--min-age-seconds MIN_AGE_SECONDS] [--dry-run] [--json]
 
 options:
   -h, --help            show this help message and exit
   --min-age-seconds MIN_AGE_SECONDS
   --dry-run             Preview typed reap/keep decisions without removing worktrees, capturing
                         patches, or emitting events
-  --include-legacy-temp
-                        Also inventory the canonical legacy system-temp hermes-agent-wt base
   --json
 ```
 

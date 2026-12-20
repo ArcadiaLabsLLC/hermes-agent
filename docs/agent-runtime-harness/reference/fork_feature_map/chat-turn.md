@@ -10,7 +10,7 @@ Runs one reply from an agent: builds what the turn must know, sends it to the mo
 - **warmup** (Warming a chat before it starts): Builds a chat's resident agent, system prompt and provider connection before its first message, so the first reply starts fast.
 - **record** (What a turn left behind): What one turn cost, produced, changed and showed, and where its context came from.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 184 / 39,170; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 184 / 39,154; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.chat.clarify.dismiss`: agent-chat.chat
@@ -44,7 +44,7 @@ Extraction: done (`RT-PKG-THE-CHAT-TURN-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); w
 - Waits on: agents, chat-media, chat-tools, chats, console, install-roots, mcp, observability, providers, skills, speech, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: discussions, harness-cli, lens, messaging, prompt-observability, realms, running-work, serve, work.
 - Uses (links): vocabulary (188), chats (160), agents (64), install-roots (39), providers (35), running-work (26), chat-tools (24), store (23), upstream-doors (22), skills (17), observability (16), workspaces (9), console (6), mcp (6), work (5), chat-media (4), lens (1), speech (1).
-- Used by (links): chats (126), harness-cli (72), running-work (64), serve (63), agents (35), work (25), chat-tools (10), lens (8), prompt-observability (8), realms (7), providers (5), discussions (4), messaging (2), workspaces (2).
+- Used by (links): chats (126), harness-cli (72), serve (63), running-work (62), agents (35), work (25), chat-tools (10), lens (8), prompt-observability (8), realms (7), providers (5), discussions (4), messaging (2), workspaces (2).
 
 ### Upward edges it owns
 
@@ -56,7 +56,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
-| `agent_runtime/chat_turn/__init__.py` |  | engine | 668 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, providers, realms, running-work, serve, upstream, work, workspaces | agent/ (5), terminal_backends/ (1), tui_gateway/ (11) |
+| `agent_runtime/chat_turn/__init__.py` |  | engine | 666 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). | agents, chat-tools, chats, discussions, harness-cli, lens, messaging, plugin-doors, prompt-observability, providers, realms, running-work, serve, upstream, work, workspaces | agent/ (5), terminal_backends/ (1), tui_gateway/ (11) |
 | `agent_runtime/chat_turn/engine/__init__.py` |  | engine | 166 | good | move whole | The chat-turn door (lazy, public names only: no private name is served) and its part folders' docstring-only packages (w1127m-hmdoors-chat-turn S8). |  |  |
 | `agent_runtime/chat_turn/engine/agent_commit_attribution.py` | Name the agent and turn on every commit a persona turn makes (RT-AGENT-COMMIT- ATTRIBUTION). | engine | 64 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/background_completion.py` | Background-process completion policy the eternia-harness plugin applies at spawn. | engine | 31 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
@@ -172,7 +172,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/chat_turn/engine/provider_refusal_verdict.py` | A provider's own verdict on a request it declined to run, read off the typed error it left. | engine | 335 | good | move whole | The provider's reset marker is read through one typed dispatch per shape (rebuilt from the isinstance ladder), and the unsent remedies are one table keyed by failure reason. |  |  |
 | `agent_runtime/chat_turn/engine/qa_turn_overrides.py` | QA-only per-turn limit overrides (RT-QA-TURN-LIMIT-OVERRIDES). | engine | 120 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/reply_cut_off.py` | Whether a reply stopped short, and why: the one typed cut-off fact a chat turn carries. | engine | 63 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
-| `agent_runtime/chat_turn/engine/repo_context.py` | The harness worktrees a turn's repo context is cut into and removed from (no module docstring). | engine | 431 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
+| `agent_runtime/chat_turn/engine/repo_context.py` | The harness worktrees a turn's repo context is cut into and removed from (no module docstring). | engine | 417 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/resident_chat_agent.py` | Reset a resident persona chat agent's turn-local state between turns, keeping its conversation. | engine | 68 | good | move whole | The god files mission_chat_phases, mission_chat_turn_context, mission_chat_outcome, operator_gateway_turn and model_input_observability, and operator_turn_policy's free functions, split verbatim into one module per job (w1127m-hmdoors-chat-turn S6d). |  |  |
 | `agent_runtime/chat_turn/engine/run_budget.py` | ONE per-run budget authority — "what bounded this turn?", answered once. | engine | 473 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |
 | `agent_runtime/chat_turn/engine/run_context.py` | The run's context-local process facts: what a turn used to publish through ``os.environ``. | engine | 134 | good | move whole | Used by the running serve, no same-job copy found, no design signal beyond the files listed separately. |  |  |

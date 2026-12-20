@@ -106,7 +106,7 @@ def test_an_operator_config_still_setting_retired_knobs_loads_ignores_them_and_k
     home = tmp_path / "profile"
     home.mkdir()
     stanza = {**_RETIRED_BLOCKS, **_RETIRED_SCALARS}
-    stanza["supervision"] = {"child_events_enabled": True, "recursive_enabled": True}
+    stanza["supervision"] = {"child_events_enabled": True, "recursive_enabled": True}  # retired block, ignored
     stanza["lock_acquire_timeout_seconds"] = 33
     (home / "config.yaml").write_text(yaml_io.dump({"agent_runtime": stanza}), encoding="utf-8")
     monkeypatch.setenv("HERMES_HOME", str(home))
@@ -115,9 +115,8 @@ def test_an_operator_config_still_setting_retired_knobs_loads_ignores_them_and_k
 
     for name in (*_RETIRED_BLOCKS, *_RETIRED_SCALARS):
         assert not hasattr(cfg, name), name
-    assert not hasattr(cfg.supervision, "recursive_enabled")
+    assert not hasattr(cfg, "supervision")
     # The live keys in the SAME yaml still load: an ignore, not a parse failure.
-    assert cfg.supervision.child_events_enabled is True
     assert cfg.lock_acquire_timeout_seconds == 33
     assert validate_runtime_config(cfg)["ok"] is True
     assert effective_config_summary(cfg).get("role_envelope") is None
@@ -135,7 +134,7 @@ def test_the_validator_still_rejects_a_bad_live_value_and_passes_the_default():
 @pytest.mark.parametrize(
     "config",
     [
-        {"agent_runtime": {"supervision": {"child_events_enabled": True}}},
+        {"agent_runtime": {}},
         {"agent_runtime": {"enterprise_worker_sessions": {"enabled": False, "persona_instance_runtime": False}}},
     ],
     ids=["retired-block-absent", "retired-block-disabled"],

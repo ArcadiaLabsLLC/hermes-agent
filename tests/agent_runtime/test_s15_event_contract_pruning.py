@@ -24,6 +24,8 @@ from agent_runtime.store import ALLOWED_EVENT_TYPES
 
 REMOVED_EVENT_TYPES = frozenset(
     {
+        "child.returned",
+        "persona_instance.reconciled",
         "task.created",
         "task.transition",
         "task.cancelled",
@@ -290,7 +292,9 @@ REMOVED_EVENT_TYPES = frozenset(
 # with its writers. The registry had reached 81 on main with this pin unmoved (red on main before this lane);
 # the removal brings the real registry back to 80.
 # Revision 18 adds flow_graph.changed for a committed save or adoption.
-SURVIVING_EVENT_COUNT = 81
+# 79 (w1220s-hmleftovers): child.returned de-registered with emit_child_returned, and
+# persona_instance.reconciled, whose boot migration emitter was already deleted.
+SURVIVING_EVENT_COUNT = 79
 
 
 def test_the_unemittable_event_types_are_no_longer_registered():
@@ -328,8 +332,6 @@ def test_the_near_miss_survivors_stay_registered():
     """Types one careless grep away from the removal set — all still emittable."""
 
     survivors = {
-        # child_events.py:32 is a live emit.
-        "child.returned",
         # RE-DERIVED at S44: `role_envelope.paused` was pinned here because
         # `role_envelopes.py:150` emitted it on the else branch of a ternary —
         # the subtlest live emit in the registry, and the reason this survivor

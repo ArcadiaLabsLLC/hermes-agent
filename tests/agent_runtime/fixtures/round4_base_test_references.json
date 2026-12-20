@@ -336,10 +336,7 @@
   "test_reap_inventory_unsafe_candidate_is_kept_before_any_git_or_delete": [["agent_runtime","delivery_directive"],["agent_runtime","repo_context"]],
   "test_reap_orphan_worktrees_appends_its_registered_event": [["agent_runtime","repo_context"],["agent_runtime.delivery_directive","reap_orphan_worktrees"],["agent_runtime.events","ALLOWED_EVENT_TYPES"],["agent_runtime.events","EventLog"]],
   "test_reap_orphan_worktrees_capture_age_and_task_free_cleanup": [["agent_runtime","repo_context"],["agent_runtime.delivery_directive","reap_orphan_worktrees"]],
-  "test_reap_orphan_worktrees_dedupes_same_current_and_legacy_base": [["agent_runtime","repo_context"],["agent_runtime.delivery_directive","reap_orphan_worktrees"]],
   "test_reap_orphan_worktrees_dry_run_is_a_write_free_typed_preview": [["agent_runtime","repo_context"],["agent_runtime.delivery_directive","reap_orphan_worktrees"],["agent_runtime.events","EventLog"]],
-  "test_reap_orphan_worktrees_legacy_temp_is_opt_in_protected_and_write_free": [["agent_runtime","repo_context"],["agent_runtime.delivery_directive","reap_orphan_worktrees"],["agent_runtime.events","EventLog"]],
-  "test_reap_orphan_worktrees_opted_in_legacy_destructive_keeps_capture_contract": [["agent_runtime","repo_context"],["agent_runtime.delivery_directive","reap_orphan_worktrees"]],
   "test_reap_patch_capture_names_are_exclusive_across_sources_and_collisions": [["agent_runtime","delivery_directive"]]
  },
  "tests/agent_runtime/test_dirty_state.py": {

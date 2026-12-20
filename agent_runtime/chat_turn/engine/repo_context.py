@@ -218,24 +218,10 @@ def worktree_patch_size_estimate(worktree: Path, *, timeout_seconds: int = 60) -
     return estimate
 
 
-def legacy_harness_worktree_base_dir() -> Path:
-    """Canonical pre-short-root fallback used by older Harness releases."""
-
-    return Path(tempfile.gettempdir()) / "hermes-agent-wt"
-
-
-def current_harness_worktree_base_dir() -> Path:
-    return _worktree_base_dir()
-
-
-def harness_worktree_inventory(
-    *, include_legacy_temp: bool = False
-) -> list[tuple[Path, Path, str, str | None]]:
+def harness_worktree_inventory() -> list[tuple[Path, Path, str, str | None]]:
     """Managed worktree directories with typed base provenance, deduplicated."""
 
     bases = [(_worktree_base_dir(), "current")]
-    if include_legacy_temp:
-        bases.append((legacy_harness_worktree_base_dir(), "legacy_temp"))
     rows: list[tuple[Path, Path, str, str | None]] = []
     seen: set[Path] = set()
     for base, source in bases:

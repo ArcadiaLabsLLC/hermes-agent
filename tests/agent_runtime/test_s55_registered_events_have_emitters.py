@@ -77,9 +77,6 @@ that stops being true fails just like a missing emitter.
 
 NOT allowlisted, though the wave expected them to be:
 
-* ``child.returned`` — gated behind ``supervision.child_events_enabled``. Config
-  gating is a RUNTIME condition; this gate is static, so a gated emitter is
-  still an emitter; ``child_events.py`` emits it with a literal. No entry needed.
 * **The ten ``worker_session.*`` types.** The wave's plan reserved a temporary
   "S51 pending" allowlist entry for them. **It is not needed and was not
   added.** ``worker_sessions.py`` still emits all ten through its live

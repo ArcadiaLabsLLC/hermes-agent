@@ -7,7 +7,7 @@ is what still has production callers:
 * ``reap_orphan_worktrees`` — ``hermes harness worktree reap`` and
   ``harness doctor --fix``. Every protection is pinned here: the age guard, the
   ``wt_reaped_patches/`` capture-before-delete contract, dry-run write-freedom,
-  opt-in legacy-temp handling, reparse-alias safety, and the registered
+  reparse-alias safety, and the registered
   ``worktree.orphans_reaped`` emission.
 """
 
@@ -83,16 +83,14 @@ def test_janitor_uses_the_suite_isolated_worktree_bases(
 
     observed: list[Path] = []
 
-    def empty_inventory(*, include_legacy_temp=False):
-        observed.append(repo_context_mod.current_harness_worktree_base_dir())
-        if include_legacy_temp:
-            observed.append(repo_context_mod.legacy_harness_worktree_base_dir())
+    def empty_inventory():
+        observed.append(repo_context_mod._worktree_base_dir())
         return []
 
     monkeypatch.setattr(
         repo_context_mod, "harness_worktree_inventory", empty_inventory
     )
-    reap_orphan_worktrees(dry_run=True, include_legacy_temp=True)
+    reap_orphan_worktrees(dry_run=True)
 
     assert observed
     assert all(path.is_relative_to(tmp_path) for path in observed)
@@ -242,133 +240,6 @@ def test_reap_orphan_worktrees_dry_run_is_a_write_free_typed_preview(
     assert index_after == index_before, "dry-run must not add intent-to-add index entries"
 
 
-def test_reap_orphan_worktrees_legacy_temp_is_opt_in_protected_and_write_free(
-    source_repo, isolate_agent_runtime_root, tmp_path, monkeypatch
-):
-    import os
-    import time
-
-    from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.running_work import reap_orphan_worktrees
-    from agent_runtime.store import EventLog
-
-    current_base = tmp_path / "current-wt"
-    legacy_base = tmp_path / "hermes-agent-wt"
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: legacy_base)
-    monkeypatch.setattr(
-        repo_context_mod, "legacy_harness_worktree_base_dir", lambda: legacy_base
-    )
-    orphan = _worktree_with_changes(
-        source_repo, task_id="task_legacy_gone", run_id="run_legacy_gone"
-    )
-    owned = _worktree_with_changes(
-        source_repo, task_id="task_legacy_open", run_id="run_legacy_open"
-    )
-    old = time.time() - 7200
-    os.utime(orphan, (old, old))
-    os.utime(owned, (old, old))
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: current_base)
-
-    ignored = reap_orphan_worktrees(min_age_seconds=3600, dry_run=True)
-    assert ignored["reaped"] == [] and ignored["kept"] == []
-
-    event_log = EventLog()
-    events_before = event_log.tail(100)
-    status_before = subprocess.run(
-        ["git", "status", "--porcelain=v1", "-z"],
-        cwd=orphan,
-        stdout=subprocess.PIPE,
-        check=True,
-    ).stdout
-    result = reap_orphan_worktrees(
-        min_age_seconds=3600,
-        event_log=event_log,
-        dry_run=True,
-        include_legacy_temp=True,
-    )
-
-    preview = next(item for item in result["reaped"] if item["worktree"] == orphan.name)
-    assert preview["source"] == "legacy_temp"
-    assert preview["base"] == str(legacy_base)
-    assert preview["would_capture_patch"] is True
-    assert preview["patch_bytes_estimate"] > 0
-    assert orphan.exists() and owned.exists()
-    owned_preview = next(item for item in result["reaped"] if item["worktree"] == owned.name)
-    assert owned_preview["source"] == "legacy_temp"
-    assert owned_preview["would_capture_patch"] is True
-    assert subprocess.run(
-        ["git", "status", "--porcelain=v1", "-z"],
-        cwd=orphan,
-        stdout=subprocess.PIPE,
-        check=True,
-    ).stdout == status_before
-    assert event_log.tail(100) == events_before
-    assert not Path(result["capture_dir"]).exists()
-
-
-def test_reap_orphan_worktrees_dedupes_same_current_and_legacy_base(
-    source_repo, isolate_agent_runtime_root, tmp_path, monkeypatch
-):
-    import os
-    import time
-
-    from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.running_work import reap_orphan_worktrees
-
-    shared_base = tmp_path / "hermes-agent-wt"
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: shared_base)
-    monkeypatch.setattr(
-        repo_context_mod, "legacy_harness_worktree_base_dir", lambda: shared_base
-    )
-    orphan = _worktree_with_changes(
-        source_repo, task_id="task_dedupe_gone", run_id="run_dedupe_gone"
-    )
-    old = time.time() - 7200
-    os.utime(orphan, (old, old))
-
-    result = reap_orphan_worktrees(
-        min_age_seconds=3600, dry_run=True, include_legacy_temp=True
-    )
-
-    matching = [item for item in result["reaped"] if item["worktree"] == orphan.name]
-    assert len(matching) == 1
-    assert matching[0]["source"] == "current"
-
-
-def test_reap_orphan_worktrees_opted_in_legacy_destructive_keeps_capture_contract(
-    source_repo, isolate_agent_runtime_root, tmp_path, monkeypatch
-):
-    import os
-    import time
-
-    from agent_runtime.chat_turn import repo_context as repo_context_mod
-    from agent_runtime.running_work import reap_orphan_worktrees
-
-    current_base = tmp_path / "current-wt"
-    legacy_base = tmp_path / "hermes-agent-wt"
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: legacy_base)
-    monkeypatch.setattr(
-        repo_context_mod, "legacy_harness_worktree_base_dir", lambda: legacy_base
-    )
-    orphan = _worktree_with_changes(
-        source_repo, task_id="task_legacy_reap", run_id="run_legacy_reap"
-    )
-    old = time.time() - 7200
-    os.utime(orphan, (old, old))
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: current_base)
-
-    result = reap_orphan_worktrees(
-        min_age_seconds=3600, include_legacy_temp=True
-    )
-
-    reaped = next(item for item in result["reaped"] if item["worktree"] == orphan.name)
-    assert reaped["source"] == "legacy_temp"
-    assert reaped["captured_patch"].startswith("legacy_temp_")
-    captured = Path(result["capture_dir"]) / reaped["captured_patch"]
-    assert captured.is_file() and captured.stat().st_size > 0
-    assert not orphan.exists()
-
-
 def test_reap_inventory_unsafe_candidate_is_kept_before_any_git_or_delete(
     isolate_agent_runtime_root, tmp_path, monkeypatch
 ):
@@ -383,7 +254,7 @@ def test_reap_inventory_unsafe_candidate_is_kept_before_any_git_or_delete(
     monkeypatch.setattr(
         repo_context_mod,
         "harness_worktree_inventory",
-        lambda **_: [(external, base, "legacy_temp", "candidate_outside_base")],
+        lambda **_: [(external, base, "current", "candidate_outside_base")],
     )
     monkeypatch.setattr(
         repo_context_mod,
@@ -402,7 +273,7 @@ def test_reap_inventory_unsafe_candidate_is_kept_before_any_git_or_delete(
     )
 
     result = directive.reap_orphan_worktrees(
-        min_age_seconds=0, include_legacy_temp=True
+        min_age_seconds=0
     )
 
     assert result["reaped"] == []
@@ -410,7 +281,7 @@ def test_reap_inventory_unsafe_candidate_is_kept_before_any_git_or_delete(
         {
             "worktree": external.name,
             "base": str(base),
-            "source": "legacy_temp",
+            "source": "current",
             "reason": "candidate_outside_base",
         }
     ]
@@ -423,29 +294,26 @@ def test_reap_inventory_reparse_base_is_kept_without_traversal(
     from agent_runtime.chat_turn import repo_context as repo_context_mod
     from agent_runtime.running_work import reap_orphan_worktrees
 
-    current_base = tmp_path / "current-wt"
-    legacy_base = tmp_path / "hermes-agent-wt"
-    external_child = legacy_base / "must-not-be-visited"
-    current_base.mkdir()
+    base = tmp_path / "hermes-agent-wt"
+    external_child = base / "must-not-be-visited"
     external_child.mkdir(parents=True)
     marker = external_child / "marker.txt"
     marker.write_text("untouched", encoding="utf-8")
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: current_base)
     monkeypatch.setattr(
-        repo_context_mod, "legacy_harness_worktree_base_dir", lambda: legacy_base
+        repo_context_mod, "_worktree_base_dir", lambda: base
     )
     monkeypatch.setattr(
         repo_context_mod,
         "_path_is_reparse_point",
-        lambda path: Path(path) == legacy_base,
+        lambda path: Path(path) == base,
     )
 
     result = reap_orphan_worktrees(
-        min_age_seconds=0, include_legacy_temp=True
+        min_age_seconds=0
     )
 
     assert any(
-        item["base"] == str(legacy_base)
+        item["base"] == str(base)
         and item["reason"] == "base_reparse_alias"
         for item in result["kept"]
     )
@@ -458,18 +326,15 @@ def test_reap_inventory_candidate_alias_does_not_suppress_canonical_sibling(
     from agent_runtime.chat_turn import repo_context as repo_context_mod
     from agent_runtime.running_work import reap_orphan_worktrees
 
-    current_base = tmp_path / "current-wt"
-    legacy_base = tmp_path / "hermes-agent-wt"
-    alias = legacy_base / "alias"
-    real_worktree = legacy_base / "real_worktree"
-    current_base.mkdir()
+    base = tmp_path / "hermes-agent-wt"
+    alias = base / "alias"
+    real_worktree = base / "real_worktree"
     alias.mkdir(parents=True)
     real_worktree.mkdir()
     marker = real_worktree / "marker.txt"
     marker.write_text("untouched", encoding="utf-8")
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: current_base)
     monkeypatch.setattr(
-        repo_context_mod, "legacy_harness_worktree_base_dir", lambda: legacy_base
+        repo_context_mod, "_worktree_base_dir", lambda: base
     )
     monkeypatch.setattr(
         repo_context_mod,
@@ -478,7 +343,7 @@ def test_reap_inventory_candidate_alias_does_not_suppress_canonical_sibling(
     )
 
     result = reap_orphan_worktrees(
-        min_age_seconds=3600, dry_run=True, include_legacy_temp=True
+        min_age_seconds=3600, dry_run=True
     )
 
     assert any(
@@ -498,38 +363,35 @@ def test_reap_inventory_in_base_alias_keeps_real_worktree_and_nested_target(
     from agent_runtime.chat_turn import repo_context as repo_context_mod
     from agent_runtime.running_work import reap_orphan_worktrees
 
-    current_base = tmp_path / "current-wt"
-    legacy_base = tmp_path / "hermes-agent-wt"
+    base = tmp_path / "hermes-agent-wt"
     external = tmp_path / "external"
-    current_base.mkdir()
-    legacy_base.mkdir()
+    base.mkdir()
     external.mkdir()
     marker = external / "marker.txt"
     marker.write_text("external", encoding="utf-8")
-    real_worktree = legacy_base / "real_worktree"
+    real_worktree = base / "real_worktree"
     _git(source_repo, "worktree", "add", "--detach", str(real_worktree), "HEAD")
     tracked = real_worktree / "app.py"
     tracked.write_text(
         tracked.read_text(encoding="utf-8") + "\n# keep me\n", encoding="utf-8"
     )
     nested_link = real_worktree / "nested-target"
-    alias = legacy_base / "alias"
+    alias = base / "alias"
     try:
         os.symlink(external, nested_link, target_is_directory=True)
         os.symlink(real_worktree, alias, target_is_directory=True)
     except OSError as exc:
         pytest.skip(f"directory symlink/junction creation unsupported: {exc}")
-    monkeypatch.setattr(repo_context_mod, "_worktree_base_dir", lambda: current_base)
     monkeypatch.setattr(
-        repo_context_mod, "legacy_harness_worktree_base_dir", lambda: legacy_base
+        repo_context_mod, "_worktree_base_dir", lambda: base
     )
 
     status_before = _git(real_worktree, "status", "--porcelain=v1").stdout
     preview = reap_orphan_worktrees(
-        min_age_seconds=3600, dry_run=True, include_legacy_temp=True
+        min_age_seconds=3600, dry_run=True
     )
     destructive = reap_orphan_worktrees(
-        min_age_seconds=3600, include_legacy_temp=True
+        min_age_seconds=3600
     )
 
     for result in (preview, destructive):
@@ -579,7 +441,7 @@ def test_reap_patch_capture_names_are_exclusive_across_sources_and_collisions(
     legacy_capture = directive._write_reap_patch_exclusive(
         capture_dir,
         "legacy patch",
-        source="legacy_temp",
+        source="current",
         candidate_base=legacy_base,
         worktree=legacy,
     )

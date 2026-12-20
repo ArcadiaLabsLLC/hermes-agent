@@ -16864,14 +16864,6 @@
           "required": false,
           "type": null
         },
-        "--include-legacy-temp": {
-          "action": "store_true",
-          "canonical": "--include-legacy-temp",
-          "choices": null,
-          "nargs": 0,
-          "required": false,
-          "type": null
-        },
         "--json": {
           "action": "store_true",
           "canonical": "--json",

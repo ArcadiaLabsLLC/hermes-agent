@@ -310,7 +310,7 @@ def test_long_runtime_root_uses_short_temp_worktree_base(
     import tempfile
     from agent_runtime.chat_turn import repo_context as rc
 
-    production_current, _ = production_worktree_base_functions
+    production_current = production_worktree_base_functions
     monkeypatch.setattr(rc, "_worktree_base_dir", production_current)
 
     long_root = tmp_path / ("runtime_" + ("x" * HARNESS_WORKTREE_BASE_MAX_CHARS))
