@@ -1,6 +1,7 @@
 """The additive Discussion RPC contract. Importing it never initializes a store."""
 from __future__ import annotations
 
+from types import MappingProxyType
 from typing import Any, Mapping
 from .definitions import CAPACITIES, TableStyle, DefinitionError, ParticipantRef, identifier, revision
 from .run_values import text
@@ -12,34 +13,6 @@ __layer__ = "stores"
 
 CONTRACT_VERSION = 1
 PREFIX = "runtime.discussion."
-# Each method owns an exact parameter shape; body keys are not accepted by a
-# catch-all action endpoint. Explicit fields also drive the compatibility fixture.
-METHODS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
-    "capabilities": ("read", (), ()),
-    "workspaces": ("read", (), ()),
-    "roster": ("read", ("workspace_id", "purpose"), ()),
-    "table.list": ("read", ("workspace_id",), ("limit", "after")),
-    "table.get": ("read", ("workspace_id", "table_id"), ()),
-    "table.save": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision", "spec"), ()),
-    "table.delete": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
-    "table.load_preset": ("console", ("idempotency_key", "workspace_id", "table_id", "preset_id", "expect_revision", "expect_preset_revision"), ()),
-    "table.revert": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
-    "table.custom": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
-    "preset.list": ("read", ("workspace_id",), ("limit", "after")),
-    "preset.get": ("read", ("workspace_id", "preset_id"), ()),
-    "preset.save": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision", "spec"), ()),
-    "preset.delete": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision"), ()),
-    "run.list": ("read", (), ("workspace_id", "limit", "after")),
-    "run.active": ("read", ("workspace_id",), ()),
-    # Watch the workspace's discussions: ``runtime.discussion.changed`` per change (serve_workspace_subscriptions).
-    "subscribe": ("read", ("workspace_id",), ()),
-    "run.get": ("read", ("workspace_id", "run_id"), ("since_seq", "limit", "idempotency_key")),
-    "run.member_models": ("console", ("workspace_id", "run_id", "member_id"), ()),
-    "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "expect_revision", "idempotency_key"),
-                         ("model_id", "save_default", "reasoning_effort")),
-    "run.start": ("console", ("workspace_id", "table_id", "expect_revision", "idempotency_key", "topic"), ()),
-    "run.start_room": ("console", ("workspace_id", "spec", "idempotency_key", "topic"), ()),
-}
 _COMMAND_FIELDS = {
     "respond": ("task_id", "generation", "native_id", "request_id", "result"),
     "send": ("message",), "stop": (), "end": (), "invite": ("participant",),
@@ -47,13 +20,41 @@ _COMMAND_FIELDS = {
     "retry": ("task_id", "generation", "confirm"),
     "abandon": ("task_id", "generation", "native_id", "confirm"),
 }
-for _operation, _fields in _COMMAND_FIELDS.items():
-    METHODS["run." + _operation] = ("console", ("workspace_id", "run_id", "expect_revision", "idempotency_key", *_fields),
-                                   ("response",) if _operation == "send" else ())
-
-for _method, (_tier, _required, _optional) in tuple(METHODS.items()):
-    if "client_scope" not in _required:
-        METHODS[_method] = (_tier, _required, (*_optional, "client_scope"))
+# Each method owns an exact parameter shape; body keys are not accepted by a
+# catch-all action endpoint. Explicit fields also drive the compatibility fixture.
+# Every method also accepts ``client_scope`` unless it already requires it.
+METHODS: Mapping[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = MappingProxyType({
+    method: (tier, required, optional if "client_scope" in required else (*optional, "client_scope"))
+    for method, (tier, required, optional) in {
+        "capabilities": ("read", (), ()),
+        "workspaces": ("read", (), ()),
+        "roster": ("read", ("workspace_id", "purpose"), ()),
+        "table.list": ("read", ("workspace_id",), ("limit", "after")),
+        "table.get": ("read", ("workspace_id", "table_id"), ()),
+        "table.save": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision", "spec"), ()),
+        "table.delete": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
+        "table.load_preset": ("console", ("idempotency_key", "workspace_id", "table_id", "preset_id", "expect_revision", "expect_preset_revision"), ()),
+        "table.revert": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
+        "table.custom": ("console", ("idempotency_key", "workspace_id", "table_id", "expect_revision"), ()),
+        "preset.list": ("read", ("workspace_id",), ("limit", "after")),
+        "preset.get": ("read", ("workspace_id", "preset_id"), ()),
+        "preset.save": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision", "spec"), ()),
+        "preset.delete": ("console", ("idempotency_key", "workspace_id", "preset_id", "expect_revision"), ()),
+        "run.list": ("read", (), ("workspace_id", "limit", "after")),
+        "run.active": ("read", ("workspace_id",), ()),
+        # Watch the workspace's discussions: ``runtime.discussion.changed`` per change (serve_workspace_subscriptions).
+        "subscribe": ("read", ("workspace_id",), ()),
+        "run.get": ("read", ("workspace_id", "run_id"), ("since_seq", "limit", "idempotency_key")),
+        "run.member_models": ("console", ("workspace_id", "run_id", "member_id"), ()),
+        "run.member_model": ("console", ("workspace_id", "run_id", "member_id", "expect_revision", "idempotency_key"),
+                             ("model_id", "save_default", "reasoning_effort")),
+        "run.start": ("console", ("workspace_id", "table_id", "expect_revision", "idempotency_key", "topic"), ()),
+        "run.start_room": ("console", ("workspace_id", "spec", "idempotency_key", "topic"), ()),
+        **{"run." + operation: ("console", ("workspace_id", "run_id", "expect_revision", "idempotency_key", *fields),
+                                ("response",) if operation == "send" else ())
+           for operation, fields in _COMMAND_FIELDS.items()},
+    }.items()
+})
 
 
 def validate_params(method: str, value: Any) -> dict[str, Any]:
