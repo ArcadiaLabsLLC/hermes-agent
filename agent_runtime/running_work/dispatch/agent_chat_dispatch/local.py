@@ -466,7 +466,36 @@ def dispatch_detached_turn(
         _forget_supervised(dispatch_id)
         raise
     # AFTER the mark: the watch exits only when nothing is supervised (D1.07).
-    ensure_cancel_watch()
+    ensure_cancel_watch(poll_cancel_requests)
+
+
+def poll_cancel_requests() -> list[str]:
+    """One pass: each supervised local row with a durable cancel gets this process's cancel.
+
+    Returns the dispatch ids acted on. A row already carrying this process's own
+    mark is skipped, so a kill is asked for once, not once per pass.
+    """
+
+    from agent_runtime.running_work.dispatch import dispatch_store
+
+    supervised = supervised_dispatch_ids()
+    if not supervised:
+        return []
+    acted: list[str] = []
+    for row in dispatch_store.cancel_requested_dispatches():
+        dispatch_id = str(row.get("dispatch_id") or "")
+        if (
+            dispatch_id not in supervised
+            or row.get("remote_install_id")
+            or _peek_cancel_mark(dispatch_id) is not None
+        ):
+            continue
+        # Taken, durably, before it is acted on: a cancel no supervisor takes is settled
+        # by the asker's side once its answer window passes (review w1118a.55 D11).
+        dispatch_store.ack_dispatch_cancel(dispatch_id)
+        request_cancel(dispatch_id, reason=str(row.get("cancel_requested") or "operator_cancel"))
+        acted.append(dispatch_id)
+    return acted
 
 
 def summarize_for_caller(row: dict[str, Any]) -> dict[str, Any]:

@@ -360,13 +360,14 @@ class _RunPhases:
         if watch is not None:
             watch.finish()
         # RT-PROJECT-CHAT-TURN-LOGS: a chat shared into a workspace appends this turn's lines to its
-        # turn log, off this thread; never raises, a failure retries from its cursor next turn.
+        # turn log, off this thread (``export_after_turn``, a turn-ended listener); never raises, a failure
+        # retries from its cursor next turn.
         try:
-            from agent_runtime.chats import export_after_turn
+            from agent_runtime.chat_turn.engine.turn_listeners import announce_turn_ended
 
-            export_after_turn(self.session_db, self.session_id,
-                              persona_instance_id=getattr(self.instance, "id", None),
-                              workspace_id=getattr(self.instance, "workspace_id", None))
+            announce_turn_ended(self.session_db, self.session_id,
+                                persona_instance_id=getattr(self.instance, "id", None),
+                                workspace_id=getattr(self.instance, "workspace_id", None))
         except Exception as exc:
             import logging
 

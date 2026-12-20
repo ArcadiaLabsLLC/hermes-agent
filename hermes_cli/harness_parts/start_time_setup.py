@@ -7,8 +7,9 @@ Two calls, two owners (``RT-FU-CLOSING-A-SESSION-DOES-NOT-COLD-LOAD-PLUGINS``):
   seed ONCE per process for one set of stores (:func:`_stores_key`). No retired-format migration runs
   (``RT-FU-HERMES-STARTS-WITHOUT-REWRITING-SETTINGS-AND-STORES-FROM-RETIRED-FORMATS``).
 * :func:`install_harness_globals` is what the plugin's ``register(ctx)`` installs on every load: the
-  mission-chat door, ``harness_core``, process presence, the peer dialler, the guard's filesystem-read names and the
-  brain-path list's workspace listener. Each is idempotent and is what any process that resolves the plugin's tools
+  mission-chat door, ``harness_core``, process presence, the peer dialler, the guard's filesystem-read names, the
+  brain-path list's workspace listener and the chat core's hooks into the features above it
+  (:func:`wire_chat_core_hooks`). Each is idempotent and is what any process that resolves the plugin's tools
   or writes a workspace needs. A plugin load runs NO
   migration: discovery happens at unpredictable points (the first chat close of a conversation process ran
   them inside ``_close_session_by_id``), and the serve, a harness verb, owns the stores' start-time rewrites.
@@ -20,12 +21,15 @@ undoes none of it. Pinned by ``tests/hermes_cli/test_harness_start_time_setup.py
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import threading
+from collections.abc import Callable
+from typing import Any
 
 __layer__ = "wiring"
-__all__ = ["install_harness_globals", "run_start_time_setup"]
+__all__ = ["install_harness_globals", "run_start_time_setup", "wire_chat_core_hooks"]
 
 
 def seed_persona_profile_defaults() -> None:
@@ -108,6 +112,56 @@ def install_harness_globals() -> None:
     from agent_runtime.workspaces import BRAIN_PATH_INPUTS
 
     register_brain_paths_listener(BRAIN_PATH_INPUTS)  # a workspace write in this process rewrites the brain-path list Eternia reads
+    wire_chat_core_hooks()
+
+
+def _late(door: str, name: str) -> Callable[..., Any]:
+    """A caller of ``door.name`` that reads the door on each call: no feature module is imported at a plugin load
+    (a phone bundle without the module fails only where the old call-time import failed), and a test's patch of
+    the name on its own module is what is called."""
+
+    def call(*args: Any, **kwargs: Any) -> Any:
+        return getattr(importlib.import_module(door), name)(*args, **kwargs)
+
+    call.__qualname__ = call.__name__ = f"{door}.{name}"
+    return call
+
+
+def _persona_instances() -> list[Any]:
+    from agent_runtime.agents import PersonaInstanceStore
+
+    return PersonaInstanceStore().list_all()
+
+
+#: Made once, so a repeated install subscribes nothing twice (each listener list keeps a listener once).
+_APPROVAL_RAISED = _late("agent_runtime.running_work", "approval_raised")
+_SEND_ACCEPTED = _late("agent_runtime.chats", "promote_on_send")
+_TURN_ENDED = _late("agent_runtime.chats", "export_after_turn")
+
+
+def wire_chat_core_hooks() -> None:
+    """The chat core's hooks into the features above it, each the upper side subscribing at the process start
+    (the chat core's cut lane, row ``RT-PKG-THE-CHAT-CORE-IMPORTS-NO-FEATURE-ABOVE-IT``): a raised approval reaches
+    running work's section; a chat's head is read off the agents' instance store; Stop and the execution status
+    ask a Work run about its passes; a gateway-claimed completion is delivered through dispatch's forge; the turn
+    pipeline reads the delivery drain's liveness; an accepted send takes Home's ready chat; a turn's end exports a
+    shared chat. Idempotent."""
+
+    from agent_runtime.chat_turn import (
+        add_send_accepted_listener, add_turn_ended_listener, bind_delivery_drain, bind_gateway_delivery,
+        bind_run_passes,
+    )
+    from agent_runtime.chats import add_approval_raised_listener, bind_chat_head_instances
+
+    add_approval_raised_listener(_APPROVAL_RAISED)
+    bind_chat_head_instances(_persona_instances, _late("agent_runtime.agents", "chat_session_owner_instance_id"))
+    bind_run_passes(stop=_late("agent_runtime.work", "stop_from_conversation"),
+                    stopping=_late("agent_runtime.work", "stopping_pass"))
+    bind_gateway_delivery(owner_of=_late("agent_runtime.running_work", "sender_persona"),
+                          forge=_late("agent_runtime.running_work", "forge_delivery_turn"))
+    bind_delivery_drain(_late("agent_runtime.running_work", "delivery_drain_is_live"))
+    add_send_accepted_listener(_SEND_ACCEPTED)
+    add_turn_ended_listener(_TURN_ENDED)
 
 
 def run_start_time_setup() -> None:

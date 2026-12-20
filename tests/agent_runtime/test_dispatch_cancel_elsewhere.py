@@ -25,6 +25,7 @@ from agent_runtime.running_work import (
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
 from agent_runtime.running_work import agent_chat_dispatch
 from agent_runtime.running_work import cancel_watch, native
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import local as dispatch_local
 
 SENDER_ROOT = "persona_chat_personainst_neko_aaaaaaaaaaaa"
 
@@ -106,8 +107,8 @@ def test_the_supervisors_watch_turns_the_durable_mark_into_its_own_cancel(store_
     assert _wait_for(lambda: (get_dispatch(dispatch_id) or {}).get("started_at"))
 
     assert request_dispatch_cancel(dispatch_id, "operator_stop")  # the other process's write
-    assert cancel_watch.poll_cancel_requests() == [dispatch_id]
-    assert cancel_watch.poll_cancel_requests() == []  # asked once, not once per pass
+    assert dispatch_local.poll_cancel_requests() == [dispatch_id]
+    assert dispatch_local.poll_cancel_requests() == []  # asked once, not once per pass
     worker.join(5)
 
     assert stub.interrupted.is_set()
@@ -122,7 +123,7 @@ def test_the_watch_thread_runs_while_something_is_supervised_and_then_exits(stor
     worker, stub = _supervise(dispatch_id, monkeypatch)
     assert _wait_for(lambda: (get_dispatch(dispatch_id) or {}).get("started_at"))
 
-    cancel_watch.ensure_cancel_watch()
+    cancel_watch.ensure_cancel_watch(dispatch_local.poll_cancel_requests)
     request_dispatch_cancel(dispatch_id, "operator_stop")
     worker.join(5)
 

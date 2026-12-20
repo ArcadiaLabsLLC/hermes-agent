@@ -359,12 +359,14 @@ class ServeSession(
             homes.request, homes.head, homes.suggestion)
 
     def _console_suggestions_service(self):
+        from agent_runtime.chats import validate_operator_conversation
         from agent_runtime.console import ConsoleSuggestions
 
         with self.inflight_lock:
             if self._suggestions is None:
                 self._suggestions = ConsoleSuggestions(self.serve_suggestion_home, probe=suggestion_process_probe(),
-                                                       install_id=suggestion_install_id)
+                                                       install_id=suggestion_install_id,
+                                                       validate=validate_operator_conversation)
             return self._suggestions
 
     def _provider_signins_service(self):

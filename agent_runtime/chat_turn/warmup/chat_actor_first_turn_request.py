@@ -158,7 +158,8 @@ def _prewarm_request(
 
     from pathlib import Path
 
-    from agent_runtime.agents import PERSONA_CHAT_SCRATCH_SOURCE, mission_chat_envelope_scope
+    from agent_runtime.agents import mission_chat_envelope_scope
+    from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE
     from agent_runtime.chat_tools import resolve_chat_lane_bundle as chat_lane_bundle
     from agent_runtime.chat_turn.engine.mission_chat_actor_reuse_key import mission_chat_runtime_signature_digests
     from agent_runtime.chat_turn.engine.profile_runner.models import AgentRunRequest

@@ -11,7 +11,7 @@ from agent_runtime.mcp import LANE_MISSION_CHAT
 from agent_runtime.chat_tools import launcher_invocation
 from agent_runtime.chat_turn import attended_turn
 from agent_runtime.agents.identity.account_name import fill_user
-from agent_runtime.vocabulary import AgentPersona
+from agent_runtime.vocabulary import PERSONA_CHAT_SCRATCH_SOURCE, AgentPersona
 from agent_runtime.chat_turn import MissionChatClarifyCapture
 from agent_runtime.chat_turn import MISSION_CHAT_WORKSPACE_AGENTS_PREAMBLE, mission_chat_identity_prompt, mission_chat_operative_rules, mission_chat_soul_overlay
 from agent_runtime.chat_turn import MissionChatWorkdir, chat_folder_path_for, mission_chat_workdir_for_persona
@@ -343,15 +343,6 @@ def _settle_mission_chat_turn(result, turn: MissionChatTurn, lane: MissionChatLa
         # carries the same typed rows in ``requirement_failures``.
         result.raw[TURN_WORKDIR_KEY] = lane.workdir.receipt()
     return result
-
-
-# Source label for the agent's own scratch turns during an operator chat reply.
-# The caller persists the redacted canonical transcript under
-# ``agent_runtime_persona_chat``; this scratch lineage uses upstream's hidden
-# ``"tool"`` session source (``tools/session_search_tool._HIDDEN_SESSION_SOURCES``)
-# so the agent's raw, in-flight copy never becomes recall-reachable while real
-# cross-session recall stays on.
-PERSONA_CHAT_SCRATCH_SOURCE = "tool"
 
 
 def turn_provider_model(

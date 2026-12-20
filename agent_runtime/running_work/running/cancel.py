@@ -11,7 +11,7 @@ from agent_runtime.running_work.running.vocabulary import KIND_BUILD, KIND_CHAT_
 
 __layer__ = "lanes"
 
-__all__ = ["cancel_work"]
+__all__ = ["cancel_turn_dispatches", "cancel_work"]
 
 
 def _delegation_owned_here(mod: Any, delegation_id: str) -> bool:
@@ -170,12 +170,36 @@ def _cancel_chat_turn(work_id: str, kind: str, stable: str, row: dict[str, Any],
     from agent_runtime.chat_turn import stop_turn
 
     session = str((row.get("owner") or {}).get("session_id") or "")
-    stop = stop_turn(session, stable, reason=reason)
+    stop = stop_turn(session, stable, reason=reason, cancel_dispatches=cancel_turn_dispatches)
     if stop is None:
         return {"status": "error", "code": "cancel_unavailable", "work_id": work_id, "kind": kind,
                 "detail": REASON_NOT_IN_PROCESS, "owning_lane": "serve"}
     return {"status": "cancelled" if stop.owner_observed else "cancel_requested", "code": "", "work_id": work_id,
             "kind": kind, **stop.block()}
+
+
+def cancel_turn_dispatches(session_id: str, turn_id: str, *, reason: str = "operator_stop") -> list[dict]:
+    """Cancel every ``running`` dispatch the turn ``(session_id, turn_id)`` made: what each Stop door hands
+    ``chat_turn.stop_turn``.
+
+    Routed through :func:`cancel_work` so a dispatch is stopped by the same identity-guarded seam the operator's
+    cancel button uses, and each row answers for itself: ``stopping`` (a child is being killed; the supervisor
+    settles it), ``cancelled`` (never started), ``already_finished`` (its result is kept) or a typed refusal when
+    this process does not supervise it.
+    """
+
+    from agent_runtime.running_work.dispatch.dispatch_store.db import running_dispatches_owned_by_turn
+
+    answers = []
+    for row in running_dispatches_owned_by_turn(session_id, turn_id):
+        dispatch_id = str(row.get("dispatch_id") or "")
+        verdict = cancel_work(f"{KIND_DISPATCH}:{dispatch_id}", reason=reason)
+        answers.append({
+            "dispatch_id": dispatch_id,
+            "target_persona": row.get("target_persona") or "",
+            "outcome": verdict.get("outcome") or verdict.get("code") or "unknown",
+        })
+    return answers
 
 
 def _cancel_tool_call_arm(work_id: str, kind: str, stable: str, row: dict[str, Any], *, reason: str) -> dict[str, Any]:

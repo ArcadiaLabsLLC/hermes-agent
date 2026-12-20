@@ -92,9 +92,9 @@ def execution_status(session_id: str, turn_id: str, *, stop: bool = False, origi
 def _run_pass_stopping(session_id: str, turn_id: str) -> bool:
     """The turn is a pass of an until-done Work run that has been told to stop (it holds no receipt to say so)."""
 
-    from agent_runtime.work import stopping_pass
+    from agent_runtime.chat_turn.engine.run_pass_hooks import run_pass_stopping
 
-    return stopping_pass(session_id, str(turn_id or ""))
+    return run_pass_stopping(session_id, str(turn_id or ""))
 
 
 def _journal_by_turn_id(session_id: str, turn_id: str) -> dict | None:
@@ -115,36 +115,3 @@ def _journal_by_turn_id(session_id: str, turn_id: str) -> dict | None:
     if len(matches) == 1 and not read_chat_turn_receipt(matches[0]["client_message_id"]):
         return matches[0]
     return None
-
-
-def stop_operator_execution(session_id: str, turn_id: str) -> dict:
-    """The conversation's Stop: :func:`agent_runtime.chat_turn.engine.turn_stop.stop_turn`, in this door's envelope.
-
-    One path for every reply, whoever started it (``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``).
-    An admitted send's receipt is the only thing told first: it records the stop durably (a send still
-    waiting on the serve's pool reads it when it starts, ``operator_interrupt_scope``) and proves the turn is
-    this conversation's. A turn with no receipt that names no reply of this conversation is refused
-    ``execution_not_admitted``, as before.
-    """
-
-    from agent_runtime.chat_turn.engine.turn_stop import cancel_turn_dispatches, stop_turn
-
-    key = str(turn_id or "").strip()
-    admitted = read_chat_turn_receipt(key) is not None
-    status = execution_status(session_id, turn_id, stop=True) if admitted else None
-    stop = stop_turn(session_id, key, reason="operator_stop", scope_checked=admitted)
-    if status is None:
-        if stop is None:
-            raise ChatTurnReservationError("execution_not_admitted", "This turn has no admission receipt.")
-        return {"turn_request_id": turn_id, "admitted": False, **stop.block(),
-                **chat_observation_guidance(terminal=False)}
-    if status["outcome"] == "stop_requested":
-        # A disconnected owner is uncertainty, never evidence that work stopped. Stop reaches the work this
-        # turn started and nothing else: the dispatches it made are cancelled with it; a turn that finished on
-        # its own keeps its children running — their answers still arrive — which is why this sits under
-        # ``stop_requested`` and not beside every outcome.
-        block = stop.block() if stop is not None else {
-            "owner_observed": False, "dependent_dispatches": cancel_turn_dispatches(session_id, turn_id)}
-        block.pop("outcome", None)
-        status.update(block)
-    return status

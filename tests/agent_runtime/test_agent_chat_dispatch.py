@@ -1155,6 +1155,8 @@ def test_cancel_of_a_queued_dispatch_another_process_supervises_is_settled_throu
 
 def test_stop_cancels_only_the_stopped_turns_own_dispatches(store_home, monkeypatch):
     from agent_runtime.chat_turn import operator_execution
+    from agent_runtime.chat_turn.engine import chat_turn_reservations, turn_stop
+    from agent_runtime.running_work.running.cancel import cancel_turn_dispatches
 
     own = _armed_dispatch(parent_turn_id="turn-A")
     other_turn = _armed_dispatch(parent_turn_id="turn-B")
@@ -1169,9 +1171,9 @@ def test_stop_cancels_only_the_stopped_turns_own_dispatches(store_home, monkeypa
     for dispatch_id in (own, other_turn, other_session):
         agent_chat_dispatch._mark_supervised(dispatch_id)
     monkeypatch.setattr(operator_execution, "execution_status", lambda *a, **k: {"outcome": "stop_requested"})
-    monkeypatch.setattr(operator_execution, "read_chat_turn_receipt", lambda turn: object())  # an admitted send
+    monkeypatch.setattr(chat_turn_reservations, "read_chat_turn_receipt", lambda turn: object())  # an admitted send
 
-    result = operator_execution.stop_operator_execution(SENDER_ROOT, "turn-A")
+    result = turn_stop.stop_operator_execution(SENDER_ROOT, "turn-A", cancel_dispatches=cancel_turn_dispatches)
 
     assert result["dependent_dispatches"] == [
         {"dispatch_id": own, "target_persona": "dev", "outcome": "cancelled"}
@@ -1182,7 +1184,7 @@ def test_stop_cancels_only_the_stopped_turns_own_dispatches(store_home, monkeypa
 
     # A turn that finished on its own keeps its children: Stop reaches nothing.
     monkeypatch.setattr(operator_execution, "execution_status", lambda *a, **k: {"outcome": "finished"})
-    result = operator_execution.stop_operator_execution(SENDER_ROOT, "turn-B")
+    result = turn_stop.stop_operator_execution(SENDER_ROOT, "turn-B", cancel_dispatches=cancel_turn_dispatches)
     assert "dependent_dispatches" not in result
     assert get_dispatch(other_turn)["state"] == STATE_RUNNING
 

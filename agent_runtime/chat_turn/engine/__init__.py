@@ -129,6 +129,8 @@ budgets it, and pushes when it settles. Its modules:
   conversation.
 - ``run_budget``: ONE per-run budget authority — "what bounded this turn?", answered once.
 - ``run_context``: The run's context-local process facts: what a turn used to publish through ``os.environ``.
+- ``run_pass_hooks``: What a Work run says about a chat turn that is one of its passes, bound at the process start
+  and asked by Stop and the execution status.
 - ``surface_prompt_note``: A changed surface prompt reaches the model on its own turn (RT-SURFACE-INSTRUCTIONS-FROZEN-
   AT-A-CHATS-FIRST-TURN).
 - ``thinking_echo``: The reply echo: a thinking summary that only repeats the reply it came with is not reasoning.
@@ -153,6 +155,7 @@ budgets it, and pushes when it settles. Its modules:
   settled reply (moved from the harness CLI).
 - ``turn_reasoning``: The reasoning effort a chat turn's agent sends, and the receipt saying where it came from.
 - ``turn_secrets``: Turn-scoped secrets held in the serve process, never in argv (RT-COURSE-TURN-SECRETS).
+- ``turn_listeners``: Who hears a chat turn's accept and its end, from features above the turn pipeline.
 - ``turn_stop``: Stop on a running reply, ONE function for every door and every starter (``RT-STOP-REACHES-EVERY-
   RUNNING-REPLY-THROUGH-ONE-SEAM``).
 - ``user_row_marker``: Stage a turn's user message so the row the runtime writes for it carries the turn's marker.

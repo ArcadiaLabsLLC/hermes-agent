@@ -16,7 +16,6 @@ import time
 from uuid import uuid4
 
 from agent_runtime.vocabulary import TIER_CONSOLE, authority_refusal
-from agent_runtime.chats import validate_operator_conversation
 from agent_runtime.chats import suggestion_context
 from agent_runtime.console.drafts.turn_captures import predict_draft, watch_chats
 from agent_runtime.console.drafts.settings import SuggestionRefused, SuggestionSettings, suggestion_home
@@ -63,8 +62,11 @@ class Subscription:
 
 
 class ConsoleSuggestions:
-    def __init__(self, home: Path, *, probe, install_id, context_reader=suggestion_context, generator=predict_draft, clock=time.time, observe=None):
+    def __init__(self, home: Path, *, probe, install_id, validate, context_reader=suggestion_context, generator=predict_draft, clock=time.time, observe=None):
         self.home = Path(home)
+        #: Checks a subject names this install's exact operator conversation (the serve hands in the chats
+        #: feature's ``validate_operator_conversation``); it raises on any other.
+        self.validate = validate
         #: Reads this installation's id (the serve hands it in); a call naming another install is refused.
         self.install_id = install_id
         self.settings = SuggestionSettings(self.home)
@@ -140,7 +142,7 @@ class ConsoleSuggestions:
             if not policy["enabled"]:
                 return self._state(subject, "disabled", policy)
             with suggestion_home(self.home):
-                validate_operator_conversation(subject)
+                self.validate(subject)
         connection = context.connection_key
         with self.condition:
             if subject is not None and self.policy["policy_epoch"] != policy["policy_epoch"]:
@@ -209,7 +211,7 @@ class ConsoleSuggestions:
         if not policy["enabled"]:
             return self._state(subject, "disabled", policy)
         with suggestion_home(self.home):
-            validate_operator_conversation(subject)
+            self.validate(subject)
         with self.condition:
             state = dict(self.states.get(self.key(subject), self._state(subject, "idle", policy)))
         if state.get("source_revision"):
@@ -234,7 +236,7 @@ class ConsoleSuggestions:
         """One explicit Manual request from this connection's exact visible chat."""
         policy = self.settings_read()
         with suggestion_home(self.home):
-            validate_operator_conversation(subject)
+            self.validate(subject)
         with self.condition:
             if params.get("expected_policy_epoch") != self.policy["policy_epoch"]:
                 raise SuggestionRefused("stale_revision")

@@ -9,6 +9,7 @@ import sys
 
 from agent_runtime.chat_tools import launcher_app_functions as app
 from agent_runtime.vocabulary import resolve_response
+from agent_runtime.chats.sessions.conversations.worker_permissions import app_functions_enabled
 
 __layer__ = "lanes"
 METHOD = "eternia.launcher"
@@ -37,10 +38,6 @@ def install():
 
     if pydantic_contracts_enabled():
         declare_contracts()
-
-
-def app_functions_enabled(session):
-    return (session or {}).get("source") == "eternia_intelligence"
 
 
 class _Sink:

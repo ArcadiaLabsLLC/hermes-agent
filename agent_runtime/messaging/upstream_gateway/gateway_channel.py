@@ -35,12 +35,10 @@ __layer__ = "stores"
 
 __all__ = [
     "CHANNEL_MESSAGE_METHOD",
-    "MAX_BOUND_INSTANCES",
     "REASON_CHANNEL_INSTANCE_NOT_BOUND",
     "REASON_EXTERNAL_ACCESS_OFF",
     "channel_session_key",
     "channel_target_refusal",
-    "clean_bound_instances",
     "external_access_on",
     "is_channel_caller",
 ]
@@ -49,24 +47,10 @@ CHANNEL_MESSAGE_METHOD = "runtime.channel.message"
 #: The typed refusals. CONTRACT, not prose: a gateway branches on ``data.reason``.
 REASON_CHANNEL_INSTANCE_NOT_BOUND = "channel_instance_not_bound"
 REASON_EXTERNAL_ACCESS_OFF = "external_access_off"
-#: A gateway is bound to a handful of agents (the plan recommends one); a cap keeps a typo'd
-#: shell loop from writing a row nobody can read.
-MAX_BOUND_INSTANCES = 16
 
 
 def is_channel_caller(caller: Any) -> bool:
     return getattr(caller, "kind", None) == CALLER_DEVICE and getattr(caller, "device_kind", None) == DEVICE_KIND_CHANNEL
-
-
-def clean_bound_instances(values: Any) -> tuple[str, ...]:
-    """Printable, single-token, de-duplicated (first wins), at most :data:`MAX_BOUND_INSTANCES`."""
-
-    out: list[str] = []
-    for value in values if isinstance(values, (list, tuple)) else ():
-        text = str(value or "").strip() if isinstance(value, str) else ""
-        if text and len(text) <= 200 and text.isprintable() and " " not in text and text not in out:
-            out.append(text)
-    return tuple(out[:MAX_BOUND_INSTANCES])
 
 
 def external_access_on(env: Mapping[str, str] | None = None) -> bool:

@@ -75,14 +75,27 @@ def unregister_approval_notifier(session_id: str, cb: Callable[[dict], None] | N
 _approval_deadlines: dict[tuple[str, str], str | None] = {}
 _deadlines_lock = threading.Lock()
 
+#: Who hears every raised approval, on any root, before its root's notifier: running work's
+#: ``approval_presence.approval_raised`` (the agent list's ``running_work`` section), subscribed at the process
+#: start (``install_harness_globals``) so this chat feature names no feature above it.
+_approval_raised_listeners: list[Callable[[str, dict], None]] = []
+
+
+def add_approval_raised_listener(listener: Callable[[str, dict], None]) -> None:
+    """Call ``listener(root, approval_data)`` on every raised approval (once per listener)."""
+    if listener not in _approval_raised_listeners:
+        _approval_raised_listeners.append(listener)
+
 
 def _reset_approval_state() -> None:
     approval_notifiers.reset()
     with _deadlines_lock:
         _approval_deadlines.clear()
+    _approval_raised_listeners.clear()
 
 
-register_process_state(__name__, _reset_approval_state, holds=("approval_notifiers", "_approval_deadlines"))
+register_process_state(__name__, _reset_approval_state,
+                       holds=("approval_notifiers", "_approval_deadlines", "_approval_raised_listeners"))
 
 
 def _record_approval_deadline(session_id: str, data: dict, *, expires: bool) -> None:
@@ -131,15 +144,14 @@ def _notify_root(session_id: str, data: dict, *, expires: bool = True) -> None:
     every request; the file relay that carried a dispatch child's requests (``approval_relay``)
     retired with the child.
 
-    First, the stream is told (``running_work.approval_presence``): the approval rides the agent
-    list's ``running_work`` section, so Eternia shows it without polling
+    First, the stream is told (``running_work.approval_presence``, an approval-raised listener): the approval
+    rides the agent list's ``running_work`` section, so Eternia shows it without polling
     (RT-FU-A-PENDING-APPROVAL-ARRIVES-AS-AN-UPDATE)."""
-    from agent_runtime.running_work import approval_raised
-
     # Before the raise is published: a client reading on its change notice sees the deadline.
     _record_approval_deadline(session_id, data, expires=expires)
-    # MUTATION: drop this call and test_a_turns_approval_reaches_the_running_work_section reddens.
-    approval_raised(session_id, data)
+    # MUTATION: drop this loop and test_a_turns_approval_reaches_the_running_work_section reddens.
+    for listener in tuple(_approval_raised_listeners):
+        listener(session_id, data)
     cb = approval_notifiers.get(session_id)
     if cb is None:
         return

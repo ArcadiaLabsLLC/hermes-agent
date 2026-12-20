@@ -133,6 +133,7 @@ than re-deriving a guard:
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -151,11 +152,12 @@ from agent_runtime.chats.sessions.chat_scope_model import (
     InstanceChatHeadStatus,
     _same_path,
 )
-from agent_runtime.vocabulary import write_json_atomic
+from agent_runtime.vocabulary import register_process_state, write_json_atomic
 
 __layer__ = "stores"
 
 __all__ = [
+    "bind_chat_head_instances",
     "configured_head_home",
     "publish_chat_head_home",
     "recorded_instance_chat_head",
@@ -355,6 +357,30 @@ def _resolve_chat_scope(session_id: str | None) -> ChatSessionScope:
     )
 
 
+class _ChatHeadInstances:
+    """Where the persona instances that record a chat's head are read from: the agents feature's instance store
+    and its minted-owner reading, bound at the process start (``install_harness_globals``) so this store names no
+    feature above it. Unbound, the instance rung cannot run and answers ``UNRESOLVABLE``."""
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        #: Every persona instance record (``PersonaInstanceStore().list_all``), read per lookup.
+        self.list_all: Callable[[], list[Any]] | None = None
+        #: The instance id a minted chat session belongs to (``chat_session_owner_instance_id``), or None.
+        self.owner_of: Callable[[str], str | None] | None = None
+
+
+_INSTANCES = _ChatHeadInstances()
+register_process_state(__name__, _INSTANCES.reset, holds=("_INSTANCES",))
+
+
+def bind_chat_head_instances(list_all: Callable[[], list[Any]], owner_of: Callable[[str], str | None]) -> None:
+    """Bind the instance records and the minted-owner reading :func:`recorded_instance_chat_head` reads."""
+    _INSTANCES.list_all, _INSTANCES.owner_of = list_all, owner_of
+
+
 def recorded_instance_chat_head(session_id: str) -> InstanceChatHead:
     """The chat head the persona instance bound to *session_id* recorded.
 
@@ -370,13 +396,14 @@ def recorded_instance_chat_head(session_id: str) -> InstanceChatHead:
     normalized = str(session_id or "").strip()
     if not normalized:
         return InstanceChatHead(InstanceChatHeadStatus.NO_INSTANCE)
+    list_all, owner_of = _INSTANCES.list_all, _INSTANCES.owner_of
+    if list_all is None or owner_of is None:
+        return InstanceChatHead(InstanceChatHeadStatus.UNRESOLVABLE)
     try:
-        from agent_runtime.agents import PersonaInstanceStore, chat_session_owner_instance_id
-
-        instances = PersonaInstanceStore().list_all()
+        instances = list_all()
     except Exception:
         return InstanceChatHead(InstanceChatHeadStatus.UNRESOLVABLE)
-    owner = chat_session_owner_instance_id(normalized)
+    owner = owner_of(normalized)
     match = next((instance for instance in instances if instance.id == owner), None)
     if match is not None:
         return _instance_chat_head(match)

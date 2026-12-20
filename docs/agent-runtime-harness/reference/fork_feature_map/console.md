@@ -8,7 +8,7 @@ The Mission Control runtime strip, draft suggestions and one-shot text summaries
 
 - **hud** (The runtime strip): The situational HUD Mission Control shows and the capability and ambient blocks a turn carries.
 - **drafts** (Drafts and summaries): The optional next-message draft in the Agent Console and one-shot text summaries, both through the user's own model.
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 15 / 2,605; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 15 / 2,607; not sorted yet 0 / 0.
 
 Calls it serves, with the Eternia entries that make each (`eternia-callers.json`):
 - `runtime.client.capabilities`: hermes-connection.route, hermes-connection.serve-session
@@ -24,7 +24,7 @@ Extraction: done (`RT-PKG-THE-CONSOLE-HELPERS-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR
 
 - Waits on: agents, board, chat-tools, chats, devices, install-roots, store, upstream-doors, vocabulary, workspaces.
 - Waited on by: chat-turn, harness-cli, prompt-observability, running-work, serve.
-- Uses (links): vocabulary (11), chat-tools (8), agents (5), store (5), workspaces (3), board (2), chats (2), devices (2), install-roots (2), upstream-doors (1).
+- Uses (links): vocabulary (11), chat-tools (8), agents (5), store (5), workspaces (3), board (2), devices (2), install-roots (2), chats (1), upstream-doors (1).
 - Used by (links): chat-turn (6), serve (6), chats (2), harness-cli (2), prompt-observability (2), chat-tools (1), running-work (1).
 
 ### Upward edges it owns
@@ -41,7 +41,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/console/drafts/__init__.py` |  | drafts | 18 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/notifications.py` | delivers draft and settings notices to clients off the foreground turn, coalesced and bounded. | drafts | 44 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/plugin_llm.py` | holds the harness plugin's context per Hermes home, the one place summaries read its model from. | drafts | 56 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
-| `agent_runtime/console/drafts/service.py` | runs the serve's draft lifecycle: bounded background work, pushes to subscribed clients and drops stale results. | drafts | 483 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
+| `agent_runtime/console/drafts/service.py` | runs the serve's draft lifecycle: bounded background work, pushes to subscribed clients and drops stale results. | drafts | 485 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/settings.py` | reads and writes the head's suggestion policy (off, manual or auto, cooldown) in ``config.yaml``. | drafts | 131 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/store.py` | keeps the derived draft payloads and attempt receipts in a bounded database, never chat history, and erases a session's. | drafts | 159 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |
 | `agent_runtime/console/drafts/text_summary.py` | answers ``runtime.text.summarize``: a one-shot summary of a text through the user's own model. | drafts | 226 | good | move whole | Console runtime strip, suggestions, doctor, launcher supervision and app-function code with live callers; one job each, no copy of upstream doctor or summaries. |  |  |

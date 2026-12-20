@@ -688,7 +688,8 @@ def _peer_thread_read(rid: Any, params: dict, context: RpcContext | None = None)
             {"reason": PEER_UNSUPPORTED_PERSONA_REASON},
         )
 
-    from agent_runtime.running_work import resolve_chat_lane_target, session_belongs_to_chat_lane
+    from agent_runtime.vocabulary import session_belongs_to_chat_lane
+    from agent_runtime.running_work import resolve_chat_lane_target
 
     data = read_chat_lane_tail(target, session_id=session_id, limit=limit or 20, peer=True,
                                peer_install_id=peer_install_id, resolve_target=resolve_chat_lane_target,

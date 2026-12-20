@@ -347,7 +347,7 @@ def _chat_share(params):
     copies the transcript out, so another account's chat is refused ``conversation_owner_changed``."""
 
     from agent_runtime.chats import ConversationOwnerError, request_client_scope
-    from agent_runtime.chats import share_owned_chat
+    from agent_runtime.chats import share_owned_chat, workspace_chat_export as export
     from agent_runtime.workspaces import SlotRefused
 
     workspace_id = _workspace(params)
@@ -356,8 +356,12 @@ def _chat_share(params):
         asker = request_client_scope(params)
     except ConversationOwnerError as exc:
         raise SlotRefused(exc.reason, "client_scope") from exc
-    return share_owned_chat(workspace_id, str(params.get("session_id") or ""), params.get("shared"), client_scope=asker,
-                            credentials={credential.realm_id: credential} if credential else None)
+    session_id, shared = str(params.get("session_id") or ""), params.get("shared")
+    credentials = {credential.realm_id: credential} if credential else None
+    return share_owned_chat(session_id, shared, client_scope=asker,
+                            share=lambda session_db: export.share_workspace_chat(
+                                export.ChatHome.workspace(workspace_id), session_id, shared, session_db=session_db,
+                                credentials=credentials))
 
 
 @method("runtime.workspace.chat.fold", tier=TIER_CONSOLE)

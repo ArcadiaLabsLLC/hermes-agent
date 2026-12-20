@@ -330,7 +330,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "perform_agent_retire": "agent_runtime.agents.create.agent_retire",
     "persona_assignments": "agent_runtime.agents.identity.persona_assignments",
     "PERSONA_BLOCKED_TOOLS": "agent_runtime.agents.identity.personas",
-    "PERSONA_CHAT_SCRATCH_SOURCE": "agent_runtime.agents.identity.persona_runtime",
     "persona_chat_session_id_for": "agent_runtime.agents.identity.persona_assignments.identity",
     "persona_id_from_instance_id": "agent_runtime.agents.identity.persona_assignments.lookups",
     "persona_instance_detail_for_id": "agent_runtime.agents.identity.persona_assignments.detail",

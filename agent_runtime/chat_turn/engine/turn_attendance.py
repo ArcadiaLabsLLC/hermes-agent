@@ -2,7 +2,7 @@
 
 Upstream decides attendance from the session source (``agent.session_source.is_attended``:
 ``tui`` / ``desktop`` / ``cli`` / ``acp``). A Mission Control chat turn builds its agent with
-``platform="tool"`` (``persona_runtime.PERSONA_CHAT_SCRATCH_SOURCE``) and sets no session source, so
+``platform="tool"`` (``turn_binding.PERSONA_CHAT_SCRATCH_SOURCE``) and sets no session source, so
 every console turn read as UNATTENDED — and the free tier's ``free_tier_cooldown_ends_turn`` slept a
 1069 s cooldown on a turn the operator was watching stream in the Agent Console.
 

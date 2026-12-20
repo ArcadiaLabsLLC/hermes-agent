@@ -37,7 +37,7 @@ def _goal_reply(rid: Any, op: str, params: dict) -> dict:
     if session_id and (refused := chat_owner_refusal_frame(rid, params, session_id)) is not None:
         return refused
     try:
-        reply = execute(op, params)
+        reply = execute(op, params, refused=lambda kind, detail: WorkRefused(Reason(kind), detail))
         if op in (GoalOp.PAUSE, GoalOp.CLEAR):
             from agent_runtime.work import stop_with_goal
 

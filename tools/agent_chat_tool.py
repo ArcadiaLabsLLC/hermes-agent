@@ -61,9 +61,7 @@ from agent_runtime.running_work.dispatch.agent_chat.instances import (
     AGENT_ADD_INSTANCE_SCHEMA,
     agent_add_instance,
 )
-from agent_runtime.running_work.dispatch.agent_chat.lane import (
-    session_belongs_to_chat_lane,
-)
+from agent_runtime.vocabulary import session_belongs_to_chat_lane
 from agent_runtime.running_work.dispatch.agent_chat.query import (
     HARNESS_QUERY_SCHEMA,
     harness_query,

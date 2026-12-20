@@ -42,12 +42,13 @@ def _tail(*args, **kwargs):
     """``read_chat_lane_tail`` with running-work's two lane rules handed in, as both its callers do (read on
     each call, so a test's patch of either applies)."""
 
-    from agent_runtime.running_work.dispatch.agent_chat import lane, threads
+    from agent_runtime.vocabulary import persona_records
+    from agent_runtime.running_work.dispatch.agent_chat import threads
 
     return read_chat_lane_tail(
         *args,
         resolve_target=lambda *a, **k: threads.resolve_chat_lane_target(*a, **k),
-        session_in_lane=lambda *a, **k: lane.session_belongs_to_chat_lane(*a, **k),
+        session_in_lane=lambda *a, **k: persona_records.session_belongs_to_chat_lane(*a, **k),
         **kwargs,
     )
 

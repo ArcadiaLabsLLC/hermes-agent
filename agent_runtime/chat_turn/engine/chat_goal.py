@@ -15,7 +15,8 @@ adds two things the runtime needs and upstream does not hold:
 
 ``arm`` is ``GoalManager.set`` with a ``GoalContract`` drawn from the brief's acceptance, then one
 ``add_gate`` per test command (owner ruling 2026-10-18: gates from the brief's test commands, on by
-default for ``UNTIL_DONE``). Refusals are ``WorkRefused`` with ``invalid_request`` or ``no_goal``.
+default for ``UNTIL_DONE``). Refusals raise the caller's own refusal (``execute``'s ``refused``) with
+``invalid_request``, ``no_goal`` or ``executor_busy``.
 """
 
 from __future__ import annotations
@@ -30,7 +31,6 @@ from session_rules.automation import DEFAULT_MAX_TURNS
 
 from agent_runtime.chat_turn.locations import chat_goal_bindings_dir, chat_goal_binding_path, chat_goal_parks_dir, chat_goal_park_path
 from agent_runtime.vocabulary import write_json_atomic
-from agent_runtime.work import Reason, WorkRefused
 
 __layer__ = "stores"
 __all__ = [
@@ -177,55 +177,68 @@ def wire(session_id: str, goal: Any) -> dict[str, Any]:
 # ── the operator verbs, one table ─────────────────────────────────────────
 
 
-def _session(params: Mapping[str, Any]) -> str:
+#: The refusal kinds the operator verbs raise, spelled as the Work refusal vocabulary spells them; the caller
+#: hands in what a refusal is (``refused(kind, detail)``), so the goal door names no Work type.
+REFUSED_INVALID = "invalid_request"
+REFUSED_NO_GOAL = "no_goal"
+REFUSED_EXECUTOR_BUSY = "executor_busy"
+
+#: ``refused(kind, detail)`` -> the exception the caller wants raised for a refusal.
+Refused = Callable[[str, str], Exception]
+
+
+def _session(params: Mapping[str, Any], refused: Refused) -> str:
     session = str(params.get("session_id") or "").strip()
     if not session:
-        raise WorkRefused(Reason.INVALID, "session_id is required")
+        raise refused(REFUSED_INVALID, "session_id is required")
     return session
 
 
-def _require(goal: Any) -> Any:
+def _require(goal: Any, refused: Refused) -> Any:
     if not goal.has_goal():
-        raise WorkRefused(Reason.NO_GOAL, goal.session_id)
+        raise refused(REFUSED_NO_GOAL, goal.session_id)
     return goal
 
 
-def _set(goal: Any, params: Mapping[str, Any]) -> None:
+def _set(goal: Any, params: Mapping[str, Any], refused: Refused) -> None:
     text = str(params.get("goal") or "").strip()
     gates = params.get("gates") or []
     max_turns = params.get("max_turns")
     if not text or not isinstance(gates, list) or not all(isinstance(g, str) for g in gates) or (
             max_turns is not None and (not isinstance(max_turns, int) or max_turns < 1)):
-        raise WorkRefused(Reason.INVALID, "goal text, gates as strings, max_turns >= 1")
-    bound = binding(_session(params))
+        raise refused(REFUSED_INVALID, "goal text, gates as strings, max_turns >= 1")
+    bound = binding(_session(params, refused))
     # MUTATION: drop this refusal and test_chat_goal_rpc's set-on-a-run's-chat row reddens (the run's goal
     # is replaced under it).
     if bound is not None:
-        raise WorkRefused(Reason.EXECUTOR_BUSY, f"the chat's goal is Work run {bound.request_id}'s")
+        raise refused(REFUSED_EXECUTOR_BUSY, f"the chat's goal is Work run {bound.request_id}'s")
     contract = params.get("contract") if isinstance(params.get("contract"), Mapping) else {}
     goal.set(text, max_turns=max_turns, contract=_contract(contract))
     _add_gates(goal, gates)
 
 
-OPS: dict[GoalOp, Callable[[Any, Mapping[str, Any]], Any]] = {
+OPS: dict[GoalOp, Callable[[Any, Mapping[str, Any], Refused], Any]] = {
     GoalOp.SET: _set,
-    GoalOp.STATUS: lambda goal, _params: None,
-    GoalOp.PAUSE: lambda goal, params: _require(goal).pause(str(params.get("reason") or "operator-paused")),
-    GoalOp.RESUME: lambda goal, _params: _require(goal).resume(),
-    GoalOp.CLEAR: lambda goal, _params: _require(goal).clear(),
+    GoalOp.STATUS: lambda goal, _params, _refused: None,
+    GoalOp.PAUSE: lambda goal, params, refused: _require(goal, refused).pause(
+        str(params.get("reason") or "operator-paused")),
+    GoalOp.RESUME: lambda goal, _params, refused: _require(goal, refused).resume(),
+    GoalOp.CLEAR: lambda goal, _params, refused: _require(goal, refused).clear(),
 }
 
 
-def execute(op: str, params: Mapping[str, Any], *, goals: Callable[[str], Any] = manager) -> dict[str, Any]:
-    """Run one goal verb on ``params["session_id"]``; the goal's state after it."""
+def execute(op: str, params: Mapping[str, Any], *, refused: Refused,
+            goals: Callable[[str], Any] = manager) -> dict[str, Any]:
+    """Run one goal verb on ``params["session_id"]``; the goal's state after it. A refusal raises
+    ``refused(kind, detail)``, the caller's own refusal (``runtime.chat.goal.*`` hands in Work's)."""
 
     try:
         verb = GoalOp(op)
     except ValueError as exc:
-        raise WorkRefused(Reason.INVALID, f"unknown goal verb {op!r}") from exc
-    session = _session(params)
+        raise refused(REFUSED_INVALID, f"unknown goal verb {op!r}") from exc
+    session = _session(params, refused)
     goal = goals(session)
-    OPS[verb](goal, params)
+    OPS[verb](goal, params, refused)
     return {"goal": wire(session, goals(session))}
 
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from pathlib import PurePath
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
@@ -571,13 +571,14 @@ def read_owned_persona_chat_trace(persona_instance_id: str, client_scope: str | 
     return trace, None
 
 
-def share_owned_chat(workspace_id: str, session_id: str, shared: Any, *, client_scope: str | None,
-                     credentials: dict[str, Any] | None = None) -> dict[str, Any]:
-    """``workspace_chat_export.share_workspace_chat`` held to the one owner rule: a scoped ``client_scope`` shares only a
-    chat its account may read (sharing copies the transcript out), so another account's chat is refused
-    with the owner refusal's kind on ``session_id`` before anything opens."""
+def share_owned_chat(session_id: str, shared: Any, *, client_scope: str | None,
+                     share: Callable[[Any], dict[str, Any]]) -> dict[str, Any]:
+    """A share of chat ``session_id`` into a workspace held to the one owner rule: a scoped ``client_scope`` shares
+    only a chat its account may read (sharing copies the transcript out), so another account's chat is refused
+    with the owner refusal's kind on ``session_id`` before anything opens. ``share(session_db)`` is the share
+    itself, handed in by the caller (``runtime.workspace.chat.share`` hands in
+    ``workspace_chat_export.share_workspace_chat``); it gets the chat's read handle when ``shared`` is True."""
 
-    from agent_runtime.chats.workspace_shared import workspace_chat_export as export
     from agent_runtime.workspaces import SlotRefused
 
     # MUTATION: drop this check and test_chat_history_owner's other-account share copies the chat out.
@@ -588,5 +589,4 @@ def share_owned_chat(workspace_id: str, session_id: str, shared: Any, *, client_
         if session_id and shared is True:
             scope = chat_session_scope.resolve_chat_session_scope(session_id=session_id)
             session_db = readers.enter_context(chat_session_db.chat_session_db_read_scope(scope))
-        return export.share_workspace_chat(export.ChatHome.workspace(workspace_id), session_id, shared, session_db=session_db,
-                                           credentials=credentials)
+        return share(session_db)

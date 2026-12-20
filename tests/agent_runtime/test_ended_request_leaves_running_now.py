@@ -47,6 +47,7 @@ from agent_runtime.running_work import DispatchLane
 from tests.agent_runtime.dispatch_turn_stub import StubTurn, bind_stub_turn
 from agent_runtime.running_work import agent_chat_dispatch
 from agent_runtime.running_work import cancel_watch
+from agent_runtime.running_work.dispatch.agent_chat_dispatch import local as dispatch_local
 
 pytestmark = pytest.mark.timeout(120)
 
@@ -183,7 +184,7 @@ def test_4_the_supervisors_watch_takes_the_cancel_before_acting(store_home, monk
     dispatch_store.request_dispatch_cancel(dispatch_id, "operator_stop")
     agent_chat_dispatch._mark_supervised(dispatch_id)
     try:
-        assert cancel_watch.poll_cancel_requests() == [dispatch_id]
+        assert dispatch_local.poll_cancel_requests() == [dispatch_id]
         assert get_dispatch(dispatch_id)["cancel_seen_at"] is not None
     finally:
         agent_chat_dispatch.local._take_cancel_mark(dispatch_id)

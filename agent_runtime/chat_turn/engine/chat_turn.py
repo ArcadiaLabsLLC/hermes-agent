@@ -465,14 +465,14 @@ def _ready_on_first_message(send: ChatMessageSend) -> None:
 
     A send into Home's ready chat takes it off Home here, before the ack, so the
     next ``runtime.home.next_chat.ensure`` mints a fresh chat and the sent chat is
-    already listed (RT-PKG-HANDING-OUT-HOMES-READY-CHAT-RESERVES-IT). MUTATION:
-    drop ``promote_on_send`` and test_home_ready_chat_taken_at_accept reddens.
+    already listed (RT-PKG-HANDING-OUT-HOMES-READY-CHAT-RESERVES-IT; ``promote_on_send``, a send-accepted
+    listener). MUTATION: drop ``announce_send_accepted`` and test_home_ready_chat_taken_at_accept reddens.
     """
 
     from agent_runtime.chat_turn.engine.persona_prewarm_hook import request_send_prewarm
-    from agent_runtime.chats import promote_on_send
+    from agent_runtime.chat_turn.engine.turn_listeners import announce_send_accepted
 
-    promote_on_send(send.session_id or None)
+    announce_send_accepted(send.session_id or None)
     try:
         request_send_prewarm(send.persona_id)
     except Exception:
@@ -633,9 +633,7 @@ def _perform_chat_turn(
                 ack["correlation_id"] = request.correlation_id
             spawn_argv = request.spawn_argv
             if request.start is not None:
-                from agent_runtime.chat_turn.engine.first_send_start import admit_start
-
-                start_ack, spawn_argv = admit_start(reservation, request)
+                start_ack, spawn_argv = request.start.admit(reservation, request)
                 ack.update(start_ack)
             # The request id is minted HERE, before the durable write, which is
             # what lets the receipt record the very stream a reconnecting client

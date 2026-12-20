@@ -71,9 +71,8 @@ def test_capacity_retains_live_receipts_and_provider_slots(tmp_path):
 
 @pytest.fixture
 def service(tmp_path, monkeypatch):
-    monkeypatch.setattr(lifecycle, "validate_operator_conversation", lambda subject: None)
     source = {"source_turn_id": "turn", "source_revision": "revision", "source_time": time.time()}
-    svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=lambda: "install",  context_reader=lambda *a: deepcopy(source),
+    svc = lifecycle.ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=lambda: "install", validate=lambda subject: None, context_reader=lambda *a: deepcopy(source),
         generator=lambda session, turn: {"text": "[foo] を説明して", "provider": "p", "model": "m"})
     yield svc, source
     svc.close()

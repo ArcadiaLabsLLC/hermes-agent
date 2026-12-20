@@ -642,24 +642,21 @@ def home_scope(home: Path | str | None) -> Any:
 def start_work_engine(
     *,
     stop_event: threading.Event,
+    engine: WorkEngine,
     interval_s: float = TICK_SECONDS,
-    engine: WorkEngine | None = None,
     home: Path | str | None = None,
     on_tick: Callable[[], Any] | None = None,
 ) -> threading.Thread:
     """Tick ``engine`` on a daemon thread until ``stop_event``; a failed tick is logged, never fatal.
+
+    The caller builds the engine with its executor (the serve's persona-turn executor), so the tick loop names
+    no executor.
 
     ``home`` is the serve's request home (the queued-send runner's), bound around every tick so the
     run records, the queue and the settles are read where the runner writes them. ``on_tick`` runs after
     each tick under the same home (the serve passes the executor's parked-goal waker); its failure is
     logged like a tick's.
     """
-
-    if engine is None:
-        from agent_runtime.work.boards.work_store.persona_turn import PersonaTurnExecutor
-
-        with home_scope(home):
-            engine = WorkEngine(executor=PersonaTurnExecutor())
 
     def _loop() -> None:
         while not stop_event.is_set():

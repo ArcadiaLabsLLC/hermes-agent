@@ -16,8 +16,7 @@ from agent_runtime.install_roots import roots
 from agent_runtime.install_roots import read_install_identity
 from agent_runtime.agents import PersonaInstanceStore, resolve_default_chat_session_id_for_instance
 from agent_runtime.workspaces import effective_workspace_id
-from agent_runtime.running_work import session_belongs_to_chat_lane
-from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token
+from agent_runtime.vocabulary import PersonaInstance, safe_assignment_token, session_belongs_to_chat_lane
 from agent_runtime.chats.sessions import chat_session_db
 from agent_runtime.chats.sessions.conversation_owner import (
     ConversationOwnerError, request_client_scope, require_session_owner,

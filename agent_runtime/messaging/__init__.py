@@ -39,7 +39,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "card_choices": "agent_runtime.messaging.platforms.approvals",
     "channel_session_key": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "channel_target_refusal": "agent_runtime.messaging.upstream_gateway.gateway_channel",
-    "clean_bound_instances": "agent_runtime.messaging.upstream_gateway.gateway_channel",
     "credentials": "agent_runtime.messaging.platforms.credentials",
     "emit_gateway_home_receipt": "agent_runtime.messaging.upstream_gateway.gateway_boot",
     "env_key_names": "agent_runtime.messaging.upstream_gateway.gateway_home_receipt",

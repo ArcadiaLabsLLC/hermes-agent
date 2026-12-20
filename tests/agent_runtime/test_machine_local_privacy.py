@@ -156,7 +156,8 @@ def test_private_channels_remain_local_on_the_peer_doors():
     _desk(DEFAULT_WORKSPACE_ID, SHARED, "dev", workspace_id=DEFAULT_WORKSPACE_ID)
     handles = {row["handle"] for row in peer_roster_projection(scope_workspace_id=DEFAULT_WORKSPACE_ID, resolve_persona=resolve_mission_chat_persona_id)["rows"]}
     assert SHARED in handles and key not in handles
-    from agent_runtime.running_work import resolve_chat_lane_target, session_belongs_to_chat_lane
+    from agent_runtime.vocabulary import session_belongs_to_chat_lane
+    from agent_runtime.running_work import resolve_chat_lane_target
 
     rules = {"resolve_target": resolve_chat_lane_target, "session_in_lane": session_belongs_to_chat_lane}
     refused = read_chat_lane_tail(key, session_id=chat, peer=True, **rules)

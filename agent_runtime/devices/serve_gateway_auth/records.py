@@ -32,6 +32,22 @@ DEVICE_STORE_CONTRACT = 1
 #: map. The names stay importable from this module: they were this module's API
 #: for the whole of Stage 1 and several tests read them here.
 
+#: A gateway is bound to a handful of agents (the plan recommends one); a cap keeps a typo'd
+#: shell loop from writing a row nobody can read.
+MAX_BOUND_INSTANCES = 16
+
+
+def clean_bound_instances(values: Any) -> tuple[str, ...]:
+    """Printable, single-token, de-duplicated (first wins), at most :data:`MAX_BOUND_INSTANCES`."""
+
+    out: list[str] = []
+    for value in values if isinstance(values, (list, tuple)) else ():
+        text = str(value or "").strip() if isinstance(value, str) else ""
+        if text and len(text) <= 200 and text.isprintable() and " " not in text and text not in out:
+            out.append(text)
+    return tuple(out[:MAX_BOUND_INSTANCES])
+
+
 #: 256 bits, hex-encoded. Not configurable, for ``serve_auth``'s reason: a knob
 #: here can only ever be turned down.
 DEVICE_TOKEN_BYTES = 32

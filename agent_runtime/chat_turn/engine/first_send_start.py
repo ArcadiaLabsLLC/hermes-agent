@@ -92,6 +92,11 @@ class StartRequest:
         """What the accept receipt fingerprints beside the message: another place is another send."""
         return ("--start", self.install_id, self.workspace_id, self.target)
 
+    def admit(self, reservation: Any, request: Any) -> tuple[dict[str, Any], list[str]]:
+        """This start's accept step (:func:`admit_start`): the start the send carries brings it, so the
+        turn service runs it without importing the first send."""
+        return admit_start(reservation, request)
+
 
 def parse_start(params: dict, turn_request_id: str, persona_id: str) -> StartRequest | None:
     """``start`` validated at the door, or ``None``; refused before any write."""

@@ -52,4 +52,11 @@ def current_turn_origin() -> dict[str, str] | None:
     return dict(origin) if origin else None
 
 
-__all__ = ["bind_persona_turn_agent", "current_persona_turn_agent", "current_turn_origin"]
+__all__ = ["PERSONA_CHAT_SCRATCH_SOURCE", "bind_persona_turn_agent", "current_persona_turn_agent", "current_turn_origin"]
+
+#: Source label for the agent's own scratch turns during an operator chat reply. The caller persists the redacted
+#: canonical transcript under ``agent_runtime_persona_chat``; this scratch lineage uses upstream's hidden ``"tool"``
+#: session source (``tools/session_search_tool._HIDDEN_SESSION_SOURCES``) so the agent's raw, in-flight copy never
+#: becomes recall-reachable while real cross-session recall stays on. Every persona turn's runner and the operator
+#: gateway session spell it.
+PERSONA_CHAT_SCRATCH_SOURCE = "tool"

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 
-from agent_runtime.vocabulary import is_hex
+from agent_runtime.vocabulary import session_belongs_to_chat_lane
 
 __layer__ = "lanes"
 
@@ -47,29 +47,6 @@ def _canonical_persona_token(value) -> str:
     from agent_runtime.vocabulary import safe_assignment_token
 
     return safe_assignment_token(value)
-
-
-def session_belongs_to_chat_lane(session_id: str, *, handle: str, default_session: str | None) -> bool:
-    """True when ``session_id`` is the target instance's chat lane.
-
-    Tight by design (this is 'review OUR thread', not a transcript browser): the
-    target instance's current default pointer, or a session minted for exactly
-    that instance — ``persona_chat_<handle>_<12 hex>`` (see
-    ``persona_chat_session_id_for``). The trailing segment MUST be a bare 12-hex
-    suffix so a sibling's session (``persona_chat_<handle>_agent_2_<hex>``) is not
-    swallowed by the primary's prefix: ``personainst_qa`` must not match
-    ``personainst_qa_agent_2``'s session. Anything else — another teammate's or
-    sibling's chat, a task/worker session — is foreign and refused.
-    """
-    if default_session and session_id == default_session:
-        return True
-    if not handle:
-        return False
-    prefix = f"persona_chat_{handle}_"
-    if not session_id.startswith(prefix):
-        return False
-    tail = session_id[len(prefix):]
-    return is_hex(tail.lower(), 12)
 
 
 def _bounded_limit(value, *, default: int = 20) -> int:

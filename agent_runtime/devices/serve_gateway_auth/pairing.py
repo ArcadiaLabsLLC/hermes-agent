@@ -23,7 +23,6 @@ from ..gateway_pairing_codes import (
     pending_codes,
     supersede_pending,
 )
-from agent_runtime.messaging import clean_bound_instances
 from ..hello_address import HELLO_MACHINE_MISMATCH, HELLO_NAMESPACE_MISMATCH, clean_machine_id, own_namespace
 from agent_runtime.vocabulary import HarnessLockUnavailable
 from agent_runtime.vocabulary import os_error_reason as _os_reason
@@ -35,6 +34,7 @@ from .records import (
     DeviceCredential,
     PairingCode,
     StoreRefusal,
+    clean_bound_instances,
 )
 from .store import clean_name, decode_client_scope, decode_device, read_devices, read_pairing, store_lock, write_devices, write_pairing
 

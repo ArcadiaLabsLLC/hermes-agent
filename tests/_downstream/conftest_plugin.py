@@ -1163,13 +1163,16 @@ def _mission_chat_door_bound(_reset_snapshot_catalog_memos):
     bound here the same way, after the process-state reset, which unbinds them.
     The turn itself needs no binding: the door runs the pipeline's handler,
     looked up at call time, so a test's stub on
-    ``chat_turn_message._cmd_mission_chat_message`` reaches it."""
+    ``chat_turn_message._cmd_mission_chat_message`` reaches it. The chat core's hooks into the features above
+    it are wired the same way (``wire_chat_core_hooks``, from ``install_harness_globals``)."""
     from agent_runtime.chat_turn import mission_chat_slots
     from hermes_cli.harness_parts.mission_chat_door_binding import bind_mission_chat_door
+    from hermes_cli.harness_parts.start_time_setup import wire_chat_core_hooks
 
     door = mission_chat_slots._DOOR
     previous = dict(door.verbs), door.resolvers
     bind_mission_chat_door()
+    wire_chat_core_hooks()
     yield
     door.verbs, door.resolvers = previous
 

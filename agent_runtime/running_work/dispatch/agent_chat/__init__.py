@@ -57,7 +57,6 @@ from agent_runtime.running_work.dispatch.agent_chat.lane import (
     SCOPE_OFF,
     refusal_json,
     scope_off,
-    session_belongs_to_chat_lane,
 )
 from agent_runtime.running_work.dispatch.agent_chat.remote import (
     agent_chat_installs,

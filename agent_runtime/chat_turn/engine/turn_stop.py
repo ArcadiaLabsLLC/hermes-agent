@@ -7,12 +7,16 @@ turn handler, and the handler registers ONE stop handle for the turn when it sta
 (:func:`agent_runtime.chat_turn.engine.live_turns.turn_stop_handle`, upstream's ``InterruptScope``). Stop reaches a reply
 through that handle, whoever started it, and two doors call this one function:
 
-* the conversation's Stop (``runtime.operator.conversation.stop`` → ``operator_execution``);
+* the conversation's Stop (``runtime.operator.conversation.stop`` → :func:`stop_operator_execution`);
 * the Activity cancel of a chat-turn row (``runtime.work.cancel`` → ``running_work.cancel``).
+
+Both doors hand in how the turn's dispatches are cancelled (``running_work.cancel_turn_dispatches``), and a
+Work run answers for its passes through ``run_pass_hooks``, so Stop imports neither feature above it.
 
 Every step below applies to every turn; none asks who started it:
 
-1. the run the turn is a pass of is told to stop (``goal_turns.stop_from_conversation``; a turn that is
+1. the run the turn is a pass of is told to stop (``goal_turns.stop_from_conversation``, through
+   ``run_pass_hooks.stop_run_pass``; a turn that is
    no pass of a run answers None and nothing is marked) — Stop on a pass of an until-done run ends the run;
 2. a reply still waiting in its conversation's send queue is told to stop when it starts: its stop handle
    is cancelled as it registers, and upstream's scope interrupts the agent the moment it joins, so the reply
@@ -24,14 +28,19 @@ The answer is one vocabulary, :class:`TurnStop`, which each door spells in its o
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 __layer__ = "lanes"
 
 __all__ = [
-    "ENDS_AFTER_PASS", "ENDS_NOW", "TurnStop", "helper_ended_by_its_delegation", "keep_cleared_interrupt_reason",
-    "stop_turn", "stopped_by_the_person",
+    "ENDS_AFTER_PASS", "ENDS_NOW", "CancelDispatches", "TurnStop", "helper_ended_by_its_delegation",
+    "keep_cleared_interrupt_reason", "stop_operator_execution", "stop_turn", "stopped_by_the_person",
 ]
+
+#: ``cancel_dispatches(session_id, turn_id, *, reason)``: cancel every running dispatch the turn made, one answer
+#: per dispatch (``running_work.cancel_turn_dispatches``, handed in by each Stop door).
+CancelDispatches = Callable[..., list[dict]]
 
 #: The reply ends now: it was interrupted here, or will be the moment it begins.
 ENDS_NOW = "now"
@@ -61,7 +70,8 @@ class TurnStop:
                 "dependent_dispatches": list(self.dependent_dispatches)}
 
 
-def stop_turn(session_id: str, turn_id: str, *, reason: str, scope_checked: bool = False) -> TurnStop | None:
+def stop_turn(session_id: str, turn_id: str, *, reason: str, cancel_dispatches: CancelDispatches,
+              scope_checked: bool = False) -> TurnStop | None:
     """Stop the reply ``turn_id`` of conversation ``session_id``; None when it names no reply of it here.
 
     ``turn_id`` is the client message id or its turn-id spelling (``safe_assignment_token``: the
@@ -73,7 +83,7 @@ def stop_turn(session_id: str, turn_id: str, *, reason: str, scope_checked: bool
     from agent_runtime.chat_turn.engine.live_turns import stop_live_turn, stop_when_started
     from agent_runtime.chat_turn.engine.mission_chat_turns.states import TERMINAL_TURN_STATES
     from agent_runtime.vocabulary import safe_assignment_token
-    from agent_runtime.work import stop_from_conversation
+    from agent_runtime.chat_turn.engine.run_pass_hooks import stop_run_pass
 
     session, named = str(session_id or ""), str(turn_id or "").strip()
     if not session or not safe_assignment_token(named):
@@ -81,7 +91,7 @@ def stop_turn(session_id: str, turn_id: str, *, reason: str, scope_checked: bool
     record = _journal(session, named)
     cmid = str((record or {}).get("client_message_id") or named)
     live_id = str((record or {}).get("turn_id") or safe_assignment_token(named))
-    run = stop_from_conversation(session, cmid)
+    run = stop_run_pass(session, cmid)
     reached = stop_live_turn(live_id, session_id=session, reason=reason, any_session=scope_checked)
     waiting = False
     if not reached and _waiting(session, live_id):
@@ -98,7 +108,7 @@ def stop_turn(session_id: str, turn_id: str, *, reason: str, scope_checked: bool
     return TurnStop(turn_id=named, owner_observed=bool(reached or waiting), ends=ends,
                     stopped="work_run" if bound is not None else "turn",
                     work_request=bound.request_id if bound is not None else "",
-                    dependent_dispatches=_cancel_dispatches(session, live_id, reason))
+                    dependent_dispatches=cancel_dispatches(session, live_id, reason=reason))
 
 
 def _journal(session: str, named: str) -> dict | None:
@@ -126,35 +136,41 @@ def _waiting(session: str, live_id: str) -> bool:
                for entry in send_queue.entries(session))
 
 
-def _cancel_dispatches(session: str, live_id: str, reason: str) -> list[dict]:
-    return cancel_turn_dispatches(session, live_id, reason=reason)
+def stop_operator_execution(session_id: str, turn_id: str, *, cancel_dispatches: CancelDispatches) -> dict:
+    """The conversation's Stop: :func:`stop_turn`, in the execution door's envelope.
 
-
-def cancel_turn_dispatches(session_id: str, turn_id: str, *,
-                           reason: str = "operator_stop") -> list[dict]:
-    """Cancel every ``running`` dispatch the turn ``(session_id, turn_id)`` made.
-
-    Routed through ``running_work.cancel_work`` so a dispatch is stopped by the
-    same identity-guarded seam the operator's cancel button uses, and each row
-    answers for itself: ``stopping`` (a child is being killed; the supervisor
-    settles it), ``cancelled`` (never started), ``already_finished`` (its result
-    is kept) or a typed refusal when this process does not supervise it.
+    One path for every reply, whoever started it (``RT-STOP-REACHES-EVERY-RUNNING-REPLY-THROUGH-ONE-SEAM``).
+    An admitted send's receipt is the only thing told first: it records the stop durably (a send still
+    waiting on the serve's pool reads it when it starts, ``operator_interrupt_scope``) and proves the turn is
+    this conversation's. A turn with no receipt that names no reply of this conversation is refused
+    ``execution_not_admitted``, as before. Moved here from ``operator_execution``, which the agent run reads
+    from below this stop control.
     """
 
-    from agent_runtime.running_work import running_dispatches_owned_by_turn
-    from agent_runtime.running_work import cancel_work
-    from agent_runtime.running_work import KIND_DISPATCH
+    from agent_runtime.chat_turn.engine import chat_turn_reservations as reservations, operator_execution
+    from agent_runtime.chat_turn.engine.chat_observation_policy import chat_observation_guidance
 
-    answers = []
-    for row in running_dispatches_owned_by_turn(session_id, turn_id):
-        dispatch_id = str(row.get("dispatch_id") or "")
-        verdict = cancel_work(f"{KIND_DISPATCH}:{dispatch_id}", reason=reason)
-        answers.append({
-            "dispatch_id": dispatch_id,
-            "target_persona": row.get("target_persona") or "",
-            "outcome": verdict.get("outcome") or verdict.get("code") or "unknown",
-        })
-    return answers
+    key = str(turn_id or "").strip()
+    admitted = reservations.read_chat_turn_receipt(key) is not None
+    status = operator_execution.execution_status(session_id, turn_id, stop=True) if admitted else None
+    stop = stop_turn(session_id, key, reason="operator_stop", cancel_dispatches=cancel_dispatches,
+                     scope_checked=admitted)
+    if status is None:
+        if stop is None:
+            raise reservations.ChatTurnReservationError("execution_not_admitted", "This turn has no admission receipt.")
+        return {"turn_request_id": turn_id, "admitted": False, **stop.block(),
+                **chat_observation_guidance(terminal=False)}
+    if status["outcome"] == "stop_requested":
+        # A disconnected owner is uncertainty, never evidence that work stopped. Stop reaches the work this
+        # turn started and nothing else: the dispatches it made are cancelled with it; a turn that finished on
+        # its own keeps its children running — their answers still arrive — which is why this sits under
+        # ``stop_requested`` and not beside every outcome.
+        block = stop.block() if stop is not None else {
+            "owner_observed": False, "dependent_dispatches": cancel_dispatches(session_id, turn_id,
+                                                                               reason="operator_stop")}
+        block.pop("outcome", None)
+        status.update(block)
+    return status
 
 
 # ── how a stopped turn closes its transcript (upstream's failed-turn closer,

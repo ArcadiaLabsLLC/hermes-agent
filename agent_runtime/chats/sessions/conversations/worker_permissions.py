@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from agent_runtime.vocabulary import register_process_state
 
 __layer__ = "lanes"
-__all__ = ["METHOD", "TurnPermission", "bind", "declare_contracts", "register", "remember", "reset"]
+__all__ = ["METHOD", "TurnPermission", "app_functions_enabled", "bind", "declare_contracts", "register", "remember", "reset"]
 
 logger = logging.getLogger(__name__)
 
@@ -132,12 +132,16 @@ def turn_permission(session: dict) -> TurnPermission:
     return TurnPermission(execution_id, mode)
 
 
+def app_functions_enabled(session):
+    """Whether ``session`` is an Eternia chat that gets the app-function tools (a direct TUI session never does)."""
+
+    return (session or {}).get("source") == "eternia_intelligence"
+
+
 def bind(sid, session):
     """Bind this turn's block for its session ids; a token for :func:`reset`, or ``None``."""
 
     from agent_runtime.chat_tools import RUN_TOOL_BLOCKS, extra_blocked_tools_for_permission_mode
-
-    from agent_runtime.chats.sessions.conversations.worker_app_functions import app_functions_enabled
 
     if not app_functions_enabled(session):
         return None  # a direct TUI session is never touched

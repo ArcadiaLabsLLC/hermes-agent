@@ -13,9 +13,11 @@ import contextlib
 import functools
 import logging
 from contextvars import ContextVar
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
+from agent_runtime.vocabulary import register_process_state
 from agent_runtime.chat_turn.engine.operator_gateway_goal import RELEASE_WAIT_SECONDS, _mark_checking
 from agent_runtime.chat_turn.engine.operator_gateway_records import (
     _building,
@@ -34,9 +36,36 @@ from agent_runtime.chat_turn.engine.operator_harness_notice import (
 )
 
 __layer__ = "lanes"
-__all__ = ["construct", "inline_turn", "pin_session", "refuse_an_unshipped_transport"]
+__all__ = ["bind_gateway_delivery", "construct", "inline_turn", "pin_session", "refuse_an_unshipped_transport"]
 
 logger = logging.getLogger(__name__)
+
+
+class _GatewayDelivery:
+    """How a completion the gateway claimed for an operator chat is delivered: the dispatch feature's root-owner
+    proof (``dispatch_delivery.forge.sender_persona``) and its forge (``forge_delivery_turn``), bound at the process
+    start (``install_harness_globals``) so the agent run names no feature above it. Unbound, nothing is delivered:
+    the turn runs empty, as for a chat no persona owns."""
+
+    def __init__(self) -> None:
+        self.reset()
+
+    def reset(self) -> None:
+        #: ``sender_persona(root)``: ``(persona_id, persona_instance_id)`` owning the root, or None.
+        self.owner_of: Callable[[str], tuple[str, str] | None] | None = None
+        #: ``forge_delivery_turn(**fields)``: ``(ok, payload)``.
+        self.forge: Callable[..., tuple[bool, Any]] | None = None
+
+
+_DELIVERY = _GatewayDelivery()
+register_process_state(__name__, _DELIVERY.reset, holds=("_DELIVERY",))
+
+
+def bind_gateway_delivery(*, owner_of: Callable[[str], tuple[str, str] | None],
+                          forge: Callable[..., tuple[bool, Any]]) -> None:
+    """Bind the root-owner proof and the forge a gateway-claimed completion is delivered through."""
+
+    _DELIVERY.owner_of, _DELIVERY.forge = owner_of, forge
 
 #: The agent whose door this thread is inside: the execution's own call into it passes straight through.
 _inline: ContextVar[Any] = ContextVar("operator_gateway_inline_agent", default=None)
@@ -217,9 +246,11 @@ def _is_goal_continuation(actor: Any, agent: Any, text: str) -> bool:
 def _deliver(agent: Any, actor: Any, text: str, kwargs: dict) -> Any:
     import uuid
 
-    from agent_runtime.running_work import sender_persona, forge_delivery_turn
-
-    owner = sender_persona(actor.root) if actor.root else None
+    owner_of, forge_delivery_turn = _DELIVERY.owner_of, _DELIVERY.forge
+    if owner_of is None or forge_delivery_turn is None:
+        logger.warning("operator_gateway_notice_unbound root=%s: no delivery is bound in this process", actor.root)
+        return _empty_turn(kwargs)
+    owner = owner_of(actor.root) if actor.root else None
     if owner is None:
         logger.warning("operator_gateway_notice_unowned root=%s: no persona instance owns the chat", actor.root)
         return _empty_turn(kwargs)

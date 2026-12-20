@@ -4,6 +4,7 @@ from pathlib import Path
 from tests._downstream.load_wait import wait_for
 from tests.agent_runtime.test_console_suggestions_native import native
 from agent_runtime.serve import serve_rpc
+from agent_runtime.chats import validate_operator_conversation
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.console.drafts import settings as suggestion_settings
 from agent_runtime.install_roots import ensure_install_identity
@@ -21,7 +22,8 @@ def test_settings_rpc_projects_the_same_policy_the_writer_enforces(tmp_path, mon
     # Killing mutation: hard-code 10 in the wire or the write validator.
     monkeypatch.setitem(suggestion_settings.NUMERIC_LIMITS, "cooldown_seconds", (0, 600))
     frames = []
-    service = ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=suggestion_install_id)
+    service = ConsoleSuggestions(tmp_path, probe=single_process_probe(), install_id=suggestion_install_id,
+                                 validate=validate_operator_conversation)
     context = serve_rpc.RpcContext(emit=frames.append, console_suggestions=lambda: service)
 
     def call(verb, **extra):
@@ -73,7 +75,7 @@ def test_settings_rpc_projects_the_same_policy_the_writer_enforces(tmp_path, mon
 def test_manual_rpc_observation_click_and_owner_fences(native):
     home, target = native
     calls = []
-    service = ConsoleSuggestions(home, probe=single_process_probe(), install_id=suggestion_install_id, generator=lambda session, turn: calls.append((session, turn)) or {"text": "Show the next example.", "provider": "p", "model": "m"})
+    service = ConsoleSuggestions(home, probe=single_process_probe(), install_id=suggestion_install_id, validate=validate_operator_conversation, generator=lambda session, turn: calls.append((session, turn)) or {"text": "Show the next example.", "provider": "p", "model": "m"})
     context = serve_rpc.RpcContext(emit=lambda frame: None, console_suggestions=lambda: service)
     prefix = "runtime.operator.conversation.suggestions"
     def call(method, **extra):
