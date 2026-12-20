@@ -133,7 +133,7 @@ order:
 # realm-membership (walked on MIDSIZE_UPPER's import index with this list).
 #   upstream-doors vocabulary install-roots build-identity runtime-config store secret-files observability
 #   chat-media realm-kit realm-git realm-membership office project-files workspace-access workspaces flow-charts
-#   mcp skills skill-review chats chat-wire chat-questions local-llm local-inference providers chat-turn live-turn
+#   mcp skills skill-review chats chat-wire local-llm local-inference providers chat-turn live-turn
 #   dispatch-records agents subagents board builds chat-tools long-tool-calls characters chat-heads
 #   workspace-checkpoints chat-history chat-live-log chat-settings chat-mint chat-goals chat-lists devices console
 #   speech turn-context session-recovery operator-turn turn-engine dispatch dispatch-delivery running-work
@@ -622,17 +622,6 @@ features:
           - agent_runtime/chats/sessions/persona_chat_continuity/bounds.py
           - agent_runtime/chats/sessions/persona_chat_continuity/content.py
           - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
-      # Final feature chat-questions (L2): home agent_runtime/chat_questions/, door
-      # agent_runtime/chat_questions/__init__.py with its door classes; slot: chats' slot, above chat-wire
-      # (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chats.chat-questions
-        name: An agent's open questions
-        does: >-
-          Keeps an agent's open questions to the operator, from the turn that asks to the answer bound back to its
-          thread.
-        paths:
-          - agent_runtime/chats/sessions/persona_chat_continuity/clarify_index.py
-          - agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py
       # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
       # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
       - id: chats.live-turn
@@ -886,16 +875,6 @@ features:
         does: What one turn cost, produced, changed and showed, and where its context came from.
         paths:
           - agent_runtime/chat_turn/record/
-      # Final feature chat-questions (L2): home agent_runtime/chat_questions/, door
-      # agent_runtime/chat_questions/__init__.py with its door classes; slot: chats' slot, above chat-wire
-      # (MIDSIZE_UPPER). Its files have not moved yet.
-      - id: chat-turn.chat-questions
-        name: An agent's open questions
-        does: >-
-          Keeps an agent's open questions to the operator, from the turn that asks to the answer bound back to its
-          thread.
-        paths:
-          - agent_runtime/chat_turn/engine/mission_chat_clarify.py
       # Final feature live-turn (L2): home agent_runtime/live_turn/, door agent_runtime/live_turn/__init__.py with
       # its door classes; slot: chat-turn's slot, above it (TARGET_MAP_REVIEW). Its files have not moved yet.
       - id: chat-turn.live-turn
@@ -1042,6 +1021,7 @@ features:
           - agent_runtime/chat_turn/engine/chat_turn.py
           - agent_runtime/chat_turn/engine/chat_turn_presence.py
           - agent_runtime/chat_turn/engine/message_admission.py
+          - agent_runtime/chat_turn/engine/mission_chat_clarify.py
           - agent_runtime/chat_turn/engine/mission_chat_door.py
           - agent_runtime/chat_turn/engine/mission_chat_finalization.py
           - agent_runtime/chat_turn/engine/mission_chat_phase_hooks.py

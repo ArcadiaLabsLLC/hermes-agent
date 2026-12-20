@@ -1251,8 +1251,6 @@ sorts:
       - agent_runtime/chats/sessions/conversations/worker_subagents.py
       - agent_runtime/chats/sessions/persona_chat_continuity/__init__.py
       - agent_runtime/chats/sessions/persona_chat_continuity/bounds.py
-      - agent_runtime/chats/sessions/persona_chat_continuity/clarify_index.py
-      - agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py
       - agent_runtime/chats/sessions/persona_chat_continuity/content.py
       - agent_runtime/chats/sessions/persona_chat_continuity/lease.py
       - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
