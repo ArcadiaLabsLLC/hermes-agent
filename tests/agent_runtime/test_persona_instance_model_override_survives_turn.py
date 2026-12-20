@@ -8,6 +8,7 @@ nothing in the event log said so.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -51,19 +52,43 @@ def test_turn_settle_does_not_revert_a_model_pick_made_mid_turn(isolate_agent_ru
     assert after.display_name == "Renamed Mid-Turn"
 
 
-def test_whole_row_update_from_a_stale_copy_keeps_the_stored_override(isolate_agent_runtime_root):
+T1 = datetime(2026, 12, 20, 12, 0, tzinfo=UTC)
+T2 = datetime(2026, 12, 20, 13, 0, tzinfo=UTC)
+
+
+def _write_through_update(store, held, name):
+    held.display_name = name
+    store.update(held)
+
+
+def _write_through_update_profile(store, held, name):
+    # ``update_profile`` read its row before the newer lane landed (it reads outside the record lock).
+    real_get, reads = store.get, iter([held])
+    store.get = lambda instance_id: next(reads, None) or real_get(instance_id)
+    store.update_profile(held.id, display_name=name)
+
+
+@pytest.mark.parametrize("lane, field, clock", [
+    ("model", "model", "model_override_issued_at"),
+    ("slots", "primary_slot", "slots_issued_at"),
+])
+@pytest.mark.parametrize("writer", [_write_through_update, _write_through_update_profile])
+@pytest.mark.parametrize("copy_clock, stored_wins", [(None, True), (T1, True), (T2, False)],
+                         ids=["missing-clock", "older-clock", "equal-clock-copy-wins"])
+def test_a_stale_held_copy_never_undoes_a_newer_lane(
+    isolate_agent_runtime_root, lane, field, clock, writer, copy_clock, stored_wins
+):
     store = PersonaInstanceStore()
     instance = _chat_instance(store)
-    stale = store.get(instance.id)
-    store.update_profile(instance.id, provider="openai-codex", model="gpt-6-luna")
-    stored_clock = store.get(instance.id).model_override_issued_at
+    held = store.get(instance.id)  # a writer holds the row …
+    store.patch_fields(instance.id, **{field: "newer", clock: T2})  # … a newer lane lands …
+    setattr(held, field, "held")
+    setattr(held, clock, copy_clock)
+    writer(store, held, "Written By The Holder")  # … and the holder writes its copy back.
 
-    stale.display_name = "Renamed By A Stale Writer"
-    written = store.update(stale)
-
-    assert written.display_name == "Renamed By A Stale Writer"
-    assert (written.provider, written.model) == ("openai-codex", "gpt-6-luna")
-    assert written.model_override_issued_at == stored_clock
+    after = store.get(instance.id)
+    assert after.display_name == "Written By The Holder"
+    assert (getattr(after, field), getattr(after, clock)) == (("newer", T2) if stored_wins else ("held", T2))
 
 
 def test_patch_fields_writes_only_the_named_fields_onto_a_fresh_read(isolate_agent_runtime_root):
