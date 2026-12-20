@@ -10,7 +10,7 @@ from agent_runtime.providers import runtime_package_scope
 
 from agent_runtime.install_roots import contains_path_tokens, path_token_issues
 from agent_runtime.mcp import mcp_server_issues
-from agent_runtime.store import cached_yaml_file
+from agent_runtime.vocabulary import cached_yaml_file
 from agent_runtime.agents.profiles.mcp_declarations import (
     configured_mcp_server_names,
     configured_mcp_servers,

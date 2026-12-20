@@ -8,7 +8,8 @@ import os
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.store import DiskTier, cached_by_mtime
+from agent_runtime.store import DiskTier
+from agent_runtime.vocabulary import cached_by_mtime
 
 __layer__ = "stores"
 # Import skill_utils only inside functions: upstream's skill_utils reaches this feature's door.
@@ -21,7 +22,7 @@ def cached_skill_frontmatter(skill_md: Path) -> dict[str, Any]:
     persona across a snapshot build (~12.9k ``_skills.parse_frontmatter`` calls / ~3.8s
     measured 2026-07-23), yet a manifest's bytes only change when the file
     changes on disk. Cache the (read_text + _skills.parse_frontmatter) by the file's
-    identity+mtime+size (``parse_cache.cached_by_mtime``) so repeats within a
+    identity+mtime+size (``file_memo.cached_by_mtime``) so repeats within a
     build are free while an on-disk edit invalidates the entry. Behavior is
     identical to the inline parse on a cache miss; the result is read-only, never
     mutated, so sharing the cached dict is safe.

@@ -59,6 +59,8 @@ Process helpers
 - ``process_env_defaults``: The harness's process-env defaults, applied where the fork composes a process.
 - ``process_start``: When a process started, read without ``psutil``: the identity a turn reservation records.
 - ``process_identity``: Whether a recorded process is still the same process: the one stale-owner verdict.
+- ``file_memo``: The process-wide memo for hot, idempotent file loads (a YAML file, a file's hash), keyed by the
+  file's stamp, with room for a cross-process tier under it.
 - ``process_state``: Process-global state a fork module owns, declared beside the global with its reset.
 - ``turn_binding``: The persona agent of the turn running in this context, bound around the turn and read by
   whatever runs inside it.
@@ -107,6 +109,9 @@ _LAZY_EXPORTS: dict[str, str] = {
     "BoardCard": "agent_runtime.vocabulary.board_records",
     "BoardColumn": "agent_runtime.vocabulary.board_records",
     "bounded_text": "agent_runtime.vocabulary.serde",
+    "cached_by_mtime": "agent_runtime.vocabulary.file_memo",
+    "cached_file_sha256": "agent_runtime.vocabulary.file_memo",
+    "cached_yaml_file": "agent_runtime.vocabulary.file_memo",
     "CALLER_COMPUTER": "agent_runtime.vocabulary.callers",
     "CALLER_DEVICE": "agent_runtime.vocabulary.callers",
     "CALLER_LOCAL_CONSOLE": "agent_runtime.vocabulary.callers",
@@ -122,6 +127,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "CHAT_HEAD_KIND_PROCESS": "agent_runtime.vocabulary.persona_records",
     "CLARIFY_TICKET_RE": "agent_runtime.vocabulary.redaction",
     "classify_three_way_pull": "agent_runtime.vocabulary.sync_merge",
+    "clear_file_memo": "agent_runtime.vocabulary.file_memo",
     "CLI_CONSOLE": "agent_runtime.vocabulary.callers",
     "CLIENT_REQUESTS": "agent_runtime.vocabulary.client_requests",
     "client_requests": "agent_runtime.vocabulary.client_requests",
@@ -165,6 +171,7 @@ _LAZY_EXPORTS: dict[str, str] = {
     "extract_runtime_context_envelope": "agent_runtime.vocabulary.row_envelopes",
     "extract_skill_preload_envelope": "agent_runtime.vocabulary.row_envelopes",
     "FALLBACK_DEFAULT_PERMISSION_MODE": "agent_runtime.vocabulary.permission_modes",
+    "file_memo": "agent_runtime.vocabulary.file_memo",
     "file_locks": "agent_runtime.vocabulary.file_locks",
     "flag_given": "agent_runtime.vocabulary.flag_binding",
     "format_cursor": "agent_runtime.vocabulary.journal_cursor",
@@ -209,6 +216,8 @@ _LAZY_EXPORTS: dict[str, str] = {
     "mask_known_key_shapes": "agent_runtime.vocabulary.redaction",
     "mask_local_paths": "agent_runtime.vocabulary.redaction",
     "mask_secret_lines": "agent_runtime.vocabulary.redaction",
+    "MEMO_MISS": "agent_runtime.vocabulary.file_memo",
+    "MemoTier": "agent_runtime.vocabulary.file_memo",
     "merge_archived_ledgers": "agent_runtime.vocabulary.sync_merge",
     "merge_archived_ledgers_by_origin": "agent_runtime.vocabulary.sync_merge",
     "node_executable": "agent_runtime.vocabulary.host_tools",

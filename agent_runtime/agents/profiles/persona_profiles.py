@@ -104,7 +104,7 @@ def declared_lane_toolsets(persona: AgentPersona) -> ToolsetDeclaration:
     profile_name = str(getattr(persona, "hermes_profile", "") or "").strip() or None
     config_path = None
     try:
-        from agent_runtime.store import cached_yaml_file
+        from agent_runtime.vocabulary import cached_yaml_file
         from agent_runtime.agents.profiles.profile_context import resolve_persona_profile
 
         binding = resolve_persona_profile(persona)
@@ -243,7 +243,7 @@ def _legacy_persona_toolsets_issues(persona: AgentPersona) -> tuple[DeclarationI
     try:
         from hermes_constants import get_config_path
 
-        from agent_runtime.store import cached_yaml_file
+        from agent_runtime.vocabulary import cached_yaml_file
 
         path = get_config_path()
         loaded = cached_yaml_file(path, default=None)

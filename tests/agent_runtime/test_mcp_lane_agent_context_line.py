@@ -217,7 +217,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
     """
 
     import agent_runtime.mcp.admission as mcp_admission
-    from agent_runtime.store import parse_cache
+    from agent_runtime.vocabulary import file_memo
     from agent_runtime.chat_tools import chat_lane_bundle
     from agent_runtime.chat_tools import chat_lane_scope
     from agent_runtime.agents import profile_context
@@ -230,7 +230,7 @@ def test_the_flag_off_line_costs_no_root_config_load_and_no_profile_read(monkeyp
 
     patch_where_bound(monkeypatch, mcp_admission, "resolve_mcp_admission", _never_config)
     monkeypatch.setattr(chat_lane_scope, "resolve_mcp_admission", _never_config)
-    monkeypatch.setattr(parse_cache, "cached_yaml_file", _never_profile)
+    monkeypatch.setattr(file_memo, "cached_yaml_file", _never_profile)
     monkeypatch.setattr(profile_context, "resolve_persona_profile", _never_profile)
 
     line = chat_lane_bundle.mission_chat_admission_line(

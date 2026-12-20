@@ -265,7 +265,7 @@ def persona_mcp_servers(persona) -> dict[str, Any]:
     or an unreadable config. The one read of a persona's configured servers: admission spawns from it and
     ``agents``' declared-server names read its keys."""
 
-    from agent_runtime.store import cached_yaml_file
+    from agent_runtime.vocabulary import cached_yaml_file
     from agent_runtime.agents import resolve_persona_profile
     from agent_runtime.agents import configured_mcp_servers
 

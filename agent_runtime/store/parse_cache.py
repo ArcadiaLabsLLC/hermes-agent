@@ -1,16 +1,9 @@
-"""Process-wide, mtime-keyed parse cache for hot, idempotent file loads.
+"""The cross-process disk tier under the file memo, for hot file loads.
 
-Snapshot builds resolve every persona's profile/skill/config state, and each
-persona summary re-resolves the same profile + skill tree several times (readiness
-+ four tool-visibility passes). Those leaf loads — YAML config/meta files, skill
-frontmatter, file hashes — are pure functions of file content, so re-parsing them
-dozens of times per build is wasted work (profiled as the dominant snapshot cost:
-YAML scanning ≫ everything else).
-
-This caches by ``(path, device, inode, ctime_ns, mtime_ns, size)`` so a file edit invalidates the entry
-(safe in a long-lived daemon) while repeats within a build are free. A stamp younger than
-:data:`RACY_STAMP_NS` is never memoized (a same-tick rewrite could share it). Caches are
-bounded and self-clearing.
+The memo itself (``agent_runtime.vocabulary.file_memo``: ``cached_by_mtime``, ``cached_yaml_file``,
+``cached_file_sha256``) is per process and lives in vocabulary, below every feature. It is keyed by
+``(path, device, inode, ctime_ns, mtime_ns, size)``, and a stamp younger than its ``RACY_STAMP_NS`` is never
+memoized.
 
 **The disk tier (D1.05 CF-2).** The memo is per process, so every new process
 (a serve boot, each CLI child) paid every parse again: ~2,000 SKILL.md
@@ -32,90 +25,16 @@ fresh parse would return.
 from __future__ import annotations
 
 import atexit
-import hashlib
 import json
 import os
 import threading
-import time
 from pathlib import Path
 from typing import Any, Callable
 
-from agent_runtime.vocabulary import register_process_state
+from agent_runtime.store.locations import derived_cache_dir
+from agent_runtime.vocabulary import MEMO_MISS, clear_file_memo, register_process_state
 
 __layer__ = "models"
-
-_MISSING = object()
-_MAX_ENTRIES = 4096
-
-_value_cache: dict[tuple, Any] = {}
-_sha_cache: dict[tuple, str] = {}
-
-#: The racy-stamp window (RT-PARSE-CACHE-SAME-TICK-REWRITE), as git's racy-index rule: a stamp this
-#: young may still be shared by a same-size rewrite inside one filesystem clock tick (~15.6 ms on
-#: Windows, where ctime is creation time; Linux's coarse ctime clock ticks in ms), so a parse of it is
-#: served but never memoized. A memoized stamp is therefore older than the window, and any later
-#: rewrite lands a newer one. Several Windows ticks wide; a file this fresh is re-parsed, not wrong.
-RACY_STAMP_NS = 100_000_000
-
-
-def _now_ns() -> int:
-    return time.time_ns()
-
-
-def _stamp(path: Path) -> tuple | None:
-    try:
-        st = path.stat()
-    except OSError:
-        return None
-    return (str(path), st.st_dev, st.st_ino, st.st_ctime_ns, st.st_mtime_ns, st.st_size)
-
-
-def _racy(key: tuple) -> bool:
-    """True while *key*'s newest time is inside :data:`RACY_STAMP_NS` of now (do not memoize it)."""
-
-    # MUTATION: answer False and test_parse_cache's same-tick rewrite row reddens.
-    return _now_ns() - max(key[3], key[4]) < RACY_STAMP_NS
-
-
-def _bounded_set(cache: dict, key: tuple, value: Any) -> None:
-    if len(cache) >= _MAX_ENTRIES:
-        cache.clear()
-    cache[key] = value
-
-
-def cached_by_mtime(
-    path: Path, loader: Callable[[Path], Any], *, default: Any = None, disk: DiskTier | None = None,
-) -> Any:
-    """Return ``loader(path)``, memoized by the file's identity+mtime.
-
-    On a missing file or loader error, returns ``default`` (and does not cache,
-    so a transient error self-heals on the next call). With ``disk``, a memo
-    miss asks that cross-process tier before calling ``loader``, and a fresh
-    load is offered back to it.
-    """
-
-    key = _stamp(path)
-    if key is None:
-        return default
-    cached = _value_cache.get(key, _MISSING)
-    if cached is not _MISSING:
-        return cached
-    if disk is not None:
-        stored = disk.get(key)
-        if stored is not _MISSING:
-            _bounded_set(_value_cache, key, stored)
-            return stored
-    try:
-        value = loader(path)
-    except Exception:
-        return default
-    if _racy(key):
-        return value
-    _bounded_set(_value_cache, key, value)
-    if disk is not None:
-        disk.put(key, value)
-    return value
-
 
 #: Bump when the on-disk shape changes; a file with another version is ignored.
 DISK_TIER_VERSION = 1
@@ -165,10 +84,6 @@ def _disarm_exit_flush() -> None:
 
 def _derived_cache_target(filename: str) -> Path | None:
     try:
-        # Imported here: the install root's resolution reads this module's cache, so a top-level import of the
-        # locations (which read the install root) would close a cycle.
-        from agent_runtime.store.locations import derived_cache_dir
-
         return derived_cache_dir() / filename
     except Exception:  # an unresolvable / probe-fenced store root: no disk tier
         return None
@@ -196,7 +111,7 @@ class _RootFile:
 
 
 class DiskTier:
-    """A cross-process tier under :func:`cached_by_mtime` for ONE loader family.
+    """A cross-process tier under the file memo's ``cached_by_mtime`` for ONE loader family.
 
     ``filename`` names the family's file under ``derived_cache_dir()``,
     resolved on every memo miss. Each store root's file is its own
@@ -233,13 +148,13 @@ class DiskTier:
             with self._lock:
                 root_file = self._bind()
                 if root_file is None:
-                    return _MISSING
+                    return MEMO_MISS
                 row = root_file.entries.get(key[0])
         except Exception:
-            return _MISSING
+            return MEMO_MISS
         if isinstance(row, list) and len(row) == 2 and row[0] == list(key[1:]):
             return row[1]
-        return _MISSING
+        return MEMO_MISS
 
     def put(self, key: tuple, value: Any) -> None:
         try:
@@ -307,40 +222,6 @@ class DiskTier:
             self._roots = {}
 
 
-def cached_yaml_file(path: Path, *, default: Any = None) -> Any:
-    """mtime-cached ``yaml_io.load`` of a file. Returns ``default`` if absent/bad."""
-
-    def _load(p: Path) -> Any:
-        from agent_runtime.vocabulary import yaml_io
-
-        return yaml_io.load(p.read_text(encoding="utf-8"))
-
-    return cached_by_mtime(path, _load, default=default)
-
-
-def cached_file_sha256(path: Path) -> str:
-    """mtime-cached SHA-256 of a file (same ``sha256:<hex>`` shape as the original).
-
-    Falls back to a direct (uncached) hash when the file cannot be stat'd, so the
-    original FileNotFoundError semantics are preserved for callers that don't
-    guard existence.
-    """
-
-    key = _stamp(path)
-    if key is not None:
-        hit = _sha_cache.get(key)
-        if hit is not None:
-            return hit
-    digest = hashlib.sha256()
-    with open(path, "rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    value = "sha256:" + digest.hexdigest()
-    if key is not None and not _racy(key):
-        _bounded_set(_sha_cache, key, value)
-    return value
-
-
 def clear_parse_cache() -> None:
     """Drop all cached entries (tests / explicit invalidation).
 
@@ -348,8 +229,7 @@ def clear_parse_cache() -> None:
     stay (each entry is validated by its stamp, so a kept file is never wrong).
     """
 
-    _value_cache.clear()
-    _sha_cache.clear()
+    clear_file_memo()
     for tier in _DISK_TIERS:
         tier.reset()
 
@@ -360,12 +240,10 @@ def _reset_process_state() -> None:
     _DIRTY_HOOK["hook"] = None
 
 
-#: Process-wide, no profile shares an entry: the two memos are keyed by the file's own identity
-#: (path, device, inode, ctime, mtime, size) and hold a pure parse of its bytes, so two profiles
-#: reading one file get the one parse a fresh read would give; ``_DISK_TIERS`` is the registry of
+#: Process-wide, no profile shares an entry: ``_DISK_TIERS`` is the registry of
 #: loader-family tiers, each keeping every store root's file apart (:class:`DiskTier`); and
 #: ``_EXIT_FLUSH`` arms the process's one exit-time flush, which flushes every root; ``_DIRTY_HOOK``
 #: is the idle keeper's arm, set when a serve binds its registry.
 register_process_state(
     __name__, _reset_process_state,
-    holds=("_value_cache", "_sha_cache", "_DISK_TIERS", "_EXIT_FLUSH", "_DIRTY_HOOK"))
+    holds=("_DISK_TIERS", "_EXIT_FLUSH", "_DIRTY_HOOK"))

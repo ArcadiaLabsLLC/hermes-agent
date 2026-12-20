@@ -14,7 +14,7 @@ Extraction: done (`RT-PKG-YOUR-MCP-SERVERS-CODE-LIVES-IN-ONE-FOLDER-BEHIND-ONE-D
 
 - Waits on: install-roots, store, upstream-doors, vocabulary.
 - Waited on by: agents, chat-tools, harness-cli.
-- Uses (links): install-roots (9), upstream-doors (9), agents (6), vocabulary (5), store (3), chat-tools (1).
+- Uses (links): install-roots (9), upstream-doors (9), agents (6), vocabulary (6), store (2), chat-tools (1).
 - Used by (links): chat-tools (25), agents (7), chat-turn (6), harness-cli (1).
 
 ### Upward edges it owns

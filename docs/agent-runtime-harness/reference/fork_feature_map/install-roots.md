@@ -29,11 +29,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 2.
+Extraction: done (`RT-PKG-WHERE-THIS-INSTALL-KEEPS-ITS-FILES-LIVES-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 3 of the [extraction order](../fork-feature-map.md#extraction-order).
 
 - Waits on: upstream-doors, vocabulary.
 - Waited on by: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, doctor, harness-cli, install-and-update, launcher-supervision, lens, mcp, messaging, office, phone, plugin-doors, prompt-observability, providers, realms, running-work, serve, skills, store, work, workspaces.
-- Uses (links): vocabulary (36), upstream-doors (6), store (1).
+- Uses (links): vocabulary (37), upstream-doors (6).
 - Used by (links): harness-cli (124), serve (58), agents (47), realms (43), install-and-update (42), chats (39), chat-turn (38), devices (21), work (19), workspaces (18), running-work (17), providers (16), skills (16), chat-tools (14), store (12), mcp (9), discussions (7), messaging (7), board (4), phone (3), prompt-observability (3), console (2), lens (2), office (2), doctor (1), launcher-supervision (1), plugin-doors (1).
 
 ### Upward edges it owns
