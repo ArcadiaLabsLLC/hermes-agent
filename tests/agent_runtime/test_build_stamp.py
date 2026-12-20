@@ -22,8 +22,8 @@ from agent_runtime.install_roots import (
     SOURCE_GIT,
     SOURCE_UNKNOWN,
     build_stamp,
-    reset_build_stamp_cache,
 )
+from agent_runtime.install_roots.process_stamp import reset_build_stamp_cache
 
 
 @pytest.fixture(autouse=True)

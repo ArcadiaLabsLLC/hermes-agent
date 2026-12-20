@@ -26,7 +26,7 @@ from collections.abc import Callable
 from typing import Any
 
 __layer__ = "wiring"
-__all__ = ["LazyHandler", "LazyHandlerParser", "lazy_module", "resolve_lazy"]
+__all__ = ["LazyHandler", "LazyHandlerParser", "lazy_module"]
 
 
 class LazyHandler:
@@ -58,12 +58,6 @@ class LazyHandler:
 
     def __repr__(self) -> str:
         return f"<lazy {self.__module__}:{self.__name__}>"
-
-
-def resolve_lazy(value: Any) -> Any:
-    """``value`` itself, or the function a :class:`LazyHandler` names."""
-
-    return value.resolve() if isinstance(value, LazyHandler) else value
 
 
 class _LazyModule:

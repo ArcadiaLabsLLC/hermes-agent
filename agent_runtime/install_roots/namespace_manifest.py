@@ -22,7 +22,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from .namespace_layout import ORIGINS, SCHEMA, Layout, NamespaceRefused, Reason, inferred_origin, layout, namespace_stamp
+from .namespace_layout import SCHEMA, Layout, NamespaceRefused, Reason, inferred_origin, layout, namespace_stamp
 
 __layer__ = "stores"
 
@@ -143,11 +143,9 @@ def ensure_manifest(item: Layout, origin: str | None = None) -> bool:
     """Write ``namespace.json`` on first resolve; True when this call created it.
 
     A new store records this build's store shape (:func:`stamped`). It records ``origin`` (RT-NAMESPACE-ORIGIN): the
-    one the launcher handed in, else the id form's. A manifest written before ``origin`` existed gets
-    it once, the same way; a recorded origin is never rewritten.
+    one the launcher handed in, else the id form's.
     """
     if item.manifest_path.is_file():
-        _backfill_origin(item, origin)
         return False
     item.root.mkdir(parents=True, exist_ok=True)
     record = stamped({"schema": SCHEMA, "id": item.id, "origin": origin or inferred_origin(item.id),
@@ -158,22 +156,6 @@ def ensure_manifest(item: Layout, origin: str | None = None) -> bool:
     except FileExistsError:
         return False
     return True
-
-
-def _backfill_origin(item: Layout, origin: str | None) -> None:
-    try:
-        record = json.loads(item.manifest_path.read_text(encoding="utf-8-sig"))
-    except (OSError, json.JSONDecodeError):
-        return  # an unreadable manifest is the epoch guard's to judge, never rewritten here
-    if not isinstance(record, dict) or record.get("origin") in ORIGINS:
-        return
-    record["origin"] = origin or inferred_origin(item.id)
-    tmp = item.manifest_path.with_suffix(".json.origin.tmp")
-    try:
-        tmp.write_text(json.dumps(record, indent=2, sort_keys=True), encoding="utf-8")
-        os.replace(tmp, item.manifest_path)
-    except OSError:
-        tmp.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":  # pragma: no cover

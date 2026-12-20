@@ -52,8 +52,8 @@ __all__ = ["OpenChatAsk", "VerbAnswer", "instance_session_db", "open_persona_cha
 @dataclass(frozen=True)
 class OpenChatAsk:
     """What an open asks for, read off its door's words. ``new_session`` mints a fresh root (keyed by
-    ``idempotency_key``); otherwise ``session_id`` names the saved chat to open. ``add_instance`` is refused
-    (placing is ``runtime.agent.place``'s); ``lens_monitor_id`` is an internal keyword only."""
+    ``idempotency_key``); otherwise ``session_id`` names the saved chat to open; ``lens_monitor_id`` is an internal
+    keyword only."""
 
     persona_id: str
     persona_instance_id: str | None = None
@@ -66,7 +66,6 @@ class OpenChatAsk:
     client_scope: str | None = None
     select_session: bool = True
     lens_monitor_id: str | None = None
-    add_instance: bool = False
 
 
 class VerbAnswer(NamedTuple):
@@ -114,16 +113,6 @@ def open_persona_chat(ask: OpenChatAsk) -> VerbAnswer:
     from agent_runtime.chat_turn import ChatErrorKind
 
     persona_id = normalize_persona_or_template_id(ask.persona_id)
-    if ask.add_instance:
-        # RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT (review w1118a.74): opening a chat no longer places
-        # an agent; a seat is ``runtime.agent.place``'s, or its argv twin ``persona instance create --add-instance``.
-        # MUTATION: drop this refusal and test_open_chat_add_instance_is_refused_naming_the_place reddens.
-        from agent_runtime.agents import placing_door_moved
-
-        refusal = {**placing_door_moved("add_instance"),
-                   "next_expected": "place the agent with `harness persona instance create --add-instance "
-                                    "--workspace-id <id>` (runtime.agent.place), then open its chat"}
-        return VerbAnswer(2, refusal, refusal["error"])
     if ask.new_session:
         return _open_new_chat(ask, persona_id=persona_id)
     bound = _bind_saved_chat(ask, persona_id)

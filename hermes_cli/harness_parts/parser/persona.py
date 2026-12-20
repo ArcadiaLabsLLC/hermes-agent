@@ -265,10 +265,6 @@ def _add_persona_instance_lifecycle_verbs(persona_instance_subs) -> None:
     persona_instance_open.add_argument("--session-id", default=None)
     persona_instance_open.add_argument("--new-session", action="store_true", help="Mint and select a fresh server-owned chat session for the target instance")
     persona_instance_open.add_argument("--idempotency-key", default=None, help="Stable retry key required with --new-session")
-    # RT-THE-OLD-CREATE-NO-LONGER-PLACES-OR-COPIES-AN-AGENT: opening a chat no longer places an
-    # agent; the flag stays so a caller hears the typed refusal naming the place, not an argparse
-    # error. Its four companions (placement, workspace, realm, display name) went with the arm.
-    persona_instance_open.add_argument("--add-instance", action="store_true", help="Retired: refused placing_door_moved; place with `persona instance create --add-instance` (runtime.agent.place)")
     persona_instance_open.add_argument("--requested-by", default="cli")
     # Correlation-id plan P2: the gesture token. Rides ``persona_instance.chat_opened`` and its paired row;
     # absent → both byte-identical. Not on ``--new-session``: that branch is a

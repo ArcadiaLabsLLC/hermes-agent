@@ -225,7 +225,7 @@ def test_the_held_out_keys_follow_the_config(homes, install):
     assert set(config_switches.HELD_OUT_KEYS) <= set(load_profile(DESKTOP).config)  # each is a real profile key
     _root, second = homes
     install(DESKTOP)
-    held = {".".join(path) for path in config_switches.install_only_keys()}
+    held = {".".join(path) for path in (path for path, _ in config_switches.install_switches())}
     assert held and not set(config_switches.HELD_OUT_KEYS) & held
     for config in ({"local_runtime": {"enabled": False}, "delegation": {"worktree_isolation": True},
                     "auth": {"os_secure_store": False}},
@@ -269,7 +269,7 @@ def test_a_config_save_never_writes_the_overlay(homes, install):
     on_disk = _config.read_raw_config()
     assert on_disk["auth"] == {"adopt_external_logins": True}
     assert on_disk["model"]["default"] == "y"
-    for path in config_switches.install_only_keys():
+    for path in (path for path, _ in config_switches.install_switches()):
         if path != ("auth", "adopt_external_logins"):
             assert config_switches._lookup(on_disk, path) == (False, None), path
 
