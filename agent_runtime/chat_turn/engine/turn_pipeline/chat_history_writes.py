@@ -23,11 +23,13 @@ from agent_runtime.chats import persona_chat_native_tip
 
 __layer__ = "lanes"
 __all__ = [
+    "CUT_OFF_TOOL_RESULT",
     "_chat_turn_tool_names",
     "_mirror_persona_chat_message",
     "_persona_chat_existing_turn",
     "_persona_chat_fault_injection",
     "_resolve_relay_sender_marker",
+    "close_cut_off_transcript",
     "stored_step_row_id",
     "stored_turn_row_ids",
 ]
@@ -558,3 +560,78 @@ def _update_persona_chat_token_counts(*, session_db, session_id: str, result) ->
         ))
     except Exception:
         return
+
+
+def close_cut_off_transcript(session_db, root_session_id: str, *, tool_result: str | None = None) -> bool:
+    """Close a cut-off turn in the chat's transcript, so the next message is a turn of its own.
+
+    RT-FU-A-QUEUED-MESSAGE-RUN-AFTER-A-RESTART-IS-ANSWERED-AS-ITSELF (review w1118a.58 D9). A serve
+    stopped mid-turn leaves the turn's user message (and any tool rows) with no reply. The journal
+    record is flipped ``interrupted`` above, but the transcript still ends on that user message, so
+    the next message — a send queued behind the cut-off turn — reached the model merged into it by
+    upstream's alternation repair and was answered as the cut-off message. This appends the
+    row upstream itself appends when its own interrupt cuts a turn
+    (``agent_runtime_helpers_placeholders.hidden_interrupt_placeholder_row``: hidden in transcripts,
+    a neutral label on the wire), after a result for each tool call the turn left unanswered
+    (:func:`_closing_rows`); upstream's repair is not touched.
+
+    ``session_db`` is the next turn's own, open for writing. Called at that turn's start, under the root's lease (no live executor), only after its
+    start flipped a dead turn ``interrupted`` (``chat_turn_commit.stream.interrupt_dead_turns``).
+    A transcript that already ends on a reply is left as it is. Best-effort: ``False`` when
+    nothing was written, never a raise into the turn.
+    """
+
+    from agent.agent_runtime_helpers_placeholders import hidden_interrupt_placeholder_row
+
+    try:
+        tip = persona_chat_native_tip(session_db, root_session_id)
+        rows = _closing_rows(transcript_rows(session_db, tip, TranscriptRead(limit=CUT_OFF_TAIL_ROWS, latest=True)), hidden_interrupt_placeholder_row(),
+                             tool_result=tool_result or CUT_OFF_TOOL_RESULT)
+        for row in rows:
+            session_db.messages.append(tip, NewMessage.from_live(row))
+        return bool(rows)
+    except Exception:
+        logger.warning("cut-off turn on %s: transcript not closed", root_session_id, exc_info=True)
+        return False
+
+
+#: How many of the transcript's newest rows the closing read looks at: the cut-off turn's tail
+#: (its last assistant row and the tool results after it) is far shorter.
+CUT_OFF_TAIL_ROWS = 64
+#: The result a cut-off turn's unanswered tool call is closed with: a structural label, like
+#: upstream's interrupt placeholder, never prose a model would echo.
+CUT_OFF_TOOL_RESULT = "[interrupt: the runtime restarted before this tool returned]"
+
+
+def _closing_rows(tail: list[dict], placeholder: dict, *, tool_result: str = CUT_OFF_TOOL_RESULT) -> list[dict]:
+    """The rows that close a transcript whose newest rows are ``tail`` (oldest first); ``[]`` when it is closed.
+
+    Seen live 2026-11-20 (w1118a-hrun): a turn cut while its tool ran ends on an assistant row whose
+    ``tool_calls`` no result answers; upstream's repair prunes the calls, drops the empty row, and
+    the next user message merged into the cut-off one again. So each unanswered call gets a result
+    first, then the hidden assistant row closes the turn. A tail that ends on a reply (an assistant
+    row without calls) is closed already.
+    """
+
+    from agent.message_sanitization import coalesce_tool_call_id
+
+    answered: set[str] = set()
+    for row in reversed(tail):
+        role = row.get("role")
+        if role == "tool":
+            answered.add(str(row.get("tool_call_id") or ""))
+            continue
+        if role != "assistant":
+            break
+        calls = row.get("tool_calls") or []
+        if not calls and not answered:
+            return []
+        results = []
+        for call in calls:
+            call_id = coalesce_tool_call_id(call) or ""
+            if call_id and call_id not in answered:
+                name = ((call.get("function") or {}).get("name") if isinstance(call, dict) else None) or None
+                results.append({"role": "tool", "content": tool_result, "tool_call_id": call_id,
+                                "tool_name": name})
+        return [*results, dict(placeholder)]
+    return [dict(placeholder)] if tail else []

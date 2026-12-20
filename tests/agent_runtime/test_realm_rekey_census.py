@@ -386,10 +386,8 @@ def _run_every_sweep_a_serve_start_and_a_reconcile_run() -> None:
     """Plan §10: does any sweep delete parked data whose workspace or agent is absent? The boot sweeps
     (``boot_sweeps.run_boot_sweeps``), the chat-receipt repair and the persona-instance reconcile, for real."""
     from agent_runtime.chat_turn import repair_orphaned_chat_receipts
-    from agent_runtime.chats import repair_orphaned_chat_turns
     from agent_runtime.agents import reconcile_persona_instances
 
-    repair_orphaned_chat_turns()
     repair_orphaned_chat_receipts()
     reconcile_persona_instances(apply=True)
 

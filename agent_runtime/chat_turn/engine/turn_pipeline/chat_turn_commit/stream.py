@@ -39,14 +39,35 @@ from agent_runtime.chat_turn.engine.chat_frame_emitter import ChatProtocolV2Emit
 from agent_runtime.chat_turn.engine.chat_text import redact_persona_chat_text
 from ..chat_history_writes import (
     _mirror_persona_chat_message,
+    close_cut_off_transcript,
     stored_step_row_id,
 )
 
 
 __layer__ = "lanes"
-__all__ = ["_StreamPhases"]
+__all__ = ["_StreamPhases", "interrupt_dead_turns"]
 
 logger = logging.getLogger(__name__)
+
+
+def interrupt_dead_turns(session_db, session_id: str, client_message_id: str) -> list[str]:
+    """A turn's start, under its root's lease: every OTHER in-flight record is a dead turn's.
+
+    Each is flipped ``interrupted`` and, when any was, the cut-off transcript is closed before this turn's
+    own message lands (``chat_history_writes.close_cut_off_transcript``, through the turn's own ``session_db``), so that message reaches the model as a turn of
+    its own. This is the write a boot sweep used to make; it now waits for the chat's next turn
+    (RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP), and until then the
+    history reads the dead record as interrupted. Returns the flipped client message ids.
+    """
+
+    flipped = mark_stale_inflight_turns_interrupted(
+        session_id=session_id,
+        active_client_message_id=client_message_id,
+    )
+    if flipped:
+        # MUTATION: drop this call and test_queued_message_after_restart_is_its_own_turn reddens.
+        close_cut_off_transcript(session_db, session_id)
+    return flipped
 
 
 def _steer_hot_window(window, payload) -> None:
@@ -201,10 +222,7 @@ class _StreamPhases:
         session_id = self.session_id
         client_message_id = self.client_message_id
         stream_emitter = self.stream_emitter
-        mark_stale_inflight_turns_interrupted(
-            session_id=session_id,
-            active_client_message_id=client_message_id,
-        )
+        interrupt_dead_turns(self.session_db, session_id, client_message_id)
         # Marked BEFORE the write it names, on purpose: the write-ahead record
         # is the first durable trace of this turn, and it has to be able to
         # describe its own admission. Every phase mark that names a PERSIST is

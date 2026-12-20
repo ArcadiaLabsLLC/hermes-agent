@@ -434,14 +434,15 @@ default realm, an empty workspace pointer the active realm's default workspace, 
 operator `use` beats; a chosen workspace never moves), and `default_scope_created: true` rides the
 ready frame only on the boot that wrote it.
 
-**Orphaned turns** (`orphaned_turn_sweep_ms`, `serve.py` →
-`agent_runtime/chats/sessions/persona_chat_continuity/lease.py::repair_orphaned_chat_turns`). A native turn holds the OS-backed root lease for
-its entire execution and the kernel releases it when the holder dies, so "in-flight record AND
-acquirable lease" is proof the turn can no longer settle itself; a session whose lease is HELD is
-a live turn in another process and is skipped. It runs BEFORE `ready` — the first hydrate is only
-requested after — so repaired records project as typed `turn_interrupted` markers in that hydrate
-instead of a console stuck "running" forever. When anything flips, a `state.reconciled` event is
-appended so already-connected watermark-gated consumers converge too. Best-effort. The same phase then
+**Orphaned turns** (`orphaned_turn_sweep_ms`). No boot sweep repairs a dead turn
+(RT-SM-AN-ORPHANED-TURN-IS-READ-AS-INTERRUPTED-NOT-REPAIRED-BY-A-BOOT-SWEEP). A native turn holds the
+OS-backed root lease for its entire execution and the kernel releases it when the holder dies, so "in-flight
+record AND acquirable lease" is proof the turn can no longer settle itself: the chat's history and
+conversation reads (`persona_chat_history.markers.dead_turns_read_as_interrupted`) read such a record as
+`interrupted`, so the first hydrate shows the typed `turn_interrupted` marker, and the chat's next turn writes the flip and closes the
+cut-off transcript (`chat_turn_commit.stream.interrupt_dead_turns`). The ready frame's
+`orphaned_turns_repaired` is always 0 until Eternia drops it. The phase settles the accept receipts a dead
+owner left (`chat_turn_reservations.repair_orphaned_chat_receipts`), then
 queues the steers a dead turn had accepted as their root's next turn
 (`leftover_steer.requeue_dead_turn_steers`, `05-chat-turn-lane.md`); a boot with no steer ledger imports
 nothing of the chat lane for it.
