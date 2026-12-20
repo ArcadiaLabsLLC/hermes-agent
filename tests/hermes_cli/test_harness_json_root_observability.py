@@ -160,17 +160,11 @@ LEDGER: dict[str, str] = {
 # The handlers the import-graph scan (D3.17, 2026-10-10) found emitting that the
 # hand-kept name set never saw, each family read and classified. None attaches
 # today; each reason says why the exemption is sound or which row owns the fix.
-_CHARSHEET_CONTRACT_REASON = (
-    "prints the static charsheet key-set document (agent_runtime/agents/characters/verbs/payload_contract.py) "
-    "through _characters_print: it reads no library, and a hand run must stay byte-identical "
-    "to scripts/dump_payload_contract.py, so it carries no home block"
-)
 _PERSONA_SLOTS_REASON = (
     "persona slot verb (emits through _run_slot_verb -> emit_envelope): the instance "
     "is read first (persona_slots._slot_instance), so a wrong root refuses the id "
     "rather than answering an empty slot list"
 )
-LEDGER["_cmd_characters_payload_contract"] = _CHARSHEET_CONTRACT_REASON
 LEDGER.update({name: _PERSONA_SLOTS_REASON for name in ("_cmd_persona_slots_set", "_cmd_persona_slots_show")})
 LEDGER.update(
     {
@@ -455,19 +449,6 @@ def test_every_charsheet_seam_states_its_home(monkeypatch, tmp_path, capsys):
         }, envelope
 
 
-def test_payload_contract_verb_prints_no_home(capsys):
-    """The one exempt charsheet verb stays the dump script's bytes."""
-
-    import json
-    from argparse import Namespace
-
-    from agent_runtime.agents import _cmd_characters_payload_contract
-    from hermes_cli.harness_parts.operation_result import printing
-
-    assert printing(_cmd_characters_payload_contract)(Namespace(json=True)) == 0
-    assert "home" not in json.loads(capsys.readouterr().out)
-
-
 def test_ledger_does_not_rot():
     """Every ledger entry must still name a real, JSON-emitting handler that
     still lacks the attach call — otherwise the entry is stale and must go."""
@@ -481,5 +462,3 @@ def test_ledger_does_not_rot():
             f"LEDGER entry {name!r} now attaches the resolution block — remove "
             "the stale exemption"
         )
-
-

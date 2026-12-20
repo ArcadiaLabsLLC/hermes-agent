@@ -73,7 +73,6 @@ _LAZY_EXPORTS: dict[str, str] = {
     "_cmd_characters_base": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_cells": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_list": "agent_runtime.agents.characters.verbs.commands",
-    "_cmd_characters_payload_contract": "agent_runtime.agents.characters.verbs.payload_contract",
     "_cmd_characters_recolour": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_reopen": "agent_runtime.agents.characters.verbs.commands",
     "_cmd_characters_sprite": "agent_runtime.agents.characters.verbs.commands",

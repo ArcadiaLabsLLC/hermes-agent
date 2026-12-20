@@ -1,6 +1,6 @@
-"""`characters payload-contract` publishes a key set that can actually MOVE.
+"""The charsheet payload contract publishes a key set that can actually MOVE.
 
-The verb exists because the launcher/hermes character payload is a cross-repo
+The dump exists because the launcher/hermes character payload is a cross-repo
 contract with no shared schema, and three field moves have already landed blind
 (`agent_runtime/agents/characters/verbs/payload_contract.py` names them). Its whole value rests
 on one property: the dump is DERIVED from the producers, so a key a producer
@@ -264,31 +264,6 @@ def test_the_envelope_is_in_the_contract_too(document):
     assert document["payloads"]["thumb"]["object"] == ""
     assert set(_keys(document, "sprite")) >= {"ok", "character"}
     assert document["payloads"]["sprite"]["object"] == "character"
-
-
-def test_the_verb_prints_the_document(capsys):
-    """The parser accepts it and `--json` prints the dump and nothing else."""
-    from hermes_cli.harness_parts.parser import build_parser
-
-    root = argparse.ArgumentParser()
-    build_parser(root.add_subparsers(dest="command"))
-    args = root.parse_args(["harness", "characters", "payload-contract", "--json"])
-    assert args.func(args) == 0
-    printed = json.loads(capsys.readouterr().out)
-    assert printed["schema"] == contract.SCHEMA
-    assert sorted(printed["payloads"]) == ["cells", "list", "sprite", "status", "thumb"]
-
-
-def test_the_human_line_counts_the_keys(capsys):
-    """A bare call is for a person, and says how big the contract is."""
-    from agent_runtime.agents import _cmd_characters_payload_contract
-    from hermes_cli.harness_parts.operation_result import printing
-
-    assert printing(_cmd_characters_payload_contract)(argparse.Namespace(json=False)) == 0
-    line = capsys.readouterr().out.strip()
-    assert "sprite:" in line and "thumb:" in line
-    assert "status:" in line and "list:" in line
-    assert "conditional" in line
 
 
 def _resolve_producer(producer: str) -> list[str]:

@@ -1,9 +1,8 @@
 """Print the character payload contract as JSON, and gate the committed dump.
 
-WHY A SCRIPT AND NOT JUST THE VERB
-----------------------------------
-`hermes harness characters payload-contract --json` is the operator-facing door
-and prints exactly the same document. This is the door for a TOOL in another
+WHY A SCRIPT
+------------
+This is the one way to dump the contract, and the door for a TOOL in another
 repo: the launcher's dumper execs THIS file out of its `--hermes-root`, so the
 contract it vendors comes from the checkout it was pointed at rather than from
 whatever `hermes` happens to be on PATH. Going through `hermes_cli.main` would

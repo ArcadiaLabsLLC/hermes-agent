@@ -103,7 +103,6 @@ def test_with_the_seam_armed_every_verb_says_which_draftsman_drew(armed, capsys,
     for argv in (
         ["harness", "characters", "list", "--json"],
         ["harness", "characters", "status", "--draft", draft, "--json"],
-        ["harness", "characters", "payload-contract", "--json"],
     ):
         _, payload = run(argv, capsys)
         assert payload["draftsman"] == "fake", argv

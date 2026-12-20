@@ -217,7 +217,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness characters recolour](#hermes-harness-characters-recolour)
 - [hermes harness characters add-state](#hermes-harness-characters-add-state)
 - [hermes harness characters sprite](#hermes-harness-characters-sprite)
-- [hermes harness characters payload-contract](#hermes-harness-characters-payload-contract)
 
 ## hermes harness
 
@@ -3967,10 +3966,10 @@ options:
 
 ```text
 usage: hermes harness characters [-h]
-                                 {start,list,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract} ...
+                                 {start,list,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite} ...
 
 positional arguments:
-  {start,list,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite,payload-contract}
+  {start,list,status,thumb,cells,base,turnaround,reroll-direction,approve-direction,rows,reroll-row,compose,auto,reopen,recolour,add-state,sprite}
     start               Create a character draft at stage 'turnaround' (offline; generates nothing)
     list                List character drafts and installed characters
     status              Full draft state: stage, spec, per-item QA history
@@ -4010,15 +4009,6 @@ positional arguments:
     add-state           Add ONE animation state to a draft at stage 'rows' (reopen a composed draft
                         first); the new rows start un-generated and no approved row is touched
     sprite              Return an installed character spritesheet payload
-    payload-contract    Publish the KEY SET every `characters` READ payload can carry — the cross-
-                        repo contract the launcher commits and diffs, so the two sides disagree in a
-                        file instead of at runtime. Derived by RUNNING the verbs against a throwaway
-                        library in a temp directory (the real library is never touched), never from
-                        a hand-written list, so a key a producer grows or drops is in the dump the
-                        day it moves. Key PATHS only and never a value, so the dump is byte-stable.
-                        Conditional keys are marked with the modes that carry them —
-                        `spritesheetBase64` and `sheet` are one slot spelled two ways, which a flat
-                        key list cannot express
 
 options:
   -h, --help            show this help message and exit
@@ -4295,15 +4285,5 @@ options:
               unchanged, so a consumer that wants framesByRow/states/rows and reads the file itself
               pays kilobytes instead of half a megabyte. The default is byte-identical to what it
               always was
-  --json
-```
-
-## hermes harness characters payload-contract
-
-```text
-usage: hermes harness characters payload-contract [-h] [--json]
-
-options:
-  -h, --help  show this help message and exit
   --json
 ```

@@ -1,7 +1,7 @@
 """``characters`` verbs outside the pipeline steps.
 
 Start, list, status, thumb, sprite, base, reopen, recolour, add-state;
-payload-contract lives beside the probes it runs, in ``payload_contract``.
+the payload contract lives beside the probes it runs, in ``payload_contract``.
 """
 
 from __future__ import annotations

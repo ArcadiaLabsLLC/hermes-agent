@@ -105,7 +105,6 @@ not the slug** (`20260824-140756-cd645a` vs `anime-girl`).
 |---|---|---|
 | `start --concept … [--slug] [--display-name] [--style] [--states] [--directions] [--base-image] [--authored-by]` | Creates the draft. Generates nothing. | — |
 | `list` | Drafts + installed characters, with their directories. | — |
-| `payload-contract` | Prints the character PAYLOAD key set hermes publishes, measured from the producers (`--json` for the machine door the launcher's wire-contract gate reads). Read-only; touches no draft and no library. **Tooling — not an authoring verb; never fire it in an authoring flow.** | — |
 | `status --draft <id>` | Stage, spec, per-item QA history with every attempt's `path`. | any |
 | `base --draft <id> --image <path>` | Sets/replaces the identity anchor with a picture. **A picture is never required** (owner 2026-11-15, RT-CHARACTER-FROM-WORDS-ALONE-HAS-NO-BASE-IMAGE): use one when the operator gives it; with none, `start` without `--base-image` and let `auto` draw the base from the concept. Do not ask the operator for a picture. | any |
 | `turnaround --draft <id>` | One generation per **authored** direction (`s se e ne n` for the 8-way scheme). | `turnaround` |

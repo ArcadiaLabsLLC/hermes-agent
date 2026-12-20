@@ -24,7 +24,6 @@ from hermes_cli.harness_parts import operation_result
     "argv",
     [
         pytest.param(["harness", "execution-identity", "--json"], id="stage42-envelope"),
-        pytest.param(["harness", "characters", "payload-contract", "--json"], id="characters"),
         pytest.param(["harness", "pets", "gallery", "--local-only", "--json"], id="cli-resident"),
     ],
 )
