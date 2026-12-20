@@ -33,7 +33,7 @@ Extraction: done; wave 20 of the [extraction order](../fork-feature-map.md#extra
 
 - Waits on: agents, board, chat-tools, chat-turn, chats, console, devices, discussions, doctor, install-and-update, install-roots, launcher-supervision, lens, mcp, messaging, observability, office, peer-calls, phone, plugin-doors, prompt-observability, providers, realm-kit, realms, running-work, serve, skills, speech, store, upstream-doors, vocabulary, work, workspaces.
 - Waited on by: nothing.
-- Uses (links): install-roots (124), vocabulary (109), serve (87), chat-turn (69), agents (64), plugin-doors (64), devices (53), chats (38), chat-tools (35), store (33), workspaces (31), realms (30), providers (22), running-work (22), upstream-doors (20), observability (17), work (15), skills (14), board (12), install-and-update (9), phone (7), prompt-observability (7), launcher-supervision (6), office (6), peer-calls (6), realm-kit (6), lens (4), doctor (3), messaging (3), console (2), discussions (1), mcp (1), speech (1).
+- Uses (links): install-roots (124), vocabulary (109), serve (87), chat-turn (69), agents (64), plugin-doors (64), devices (53), chats (38), chat-tools (35), store (33), workspaces (31), realms (30), providers (22), running-work (22), upstream-doors (20), observability (17), work (15), skills (14), board (12), install-and-update (9), phone (7), prompt-observability (7), launcher-supervision (6), office (6), peer-calls (6), realm-kit (6), lens (5), doctor (3), messaging (3), console (2), discussions (1), mcp (1), speech (1).
 - Used by (links): nothing.
 
 ### Upward edges it owns

@@ -393,6 +393,9 @@ def test_persona_chat_history_hides_bound_session_deleted_from_session_db(isolat
 
 
 def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate_agent_runtime_root):
+    from agent_runtime.agents.identity.roster import ensure_persisted_personas
+
+    save_discovered_profile_persona("alice")
     store = PersonaInstanceStore()
     instance = store.create_operator_chat(
         persona_id="profile_alice",
@@ -416,7 +419,7 @@ def test_persona_instance_update_profile_persists_runtime_overrides_only(isolate
     assert updated.current_task_id is None  # RT-TASK-BOUND-UPDATE-GOAL-STAMP: the goal is not a task
     assert updated.skill_overrides == ["local/agent-runtime-harness", "local/technical-writing"]
 
-    summary = persona_instance_summary(updated)
+    summary = persona_instance_summary(updated, roster=ensure_persisted_personas)
     assert summary["display_name"] == "Alice Mission Lead"
     assert summary["backing_profile"] == "alice"
     assert summary["current_chat_goal"] == "Keep the operator channel warm."
