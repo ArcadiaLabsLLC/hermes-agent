@@ -78,8 +78,6 @@ class TurnCommit(
         self.session_id = plan.session_id
         self.client_message_id = plan.client_message_id
         self.session_established = plan.session_established
-        self.clarify_binding = plan.clarify_binding
-        self.stated_session_id = plan.stated_session_id
         self.requested_by_session = plan.requested_by_session
         self.turn_relay_chain = plan.turn_relay_chain
         self.relay_chain_in = plan.relay_chain_in

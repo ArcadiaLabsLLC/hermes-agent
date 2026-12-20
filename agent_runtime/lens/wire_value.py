@@ -69,10 +69,6 @@ class WireRefusal(str, Enum):
     EQUIVALENCE_MISMATCH = "equivalence_mismatch"
     #: ``lens_propose`` of a money ``best_of`` without one ``equivalence`` entry per member (W5).
     EQUIVALENCE_UNJUSTIFIED = "equivalence_unjustified"
-    #: A ``schedule`` on a ``notify`` monitor: a scheduled run forges a turn or is meaningless.
-    SCHEDULE_NEEDS_INVESTIGATE = "schedule_needs_investigate"
-    #: A ``schedule`` the monitor's ``daily_turn_cap`` would clip every day.
-    SCHEDULE_OVER_CAP = "schedule_over_cap"
 
 
 class RefusalKind(Enum):

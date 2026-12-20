@@ -153,8 +153,7 @@ def test_clarify_token_session_beats_every_other_input(policy, stated):
     # The whole point: an agent answering a clarifying question is the caller
     # LEAST likely to get its thread arguments right, so the resolved ticket
     # outranks all of them — including a session_id naming a different thread.
-    # Refusing that conflict would defeat the design; the handler reports the
-    # override instead (clarify_binding.overrode_session_id).
+    # Refusing that conflict would defeat the design; the token wins.
     decision = resolve_dispatch_session_decision(
         clarify_session_id=_CLARIFY_SESSION, policy=policy, **stated
     )

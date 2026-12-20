@@ -135,7 +135,7 @@ STORE_PLACES: dict[str, PlaceClass] = {
     # Entries no ``paths.py`` function with an id parameter names (the census reads the source for them).
     # Chat bookkeeping is keyed by session and parks with the chats; a messaging binding routes to an agent.
     "mission_chat_turns": _P, "mission_chat_turns_archive": _P, "chat_turn_reservations": _P, "chat_turn_settles": _P,
-    "chat_root_send_queue": _P, "persona_chat_clarify_tickets": _P, "session_controls": _P,
+    "chat_root_send_queue": _P, "session_controls": _P,
     "tool_turn_context": _P, "history_recovery": _P, "chat_head_home.json": _P, "messaging": _P,
     # A chat moved to another instance of its agent (session -> instance), and the pending approval
     # requests a dispatch child once left (``approval_relay``, retired 2026-11-21; a folder an older build

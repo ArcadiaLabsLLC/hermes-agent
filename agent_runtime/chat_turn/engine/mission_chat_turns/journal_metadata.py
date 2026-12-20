@@ -43,6 +43,8 @@ _JOURNAL_TEXT_FIELDS = {
     "root_chat_session_id": 240,
     "active_session_id": 240,
     "persona_instance_id": 200,
+    # Who sent the turn, kept on a turn that asked a clarify question (``auxiliary_chat.auxiliary_result_metadata``).
+    "requested_by": 240,
     "provider_request_id": 240,
     "provider_request_fingerprint": 128,
     "native_revision": 160,

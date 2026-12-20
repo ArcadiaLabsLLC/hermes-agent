@@ -24,7 +24,7 @@ from agent_runtime.vocabulary import start_serve_thread
 
 __layer__ = "lanes"
 
-__all__ = ["QueuedTurnStream", "queued_turn_runner_policy", "start_brain_remote_ticker", "start_realmless_fold_ticker",
+__all__ = ["QueuedTurnStream", "queued_turn_runner_policy", "start_realmless_fold_ticker",
            "start_serve_scheduler",
            "start_serve_work_engine"]
 
@@ -167,9 +167,6 @@ def start_serve_work_engine(session: Any) -> Any:
     start_work_engine(stop_event=session.liveness_stop, engine=session.work_engine, home=home,
                       on_tick=session.work_executor.wake_parked)
     start_serve_scheduler(session)
-    if runs_here("agent_runtime.vocabulary.git_cmd"):
-        # The brains' remote check (RT-BRAIN-PATHS-PLAIN-LIST): fetch, fast-forward hermes's own, count the rest.
-        start_brain_remote_ticker(stop_event=session.liveness_stop, home=home)
     if shipped("agent_runtime.chats.workspace_shared.workspace_chat_fold"):
         # A realm-less workspace's shared chats ride no realm pull (RT-PROJECT-CHAT-FOLD-REALMLESS).
         start_realmless_fold_ticker(stop_event=session.liveness_stop, home=home)
@@ -200,32 +197,6 @@ def start_serve_scheduler(session: Any) -> Any:
                                                **scheduler_hooks())
     start_schedule_ticker(stop_event=session.liveness_stop, scheduler=session.scheduler, home=home)
     return session.scheduler
-
-
-def start_brain_remote_ticker(*, stop_event: Any, interval_s: float | None = None, home: Any = None,
-                              check: Any = None) -> Any:
-    """Tick ``agent_runtime.work.boards.work_store.checkout_remote.RemoteCheck`` every ``interval_s`` on a daemon thread until ``stop_event``.
-
-    A failed tick is logged, never fatal; ``home`` is the serve's request home, bound around every tick.
-    """
-
-    import logging
-
-    from agent_runtime.work import REMOTE_TICK_S, RemoteCheck
-    from agent_runtime.work import home_scope
-
-    wait = REMOTE_TICK_S if interval_s is None else interval_s
-    state = check or RemoteCheck()
-
-    def _loop() -> None:
-        while not stop_event.wait(wait):
-            try:
-                with home_scope(home):
-                    state.tick()
-            except Exception:
-                logging.getLogger(__name__).warning("brain remote check failed", exc_info=True)
-
-    return start_serve_thread(_loop, name="harness-brain-remote")
 
 
 def start_realmless_fold_ticker(*, stop_event: Any, interval_s: float | None = None, home: Any = None) -> Any:

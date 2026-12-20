@@ -52,9 +52,8 @@ def add_mission_chat_message_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--new-session", dest="new_session", action="store_true", help="Force a fresh canonical chat session for the target instead of continuing the default thread (agent_chat_send new_session lane); ignored when --session-id is given")
     # The echo half of the clarify binding. A reply that carries the token the
     # question shipped down lands in the question's OWN thread — outranking both
-    # the policy default and a stale --session-id (reported, never silent, in the
-    # turn's clarify_binding block). Unknown/pruned tokens degrade to normal
-    # precedence rather than refusing.
+    # the policy default and a stale --session-id. The token is the asking turn's
+    # client_message_id. An unknown token degrades to normal precedence rather than refusing.
     parser.add_argument("--clarify-token", dest="clarify_token", default=None, help="Answer a clarify question by its token (clarify_request.clarify_token from the asking turn); binds this reply to the thread the question was asked in")
     # No --task/--goal: the goal/task mission lane is retired (contract 45) and
     # chat is the only lane. They were not inert residue -- the handler consumed

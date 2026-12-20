@@ -102,8 +102,6 @@ def _run_turn_plan(args, turn: ResolvedTurn, session_db, session_db_open_ms, anc
         session_id=session_id,
         client_message_id=client_message_id,
         session_established=turn.session_established,
-        clarify_binding=turn.clarify_binding,
-        stated_session_id=turn.stated_session_id,
         requested_by_session=turn.requested_by_session,
         turn_relay_chain=turn.turn_relay_chain,
         relay_chain_in=turn.relay_chain_in,

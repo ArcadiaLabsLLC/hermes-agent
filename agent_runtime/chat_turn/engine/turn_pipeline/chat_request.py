@@ -1,25 +1,24 @@
-"""Mission-chat request validation and refusal payloads: model override, caller, clarify binding, retired target.
+"""Mission-chat request validation and refusal payloads: model override, caller, clarify token, retired target.
 
 Separate because every refusal a turn can return before it runs is built here,
-from the request alone plus the clarify-ticket store.
+from the request alone plus the turn journal.
 """
 
 from __future__ import annotations
 
 from agent_runtime.chat_turn.engine.operator_message import OperatorMessageInvalid, normalize_operator_message
 
-from agent_runtime.install_roots import roots
 from agent_runtime.vocabulary import emit_json
 from agent_runtime.store import mission_chat_clarify_token_binding
 from agent_runtime.agents import PersonaInstanceStore, RetiredPersonaInstanceError
 from agent_runtime.vocabulary import canonical_chat_instance_id
 from agent_runtime.vocabulary import safe_assignment_text
-from agent_runtime.chats import PersonaChatClarifyTicketStore
 from agent_runtime.chats import safe_chat_model_override_value
 from agent_runtime.chats import requested_chat_model_override
 
 __layer__ = "stores"
 __all__ = [
+    "_clarify_token_chat",
     "emit_persona_verb_payload",
     "_invalid_chat_model_override_payload",
     "_missing_chat_message_payload",
@@ -27,9 +26,7 @@ __all__ = [
     "_mission_chat_clarify_request_payload",
     "_mission_chat_retired_target_refusal",
     "_requested_turn_model",
-    "_resolve_mission_chat_clarify_binding",
     "retired_persona_instance_payload",
-    "_settle_mission_chat_clarify_binding",
 ]
 
 
@@ -170,172 +167,50 @@ def _mission_chat_caller_refusal(
     return None
 
 
-def _clarify_ticket_store_populated() -> bool:
-    """Cheap probe: has this runtime ever minted a clarify ticket?
+def _clarify_token_chat(args) -> str:
+    """The chat a presented ``clarify_token`` was asked in, else ``""`` (no token, binding off, or no such question).
 
-    The tokenless settlement below (a turn landing in a session that has an open
-    ticket) has to run on turns that present NO token, which is nearly all of
-    them. Gating it on ``mission_chat_clarify_token_binding()`` would put an
-    UNCACHED root-``config.yaml`` parse on every mission-chat turn — the exact
-    cost ``resolve_dispatch_session_decision``'s lazy-config note exists to
-    avoid. One ``exists()`` answers it instead: with the gate off nothing ever
-    mints, so the directory never appears and no ticket work (and no config
-    read) happens at all."""
+    The token is the asking turn's ``client_message_id``; its journal record names the chat
+    (:func:`~agent_runtime.chat_turn.engine.clarify_waiting.clarify_asking_turn`). Only a turn that presents a
+    token reads anything: the overwhelmingly common send costs nothing.
 
-    try:
-        return (roots.store_root() / "persona_chat_clarify_tickets").exists()
-    except OSError:  # pragma: no cover - defensive; a store probe must not fail a turn
-        return False
+    **The token beats a conflicting ``session_id``.** Refusing would defeat the purpose: this binding exists
+    precisely because agents are unreliable about session arguments, so a reply that echoes the token AND
+    attaches a stale session id must still land correctly. **An unknown token degrades, it does not refuse**:
+    the turn falls through to normal precedence."""
 
-
-def _resolve_mission_chat_clarify_binding(
-    args, *, session_id: str | None
-) -> dict[str, object] | None:
-    """Resolve an echoed ``clarify_token`` into the thread it was asked in.
-
-    Returns the turn's ``clarify_binding`` report block, or ``None`` when the
-    caller presented no token (the overwhelmingly common case, and the one that
-    must cost nothing — no store read, no config parse).
-
-    **The token beats a conflicting ``session_id``, loudly.** Refusing would
-    defeat the purpose: this binding exists precisely because agents are
-    unreliable about session arguments, so a reply that echoes the token AND
-    attaches a stale session id must still land correctly. Silence would be the
-    other half of the same failure, so the override is reported in
-    ``overrode_session_id``.
-
-    **An unknown or pruned token degrades, it does not refuse.** Tickets are
-    swept on a TTL; turning a GC'd ticket into a hard failure would punish a
-    parent that did exactly the right thing. The turn falls through to normal
-    precedence and says so (``state: "unknown_token"``)."""
+    from agent_runtime.chat_turn.engine.clarify_waiting import clarify_asking_turn
 
     token = safe_assignment_text(getattr(args, "clarify_token", None), limit=240)
-    if not token:
-        return None
-    if not mission_chat_clarify_token_binding():
-        return None
-    ticket = PersonaChatClarifyTicketStore().resolve(token)
-    bound_session_id = safe_assignment_text(
-        (ticket or {}).get("chat_session_id"), limit=240
-    )
-    if not bound_session_id:
-        return {
-            "token": token,
-            "state": "unknown_token",
-            "bound_via": "none",
-            "bound_session_id": None,
-            "overrode_session_id": None,
-        }
-    stated = safe_assignment_text(session_id, limit=200)
-    return {
-        "token": token,
-        "state": "bound",
-        "bound_via": "clarify_token",
-        "bound_session_id": bound_session_id,
-        "overrode_session_id": stated if stated and stated != bound_session_id else None,
-    }
-
-
-def _settle_mission_chat_clarify_binding(
-    binding: dict[str, object] | None,
-    *,
-    session_id: str | None,
-    client_message_id: str | None,
-    explicit_session_id: str | None,
-) -> dict[str, object] | None:
-    """Close out this turn's clarify accounting and return the report block.
-
-    Two settlements, one chokepoint. A turn that BOUND through a token settles
-    that ticket (``bound``, or ``rebound`` when a different message answers the
-    same question again). A turn that presented NO token but landed in a session
-    that HAS an open ticket settles it anyway — ``bound_via: "session_id"`` when
-    the caller named the thread, ``"none"`` when they merely inherited it. That
-    tokenless half is not bookkeeping pedantry: without it every
-    prompt-compliant parent leaves a permanently-open ticket and the adoption
-    metric lies in the pessimistic direction, which is the direction that would
-    argue for building more machinery than this needs.
-
-    Called only after the turn's reply is durable — a refused turn answered
-    nothing and must not mark a question answered."""
-
-    store = PersonaChatClarifyTicketStore()
-    if binding is not None:
-        if binding.get("bound_via") != "clarify_token":
-            return binding
-        record = store.settle(
-            binding.get("token"),
-            client_message_id=client_message_id,
-            bound_via="clarify_token",
-        )
-        if record is not None and record.get("state") == "rebound":
-            binding = {**binding, "state": "rebound"}
-        return binding
-    if not _clarify_ticket_store_populated():
-        return None
-    ticket = store.open_ticket_for_session(session_id)
-    if ticket is None:
-        return None
-    bound_via = "session_id" if safe_assignment_text(explicit_session_id, limit=200) else "none"
-    store.settle(
-        ticket.get("clarify_token"),
-        client_message_id=client_message_id,
-        bound_via=bound_via,
-    )
-    return {
-        "token": safe_assignment_text(ticket.get("clarify_token"), limit=240) or None,
-        "state": "answered",
-        "bound_via": bound_via,
-        "bound_session_id": safe_assignment_text(ticket.get("chat_session_id"), limit=240)
-        or None,
-        "overrode_session_id": None,
-    }
+    if not token or not mission_chat_clarify_token_binding():
+        return ""
+    return safe_assignment_text((clarify_asking_turn(token) or {}).get("chat_session_id"), limit=240) or ""
 
 
 def _mission_chat_clarify_request_payload(
     chat_result,
     *,
     session_id: str | None,
-    persona_id: str,
     persona_instance_id: str | None,
     client_message_id: str | None,
-    turn_id: str | None,
-    requested_by_session: str | None,
-    requested_by: str | None = None,
 ) -> dict[str, object] | None:
-    """The turn's ``clarify_request``, with a freshly minted binding token.
+    """The turn's ``clarify_request``, with the token that answers it.
 
-    The token is minted HERE — where the question is materialized into the turn
-    payload — and never inside :class:`MissionChatClarifyCapture`, which is
-    deliberately a pure dataclass with no store and no session id. No clarify,
-    no ticket: the normal path pays nothing.
-
-    A mint failure is not a turn failure. The question still ships (without a
-    token), the answering parent falls through to today's precedence, and the
-    only thing lost is the structural binding — which is exactly the state the
-    lane was in before this existed."""
+    The token is this asking turn's ``client_message_id``: the question itself is already in the turn's journal
+    record (``auxiliary_result.clarify``, written with the native commit), so nothing is minted or stored. No
+    clarify, no token: the normal path pays nothing."""
 
     raw = (getattr(chat_result, "raw", None) or {}).get("clarify_request")
     if not isinstance(raw, dict) or not raw:
-        # Passed through verbatim, exactly as before this seam existed: no
-        # question asked, nothing to bind.
+        # Passed through verbatim: no question asked, nothing to bind.
         return raw
-    if not mission_chat_clarify_token_binding():
+    token = safe_assignment_text(client_message_id, limit=240)
+    if not token or not session_id or not mission_chat_clarify_token_binding():
         return dict(raw)
-    token = PersonaChatClarifyTicketStore().mint(
-        chat_session_id=session_id,
-        persona_instance_id=persona_instance_id,
-        persona_id=persona_id,
-        asked_by_client_message_id=client_message_id,
-        asked_turn_id=turn_id,
-        requested_by_session=requested_by_session,
-        requested_by=requested_by,
-        question=raw.get("question"),
-        choices=raw.get("choices"),
-    )
-    payload = dict(raw)
-    if token:
-        payload["clarify_token"] = token
-    return payload
+    from agent_runtime.chats import ChatActivity, tell_chat_activity
+
+    tell_chat_activity(session_id, ChatActivity.ASKED, persona_instance_id)
+    return {**raw, "clarify_token": token}
 
 
 def _mission_chat_retired_target_refusal(

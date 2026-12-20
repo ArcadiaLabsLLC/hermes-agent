@@ -113,10 +113,11 @@ def _default_admission_line(persona: Any, *, session_id: str | None) -> str:
 
 
 def _default_clarify_dismissal_line(session_id: str | None) -> str:
-    # The ticket store owns the note: written by ``runtime.chat.clarify.dismiss``, consumed here.
-    from agent_runtime.chats import PersonaChatClarifyTicketStore
+    # Stateless: the chat's newest prior turn carries the ``dismissed_at`` mark ``runtime.chat.clarify.dismiss``
+    # wrote, so the note shows on the one turn that follows it (that turn becomes the newest).
+    from agent_runtime.chat_turn.engine.clarify_waiting import dismissal_note
 
-    return PersonaChatClarifyTicketStore().take_dismissal_note(session_id)
+    return dismissal_note(session_id)
 
 
 def _default_tool_contract(persona: Any, *, session_id: str | None) -> dict[str, Any]:

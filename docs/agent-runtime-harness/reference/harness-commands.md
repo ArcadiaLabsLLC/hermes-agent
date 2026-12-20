@@ -153,7 +153,6 @@ before changing state. Alias paths share the canonical command's flags.
 - [hermes harness mission-chat steer](#hermes-harness-mission-chat-steer)
 - [hermes harness mission-chat turn-resolve](#hermes-harness-mission-chat-turn-resolve)
 - [hermes harness mission-chat audit](#hermes-harness-mission-chat-audit)
-- [hermes harness mission-chat clarify-tickets](#hermes-harness-mission-chat-clarify-tickets)
 - [hermes harness mission-chat dispatch](#hermes-harness-mission-chat-dispatch)
 - [hermes harness mission-chat dispatch redeliver](#hermes-harness-mission-chat-dispatch-redeliver)
 - [hermes harness status](#hermes-harness-status)
@@ -3000,19 +2999,16 @@ options:
 ## hermes harness mission-chat
 
 ```text
-usage: hermes harness mission-chat [-h]
-                                   {message,queue-skill,steer,turn-resolve,audit,clarify-tickets,dispatch} ...
+usage: hermes harness mission-chat [-h] {message,queue-skill,steer,turn-resolve,audit,dispatch} ...
 
 positional arguments:
-  {message,queue-skill,steer,turn-resolve,audit,clarify-tickets,dispatch}
+  {message,queue-skill,steer,turn-resolve,audit,dispatch}
     message             Send one Mission Control chat turn through the normal Hermes profile context
     queue-skill         Load a skill on the next Mission Control chat turn
     steer               Steer an active streamed Mission Control chat turn
     turn-resolve        Dismiss an interrupted turn's notice (its state and facts are kept)
     audit               Audit a persona instance's or chat's turns: tool calls, files, worktrees,
                         commits, model and tokens
-    clarify-tickets     Clarify-token adoption readout: live tickets with state/age/session binding,
-                        and the bound_via histogram
     dispatch            Operate the agent-to-agent dispatch delivery queue
 
 options:
@@ -3217,31 +3213,6 @@ options:
   --turn-id TURN_ID
   --limit LIMIT         Turns, newest first (clamped 1..200)
   --json
-```
-
-## hermes harness mission-chat clarify-tickets
-
-```text
-usage: hermes harness mission-chat clarify-tickets [-h] [-o {json,table,yaml,wide}] [--json] [-q]
-                                                   [--no-color] [--fields FIELDS] [--sort SORT]
-                                                   [--limit LIMIT] [--session-id SESSION_ID]
-                                                   [--state {open,answered,rebound}]
-
-options:
-  -h, --help            show this help message and exit
-  -o, --output {json,table,yaml,wide}
-  --json                Alias for -o json
-  -q, --quiet
-  --no-color
-  --fields FIELDS
-  --sort SORT
-  --limit LIMIT
-  --session-id SESSION_ID
-                        Only list tickets bound to this chat root (counts still cover the whole
-                        store)
-  --state {open,answered,rebound}
-                        Only list tickets in this lifecycle state (counts still cover the whole
-                        store)
 ```
 
 ## hermes harness mission-chat dispatch

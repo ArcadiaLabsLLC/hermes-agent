@@ -89,9 +89,17 @@ def test_suppress_foreign_and_share_untagged(placed_agent):
     assert len(result(rpc())["items"]) == 3
 
 
-def test_read_failure_never_returns_empty(placed_agent, monkeypatch):
+@pytest.mark.parametrize("failure", [ValueError("invalid session journal"), PermissionError()])
+def test_read_failure_never_returns_empty(placed_agent, monkeypatch, failure):
+    """A turn journal that cannot be read (torn file, denied directory) cannot certify no question waits."""
+    from agent_runtime.chat_turn.engine.mission_chat_turns import reads
+
     arm(placed_agent)
-    monkeypatch.setattr(mission_list.PersonaChatClarifyTicketStore, "scan_records", lambda _: ([], 1))
+
+    def unreadable(*, strict=False):
+        raise failure
+
+    monkeypatch.setattr(reads, "newest_turn_record_per_chat", unreadable)
     response = rpc(client_scope=OWNER)
     assert "result" not in response
     assert response["error"]["data"] == {"reason": "mission_unavailable", "complete": False, "fresh": False}
@@ -369,17 +377,6 @@ def test_live_socket_round_trip(placed_agent):
         assert response["complete"] and response["fresh"]
         assert [row["mission_id"] for row in response["items"]] == [root]
         assert secret not in json.dumps(response)
-
-
-def test_a_denied_ticket_directory_is_unavailable(placed_agent, monkeypatch):
-    arm(placed_agent)
-
-    class Denied:
-        def iterdir(self):
-            raise PermissionError()
-
-    monkeypatch.setattr(mission_list.PersonaChatClarifyTicketStore, "_root_dir", lambda _: Denied())
-    assert reason(rpc(client_scope=OWNER)) == "mission_unavailable"
 
 
 def test_mission_follows_only_a_ledger_proven_chat_move(two_qa_instances):

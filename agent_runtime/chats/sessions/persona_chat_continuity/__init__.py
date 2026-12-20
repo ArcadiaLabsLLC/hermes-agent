@@ -22,10 +22,6 @@ Stores:
 
 - ``lease``: holds the chat-root lease (the one busy check for a chat), the scopes a running turn holds, and
   repairs turns cut off mid-run.
-- ``clarify_tickets``: binds an agent's clarify question to its chat so the answer reaches the thread it was asked
-  in.
-- ``clarify_index``: keeps the per-session index of open clarify tickets beside the tickets (lookup, add, drop,
-  rebuild, sweep expired).
 - ``runtime_registry``: keeps one resident agent per chat root in this process, bounded, and records its runtime
   observations.
 
@@ -34,18 +30,17 @@ Stores:
     chat_root_is_busy / chat_root_lease_holder           lease
     safe_native_history / native_wire_row                wire -> bounds
     bound_composed_user_content                          bounds
-    PersonaChatClarifyTicketStore.*                      clarify_tickets -> clarify_index
     persona_chat_runtime_registry().acquire/finish       runtime_registry
 
 The fd byte lock the lease and the mint take is ``agent_runtime.vocabulary.file_locks``'
 ``try_lock_fd`` / ``unlock_fd``. A test patches a name where it is BOUND
-(``persona_chat_continuity.lease.unlock_fd``, ``...clarify_index.write_json_atomic``);
+(``persona_chat_continuity.lease.unlock_fd``);
 a patch on this package's attribute reaches no caller.
 """
 
 from __future__ import annotations
 
-from agent_runtime.chats.sessions.persona_chat_continuity import bounds, clarify_index, clarify_tickets, lease, runtime_registry, wire
+from agent_runtime.chats.sessions.persona_chat_continuity import bounds, lease, runtime_registry, wire
 from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     BOUND_ACTION_DROPPED,
     BOUND_ACTION_TRUNCATED,
@@ -58,15 +53,6 @@ from agent_runtime.chats.sessions.persona_chat_continuity.bounds import (
     _MAX_USER_ROW_CONTENT,
     _bound_envelope,
     bound_composed_user_content,
-)
-from agent_runtime.chats.sessions.persona_chat_continuity.clarify_index import ClarifyTicketIndex
-from agent_runtime.chats.sessions.persona_chat_continuity.clarify_tickets import (
-    CLARIFY_TICKET_ANSWERED,
-    CLARIFY_TICKET_OPEN,
-    CLARIFY_TICKET_REBOUND,
-    CLARIFY_TICKET_TTL_SECONDS,
-    CLARIFY_TOKEN_PREFIX,
-    PersonaChatClarifyTicketStore,
 )
 from agent_runtime.chats.sessions.persona_chat_continuity.lease import (
     PersonaChatBusyError,
@@ -110,11 +96,6 @@ __all__ = [
     "BOUND_ACTION_TRUNCATED",
     "BOUND_PART_RUNTIME_CONTEXT",
     "BOUND_PART_SKILL_PRELOAD",
-    "CLARIFY_TICKET_ANSWERED",
-    "CLARIFY_TICKET_OPEN",
-    "CLARIFY_TICKET_REBOUND",
-    "CLARIFY_TICKET_TTL_SECONDS",
-    "CLARIFY_TOKEN_PREFIX",
     "CONTENT_BOUND_PARTS",
     "RESIDENT_SIGNATURE_DIFF_RECEIPT",
     "RUNTIME_STATES",
@@ -125,10 +106,8 @@ __all__ = [
     "WIRE_ROLE_TOOL",
     "WIRE_ROLE_USER",
     "BoundedUserContent",
-    "ClarifyTicketIndex",
     "ContentBoundNote",
     "PersonaChatBusyError",
-    "PersonaChatClarifyTicketStore",
     "PersonaChatRuntimeRegistry",
     "ResidentPersonaChatRuntime",
     "WireBoundaryRow",
@@ -137,8 +116,6 @@ __all__ = [
     "chat_root_is_busy",
     "chat_root_lease_holder",
     "chat_root_session_key_scope",
-    "clarify_index",
-    "clarify_tickets",
     "current_tool_execution_scope",
     "initialize_persona_chat_runtime_registry",
     "lease",

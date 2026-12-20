@@ -51,7 +51,6 @@ from ..chat_history_writes import (
 from ..chat_reply_stamps import _stamp_reply_media, _stamp_turn_visibility
 from ..chat_request import (
     _mission_chat_clarify_request_payload,
-    _settle_mission_chat_clarify_binding,
 )
 from agent_runtime.chats import persona_chat_native_read, persona_chat_native_revision_of_read
 from ..chat_target import _maybe_auto_title_persona_chat
@@ -186,7 +185,7 @@ class _SettlePhases:
                 **({MODEL_ROUTE: route} if route and reply_text else {}),
                 # Persist with the native receipt, before the external owner receives
                 # a callback. A crash must not lose a committed clarify question.
-                **auxiliary_result_metadata(self.instance.id, session_id, getattr(self.chat_result, "raw", None)),
+                **auxiliary_result_metadata(self.instance.id, session_id, getattr(self.chat_result, "raw", None), self.turn_record.requested_by),
                 "stored_reply": reply_text,
                 # A reply hermes stopped continuing at its limit, on the record a reload reads.
                 **self._cut_off_block(),
@@ -283,30 +282,13 @@ class _SettlePhases:
             )
 
     def _settle_clarify(self) -> Any:
-        """Settle the question this turn answered, THEN mint a ticket for any it asks."""
+        """The turn's ``clarify_request``, with the token that answers it (the question itself is in the journal)."""
 
-        # Clarify accounting, in this order and only now that the reply is
-        # durable: SETTLE the question this turn answered before MINTING a
-        # ticket for any question it asks. Reversed, the tokenless settlement
-        # would find the ticket this very turn just created and mark a brand-new
-        # question answered by the turn that asked it.
-        self.clarify_binding = _settle_mission_chat_clarify_binding(
-            self.clarify_binding,
-            session_id=self.session_id,
-            client_message_id=self.client_message_id,
-            explicit_session_id=self.stated_session_id,
-        )
         return _mission_chat_clarify_request_payload(
             self.chat_result,
             session_id=self.session_id,
-            persona_id=self.normalized_persona,
             persona_instance_id=self.instance.id,
             client_message_id=self.client_message_id,
-            turn_id=self.stream_emitter.turn_id,
-            requested_by_session=self.requested_by_session,
-            # ``peer:<install id>`` on a turn a paired machine sent: who may answer by token.
-            # MUTATION: drop this line and test_a_far_question_answered_by_token_lands_in_its_own_thread reddens.
-            requested_by=getattr(self.args, "requested_by", None),
         )
 
     def _success_payload(self, clarify_request) -> dict[str, Any]:
@@ -317,7 +299,6 @@ class _SettlePhases:
         session_id = self.session_id
         instance = self.instance
         budget_engaged = self.budget_engaged
-        clarify_binding = self.clarify_binding
         # RO-7, built HERE and not inside the payload: the block is a COPY of
         # what the ledger record carries, so it is read off the same two
         # instruments the terminal persist below writes — `turn_phases` for the
@@ -343,15 +324,6 @@ class _SettlePhases:
             # supersedes) or continued an existing one — the same lineage the
             # session meta records as `_dispatched_from`.
             "session_established": self.session_established,
-            # Clarify binding — a TOP-LEVEL SIBLING of session_established, not a
-            # field inside it: that block's shape is pinned by contract, and
-            # nesting here would break it. Present only when this turn presented
-            # a clarify token or settled an open ticket; absent means neither
-            # happened, which is the whole normal path. `bound_via` is the
-            # adoption signal (`clarify_token` = the runtime bound it,
-            # `session_id` = the caller named the right thread themselves,
-            # `none` = they landed there by inheritance).
-            **({"clarify_binding": clarify_binding} if clarify_binding else {}),
             "active_session_id": self.active_session_id,
             # S30: no task binding key, retired with the replay envelope's
             # copy above.

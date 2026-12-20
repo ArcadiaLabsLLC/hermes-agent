@@ -9,13 +9,16 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .episode import Episode
+from .episode import Episode, EpisodeState
 from .store_episode_rows import canonical_body, episode_body, episode_state_moves, write_episode
 from .store_values import IN_WORKSPACE, LensStoreError, StoreRefusal
+from .wire_value import WireError
 
 __layer__ = "stores"
 
 __all__ = ["EpisodeRows"]
+
+_KNOWN_STATES = frozenset(state.value for state in EpisodeState)
 
 
 class EpisodeRows:
@@ -31,7 +34,10 @@ class EpisodeRows:
                                    (episode_id, *owners)).fetchone()
         if row is None:
             raise LensStoreError(StoreRefusal.EPISODE_NOT_FOUND)
-        return Episode.from_json(json.loads(row[0]))
+        try:
+            return Episode.from_json(json.loads(row[0]))
+        except WireError:  # a retired state (``scheduled``): no such Episode now
+            raise LensStoreError(StoreRefusal.EPISODE_NOT_FOUND) from None
 
     def latest_episode(self, monitor_id: str, rule_id: str) -> Episode | None:
         with self._db() as conn:
@@ -91,4 +97,6 @@ class EpisodeRows:
         args.append(int(limit))
         with self._db() as conn:
             rows = conn.execute(sql, args).fetchall()
-        return [json.loads(row[0]) for row in rows]
+        # A row whose state this build no longer knows (a retired ``scheduled`` run) is skipped, never decoded.
+        bodies = [json.loads(row[0]) for row in rows]
+        return [body for body in bodies if body.get("state") in _KNOWN_STATES]

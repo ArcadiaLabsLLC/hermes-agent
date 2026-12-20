@@ -10,6 +10,7 @@ check, and ``runtime.lens.list`` on the method lane.
 from __future__ import annotations
 
 import copy
+import hashlib
 from datetime import datetime, timedelta, timezone, UTC
 
 import pytest
@@ -121,6 +122,21 @@ def test_a_seal_names_its_bytes_and_refuses_changed_ones():
     with pytest.raises(WireError) as caught:
         tampered.manifest()
     assert caught.value.reason is WireRefusal.INVALID_DIGEST
+
+
+def test_a_schedule_key_is_refused_new_but_ignored_in_sealed_bytes():
+    # Kill: put ``schedule`` back in the schema -> the new manifest reads; drop the stored-key
+    # tolerance in ``decode_manifest`` -> a revision sealed before the removal stops loading.
+    legacy = {**_manifest(), "schedule": {"every_ms": 86_400_000, "offset_ms": 0, "brief": "look"}}
+    for refused in (lambda: read_manifest(legacy), lambda: seal_manifest(legacy, revision=1)):
+        with pytest.raises(WireError) as caught:
+            refused()
+        assert caught.value.reason is WireRefusal.UNKNOWN_KEY
+    body = canonical_json(legacy).encode()
+    stored = copy.copy(seal_manifest(_manifest(), revision=1))
+    object.__setattr__(stored, "body", body)
+    object.__setattr__(stored, "digest", hashlib.sha256(body).hexdigest())
+    assert stored.manifest() == read_manifest(_manifest())
 
 
 def test_runtime_lens_list_is_on_the_method_lane():

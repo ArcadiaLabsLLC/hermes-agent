@@ -136,7 +136,7 @@ def test_a_sealed_monitor_is_shared_listed_added_as_a_draft_and_withdrawn(monkey
     assert (shared["recipe_id"], shared["workspace_id"], shared["state"]) == ("site-health", WORKSPACE, "added")
     assert shared["summary"] == {"level": "notify", "sources": [{"feed_id": "api", "kind": "http_json",
                                                                  "host": "status.example.invalid"}],
-                                 "scheduled": False, "needs_credentials": ["api"], "private_network": False,
+                                 "needs_credentials": ["api"], "private_network": False,
                                  "suggested_actions": []}
 
     _second_pc(monkeypatch, tmp_path)

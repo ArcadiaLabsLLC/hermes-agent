@@ -37,7 +37,7 @@ is pure: no config read at import, no store access, no I/O.
 Precedence (highest first) — mirrors ``resolve_mission_chat_max_seconds``:
 explicit caller intent always beats the configured default.
 
-0. ``clarify_session_id``    → continue the thread a clarify ticket named
+0. ``clarify_session_id``    → continue the thread a clarify question was asked in
                                (``clarify_token``)
 1. ``session_id``            → continue THAT thread (``explicit_session_id``)
 2. ``new_session=True``      → fresh thread (``explicit_new_session``)
@@ -49,9 +49,8 @@ explicit caller intent always beats the configured default.
 Rung 0 outranks a *conflicting* ``session_id`` on purpose. The clarify token
 exists because agents are unreliable about session arguments — refusing a reply
 that echoed the token AND attached a stale session id would defeat the point of
-minting the token at all. The override is never silent: the handler reports it
-in the turn's ``clarify_binding.overrode_session_id``. Resolving the token to a
-session id is the HANDLER's job (it owns the ticket store); this module stays
+giving the question a token at all. Resolving the token to a
+session id is the HANDLER's job (it reads the asking turn's journal record); this module stays
 pure and only ranks the plain string it is handed.
 
 Note the tri-state: ``False`` and "unset" are DIFFERENT answers now, so the

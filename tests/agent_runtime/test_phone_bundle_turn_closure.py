@@ -109,7 +109,7 @@ def _start_work_engine(monkeypatch, present) -> list[str]:
     monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: SimpleNamespace(hooks=hooks))
     monkeypatch.setattr(engine, "start_work_engine", lambda **_: started.append("engine"))
     monkeypatch.setattr(queued_turns, "_batch_hooks", lambda session: started.append("batch") or {})
-    for step in ("start_serve_scheduler", "start_brain_remote_ticker", "start_realmless_fold_ticker"):
+    for step in ("start_serve_scheduler", "start_realmless_fold_ticker"):
         monkeypatch.setattr(queued_turns, step, lambda *a, _s=step, **k: started.append(_s))
     session = SimpleNamespace(serve_request_home=None, drain_state=None, liveness_stop=None)
     queued_turns.start_serve_work_engine(session)

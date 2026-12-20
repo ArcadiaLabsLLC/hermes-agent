@@ -11,7 +11,7 @@ from agent_runtime.chat_turn import reserve_chat_turn
 from agent_runtime.chat_turn import persist_mission_chat_turn
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chats import persona_chat_root_lease
-from agent_runtime.chats import PersonaChatClarifyTicketStore
+from tests.agent_runtime.test_operator_conversation_attachment import ask
 from agent_runtime.chats import default_persona_session_db
 from agent_runtime.chats import (
     resolve_turn_model_selection,
@@ -103,8 +103,7 @@ def test_model_selection_cannot_change_unsettled_work(placed_agent, catalog, pro
                                session_scope=params["session_id"]) as receipt:
             receipt.mark_accepted({"turn_request_id": "queued"}, request_id="queued")
     elif protected == "question":
-        PersonaChatClarifyTicketStore().mint(chat_session_id=params["session_id"],
-            persona_instance_id=params["persona_instance_id"], persona_id=params["persona_id"])
+        ask(params["session_id"], instance_id=params["persona_instance_id"])
     elif protected != "lease":
         persist_mission_chat_turn(session_id=params["session_id"], client_message_id="working",
             turn_id="working", state=protected, elements=[])

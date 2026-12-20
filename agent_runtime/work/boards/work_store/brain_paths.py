@@ -3,7 +3,7 @@
 Contract: ``EterniaLauncher/docs/archive/mission_control/THREE_BRAINS_ONE_READER_2026-11-02.md`` ("The one
 list") and the shared w1102c contract; fixture ``tests/fixtures/brain_paths_v2.json`` (identical bytes in the
 launcher's ``test/fixtures/mission_control/brain_paths_v2.json``, MC-WS-ABSORB-CONSOLE-SLOTS). Hermes writes
-``<namespace>/agent-runtime/brain_paths.json`` atomically; Eternia only reads it, so a to-do read needs no serve
+``<namespace>/agent-runtime/brain_paths.json`` atomically; a to-do read needs no serve
 call, no git and no booted runtime.
 
 Three brains, one shape (``{path, brain_dir, behind}``):
@@ -18,8 +18,8 @@ Three brains, one shape (``{path, brain_dir, behind}``):
   declared ``context.brain_dir``, else the work store's own detection — as the brain FOLDER (``Launcher_Brain``,
   the folder holding ``TODO.md`` and ``20 — Active Initiatives/``), null when there is none.
 
-``brain_dir`` is relative to ``path``; ``behind`` is the upstream commit count the remote check
-(:mod:`agent_runtime.work.boards.work_store.checkout_remote`) last measured, null when unmeasured or the brain has no upstream.
+``brain_dir`` is relative to ``path``; ``behind`` is the upstream commit count a pull
+(:func:`agent_runtime.work.boards.work_store.checkout_remote.pull_checkout`) last wrote, null when unmeasured or the brain has no upstream.
 
 :func:`changed` is the one call every write chokepoint above this feature makes (default-brain bindings, brain
 creation, a realm pull) and the serve calls once at boot before any heavy boot work. It never raises into its caller;

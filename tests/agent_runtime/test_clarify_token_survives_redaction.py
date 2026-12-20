@@ -3,7 +3,7 @@
 Seen live 2026-11-12 (w1112b-lean): the background-dispatch delivery stored in the asker's thread
 read ``clarify_token: clarif...7f38`` — upstream's secret redactor masks a ``…_token`` assignment
 of 18+ characters — so the asker's answer on it did not resolve. The token is a lookup key
-(``clarify_tickets``: "never a capability secret"). The persona-chat wire (the composed user row
+(the asking turn's ``client_message_id``, never a capability secret). The persona-chat wire (the composed user row
 the model is sent, and every native row stored) now shields that shape around the redactor, with
 redaction ON; upstream's redactor itself is untouched. A real secret is still masked.
 """
@@ -17,9 +17,9 @@ import pytest
 from agent_runtime.running_work.dispatch.dispatch_delivery.forge import _clarify_lines
 from agent_runtime.chats import safe_native_message
 from agent_runtime.chats import bound_composed_user_content
-from agent_runtime.chats import PersonaChatClarifyTicketStore
 
-TOKEN = PersonaChatClarifyTicketStore.new_token()
+#: What a dispatch's asking turn's ``client_message_id`` — the clarify token — looks like.
+TOKEN = "agent-dispatch-dispatch-2f87bf3e7f38"
 
 
 def _delivery_block() -> str:

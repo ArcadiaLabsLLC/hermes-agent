@@ -9,7 +9,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from agent_runtime.vocabulary import CLARIFY_TICKET_RE, TEXT_SECRET_ASSIGNMENT_RE, TEXT_SECRET_KEYS
+from agent_runtime.vocabulary import CLARIFY_TOKEN_RE, TEXT_SECRET_ASSIGNMENT_RE, TEXT_SECRET_KEYS
 
 __layer__ = "policy"
 
@@ -22,11 +22,11 @@ logger = logging.getLogger(__name__)
 #: (RT-DISPATCH-DELIVERY-CLARIFY-TOKEN-MASKED). The wire spares exactly this shape (spelled once
 #: in ``agent_runtime.vocabulary.redaction``); upstream's redactor is left as it is (its footprint is
 #: ledgered) and the ticket is shielded around it.
-_CLARIFY_TICKET_RE = CLARIFY_TICKET_RE
+_CLARIFY_TOKEN_RE = CLARIFY_TOKEN_RE
 
 
 def _is_clarify_ticket(value: Any) -> bool:
-    return isinstance(value, str) and _CLARIFY_TICKET_RE.fullmatch(value) is not None
+    return isinstance(value, str) and _CLARIFY_TOKEN_RE.fullmatch(value) is not None
 
 
 def _redact_sparing_clarify_tickets(text: str, redact) -> str:
@@ -43,7 +43,7 @@ def _redact_sparing_clarify_tickets(text: str, redact) -> str:
         tickets.append(match.group(0))
         return f"⟦{nonce}{len(tickets) - 1}⟧"
 
-    shielded = _CLARIFY_TICKET_RE.sub(shield, text)
+    shielded = _CLARIFY_TOKEN_RE.sub(shield, text)
     redacted = redact(shielded)
     if not tickets:
         return redacted

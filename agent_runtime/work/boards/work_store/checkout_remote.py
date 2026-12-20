@@ -1,18 +1,13 @@
-"""The brains' remote check: a fetch every few seconds, its upstream count in the brain-path list.
+"""The brains' remote check: a fetch when the Work view reads, at most one a minute per checkout.
 
-RT-BRAIN-PATHS-PLAIN-LIST slice 4 (owner sitting 2026-11-02, launcher plan
-``EterniaLauncher/docs/archive/mission_control/THREE_BRAINS_ONE_READER_2026-11-02.md`` § Rulings, "Freshness"):
+RT-SM-BRAIN-UPSTREAM-COUNTS-ARE-FETCHED-WHEN-THE-WORK-VIEW-OPENS (owner ruling): no background loop. A
+``runtime.work.list`` that is not an observe read calls :func:`fetch_if_stale` for each board's checkout before the
+sync evidence is built, so the view shows counts at most :data:`FETCH_FRESH_S` old:
 
-* every :data:`REMOTE_TICK_S` the serve's ticker (``agent_runtime/serve_process/queued_turns.py::
-  start_brain_remote_ticker``) checks up to :data:`BRAINS_PER_TICK` brains of
-  ``brain_paths.json`` (round robin, one checkout once however many slots bind it), one git process at a time;
 * a brain whose branch has an upstream is fetched (bounded by :data:`FETCH_TIMEOUT_S`, never a prompt) and its
   ``HEAD..@{u}`` count measured;
 * a WORKSPACE or PERSONAL brain (hermes's own repositories) that is behind and clean is fast-forwarded
-  (``merge --ff-only``) and re-measured; a SLOT brain (a bound folder) is the user's working repo — only its count is kept,
-  and it is never moved;
-* the counts land in the list as each brain's ``behind`` (null: no upstream, not a repo, or unmeasured), so
-  Eternia reads "N new upstream" without a call.
+  (``merge --ff-only``); a SLOT brain (a bound folder) is the user's working repo and is never moved by the check.
 
 A SLOT brain moves only when the user asks: :func:`pull_checkout` is ``runtime.work.pull``'s git half
 (RT-WORK-PULL-PROJECT-CHECKOUT) — fetch, then ``merge --ff-only`` past any local edit it does not collide with,
@@ -25,21 +20,20 @@ import logging
 import os
 import subprocess
 import threading
-from dataclasses import dataclass, field
+import time
 from pathlib import Path
 from typing import Any
 
-from agent_runtime.work.boards.work_store.brain_paths import brains, held_counts, read_brain_paths, write_brain_paths
+from agent_runtime.work.boards.work_store.brain_paths import held_counts, write_brain_paths
 
 __layer__ = "stores"
-__all__ = ["BRAINS_PER_TICK", "FETCH_TIMEOUT_S", "REMOTE_TICK_S", "RemoteCheck", "check_brain", "checkout_remote_state",
-           "checkout_repo_name", "make_checkout_remote", "pull_checkout"]
+__all__ = ["FETCH_FRESH_S", "FETCH_TIMEOUT_S", "check_brain", "checkout_remote_state", "checkout_repo_name",
+           "fetch_if_stale", "make_checkout_remote", "pull_checkout"]
 
 logger = logging.getLogger(__name__)
 
-REMOTE_TICK_S = 5.0
-#: A tick's bound: at most this many checkouts are fetched per tick; the rest wait for the next.
-BRAINS_PER_TICK = 4
+#: A Work view read fetches a checkout's upstream only when its last fetch is older than this.
+FETCH_FRESH_S = 60.0
 FETCH_TIMEOUT_S = 30
 #: A Project brain's first push (MC-PROJECT-BRAIN-PRESS-LEAVES-AN-EMPTY-REPOSITORY): a whole checkout's history,
 #: so a large folder is given an hour, not ``git_remote_adopt``'s 300 s; the press is the person's, and waits.
@@ -90,6 +84,36 @@ def check_brain(path: str, kind: str) -> int | None:
         if merged is not None and merged.returncode == 0:
             behind = _count(repo)
     return behind
+
+
+_last_fetched: dict[str, float] = {}  # checkout path -> time.monotonic() of its last attempt, failed or not
+_fetching: set[str] = set()
+_fetch_lock = threading.Lock()
+
+
+def fetch_if_stale(path: str | Path, kind: str) -> None:
+    """The Work view's read asks for a fresh upstream count: :func:`check_brain` once per :data:`FETCH_FRESH_S` per
+    checkout, synchronously, never in the background. A failed fetch still records the attempt (a down remote costs one
+    wait a minute, not one per read); a read that meets a fetch already running does not wait for it. A device whose
+    profile switches the git program off (the phone: its projects clone through dulwich) never asks git."""
+
+    from agent_runtime.install_roots import runs_here
+
+    key = str(path)
+    if not runs_here("agent_runtime.vocabulary.git_cmd"):
+        return
+    with _fetch_lock:
+        if key in _fetching or time.monotonic() - _last_fetched.get(key, -FETCH_FRESH_S) < FETCH_FRESH_S:
+            return
+        _fetching.add(key)
+    try:
+        check_brain(key, kind)
+    except Exception:
+        logger.warning("brain remote check failed", exc_info=True)
+    finally:
+        with _fetch_lock:
+            _fetching.discard(key)
+            _last_fetched[key] = time.monotonic()
 
 
 def _ahead(repo: Path) -> int | None:
@@ -466,60 +490,3 @@ def _reusable_repo(account: Any, name: str, repo: Path) -> str | None:
     if listed is None or listed.returncode != 0 or str(listed.stdout).strip():
         return None
     return url
-
-
-@dataclass
-class RemoteCheck:
-    """The ticker's state: a round-robin cursor and the counts measured so far, keyed by checkout path."""
-
-    per_tick: int = BRAINS_PER_TICK
-    cursor: int = 0
-    counts: dict[str, int | None] = field(default_factory=dict)
-    _inflight: set[str] = field(default_factory=set)
-    _lock: threading.Lock = field(default_factory=threading.Lock)
-
-    def due(self) -> list[tuple[str, str]]:
-        """``(path, kind)`` of every checkout holding a brain, once each (the most-owned kind wins); none where
-        the installed profile switches the git program's runner off.
-
-        The phone ships ``agent_runtime.vocabulary.git_cmd`` (pinned: kept code imports it) but switches it off and has
-        no git program: its projects clone through dulwich (``realm_sync.git_backend``), so every check would
-        fail (RT-FU-A-PHONE-NEVER-ASKS-THE-GIT-PROGRAM-TO-CHECK-A-PROJECT-BRAINS-REMOTE). The Work tick asks
-        the same profile (``boards/serve_hooks.py::engine_hooks``)."""
-
-        from agent_runtime.install_roots import runs_here
-
-        # MUTATION: drop this check and test_brain_remote's phone case reddens (a git process per brain).
-        if not runs_here("agent_runtime.vocabulary.git_cmd"):
-            return []
-        seen: dict[str, str] = {}
-        for kind, entry in brains(read_brain_paths()):
-            path = entry.get("path")
-            if isinstance(path, str) and path and entry.get("brain_dir"):
-                # One checkout bound as a workspace slot and hermes's own: never fast-forwarded (the user's wins).
-                seen[path] = "slot" if "slot" in (kind, seen.get(path)) else kind
-        return sorted(seen.items())
-
-    def tick(self) -> dict[str, Any]:
-        due = self.due()
-        if not due:
-            return {"checked": [], "written": False}
-        start = self.cursor % len(due)
-        batch = (due[start:] + due[:start])[: self.per_tick]
-        self.cursor = start + len(batch)
-        checked = []
-        for path, kind in batch:
-            with self._lock:
-                if path in self._inflight:
-                    continue
-                self._inflight.add(path)
-            try:
-                self.counts[path] = check_brain(path, kind)
-                checked.append(path)
-            finally:
-                with self._lock:
-                    self._inflight.discard(path)
-        here = dict(due)
-        measured = {path: count for path, count in self.counts.items() if path in here}
-        return {"checked": checked, "written": write_brain_paths(behind={**held_counts(), **measured})}
-

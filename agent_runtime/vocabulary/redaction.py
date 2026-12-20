@@ -169,15 +169,18 @@ def safe_file_labels(value: Any) -> list[str]:
     return labels
 
 
-#: A runtime clarify ticket (``clarify-<12 hex>``, ``persona_chat_continuity.clarify_tickets``)
-#: is a LOOKUP KEY the asking agent echoes back whole, never a capability secret
-#: (RT-DISPATCH-DELIVERY-CLARIFY-TOKEN-MASKED). One spelling: the chat wire's shield
-#: (``persona_chat_continuity.bounds``) and the display reads below spare it.
-CLARIFY_TICKET_RE = re.compile(r"(?<![A-Za-z0-9_-])clarify-[0-9a-f]{12}(?![A-Za-z0-9_-])")
+#: A clarify token is the asking turn's ``client_message_id`` (``chat_turn.engine.clarify_waiting``): a LOOKUP KEY
+#: the asking agent echoes back whole, never a capability secret (RT-DISPATCH-DELIVERY-CLARIFY-TOKEN-MASKED). Spared
+#: here are the shapes the runtime itself mints for an agent's asking turn (``agent-dispatch-dispatch-<12 hex>``, a
+#: dispatch's turn; ``agent-chat-send-<12 hex>``, a send that named no id) and the ``clarify-<12 hex>`` of tokens
+#: minted before. One spelling: the chat wire's shield (``persona_chat_continuity.bounds``) and the display reads
+#: below spare it.
+CLARIFY_TOKEN_RE = re.compile(
+    r"(?<![A-Za-z0-9_-])(?:clarify|agent-chat-send|agent-dispatch-dispatch)-[0-9a-f]{12}(?![A-Za-z0-9_-])")
 
 #: The cut form (6 + ``...`` + 4) upstream's redactor made of a ticket before
 #: b636d3b44b; delivery rows stored then still carry it, and it is no secret either.
-_CUT_CLARIFY_TICKET_RE = re.compile(r"clarif\.\.\.[0-9a-f]{4}")
+_CUT_CLARIFY_TOKEN_RE = re.compile(r"clarif\.\.\.[0-9a-f]{4}")
 
 #: Quoting and punctuation a prose ``clarify_token: <ticket>.`` wraps its value in.
 _VALUE_WRAPPING = "`'\".,;:)]}"
@@ -197,7 +200,7 @@ def has_text_secret_assignment(text: str) -> bool:
     for match in TEXT_SECRET_ASSIGNMENT_RE.finditer(str(text or "")):
         value = match.group(2).strip(_VALUE_WRAPPING)
         # MUTATION: return True here and test_delivered_question_is_shown_in_history reddens.
-        if CLARIFY_TICKET_RE.fullmatch(value) or _CUT_CLARIFY_TICKET_RE.fullmatch(value):
+        if CLARIFY_TOKEN_RE.fullmatch(value) or _CUT_CLARIFY_TOKEN_RE.fullmatch(value):
             continue
         return True
     return False

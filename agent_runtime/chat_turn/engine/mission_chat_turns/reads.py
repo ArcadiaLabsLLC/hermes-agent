@@ -98,6 +98,64 @@ def mission_chat_turn_records(
     )
 
 
+def _replay_key(record: dict[str, Any], message_key: str) -> tuple[str, str]:
+    """The order :func:`mission_chat_turn_records` replays in: turn start, else settle time, then id."""
+    return (str(record.get("started_at") or record.get("updated_at") or ""), message_key)
+
+
+def _newest_of(session: dict[str, Any], *, settled: bool = False) -> tuple[str, dict[str, Any]] | None:
+    rows = [(key, record) for key, record in session.items()
+            if isinstance(record, dict) and not (settled and _record_state(record) in INFLIGHT_TURN_STATES)]
+    return max(rows, key=lambda row: _replay_key(row[1], str(row[0]))) if rows else None
+
+
+def newest_mission_chat_turn_record(*, session_id: str | None, settled: bool = False) -> dict[str, Any] | None:
+    """The chat's newest turn record (replay order), bounded and safe, else ``None``.
+
+    ``settled``: the newest turn not in flight, i.e. the one before the turn being run now."""
+
+    session_key = safe_assignment_text(session_id, limit=240)
+    newest = _newest_of(_read_session(session_key), settled=settled) if session_key else None
+    safe_key = safe_assignment_text(newest[0], limit=240) if newest else None
+    return _safe_record(newest[1], client_message_id=safe_key) if safe_key else None
+
+
+def newest_turn_record_per_chat(*, strict: bool = False) -> list[dict[str, Any]]:
+    """Each chat's newest turn record, bounded and safe, with its root id as ``session_id``.
+
+    One walk of the journal files (``strict``: a file that cannot be read raises instead of being
+    skipped, for a reader that must not call a short answer complete). A record that predates the
+    root metadata reports no chat and is left out."""
+
+    rows: list[dict[str, Any]] = []
+    for path in _iter_session_files():
+        newest = _newest_of(_read_session_map(path, strict=strict))
+        safe_key = safe_assignment_text(newest[0], limit=240) if newest else None
+        record = _safe_record(newest[1], client_message_id=safe_key) if safe_key else None
+        root = safe_assignment_text(newest[1].get("root_chat_session_id") or newest[1].get("active_session_id"),
+                                    limit=240) if newest else None
+        if record is not None and root:
+            rows.append({**record, "session_id": root})
+    return rows
+
+
+def turn_record_by_client_message_id(client_message_id: str | None) -> dict[str, Any] | None:
+    """The one turn record with this ``client_message_id`` in any chat, with its root id as ``session_id``."""
+
+    message_key = safe_assignment_text(client_message_id, limit=240)
+    if not message_key:
+        return None
+    for path in _iter_session_files():
+        record = _read_session_map(path).get(message_key)
+        if not isinstance(record, dict):
+            continue
+        root = safe_assignment_text(record.get("root_chat_session_id") or record.get("active_session_id"), limit=240)
+        safe = _safe_record(record, client_message_id=message_key)
+        if safe is not None and root:
+            return {**safe, "session_id": root}
+    return None
+
+
 def is_turn_message(message_id: str, client_message_ids: frozenset[str]) -> bool:
     """Whether a native row belongs to one of these turns: its exact ID or any colon prefix of it."""
     return message_id in client_message_ids or any(

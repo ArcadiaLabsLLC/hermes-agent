@@ -29,7 +29,6 @@ Episodes:
 - ``episode``: an Episode per rule breach and the pure transition that opens, recovers, re-arms and settles it.
 - ``evidence``: builds the bounded evidence window of typed observations an Episode's turn carries, refusing an
   oversize one whole.
-- ``schedules``: opens one ``schedule:run`` Episode per due slot of a monitor's sealed schedule.
 - ``missed_deadlines``: opens a ``missed`` Episode for a deadline that passed while the watcher was off.
 
 Reading (the poll and push doors):

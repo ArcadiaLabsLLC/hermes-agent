@@ -1250,8 +1250,6 @@ sorts:
       - agent_runtime/chats/sessions/conversations/worker_subagents.py
       - agent_runtime/chats/sessions/persona_chat_continuity/__init__.py
       - agent_runtime/chats/sessions/persona_chat_continuity/bounds.py
-      - agent_runtime/chats/sessions/persona_chat_continuity/clarify_index.py
-      - agent_runtime/chats/sessions/persona_chat_continuity/clarify_tickets.py
       - agent_runtime/chats/sessions/persona_chat_continuity/content.py
       - agent_runtime/chats/sessions/persona_chat_continuity/lease.py
       - agent_runtime/chats/sessions/persona_chat_continuity/wire.py
@@ -2066,7 +2064,6 @@ sorts:
       - agent_runtime/lens/revision.py
       - agent_runtime/lens/rules.py
       - agent_runtime/lens/rules_check.py
-      - agent_runtime/lens/schedules.py
       - agent_runtime/lens/seal.py
       - agent_runtime/lens/settings.py
       - agent_runtime/lens/shapes.py

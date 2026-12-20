@@ -311,18 +311,18 @@ CLARIFY_TOKEN_FOREIGN = "clarify_token_foreign"
 def peer_clarify_token(token: str, *, peer_install_id: str) -> tuple[str, str]:
     """``(token, the thread its question was asked in)`` for a peer's ``clarify_token``, else ``("", "")``.
 
-    Plan ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D6. The token is a 48-bit LOOKUP key, not a
-    secret, so the right to answer is the BINDING: the ticket must record that its question was asked in a turn this
-    same peer sent (``requested_by`` ``peer:<install id>``), and ``peer_install_id`` comes off the authenticated edge.
+    Plan ``agent-request-runs-on-its-targets-own-serve-2026-12-04.md`` D6. The token (the asking turn's ``client_message_id``) is a LOOKUP key, not a
+    secret, so the right to answer is the BINDING: the asking turn's journal record must say its question was asked in a turn this
+    same peer sent (the asking turn's ``requested_by`` ``peer:<install id>``), and ``peer_install_id`` comes off the authenticated edge.
     An unknown token and another peer's both refuse :data:`CLARIFY_TOKEN_FOREIGN` with one message.
     """
 
     if not token:
         return "", ""
-    from agent_runtime.chats import PersonaChatClarifyTicketStore
+    from agent_runtime.chat_turn.engine.clarify_waiting import clarify_asking_turn
     from agent_runtime.vocabulary import PEER_REQUESTED_BY_PREFIX
 
-    ticket = PersonaChatClarifyTicketStore().resolve(token) or {}
+    ticket = clarify_asking_turn(token) or {}
     session = str(ticket.get("chat_session_id") or "")
     # MUTATION: accept any resolvable ticket here and test_a_peer_answers_only_a_question_its_own_turn_asked reddens.
     if not session or ticket.get("requested_by") != f"{PEER_REQUESTED_BY_PREFIX}{peer_install_id}":

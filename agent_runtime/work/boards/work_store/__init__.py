@@ -27,8 +27,8 @@ A row in the ADR 0011 grammar IS a task; nothing is copied into a second store.
 - ``brain_remote``: what the remote looks like from here.
 - ``brain_paths``: the brain-path list Eternia reads (one file naming every brain here), rewritten on every brain
   or workspace write.
-- ``checkout_remote``: the brains' remote check (a fetch every few seconds, each brain's upstream count in the
-  brain-path list) and a checkout's pull and first push.
+- ``checkout_remote``: the brains' remote check (a fetch when the Work view reads, at most one a minute per
+  checkout) and a checkout's pull and first push.
 - ``worktrees``: hermes's own worktree of a board's checkout: found, cut sparse, fetched, reset to the tip and
   admitted one writer at a time.
 - ``checked_out``: moves a local board's branch through the worktree that has it checked out, so the user's

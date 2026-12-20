@@ -156,7 +156,7 @@ def _serve_start(monkeypatch) -> list[str]:
     monkeypatch.setattr(engine, "WorkEngine", lambda **hooks: SimpleNamespace(hooks=hooks))
     monkeypatch.setattr(engine, "start_work_engine", lambda **_: started.append("engine"))
     monkeypatch.setattr(queued_turns, "_batch_hooks", lambda session: started.append("batch") or {})
-    for step in ("start_serve_scheduler", "start_brain_remote_ticker", "start_realmless_fold_ticker"):
+    for step in ("start_serve_scheduler", "start_realmless_fold_ticker"):
         monkeypatch.setattr(queued_turns, step, lambda *a, _s=step, **k: started.append(_s))
     from agent_runtime.messaging import serve_lane
 
@@ -168,12 +168,12 @@ def _serve_start(monkeypatch) -> list[str]:
 
 def test_a_phone_serve_start_builds_only_what_its_profile_runs(monkeypatch, phone):
     """The executor and engine start (chat goals ride them; the Work tick lists no workspace there); the batch
-    hooks, the brains' remote check and the messaging bridge do not."""
+    hooks and the messaging bridge do not."""
     assert _serve_start(monkeypatch) == ["engine", "start_serve_scheduler", "start_realmless_fold_ticker"]
 
 
 def test_a_developer_serve_start_builds_every_step(monkeypatch):
-    assert _serve_start(monkeypatch) == ["batch", "engine", "start_serve_scheduler", "start_brain_remote_ticker",
+    assert _serve_start(monkeypatch) == ["batch", "engine", "start_serve_scheduler",
                                          "start_realmless_fold_ticker", "messaging"]
 
 

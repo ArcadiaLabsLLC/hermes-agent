@@ -260,7 +260,6 @@
    ],
    "commands": [
     "harness mission-chat audit",
-    "harness mission-chat clarify-tickets",
     "harness mission-chat dispatch redeliver",
     "harness mission-chat message",
     "harness mission-chat steer",

@@ -37,7 +37,7 @@ from agent_runtime.chat_turn.engine.persona_chat_events import (
     publish_persona_chat_send_refused_event,
 )
 from .chat_request import (
-    _resolve_mission_chat_clarify_binding,
+    _clarify_token_chat,
 )
 from agent_runtime.chats import explicit_root_owner
 from .chat_turn_target import (
@@ -84,8 +84,6 @@ class ResolvedTurn:
     instance_store: Any
     persona_instance_id: str | None
     session_id: str | None
-    stated_session_id: str | None
-    clarify_binding: Any
     session_established: Any
     requested_by_session: str
     client_message_id: str
@@ -150,17 +148,14 @@ def resolve_turn_target(args, anchor: TurnAnchor) -> ResolvedTurn:
     """The turn's persona, instance and caller-named thread: ONE instance identity for the turn.
 
     Steps 1-3 are ``chat_turn_target``'s, the ONE resolver ``agent_chat_send``'s admission asks too
-    (RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-…). ``stated_session_id`` is what the CALLER named before
-    anything overwrites it, so the settlement can tell "answered in the right thread because they
-    named it" from "inherited it"; the retired lease re-entry once forced it onto ``args``.
+    (RT-FU-A-SEND-TO-AN-UNPLACED-AGENT-…).
 
     CLARIFY CONTINUITY is resolved here, once, after the caller's session id is read and BEFORE the
     target decision, and both consequences are free: a ticket-supplied session flows through the
     EXISTING ``unknown_chat_session`` / ``foreign_chat_session`` guards (a token for another
     instance's thread is refused as foreign with no new guard code), and a bound turn never reaches
     the omitted-session branch, so it never mints, repoints the default-thread pointer or runs the
-    pre-mint gate. (It too was once stashed on ``args`` for the retired re-entry, which settled a
-    ticket twice.)
+    pre-mint gate.
 
     ``session_established`` says how this turn's thread was established, carried in the reply
     envelope; it is decided here for the explicit-session lane and by policy in the omitted-session
@@ -189,15 +184,7 @@ def resolve_turn_target(args, anchor: TurnAnchor) -> ResolvedTurn:
     instance_store = PersonaInstanceStore(preparation_epoch=instance_read_epoch)
     persona_instance_id = caller_instance_pin(args, normalized_persona)
     session_id, persona_instance_id = _session_target(args, persona_instance_id, normalized_persona)
-    stated_session_id = session_id
-    clarify_binding = _resolve_mission_chat_clarify_binding(
-        args, session_id=session_id
-    )
-    clarify_session_id = (
-        safe_assignment_text((clarify_binding or {}).get("bound_session_id"), limit=240)
-        if (clarify_binding or {}).get("bound_via") == "clarify_token"
-        else ""
-    )
+    clarify_session_id = _clarify_token_chat(args)
     if clarify_session_id:
         session_id = clarify_session_id
         args.session_id = clarify_session_id
@@ -238,7 +225,6 @@ def resolve_turn_target(args, anchor: TurnAnchor) -> ResolvedTurn:
         relay_chain_in=relay_chain_in, turn_relay_chain=turn_relay_chain,
         relay_deadline=turn_target.relay_deadline, instance_store=instance_store,
         persona_instance_id=persona_instance_id, session_id=session_id,
-        stated_session_id=stated_session_id, clarify_binding=clarify_binding,
         session_established=session_established, requested_by_session=requested_by_session,
         client_message_id=client_message_id,
     )

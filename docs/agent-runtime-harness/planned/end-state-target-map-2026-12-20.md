@@ -1003,7 +1003,6 @@ One row per file: its job in its own docstring's words, its final feature and pa
 | `lens/revision.py` | 130 | The Lens store revision moves with changes visible to the reader | lens |  | stays |
 | `lens/rules.py` | 527 | Lens RULES: the closed rule schema and the deterministic evaluator | lens |  | stays |
 | `lens/rules_check.py` | 163 | The RULES CHECK before every investigate turn | lens |  | stays |
-| `lens/schedules.py` | 113 | SCHEDULED runs: a monitor's `schedule` produces one `schedule:run` Episode per due slot | lens |  | stays |
 | `lens/seal.py` | 60 | A SEALED manifest: immutable canonical bytes + SHA-256 + revision | lens |  | stays |
 | `lens/settings.py` | 82 | Lens's harness-wide knobs | lens |  | stays |
 | `lens/shapes.py` | 145 | Lens SOURCE SHAPES: what a source's answer looked like, with every value taken out (W1) | lens |  | stays |

@@ -13,7 +13,7 @@ from agent_runtime.install_roots import ensure_install_identity
 from agent_runtime.vocabulary import PersonaInstance
 from agent_runtime.agents import PersonaInstanceStore
 from agent_runtime.chat_turn import persist_mission_chat_turn, transition_mission_chat_turn
-from agent_runtime.chats import PersonaChatClarifyTicketStore
+from tests.agent_runtime.test_operator_conversation_attachment import ask
 from agent_runtime.chats import suggestion_context, validate_operator_conversation
 from agent_runtime.console import ConsoleSuggestions, single_process_probe
 from agent_runtime.vocabulary import WorkerSessionState
@@ -76,8 +76,7 @@ def test_native_context_is_owner_checked(native):
 def test_pending_manual_control_and_expired_turn_are_ineligible(native):
     _, target = native
     assert suggestion_context(target, now=time.time() + 90000)["reason"] == "expired"
-    PersonaChatClarifyTicketStore().mint(chat_session_id=target["session_id"],
-        persona_instance_id=target["persona_instance_id"], persona_id=target["persona_id"])
+    ask(target["session_id"], instance_id=target["persona_instance_id"])
     assert suggestion_context(target)["reason"] == "manual_confirmation_required"
 
 

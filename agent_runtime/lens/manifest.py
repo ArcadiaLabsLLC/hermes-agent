@@ -25,12 +25,10 @@ Ported from Companion's ``monitor_manifest.dart`` (``MonitorManifest``,
   (``equivalence_mismatch``). Seal-only, so every revision sealed before it still reads;
   ``identity`` is not compared (marketplaces spell one product differently).
 
-* ``schedule: {every_ms, offset_ms, brief}`` (OPTIONAL, plan
-  ``planned/lens-deadline-schedule-equivalence-report-2026-10-27.md`` §2): a scheduled run every
-  ``every_ms`` (15 min .. 7 d) at phase ``offset_ms`` (UTC), carrying the operator's standing ask
-  ``brief``; absent is today's bytes. Refused ``schedule_needs_investigate`` on a ``notify``
-  monitor, and ``schedule_over_cap`` when the cap would clip it every day (``schedules.py``
-  produces the runs).
+* A ``schedule`` key (a retired scheduled-run clock) is no longer part of the schema: a NEW manifest
+  carrying it is refused ``unknown_key``. Sealed bytes written while it existed still decode, the key
+  dropped (:func:`decode_manifest`); the monitor then runs on no schedule of its own (a timed run is
+  a work schedule whose prompt reads the monitor with ``lens_read``).
 
 * ``guidance`` (OPTIONAL, design ``planned/lens-act-and-safe-investigate.md`` §2, row
   ``RT-LENS-MONITOR-RULES``): the monitor's plain-language RULES the operator writes (what is worth
@@ -78,11 +76,6 @@ MAXIMUM_DAILY_TURN_CAP = 96
 MAXIMUM_COOLDOWN_MS = 24 * 60 * 60 * 1000
 #: W6: the longest digest window — Episodes owed inside one share one turn (§3 decision 3).
 MAXIMUM_DIGEST_WINDOW_MS = 6 * 60 * 60 * 1000
-DAY_MS = 24 * 60 * 60 * 1000
-#: A scheduled run's shortest period: the :data:`MAXIMUM_DAILY_TURN_CAP` floor (one per quarter hour).
-MINIMUM_SCHEDULE_EVERY_MS = DAY_MS // MAXIMUM_DAILY_TURN_CAP
-MAXIMUM_SCHEDULE_EVERY_MS = 7 * DAY_MS
-MAXIMUM_SCHEDULE_BRIEF_BYTES = 1024
 #: The longest plain-language rules text one monitor (or one workspace default) carries.
 MAXIMUM_GUIDANCE_BYTES = 4096
 #: The most tool names one ``act`` monitor may use alone.
@@ -106,8 +99,7 @@ class AutomationWhen(str, Enum):
 
 MANIFEST_KEYS = frozenset({"version", "monitor_id", "feeds", "rules", "automation", "persona_id"})
 #: Optional top-level keys: read only when present, emitted only when present.
-OPTIONAL_MANIFEST_KEYS = frozenset({"schedule", "guidance"})
-SCHEDULE_KEYS = frozenset({"every_ms", "offset_ms", "brief"})
+OPTIONAL_MANIFEST_KEYS = frozenset({"guidance"})
 AUTOMATION_KEYS = frozenset({"level", "when", "daily_turn_cap"})
 #: Optional automation keys and their ceilings: read only when present, emitted only when present.
 OPTIONAL_AUTOMATION_KEYS: dict[str, int] = {"cooldown_ms": MAXIMUM_COOLDOWN_MS,
@@ -132,31 +124,12 @@ def read_automation(value: Any) -> dict[str, Any]:
     return automation
 
 
-def read_schedule(value: Any) -> dict[str, Any]:
-    """``{every_ms, offset_ms, brief}``: interval plus UTC phase (``offset_ms`` < ``every_ms``)."""
-
-    m = checked_object(value, SCHEDULE_KEYS)
-    every = bounded_int(m["every_ms"], minimum=MINIMUM_SCHEDULE_EVERY_MS, maximum=MAXIMUM_SCHEDULE_EVERY_MS)
-    return {"every_ms": every, "offset_ms": bounded_int(m["offset_ms"], maximum=every - 1),
-            "brief": bounded_string(m["brief"], maximum=MAXIMUM_SCHEDULE_BRIEF_BYTES)}
-
-
 def read_guidance(value: Any) -> str:
     """A rules text: non-blank, at most :data:`MAXIMUM_GUIDANCE_BYTES`, line breaks and tabs allowed."""
 
     text = bounded_string(value, maximum=MAXIMUM_GUIDANCE_BYTES, layout=True)
     require(bool(text.strip()), "guidance")
     return text
-
-
-def _check_schedule(manifest: dict[str, Any]) -> None:
-    schedule, automation = manifest.get("schedule"), manifest["automation"]
-    if schedule is None:
-        return
-    if automation["level"] not in TURN_LEVELS:
-        raise WireError(WireRefusal.SCHEDULE_NEEDS_INVESTIGATE, "schedule")
-    if -(-DAY_MS // schedule["every_ms"]) > automation["daily_turn_cap"]:
-        raise WireError(WireRefusal.SCHEDULE_OVER_CAP, "schedule")
 
 
 def read_manifest(value: Any) -> dict[str, Any]:
@@ -171,8 +144,6 @@ def read_manifest(value: Any) -> dict[str, Any]:
         "automation": read_automation(m["automation"]),
         "persona_id": optional(m["persona_id"], opaque_id),
     }
-    if m.get("schedule") is not None:
-        manifest["schedule"] = read_schedule(m["schedule"])
     if m.get("guidance") is not None:
         manifest["guidance"] = read_guidance(m["guidance"])
     feed_ids = [feed["id"] for feed in manifest["feeds"]]
@@ -181,7 +152,6 @@ def read_manifest(value: Any) -> dict[str, Any]:
     require(len(set(rule_ids)) == len(rule_ids), "duplicate rule id")
     require(all(set(rule_feed_ids(rule)) <= set(feed_ids) for rule in manifest["rules"]), "rule names an unknown feed")
     _check_typed_rules(manifest)
-    _check_schedule(manifest)
     if len(canonical_bytes(manifest)) > MAXIMUM_MANIFEST_BYTES:
         raise WireError(WireRefusal.OVER_BUDGET, "manifest byte budget")
     return manifest
@@ -250,7 +220,16 @@ def _check_equivalence(manifest: dict[str, Any]) -> None:
             raise WireError(WireRefusal.EQUIVALENCE_MISMATCH, "product")
 
 
-def decode_manifest(source: str | bytes) -> dict[str, Any]:
-    """Strict-decode then read: a duplicate key is refused before the dict forgets it."""
+#: Top-level keys a STORED sealed manifest may still carry that the schema no longer has.
+_RETIRED_STORED_KEYS = ("schedule",)
 
-    return read_manifest(decode_strict_json(source, maximum_bytes=MAXIMUM_MANIFEST_BYTES))
+
+def decode_manifest(source: str | bytes) -> dict[str, Any]:
+    """Strict-decode then read a STORED (digest-verified) manifest: a duplicate key is refused before
+    the dict forgets it; a retired key (``schedule``) is ignored, so a revision sealed before its
+    removal still loads. New manifests go through :func:`read_manifest`, which refuses it."""
+
+    value = decode_strict_json(source, maximum_bytes=MAXIMUM_MANIFEST_BYTES)
+    if isinstance(value, dict):
+        value = {key: item for key, item in value.items() if key not in _RETIRED_STORED_KEYS}
+    return read_manifest(value)

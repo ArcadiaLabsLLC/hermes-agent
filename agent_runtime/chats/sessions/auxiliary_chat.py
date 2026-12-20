@@ -73,13 +73,25 @@ def safe_auxiliary_result(value: Any) -> dict[str, Any] | None:
     # question is recorded: the tool's module loads its registry).
     from tools.clarify_tool import MAX_CHOICE_CHARS, MAX_CHOICES
 
-    return {"clarify": {"question": question, "choices": [
-        choice[:MAX_CHOICE_CHARS] for choice in choices[:MAX_CHOICES] if isinstance(choice, str) and choice.strip()]}}
+    kept = {"question": question, "choices": [
+        choice[:MAX_CHOICE_CHARS] for choice in choices[:MAX_CHOICES] if isinstance(choice, str) and choice.strip()]}
+    # The operator closed the question unanswered (``runtime.chat.clarify.dismiss``): the asking record's own mark.
+    if isinstance(raw.get("dismissed_at"), str) and raw["dismissed_at"].strip():
+        kept["dismissed_at"] = raw["dismissed_at"].strip()[:80]
+    return {"clarify": kept}
 
 
-def auxiliary_result_metadata(instance_id: str, session_id: str, raw: Any) -> dict[str, Any]:
+def auxiliary_result_metadata(instance_id: str, session_id: str, raw: Any,
+                              requested_by: str | None = None) -> dict[str, Any]:
+    """The native commit's ``auxiliary_result``: always in an auxiliary chat; in any other chat only a question
+    the turn asked (with who sent the turn, which is who may answer it by token). The asking turn's journal
+    record is the one place a chat's waiting question lives."""
     if not is_auxiliary_chat(instance_id, session_id):
-        return {}
+        asked = raw.get("clarify_request") if isinstance(raw, dict) else None
+        result = safe_auxiliary_result({"clarify": asked}) if asked else None
+        if not result or not result["clarify"]:
+            return {}
+        return {"auxiliary_result": result, **({"requested_by": requested_by} if requested_by else {})}
     result = safe_auxiliary_result({"clarify": raw.get("clarify_request") if isinstance(raw, dict) else None})
     if result is None:
         raise ValueError("invalid native auxiliary result")
