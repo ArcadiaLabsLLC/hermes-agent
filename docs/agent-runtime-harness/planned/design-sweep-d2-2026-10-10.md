@@ -24,7 +24,7 @@ Verdict table (filled as batches land):
 | D2.09 = L3.07 | PLAN | the fork modules already exist (`tui_gateway/session_execution.py` and five siblings); two MOVE clusters shrink 7 files to one-line call sites, three files are door PRs, not moves |
 | D2.10 = L4.25 | PLAN | four read-tier twins over the existing payload builders; pixels as the `runtime.media.get` block shape, bounded by `withinConsoleBudget`; one MOVE first |
 | D2.11 = L4.26 | PLAN — hermes half BUILT 904edb1105 + 53b623e684 + e2a5bec6bc (build-1011-C4); launcher row owed | six console-tier twins in `serve_rpc/board.py` over `BoardStore`, the office write twin as template; no fold in this lane |
-| D2.12 = L2.28 | PLAN | the THIRD whole-document family files the class: `realm_sync/document_family.py` carries level, map and prefab; prefab is one descriptor |
+| D2.12 = L2.28 | PLAN | the THIRD whole-document family files the class: `realm_kit/document_family.py` carries level, map and prefab; prefab is one descriptor |
 | D2.13 = L1.27 | PROGRAM-EXISTS | `eternia-lens-in-hermes.md` §5 L0; all four §6 rulings given 2026-10-02; nothing under `agent_runtime/lens/` yet |
 | D2.14 = L1.30 | PROGRAM-EXISTS | `phone-gate-to-zero-plan-2026-09-30.md`; G2/G3/G6 landed (gate 164 → 16 before G6); next is a re-take, then G5 on the owner's D2–D5 |
 
@@ -917,7 +917,7 @@ prefab. Prerequisite (the row's own): the launcher binds `UserPrefabStore` to
   with the same six arms (`adopted`, `converged`, `kept_local`, `held`, `upstream_absent`,
   `refused`, `source`), `apply_*_pull` over `agent_runtime/sync_merge.py::classify_three_way_pull`,
   and `_write_conflict_sidecar`. They plug into realm sync at four seams:
-  `realm_sync/families.py` (`SyncFamily.LEVEL/MAP`, `SyncPathFamily(..., owner=...)` so the
+  `realm_kit/families.py` (`SyncFamily.LEVEL/MAP`, `SyncPathFamily(..., owner=...)` so the
   generic pull skips `store/levels/*`, `store/maps/*`), `publish_scans.py::_level_publish_scan /
   _map_publish_scan`, `pull.py::_pull_level / _pull_map`, `status.py::_level_status_row /
   _map_status_row` (top-level rows, deliberately not `store_drift` because neither has a revert
@@ -933,7 +933,7 @@ merged, baseline-keyed, sidecar on hold, no revert arm".
 
 ### The design decisions
 
-1. **`agent_runtime/realm_sync/document_family.py`** — a `DocumentFamily` descriptor
+1. **`agent_runtime/realm_kit/document_family.py`** — a `DocumentFamily` descriptor
    (`family: SyncFamily`, `published_prefix`, `baseline_key(token)`, `store_for(token)` →
    read/write, `validate(raw)`, `document_hash(raw)`, `tokens()` (what this install publishes),
    `conflict_path(realm_id, token)`, `summary_key` (`level_sync` / `map_sync` / `prefab_sync`,
@@ -961,9 +961,9 @@ merged, baseline-keyed, sidecar on hold, no revert arm".
 
 ### Files and symbols
 
-- new `agent_runtime/realm_sync/document_family.py`; `agent_runtime/level_sync.py`,
+- new `agent_runtime/realm_kit/document_family.py`; `agent_runtime/level_sync.py`,
   `agent_runtime/map_sync.py` shrunk to descriptors + re-exports (MOVE).
-- `agent_runtime/realm_sync/families.py`, `publish_scans.py`, `pull.py`, `status.py`,
+- `agent_runtime/realm_kit/families.py`, `publish_scans.py`, `pull.py`, `status.py`,
   `publish.py` — the prefab seam entries (CHANGE); `agent_runtime/install_roots/roots.py` two path helpers.
 - `agent_runtime/prefab_store.py` — `prefab_document_hash` if the canonical hash differs from
   `stored_prefab_sha256` (maps distinguish the two; keep the distinction).
@@ -1029,7 +1029,7 @@ each, unchanged from plan §5:
   queue: `runtime-queue.md` § Fork-owned (the D2.02 PLAN is the fix).
 - **Two whole-document realm-sync appliers are one module twice (`level_sync.py`,
   `map_sync.py`); the third family would be the third copy** · fork-owned · evidence D2.12 ·
-  queue: `runtime-queue.md` § Fork-owned (the class is `realm_sync/document_family.py`).
+  queue: `runtime-queue.md` § Fork-owned (the class is `realm_kit/document_family.py`).
 - **The snapshot yield rule stands aside only for hot windows because its docstring predates
   the `persona_chat_turn` overlay; with every subscriber declaring the token a build may stand
   aside for the whole admitted turn** · fork-owned (`snapshot_turn_yield.py::_turns_admitted`) ·

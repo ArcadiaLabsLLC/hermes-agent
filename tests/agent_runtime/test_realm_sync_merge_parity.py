@@ -27,8 +27,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_runtime.realms import BinarySyncGit
-from agent_runtime.realms import DulwichSyncGit
+from agent_runtime.realm_kit import BinarySyncGit
+from agent_runtime.realm_kit import DulwichSyncGit
 
 _LINES = "".join(f"line {n}\n" for n in range(1, 21))
 

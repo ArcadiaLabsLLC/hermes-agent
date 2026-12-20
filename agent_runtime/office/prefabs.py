@@ -15,7 +15,7 @@ Keyed by ``(profile, prefab_id)``: the profile is the launcher's profile key and
 the id is the launcher-minted one; neither is re-derived from the bytes.
 
 **Realm-synced** (design-sweep-d2 § D2.12) as the third whole-document family
-on ``realm_sync/document_family.py``: :data:`PREFAB_FAMILY` is one descriptor,
+on ``realm_kit/document_family.py``: :data:`PREFAB_FAMILY` is one descriptor,
 published at ``store/prefabs/<profile>/<prefab>.json``, so a profile's shelf
 follows the profile NAME across machines (owner ruling 2026-10-10). Adopt, keep
 or HOLD per prefab; ``upstream_absent`` never deletes; no revert arm. A profile
@@ -30,7 +30,7 @@ from typing import Any
 from agent_runtime.install_roots import roots
 from agent_runtime.realms import prefab_baseline_path, prefab_conflicts_root, prefab_conflict_path
 from agent_runtime.office.locations import prefab_shelves_root, prefabs_root, prefab_path
-from agent_runtime.realms import (
+from agent_runtime.realm_kit import (
     DocumentError,
     DocumentStore,
     DocumentShaMismatch,
@@ -42,7 +42,7 @@ from agent_runtime.realms import (
     update_document_baseline_after_publish,
     validate_document,
 )
-from agent_runtime.realms import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 
 __layer__ = "stores"
 

@@ -28,13 +28,8 @@ from agent_runtime.realms import (
     revert_realm_sync_to_version,
 )
 from agent_runtime.realms import OUTCOME_RESTORED, OUTCOME_REVERTED, RevertAction
-from agent_runtime.realms import (
-    DRIFT_KIND_ADDED,
-    DRIFT_KIND_CHANGED,
-    DRIFT_KIND_REMOVED,
-    RealmSyncError,
-    SyncFamily,
-)
+from agent_runtime.realms import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED
+from agent_runtime.realm_kit import RealmSyncError, SyncFamily
 from agent_runtime.realms.sync.realm_sync.artifacts import _workspaces_for_realm
 from agent_runtime.realms.sync.realm_sync.drift_counts import office_store_drift
 from agent_runtime.vocabulary import to_jsonable

@@ -2,8 +2,8 @@
 
 Row ``MC-PHONE-FILES-GIT-STATUS-AND-DIFF-ON-A-PHONE-PROJECT-FOLDER`` (Eternia plan
 ``docs/embedded_hermes/planned/PHONE_PROJECT_FOLDERS_FILE_TREE_2026-11-21.md`` §5): git on a
-phone is hermes' dulwich behind the realm-sync port (``realm_sync.git_port``), the git program on a
-desktop, whichever ``realm_sync.git_plumbing.sync_git`` picks for this device. ``status`` names the changed
+phone is hermes' dulwich behind the realm-sync port (``realm_kit.git_port``), the git program on a
+desktop, whichever ``realm_kit.git_plumbing.sync_git`` picks for this device. ``status`` names the changed
 paths; ``diff`` reads only the one asked for (the ``HEAD`` blob against the file), so neither walks
 the whole tree for content. Eternia on a phone asks these through its local hermes and keeps reading
 the files themselves directly.
@@ -43,7 +43,7 @@ def _git_root(root: str) -> str:
 
 
 def _sync_git(root: str):
-    from agent_runtime.realms import sync_git
+    from agent_runtime.realm_kit import sync_git
 
     return sync_git(Path(root))
 

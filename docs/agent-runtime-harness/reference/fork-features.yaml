@@ -74,6 +74,7 @@ order:
   - install-roots
   - store
   - observability
+  - realm-kit
   - office
   - workspaces
   - board
@@ -811,6 +812,22 @@ features:
         paths:
           - agent_runtime/workspaces/project_files/
           - crates/
+
+  - id: realm-kit
+    name: Realm sync's building blocks
+    does: >-
+      The pieces realm sync is built from and other features read: the git it runs (the git program or the
+      phone's pure-Python git), the synced-family table, the whole-document store, review stamps, a realm's
+      revoked mark, and the realm membership credential with its backend asks.
+    layer: L2
+    home: agent_runtime/realm_kit/
+    door: agent_runtime/realm_kit/__init__.py
+    truth: backend
+    rows:
+      - TASK-HERMES-RUNTIME-IN-LAYERED-PACKAGES
+      - RT-PKG-REALM-KIT-HOLDS-REALM-SYNCS-GIT-DOCUMENT-STORE-AND-MEMBERSHIP-PIECES-BELOW-REALMS
+    paths:
+      - agent_runtime/realm_kit/
 
   - id: realms
     name: Realms and sync

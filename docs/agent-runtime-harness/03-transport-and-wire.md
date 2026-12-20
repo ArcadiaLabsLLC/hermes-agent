@@ -1532,7 +1532,7 @@ Refresh and review again before deciding. An already consumed hold returns
 For level, map and prefab set and clear, omitted `expect_sha256` remains
 unconditional, null requires absence and a digest compares the exact stored
 bytes. A mismatch returns 4090 `sha256_mismatch` with `current_sha256`.
-`agent_runtime/realms/sync/realm_sync/document_family.py::DocumentStore` and
+`agent_runtime/realm_kit/document_family.py::DocumentStore` and
 `apply_document_pull` share one file lock per destination from local read through
 write, clear or conflict parking. Pull compares semantic hashes under that lock.
 Clearing is local. A later pull can restore a still-published document.
@@ -1997,7 +1997,7 @@ inline lane used to give them for free.
 **`runtime.realm.revoked` records backend `realm.revoked` (2026-10-18, lane w2-realm).** Hermes
 holds no realtime subscription and no credential between calls, so the launcher, which receives
 the durable `personal:` event, forwards `{realm_id, reason}` (the backend's `RealmRevokedReason`).
-`agent_runtime/realms/sync/realm_sync/revocation.py` writes `realm_sync_state/<realm>.revoked.json`: the realm
+`agent_runtime/realm_kit/revocation.py` writes `realm_sync_state/<realm>.revoked.json`: the realm
 and its local data stay, the snapshot's realm `sync.revoked` carries `{reason, revoked_at,
 host_state}` (`host_state` true for `git_host_unbound`), and every credentialed sync verb refuses
 `realm_revoked` (not retryable) before any network call — `status` degrades to its local half. A

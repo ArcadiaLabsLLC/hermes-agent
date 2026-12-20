@@ -23,7 +23,7 @@ from agent_runtime.realms.sync.flow_graph_sync import PROJECTION_KIND
 from agent_runtime.office import OfficeStore
 from agent_runtime.realms import resolve_realm_sync_artifacts
 from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
-from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path, _kind_for_sync_path
+from agent_runtime.realm_kit import _destination_for_sync_path, _kind_for_sync_path
 from agent_runtime.realms.sync.realm_sync.persona_artifacts import _flow_graph_row
 from agent_runtime.store import RealmStore, WorkspaceStore
 

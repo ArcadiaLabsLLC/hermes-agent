@@ -6,23 +6,24 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_root
 from agent_runtime.vocabulary import Realm, Workspace
 from agent_runtime.store import RealmStore, realm_write_lock
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _is_hard_excluded_path, _kind_for_sync_path, is_realm_bookkeeping_path, is_secretish_path
-from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError, _safe_display_path
-from agent_runtime.realms.sync.realm_sync.host_refusal import host_refusal_reported, report_host_refusal
-from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull_at
-from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
-from agent_runtime.realms.sync.realm_sync.git_plumbing import (
-    _git_state,
-    _refresh_remote_tracking,
-    _sync_state,
-    sync_git,
+from agent_runtime.realm_kit import (
+    SyncFamily,
+    _is_hard_excluded_path,
+    _kind_for_sync_path,
+    is_realm_bookkeeping_path,
+    is_secretish_path,
 )
+from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError, _safe_display_path
+from agent_runtime.realm_kit import host_refusal_reported, report_host_refusal
+from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull_at
+from agent_runtime.realm_kit import _authorize
+from agent_runtime.realm_kit import _git_state, _refresh_remote_tracking, _sync_state, sync_git
 from agent_runtime.realms.sync.realm_sync.sync_repo import (
     _ensure_repo_gitattributes,
     _ensure_sync_repo,
@@ -393,7 +394,7 @@ def _map_status_row(realm_id: str) -> dict[str, Any]:
     """
 
     from agent_runtime.realms.sync.map_sync import MAP_FAMILY
-    from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
+    from agent_runtime.realm_kit import document_status_row
 
     return document_status_row(MAP_FAMILY, realm_id, _map_publish_scan())
 
@@ -403,7 +404,7 @@ def _prefab_status_row(realm_id: str) -> dict[str, Any]:
     A top-level key, not a ``store_drift`` family: no revert arm (D2.12)."""
 
     from agent_runtime.office import PREFAB_FAMILY
-    from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
+    from agent_runtime.realm_kit import document_status_row
 
     return document_status_row(PREFAB_FAMILY, realm_id, _prefab_publish_scan())
 
@@ -437,7 +438,7 @@ def _level_status_row(realm_id: str, workspaces: list[Workspace]) -> dict[str, A
     """
 
     from agent_runtime.realms.sync.level_sync import LEVEL_FAMILY
-    from agent_runtime.realms.sync.realm_sync.document_family import document_status_row
+    from agent_runtime.realm_kit import document_status_row
 
     return document_status_row(LEVEL_FAMILY, realm_id, _level_publish_scan(workspaces))
 

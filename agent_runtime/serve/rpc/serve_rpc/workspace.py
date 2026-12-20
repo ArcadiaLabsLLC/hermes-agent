@@ -80,7 +80,7 @@ def _manage(rid, keys, params, call, optional=frozenset()):
     realm-sync refusal (the publish gate of a move out of a shared realm) answers the same shape, with
     ``RealmSyncError.code`` as the reason."""
     from agent_runtime.vocabulary import WorkspaceDeleteBlocked
-    from agent_runtime.realms import RealmSyncError
+    from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.vocabulary import to_jsonable
     from agent_runtime.workspaces import WorkspaceManageRefused
 
@@ -164,7 +164,7 @@ def runtime_workspace_move_realm(rid, params, context=None):
     from agent_runtime.workspaces import move_workspace_realm
 
     def call():
-        from agent_runtime.realms import RealmSyncCredential
+        from agent_runtime.realm_kit import RealmSyncCredential
 
         raw = params.get("credential")
         return move_workspace_realm(

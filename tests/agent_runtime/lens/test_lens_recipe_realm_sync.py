@@ -263,7 +263,7 @@ def test_a_realm_cannot_plant_a_recipe_in_another_realms_workspace_or_under_anot
 
 
 def test_the_publish_carries_only_this_realms_workspaces_recipes(isolate_agent_runtime_root):
-    from agent_runtime.realms import DocumentStore
+    from agent_runtime.realm_kit import DocumentStore
 
     store = DocumentStore(LENS_RECIPE_FAMILY)
     store.write("ws_ours/site-health", recipe_document("ws_ours", _manifest()))

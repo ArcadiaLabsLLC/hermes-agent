@@ -1,6 +1,6 @@
 """USER PREFABS travel: the third whole-document family (design-sweep-d2 § D2.12).
 
-``prefab_store.PREFAB_FAMILY`` on ``realm_sync/document_family.py``: published at
+``prefab_store.PREFAB_FAMILY`` on ``realm_kit/document_family.py``: published at
 ``store/prefabs/<profile>/<prefab>.json``, adopt / keep / HOLD per prefab, a
 never-synced baseline, ``upstream_absent`` never a delete, and the status row.
 """

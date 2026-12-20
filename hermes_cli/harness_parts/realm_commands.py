@@ -15,7 +15,7 @@ from agent_runtime.vocabulary import emit_json
 from agent_runtime.vocabulary import NotFound
 from agent_runtime.install_roots import attach_root_observability
 from agent_runtime.realms import realm_verbs
-from agent_runtime.realms import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.workspaces import activate_realm, realm_row as _scope_realm_row, reconcile_active_workspace_to_realm as _scope_reconcile_active_workspace_to_realm
 from agent_runtime.store import RealmStore
 from hermes_cli.harness_parts.errors import require_yes, emit_harness_error
@@ -149,7 +149,7 @@ _reconcile_active_workspace_to_realm = _scope_reconcile_active_workspace_to_real
 def _realm_sync_credential(args):
     """Parse the launcher-brokered credential from --credential-file or the
     HERMES_REALM_SYNC_CREDENTIAL env fallback; None when neither is set."""
-    from agent_runtime.realms import load_realm_sync_credential
+    from agent_runtime.realm_kit import load_realm_sync_credential
 
     return load_realm_sync_credential(getattr(args, "credential_file", None))
 
@@ -304,7 +304,7 @@ def _realm_revert_coordinator_refusal(args, selection: dict) -> dict | None:
     from agent_runtime.chat_tools import OFFICE_ACTOR_REMOVE_ACTION
     from agent_runtime.office import OfficeStore
     from agent_runtime.realms import OUTCOME_ARCHIVED_LOCAL_ONLY
-    from agent_runtime.realms import SyncFamily
+    from agent_runtime.realm_kit import SyncFamily
     from hermes_cli.harness_parts.persona.chat_coordinator import _coordinator_removal_refusal
 
     def _desk_seat(workspace: str, actor_key: str) -> str | None:

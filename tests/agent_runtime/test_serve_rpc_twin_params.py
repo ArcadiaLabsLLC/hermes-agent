@@ -96,7 +96,8 @@ def test_a_chat_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
 
 @pytest.mark.parametrize("name", sorted(REALM_METHOD_PARAMS))
 def test_a_realm_twin_publishes_exactly_the_keys_it_reads(name, monkeypatch):
-    from agent_runtime.realms import REALM_PARAMS, RealmSyncError
+    from agent_runtime.realms import REALM_PARAMS
+    from agent_runtime.realm_kit import RealmSyncError
 
     assert tuple(REALM_METHOD_PARAMS[name]) == REALM_PARAMS[name]
     with pytest.raises(RealmSyncError) as exc:

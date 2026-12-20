@@ -26,10 +26,10 @@ from dulwich.repo import Repo
 from dulwich.server import DictBackend
 from dulwich.web import WSGIRequestHandlerLogger, WSGIServerLogger, make_server, make_wsgi_chain
 
-from agent_runtime.realms import RealmSyncCredential
-from agent_runtime.realms import SyncGitBackend, sync_git
-from agent_runtime.realms import PushOutcome
-from agent_runtime.realms import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncCredential
+from agent_runtime.realm_kit import SyncGitBackend, sync_git
+from agent_runtime.realm_kit import PushOutcome
+from agent_runtime.realm_kit import RealmSyncError
 
 pytestmark = pytest.mark.usefixtures("sync_git_backend")
 
@@ -238,7 +238,7 @@ def test_a_refused_credential_reads_as_the_hosts_401_and_is_never_echoed(tmp_pat
     prompts off, says only "terminal prompts disabled" (``sync_remote_unreachable``, as before the port);
     the phone's git knows it was a 401 and says ``sync_auth_failed``."""
 
-    from agent_runtime.realms import host_refusal_status
+    from agent_runtime.realm_kit import host_refusal_status
 
     # Reset the real helper list first. Even a regression can only call our recorder.
     called = tmp_path / "credential-helper-called"

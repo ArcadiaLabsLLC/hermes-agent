@@ -5160,7 +5160,7 @@
     },
     {
       "id": "g14-compare-before-write-lock",
-      "path": "agent_runtime/realms/sync/realm_sync/document_family.py",
+      "path": "agent_runtime/realm_kit/document_family.py",
       "symbol": "DocumentStore.write",
       "operator": "compare-before-write-lock",
       "find": "        with self._lock(token):\n            before = self._checked(token, expect_sha256, expect_provided)",
@@ -5177,7 +5177,7 @@
     },
     {
       "id": "g14-compare-before-clear-lock",
-      "path": "agent_runtime/realms/sync/realm_sync/document_family.py",
+      "path": "agent_runtime/realm_kit/document_family.py",
       "symbol": "DocumentStore.clear",
       "operator": "compare-before-clear-lock",
       "find": "        with self._lock(token):\n            stored = self._checked(token, expect_sha256, expect_provided)",
@@ -5194,7 +5194,7 @@
     },
     {
       "id": "g14-unguarded-pull",
-      "path": "agent_runtime/realms/sync/realm_sync/document_family.py",
+      "path": "agent_runtime/realm_kit/document_family.py",
       "symbol": "apply_document_pull",
       "operator": "unguarded-pull",
       "find": "with store._lock(token):",

@@ -88,7 +88,7 @@ sorts:
       - agent_runtime/realms/membership/realm_selection.py
       - agent_runtime/realms/membership/realm_sharing.py
       - agent_runtime/realms/membership/requests.py
-      - agent_runtime/realms/sync/realm_sync/guards.py
+      - agent_runtime/realm_kit/guards.py
       - agent_runtime/realms/sync/realm_sync/holds.py
       - agent_runtime/realms/sync/realm_sync/journal.py
       - agent_runtime/realms/sync/realm_sync/preview.py
@@ -1718,10 +1718,11 @@ sorts:
   # realms
   - paths:
       - agent_runtime/realms/membership/default_realm.py
+      - agent_runtime/realms/membership/realm_adopt.py
       - agent_runtime/realms/membership/realm_held.py
       - agent_runtime/realms/membership/realm_leave.py
       - agent_runtime/realms/membership/realm_manage.py
-      - agent_runtime/realms/membership/realm_membership.py
+      - agent_runtime/realm_kit/realm_membership.py
       - agent_runtime/realms/membership/realm_verbs.py
       - agent_runtime/realms/publishing/realm_publishing/__init__.py
       - agent_runtime/realms/publishing/realm_publishing/push.py
@@ -1743,35 +1744,35 @@ sorts:
       - agent_runtime/realms/sync/realm_sync/__init__.py
       - agent_runtime/realms/sync/realm_sync/adoption.py
       - agent_runtime/realms/sync/realm_sync/artifacts.py
-      - agent_runtime/realms/sync/realm_sync/document_family.py
+      - agent_runtime/realm_kit/document_family.py
       - agent_runtime/realms/sync/realm_sync/drift.py
       - agent_runtime/realms/sync/realm_sync/drift_counts.py
       - agent_runtime/realms/sync/realm_sync/drift_items.py
-      - agent_runtime/realms/sync/realm_sync/families.py
-      - agent_runtime/realms/sync/realm_sync/git_binary.py
-      - agent_runtime/realms/sync/realm_sync/git_dulwich.py
-      - agent_runtime/realms/sync/realm_sync/git_dulwich_history.py
-      - agent_runtime/realms/sync/realm_sync/git_dulwich_local.py
-      - agent_runtime/realms/sync/realm_sync/git_dulwich_merge.py
-      - agent_runtime/realms/sync/realm_sync/git_dulwich_remote.py
-      - agent_runtime/realms/sync/realm_sync/git_dulwich_words.py
-      - agent_runtime/realms/sync/realm_sync/git_dulwich_worktree.py
-      - agent_runtime/realms/sync/realm_sync/git_port.py
+      - agent_runtime/realm_kit/families.py
+      - agent_runtime/realm_kit/git_binary.py
+      - agent_runtime/realm_kit/git_dulwich.py
+      - agent_runtime/realm_kit/git_dulwich_history.py
+      - agent_runtime/realm_kit/git_dulwich_local.py
+      - agent_runtime/realm_kit/git_dulwich_merge.py
+      - agent_runtime/realm_kit/git_dulwich_remote.py
+      - agent_runtime/realm_kit/git_dulwich_words.py
+      - agent_runtime/realm_kit/git_dulwich_worktree.py
+      - agent_runtime/realm_kit/git_port.py
       - agent_runtime/realms/sync/realm_sync/history.py
-      - agent_runtime/realms/sync/realm_sync/host_refusal.py
+      - agent_runtime/realm_kit/host_refusal.py
       - agent_runtime/realms/sync/realm_sync/ledgers.py
       - agent_runtime/realms/sync/realm_sync/lens_recipe_drift.py
       - agent_runtime/realms/sync/realm_sync/level_drift.py
-      - agent_runtime/realms/sync/realm_sync/merge_theirs.py
-      - agent_runtime/realms/sync/realm_sync/models.py
-      - agent_runtime/realms/sync/realm_sync/path_diff.py
+      - agent_runtime/realm_kit/merge_theirs.py
+      - agent_runtime/realm_kit/models.py
+      - agent_runtime/realm_kit/path_diff.py
       - agent_runtime/realms/sync/realm_sync/persona_artifacts.py
       - agent_runtime/realms/sync/realm_sync/publish.py
       - agent_runtime/realms/sync/realm_sync/publish_keep.py
       - agent_runtime/realms/sync/realm_sync/publish_scans.py
       - agent_runtime/realms/sync/realm_sync/record_merge.py
       - agent_runtime/realms/sync/realm_sync/remote.py
-      - agent_runtime/realms/sync/realm_sync/revocation.py
+      - agent_runtime/realm_kit/revocation.py
       - agent_runtime/realms/sync/realm_sync/settle.py
       - agent_runtime/realms/sync/realm_sync/sidecar.py
       - agent_runtime/realms/sync/realm_sync/status.py
@@ -2681,9 +2682,11 @@ sorts:
       - agent_runtime/realms/sync/persona_config_pull.py
       - agent_runtime/realms/sync/persona_instance_sync/sidecars.py
       - agent_runtime/realms/sync/profile_artifact_sync.py
-      - agent_runtime/realms/sync/realm_sync/git_authorization.py
-      - agent_runtime/realms/sync/realm_sync/git_plumbing.py
-      - agent_runtime/realms/sync/realm_sync/git_redaction.py
+      - agent_runtime/realm_kit/git_authorization.py
+      - agent_runtime/realm_kit/git_plumbing.py
+      - agent_runtime/realm_kit/git_program.py
+      - agent_runtime/realm_kit/review_pin.py
+      - agent_runtime/realm_kit/git_redaction.py
       - agent_runtime/realms/sync/realm_sync/pull.py
       - agent_runtime/realms/sync/realm_sync/pull_accounting.py
       - agent_runtime/realms/sync/realm_sync/pull_overwrite.py
@@ -2766,6 +2769,7 @@ sorts:
       - agent_runtime/console/__init__.py
       - agent_runtime/devices/__init__.py
       - agent_runtime/realms/__init__.py
+      - agent_runtime/realm_kit/__init__.py
       - agent_runtime/serve/__init__.py
       - agent_runtime/workspaces/__init__.py
       - agent_runtime/mcp/__init__.py

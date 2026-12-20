@@ -25,7 +25,7 @@ by :func:`site_paths` and used for the dry run's ``paths``, the count and the co
 * the patterns in the folder's own :data:`IGNORE_FILE` are left out (its syntax: :func:`_read_ignore_file`);
 * what is still left and looks like a secret refuses the whole publish with ``sync_secret_excluded``, naming
   the files in ``safe_details.paths``, before the clone is touched (dry run included): realm sync's own
-  predicates (``realm_sync.families.is_secretish_path`` — ``SECRET_PATH_MARKERS`` — and
+  predicates (``realm_kit.families.is_secretish_path`` — ``SECRET_PATH_MARKERS`` — and
   ``realm_sync.secret_scan.file_contains_secret_assignment``, the token-shaped text) plus the publishing name
   patterns :data:`SECRET_NAME_PATTERNS` and a private-key block (:data:`_PRIVATE_KEY_BLOCK`).
 
@@ -37,7 +37,7 @@ by the same :func:`site_paths` and secret check, differs from it, :data:`LIST_CH
 changed since the check still goes up (documented, not worked); the secret scan re-runs at the push.
 
 The credential's Authorization rides per call in git's environment, never on a command line, and is scrubbed from every error
-(``realm_sync.git_plumbing._sync_git_stdout``).
+(``realm_kit.git_plumbing._sync_git_stdout``).
 """
 
 from __future__ import annotations
@@ -52,11 +52,11 @@ from typing import Any
 from agent_runtime.realms.locations import realm_publishing_clone_dir
 from agent_runtime.vocabulary import object_envelope
 from agent_runtime.vocabulary import run_git
-from agent_runtime.realms.membership.realm_membership import CredentialSubject, RealmSyncCredential, ask_backend_permission
-from agent_runtime.realms.sync.realm_sync.families import is_secretish_path
-from agent_runtime.realms.sync.realm_sync.git_plumbing import _sync_git_stdout, _push_was_rejected, run_sync_git
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from agent_runtime.realm_kit import CredentialSubject, RealmSyncCredential, ask_backend_permission
+from agent_runtime.realm_kit import is_secretish_path
+from agent_runtime.realm_kit import _sync_git_stdout, _push_was_rejected, run_sync_git
+from agent_runtime.realm_kit import _redact_text, scrub_config_values
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.secret_scan import file_contains_secret_assignment
 from agent_runtime.realms.sync.realm_sync.publish import PUBLISHER_TRAILER
 
@@ -172,7 +172,7 @@ def _require_this_device() -> None:
     folder read — never a sniff of the git program or of the phone's stand-in — so the Launcher can word
     the refusal instead of an internal error (RT-PHONE-REALM-PUBLISHING-SAYS-NOT-ON-THIS-DEVICE)."""
 
-    from agent_runtime.realms.sync.realm_sync.git_plumbing import SyncGitBackend, sync_git_backend
+    from agent_runtime.realm_kit import SyncGitBackend, sync_git_backend
 
     if sync_git_backend() is SyncGitBackend.DULWICH:
         raise RealmSyncError(

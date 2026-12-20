@@ -37,13 +37,8 @@ from agent_runtime.realms import (
     classify_revert,
     revert_realm_sync,
 )
-from agent_runtime.realms import (
-    DRIFT_KIND_ADDED,
-    DRIFT_KIND_CHANGED,
-    DRIFT_KIND_REMOVED,
-    SyncFamily,
-    store_drift_items,
-)
+from agent_runtime.realms import DRIFT_KIND_ADDED, DRIFT_KIND_CHANGED, DRIFT_KIND_REMOVED, store_drift_items
+from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realms.sync.realm_sync.drift import _persona_instance_store_drift_items
 from agent_runtime.vocabulary import WorkerSessionState
 from agent_runtime.store import RealmStore, WorkspaceStore

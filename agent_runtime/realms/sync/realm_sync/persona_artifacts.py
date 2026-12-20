@@ -19,9 +19,14 @@ from agent_runtime.agents import persona_instances_dir
 from agent_runtime.vocabulary import AgentPersona, Workspace
 from agent_runtime.agents import resolve_persona_profile
 from agent_runtime.install_roots import active_profile_name
-from agent_runtime.realms.sync.realm_sync.models import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily, _destination_for_sync_path, _kind_for_sync_path, is_realm_bookkeeping_path
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text
+from agent_runtime.realm_kit import BASE_PROFILE_NAME, RealmSyncArtifact, RealmSyncError
+from agent_runtime.realm_kit import (
+    SyncFamily,
+    _destination_for_sync_path,
+    _kind_for_sync_path,
+    is_realm_bookkeeping_path,
+)
+from agent_runtime.realm_kit import _redact_text
 from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
 
 __layer__ = "stores"
@@ -62,12 +67,7 @@ def _published_profile_file_hashes(artifacts: list[RealmSyncArtifact]) -> dict[s
     Feeds the publish-side baseline update so a member who publishes then pulls
     sees local == baseline (no self-inflicted hold)."""
 
-    from agent_runtime.realms.sync.realm_sync.families import (
-        PROFILE_FILES_ROOT,
-        classify_destination,
-        content_hash,
-        entity_key,
-    )
+    from agent_runtime.realm_kit import PROFILE_FILES_ROOT, classify_destination, content_hash, entity_key
 
     prefix = f"{PROFILE_FILES_ROOT}/"
     hashes: dict[str, str] = {}
@@ -96,7 +96,7 @@ def _profile_files_row(
     would refuse).
     """
 
-    from agent_runtime.realms.sync.realm_sync.families import PROFILE_FILES_ROOT
+    from agent_runtime.realm_kit import PROFILE_FILES_ROOT
 
     prefix = f"{PROFILE_FILES_ROOT}/"
     published = sorted(
@@ -130,7 +130,7 @@ def _persona_artifacts(persona: AgentPersona) -> tuple[list[RealmSyncArtifact], 
     its turn reads it.
     """
 
-    from agent_runtime.realms.sync.realm_sync.families import (
+    from agent_runtime.realm_kit import (
         CORE_CONTEXT_FILENAMES,
         KIND_PERSONA_PROMPT,
         MEMORY_DESTINATION,
@@ -206,7 +206,7 @@ def _instance_portrait_artifacts(projection) -> tuple[list[RealmSyncArtifact], l
     """Bytes for exactly the admitted realm instances, never a second census."""
     from agent_runtime.agents import AVATAR_UPLOAD_MAX_BYTES, AvatarRefusal, ProfileAvatarRefused, agent_portrait_asset_path
     from agent_runtime.devices import handle_for_bytes
-    from agent_runtime.realms.sync.realm_sync.families import KIND_PROFILE_PORTRAIT, published_relative_path
+    from agent_runtime.realm_kit import KIND_PROFILE_PORTRAIT, published_relative_path
 
     artifacts: list[RealmSyncArtifact] = []
     withheld: list[dict[str, str]] = []

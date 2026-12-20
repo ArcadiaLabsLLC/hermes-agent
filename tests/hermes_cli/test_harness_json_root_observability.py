@@ -391,7 +391,7 @@ def test_every_attaching_delegate_attaches(monkeypatch, tmp_path):
     monkeypatch.setattr("agent_runtime.realms.sync.realm_sync.record_merge.resolve_record_hold", lambda realm_id, key, **kw: {"key": key})
     patch_where_bound(monkeypatch, realm_sync, "realm_agent_selection_state",
                       lambda realm_id: {"required": [], "catalog": []})
-    monkeypatch.setattr("agent_runtime.realms.membership.realm_membership.adopt_realms", lambda credential, **kw: [])
+    monkeypatch.setattr("agent_runtime.realms.membership.realm_adopt.adopt_realms", lambda credential, **kw: [])
 
     class _Store:
         def get(self, realm_id):

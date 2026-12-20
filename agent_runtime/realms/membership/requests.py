@@ -1,21 +1,37 @@
 """The reviewed realm operations, shared by local and served requests."""
 from __future__ import annotations
 
+import hashlib
+
 from agent_runtime.store import realm_write_lock
-from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
-from agent_runtime.realms.sync.realm_sync.guards import compare, pinned, sync_revision
+from agent_runtime.realm_kit import _authorize
+from agent_runtime.realms.locations import record_baseline_path
+from agent_runtime.realm_kit import compare, digest, pinned, seal, tips, tree_digest
 from agent_runtime.realms.sync.realm_sync.history import realm_sync_history, require_history_version
 from agent_runtime.realms.sync.realm_sync.holds import live_holds, offer, resolve
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+from agent_runtime.realm_kit import RealmSyncError
 from agent_runtime.realms.sync.realm_sync.pull_receipt import last_pull
-from agent_runtime.realms.sync.realm_sync.revocation import MEMBER_ACCESS_REASONS
-from agent_runtime.realms.sync.realm_sync.sync_repo import sync_repo_path
+from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS
+from agent_runtime.realms.sync.realm_sync.sync_repo import _realm_subtree, sync_repo_path
 from . import realm_verbs as verbs
 from .realm_params import REALM_FIELDS
 from .realm_scope import checked_scope, check_install, invalid, realm_detail, text
 from .realm_selection import publish_offer, select, show
 
 __layer__ = "lanes"
+
+
+def sync_revision(realm, scope, artifacts=None):
+    """The reviewed revision of a realm's sync state: both git tips, the index, the artifacts' bytes, the realm's
+    subtree and record baselines and the adopted head, sealed with this install's comparison key."""
+    from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
+
+    repo = sync_repo_path(realm)
+    if artifacts is None:
+        artifacts = _resolve_artifacts_with_projection(realm.id).artifacts
+    image = sorted((item.relative_path, hashlib.sha256(item.read_bytes()).hexdigest()) for item in artifacts)
+    return seal("sync", scope, tips(repo), digest(repo / ".git/index"), image, tree_digest(_realm_subtree(repo, realm.id)),
+                tree_digest(record_baseline_path(realm.id).parent), digest(repo / ".git/hermes/adopted_head.txt"))
 
 
 def _status(scope, p, credential, caller):
@@ -54,9 +70,9 @@ def _revert(scope, p):
     if "to" in p:
         require_history_version(realm, p["to"])
     elif "all" in p:
-        from agent_runtime.realms.sync.realm_sync.git_plumbing import _reset_clone_to_team_copy
+        from agent_runtime.realm_kit import _reset_clone_to_team_copy
         from agent_runtime.realms.sync.realm_sync.preview import reset_preview
-        from agent_runtime.realms.sync.realm_sync.models import _safe_display_path
+        from agent_runtime.realm_kit import _safe_display_path
 
         live = sync_repo_path(realm)
         if _reset_clone_to_team_copy(live, dry_run=True):
@@ -72,7 +88,7 @@ def _revert(scope, p):
 def _transfer(name, scope, p, credential):
     realm = scope.realm
     if name in {"sync.pull", "sync.publish"}:
-        from agent_runtime.realms.sync.realm_sync.revocation import refuse_if_revoked
+        from agent_runtime.realm_kit import refuse_if_revoked
         refuse_if_revoked(realm, credential_admitted=credential is not None and credential.admits_realm(realm), preview=True)
     compare(p.get("expected_sync_revision"), sync_revision(realm, scope.key))
     with pinned(sync_repo_path(realm)):
@@ -139,7 +155,7 @@ def realm_request(name, params, *, caller=None, authority=None, owner=None, occu
     if "credential" in p:
         if not isinstance(p["credential"], dict):
             invalid("credential")
-        from .realm_membership import RealmSyncCredential
+        from agent_runtime.realm_kit import RealmSyncCredential
         credential = RealmSyncCredential.parse(p["credential"])
     boundary = {
         "get": lambda: realm_detail(p),

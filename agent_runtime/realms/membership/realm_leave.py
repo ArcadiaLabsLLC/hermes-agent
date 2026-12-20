@@ -9,7 +9,7 @@ local realm". ``runtime.realm.revoked`` with a member-access reason (``MEMBER_AC
   no sync verb can reach the team's copy again — a later publish or pull is a local realm's, against
   a fresh clone of its own, never the server's;
 * where it came from is kept in the install-local ``shared_from`` record
-  (``realm_sync/revocation.py``), which the snapshot's realm row carries as ``shared_from``;
+  (``realm_kit/revocation.py``), which the snapshot's realm row carries as ``shared_from``;
 * the realm's own sync clone goes at once — it is
   the publish projection of the team's repository (its address, its fetch log), not the realm's
   data, which lives in the store and is not touched;
@@ -43,7 +43,7 @@ from utils import rmtree_readonly as _remove_tree
 from agent_runtime.realms.locations import realm_sync_clone_dir
 from agent_runtime.store import workspace_realm_assign_lock
 from agent_runtime.realms.rekey.realm_rekey import owe_rekey
-from agent_runtime.realms.sync.realm_sync.revocation import (
+from agent_runtime.realm_kit import (
     MEMBER_ACCESS_REASONS,
     RealmRevokedReason,
     clear_realm_revocation,
@@ -140,7 +140,7 @@ def _drop_clone(clone: Path) -> None:
     try:
         _remove_tree(clone)
     except OSError:
-        from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+        from agent_runtime.realm_kit import sync_git
 
         git = sync_git(clone)
         for name in git.remotes():

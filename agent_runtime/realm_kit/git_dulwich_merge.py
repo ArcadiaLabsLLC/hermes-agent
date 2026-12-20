@@ -11,10 +11,10 @@ from dulwich.graph import find_merge_base
 from dulwich.index import ConflictedIndexEntry, IndexEntry, update_working_tree
 from dulwich.repo import Repo
 
-from agent_runtime.realms.sync.realm_sync.git_dulwich_local import DulwichLocalSteps
-from agent_runtime.realms.sync.realm_sync.git_dulwich_words import failure, s
-from agent_runtime.realms.sync.realm_sync.git_port import MergeOutcome
-from agent_runtime.realms.sync.realm_sync.merge_theirs import Favour, FavouringMerger
+from agent_runtime.realm_kit.git_dulwich_local import DulwichLocalSteps
+from agent_runtime.realm_kit.git_dulwich_words import failure, s
+from agent_runtime.realm_kit.git_port import MergeOutcome
+from agent_runtime.realm_kit.merge_theirs import Favour, FavouringMerger
 
 __layer__ = "stores"
 __all__ = ["DulwichMergeSteps"]

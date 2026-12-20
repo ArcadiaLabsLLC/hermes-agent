@@ -79,7 +79,7 @@ def _run_verb(rid: Any, call: Callable[[], dict]) -> dict:
     from agent_runtime.skills import SkillGrantRefused
     from agent_runtime.vocabulary import HarnessLockUnavailable, NotFound
     from agent_runtime.realms import ProfileArtifactResolveError
-    from agent_runtime.realms import RealmSyncError
+    from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.realms import RealmSelectionInvalid
     from agent_runtime.realms import RecordHoldResolveError
 
@@ -120,7 +120,7 @@ _param_strings = partial(read_strings, refuse=_invalid_request)
 
 def _credential(params: dict):
     """The inline credential, parsed by the argv lane's own parser, or None."""
-    from agent_runtime.realms import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
     raw = params.get("credential")
     return None if raw is None else RealmSyncCredential.parse(raw)

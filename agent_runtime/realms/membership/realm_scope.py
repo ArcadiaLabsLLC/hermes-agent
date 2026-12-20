@@ -7,9 +7,9 @@ from agent_runtime.devices import read_install_identity
 from agent_runtime.install_roots import roots
 from agent_runtime.store import RealmStore, WorkspaceStore
 from agent_runtime.vocabulary import NotFound
-from agent_runtime.realms.sync.realm_sync.guards import compare, seal
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
-from agent_runtime.realms.sync.realm_sync.revocation import read_realm_shared_from, read_realm_revocation
+from agent_runtime.realm_kit import compare, seal
+from agent_runtime.realm_kit import RealmSyncError
+from agent_runtime.realm_kit import read_realm_shared_from, read_realm_revocation
 
 __layer__ = "lanes"
 

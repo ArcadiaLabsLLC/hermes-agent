@@ -37,7 +37,7 @@ from agent_runtime.realms import (
     write_level_baseline,
 )
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync, resolve_realm_sync_artifacts
-from agent_runtime.realms.sync.realm_sync.families import _destination_for_sync_path, _kind_for_sync_path
+from agent_runtime.realm_kit import _destination_for_sync_path, _kind_for_sync_path
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.store import RealmStore, WorkspaceStore
 
@@ -282,7 +282,7 @@ def test_the_level_family_is_a_store_drift_family_with_a_revert_arm(isolate_agen
     revert behaviour itself is ``test_realm_level_revert.py``."""
 
     from agent_runtime.realms.revert.realm_revert_families import FAMILY_ARMS
-    from agent_runtime.realms import SyncFamily
+    from agent_runtime.realm_kit import SyncFamily
 
     realm, _repo, _ws = _realm_with_workspace_and_level(tmp_path)
 

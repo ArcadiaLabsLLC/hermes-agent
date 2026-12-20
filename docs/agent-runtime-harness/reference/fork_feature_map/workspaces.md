@@ -10,7 +10,7 @@ Creates and manages workspaces: their realm, categories and guidance, the reposi
 - **slots** (Repository slots): The repositories a workspace declares, how this machine clones and sets them up, and which agent works in which.
 - **project-files** (Project folders): Reads, searches and writes a project folder under Eternia's file rule spec, with git status and diff and an agent's roots served as one tree.
 
-Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 9,726; not sorted yet 0 / 0.
+Kinds (files / lines): dead 0 / 0; copy 0 / 0; needs rewrite 0 / 0; good 50 / 9,730; not sorted yet 0 / 0.
 
 Fixed homes (outside the home for good, read as home for the done state):
 - `crates/project_files_match/`: native crate
@@ -67,11 +67,11 @@ Commands it owns, with the Eternia entries that run each (`eternia-callers.json`
 
 ## Dependencies
 
-Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 6 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
+Extraction: done (`RT-PKG-WORKSPACES-LIVE-IN-ONE-FOLDER-BEHIND-ONE-DOOR`); wave 7 of the [extraction order](../fork-feature-map.md#extraction-order); in cycle 1.
 
-- Waits on: install-roots, office, store, vocabulary.
+- Waits on: install-roots, office, realm-kit, store, vocabulary.
 - Waited on by: agents, board, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, running-work, serve, work.
-- Uses (links): store (40), realms (27), vocabulary (27), install-roots (18), work (8), agents (4), board (4), chats (4), running-work (4), office (3), chat-turn (2), devices (1).
+- Uses (links): store (40), vocabulary (27), realm-kit (22), install-roots (18), work (8), realms (5), agents (4), board (4), chats (4), running-work (4), office (3), chat-turn (2), devices (1).
 - Used by (links): serve (72), work (56), realms (43), harness-cli (30), chats (23), phone (23), discussions (13), running-work (11), chat-turn (9), agents (7), board (7), console (3), devices (2), messaging (1), prompt-observability (1).
 
 ### Upward edges it owns
@@ -85,7 +85,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | file | job | part | lines | kind | verdict | why | used by | reached from upstream by |
 |---|---|---|---:|---|---|---|---|---|
 | `agent_runtime/workspaces/__init__.py` |  | manage | 257 | good | move whole | w1219am-hmowners: a behaviour-free door, a docstring over a lazy name table (or a docstring-only inner folder note); the agents, console and serve doors still list private names for the CLI and tests, and the agents/identity and workspaces docstrings miss modules, trimmed when each feature next moves | agents, board, chat-turn, chats, console, devices, discussions, harness-cli, messaging, phone, prompt-observability, realms, running-work, serve, upstream, work | hermes_cli/ (1), terminal_backends/ (1) |
-| `agent_runtime/workspaces/access.py` | The one account access rule: who may read or change a workspace or a realm, asked by every surface. | manage | 399 | good | move whole | w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only |  |  |
+| `agent_runtime/workspaces/access.py` | The one account access rule: who may read or change a workspace or a realm, asked by every surface. | manage | 402 | good | move whole | w1219aj-hmmods3, owned on the map: the one account access rule every surface asks (behind the workspaces door), the agents identity part's map, and the skill-pointer follow when a skill moves; one job each, door imports only |  |  |
 | `agent_runtime/workspaces/locations.py` | Names where the workspaces feature keeps its files under the store root: each workspace's slot document and the worktrees cut from a slot. | slots | 39 | good | move whole | Each feature's own file locations under the store root, taken out of install_roots/paths.py so they live with the store that writes them (RT-PKG-EACH-STORES-FILE-LOCATIONS-LIVE-WITH-THE-FEATURE-THAT-OWNS-THE-STORE). |  |  |
 | `agent_runtime/workspaces/manage/__init__.py` |  | manage | 15 | good | move whole | Part folder docstrings naming each module's job; no imports, no behaviour. |  |  |
 | `agent_runtime/workspaces/manage/scope_activation.py` | parking the workspace and realm scope pointers, one implementation reached two ways. | manage | 426 | good | move whole | Rebuilt: the RPC-shaped shim (perform_scope_activation and its outcome/refusal types, which imported serve_rpc's error codes upward) is deleted; the scope verbs' RPC methods check, call activate_workspace / activate_realm and shape the row. |  |  |
@@ -93,7 +93,7 @@ Each file's job is its line in its package's docstring (`scripts/fork_feature_jo
 | `agent_runtime/workspaces/manage/workspace_create.py` | workspace creation, one implementation reached by the CLI verb and the RPC method. | manage | 349 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `agent_runtime/workspaces/manage/workspace_lists.py` | the workspace and realm lists as Eternia reads them, with the active and default ids. | manage | 208 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |
 | `agent_runtime/workspaces/manage/workspace_manage.py` | managing a workspace that already exists (unarchive, move realm), one implementation per verb. | manage | 461 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
-| `agent_runtime/workspaces/manage/workspace_rows.py` | the workspace and realm wire rows the entity rows and reads project. | manage | 110 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |
+| `agent_runtime/workspaces/manage/workspace_rows.py` | the workspace and realm wire rows the entity rows and reads project. | manage | 111 | good | move whole | Reached and used, no copy found; each file is one store, config-section or host-store job with a clear docstring and no baselined design signal. |  |  |
 | `agent_runtime/workspaces/manage/workspace_scope.py` | which persona instances a lane working inside a workspace is advertised to and resolves. | manage | 201 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `agent_runtime/workspaces/manage/workspace_template.py` | copying a source workspace's authored structure into a freshly created one. | manage | 202 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |
 | `agent_runtime/workspaces/project_files/__init__.py` |  | project-files | 41 | good | move whole | Used workspace, slot and project-file code with one job each (the native and fallback regex engines are two deliberate engines, not copies); the crates/project_files_match files are built by scripts/native/build_project_files_match.py and loaded by project_files/native_match.py, so they are reached. |  |  |

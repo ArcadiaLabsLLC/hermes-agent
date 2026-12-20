@@ -12,9 +12,9 @@ import pytest
 from hermes_time import now
 
 from agent_runtime.vocabulary import Realm
-from agent_runtime.realms import CredentialSubject, RealmSyncCredential, select_membership_provider
-from agent_runtime.realms import RealmMembershipProvider, RealmSyncError
-from agent_runtime.realms.sync.realm_sync.git_authorization import _authorize
+from agent_runtime.realm_kit import CredentialSubject, RealmSyncCredential, select_membership_provider
+from agent_runtime.realm_kit import RealmMembershipProvider, RealmSyncError
+from agent_runtime.realm_kit import _authorize
 
 
 def _credential(realm_id: str) -> RealmSyncCredential:
@@ -96,7 +96,7 @@ def test_a_local_credential_admits_only_its_own_server_less_realm(realm, realm_i
 
 
 def test_publish_never_posts_the_backend_notify_for_a_local_credential(monkeypatch, tmp_path):
-    from agent_runtime.realms.membership import realm_membership as membership
+    from agent_runtime.realm_kit import realm_membership as membership
     from agent_runtime.realms.sync.realm_sync.publish import _notify_publish
 
     calls: list[str] = []

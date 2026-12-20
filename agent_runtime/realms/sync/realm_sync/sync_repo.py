@@ -13,18 +13,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_kit import RealmSyncCredential
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_clone_dir
 from agent_runtime.vocabulary import Realm
-from agent_runtime.realms.sync.realm_sync.git_plumbing import _credential_git_config, _git_state, _merge_remote, sync_git
-from agent_runtime.realms.sync.realm_sync.git_redaction import _redact_text, scrub_config_values
-from agent_runtime.realms.sync.realm_sync.models import (
-    RealmSyncError,
-    _REALM_SYNC_GITATTRIBUTES,
-    _REALM_SYNC_GITATTRIBUTES_MARKER,
-)
+from agent_runtime.realm_kit import _credential_git_config, _git_state, _looks_like_remote, _merge_remote, sync_git
+from agent_runtime.realm_kit import _redact_text, scrub_config_values
+from agent_runtime.realm_kit import RealmSyncError, _REALM_SYNC_GITATTRIBUTES, _REALM_SYNC_GITATTRIBUTES_MARKER
 
 __layer__ = "stores"
 __all__ = [
@@ -33,7 +29,6 @@ __all__ = [
     "_ensure_repo_gitattributes",
     "_ensure_skill_folder_excludes",
     "_ensure_sync_repo",
-    "_looks_like_remote",
     "_pull_remote_into_repo",
     "_realm_subtree",
     "is_skill_folder_junk",
@@ -161,7 +156,7 @@ def _adopt_credential_remote(realm: Realm, repo: Path, credential: RealmSyncCred
     """A ``local:`` credential's ``git_url`` becomes the realm's ``sync_manifest_ref``
     and the realm's own sync repo's ``origin`` (p10-work §2.6, ``REALM-LOCAL-REMOTE-FROM-CREDENTIAL``).
 
-    The mirror of ``realm_membership.adopt_realms`` for a server-less realm, plus the
+    The mirror of ``realm_adopt.adopt_realms`` for a server-less realm, plus the
     ``git remote add`` a clone never needed: through ``git_remote_adopt.adopt_remote``,
     which leaves an empty personal repo empty for Publish to fill, takes the remote into an empty local
     one, and merges another machine's unrelated history only when the two touch no common
@@ -170,7 +165,7 @@ def _adopt_credential_remote(realm: Realm, repo: Path, credential: RealmSyncCred
     (``sync_repo_path`` keys an empty or remote ref by the realm's id; a pinned local-path ref
     keeps its repo and still gains the remote)."""
 
-    from agent_runtime.realms.membership.realm_membership import CredentialSubject
+    from agent_runtime.realm_kit import CredentialSubject
 
     if credential is None or credential.subject is not CredentialSubject.LOCAL_REALM:
         return
@@ -379,8 +374,3 @@ def _ensure_skill_folder_excludes(repo: Path) -> None:
     except OSError:
         return
 
-
-def _looks_like_remote(value: str) -> bool:
-    # ``file://`` is a remote too: a backup repository on a disk or share. Read as a
-    # path it named a sync repo called "file:" (RT-HARNESS-REALM-SET-BACKUP-REMOTE).
-    return value.startswith(("http://", "https://", "ssh://", "git@", "file://"))

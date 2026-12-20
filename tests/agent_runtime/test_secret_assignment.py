@@ -26,6 +26,7 @@ import re
 
 import pytest
 
+from agent_runtime import realm_kit
 from agent_runtime.realms.sync import realm_sync
 from agent_runtime.vocabulary import redaction
 from agent_runtime.vocabulary import (
@@ -75,7 +76,7 @@ PROSE_NEGATIVES = (
 def _artifact(tmp_path, name: str, payload: dict):
     source = tmp_path / name
     source.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-    return realm_sync.RealmSyncArtifact(
+    return realm_kit.RealmSyncArtifact(
         kind="workspace",
         source=source,
         relative_path=f"store/workspaces/{name}",
@@ -99,7 +100,7 @@ def test_publish_gate_refuses_json_artifact_carrying_a_secret(tmp_path, shape):
     assert PRE_FIX_GATE_RE.search(encoded) is None
 
     artifact = _artifact(tmp_path, f"{shape}.json", payload)
-    with pytest.raises(realm_sync.RealmSyncError) as excinfo:
+    with pytest.raises(realm_kit.RealmSyncError) as excinfo:
         realm_sync._assert_no_secret_artifacts([artifact])
     assert excinfo.value.code == "sync_secret_excluded"
     assert excinfo.value.safe_details["paths"] == [f"store/workspaces/{shape}.json"]
@@ -113,7 +114,7 @@ def test_publish_gate_refuses_synthesized_json_content_carrying_a_secret(tmp_pat
     encoded = json.dumps(JSON_SECRET_ARTIFACTS[shape]).encode("utf-8")
     source = tmp_path / "provenance.yaml"
     source.write_text("personas: {}\n", encoding="utf-8")
-    artifact = realm_sync.RealmSyncArtifact(
+    artifact = realm_kit.RealmSyncArtifact(
         kind="persona_config",
         source=source,
         relative_path=f"store/realms/{shape}.json",
@@ -121,7 +122,7 @@ def test_publish_gate_refuses_synthesized_json_content_carrying_a_secret(tmp_pat
         content=encoded,
     )
 
-    with pytest.raises(realm_sync.RealmSyncError) as excinfo:
+    with pytest.raises(realm_kit.RealmSyncError) as excinfo:
         realm_sync._assert_no_secret_artifacts([artifact])
     assert excinfo.value.code == "sync_secret_excluded"
 
@@ -131,13 +132,13 @@ def test_publish_gate_still_refuses_the_flat_env_form(tmp_path):
 
     source = tmp_path / "config.yaml"
     source.write_text("token: ghp_abcdefghij1234567890\n", encoding="utf-8")
-    artifact = realm_sync.RealmSyncArtifact(
+    artifact = realm_kit.RealmSyncArtifact(
         kind="persona_config",
         source=source,
         relative_path="store/persona_config.yaml",
         destination=None,
     )
-    with pytest.raises(realm_sync.RealmSyncError) as excinfo:
+    with pytest.raises(realm_kit.RealmSyncError) as excinfo:
         realm_sync._assert_no_secret_artifacts([artifact])
     assert excinfo.value.code == "sync_secret_excluded"
 
@@ -149,7 +150,7 @@ def test_publish_gate_stays_silent_on_prose_and_short_values(tmp_path, text):
 
     source = tmp_path / "notes.md"
     source.write_text(text, encoding="utf-8")
-    artifact = realm_sync.RealmSyncArtifact(
+    artifact = realm_kit.RealmSyncArtifact(
         kind="skill",
         source=source,
         relative_path="store/skills/notes.md",
@@ -327,7 +328,7 @@ def test_realm_sync_redacts_a_json_payload_key_preserved_value_gone():
     and the key stays legible so an operator can find what to rotate.
     """
 
-    redacted = realm_sync._redact_text('fatal: remote rejected {"token": "ghp_abcdefghij1234567890"}')
+    redacted = realm_kit._redact_text('fatal: remote rejected {"token": "ghp_abcdefghij1234567890"}')
 
     assert "ghp_abcdefghij1234567890" not in redacted
     assert "token=[redacted]" in redacted
@@ -335,7 +336,7 @@ def test_realm_sync_redacts_a_json_payload_key_preserved_value_gone():
 
 
 def test_realm_sync_redaction_survives_nested_and_multiple_secrets():
-    redacted = realm_sync._redact_text(
+    redacted = realm_kit._redact_text(
         '{"api_key": "sk-abcdefghij1234567890", "a": {"client_secret": "abcdefghij123456"}}'
     )
 
@@ -346,6 +347,6 @@ def test_realm_sync_redaction_survives_nested_and_multiple_secrets():
 
 
 def test_realm_sync_redaction_leaves_clean_text_untouched():
-    assert realm_sync._redact_text("fatal: could not read Username") == (
+    assert realm_kit._redact_text("fatal: could not read Username") == (
         "fatal: could not read Username"
     )

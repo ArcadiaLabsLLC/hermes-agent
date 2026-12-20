@@ -304,8 +304,11 @@ def _membership(realm: Any, scope: str, *, write: bool) -> Access:
     """Revocation, then the realm's server: a local realm admits every account; a server realm asks the
     backend with the credential bound to *scope* (``pull`` / ``publish``)."""
 
-    from agent_runtime.realms import (
-        RealmSyncError, load_realm_sync_credential, read_realm_revocation, select_membership_provider,
+    from agent_runtime.realm_kit import (
+        RealmSyncError,
+        load_realm_sync_credential,
+        read_realm_revocation,
+        select_membership_provider,
     )
 
     try:
@@ -350,7 +353,7 @@ class AccountWorkspace:
     def current(self, *, write):
         """Check local adoption and revocation under the writer without a network request."""
         from agent_runtime.store import WorkspaceStore, RealmStore
-        from agent_runtime.realms import read_realm_revocation
+        from agent_runtime.realm_kit import read_realm_revocation
 
         try:
             live = WorkspaceStore().get(self.id)

@@ -19,6 +19,7 @@ from pathlib import Path
 
 import pytest
 
+from agent_runtime import realm_kit
 from agent_runtime.realms.sync import realm_sync
 from agent_runtime.realms.sync.profile_artifact_sync import resolve_profile_artifact
 from agent_runtime.realms import board_baseline_path, office_baseline_path, persona_config_baseline_path, profile_artifact_baseline_path
@@ -29,7 +30,7 @@ from agent_runtime.realms import (
     apply_profile_artifact_pull,
     read_remote_profile_files,
 )
-from agent_runtime.realms import (
+from agent_runtime.realm_kit import (
     CORE_CONTEXT_FILENAMES,
     MEMORY_DESTINATION,
     PROFILE_FILES_ROOT,
@@ -56,12 +57,12 @@ def homes(monkeypatch, tmp_path):
 
     # An explicit table, patched with ``raising=True`` (monkeypatch's default): a
     # global that moves out of one of these modules fails the fixture by name
-    # instead of silently no longer being patched. ``realm_sync.families`` reads
+    # instead of silently no longer being patched. ``realm_kit.families`` reads
     # neither name, so it is not listed.
     values = {"active_profile_name": lambda: "alice", "get_hermes_home": lambda: active_home}
     for module, name in (
-        (realm_sync.models, "get_hermes_home"),
-        (realm_sync.git_redaction, "get_hermes_home"),
+        (realm_kit.models, "get_hermes_home"),
+        (realm_kit.git_redaction, "get_hermes_home"),
         (realm_sync.persona_artifacts, "active_profile_name"),
         (realm_sync.persona_artifacts, "get_hermes_home"),
         (profile_context, "active_profile_name"),
@@ -505,7 +506,7 @@ def test_old_member_pulling_a_new_publisher_skips_the_family(homes, tmp_path):
     their accumulated ``MEMORY.md`` survives (the point).
     """
 
-    from agent_runtime.realms import published_relative_path
+    from agent_runtime.realm_kit import published_relative_path
 
     home = homes / "alice"
     legacy = "profiles/alice/personas/dev/memories/MEMORY.md"
@@ -515,7 +516,7 @@ def test_old_member_pulling_a_new_publisher_skips_the_family(homes, tmp_path):
         rel = published_relative_path("alice", dest)
         assert _pre_2026_07_25_destination(rel, home) is None, rel
         # …and the CURRENT mapper agrees: the family belongs to this applier.
-        assert realm_sync._destination_for_sync_path(rel) is None, rel
+        assert realm_kit._destination_for_sync_path(rel) is None, rel
 
 
 # ── operator resolution ────────────────────────────────────────────────────
@@ -611,7 +612,7 @@ def test_baseline_sidecars_can_never_be_published_or_pulled(homes, tmp_path):
         f"{PROFILE_FILES_ROOT}/alice/../../realm_sync/x.json",
         "profiles/alice/personas/dev/memories/MEMORY.md",
     ):
-        destination = realm_sync._destination_for_sync_path(rel)
+        destination = realm_kit._destination_for_sync_path(rel)
         assert destination is None or destination not in baseline_paths, rel
 
     # 2. The sidecars live outside every pull destination ROOT, so no published

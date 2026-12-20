@@ -203,8 +203,8 @@ def realm_adopt(
 ) -> dict:
     """Adopt the server-granted realms the credential admits. A missing
     credential is ``sync_auth_failed`` — adopt has no local-stub arm."""
-    from agent_runtime.realms.membership.realm_membership import adopt_realms
-    from agent_runtime.realms.sync.realm_sync import RealmSyncError
+    from agent_runtime.realms.membership.realm_adopt import adopt_realms
+    from agent_runtime.realm_kit import RealmSyncError
     from agent_runtime.workspaces import realm_row
 
     if credential is None:
@@ -242,7 +242,7 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
     copy's realm id once it is done (null before), ``rekey_waits_on`` what it waits for.
     A repeat answers the first record, ``became_local`` false — also once the realm id asked for is
     the local copy's old one. A git-HOST reason keeps the realm
-    bound and writes the mark (``realm_sync.revocation``): its credentialed sync verbs refuse
+    bound and writes the mark (``realm_kit.revocation``): its credentialed sync verbs refuse
     ``realm_revoked`` until an admitted credential lifts it. ``reason`` is a ``RealmRevokedReason`` value (the
     ``realm.revoked`` event's) or a credential-mint refusal ``error.code`` (``BACKEND_REFUSAL_REASONS``);
     anything else refuses ``invalid_request``.
@@ -253,7 +253,7 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
     ``stale`` true, ``became_local`` false (RT-REVOKED-REPLAYED-AFTER-A-REJOIN-TURNS-THE-FRESH-REALM-LOCAL). It
     was indistinguishable from a second leave and turned the fresh realm into a second local copy. Without
     ``occurred_at`` every notice is taken, as before. ``stale`` is false on every other answer."""
-    from agent_runtime.realms.sync.realm_sync.revocation import MEMBER_ACCESS_REASONS, mark_realm_revoked
+    from agent_runtime.realm_kit import MEMBER_ACCESS_REASONS, mark_realm_revoked
     from agent_runtime.store import RealmStore
 
     require_rekey_access(realm_id, reader)
@@ -271,8 +271,8 @@ def realm_mark_revoked(realm_id: str, *, reason: Any, server_name: str | None = 
 
 def _revoked_reason(raw: Any):
     """``raw`` as a ``RealmRevokedReason``: an event reason, or a credential-mint refusal code."""
-    from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
-    from agent_runtime.realms.sync.realm_sync.revocation import BACKEND_REFUSAL_REASONS, RealmRevokedReason
+    from agent_runtime.realm_kit import RealmSyncError
+    from agent_runtime.realm_kit import BACKEND_REFUSAL_REASONS, RealmRevokedReason
 
     try:
         return BACKEND_REFUSAL_REASONS.get(raw) or RealmRevokedReason(raw)
@@ -288,7 +288,7 @@ def _leave(realm_id: str, reason: Any, server_name: str | None) -> dict:
     from agent_runtime.realms.membership.realm_leave import make_realm_local
     from agent_runtime.realms.rekey.realm_rekey_journal import RekeyState, read_rekey_journal
     from agent_runtime.realms.rekey.realm_rekey_triggers import RekeyTrigger, run_owed_rekeys
-    from agent_runtime.realms.sync.realm_sync.revocation import read_realm_shared_from
+    from agent_runtime.realm_kit import read_realm_shared_from
 
     def local_copy() -> tuple[str | None, str]:
         """``(journal state, the id the local copy has now)``."""
@@ -325,7 +325,7 @@ def _older_than_binding(realm_id: str, reason: Any, occurred_at: Any) -> dict | 
     from datetime import UTC
 
     from agent_runtime.vocabulary import NotFound
-    from agent_runtime.realms.sync.realm_sync.revocation import read_realm_revocation
+    from agent_runtime.realm_kit import read_realm_revocation
     from agent_runtime.store import RealmStore
 
     if occurred_at is None:

@@ -20,7 +20,7 @@ PULLER, PUSHER = "a" * 64, "c" * 64
 
 @pytest.fixture
 def realm(engine, monkeypatch):  # noqa: F811
-    from agent_runtime import realms
+    from agent_runtime import realm_kit
     from agent_runtime.store import RealmStore, WorkspaceStore
     from agent_runtime.vocabulary import NotFound
 
@@ -46,9 +46,9 @@ def realm(engine, monkeypatch):  # noqa: F811
 
     monkeypatch.setattr(WorkspaceStore, "get", get_workspace)
     monkeypatch.setattr(RealmStore, "get", lambda self, key: server)
-    monkeypatch.setattr(realms, "read_realm_revocation", lambda key: None)
-    monkeypatch.setattr(realms, "load_realm_sync_credential", lambda *, expected_scope: expected_scope)
-    monkeypatch.setattr(realms, "select_membership_provider", provider)
+    monkeypatch.setattr(realm_kit, "read_realm_revocation", lambda key: None)
+    monkeypatch.setattr(realm_kit, "load_realm_sync_credential", lambda *, expected_scope: expected_scope)
+    monkeypatch.setattr(realm_kit, "select_membership_provider", provider)
     # The rule answers, not the suite's stand-in context.
     for name in ("authorized_workspaces", "workspace_current"):
         monkeypatch.setattr(context, name, getattr(NativeContext, name).__get__(context))

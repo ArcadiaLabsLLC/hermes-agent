@@ -32,11 +32,11 @@ from agent_runtime.realms.sync.realm_sync import (
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,
     DRIFT_KIND_REMOVED,
-    RealmSyncError,
     StoreDriftItem,
 )
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-from agent_runtime.realms.sync.realm_sync.git_plumbing import sync_git
+from agent_runtime.realm_kit import RealmSyncError
+from agent_runtime.realm_kit import SyncFamily
+from agent_runtime.realm_kit import sync_git
 from agent_runtime.realms.sync.realm_sync.lens_recipe_drift import (
     apply_lens_recipe,
     lens_recipe_content_hash,

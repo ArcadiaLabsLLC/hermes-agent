@@ -3,9 +3,9 @@
 ``adopt_remote(repo, url)`` is shared by the default brain's promotion (a brain repo hermes just
 created on the git host: the remote is empty, or the local directory is) and the local realm's
 personal repo (``REALM-LOCAL-REMOTE-FROM-CREDENTIAL``: two machines of one player may each hold
-commits). Every step is a verb of the realm-sync port (``realm_sync.git_port.SyncGit``): realm sync passes
+commits). Every step is a verb of the realm-sync port (``realm_kit.git_port.SyncGit``): realm sync passes
 its own (``git=``, with the brokered credential as ``auth``), every other caller gets the git program's
-half (``realm_sync.git_binary.BinarySyncGit``) over ``run`` with the ``config`` pairs per call, so a
+half (``realm_kit.git_binary.BinarySyncGit``) over ``run`` with the ``config`` pairs per call, so a
 credential (``http.<address>.extraHeader=Authorization: …``) never touches ``.git/config`` and is never on a
 command line (``vocabulary.git_cmd``); stderr is scrubbed before it reaches a refusal.
 
@@ -36,8 +36,8 @@ from typing import TYPE_CHECKING
 from agent_runtime.vocabulary import run_git
 
 if TYPE_CHECKING:
-    from agent_runtime.realms import RealmSyncCredential
-    from agent_runtime.realms import SyncGit
+    from agent_runtime.realm_kit import RealmSyncCredential
+    from agent_runtime.realm_kit import SyncGit
 
 __layer__ = "stores"
 __all__ = ["AdoptReceipt", "AdoptRefused", "Adoption", "adopt_remote"]
@@ -87,7 +87,7 @@ class _StepFailed(Exception):
 
 
 def _must(reason: str, step: str, call: Callable[[], object]) -> object:
-    from agent_runtime.realms import RealmSyncError
+    from agent_runtime.realm_kit import RealmSyncError
 
     try:
         return call()
@@ -96,7 +96,7 @@ def _must(reason: str, step: str, call: Callable[[], object]) -> object:
 
 
 def _ensure_upstream(git: SyncGit, branch: str) -> None:
-    from agent_runtime.realms import RealmSyncError
+    from agent_runtime.realm_kit import RealmSyncError
 
     if git.upstream() is None:
         try:
@@ -119,11 +119,11 @@ def adopt_remote(
 ) -> AdoptReceipt:
     """Make ``url`` the ``origin`` of ``repo`` and reconcile the two histories (module docstring's table).
 
-    Every step is a realm-sync port verb (``realm_sync.git_port.SyncGit``). Realm sync hands its own
+    Every step is a realm-sync port verb (``realm_kit.git_port.SyncGit``). Realm sync hands its own
     port in (``git``, with the brokered ``auth`` per network step), so a phone's git answers too; any
     other caller gets the git program's half, built from ``run`` and the ``config`` pairs."""
 
-    from agent_runtime.realms import BinarySyncGit, FetchOutcome
+    from agent_runtime.realm_kit import BinarySyncGit, FetchOutcome
 
     if git is None:
         git = BinarySyncGit(Path(repo), run=run, config=config, run_kwargs=_RUN_KWARGS)
@@ -154,7 +154,7 @@ def adopt_remote(
 
 def _reconcile_tips(git: SyncGit, branch: str, auth: RealmSyncCredential | None, *, local_has: bool,
                     remote_has: bool, merge_unrelated_if_disjoint: bool, push_into_empty: bool) -> tuple[Adoption, str]:
-    from agent_runtime.realms import PushOutcome
+    from agent_runtime.realm_kit import PushOutcome
 
     tip = f"origin/{branch}"
     if not local_has and not remote_has:

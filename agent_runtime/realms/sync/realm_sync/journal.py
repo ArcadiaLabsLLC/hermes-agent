@@ -7,8 +7,8 @@ import uuid
 from contextlib import contextmanager
 
 from utils import atomic_write_bytes
-from .guards import state_path
-from .models import RealmSyncError
+from agent_runtime.realm_kit import state_path
+from agent_runtime.realm_kit import RealmSyncError
 
 __layer__ = "stores"
 

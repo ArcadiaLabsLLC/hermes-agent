@@ -23,7 +23,7 @@ pair rides the child's environment (``GIT_CONFIG_COUNT``), and no caller can ask
 otherwise. A pair that signs a request in (``http.<address>.extraHeader``) is
 narrower still (:func:`_header_guards`): git's network verbs get it and no other does.
 A caller that carries one scrubs it from any stderr it surfaces
-(``realm_sync.git_redaction.scrub_config_values``).
+(``realm_kit.git_redaction.scrub_config_values``).
 """
 
 from __future__ import annotations

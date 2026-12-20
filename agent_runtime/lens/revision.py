@@ -15,7 +15,7 @@ its data was read at.
 * A writer on its own connection to ``lens.sqlite3`` (``realm_rekey_outside._rekey_lens``) calls
   :func:`bump_store_revision` in its transaction.
 * The recipe shelf's documents live outside the database; the family's door
-  (``realm_sync.document_family.DocumentStore``) calls :func:`bump_lens_revision` after it changes
+  (``realm_kit.document_family.DocumentStore``) calls :func:`bump_lens_revision` after it changes
   one, so a share, a withdrawal and a realm pull adopting a recipe all move it.
 * It rides on the four ``lens.*.changed`` events and every ``runtime.lens.*`` answer: 0 new
   realtime messages, one integer on messages already sent. An older Eternia ignores the field.

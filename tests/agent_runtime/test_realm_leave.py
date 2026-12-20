@@ -20,7 +20,7 @@ from agent_runtime.realms import read_rekey_journal
 from agent_runtime.realms import publish_realm_sync, pull_realm_sync
 from agent_runtime.realms.sync.realm_sync import realm_sync_status
 from agent_runtime.realms import sync_repo_path
-from agent_runtime.realms import (
+from agent_runtime.realm_kit import (
     HOST_STATE_REASONS,
     MEMBER_ACCESS_REASONS,
     RealmRevokedReason,
@@ -71,7 +71,7 @@ def _team_realm(tmp_path, *, realm_id="realm_team", server_id="srv_team"):
 
 
 def _adopt(monkeypatch, *items):
-    from agent_runtime.realms.membership import realm_membership as membership
+    from agent_runtime.realm_kit import realm_membership as membership
     from agent_runtime.realms import realm_adopt
 
     monkeypatch.setattr(membership, "_request_json", lambda *a, **k: (200, {"items": list(items)}))

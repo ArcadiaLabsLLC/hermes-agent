@@ -25,7 +25,7 @@ from agent_runtime.realms import instance_baseline_key, persona_instance_def_has
 from agent_runtime.realms.sync.persona_instance_sync import PROJECTION_KIND, PROJECTION_RELATIVE_PATH
 from agent_runtime.realms import resolve_realm_sync_artifacts
 from agent_runtime.realms.sync.realm_sync.artifacts import _resolve_artifacts_with_projection
-from agent_runtime.realms.sync.realm_sync.families import _kind_for_sync_path
+from agent_runtime.realm_kit import _kind_for_sync_path
 from agent_runtime.realms.sync.realm_sync.publish_scans import _office_publish_scan
 from agent_runtime.store import RealmStore, WorkspaceStore
 

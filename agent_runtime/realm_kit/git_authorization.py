@@ -5,11 +5,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from agent_runtime.realms.membership.realm_membership import RealmSyncCredential
+    from agent_runtime.realm_kit.realm_membership import RealmSyncCredential
 
 from agent_runtime.vocabulary import Realm
-from agent_runtime.realms.sync.realm_sync.models import RealmMembershipProvider, RealmSyncError
-from agent_runtime.realms.sync.realm_sync.sync_repo import _looks_like_remote
+from agent_runtime.realm_kit.models import RealmMembershipProvider, RealmSyncError
+from agent_runtime.realm_kit.git_program import _looks_like_remote
 
 __layer__ = "stores"
 __all__ = ["_authorize", "may_publish"]
@@ -30,10 +30,10 @@ def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | 
     error's code. See that function for the floor — no local repo, no degrade.
     """
 
-    from agent_runtime.realms.sync.realm_sync.revocation import refuse_if_revoked
+    from agent_runtime.realm_kit.revocation import refuse_if_revoked
 
     if credential is not None:
-        from agent_runtime.realms.membership.realm_membership import require_credential_admits
+        from agent_runtime.realm_kit.realm_membership import require_credential_admits
 
         require_credential_admits(realm, credential)
     refuse_if_revoked(realm, credential_admitted=credential is not None, preview=preview)
@@ -44,7 +44,7 @@ def _authorize(realm: Realm, action: str, membership: RealmMembershipProvider | 
             # Stage 43 fail-closed selection: remote server-bound realms require the
             # backend-authoritative provider (credential-backed); server-less and
             # local-path realms keep the local allow stub unchanged.
-            from agent_runtime.realms.membership.realm_membership import select_membership_provider
+            from agent_runtime.realm_kit.realm_membership import select_membership_provider
 
             membership = select_membership_provider(realm, credential)
     decision = membership.authorize(realm, action)

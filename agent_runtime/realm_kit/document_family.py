@@ -36,7 +36,7 @@ from typing import Any, NamedTuple
 from agent_runtime.vocabulary import canonical_json_sha256
 from agent_runtime.store import _file_lock, lock_dir, read_sync_baseline, write_sync_baseline
 
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
+from agent_runtime.realm_kit.models import RealmSyncArtifact
 
 __layer__ = "stores"
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from agent_runtime.vocabulary import Workspace
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realms.sync.realm_sync.drift_items import (
     DRIFT_KIND_ADDED,
     DRIFT_KIND_CHANGED,

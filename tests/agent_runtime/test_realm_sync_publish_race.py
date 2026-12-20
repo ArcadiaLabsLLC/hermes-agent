@@ -16,8 +16,10 @@ import subprocess
 
 import pytest
 
-from agent_runtime.realms import RealmSyncError, publish_realm_sync, pull_realm_sync
-from agent_runtime.realms.sync.realm_sync import git_plumbing as realm_git
+from agent_runtime.realms import publish_realm_sync, pull_realm_sync
+from agent_runtime.realm_kit import RealmSyncError
+from agent_runtime.realm_kit import git_plumbing as realm_git
+from agent_runtime.realm_kit import git_program
 from agent_runtime.realms.sync.realm_sync import publish as realm_publish
 from agent_runtime.store import WorkspaceStore
 from tests.agent_runtime.test_workspace_move_out_of_server_realm import _Team, _git, _shared_workspace
@@ -219,10 +221,10 @@ def test_the_push_rejection_classifier_reads_gits_own_words():
 
     Mutation: make ``_push_was_rejected`` return True unconditionally -> red at the second case."""
 
-    assert realm_git._push_was_rejected(
+    assert git_program._push_was_rejected(
         "! [rejected]        main -> main (fetch first)\nerror: failed to push some refs"
     )
-    assert not realm_git._push_was_rejected("fatal: could not read from remote repository")
+    assert not git_program._push_was_rejected("fatal: could not read from remote repository")
 
 
 
@@ -232,10 +234,10 @@ def test_githubs_cannot_lock_ref_is_a_lost_race_not_an_unreachable_remote():
 
     Mutation: drop ``cannot lock ref`` from ``_PUSH_REJECTED_TELLS`` -> red at the first case."""
 
-    assert realm_git._push_was_rejected(
+    assert git_program._push_was_rejected(
         " ! [remote rejected] HEAD -> main (cannot lock ref 'refs/heads/main': is at 8a2a4af but expected 6e81c31)"
     )
-    assert not realm_git._push_was_rejected(" ! [remote rejected] HEAD -> main (pre-receive hook declined)")
+    assert not git_program._push_was_rejected(" ! [remote rejected] HEAD -> main (pre-receive hook declined)")
 
 
 def test_a_push_refused_with_cannot_lock_ref_tells_the_member_to_pull(team, monkeypatch, realm_sync_arm):
@@ -252,7 +254,7 @@ def test_a_push_refused_with_cannot_lock_ref_tells_the_member_to_pull(team, monk
     if realm_sync_arm == "dulwich":
         from dulwich.client import SendPackResult
 
-        from agent_runtime.realms.sync.realm_sync import git_dulwich
+        from agent_runtime.realm_kit import git_dulwich
 
         class _GitHub:
             def send_pack(self, path, update_refs, generate_pack_data):

@@ -17,9 +17,9 @@ from agent_runtime.install_roots import roots
 from agent_runtime.board import board_def_path, board_cards_dir
 from agent_runtime.office import office_actor_path, office_surface_path
 from agent_runtime.vocabulary import Workspace, to_jsonable
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-from agent_runtime.realms.sync.realm_sync.document_family import DocumentPublishScan, document_publish_scan
+from agent_runtime.realm_kit import RealmSyncArtifact
+from agent_runtime.realm_kit import SyncFamily
+from agent_runtime.realm_kit import DocumentPublishScan, document_publish_scan
 
 __layer__ = "stores"
 __all__ = [
@@ -137,7 +137,7 @@ def _office_bytes(row) -> bytes:
 def publish_visibility() -> InstanceVisibility:
     from agent_runtime.agents import scan_instance_visibility
     from agent_runtime.vocabulary import PersonaInstancesUnreadable
-    from agent_runtime.realms.sync.realm_sync.models import RealmSyncError
+    from agent_runtime.realm_kit import RealmSyncError
 
     try:
         return scan_instance_visibility()

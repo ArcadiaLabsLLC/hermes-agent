@@ -444,6 +444,14 @@
    ],
    "pushes": []
   },
+  "realm-kit": {
+   "package": "agent_runtime",
+   "module": "agent_runtime.realm_kit",
+   "door": "agent_runtime/realm_kit/__init__.py",
+   "calls": [],
+   "commands": [],
+   "pushes": []
+  },
   "realms": {
    "package": "agent_runtime",
    "module": "agent_runtime.realms",

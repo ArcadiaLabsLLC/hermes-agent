@@ -42,8 +42,8 @@ from typing import Any
 
 from agent_runtime.install_roots import roots
 from agent_runtime.realms.locations import realm_sync_root, levels_root, level_path, level_baseline_path, level_conflict_path
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
-from agent_runtime.realms.sync.realm_sync.document_family import (
+from agent_runtime.realm_kit import SyncFamily
+from agent_runtime.realm_kit import (
     REFUSAL_MISSING_VERSION,
     REFUSAL_NOT_AN_OBJECT,
     REFUSAL_TOO_LARGE,

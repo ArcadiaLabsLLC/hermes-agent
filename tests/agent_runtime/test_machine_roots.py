@@ -377,26 +377,27 @@ def test_unreadable_registry_is_reported_not_swallowed(tmp_path, monkeypatch):
 
 
 def test_machine_roots_registry_is_hard_excluded_from_realm_sync():
-    from agent_runtime.realms.sync import realm_sync
+    from agent_runtime import realm_kit
 
-    assert MACHINE_ROOTS_FILENAME in realm_sync.HARD_EXCLUDED_PATH_PARTS
-    assert realm_sync._is_hard_excluded_path(f"profiles/qa/{MACHINE_ROOTS_FILENAME}") is True
-    assert realm_sync._is_hard_excluded_path(MACHINE_ROOTS_FILENAME) is True
-    assert realm_sync._is_hard_excluded_path("profiles/qa/config.yaml") is False
+    assert MACHINE_ROOTS_FILENAME in realm_kit.HARD_EXCLUDED_PATH_PARTS
+    assert realm_kit._is_hard_excluded_path(f"profiles/qa/{MACHINE_ROOTS_FILENAME}") is True
+    assert realm_kit._is_hard_excluded_path(MACHINE_ROOTS_FILENAME) is True
+    assert realm_kit._is_hard_excluded_path("profiles/qa/config.yaml") is False
 
 
 def test_realm_sync_refuses_a_publish_that_would_include_the_registry(tmp_path):
+    from agent_runtime import realm_kit
     from agent_runtime.realms.sync import realm_sync
 
     source = tmp_path / MACHINE_ROOTS_FILENAME
     source.write_text(json.dumps({"roots": {}}), encoding="utf-8")
-    artifact = realm_sync.RealmSyncArtifact(
+    artifact = realm_kit.RealmSyncArtifact(
         kind="profile",
         source=source,
         relative_path=f"profiles/qa/{MACHINE_ROOTS_FILENAME}",
         destination=None,
     )
-    with pytest.raises(realm_sync.RealmSyncError) as excinfo:
+    with pytest.raises(realm_kit.RealmSyncError) as excinfo:
         realm_sync._assert_no_secret_artifacts([artifact])
     assert excinfo.value.code == "sync_secret_excluded"
 

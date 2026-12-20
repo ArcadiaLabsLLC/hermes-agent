@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Final
 
 from agent_runtime.store import realms_dir, workspaces_dir
-from agent_runtime.realms.sync.realm_sync.models import HARD_EXCLUDED_PATH_PARTS, SECRET_PATH_MARKERS
+from agent_runtime.realm_kit.models import HARD_EXCLUDED_PATH_PARTS, SECRET_PATH_MARKERS
 
 __layer__ = "policy"
 __all__ = [

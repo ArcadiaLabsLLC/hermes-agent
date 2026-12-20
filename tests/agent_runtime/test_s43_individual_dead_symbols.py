@@ -133,7 +133,7 @@ KEPT = {
         "REASON_EXTERNAL_DIR_ONLY",
         "REASON_UNKNOWN_ROOT",
     ),
-    "agent_runtime.realms.sync.realm_sync.families": (
+    "agent_runtime.realm_kit.families": (
         "KIND_PROFILE_MEMORY",
         "KIND_CORE_CONTEXT",
         "KIND_PERSONA_PROMPT",

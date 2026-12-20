@@ -66,7 +66,7 @@ from agent_runtime.lens.recipe_shelf import (
 )
 from agent_runtime.lens.store import LensStore
 from agent_runtime.lens.wire_value import WireError
-from agent_runtime.realms import DocumentStore, validate_document
+from agent_runtime.realm_kit import DocumentStore, validate_document
 
 RUNTIME = Path(__file__).resolve().parents[3] / "agent_runtime"
 T0 = datetime(2026, 11, 15, 12, tzinfo=UTC)

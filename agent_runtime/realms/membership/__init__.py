@@ -1,6 +1,7 @@
 """The membership part of the realms feature: which realms you belong to, the default realm, leaving one, archiving one.
 
-- ``realm_membership.py``: the backend-authoritative realm sync membership and credential intake.
+- ``realm_adopt.py``: adopts the realms the backend grants you (asked through realm-kit): each realm's record,
+  default workspace and re-key owner.
 - ``default_realm.py``: the account's default realm, where a workspace created with no realm lands.
 - ``realm_leave.py``: a realm whose server you left, or were removed from, becomes a local realm.
 - ``realm_manage.py``: putting a realm away and bringing it back, one implementation per verb.

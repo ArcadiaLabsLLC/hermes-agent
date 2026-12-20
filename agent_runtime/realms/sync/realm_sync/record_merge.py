@@ -42,9 +42,9 @@ from agent_runtime.realms.locations import record_baseline_path, record_conflict
 from agent_runtime.store import realm_path, workspace_path
 from agent_runtime.vocabulary import PullAction, classify_three_way_pull
 from agent_runtime.vocabulary import SyncTake
-from agent_runtime.realms.sync.realm_sync.families import SyncFamily
+from agent_runtime.realm_kit import SyncFamily
 from agent_runtime.realms.sync.realm_sync.ledgers import _UNIONED_REALM_LEDGERS, drop_left_workspace_ids
-from agent_runtime.realms.sync.realm_sync.models import RealmSyncArtifact
+from agent_runtime.realm_kit import RealmSyncArtifact
 
 __layer__ = "stores"
 __all__ = [
